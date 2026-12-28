@@ -7,18 +7,22 @@ const STUCK_AFTER := 0.8      # sn
 const WALK_LIMIT := 25.0      # sn, tek bir hedefe en çok bu kadar yürür
 const CORNER := 0.5           # m, yolun köşesine varmış sayılır
 const GIVE_RANGE := 2.0       # m
+const THROW_RANGE := 4.0      # m, elindeki eşyayı bu kadar yakındaki arkadaşının kafasına atar
+const SHOVE_RANGE := 1.2      # m
+const CHASE_TIME := 3.0       # sn, şaka yapacağı arkadaşının peşinden bu kadar koşar
 const HIDE_LIMIT := 15.0      # sn, sahip gitmese de saklandığı yerde en çok bu kadar kalır
 const HOLD_FROM := 4.0        # m, uyanık sahip bundan yakınsa nefesini tutar
 const SAFE_FROM := 7.0        # m, sahip bundan uzaktaysa çıkmayı düşünür
 ## Host'un kararıyla olan şeyler. Her makine hepsini aynı sayıda görmeli.
 const SHARED_EVENTS: Array[StringName] = [
 	&"item_picked_up", &"item_dropped", &"item_secured", &"hide_entered", &"hide_exited", &"hide_state_changed", &"height_flow_started",
-	&"player_caught", &"player_freed", &"player_grabbed", &"player_released",
+	&"player_caught", &"player_freed", &"player_grabbed", &"player_released", &"player_stunned", &"player_shoved",
 	&"cat_state_changed", &"owner_state_changed", &"owner_sleep_changed", &"obstacle_state_changed", &"castle_cycle_changed",
 ]
 
 var main: GameMain
 var playing := false
+var _mischief := 0.0          # sıradaki hedefin bir arkadaş olma olasılığı
 var _seen: Dictionary[StringName, int] = {}
 var _money := Vector2i.ZERO   # arabadaki ganimet ve günün hedefi
 ## Neyi kaç kez kullandı: hangi şeylerin hiç denenmediğini gösterir.
@@ -63,8 +67,10 @@ func is_heist_open() -> bool:
 # --- Oynamak ---
 
 ## `giant` verilirse önce herkes boyunu ona aktarır; süre ondan sonra başlar.
-func play(seconds: float, giant := 0) -> void:
+## mischief: arkadaşlarına ne kadar bulaşacağı, 0-1.
+func play(seconds: float, giant := 0, mischief := 0.15) -> void:
 	playing = true
+	_mischief = mischief
 	_frame_ms.clear()
 	main.world.set_controls_enabled(false)
 	if giant:
@@ -86,7 +92,7 @@ func _is_on() -> bool:
 	return Time.get_ticks_msec() < _end and is_heist_open()
 
 func _is_free() -> bool:
-	return not _hub().hiding.is_hidden(Net.my_id()) and not _hub().jail.has(Net.my_id())
+	return not _hub().hiding.is_hidden(Net.my_id()) and not _hub().jail.has(Net.my_id()) and not _body().is_stunned()
 
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
@@ -134,7 +140,10 @@ func _do_something() -> void:
 	if not (_is_on() and _is_free() and is_instance_valid(goal)):
 		return
 	if goal is PlayerBody:
-		await _give_to((goal as PlayerBody).peer_id)
+		if _chance(maxf(_mischief, 0.5)):
+			await _prank(goal)
+		else:
+			await _give_to((goal as PlayerBody).peer_id)
 	elif not (goal is Interactable and await _use(goal)):
 		await _use_nearby()
 	if _is_on() and _is_free():
@@ -152,7 +161,7 @@ func _pick_goal() -> Node3D:
 		return refuge
 	if hub.items.loot_value(Net.my_id()) > 0 and _chance(0.6):
 		return hub.thing(&"van:0")
-	if _nearest_friend(INF) and _chance(0.12):
+	if _nearest_friend(INF) and _chance(_mischief):
 		return main.world.players.bodies[_nearest_friend(INF)]
 	var creatures := get_tree().get_nodes_in_group(&"obstacles")
 	if creatures and _chance(0.1):
@@ -312,7 +321,26 @@ func _give_to(friend: int) -> void:
 	await _wait(_random.randf_range(0.5, 2.5))
 	EventBus.height_give_requested.emit(Net.my_id(), 0)
 
-## Yemi bırakmak, eşya fırlatmak, yandaki arkadaşa boy vermek, mırıldanmak.
+## Peşinden koşar; elinde eşya varsa kafasına atar, eli boşsa iter.
+func _prank(friend: PlayerBody) -> void:
+	var body := _body()
+	var armed := _hub().items.active_item(Net.my_id()) != null
+	var limit := Time.get_ticks_msec() + CHASE_TIME * 1000.0
+	while friend != body and _is_on() and _is_free() and is_instance_valid(friend) and Time.get_ticks_msec() < limit:
+		var way := friend.global_position - body.global_position
+		_face(way)
+		if way.length() <= (THROW_RANGE if armed else SHOVE_RANGE):
+			body.move_input = Vector2.ZERO
+			_count(&"eşya atma" if armed else &"itme")
+			_hub().request_use(Net.my_id(), way + Vector3.UP * (friend.body_height * 0.7 - body.eye_height()))
+			await _wait(0.5)
+			return
+		body.move_input = Vector2(0, -1)
+		await get_tree().physics_frame
+	if is_in_castle():
+		_body().move_input = Vector2.ZERO
+
+## Yandaki arkadaşa boy vermek ya da şaka yapmak, eşya fırlatmak, bırakmak, mırıldanmak.
 func _fool_around() -> void:
 	var me := Net.my_id()
 	var hub := _hub()
@@ -331,6 +359,10 @@ func _fool_around() -> void:
 			EventBus.humming_changed.emit(me, true)
 			await _wait(_random.randf_range(0.5, 2.0))
 			EventBus.humming_changed.emit(me, false)
+		5, 6:
+			var friend := _nearest_friend(THROW_RANGE)
+			if friend:
+				await _prank(main.world.players.bodies[friend])
 
 func _nearest_friend(within: float) -> int:
 	var best := 0
