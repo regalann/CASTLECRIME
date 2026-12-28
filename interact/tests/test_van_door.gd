@@ -26,7 +26,10 @@ func _count() -> void:
 func _door() -> Interactable:
 	return stage.interaction.thing(KEY)
 
+## Lamba çizim karesinde yenilenir; yavaş makinede iki fizik karesinin arasına çizim karesi girmeyebilir.
 func _lamp_on() -> bool:
+	for i in 2:
+		await get_tree().process_frame
 	return (_door().find_children("*", "OmniLight3D", true, false)[0] as OmniLight3D).visible
 
 ## Kapının önü; eksi mesafe arabanın öteki yanıdır.
@@ -41,11 +44,9 @@ func test_door_waits_for_the_target() -> void:
 	equal("bir kala engelli", stage.offer_for(me, KEY).blocker, InteractOffer.QUOTA_LEFT)
 	stage.interaction.request_interact(1, KEY)
 	equal("engelliyken bitmez", asked, 0)
-	await frames(1)
-	check("lambası sönük", not _lamp_on())
+	check("lambası sönük", not await _lamp_on())
 	EventBus.loot_total_changed.emit(200, 200)
-	await frames(1)
-	check("lambası yandı", _lamp_on())
+	check("lambası yandı", await _lamp_on())
 	var o := stage.offer_for(me, KEY)
 	equal("hedef dolunca", [o.action, o.subject, o.blocker], [InteractOffer.END_DAY, &"VAN_DOOR", &""])
 	check("basılı tutulur ve ekranda öyle yazar", o.hold_time > 1.0 and InteractView.HELD.has(o.action))
