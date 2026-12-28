@@ -39,17 +39,25 @@ download() {
 	echo "$2 *$work/$1" | sha512sum -c --quiet
 }
 
+# unpack <zip dosyası> <hedef klasör> [içindeki klasör/dosya]: Git Bash'te unzip yoktur, Windows'un kendi tar'ı zip açar.
+unpack() {
+	mkdir -p "$2"
+	if command -v unzip >/dev/null; then
+		unzip -qoj "$1" ${3:+"$3"} -d "$2"
+	else
+		"$SYSTEMROOT/System32/tar.exe" -xf "$(cygpath -w "$1")" -C "$(cygpath -w "$2")" ${3:+--strip-components 1 "$3"}
+	fi
+}
+
 godot=${GODOT:-$cache/$editor}
 if [[ ! -x "$godot" ]]; then
 	download "$editor_zip" "$editor_sha"
-	mkdir -p "$cache"
-	unzip -qo "$work/$editor_zip" -d "$cache"
+	unpack "$work/$editor_zip" "$cache"
 fi
 # Şablon paketi 1,3 GB'tır; yalnızca gereken dosya saklanır.
 if [[ ! -f "$templates/windows_release_x86_64.exe" ]]; then
 	download "Godot_v$VERSION-stable_export_templates.tpz" "$templates_sha"
-	mkdir -p "$templates"
-	unzip -qoj "$work/Godot_v$VERSION-stable_export_templates.tpz" templates/windows_release_x86_64.exe -d "$templates"
+	unpack "$work/Godot_v$VERSION-stable_export_templates.tpz" "$templates" templates/windows_release_x86_64.exe
 fi
 
 # Godot'nun hataları çıkış kodunu her zaman değiştirmez, bu yüzden çıktıya da bakılır.
@@ -101,5 +109,9 @@ fi
 cp "$root/tools/OKUBENI.txt" "$out/CASTLECRIME/"
 zip="CASTLECRIME-windows-$version.zip"
 cd "$out"
-if command -v zip >/dev/null; then zip -qr "$zip" CASTLECRIME; else 7z a -bso0 "$zip" CASTLECRIME; fi
+if command -v zip >/dev/null; then
+	zip -qr "$zip" CASTLECRIME
+else
+	"$SYSTEMROOT/System32/tar.exe" -a -cf "$zip" CASTLECRIME
+fi
 echo "Hazır: build/windows/$zip ($(du -m "$zip" | cut -f1) MB)"
