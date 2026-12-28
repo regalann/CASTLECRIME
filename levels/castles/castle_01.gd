@@ -200,10 +200,12 @@ func _south() -> void:
 	hide(&"chest", &"treasury", Wall.S, 2.6)
 	torch(&"treasury", Wall.S, 4.2)
 
-	place(&"vehicles/getaway_van", &"courtyard", 18.0, 7.6, 180)
-	extraction = area(&"courtyard", 16.0, 2.6, 4.0, 4.6)
-	for at: Vector2 in [Vector2(14, 4), Vector2(13.4, 6), Vector2(14, 8), Vector2(22, 4), Vector2(22.4, 6)]:
-		spawn(&"courtyard", at.x, at.y, 180)
+	getaway(&"courtyard", 18.0, 8.6)
+	place(&"structure/well", &"courtyard", 8.0, 7.0)
+	place(&"structure/tree", &"courtyard", 33.0, 7.6)
+	place(&"structure/tree", &"courtyard", 3.0, 9.0, 70)
+	for x: float in [25.0, 27.0, 29.0]:
+		place(&"structure/hedge", &"courtyard", x, 10.0)
 	place(&"furniture/barrel_large", &"courtyard", 6.4, 2.0)
 	place(&"furniture/crates_stacked", &"courtyard", 29.0, 2.2)
 	place(&"furniture/barrel_small_stack", &"courtyard", 26.4, 1.6)

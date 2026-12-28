@@ -129,7 +129,7 @@ func _build_floors() -> void:
 			if not r.voids.has(Vector3i(r.level + 1, c.x, c.y)):
 				_ceiling(r, at)
 		for v in r.voids:
-			if not r.voids.has(v + Vector3i(1, 0, 0)):
+			if not r.voids.has(v + Vector3i(1, 0, 0)) and not layout.opens_to_sky(v):
 				_ceiling(r, Vector3(v.y * LevelLayout.CELL + half, v.x * LevelLayout.STOREY, v.z * LevelLayout.CELL + half))
 
 func _ceiling(r: LevelLayout.Room, floor_at: Vector3) -> void:

@@ -62,9 +62,16 @@ func _distance(box: AABB, at: Vector2) -> float:
 func check_value(day: int) -> void:
 	var low := 0
 	var high := 0
+	# Vitrindeki eşya boysuz ancak cam fırlatılarak kırılınca, yarı değerine alınır.
+	var in_glass: Array = []
+	for glass in level.tagged(K.HAZARD, &"glass"):
+		in_glass.append_array(glass.settings["loot"])
 	for m in level.markers(K.LOOT):
 		if m.needs_transfer():
 			high += m.value
+		elif m.id in in_glass:
+			low += roundi(m.value * CastleTuning.GLASS_BREAK_VALUE)
+			high += m.value - roundi(m.value * CastleTuning.GLASS_BREAK_VALUE)
 		else:
 			low += m.value
 	near("ganimet toplamı", low + high, Castles.loot_total(day), Castles.loot_total(day) * 0.05)
@@ -93,19 +100,29 @@ func check_obstacles(day: int) -> void:
 				var key_reachable := level.tagged(K.TOOL, &"key").any(func(t: LevelMarker) -> bool: return t.room in open_rooms)
 				check("%s kilidinin boysuz çözümü yok" % m.room, StringName(id) in open_rooms or key_reachable)
 
-## Kilitsiz kapılardan, boy değiştirmeden gidilebilen odalar.
+## Kilitsiz kapılardan ve merdivenlerden, boy değiştirmeden gidilebilen odalar.
 func _connected_rooms() -> Array[StringName]:
+	var layout := level.layout
+	var links: Array[Array] = []
+	for o in layout.openings:
+		if not o.lock and o.edge not in [LevelLayout.Edge.CRAWL, LevelLayout.Edge.GAP]:
+			links.append([o.a, o.b])
+			links.append([o.b, o.a])
+	for key in layout.edges:
+		if layout.edges[key] == LevelLayout.Edge.OPEN:
+			var sides := layout.edge_rooms(key)
+			var cells := layout.edge_cells(key)
+			for i in 2:
+				if key not in layout.drops or layout.has_floor(key.x, cells[i].x, cells[i].y):
+					links.append([sides[i].id, sides[1 - i].id])
 	var found: Array[StringName] = [level.markers(K.PLAYER_SPAWN)[0].room]
 	var grew := true
 	while grew:
 		grew = false
-		for o in level.layout.openings:
-			if o.lock or o.edge == LevelLayout.Edge.CRAWL or o.edge == LevelLayout.Edge.GAP:
-				continue
-			for pair: Array in [[o.a, o.b], [o.b, o.a]]:
-				if pair[0] in found and pair[1] not in found:
-					found.append(pair[1])
-					grew = true
+		for link in links:
+			if link[0] in found and link[1] not in found:
+				found.append(link[1])
+				grew = true
 	return found
 
 ## Mobilyalar iç içe değil, duvara gömülü değil, kapı önleri boş.
@@ -131,10 +148,18 @@ func check_furniture() -> void:
 
 func check_rooms() -> void:
 	for r in level.layout.rooms:
-		var exits := level.layout.openings.filter(func(o: LevelLayout.Opening) -> bool: return r.id in [o.a, o.b])
-		check("%s tek çıkışlı" % r.title, exits.size() >= (1 if r.dead_end else 2))
+		check("%s tek çıkışlı" % r.title, _exits(r) >= (1 if r.dead_end else 2))
 		if not r.open_sky and r.id != &"dungeon":
 			check("%s içinde saklanacak yer yok" % r.title, level.markers(K.HIDE).any(func(m: LevelMarker) -> bool: return m.room == r.id))
+
+## Kapılar, merdiven ağızları ve atlanan kırık korkuluklar.
+func _exits(r: LevelLayout.Room) -> int:
+	var n := 0
+	for key in level.layout.edges:
+		var edge := level.layout.edges[key]
+		if r in level.layout.edge_rooms(key) and (edge in LevelLayout.PASSAGES or edge == LevelLayout.Edge.OPEN):
+			n += 1
+	return n
 
 func check_routes() -> void:
 	equal("başlangıç noktası sayısı", level.markers(K.PLAYER_SPAWN).size(), Tuning.MAX_PLAYERS)

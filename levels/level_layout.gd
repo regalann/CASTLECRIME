@@ -80,6 +80,10 @@ class Room:
 	var voids: Array[Vector3i] = []
 	## Kapladığı alan, metre.
 	var rect: Rect2
+	## Zeminden tavana; üst katta boşluğu olan oda yüksektir.
+	var height: float:
+		get:
+			return CEILING + STOREY * (voids.reduce(func(top: int, v: Vector3i) -> int: return maxi(top, v.x), level) - level)
 
 	func floor_y() -> float:
 		return level * STOREY
@@ -156,6 +160,8 @@ var stairs: Array[Stairs] = []
 var points: Array[Point] = []
 ## (kat, eksen, çizgi, sıra) -> kenar. Eksen 0: duvar X boyunca; 1: Z boyunca.
 var edges: Dictionary[Vector4i, Edge] = {}
+## Yalnızca aşağı atlanan kenarlar.
+var drops: Array[Vector4i] = []
 ## Dış ve iç duvarların görünüşleri; kenarın yerine göre seçilir.
 var facades: Array[StringName] = [&"structure/wall", &"structure/wall_window_open", &"structure/wall", &"structure/wall_archedwindow_open"]
 var inner_walls: Array[StringName] = [&"structure/wall", &"structure/wall", &"structure/wall_arched"]
@@ -221,6 +227,15 @@ func occupant(level: int, x: int, z: int) -> Room:
 func has_floor(level: int, x: int, z: int) -> bool:
 	var c := _cell(level, x, z)
 	return c != "." and c == c.to_upper()
+
+## Boşluk, açık havaya açılıyor mu (avludaki merdiven ağzı)? Üstüne tavan konmaz.
+func opens_to_sky(v: Vector3i) -> bool:
+	for key: Vector4i in [Vector4i(v.x, 0, v.z, v.y), Vector4i(v.x, 0, v.z + 1, v.y), Vector4i(v.x, 1, v.y, v.z), Vector4i(v.x, 1, v.y + 1, v.z)]:
+		if edges.get(key, Edge.WALL) in [Edge.RAIL, Edge.OPEN]:
+			for r in edge_rooms(key):
+				if r and r.open_sky:
+					return true
+	return false
 
 func room_at(pos: Vector3) -> StringName:
 	var r := occupant(floori((pos.y + 0.5) / STOREY), floori(pos.x / CELL), floori(pos.z / CELL))
@@ -328,10 +343,18 @@ func rail(a: StringName, b: StringName) -> void:
 		if edges[key] == Edge.WALL:
 			edges[key] = Edge.RAIL
 
+## Yan yana iki açık alanı alçak çitle ayırır.
+func fence(a: StringName, b: StringName) -> void:
+	for key in shared_edges(a, b, true):
+		if edges[key] == Edge.WALL:
+			edges[key] = Edge.RAIL
+
 ## Korkuluğun bir parçasını kaldırır: aşağı atlanabilir.
 func rail_break(a: StringName, b: StringName, nth := -1) -> void:
 	var shared := shared_edges(a, b, false)
-	edges[shared[_pick(shared.size(), nth)]] = Edge.OPEN
+	var key := shared[_pick(shared.size(), nth)]
+	edges[key] = Edge.OPEN
+	drops.append(key)
 
 ## İki odayı tek mekân yapar.
 func merge(a: StringName, b: StringName) -> void:
@@ -472,9 +495,10 @@ func locked_door(tag: StringName, a: StringName, b: StringName, nth: int, settin
 	door(a, b, nth)
 	var o := openings[-1]
 	o.lock = tag
-	var p := _point(LevelMarker.Kind.HAZARD, tag, a, o.pos + Vector3.UP * FLOOR_TOP, o.yaw)
+	var face := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(o.yaw)) * 0.3
+	var p := _point(LevelMarker.Kind.HAZARD, tag, a, o.pos + face + Vector3.UP * FLOOR_TOP, o.yaw)
 	var half := Vector3(o.size().x, 0, o.size().x) / 2.0
-	p.zone = AABB(p.pos - half, half * 2.0 + Vector3.UP * o.size().y)
+	p.zone = AABB(p.pos - face - half, half * 2.0 + Vector3.UP * o.size().y)
 	p.settings = settings
 	return p
 
@@ -497,6 +521,24 @@ func _index_of(point: Point) -> int:
 			i += 1
 	return -1
 
+## Kaçış kamyoneti: kasasının ağzı kuzeye bakar. Bırakma alanı kasayı ve önünü kaplar, oyuncular önünde doğar.
+func getaway(id: StringName, x: float, z: float) -> void:
+	place(&"vehicles/getaway_van", id, x, z)
+	extraction = area(id, x - 2.0, z - 4.4, 4.0, 5.2)
+	for i in 5:
+		spawn(id, x + (i - 2) * 1.6, z - 5.6 - absf(i - 2) * 0.4, 180)
+
+## Cam vitrin: kaidenin üstündeki eşyalar cam kırılmadan alınamaz.
+func vitrine(id: StringName, x: float, z: float, yaw: float, tags: Array[StringName]) -> Point:
+	var base := place(&"furniture/table_medium" if tags.size() > 1 else &"furniture/pedestal", id, x, z, yaw)
+	var ids: Array[int] = []
+	for i in tags.size():
+		ids.append(_index_of(loot(tags[i], base, (i - (tags.size() - 1) / 2.0) * 0.5)))
+	var p := hazard(&"glass", id, x, z, yaw, LevelKit.surface(base.model))
+	p.piece = base
+	p.settings = { "loot": ids }
+	return p
+
 func spawn(id: StringName, x: float, z: float, yaw := 0.0) -> void:
 	_point(LevelMarker.Kind.PLAYER_SPAWN, &"spawn", id, spot(id, x, z), yaw)
 
@@ -514,8 +556,7 @@ func torch(id: StringName, side: Wall, along: float) -> void:
 
 ## Tavandan sarkan avize; yüksek salonda bir kat yukarıdadır.
 func chandelier(id: StringName, x: float, z: float) -> void:
-	var r := _by_id[id]
-	var top := CEILING if r.voids.is_empty() else CEILING + STOREY - 1.0
+	var top := minf(_by_id[id].height, CEILING + STOREY - 1.0)
 	var p := place(&"props/chandelier", id, x, z, 0.0, top - FLOOR_TOP)
 	light(&"chandelier", p, Vector3(0, -1.1, 0))
 
@@ -575,6 +616,10 @@ func _clearest_spot(r: Room) -> Vector3:
 		var b := p.box()
 		if p.room == r.id and b.position.y < r.floor_y() + 1.9 and b.end.y > r.floor_y() + 0.2:
 			boxes.append(Rect2(b.position.x, b.position.z, b.size.x, b.size.z))
+	for s in stairs:
+		if s.room == r.id:
+			var b := s.box()
+			boxes.append(Rect2(b.position.x, b.position.z, b.size.x, b.size.z))
 	var middle := r.rect.get_center()
 	var best := middle
 	var best_score := -INF
@@ -603,6 +648,7 @@ func edge_model(key: Vector4i) -> StringName:
 	if _busy.has(key):
 		return &"structure/wall"
 	var sides := edge_rooms(key)
-	var outside: bool = sides[0] == null or sides[1] == null or sides[0].open_sky or sides[1].open_sky
+	# Yerin altında dışarısı topraktır: pencere olmaz.
+	var outside: bool = key.x >= 0 and (sides[0] == null or sides[1] == null or sides[0].open_sky or sides[1].open_sky)
 	var options := facades if outside else inner_walls
 	return options[absi(key.x * 7 + key.y * 13 + key.z * 31 + key.w * 17) % options.size()]

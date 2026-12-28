@@ -4,6 +4,11 @@ extends RefCounted
 
 const PATHS: Array[String] = [
 	"res://levels/castles/castle_01.tscn",
+	"res://levels/castles/castle_02.tscn",
+	"res://levels/castles/castle_03.tscn",
+	"res://levels/castles/castle_04.tscn",
+	"res://levels/castles/castle_05.tscn",
+	"res://levels/castles/castle_06.tscn",
 ]
 
 ## Günün şatosunun sahne yolu. Şatolar bitince baştan başlar; hedef yine artar.
