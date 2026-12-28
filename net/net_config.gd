@@ -16,6 +16,7 @@ const FIRST_MOVE_LIMIT := 30.0       # sn, odaya yeni girene ilk hareketine kada
 # cevapsız her denemede beklemeyi ikiye katlar ve sınıra yeniden denemeden ÖNCE bakar. 10 saniyelik kesintiden
 # sonraki deneme 20. saniyeyi bulabilir; sınır ondan kısaysa ağı çoktan dönmüş oyuncu düşer.
 const PEER_TIMEOUT_MS := 30000
+const NOTE_INTERVAL := 30.0          # sn, gecikme ve kayıp günlüğe bu arayla yazılır
 const GOODBYE_MS := 3000             # odadan çıkardığımız cevap vermezse bağlantı yeri bu sürede boşalır
 
 const MOVE_SEND_RATE := 30.0         # /sn

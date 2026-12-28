@@ -56,6 +56,20 @@ func test_addresses() -> void:
 	for bad: String in ["", "  ", "127.0.0.1:abc", "127.0.0.1:99999", ":24565"]:
 		check("geçersiz adres: '%s'" % bad, EnetTransport.new().create_client(bad) == null)
 
+func test_address_to_read_out() -> void:
+	var pc: Array[String] = ["192.168.56.1", "172.22.208.1", "26.1.2.3", "10.5.0.2", "192.168.1.20"]
+	equal("evdekilere modemin verdiği okunur, sanal makinelerinki değil", NetAddress.home(pc), "192.168.1.20")
+	equal("uzaktakilere Radmin VPN'inki", NetAddress.away(pc), "26.1.2.3")
+	var wsl: Array[String] = ["172.22.208.1", "10.0.0.7"]
+	equal("ev ağı 10. ile başlıyorsa", NetAddress.home(wsl), "10.0.0.7")
+	equal("sanal ağ yoksa boş", NetAddress.away(wsl), "")
+	var hotspot: Array[String] = ["192.168.137.1"]
+	equal("başka adres yoksa sonu .1 olan da okunur", NetAddress.home(hotspot), "192.168.137.1")
+	var none: Array[String] = []
+	equal("ağ yoksa boş", NetAddress.home(none) + NetAddress.away(none), "")
+	var real := NetAddress.all()
+	check("kendi listesi: %s" % [real], real.all(func(a: String) -> bool: return a.is_valid_ip_address() and a != "127.0.0.1"))
+
 func test_epoch_wraps() -> void:
 	check("sonraki yeni", MovementSync._is_newer_epoch(1, 0) and MovementSync._is_newer_epoch(0, 255))
 	check("önceki eski", not MovementSync._is_newer_epoch(0, 1) and not MovementSync._is_newer_epoch(255, 0))
