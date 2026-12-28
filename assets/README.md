@@ -85,9 +85,9 @@ Yemler: `milk_bottle` (kedi), `corn`, `corn_sack`, `corn_scattered` (kaz), `bisc
 ## Animasyon ve oyuncu görüntüsü
 
 - `thief` ve `owner` kemik adları Godot'nun `SkeletonProfileHumanoid` profilindedir, duruş T'dir. `cat` iskeleti: `Hips, Spine, Chest, Neck, Head, Tail1-4` ve her bacak için `LeftFrontUpperLeg, LeftFrontLowerLeg, LeftFrontPaw` düzeni.
-- Boy değişimi: `BodyStretch.apply(skeleton, boy)`. Kemik aralarını açar, kalınlığı ve başı değiştirmez. Gövde animasyonlarında yalnızca dönüş izi kullanılırsa ikisi birlikte çalışır.
+- Boy değişimi: `BodyStretch.apply(skeleton, boy)`. 0,50 m cüceden 7,25 m deve kadar çalışır. 1,00 ile 2,70 m arasında baş aynı kalır; cücede her şey küçülür, devde baş, el, ayak ve kalınlık büyür. O boydaki ölçüler `head_height`, `ankle_height` ve `girth` ile okunur. Gövde animasyonlarında yalnızca dönüş izi kullanılırsa ikisi birlikte çalışır.
 - Oyuncu rengi: `Body` ağında adı `player_color` olan malzemeyi kopyala, `albedo_color` ver.
-- Şapkalar `Head` kemiğine bağlı `BoneAttachment3D` altında `position.y = 0.40` ile durur.
+- Şapkalar `Head` kemiğine bağlı `BoneAttachment3D` altında `position.y = BodyStretch.HEAD` ile durur; kemik boya göre büyüyüp küçüldüğü için şapka da onu izler.
 - `cat_sleeping` iskeletsizdir, uyuma animasyonu gelene kadar kullanılır.
 
 ## Modelleri yeniden üretmek
