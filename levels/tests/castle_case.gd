@@ -6,15 +6,18 @@ const K := LevelMarker.Kind
 const ARM := 1.35               # eşyaya yatayda bu kadar yaklaşılabilmeli
 const CLIMBABLE := 1.3          # bundan alçak mobilyanın üstüne çıkılabilir sayılır
 const TALL_RADIUS := 0.38
-const EASY_SHARE := 0.9         # boy istemeyen eşyalar, hedefin en çok bu kadarı
+const EASY_SHARE_MIN := 0.4     # boy istemeyen eşyalar, beş kişilik hedefin en az bu kadarı: tek kişi (%35) kazanabilsin
+const HIGH := 4.55              # beş kişilik ekipte üç arkadaşın boyunu isteyen eşya
+const DOOR_HEIGHT := 4.5        # bu boya kadar her yere çömelerek girilir; daha uzunu boyunu geri vermeden odadan çıkamaz
 
 var level: Level
 
-func open(path: String, day := 1) -> void:
+func open(path: String, day := 1, players := 2) -> void:
 	if level:
 		level.free()
 	level = (load(path) as PackedScene).instantiate()
 	level.day = day
+	level.players = players
 	add_child(level)
 	await level.wait_navigation()
 	await frames(1)
@@ -22,25 +25,67 @@ func open(path: String, day := 1) -> void:
 func check_castle(day: int) -> void:
 	await open(CastleList.PATHS[day - 1], day)
 	check("adı yok", not level.layout.title.is_empty())
-	check_loot()
 	check_value(day)
 	check_obstacles(day)
-	check_furniture()
+	for players in range(1, Tuning.MAX_PLAYERS + 1):
+		level.fit_players(players)
+		await get_tree().physics_frame
+		check_loot(players)
+		check_furniture()
 	check_rooms()
 	check_routes()
 	check_tallest_player()
 
-func check_loot() -> void:
+## Bu kadar kişi her eşyaya yetişir; kalabalık ekibin eşyaları daha yukarıdadır.
+func check_loot(players: int) -> void:
+	var tallest := HeightRules.tallest_possible(players)
+	var high := 0
 	var space := level.get_world_3d().direct_space_state
 	for m in level.markers(K.LOOT) + level.markers(K.TOOL):
 		var name_ := "%s (%s)" % [m.tag, m.room]
 		var ray := PhysicsRayQueryParameters3D.create(m.position, m.position + Vector3.DOWN * (LevelMarker.GRIP + 0.05))
 		if not level.layout.is_hung(m.tag):
 			check("%s bir yüzeyde durmuyor" % name_, not space.intersect_ray(ray).is_empty())
-		check("%s en uzun oyuncuya bile yüksek" % name_, m.needed_height() <= Tuning.HEIGHT_TALL - 0.03)
+		check("%s %d kişiye yüksek: %.2f" % [name_, players, m.needed_height()], m.needed_height() <= tallest - 0.045)
+		high += int(m.needed_height() > HIGH)
 		equal("%s odası" % name_, level.room_at(m.position), m.room)
 		if m.needs_transfer():
 			check("%s yanındaki mobilyadan alınabiliyor" % name_, _climb_distance(m) > ARM)
+			check("%s, %d kişide uzayan oyuncuya yer yok" % [name_, players], _fits_below(m))
+			check("%s, %d kişide balkondan alınabiliyor" % [name_, players], _balcony_distance(m) > ARM + 0.15)
+	if players == Tuning.MAX_PLAYERS:
+		check("üç arkadaşın boyunu isteyen %d eşya var" % high, high >= 2)
+
+## Eşyaya yetişecek boydaki oyuncu, uzanabileceği bir yerde dik durabiliyor mu?
+func _fits_below(m: LevelMarker) -> bool:
+	var body := CylinderShape3D.new()
+	body.radius = TALL_RADIUS
+	body.height = m.needed_height() - 0.1
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	query.collision_mask = BodyTuning.LAYER_WORLD
+	for i in 16:
+		var side := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0) * (ARM - 0.1)
+		query.transform.origin = Vector3(m.position.x, m.floor_y + 0.1 + body.height / 2.0, m.position.z) + side
+		if level.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			return true
+	return false
+
+## Eşyaya bir üst katın kenarından uzanan oyuncunun yatay uzaklığı; oradan yetişilmiyorsa INF.
+func _balcony_distance(m: LevelMarker) -> float:
+	var layout := level.layout
+	var up := roundi(m.floor_y / LevelLayout.STOREY) + 1
+	var nearest := INF
+	if m.position.y < up * LevelLayout.STOREY + LevelLayout.FLOOR_TOP - InteractTuning.REACH_DOWN + 0.01:
+		return INF
+	for key in layout.edges:
+		if key.x == up and layout.edges[key] in [LevelLayout.Edge.RAIL, LevelLayout.Edge.OPEN] and layout.room_by_id(m.room) in layout.edge_rooms(key):
+			var half := Vector2(LevelLayout.CELL / 2.0, 0) if key.y == 0 else Vector2(0, LevelLayout.CELL / 2.0)
+			var middle := layout.edge_position(key)
+			var at := Vector2(m.position.x, m.position.z)
+			var line := Vector2(middle.x, middle.z)
+			nearest = minf(nearest, at.distance_to(Geometry2D.get_closest_point_to_segment(at, line - half, line + half)))
+	return nearest
 
 ## Boy isteyen eşyaya, üstüne çıkılabilecek en yakın mobilyanın uzaklığı.
 func _climb_distance(m: LevelMarker) -> float:
@@ -59,7 +104,12 @@ func _climb_distance(m: LevelMarker) -> float:
 func _distance(box: AABB, at: Vector2) -> float:
 	return at.distance_to(at.clamp(Vector2(box.position.x, box.position.z), Vector2(box.end.x, box.end.z)))
 
+func check_total(day: int) -> void:
+	var total: int = level.markers(K.LOOT).reduce(func(sum: int, m: LevelMarker) -> int: return sum + m.value, 0)
+	near("ganimet toplamı", total, Castles.loot_total(day), Castles.loot_total(day) * 0.05)
+
 func check_value(day: int) -> void:
+	check_total(day)
 	var low := 0
 	var high := 0
 	for m in level.markers(K.LOOT):
@@ -67,8 +117,8 @@ func check_value(day: int) -> void:
 			high += m.value
 		else:
 			low += m.value
-	near("ganimet toplamı", low + high, Castles.loot_total(day), Castles.loot_total(day) * 0.05)
-	check("gün boy aktarmadan bitiyor: %d / %d" % [low, DayRules.quota(day)], low <= DayRules.quota(day) * EASY_SHARE)
+	check("iki kişi boy aktarmadan kazanıyor: %d / %d" % [low, DayRules.quota(day)], low <= DayRules.quota(day) * CastleTuning.LOOT_EASY_MAX)
+	check("tek kişiye yetmiyor: %d / %d" % [low, DayRules.quota(day)], low >= DayRules.quota(day) * EASY_SHARE_MIN)
 	print("%2d. %-22s %2d eşya, boy istemeyen %5d (hedefin %%%d'i), toplam %d" % [day, level.layout.title,
 		level.markers(K.LOOT).size(), low, low * 100 / DayRules.quota(day), low + high])
 
@@ -138,8 +188,8 @@ func check_furniture() -> void:
 				check("%s, %s|%s geçişini kapatıyor" % [p.model, o.a, o.b], not free.intersects(p.box().grow(-0.04)))
 			for m in level.markers(K.LOOT):
 				check("%s, %s|%s geçişinde duruyor" % [m.tag, o.a, o.b], not free.has_point(m.position))
-			for m: LevelMarker in level.markers(K.SWITCH) + level.markers(K.HAZARD):
-				if m.kind == K.SWITCH or m.position.y - m.floor_y > 1.0:
+			for m: LevelMarker in level.markers(K.SWITCH) + level.markers(K.HAZARD) + level.markers(K.LOOT):
+				if m.kind != K.HAZARD or m.position.y - m.floor_y > 1.0:
 					var foot := Vector3(m.position.x, m.floor_y + 1.0, m.position.z)
 					check("%s, %s|%s geçişinin önünde asılı" % [m.tag, o.a, o.b], not free.grow(0.3).has_point(foot))
 
@@ -191,19 +241,19 @@ func reaches(from: Vector3, to: Vector3, tolerance: float) -> bool:
 			return true
 	return false
 
-## En uzun oyuncu, sahibin gezdiği her odaya sıkışmadan varır: onun boyuna göre ayrı bir yol haritası çıkarılır.
+## Boyu DOOR_HEIGHT olan oyuncu, çömelerek, sahibin gezdiği her odaya sıkışmadan varır: onun boyuna göre ayrı bir yol haritası çıkarılır.
 func check_tallest_player() -> void:
 	var map := NavigationServer3D.map_create()
 	NavigationServer3D.map_set_use_async_iterations(map, false)
 	NavigationServer3D.map_set_active(map, true)
 	var region := NavigationServer3D.region_create()
 	NavigationServer3D.region_set_use_async_iterations(region, false)
-	NavigationServer3D.region_set_navigation_mesh(region, level.bake_navigation(TALL_RADIUS, Tuning.HEIGHT_TALL))
+	NavigationServer3D.region_set_navigation_mesh(region, level.bake_navigation(TALL_RADIUS, DOOR_HEIGHT * BodyTuning.CROUCH_RATIO))
 	NavigationServer3D.region_set_map(region, map)
 	NavigationServer3D.map_force_update(map)
 	var start := level.markers(K.PLAYER_SPAWN)[0].position
 	for m in level.markers(K.PATROL):
 		var path := NavigationServer3D.map_get_path(map, start, m.position, true)
-		check("2,70 m oyuncu %s odasına varamıyor" % m.room, not path.is_empty() and path[-1].distance_to(m.position) < 0.8)
+		check("%.1f m oyuncu %s odasına varamıyor" % [DOOR_HEIGHT, m.room], not path.is_empty() and path[-1].distance_to(m.position) < 0.8)
 	NavigationServer3D.free_rid(region)
 	NavigationServer3D.free_rid(map)

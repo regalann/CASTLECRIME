@@ -46,6 +46,9 @@ const TILE := &"structure/floor_tile_large"
 const DIRT := &"structure/floor_dirt_large"
 const GRASS := &"structure/floor_grass_large"
 
+## Balkonun altındaki duvarda en yüksek tutma yeri; bundan yükseğine balkondan uzanılır.
+const BELOW_BALCONY := 3.0
+
 ## Eşyaların 1. gündeki değeri; `Level.day` ile büyür.
 const LOOT_VALUES: Dictionary[StringName, int] = {
 	&"coin_stack_small": 10, &"tray_silver": 15, &"hand_mirror": 15, &"teapot_silver": 20,
@@ -147,6 +150,10 @@ class Point:
 	var yaw: float
 	var floor_y: float
 	var piece: Piece
+	## Oyuncu sayısına göre yükselen eşyada, iki kişilik tutma yüksekliği (zeminden); diğerlerinde 0.
+	var base := 0.0
+	## Eşya tavana değmeden tutma yerinin çıkabileceği en yüksek nokta (zeminden).
+	var top := 0.0
 	var path := PackedVector3Array()
 	var zone := AABB()
 	var settings := {}
@@ -238,7 +245,7 @@ func opens_to_sky(v: Vector3i) -> bool:
 	return false
 
 func room_at(pos: Vector3) -> StringName:
-	var r := occupant(floori((pos.y + 0.5) / STOREY), floori(pos.x / CELL), floori(pos.z / CELL))
+	var r := occupant(floori((pos.y + 0.2) / STOREY), floori(pos.x / CELL), floori(pos.z / CELL))
 	return r.id if r else &""
 
 ## Duvara asılan eşya mı (altında yüzey yoktur)?
@@ -446,9 +453,12 @@ func loot(tag: StringName, base: Piece, offset := 0.0, depth := 0.0, shelf := 0)
 
 ## Duvardaki rafın üstünde duran eşya. `y` rafın zeminden yüksekliği, yani istenen boyu belirler:
 ## 2,20 → 2,00 m; 2,40 → 2,20 m; 2,65 → 2,45 m; 2,85 → 2,65 m.
+## Bu, iki kişilik yüksekliktir; kalabalık ekipte raf yükselir (`fit`). Yüksek duvarda 4,30 m boya kadar.
 func shelf_loot(tag: StringName, id: StringName, side: Wall, along: float, y: float) -> Point:
 	var model := &"furniture/shelf_large" if tag in LARGE else &"furniture/shelf_small"
-	return loot(tag, against(model, id, side, along, y - LevelKit.surface(model)))
+	var p := loot(tag, against(model, id, side, along, y - LevelKit.surface(model)))
+	p.piece = pieces[-1]
+	return _lift(p, id, side, along)
 
 ## Yerde duran büyük eşya.
 func floor_loot(tag: StringName, id: StringName, x: float, z: float, yaw := 0.0) -> Point:
@@ -460,7 +470,36 @@ func floor_loot(tag: StringName, id: StringName, x: float, z: float, yaw := 0.0)
 func wall_loot(tag: StringName, id: StringName, side: Wall, along: float, y: float) -> Point:
 	var p := against(StringName("loot/%s" % tag), id, side, along, y)
 	pieces.erase(p)
-	return _point(LevelMarker.Kind.LOOT, tag, id, p.pos, p.yaw)
+	return _lift(_point(LevelMarker.Kind.LOOT, tag, id, p.pos, p.yaw), id, side, along)
+
+## Rafları ve tabloları oyuncu sayısına göre yükseltir ya da indirir.
+func fit(players: int) -> void:
+	for p in points:
+		if p.base > 0.0:
+			var needed := HeightRules.needed_height(p.base - Tuning.REACH_ABOVE_HEAD, players, p.top)
+			var step := p.floor_y + needed + Tuning.REACH_ABOVE_HEAD - p.pos.y
+			p.pos.y += step
+			if p.piece:
+				p.piece.pos.y += step
+
+func _lift(p: Point, id: StringName, side: Wall, along: float) -> Point:
+	var above_grip := LevelKit.bounds(StringName("loot/%s" % p.tag)).end.y - LevelMarker.GRIP
+	p.base = p.pos.y - p.floor_y
+	p.top = maxf(minf(_wall_top(id, side, along) - FLOOR_TOP - above_grip, _balcony_limit(id, side, along)), p.base)
+	return p
+
+## Duvarın üst sınırı (kat zemininden). Üst katta da duvar varsa iki kat yüksektir.
+func _wall_top(id: StringName, side: Wall, along: float) -> float:
+	var r := _by_id[id]
+	var above := _edge_behind(id, side, along) + Vector4i(1, 0, 0, 0)
+	if edges.get(above, Edge.OPEN) != Edge.WALL or not (r.open_sky or r in edge_rooms(above)):
+		return CEILING
+	_busy[above] = true
+	return CEILING + STOREY
+
+func _balcony_limit(id: StringName, side: Wall, along: float) -> float:
+	var above := _edge_behind(id, side, along) + Vector4i(1, 0, 0, 0)
+	return BELOW_BALCONY if edges.get(above) in [Edge.RAIL, Edge.OPEN] and _by_id[id] in edge_rooms(above) else INF
 
 func hide(tag: StringName, id: StringName, side: Wall, along: float) -> void:
 	var p := against(StringName("hide_spots/hide_%s" % tag), id, side, along)

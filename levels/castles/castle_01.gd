@@ -32,13 +32,13 @@ func _define() -> void:
 		"YYYYYYYYYY",
 	])
 	floor_plan(1, [
+		".....ddd..",
+		".....ddd..",
 		"..........",
-		"..........",
-		"..........",
 		"..hhhh....",
 		"..hhhh....",
-		"..hhhh....",
-		"..hhhh....",
+		"..hhhh..tt",
+		"..hhhh..tt",
 	])
 	_passages()
 	_north()
@@ -76,7 +76,6 @@ func _north() -> void:
 	var shelves := against(&"furniture/shelves", &"pantry", Wall.N, 3.0)
 	on(shelves, &"props/cheese", 0.3)
 	loot(&"teapot_silver", shelves, -0.3)
-	loot(&"candelabra_silver", shelves, 0.0, 0.0, 1)
 	against(&"furniture/keg", &"pantry", Wall.W, 4.4)
 	against(&"furniture/barrel_small_stack", &"pantry", Wall.W, 6.2)
 	shelf_loot(&"goblet_gold", &"pantry", Wall.E, 3.2, 2.40)
@@ -110,6 +109,7 @@ func _north() -> void:
 	shelf_loot(&"mantel_clock", &"dining", Wall.N, 9.6, 2.20)
 	hide(&"curtain", &"dining", Wall.S, 10.0)
 	torch(&"dining", Wall.S, 2.4)
+	shelf_loot(&"bust_marble", &"dining", Wall.E, 5.4, 2.65)
 
 	var desk := against(&"furniture/table_small", &"guard", Wall.N, 2.7)
 	loot(&"coin_stack_small", desk)
@@ -131,7 +131,7 @@ func _middle() -> void:
 	against(&"furniture/armor_stand", &"armory", Wall.W, 2.0)
 	against(&"furniture/armor_stand", &"armory", Wall.W, 5.8)
 	shelf_loot(&"sword_jeweled", &"armory", Wall.W, 3.9, 2.65)
-	loot(&"helmet_knight", against(&"furniture/box_small", &"armory", Wall.S, 4.2))
+	against(&"furniture/box_small", &"armory", Wall.S, 4.2)
 	against(&"props/sword_shield", &"armory", Wall.S, 4.3, 1.9)
 	hide(&"wardrobe", &"armory", Wall.N, 2.4)
 	torch(&"armory", Wall.E, 2.4)
@@ -163,10 +163,12 @@ func _middle() -> void:
 	chandelier(&"hall", 8.0, 8.0)
 	for x: float in [2.6, 9.0]:
 		torch(&"hall", Wall.N, x)
+	shelf_loot(&"helmet_knight", &"hall", Wall.S, 13.0, 2.40)
+	shelf_loot(&"ring_box", &"hall", Wall.W, 10.0, 2.65)
+	shelf_loot(&"necklace", &"hall", Wall.E, 10.0, 2.85)
 
 	var tall := against(&"furniture/bookcase_tall", &"library", Wall.N, 4.8)
 	loot(&"globe", tall, 0.0, 0.0, 0)
-	loot(&"ring_box", tall, 0.3, 0.0, 1)
 	against(&"furniture/bookcase_tall", &"library", Wall.N, 6.6)
 	var study := place(&"furniture/table_medium", &"library", 4.6, 4.4)
 	on(study, &"props/candle_triple", 0.4)
@@ -177,7 +179,7 @@ func _middle() -> void:
 	torch(&"library", Wall.W, 4.0)
 
 	owner_bed(against(&"furniture/bed_double_b", &"bedroom", Wall.E, 3.6))
-	loot(&"necklace", against(&"furniture/cabinet_small", &"bedroom", Wall.E, 5.6))
+	against(&"furniture/cabinet_small", &"bedroom", Wall.E, 5.6)
 	shelf_loot(&"scepter", &"bedroom", Wall.N, 5.6, 2.65)
 	hide(&"wardrobe", &"bedroom", Wall.S, 5.4)
 	place(&"furniture/rug_oval_a", &"bedroom", 3.6, 4.0)
@@ -186,19 +188,19 @@ func _middle() -> void:
 func _south() -> void:
 	# Kedi hazine kapısının önünde uyur.
 	hazard(&"cat", &"gallery", 6.2, 2.4, -90)
-	loot(&"bust_marble", against(&"furniture/pedestal", &"gallery", Wall.W, 3.4))
 	wall_loot(&"painting_cat", &"gallery", Wall.S, 2.4, 2.20)
 	wall_loot(&"painting_portrait", &"gallery", Wall.S, 4.6, 2.25)
 	hide(&"curtain", &"gallery", Wall.E, 6.0)
 	torch(&"gallery", Wall.S, 5.8)
 	torch(&"gallery", Wall.N, 4.4)
 
-	floor_loot(&"chest_gold", &"treasury", 6.6, 1.6, -45)
 	shelf_loot(&"gem_ruby", &"treasury", Wall.N, 4.0, 2.40)
 	shelf_loot(&"crown", &"treasury", Wall.E, 6.2, 2.85)
 	shelf_loot(&"jewel_egg", &"treasury", Wall.S, 5.4, 2.65)
 	hide(&"chest", &"treasury", Wall.S, 2.6)
 	torch(&"treasury", Wall.S, 4.2)
+	shelf_loot(&"candelabra_silver", &"treasury", Wall.N, 6.2, 2.20)
+	shelf_loot(&"chest_gold", &"treasury", Wall.W, 5.8, 2.65)
 
 	getaway(&"courtyard", 18.0, 8.6)
 	place(&"structure/well", &"courtyard", 8.0, 7.0)

@@ -4,10 +4,12 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 
 ## Her şatoda geçerli
 
-- **Boy gerekir:** Normal boyla alınabilenler günün hedefinin en çok %90'ıdır. Yüksek eşyalar 2,00 / 2,20 / 2,45 / 2,65 m boy ister ve yanlarında üstüne çıkılacak mobilya yoktur.
+- **Boy gerekir:** Normal boyla alınabilenler beş kişilik hedefin %40-49'udur. Tek kişiye yeter, iki kişiye bile boy vermeden yetmez.
+- **Yükseklik kişi sayısına göredir:** Plandaki raf ve tablo yükseklikleri iki kişiliktir. `Level.players` arttıkça duvarda yükselirler (`HeightRules.needed_height`), tek kişide normal boya inerler. Yanlarında üstüne çıkılacak mobilya, yukarıda uzanılacak balkon yoktur.
+- **Yüksek odalar:** Her şatoda iki kat yüksek odalar vardır (planda bir üst katta küçük harf). En değerli eşyalar orada asılıdır; kalabalık ekipte birkaç arkadaşın boyunu ister. Alçak odada raf tavana kadar yükselir.
 - **Çıkmaz yok:** Zindan ve bilerek seçilenler dışında her odanın en az iki çıkışı, içeride en az bir saklanma yeri vardır.
 - **Boysuz yol var:** Kilitli kapıların arkasına daha uzun bir yoldan ya da anahtarla da varılır.
-- **2,70 m sığar:** En uzun oyuncu sahibin gezdiği her odaya girer. Alçak geçitlere yalnızca 1,60 m ve altı, çömelerek girer; arkadaşına 35 cm veren oyuncu 1,50 m kalır ve geçidi açmış olur.
+- **Uzun oyuncu sığar:** Boyu 4,5 m'ye kadar olan oyuncu, çömelerek, sahibin gezdiği her odaya girer. Alçak geçitlere yalnızca 1,60 m ve altı, çömelerek girer; arkadaşına 35 cm veren oyuncu 1,50 m kalır ve geçidi açmış olur.
 
 ## Şatolar
 
@@ -69,6 +71,7 @@ for m in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
 ## Kullanırken
 
 - Eşya değerleri `Level.day` gününün ganimetine ölçeklenir. Sahneyi ağaca eklemeden önce `day` alanını yaz.
+- `Level.players` da aynı yerde yazılır. Sonra değişirse `EventBus.crew_size_changed` ile raflar yer değiştirir ve `castle_heights_changed` yayılır.
 - `id` ve düğüm adları her makinede aynıdır. Plan değişirse değişir; kayda `id` yazma.
 - Soygunu başlatmadan ve yol sormadan önce `await level.wait_navigation()` bekle.
 - Yürünebilir alan `level.nav_region` içindedir (sahip ölçüsü, alçak geçide girmez). Küçükler için `level.bake_navigation(0.25, 0.75)` sonucunu ayrı bir haritada kullan.

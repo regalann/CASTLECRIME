@@ -20,11 +20,8 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var folder := args[0] if args else "res://levels/docs"
 	for i in CastleList.PATHS.size():
-		var scene := load(CastleList.PATHS[i]) as PackedScene
-		var state := scene.get_state()
-		for p in state.get_node_property_count(0):
-			if state.get_node_property_name(0, p) == &"layout_script":
-				_write(state.get_node_property_value(0, p).new(), i + 1, "%s/castle_%02d.svg" % [folder, i + 1])
+		var layout := load(CastleList.PATHS[i].get_basename() + ".gd") as GDScript
+		_write(layout.new(), i + 1, "%s/castle_%02d.svg" % [folder, i + 1])
 	quit()
 
 func _write(layout: LevelLayout, day: int, path: String) -> void:
