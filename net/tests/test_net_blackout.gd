@@ -9,6 +9,8 @@ func test_short_blackout() -> void:
 	check("istemci girdi", a != 0)
 	if a == 0:
 		return
+	# Host onu listeye aldı, ama bunu bildiren paket kaybolmuş olabilir. Haber varmadan ağ kesilirse istemci giremez.
+	check("istemci de girdiğini biliyor", await link.ask(a, &"report") != null)
 	await _wait(1.5)
 	network.loss = 1.0
 	await _wait(7.5)
