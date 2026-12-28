@@ -138,6 +138,10 @@ func check_furniture() -> void:
 				check("%s, %s|%s geçişini kapatıyor" % [p.model, o.a, o.b], not free.intersects(p.box().grow(-0.04)))
 			for m in level.markers(K.LOOT):
 				check("%s, %s|%s geçişinde duruyor" % [m.tag, o.a, o.b], not free.has_point(m.position))
+			for m: LevelMarker in level.markers(K.SWITCH) + level.markers(K.HAZARD):
+				if m.kind == K.SWITCH or m.position.y - m.floor_y > 1.0:
+					var foot := Vector3(m.position.x, m.floor_y + 1.0, m.position.z)
+					check("%s, %s|%s geçişinin önünde asılı" % [m.tag, o.a, o.b], not free.grow(0.3).has_point(foot))
 
 func check_rooms() -> void:
 	for r in level.layout.rooms:

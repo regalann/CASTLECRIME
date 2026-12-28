@@ -258,14 +258,14 @@
 <circle cx="71.6" cy="341.6" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="71.6" y="335.6" font-size="8" text-anchor="middle" fill="#212529">2.05 m</text>
 <circle cx="211.6" cy="344.9" r="4" fill="#e0a800" stroke="#fff"/>
-<circle cx="340.4" cy="345.2" r="4" fill="#e0a800" stroke="#fff"/>
+<circle cx="382.4" cy="345.2" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="354.4" cy="438.4" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="354.4" y="432.4" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
 <circle cx="192.0" cy="434.5" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="276.0" cy="341.0" r="4" fill="#e03131" stroke="#fff"/>
-<text x="276.0" y="335.0" font-size="8" text-anchor="middle" fill="#212529">cuckoo</text>
-<circle cx="276.0" cy="341.0" r="4" fill="#9c36b5" stroke="#fff"/>
-<text x="276.0" y="335.0" font-size="8" text-anchor="middle" fill="#212529">cuckoo</text>
+<circle cx="337.6" cy="341.0" r="4" fill="#e03131" stroke="#fff"/>
+<text x="337.6" y="335.0" font-size="8" text-anchor="middle" fill="#212529">cuckoo</text>
+<circle cx="337.6" cy="341.0" r="4" fill="#9c36b5" stroke="#fff"/>
+<text x="337.6" y="335.0" font-size="8" text-anchor="middle" fill="#212529">cuckoo</text>
 <circle cx="466.4" cy="436.2" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="466.4" y="430.2" font-size="8" text-anchor="middle" fill="#212529">2.45 m</text>
 <circle cx="429.2" cy="384.4" r="4" fill="#2f9e44" stroke="#fff"/>
