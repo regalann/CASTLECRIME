@@ -1,9 +1,11 @@
 extends TestCase
 ## Şato saati: hangi günde ne işler, ne zaman açılır, gürültüyü ne zaman örter.
 
-const SAVE := "user://test_clock_save.json"
 const Phase := EventBus.Phase
 const STEP := 0.05
+
+## Süreç numarası adda durur: yan yana çalışan iki test takımı aynı kaydı kullanmasın.
+var save_path := "user://test_clock_save_%d.json" % OS.get_process_id()
 
 var cycles: Array = []
 var masks: Array[bool] = []
@@ -78,9 +80,9 @@ func _noise() -> void:
 
 
 func test_director_masks_noise() -> void:
-	SaveStore.new(SAVE).write({ "day": 3, "run_total": 0, "best_day": 3 })
+	SaveStore.new(save_path).write({ "day": 3, "run_total": 0, "best_day": 3 })
 	var d := GameDirector.new()
-	d.save_path = SAVE
+	d.save_path = save_path
 	add_child(d)
 	d.set_physics_process(false)
 	d._physics_process(STEP)
@@ -102,5 +104,5 @@ func test_director_masks_noise() -> void:
 
 func _clean() -> void:
 	for suffix: String in ["", ".tmp", ".bad"]:
-		if FileAccess.file_exists(SAVE + suffix):
-			DirAccess.remove_absolute(SAVE + suffix)
+		if FileAccess.file_exists(save_path + suffix):
+			DirAccess.remove_absolute(save_path + suffix)

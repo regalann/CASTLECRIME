@@ -1,11 +1,12 @@
 extends TestCase
 ## Gün akışı, sayaç, kayıt ve iki oyunculu ağ. Çalıştırma: tests/run.sh rules
 
-const SAVE := "user://test_rules_save.json"
-const PORT := 24817
 const Phase := EventBus.Phase
 ## Sayılar tuning.gd'den okunur; denge değişince testler bozulmaz.
 var quota := DayRules.quota(1)
+
+## Süreç numarası adda durur: yan yana çalışan iki test takımı aynı kaydı kullanmasın.
+var save_path := "user://test_rules_save_%d.json" % OS.get_process_id()
 
 var log: Array[String] = []
 var meters: Array[float] = []
@@ -222,13 +223,13 @@ func test_light_sleep() -> void:
 
 
 func _write_raw(text: String) -> void:
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
 
 
 func test_save() -> void:
-	var store := SaveStore.new(SAVE)
+	var store := SaveStore.new(save_path)
 	check("kayıt yokken boş", store.read().is_empty())
 	var s := RunState.new()
 	s.advance()
@@ -245,12 +246,12 @@ func test_save() -> void:
 	for bad: String in ["", "{yarım", "[]", '{"version":1}', '{"version":99,"day":1,"run_total":0,"best_day":1}',
 			'{"version":1,"day":"üç","run_total":0,"best_day":1}', '{"version":1,"day":-4,"run_total":0,"best_day":1}']:
 		_write_raw(bad)
-		check("bozuk kayıt: " + bad, store.read().is_empty() and not FileAccess.file_exists(SAVE))
+		check("bozuk kayıt: " + bad, store.read().is_empty() and not FileAccess.file_exists(save_path))
 
 
 func _director(parent: Node) -> GameDirector:
 	var d := GameDirector.new()
-	d.save_path = SAVE
+	d.save_path = save_path
 	parent.add_child(d)
 	d.set_physics_process(false)  # zamanı test ilerletir
 	return d
@@ -309,18 +310,20 @@ func test_director() -> void:
 	d.free()
 
 
-## Aynı süreçte gerçek ENet ile bir host, bir istemci.
+## Aynı süreçte gerçek ENet ile bir host, bir istemci. Boş portu işletim sistemi seçer.
 func test_two_players() -> void:
 	var sides: Array[Node] = []
 	var peers: Array[ENetMultiplayerPeer] = []
+	var port := 0
 	for side: String in ["Host", "Client"]:
 		var node := Node.new()
 		node.name = side
 		add_child(node)
 		get_tree().set_multiplayer(SceneMultiplayer.new(), node.get_path())
 		var peer := ENetMultiplayerPeer.new()
-		var error := peer.create_server(PORT) if side == "Host" else peer.create_client("127.0.0.1", PORT)
+		var error := peer.create_server(port) if side == "Host" else peer.create_client("127.0.0.1", port)
 		check("%s bağlantısı kuruldu" % side, error == OK)
+		port = peer.host.get_local_port()
 		node.multiplayer.multiplayer_peer = peer
 		sides.append(node)
 		peers.append(peer)
@@ -356,5 +359,5 @@ func _until(condition: Callable) -> bool:
 
 func _clean() -> void:
 	for suffix: String in ["", ".tmp", ".bad"]:
-		if FileAccess.file_exists(SAVE + suffix):
-			DirAccess.remove_absolute(SAVE + suffix)
+		if FileAccess.file_exists(save_path + suffix):
+			DirAccess.remove_absolute(save_path + suffix)
