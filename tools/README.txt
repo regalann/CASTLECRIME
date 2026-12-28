@@ -14,15 +14,25 @@ The game starts in Turkish on a Turkish computer and in English everywhere
 else. Change it in the top left corner of the main menu, or in "Settings".
 
 PLAYING TOGETHER
-- Everyone needs the same zip. If the version in the file name differs,
-  the games won't match.
+- Everyone needs the same zip. If the version in the file name differs, the
+  game won't let you into the room.
 - One player clicks "Host". The others click "Join" and type the host's
   address.
 - In the same house, the address is on the host's screen under
-  "Address for friends on your network".
-- In different houses, the host's router must forward UDP port 24565 to
-  the host's computer. Friends type the host's internet (IP) address.
+  "Address for friends on your network". In different houses, see below.
 - The others click "Ready", then the host clicks "Start heist".
+
+PLAYING FROM DIFFERENT HOUSES
+1. Everyone installs the free program Radmin VPN: www.radmin-vpn.com
+2. There, one player clicks "Create network" and gives its name and password
+   only to the people who will play. The others click "Join network" and type
+   the same name and password.
+3. When Windows asks, the host allows both private and public networks.
+4. In the game, the others click "Join" and type the address shown on the
+   host's screen under "Address for friends far away". It starts with 26 and
+   is also in the host's Radmin window.
+If you don't want Radmin, the host's router must forward UDP port 24565 to
+the host's computer. The others type the host's internet (IP) address.
 
 ENDING THE DAY
 - Take what you steal to the back of the van and press E to load it.
@@ -61,3 +71,4 @@ Change the keys in the game's "Settings" screen.
 IF SOMETHING GOES WRONG
 Send this file (paste the path into the folder's address bar):
 %APPDATA%\Godot\app_userdata\CASTLECRIME\logs\godot.log
+If you couldn't connect, the host's file is needed too.

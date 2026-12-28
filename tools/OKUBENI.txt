@@ -14,14 +14,24 @@ Oyun Türkçe bilgisayarda Türkçe, ötekilerde İngilizce açılır. Ana menü
 sol üst köşesinden ya da "Ayarlar" ekranından değiştirilir.
 
 BİRLİKTE OYNAMAK
-- Herkeste aynı zip olsun. Dosya adındaki sürüm farklıysa oyunlar uyuşmaz.
+- Herkeste aynı zip olsun. Dosya adındaki sürüm farklıysa oyun odaya almaz.
 - Bir kişi "Oyun kur"a basar. Ötekiler "Katıl"a basıp onun adresini yazar.
 - Aynı evdeyseniz adres, oda kuranın ekranında "Aynı evdekiler için adres"
-  diye yazar.
-- Farklı evlerdeyseniz oda kuranın modeminde UDP 24565 numaralı bağlantı
-  noktası onun bilgisayarına yönlendirilmeli. Arkadaşları da onun internet
-  adresini (IP) yazar.
+  diye yazar. Ayrı evlerdeyseniz sıradaki bölüme bakın.
 - Ötekiler "Hazırım" der, oda kuran "Soyguna başla"ya basar.
+
+AYRI EVLERDEN OYNAMAK
+1. Herkes ücretsiz Radmin VPN programını kursun: www.radmin-vpn.com
+2. Orada bir kişi "Ağ oluştur"a (Create network) basıp ağın adını ve
+   parolasını yalnızca oynayacaklara versin. Ötekiler "Ağa giriş yap"a
+   (Join network) basıp aynı adı ve parolayı yazsın.
+3. Oda kuran, Windows sorunca hem özel hem ortak ağlar için izin versin.
+4. Ötekiler oyunda "Katıl"a basıp oda kuranın ekranında "Uzaktakiler için
+   adres" diye yazan adresi yazsın. Bu adres 26 ile başlar, oda kuranın
+   Radmin penceresinde de yazar.
+Radmin kurmak istemezseniz oda kuranın modeminde UDP 24565 numaralı bağlantı
+noktası onun bilgisayarına yönlendirilmeli. Ötekiler onun internet adresini
+(IP) yazar.
 
 GÜNÜ BİTİRMEK
 - Çaldıklarını arabanın arkasına götür, E ile yükle.
@@ -59,3 +69,4 @@ Tuşlar oyunun "Ayarlar" ekranından değişir.
 SORUN ÇIKARSA
 Şu dosyayı gönder (adresi klasör çubuğuna yapıştır):
 %APPDATA%\Godot\app_userdata\CASTLECRIME\logs\godot.log
+Bağlanamadıysanız oda kuranın dosyası da gerekir.
