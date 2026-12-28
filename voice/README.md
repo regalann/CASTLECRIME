@@ -22,6 +22,22 @@ Mikrofon, boya göre perde, uzak/yakın ses ve konuşma şiddeti. Eklenti isteme
 - Ses `Voice` adlı ses yoluna gider; o yol yoksa `Master`'a gider.
 - Sesi yalnızca `StaticBody3D` engeller (`VoiceSpeaker.wall_mask`, varsayılan 1. katman).
 
+## Papağan
+
+`VoiceEcho` düğümünü (`voice/voice_echo.gd`) papağan sahnesine çocuk olarak koy; her makinede aynı yolda dursun. `VoiceChat`'i kendisi bulur.
+
+| Çağrı | Anlamı |
+|---|---|
+| `hear(peer_id, gecikme)` | Yalnızca host'ta. Oyuncunun sözünü alır (en çok 3 sn), `gecikme` saniye sonra tekrarlar. Meşgulse `false` |
+| `cancel()` | Örtü atılınca veya bisküvi verilince sözü unutur, konuşuyorsa susar |
+| `repeat_started(peer_id, seconds)` | Tekrar başladı. Oyuncu yalnızca mırıldandıysa `seconds` 0'dır; papağan kendi sesiyle ötmeli |
+| `repeat_finished` | Bitti ya da iptal edildi |
+
+- Kimi duyduğuna papağanın kendisi karar verir: `noise_made` (VOICE) gelince `CastleTuning.PARROT_HEARS` ile karşılaştırıp `hear(peer_id, CastleTuning.PARROT_DELAY)` çağırır.
+- Bu düğüm `noise_made` yaymaz; gürültüyü papağan yayar.
+- Söz yalnızca host'un belleğinde durur ve en geç 5 saniyede silinir (tekrarlanacak söz tekrar bitince). Dosyaya yazılmaz. Sahnede papağan yoksa hiçbir konuşma hatırlanmaz.
+- Papağan 1,3 kat ince ve bağırarak konuşur; kalın sesli oyuncunun tekrarı yine daha kalındır.
+
 ## Nasıl çalışır
 
 Mikrofon, 24 kHz'e indirme, şiddet ölçümü ve konuşma algılama, perde, IMA ADPCM (konuşurken kişi başına yaklaşık 98 kbit/sn), güvenilmez ağ kanalı, tampon, 3B hoparlör.

@@ -7,6 +7,7 @@ extends Node
 
 enum Mode { OPEN, PUSH_TO_TALK }
 
+const GROUP := &"voice_chat"
 const CHANNEL := 3                  # ses, oyun paketlerini bekletmesin
 const NOISE_INTERVAL := 0.25        # sn
 const CULL_MARGIN := 1.3            # menzilin bu kadar dışındakine paket gönderilmez
@@ -19,6 +20,7 @@ const MAX_PACKETS_PER_SECOND := 80  # 50 normal; fazlasını gönderen bozuktur
 
 var sender: VoiceSender
 var mic_error := ""
+var memory := VoiceMemory.new()     # yalnızca host'ta dolar
 
 var _bodies: Dictionary[int, Node3D] = {}
 var _heights: Dictionary[int, float] = {}
@@ -27,6 +29,9 @@ var _talking: Dictionary[int, bool] = {}
 var _heard: Dictionary[int, float] = {}     # host: son aralıktaki en yüksek şiddet
 var _budget: Dictionary[int, float] = {}
 var _noise_timer := 0.0
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
 
 func _ready() -> void:
 	EventBus.height_changed.connect(_on_height_changed)
@@ -50,6 +55,7 @@ func unregister_player(peer_id: int) -> void:
 	_bodies.erase(peer_id)
 	_heard.erase(peer_id)
 	_budget.erase(peer_id)
+	memory.forget(peer_id)
 	_set_talking(peer_id, false)
 	_talking.erase(peer_id)
 	if _speakers.has(peer_id):
@@ -111,6 +117,7 @@ func _process(delta: float) -> void:
 	_noise_timer += delta
 	if _noise_timer >= NOISE_INTERVAL:
 		_noise_timer = 0.0
+		memory.forget_old(Time.get_ticks_msec())
 		_publish_noise()
 
 ## Mikrofon karelerini işler ve gönderir. Testler mikrofon yerine bunu çağırır.
@@ -153,6 +160,8 @@ func _hear(from: int, packet: PackedByteArray) -> void:
 	var info := VoicePacket.decode(packet)
 	if info.is_empty():
 		return
+	if is_host():
+		memory.add(from, Time.get_ticks_msec(), packet)
 	_heard[from] = maxf(_heard.get(from, 0.0), info.loudness)
 	if from != _my_id():
 		_set_talking(from, info.flags & VoicePacket.FLAG_END == 0)
@@ -161,7 +170,7 @@ func _hear(from: int, packet: PackedByteArray) -> void:
 
 ## Gürültüye host karar verir. Şiddet bir saniyelik konuşma değeridir, süreye bölünmez.
 func _publish_noise() -> void:
-	if _is_host():
+	if is_host():
 		for peer_id in _heard:
 			if _heard[peer_id] > 0.0 and is_instance_valid(_bodies.get(peer_id)):
 				EventBus.noise_made.emit(_bodies[peer_id].global_position, _heard[peer_id],
@@ -180,12 +189,23 @@ func _set_talking(peer_id: int, value: bool) -> void:
 		_talking[peer_id] = value
 		EventBus.talking_changed.emit(peer_id, value)
 
+func is_connected_to_peers() -> bool:
+	return _connected() and not multiplayer.get_peers().is_empty()
+
 func _connected() -> bool:
 	return multiplayer.has_multiplayer_peer() \
 			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 
-func _is_host() -> bool:
-	return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
+## Tek başına oynayan da host'tur. Kapanmış bağlantıya kimlik sormak motor hatası verir.
+func is_host() -> bool:
+	if not multiplayer.has_multiplayer_peer():
+		return true
+	match multiplayer.multiplayer_peer.get_connection_status():
+		MultiplayerPeer.CONNECTION_CONNECTED:
+			return multiplayer.is_server()
+		MultiplayerPeer.CONNECTION_CONNECTING:
+			return false
+	return true
 
 func _my_id() -> int:
 	return multiplayer.get_unique_id() if _connected() else 1
