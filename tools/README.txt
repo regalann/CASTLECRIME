@@ -28,8 +28,9 @@ PLAYING FROM DIFFERENT HOUSES
    only to the people who will play. The others click "Join network" and type
    the same name and password.
 3. When Windows asks, the host allows both private and public networks.
-4. In the game, the others click "Join" and type the host's address from the
-   host's Radmin window. It starts with 26.
+4. In the game, the others click "Join" and type the address shown on the
+   host's screen under "Address for friends far away". It starts with 26 and
+   is also in the host's Radmin window.
 If you don't want Radmin, the host's router must forward UDP port 24565 to
 the host's computer. The others type the host's internet (IP) address.
 

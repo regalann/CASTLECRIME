@@ -26,8 +26,9 @@ AYRI EVLERDEN OYNAMAK
    parolasını yalnızca oynayacaklara versin. Ötekiler "Ağa giriş yap"a
    (Join network) basıp aynı adı ve parolayı yazsın.
 3. Oda kuran, Windows sorunca hem özel hem ortak ağlar için izin versin.
-4. Ötekiler oyunda "Katıl"a basıp oda kuranın Radmin penceresinde yazan
-   adresini yazsın. Bu adres 26 ile başlar.
+4. Ötekiler oyunda "Katıl"a basıp oda kuranın ekranında "Uzaktakiler için
+   adres" diye yazan adresi yazsın. Bu adres 26 ile başlar, oda kuranın
+   Radmin penceresinde de yazar.
 Radmin kurmak istemezseniz oda kuranın modeminde UDP 24565 numaralı bağlantı
 noktası onun bilgisayarına yönlendirilmeli. Ötekiler onun internet adresini
 (IP) yazar.
