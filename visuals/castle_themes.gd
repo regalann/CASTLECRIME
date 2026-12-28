@@ -38,8 +38,8 @@ const LIST: Array[Dictionary] = [
 	# Buz mavisi, kuzey ışıkları, kar.
 	{ "id": &"ice_castle", "sky_top": Color("071a38"), "sky_horizon": Color("5fa8d8"), "hills": Color("a8cdea"),
 		"moon": Color("f4fbff"), "clouds": 0.2, "stars": 1.0, "aurora": 1.0, "moonlight": Color("b8e2ff"),
-		"moonlight_energy": 1.2, "ambient": Color("86bcec"), "ambient_energy": 0.6, "flame": Color("ffc27a"),
-		"fog": Color("8abce0"), "fog_density": 0.012, "weather": T.SNOW, "motes": M.FROST,
+		"moonlight_energy": 1.2, "ambient": Color("86bcec"), "ambient_energy": 0.5, "flame": Color("ffb765"), "flame_energy": 1.45,
+		"fog": Color("8abce0"), "fog_density": 0.007, "weather": T.SNOW, "motes": M.FROST,
 		"stone": Color("c8e6ff"), "wood": Color("b8cce0"), "grass": Color("e8f4ff"), "saturation": 1.0 },
 	# Şeker renkleri, en aydınlık şato.
 	{ "id": &"toy_castle", "sky_top": Color("1c1a5e"), "sky_horizon": Color("b46ad0"), "hills": Color("2c2470"),
@@ -55,8 +55,8 @@ const LIST: Array[Dictionary] = [
 	# Kor kızılı ve altın; büyük final.
 	{ "id": &"dragon_castle", "sky_top": Color("1c0a10"), "sky_horizon": Color("b0482a"), "hills": Color("2a0e10"),
 		"moon": Color("ffc07a"), "clouds": 0.7, "stars": 0.4, "moonlight": Color("ff9a70"), "moonlight_energy": 0.85,
-		"ambient": Color("8c5a88"), "ambient_energy": 0.65, "flame": Color("ff9c50"), "flame_energy": 1.2, "alarm": Color("ff2e1a"),
-		"fog": Color("6a2a1e"), "fog_density": 0.012, "weather": T.EMBERS, "motes": M.EMBERS, "stone": Color("f0d6cc"),
+		"ambient": Color("a47298"), "ambient_energy": 0.95, "flame": Color("ffa65c"), "flame_energy": 1.7, "alarm": Color("ff2e1a"),
+		"fog": Color("6a2a1e"), "fog_density": 0.007, "weather": T.EMBERS, "motes": M.EMBERS, "stone": Color("f0d6cc"),
 		"wood": Color("dcae96"), "grass": Color("7a5a3a"), "contrast": 1.1 },
 ]
 

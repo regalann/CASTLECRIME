@@ -139,6 +139,19 @@ func test_gong_pulses_only_while_ringing() -> void:
 	await frames(150)
 	equal("halka kaldı", atmosphere.zones.get_child_count(), 0)
 
+func test_gold_covers_the_noisy_floor() -> void:
+	atmosphere.dress_with(visuals, 10, [], [])
+	atmosphere.add_hazards([_hazard(&"gold_floor")])
+	equal("altın serilmedi", atmosphere.zones.find_children("*", "GoldFloor", false, false).size(), 1)
+	var zone := AABB(Vector3(2, 0, 3), Vector3(11, 3, 9))
+	var spots := GoldFloor.places(zone, 1)
+	var covered := AABB(spots[0].origin, Vector3.ZERO)
+	for spot in spots:
+		covered = covered.expand(spot.origin)
+	check("para alanın dışına taşıyor", zone.grow(0.01).encloses(covered))
+	check("alanın kenarı boş", covered.size.x > zone.size.x * 0.9 and covered.size.z > zone.size.z * 0.9)
+	equal("yerler her makinede aynı değil", GoldFloor.places(zone, 1), spots)
+
 func test_ground_leaves_cellars_open() -> void:
 	var cellar := Rect2(4, 4, 8, 8)
 	for day: int in [1, 6]:
