@@ -28,10 +28,13 @@ Test: `tests/run.sh ai/`
 ## Şato sahibi
 
 - Sayaç dolunca uyanır, 4 saniyede kalkar (kalkarken kimseyi görmez) ve onu uyandıran sesin yerine gider. Kapısının önündekini 4, uzak odadakini 8-15 saniyede bulur; saklanma zamanı budur.
-- **Üstüne eşya atılınca** homurdanır, yarım saniye sonra uyanır ve eşyanın atıldığı yere gider. Uyanıkken kafasına eşya yiyen 1,2 saniye durup başını tutar, sonra atanın yanına yürür; açmak üzere olduğu dolabı bırakır. 6 saniye geçmeden yeniden sersemlemez. Gövdesi (`LAYER_CREATURE`) yalnızca atılan eşyayı durdurur, oyuncular içinden geçer.
+- **Uyurken üstüne eşya atılınca** homurdanır, yarım saniye sonra uyanır ve eşyanın atıldığı yere gider. Gövdesi (`LAYER_CREATURE`) yalnızca atılan eşyayı durdurur, oyuncular içinden geçer.
+- **Uyanıkken kafasına eşya yiyince** 10 saniye yerde oturur: görmez, duymaz, kimseyi tutamaz. Kovaladığını ve açmak üzere olduğu dolabı bırakır; kalkınca eşyayı son atanın yerine koşar. Yerdeyken ve kalktıktan sonraki 6 saniyede gelen eşya onu yeniden sersemletmez. Yatağından kalktığı 4 saniyede de sersemlemez, yalnızca nereye gideceğini öğrenir.
+- **Her sersemleyişten sonra** (dolap kapağı da sayılır) yürüyüşü ve koşusu %10 hızlanır, en çok beş kez. Yatağına dönüp uyuyunca yatışır.
 - 90 saniye oda oda arar; yolda duyduğu sese sapar. Fısıltıyı ve çömelerek yürümeyi ancak dibinde duyar.
 - 2,70'i 16 m'den, 1,85'i 12 m'den, 1,00'i ve çömelen 1,85'i 9 m'den görür. Uzaktakini fark etmesi bir saniye sürer.
-- Kovalarken 4,4 m/sn koşar. Boyu 2,22 m ve üstü olan kaçamaz, boyunu geri vermesi gerekir.
+- **Kovalarken** hırsızdan yalnızca biraz hızlıdır. Yeni gördüğünü önce 0,8 saniye gösterir, 3,2 m/sn ile başlar, 4 saniyede hızlanır: kovaladığının koşusundan (boyu ve yükü hesaba katılır) 0,5 m/sn hızlı, en çok 6 m/sn. Düz koşuda herkese yavaş yavaş yetişir; uzun ve yüklü olan o sürede daha az yol alır, 1,30 m'den kısa olan ondan hızlı koşar. Köşe dönen, saklanan ve arkadaşı eşya atan kurtulur.
+- On şatoda, saklanmadan ve yardım almadan koşan normal boylu hırsızla ölçüldü: üçte biri gözden kaybolup kurtulur, yakalananlar görüldükten 5-12 saniye sonra yakalanır. Sahip bir kez sersemletildiyse 4,5-7,5, beş kez sersemletildiyse 3-4 saniye sonra.
 - **Cüce ve dev (boy sınırı yok):** devin başı kapının üstünde kalsa da bacaklarından görür; yüksek odadaki devi uyandıktan 5-17 saniye sonra görür, 7-21 saniyede tutar. Daha fazla yaklaşamadığı hırsıza eğilip 1,6 m uzanır. Yürüyemediği ama gördüğü köşedekine (yatağın duvar tarafı, sandıkların arası) 1,2 saniye bakıp 3,5 m'ye kadar uzanır; on şatoda bundan uzak köşe yok (`test_dwarf_and_giant.gd` tarar). Görmediği cüceyi kaybeder, başında beklemez.
 - **Saklanıp nefesini tutan bulunmaz.** Bulunma yolları: girerken görülmek, içeride konuşmak, sahip 2,6 m'deyken nefes almak (sakin 2,8, soluk soluğa 1,2 saniyede), kapağı aralamak (8 m'den, önündeyken), perde (ayakları 3,5 m'den görünür), kovalanırken onu kaybettiği yerin 2,5 m yakınındaki dolaba girmek.
 - **Bildiği dolabın** önüne gelince kulpu tutar (`hide_spot_checked`: `HANDLE`), 1 saniye sonra açar (`OPENED`), içeridekini çıkarır. O bir saniyede kapağı yüzüne yerse (`hide_slammed`) 1,4 m geri sendeler, 2,4 saniye sersemler, kaçanın ilk 0,8 saniyede gittiği yere koşar. Her çarpılışta kulpu daha kısa tutar (0,7, sonra 0,45 saniye).
@@ -86,11 +89,12 @@ Horlarken duymaz. Nefes alırken salondaki sesleri biriktirir: önce tek gözün
 | `drop_forced(peer_id)` | Biz yayarız; elindekini `interact/` düşürür. |
 | `hide_spot_checked(spot_id, state)` | Biz yayarız: sahip kapağı tuttu, açtı, bıraktı. Kapağı `interact/` oynatır. |
 | `player_caught(peer_id)` | Biz yayarız; saklandığı yerden çıkarmak ve zindana taşımak `interact/` işidir. |
+| `owner_dazed(seconds)` | Biz yayarız, her makinede yerel: sahip sersemledi, bu kadar saniye öyle kalacak (eşyada 10, kapakta 2,4). Eşya çarpıp sersemletmezse yayılmaz, yalnızca `owner/bonk` çalar. |
 | `noise_made(..., OBSTACLE, 0)` | Biz yayarız: canlıların bağırışı ve penguenlerin adımı. |
 | `cat_state_changed`, `owner_state_changed`, `obstacle_state_changed` | Değiştiği anda. Şato kurulunca başlangıç durumu da yayılır, soygun sürerken katılan istemcide son bilinen durum. |
 
 - **Gruplar:** hepsi `creatures`, kediler ayrıca `cats`, sahip `castle_owner`, ötekiler `obstacles` (sürünün üyeleri aynı `obstacle_id` ve `state` değerini taşır). `state` alanı her makinede doğrudur.
-- **Görüntü:** `animation/<ad>_view.tscn` (`cat`, `owner`, `goose`, `portrait`, `ghost`, `parrot`, `penguin`, `soldier`, `mimic`, `dragon`) varsa kendiliğinden eklenir, yoksa düz model. `look_at_point`, `pounce`, `peek`, `catch_player`, `struck`, `slammed`, `honk`, `peck`, `shout`, `snatch`, `trumpet`, `roar` çağrıları her makinede oynar.
+- **Görüntü:** `animation/<ad>_view.tscn` (`cat`, `owner`, `goose`, `portrait`, `ghost`, `parrot`, `penguin`, `soldier`, `mimic`, `dragon`) varsa kendiliğinden eklenir, yoksa düz model. `look_at_point`, `pounce`, `peek`, `catch_player`, `struck`, `dazed(seconds)`, `slammed`, `honk`, `peck`, `shout`, `snatch`, `trumpet`, `roar` çağrıları her makinede oynar.
 - **Kapılar:** canlılar gezinme ağıyla yürür, hiçbir gövdeye çarpmaz; yalnızca sahibin atılan eşyayı durduran bir gövdesi vardır. Kapalı kanat katman 8'de ise görüşü keser.
 - **Ağ:** yerler 4. kanaldan saniyede 20 kez, yalnızca şatosunu kurmuş istemcilere gider. İki süreçli deneme: `tests/test_two_machines.gd`.
 
@@ -107,8 +111,8 @@ Horlarken duymaz. Nefes alırken salondaki sesleri biriktirir: önce tek gözün
 | Sahip | |
 |---|---|
 | `SLEEPING` | Yatağında uyur |
-| `SEARCHING` | 4 sn kalkar, sonra arar. Saklanma yerine bakarken `peek`, yakalayınca `catch_player` çağrılır. |
-| `CHASING` | Koşar |
+| `SEARCHING` | 4 sn kalkar, sonra arar. Saklanma yerine bakarken `peek`, yakalayınca `catch_player` çağrılır. Sersemken de bu durumdadır. |
+| `CHASING` | Hırsızı gösterir, sonra koşar |
 | `RETURNING` | Yatağına yürür |
 
 | Kazlar (`geese`) | |

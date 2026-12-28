@@ -144,6 +144,17 @@ func test_client_follows_host() -> void:
 	equal("istemcideki durum", sides[1].castle_owner.state, EventBus.OwnerState.SEARCHING)
 	check("hareketler gelmedi", spy.calls.has(&"look_at_point"))
 	equal("istemci harita kurdu", sides[1]._nav_ready, false)
+	# Sersemleyince iki taraf da süreyi duyar; o sırada yeniden katılan yalnızca kalanını.
+	log.clear()
+	EventBus.owner_struck.emit(1, Vector3(20, 0, 19))
+	await frames(30)
+	equal("iki tarafa duyuruldu", states(&"owner_dazed"), [CreatureTuning.OWNER_DAZE_TIME, CreatureTuning.OWNER_DAZE_TIME])
+	check("yere oturma hareketi gelmedi", spy.calls.has(&"dazed"))
+	sides[1].setup(level)
+	await frames(30)
+	equal("yeniden katılana da duyuruldu", seen_in_log(&"owner_dazed"), 3)
+	var left: float = states(&"owner_dazed").back()
+	check("kalan süre %.1f sn" % left, left > 0.0 and left < CreatureTuning.OWNER_DAZE_TIME - 0.3)
 	for part in sides:
 		part.multiplayer.multiplayer_peer = null
 	for peer in peers:
@@ -153,6 +164,8 @@ class GestureSpy extends Node3D:
 	var calls: Array[StringName] = []
 	func look_at_point(_at: Vector3) -> void:
 		calls.append(&"look_at_point")
+	func dazed(_seconds: float) -> void:
+		calls.append(&"dazed")
 
 ## Bir adımda vardığı yerden, yakındaki yeni hedefe de yürür.
 func test_walks_to_a_near_second_goal() -> void:

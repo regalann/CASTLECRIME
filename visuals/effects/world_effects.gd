@@ -11,7 +11,6 @@ const DUST := Color(0.80, 0.74, 0.66, 0.42)
 const HEAVY := 2.8       # m, bu boy ve üstünün adımı yerden toz kaldırır
 const FALL := 0.9        # m, bundan yüksekten inenin ayağının altından toz kalkar
 const GLASS_BROKEN := 2  # interact/glass_case.gd
-const BONK := &"owner/bonk"
 
 ## Boy hortumları: [veren, alan] -> hortum.
 var hoses: Dictionary[Vector2i, HeightHose] = {}
@@ -43,7 +42,7 @@ func _ready() -> void:
 	EventBus.cat_state_changed.connect(_on_cat_state)
 	EventBus.owner_state_changed.connect(_on_owner_state)
 	EventBus.obstacle_state_changed.connect(_on_obstacle_state)
-	EventBus.sound_requested.connect(_on_sound)
+	EventBus.owner_dazed.connect(_on_owner_dazed)
 	EventBus.hide_state_changed.connect(_on_hide_state)
 	EventBus.humming_changed.connect(_on_humming)
 	EventBus.player_caught.connect(_on_player_caught)
@@ -173,10 +172,9 @@ func _on_owner_state(state: EventBus.OwnerState) -> void:
 			EventBus.OwnerState.RETURNING: MoodSign.Mood.NONE,
 		}[state], 0.5)
 
-## Fırlatılan eşyanın sahibe çarptığını her makine sesinden duyar.
-func _on_sound(cue: StringName, _at: Vector3) -> void:
-	if cue == BONK:
-		daze(get_tree().get_first_node_in_group(&"castle_owner"), CreatureTuning.OWNER_DAZE_TIME)
+## Her makinede gelir; sahibi sersemletmeyen eşyada gelmez.
+func _on_owner_dazed(seconds: float) -> void:
+	daze(get_tree().get_first_node_in_group(&"castle_owner"), seconds)
 
 func _on_hide_state(spot_id: int, state: int) -> void:
 	var slammed := (state & HideSpot.SLAMMED) != 0

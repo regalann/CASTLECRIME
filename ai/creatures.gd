@@ -16,7 +16,7 @@ const STATE_SOUNDS: Dictionary[StringName, Dictionary] = {
 	&"dragon": { Dragon.State.STIRRING: &"dragon/stir" },
 }
 const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"catch_player", &"honk", &"peck",
-		&"shout", &"snatch", &"trumpet", &"roar", &"soothed", &"struck", &"slammed"]
+		&"shout", &"snatch", &"trumpet", &"roar", &"soothed", &"struck", &"slammed", &"dazed"]
 
 ## Boşsa yanındaki "Castles" düğümü kullanılır. O da yoksa setup() elle çağrılır.
 @export var castles: CastleLoader
@@ -354,22 +354,32 @@ func gesture(creature: Creature, what: StringName, args: Array = []) -> void:
 		_gesture.rpc_id(id, _all.find(creature), what, args)
 
 func _play(creature: Creature, what: StringName, args: Array) -> void:
-	if what == &"catch_player":
-		var body := thieves.body_of(args[0])
-		if body == null:
-			return
-		args = [body]
-	elif what == &"soothed":
-		EventBus.sound_requested.emit(&"dragon/soothed", creature.global_position)
-	elif what == &"struck" or what == &"slammed":
-		EventBus.sound_requested.emit(&"owner/bonk", creature.global_position)
+	match what:
+		&"catch_player":
+			var body := thieves.body_of(args[0])
+			if body == null:
+				return
+			args = [body]
+		&"soothed":
+			EventBus.sound_requested.emit(&"dragon/soothed", creature.global_position)
+		&"struck":
+			EventBus.sound_requested.emit(&"owner/bonk", creature.global_position)
+		&"slammed":
+			EventBus.sound_requested.emit(&"owner/bonk", creature.global_position)
+			EventBus.owner_dazed.emit(CreatureTuning.OWNER_SLAM_DAZE)
+		&"dazed":
+			EventBus.owner_dazed.emit(args[0])
 	creature.play(what, args)
 
 ## İstemci canlılarını kurdu; daha önce gönderilen yer, sahnesi olmayan makinede hata verirdi.
 @rpc("any_peer", "call_remote", "reliable")
 func _watch() -> void:
-	if _is_host():
-		_watchers[multiplayer.get_remote_sender_id()] = true
+	if not _is_host():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	_watchers[id] = true
+	if castle_owner and castle_owner.daze_left() > 0.0:
+		_gesture.rpc_id(id, _all.find(castle_owner), &"dazed", [castle_owner.daze_left()])
 
 @rpc("authority", "call_remote", "reliable")
 func _gesture(index: int, what: StringName, args: Array) -> void:

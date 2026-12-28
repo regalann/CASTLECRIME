@@ -74,7 +74,8 @@ func test_struck_in_his_sleep() -> void:
 	run(CreatureTuning.OWNER_WAKE_TIME + 30.0, func() -> bool: return lord.flat_distance(from) < 1.0)
 	check("fırlatanın yerine gitmedi, %.1f m uzakta" % lord.flat_distance(from), lord.flat_distance(from) < 1.0)
 
-## Uyanıkken gelen eşya onu durdurur ve dolabın başından ayırır; arka arkaya atılanlar yerine çivilemez.
+## Uyanıkken kafasına eşya yiyen yerde oturur: dolabı bırakır, dibindekini görmez, gürültüyü duymaz.
+## Kalkınca eşyayı en son atanın yerine gider.
 func test_struck_while_awake() -> void:
 	var from := Vector3(20, 0, 19)
 	var wardrobe := hide_marker(&"wardrobe", &"kitchen")
@@ -83,48 +84,129 @@ func test_struck_while_awake() -> void:
 	lord.wake()
 	lord._go_to_spot(wardrobe.id, true)
 	run(1.0)
-	EventBus.owner_struck.emit(2, from)
+	EventBus.owner_struck.emit(2, FAR)
 	var at := lord.global_position
-	run(CreatureTuning.OWNER_DAZE_TIME - 0.1)
-	near("sersemken yürüdü", lord.flat_distance(at), 0.0, 0.01)
-	run(1.0)
-	at = lord.global_position
+	var taunter := add_thief(at - lord.global_basis.z)
+	run(4.0)
+	near("otururken gövdesinin tepesi", lord._solid.global_position.y + CreatureTuning.OWNER_TALL * 0.5 - at.y, CreatureTuning.OWNER_SITS_TALL, 0.01)
 	EventBus.owner_struck.emit(2, from)
-	run(1.0)
-	check("ikinci eşya da durdurdu", lord.flat_distance(at) > 1.0)
+	noise(at + Vector3(3, 0, 0), 9.0)
+	run(CreatureTuning.OWNER_DAZE_TIME - 4.1)
+	near("sersemken yürüdü", lord.flat_distance(at), 0.0, 0.01)
+	equal("sersemken yakaladı", seen_in_log(&"player_caught"), 0)
+	equal("bir kez sersemledi", states(&"owner_dazed"), [CreatureTuning.OWNER_DAZE_TIME])
+	taunter.at(Vector3(500, 0, 500))
 	run(30.0, func() -> bool: return lord.flat_distance(from) < 1.0)
-	check("eşyanın geldiği yere gitmedi", lord.flat_distance(from) < 1.0)
+	check("son atanın yerine gitmedi", lord.flat_distance(from) < 1.0)
+	near("kalkınca gövdesinin tepesi", lord._solid.global_position.y + CreatureTuning.OWNER_TALL * 0.5 - lord.global_position.y, CreatureTuning.OWNER_TALL, 0.05)
 	equal("dolaptaki bulundu", seen_in_log(&"player_caught"), 0)
 
+## Kovaladığını unutur: arkadaşı eşya atan, kaçacak on saniye kazanır.
 func test_struck_while_chasing() -> void:
 	var thief := add_thief(Vector3(9.5, 0, 10.5))
 	lord.global_position = Vector3(5.5, 0, 10.5)
 	lord.wake()
 	lord._start_chase(1)
-	run(0.2)
+	run(1.0)
 	EventBus.owner_struck.emit(2, FAR)
+	equal("kovalamayı bıraktı", lord.state, S.SEARCHING)
 	var at := lord.global_position
+	walk(thief, Vector3(36, 0, 10.5), MovementRules.Gait.RUN)
 	run(CreatureTuning.OWNER_DAZE_TIME - 0.1)
 	near("sersemken koştu", lord.flat_distance(at), 0.0, 0.01)
-	run(6.0, func() -> bool: return seen_in_log(&"player_caught") > 0)
-	equal("ayılınca kovalamayı sürdürür", seen_in_log(&"player_caught"), 1)
+	run(40.0, func() -> bool: return lord.flat_distance(FAR) < 1.0)
+	check("eşyayı atanın yerine gitmedi", lord.flat_distance(FAR) < 1.0)
+	equal("kaçan yakalandı", seen_in_log(&"player_caught"), 0)
 
-func _chase_at(height: float) -> int:
-	log.clear()
-	var thief := add_thief(Vector3(9.5, 0, 10.5), height)
-	lord.global_position = Vector3(5.5, 0, 10.5)
+## Kalkınca bir süre yeniden sersemlemez: durmadan eşya yese de yere çivilenmez, kovaladığından da ayrılmaz.
+func test_cannot_be_pinned_to_the_floor() -> void:
+	var thief := add_thief(Vector3(500, 0, 500))
 	lord.wake()
-	lord._start_chase(thief.body.peer_id)
-	walk(thief, Vector3(36, 0, 10.5), MovementRules.Gait.RUN)
-	run(6.0)
-	thief.at(Vector3(500, 0, 500))
-	return seen_in_log(&"player_caught")
+	lord._begin(CastleOwner.Step.GO)
+	var one_round := CreatureTuning.OWNER_DAZE_TIME + CreatureTuning.OWNER_DAZE_REST
+	var passed := 0.0
+	while passed < 3.0 * one_round - 1.0:
+		EventBus.owner_struck.emit(1, Vector3(36, 0, 10.5))
+		passed += run(0.5)
+	equal("%.0f saniyede sersemlediği" % passed, seen_in_log(&"owner_dazed"), 3)
+	thief.at(lord.global_position - lord.global_basis.z * 4.0)
+	lord._start_chase(1)
+	EventBus.owner_struck.emit(2, FAR)
+	equal("kalktıktan hemen sonra gelen eşya", lord.state, S.CHASING)
 
-## Uzun oyuncu kaçamaz; boyunu geri vermesi gerekir.
-func test_tall_runner_is_caught_normal_escapes() -> void:
-	equal("1,85 koşarken yakalandı", _chase_at(Tuning.HEIGHT_BASE), 0)
-	equal("1,20 koşarken yakalandı", _chase_at(1.2), 0)
-	equal("2,60 koşarken", _chase_at(2.6), 1)
+## Her sersemleyişten sonra daha hızlı kalkar, bir sınıra kadar. Uyuyunca yatışır.
+func test_gets_up_faster_every_time() -> void:
+	add_thief(Vector3(500, 0, 500))
+	lord.wake()
+	lord._begin(CastleOwner.Step.GO)
+	var speeds: Array[float] = []
+	for time in CreatureTuning.OWNER_TEMPER_MAX + 2:
+		lord.global_position = Vector3(5.5, 0, 10.5)
+		lord._goal = Vector3(36, 0, 10.5)
+		lord._hurry = true
+		lord._begin(CastleOwner.Step.GO)
+		run(1.0)
+		var at := lord.global_position
+		run(1.0)
+		speeds.append(lord.flat_distance(at))
+		lord._daze_rest = 0.0
+		EventBus.owner_struck.emit(1, Vector3(36, 0, 10.5))
+		run(CreatureTuning.OWNER_DAZE_TIME)
+	print("  sersemledikçe hızı: %s" % [speeds.map(func(v: float) -> String: return "%.2f" % v)])
+	near("ilk hızı", speeds[0], CreatureTuning.OWNER_HURRY_SPEED, 0.05)
+	for i in range(1, speeds.size()):
+		near("%d. kalkıştaki artış" % i, speeds[i] - speeds[i - 1],
+				CreatureTuning.OWNER_HURRY_SPEED * CreatureTuning.OWNER_TEMPER if i <= CreatureTuning.OWNER_TEMPER_MAX else 0.0, 0.05)
+	lord._set_state(S.SLEEPING)
+	lord.wake()
+	equal("uyuyup uyanınca", lord._temper(), 1.0)
+
+## Koridorda önünden koşan hırsıza saniyede kaç metre yaklaşır?
+func _closes_in(height: float, mass := 0.0) -> float:
+	var thief := thieves[0] if thieves else add_thief(FAR)
+	thief.set_height(height)
+	thief.body.carried_mass = mass
+	thief.at(Vector3(11.5, 0, 10.5))
+	lord.global_position = Vector3(6.5, 0, 10.5)
+	lord._warmth = 1.0
+	lord._start_chase(1)
+	walk(thief, Vector3(36, 0, 10.5), MovementRules.Gait.RUN)
+	run(1.0)
+	var gap := lord.flat_distance(thief.body.global_position)
+	run(2.0)
+	equal("%.2f m kovalanıyor" % height, lord.state, S.CHASING)
+	return (gap - lord.flat_distance(thief.body.global_position)) / 2.0
+
+## Koşan hırsızdan yalnızca biraz hızlıdır; uzunun ve yüklünün peşinden de fırlamaz. Cüce ondan hızlı koşar.
+func test_chases_a_little_faster_than_the_thief() -> void:
+	lord.wake()
+	for case: Array in [[1.85, 0.0], [1.85, 15.0], [1.85, 22.0], [2.7, 0.0], [4.4, 0.0]]:
+		near("%.2f m, %.0f kg taşıyana" % case, _closes_in(case[0], case[1]), CreatureTuning.OWNER_CHASE_EDGE, 0.1)
+	check("en uzun dev daha çabuk yakalanır", _closes_in(7.25) > CreatureTuning.OWNER_CHASE_EDGE + 0.3)
+	check("cüce arayı açar", _closes_in(0.5) < -0.3)
+	var calm := lord._chase_speed(thieves[0].body)
+	lord._dazes = 1
+	near("bir kez sersemletilince", lord._chase_speed(thieves[0].body), calm * (1.0 + CreatureTuning.OWNER_TEMPER), 0.01)
+
+## Hemen üstüne atılmaz: gördüğünü önce gösterir, sonra ağır ağır hızlanır. Üç metre önündeki bile kaçabilir.
+func test_first_sight_gives_a_head_start() -> void:
+	var thief := add_thief(Vector3(9.5, 0, 10.5))
+	lord.global_position = Vector3(6.5, 0, 10.5)
+	lord.wake()
+	lord._start_chase(1)
+	var at := lord.global_position
+	run(CreatureTuning.OWNER_SURPRISE_TIME - 0.1)
+	near("şaşkınken koştu", lord.flat_distance(at), 0.0, 0.01)
+	walk(thief, Vector3(36, 0, 10.5), MovementRules.Gait.RUN)
+	run(2.0)
+	var lead := lord.flat_distance(thief.body.global_position)
+	check("kaçan arayı açtı: %.1f m" % lead, lead > 5.5)
+	run(3.0)
+	equal("kaçan yakalandı", seen_in_log(&"player_caught"), 0)
+	lord._lose()
+	run(0.5)
+	lord._start_chase(1)
+	equal("az önce kovaladığına yeniden şaşırdı", lord._surprise, 0.0)
 
 ## Sahip yaklaşınca nefesini tutan, bütün arama boyunca bulunmaz.
 func test_silent_hider_is_safe() -> void:
@@ -201,6 +283,8 @@ func test_slam_gives_time_to_run() -> void:
 		var lead := lord.flat_distance(thieves[0].body.global_position)
 		check("kaçan %.1f m önde" % lead, lead > 7.0)
 	check("ikincisinde kapağı daha çabuk açtı: %.1f, %.1f sn" % [waits[0], waits[1]], waits[1] < waits[0] - 0.1)
+	equal("her makineye sersemlediği duyuruldu", states(&"owner_dazed"), [CreatureTuning.OWNER_SLAM_DAZE, CreatureTuning.OWNER_SLAM_DAZE])
+	near("kapak da kızdırır", lord._temper(), 1.0 + 2.0 * CreatureTuning.OWNER_TEMPER, 0.001)
 	EventBus.hide_spot_checked.disconnect(note)
 
 func test_talking_hider_is_found() -> void:

@@ -3,7 +3,7 @@ extends Creature
 ## Şato sahibi. Sayaç dolunca uyanır, sesin geldiği yerden başlayarak odaları arar, gördüğünü kovalar.
 ## Saklanıp nefesini tutanı bulamaz. Bulduğu durumlar: girerken gördü, içeride konuştu ya da dibinde nefes aldı,
 ## kapağı araladı, perdenin altından ayağı göründü, kovalamadan kaçarken en yakındaki dolaba girdi.
-## Süresi dolunca yatağına döner.
+## Süresi dolunca yatağına döner. Kafasına eşya yiyince yere oturur; her kalkışında daha hızlıdır.
 
 const State := EventBus.OwnerState
 const VIEW := "res://animation/owner_view.tscn"
@@ -38,8 +38,11 @@ var _target := 0
 var _last_known: Vector3
 var _returning_for := 0.0
 var _cornered := 0.0            # yanına gidemediği hırsıza bu kadar süredir bakıyor
-var _dazed := 0.0               # kafasına eşya geldi, bu kadar daha sersem
-var _daze_rest := 0.0
+var _surprise := 0.0            # hırsızı yeni gördü; koşmadan önce bu kadar daha durup onu gösterir
+var _warmth := 0.0              # 0-1, kovaladıkça ısınıp hızlanır, durunca soğur
+var _dazed := 0.0               # bu kadar daha sersem: görmez, duymaz, kıpırdamaz
+var _daze_rest := 0.0           # kalktıktan sonra bu kadar süre eşya onu sersemletmez
+var _dazes := 0                 # bu uyanışında kaç kez sersemledi
 var _rousing := 0.0             # uyurken kafasına eşya geldi, bu kadar sonra uyanır
 var _solid := StaticBody3D.new()  # fırlatılan eşyanın çarptığı gövde; yatarken yatağın üstündedir
 var _lying: Transform3D
@@ -67,11 +70,13 @@ func _add_solid(bed: Node3D) -> void:
 	_solid.add_child(shape)
 	add_child(_solid)
 	var along_bed := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), CreatureTuning.OWNER_LIES_AT)
-	_lying = bed.global_transform.orthonormalized() * along_bed if bed else _standing()
+	_lying = bed.global_transform.orthonormalized() * along_bed if bed else _upright()
 	_solid.global_transform = _lying
 
-func _standing() -> Transform3D:
-	return Transform3D(Basis.IDENTITY, global_position + Vector3.UP * CreatureTuning.OWNER_TALL * 0.5)
+## Eşya yiyen yerde oturur; gövdenin fazlası yerin altında kalır. Kapağı yiyen ayakta sendeler.
+func _upright() -> Transform3D:
+	var top := CreatureTuning.OWNER_SITS_TALL if daze_left() > 0.0 else CreatureTuning.OWNER_TALL
+	return Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (top - CreatureTuning.OWNER_TALL * 0.5))
 
 func use_random_seed(value: int) -> void:
 	_random.seed = value
@@ -90,14 +95,23 @@ func wake() -> void:
 	_slams = 0
 	_slammer = 0
 	_dazed = 0.0
+	_daze_rest = 0.0
+	_dazes = 0
+	_warmth = 0.0
 	_rousing = 0.0
 	_begin(Step.RISE, CreatureTuning.OWNER_WAKE_TIME)
 	_set_state(State.SEARCHING)
 
 func think(delta: float) -> void:
+	_solid.global_transform = _lying if state == State.SLEEPING else _upright()
+	if _dazed > 0.0:
+		_dazed -= delta
+		halt(delta)
+		if _slammer:
+			_stagger(delta)
+		return
 	_clue = maxf(_clue - CreatureTuning.OWNER_CLUE_FADE * delta, 0.0)
 	_loudest = maxf(_loudest - CreatureTuning.OWNER_CLUE_FADE * delta, 0.0)
-	_solid.global_transform = _lying if state == State.SLEEPING else _standing()
 	if state == State.SLEEPING:
 		halt(delta)
 		if _rousing > 0.0:
@@ -106,12 +120,8 @@ func think(delta: float) -> void:
 				wake()
 		return
 	_daze_rest = maxf(_daze_rest - delta, 0.0)
-	if _dazed > 0.0:
-		_dazed -= delta
-		halt(delta)
-		if _slammer:
-			_stagger(delta)
-		return
+	var running := state == State.CHASING and _surprise <= 0.0
+	_warmth = move_toward(_warmth, 1.0 if running else 0.0, delta * _temper() / CreatureTuning.OWNER_WARM_UP)
 	var busy := state == State.SEARCHING and _step in [Step.RISE, Step.GRAB]
 	_suspect_at = Vector3.INF
 	if _step != Step.RISE or state != State.SEARCHING:
@@ -140,7 +150,7 @@ func _begin(step: Step, time := 0.0) -> void:
 # --- Duyma ---
 
 func on_noise(at: Vector3, heard: float, _kind: EventBus.NoiseKind, peer_id: int) -> void:
-	if world.thieves.jailed.has(peer_id):
+	if _dazed > 0.0 or world.thieves.jailed.has(peer_id):
 		return
 	match state:
 		State.SLEEPING:
@@ -179,8 +189,10 @@ func _follow_hidden_voice(heard: float, peer_id: int) -> bool:
 	_go_to_spot(world.thieves.hidden[peer_id], true)
 	return true
 
-## Fırlatılan eşya çarptı. Uyuyorsa uyanır; uyanıksa sersemler ve eşyanın geldiği yere gider.
-## Kovalıyorsa kovalamayı sürdürür: arkadaşı ona yalnızca zaman kazandırır.
+# --- Sersemleme ---
+
+## Fırlatılan eşya çarptı. Uyuyorsa uyanır; uyanıksa yere oturur, kalkınca eşyanın geldiği yere koşar.
+## Kalktıktan hemen sonra gelen eşya onu durdurmaz ve kovaladığından ayırmaz.
 func on_struck(from: Vector3) -> void:
 	world.gesture(self, &"struck")
 	if state == State.SLEEPING:
@@ -191,12 +203,10 @@ func on_struck(from: Vector3) -> void:
 	if state == State.SEARCHING and _step == Step.RISE:
 		_goal = from
 		return
-	if state == State.SEARCHING and _step == Step.GRAB:
-		return
 	if _daze_rest <= 0.0:
-		_dazed = CreatureTuning.OWNER_DAZE_TIME
-		_daze_rest = CreatureTuning.OWNER_DAZE_REST
-	if state == State.CHASING:
+		_daze(CreatureTuning.OWNER_DAZE_TIME)
+		world.gesture(self, &"dazed", [_dazed])
+	elif state == State.CHASING or (state == State.SEARCHING and _step == Step.GRAB):
 		return
 	_time_left = maxf(_time_left, CreatureTuning.OWNER_LAST_MINUTE)
 	_clue = CreatureTuning.OWNER_STRUCK_CLUE
@@ -212,13 +222,27 @@ func on_slammed(spot_id: int, peer_id: int) -> void:
 		return
 	_slams += 1
 	world.gesture(self, &"slammed")
-	_dazed = CreatureTuning.OWNER_SLAM_DAZE
-	_daze_rest = CreatureTuning.OWNER_DAZE_REST
+	_daze(CreatureTuning.OWNER_SLAM_DAZE)
 	_slammer = peer_id
 	var back := world.hide_marker(spot_id).global_basis.z * CreatureTuning.OWNER_SLAM_PUSH
 	_shoved_to = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, global_position + back)
 	_leave_spot()
 	_begin(Step.LOOK, CreatureTuning.OWNER_LOOK_TIME)
+
+func _daze(seconds: float) -> void:
+	_dazed = seconds
+	_daze_rest = CreatureTuning.OWNER_DAZE_REST
+	_dazes += 1
+	_warmth = 0.0
+	_notice.clear()
+
+## Yerde daha kaç saniye oturacak; ayaktaysa 0.
+func daze_left() -> float:
+	return maxf(_dazed, 0.0) if _slammer == 0 else 0.0
+
+## Her sersemleyişten sonra bu kat hızlıdır. Yatağına dönünce yatışır.
+func _temper() -> float:
+	return 1.0 + CreatureTuning.OWNER_TEMPER * mini(_dazes, CreatureTuning.OWNER_TEMPER_MAX)
 
 ## Kapağı yiyince geri sendeler. Kaçanın yalnızca ilk adımlarını görür; ayılınca oraya koşar.
 func _stagger(delta: float) -> void:
@@ -351,7 +375,7 @@ func _search(delta: float) -> void:
 			if _suspect_at != Vector3.INF:
 				halt(delta)
 				face(_suspect_at, delta)
-			elif travel(_goal, CreatureTuning.OWNER_HURRY_SPEED if _hurry else CreatureTuning.OWNER_WALK_SPEED, delta):
+			elif travel(_goal, (CreatureTuning.OWNER_HURRY_SPEED if _hurry else CreatureTuning.OWNER_WALK_SPEED) * _temper(), delta):
 				_arrive()
 		Step.LOOK:
 			halt(delta)
@@ -472,6 +496,8 @@ static func _spot_depth(tag: StringName) -> float:
 func _start_chase(peer_id: int) -> void:
 	_target = peer_id
 	_cornered = 0.0
+	# Köşede bir an gözden kaybettiğine yeniden şaşırmaz.
+	_surprise = CreatureTuning.OWNER_SURPRISE_TIME if _warmth <= 0.0 else 0.0
 	_last_known = world.thieves.body_of(peer_id).global_position
 	_leave_spot()
 	_clue = 0.0
@@ -494,7 +520,12 @@ func _chase(delta: float) -> void:
 		return
 	if unseen <= CreatureTuning.OWNER_LOSE_TIME:
 		_last_known = body.global_position
-	var arrived := travel(_last_known, CreatureTuning.OWNER_CHASE_SPEED, delta, 0.3)
+	if _surprise > 0.0:
+		_surprise -= delta
+		halt(delta)
+		face(_last_known, delta)
+		return
+	var arrived := travel(_last_known, _chase_speed(body), delta, 0.3)
 	# Gezinme ağının dışında duran (yatağın arkasındaki cüce) güvende olmasın, oyun da orada takılmasın.
 	var cornered := arrived and unseen == 0.0 and flat_distance(body.global_position) <= CreatureTuning.OWNER_CORNER_RANGE \
 			and absf(body.global_position.y - global_position.y) <= CreatureTuning.OWNER_GRAB_HEIGHT
@@ -503,6 +534,14 @@ func _chase(delta: float) -> void:
 		_grab(_target)
 	elif arrived and unseen > CreatureTuning.OWNER_LOSE_TIME:
 		_lose()
+
+## Hırsızın koşabileceğinden biraz hızlıdır: boyu ve yükü onu yavaşlatıyorsa sahip de yavaşlar.
+## Kovalamanın başında ağırdır, koştukça ısınır.
+func _chase_speed(body: PlayerBody) -> float:
+	var theirs := MovementRules.top_speed(MovementRules.Gait.RUN, body.height, body.carried_mass)
+	var slowest := CreatureTuning.OWNER_HURRY_SPEED
+	var fastest := clampf(theirs + CreatureTuning.OWNER_CHASE_EDGE, slowest, CreatureTuning.OWNER_CHASE_MAX)
+	return lerpf(slowest, fastest, _warmth) * _temper()
 
 ## Yanından geçen başka hırsızı görmezden gelmez.
 func _closer_visible(current: PlayerBody) -> int:

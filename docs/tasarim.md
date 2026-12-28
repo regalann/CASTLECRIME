@@ -59,7 +59,7 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 
 ### Şato sahibi
 - Sayaç dolunca uyanır ve hırsızları aramaya çıkar. [E] Arama 90 saniye sürer. [V]
-- Uyurken üstüne eşya atılırsa sayaca bakmadan uyanır [E] ve eşyanın atıldığı yere gider. Uyanıkken kafasına eşya yiyen 1,2 saniye sersemler, sonra 6 saniye sersemlemez. [V]
+- Uyurken üstüne eşya atılırsa sayaca bakmadan uyanır [E] ve eşyanın atıldığı yere gider. Uyanıkken kafasına eşya yiyen 10 saniye yerde sersem kalır ve her kalkışında daha hızlıdır. [E] Her seferinde %10 hızlanır, en çok beş kez; uyuyunca yatışır. Kalktıktan sonra 6 saniye yeniden sersemlemez ve eşyayı atanın yerine koşar. [V]
 - Oyuncular dolap, yatak altı, sandık, perde arkası gibi yerlerin içine girip saklanır. [E]
 - Her saklanma yerinin en fazla boyu vardır: sandık 1,30 m, yatak altı 1,60 m, dolap 2,00 m, perde sınırsız ama ayakları görünür. [V] Böylece uzun arkadaş saklanmak için boyunu geri vermek zorunda kalır.
 - Dolaba saklanan, panjurlu kapaktan dışarıyı ve gelen sahibi görür; arkadaşları da onu panjurun ardında görür. [E: saklanma geliştirilsin; bu ve aşağıdakiler V]
@@ -67,7 +67,7 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 - W basılıyken dolabın ve sandığın kapağı aralanır: saklanan daha iyi görür, ama önündeki sahibe 8 m'den görünür.
 - Saklanırken konuşan duyulur.
 - Bulunan son bir şans alır: sahip kapağı tutunca (ilkinde 1, sonra 0,7 ve 0,45 saniye) E ile kapağı yüzüne çarpar. Sahip 1,4 m geri sendeler, 2,4 saniye sersemler, sonra peşine düşer. Kapağı olmayan yerden üstüne atlanır, sonucu aynıdır.
-- Gördüğünü kovalar. Yakaladığını zindana atar; bir arkadaşı kapıyı açınca çıkar. Herkes zindandaysa gün biter. [V]
+- Gördüğünü kovalar; hırsızdan yalnızca biraz hızlı koşar. [E] Önce onu gösterir, 4 saniyede hızlanır, sonra kovaladığının koşusundan 0,5 m/sn hızlıdır: uzunun ve yüklünün peşinden de fırlamaz. [V] Yakaladığını zindana atar; bir arkadaşı kapıyı açınca çıkar. Herkes zindandaysa gün biter. [V]
 - Kimseyi bulamayınca döner, "Ev sahibi uyumaya gitti" uyarısı çıkar [E] ve sayaç sıfırlanır, ama artık daha hafif uyur (bkz. Gürültü sayacı). [V]
 
 ### Eşyalar

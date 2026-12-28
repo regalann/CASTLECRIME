@@ -46,10 +46,15 @@ const CAT_FLEE_DISTANCE := 12.0    # m, kaçtığı yer korkutandan en az bu kad
 const CAT_SCARED_TIME := 20.0      # sn, saklandığı yerde bekler
 const CAT_SMELL_RANGE := 6.0       # m, sütün kokusunu aldığı yol uzunluğu
 
-# Şato sahibi: hız. 2,22 m ve üstü koşsa da kurtulamaz, boyunu geri vermesi gerekir.
+# Şato sahibi: hız. Düz koşuda herkese yavaş yavaş yetişir; köşe dönen, saklanan ve arkadaşı eşya atan kurtulur.
 const OWNER_WALK_SPEED := 2.4      # m/sn
-const OWNER_HURRY_SPEED := 3.2     # m/sn, duyduğu yere giderken
-const OWNER_CHASE_SPEED := 4.4     # m/sn
+const OWNER_HURRY_SPEED := 3.2     # m/sn, duyduğu yere giderken ve kovalamanın başında
+const OWNER_CHASE_EDGE := 0.5      # m/sn, ısınınca kovaladığının koşusundan bu kadar hızlıdır
+const OWNER_CHASE_MAX := 6.0       # m/sn; 1,30 m'den kısalar bundan hızlı koşar
+const OWNER_WARM_UP := 4.0         # sn, kovalarken bu sürede tam hızına çıkar
+const OWNER_SURPRISE_TIME := 0.8   # sn, yeni gördüğünü koşmadan önce gösterir
+const OWNER_TEMPER := 0.1          # her sersemleyişten sonra bu kat daha hızlı kalkar
+const OWNER_TEMPER_MAX := 5        # en çok bu kadar kez
 const OWNER_RETURN_SPEED := 2.2    # m/sn
 const OWNER_WAKE_TIME := 4.0       # sn, yatağından kalkar; uyku sersemidir, kimseyi görmez
 const OWNER_LOOK_TIME := 2.4       # sn, vardığı yerde sağa sola bakar
@@ -98,14 +103,15 @@ const OWNER_LOST_LIMIT := 60.0     # sn, yatağına bu sürede dönemezse yatağ
 
 # Şato sahibi: kafasına gelen eşya
 const OWNER_ROUSE_TIME := 0.5      # sn, uyurken çarpınca önce homurdanır, sonra uyanır
-const OWNER_DAZE_TIME := 1.2       # sn, uyanıkken sersemler, kimseyi görmez
-const OWNER_DAZE_REST := 6.0       # sn, bu sürede ikinci eşya onu durdurmaz
+const OWNER_DAZE_TIME := 10.0      # sn, uyanıkken yere oturur, kimseyi görmez ve duymaz
+const OWNER_DAZE_REST := 6.0       # sn, kalktıktan sonra bu sürede yeni eşya onu durdurmaz
 const OWNER_SLAM_DAZE := 2.4       # sn, kapağı yüzüne yiyince
 const OWNER_SLAM_PUSH := 1.4       # m, o sırada geri sendeler; kaçana yer açılır
 const OWNER_SLAM_GLIMPSE := 0.8    # sn, sersemlemeden önce kaçanı bu kadar görür
 const OWNER_STRUCK_CLUE := 3.0     # eşyanın geldiği yer, bundan hafif seslerden önemlidir
 const OWNER_GIRTH := 0.38          # m, eşyanın çarptığı gövdenin yarıçapı
 const OWNER_TALL := 1.95           # m
+const OWNER_SITS_TALL := 1.4       # m, sersemleyip yerde otururken
 const OWNER_LIES_AT := Vector3(0.0, 0.68, 0.1)  # yatağın ortasından, yatan gövdenin ortası
 
 # Kazlar. Boyun sınırı, sayıları ve bağırışları core/castle_tuning.gd içindedir.
