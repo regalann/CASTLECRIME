@@ -361,6 +361,58 @@ func test_caught_then_freed() -> void:
 	await frames(2)
 	check("seviniyor", _view(body).clips.is_playing(&"cheer") and not _view(body).clips.is_playing(&"jailed"))
 
+## Dolabın kapağı gövdenin ortasından 0,42 m ileride. Çömelerek giren de içeride doğrulur, kapaktan taşmaz.
+func test_hides_upright_in_wardrobe() -> void:
+	const DOOR := 0.42
+	for height: float in [0.5, 1.0, 1.85, 2.0]:
+		var body := _thief(height)
+		var view := _view(body)
+		await frames(10)
+		body.set_physics_process(false)  # saklananın fiziği durur, gövdesi çömelmiş kalır
+		body.body_height = height * 0.6
+		view.set_process(false)  # kareler aşağıda beklemeden ilerletilir
+		_animate(view, 1.0)
+		check("%.2f m: çömelik" % height, view.crouch > 0.2)
+		EventBus.hide_entered.emit(4, 1)
+		_animate(view, 1.0)
+		check("%.2f m: başı yukarıda, %.2f" % [height, _head_top(body)], _head_top(body) > height * 0.93)
+		for state: int in [0, HideSpot.AJAR, HideSpot.HOLDING, HideSpot.WINDED]:
+			EventBus.hide_state_changed.emit(4, state)
+			_animate(view, 1.0)
+			for bone: int in [HumanRig.HEAD, HumanRig.L_HAND, HumanRig.R_HAND]:
+				var ahead := -_bone(view, bone).z
+				# Kapak kapalıyken eldivenin payı da içeride kalır.
+				var room := DOOR if state == HideSpot.AJAR else DOOR - 0.08
+				check("%.2f m, durum %d: %d. kemik %.2f m ileride" % [height, state, bone, ahead], ahead < room)
+		EventBus.hide_exited.emit(4, 1)
+		_animate(view, 1.0)
+		check("%.2f m: çıkınca yine çömelik" % height, view.crouch > 0.2)
+		body.free()
+
+func _animate(view: ThiefView, seconds: float) -> void:
+	for i in ceili(seconds * 30.0):
+		view.animate(1.0 / 30.0)
+
+func test_breath_shows_in_wardrobe() -> void:
+	var body := _thief(1.85)
+	var view := _view(body)
+	EventBus.hide_entered.emit(4, 1)
+	await frames(40)
+	var moved := {}
+	for state: int in [0, HideSpot.HOLDING, HideSpot.WINDED]:
+		EventBus.hide_state_changed.emit(4, state)
+		var from := view.clips.time_of(&"hide_wardrobe")
+		await frames(30)
+		moved[state] = view.clips.time_of(&"hide_wardrobe") - from
+	near("nefesini tutunca donar", moved[HideSpot.HOLDING], 0.0, 0.001)
+	check("soluk soluğayken hızlanır", moved[HideSpot.WINDED] > moved[0] * 1.5)
+	EventBus.hide_state_changed.emit(5, HideSpot.AJAR)
+	check("başka dolabın kapağı onu ilgilendirmez", not view.clips.is_playing(&"hide_peek"))
+	EventBus.hide_state_changed.emit(4, HideSpot.AJAR)
+	check("kapağı aralayınca bakar", view.clips.is_playing(&"hide_peek"))
+	EventBus.hide_state_changed.emit(4, 0)
+	check("kapatınca bakmaz", not view.clips.is_playing(&"hide_peek"))
+
 func test_teleport_takes_feet_along() -> void:
 	var body := _thief(1.85)
 	await frames(10)
