@@ -7,7 +7,7 @@
 #   tests/trial.sh 3 --giant       önce dört cüce ve bir dev olurlar
 #   tests/trial.sh 3 --pranks      hep birbirlerine sataşırlar: iterler, kafalarına eşya atarlar
 #   tests/trial.sh 3 --bad-net     kötü internet: 80-110 ms gecikme, %5 kayıp
-#   tests/trial.sh 3 --outage=8    ortasında bağlantı 8 saniye kesilir
+#   tests/trial.sh 3 --outage=8    ortasında bağlantı 8 saniye kesilir; --nights ile sıradaki şato kurulurken de
 #   tests/trial.sh 3 --nights=4    dört gece üst üste, oyunlar kapanmadan: bir gece kazanır, bir gece kaybederler
 set -euo pipefail
 
