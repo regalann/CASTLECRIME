@@ -78,7 +78,8 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 ### Arkadaşlar arası şakalar
 - Arkadaşına attığın eşya kafasına gelirse sersemler. [E] Küçük eşya 1,7, en ağırı 3 saniye: yürüyemez, eli tutmaz, elindekini düşürür, ekranı döner. Ayıldıktan sonra 3 saniye yeniden sersemlemez, kimse kilitli kalmaz. Yukarı atan, eşyayı kendi kafasına yer. [V]
 - Eli boşken sol tık, yanındaki arkadaşı iter. [E: "gibi şeyler", ayrıntı V] Ne kadar uzağa savrulacağı ikisinin boyundan çıkar: eşit boyda yaklaşık 1,7 m, cüce devi ancak dürter, dev cüceyi 6 m uçurur ve sersemletir.
-- İtilen, zıplamaktan yükseğe çıkmaz: şaka boy istemenin yerine geçmez. Şakanın bedeli gürültüdür; çarpan eşya ve itiş sayacı doldurur. [V]
+- Dolaba ya da sandığa saklanan arkadaşının kapağını E'yi basılı tutarak dışarıdan tutarsın, içeride kalır. [E: "gibi şeyler", ayrıntı V] O da E'yi basılı tutup zorlar: eşit boyda 1,8 saniyede açar, tutan uzunsa daha geç (en çok 4 saniye). Kapak giderek daha çok sarsılır. Sonuna kadar tutanın yüzüne çarpar ve onu sersemletir; tam zorlanırken bırakırsa içerideki yere kapaklanır. Sahip kapağa gelince tutan bırakmış sayılır, kimse sahibe kilitli yakalanmaz.
+- İtilen, zıplamaktan yükseğe çıkmaz: şaka boy istemenin yerine geçmez. Şakanın bedeli gürültüdür; çarpan eşya, itiş ve çarpan kapak sayacı doldurur. [V]
 
 ## 3. Görünüm
 

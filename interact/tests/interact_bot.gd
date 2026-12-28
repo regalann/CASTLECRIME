@@ -35,6 +35,11 @@ func release(key: StringName) -> void:
 func state_of(key: StringName) -> int:
 	return stage.interaction.thing(key).state
 
+## O şey için şu an önerilen iş.
+func offer_of(key: StringName) -> StringName:
+	var o := stage.offer_for(stage.spawner.local_body(), key)
+	return o.action if o else &""
+
 func use(look: Vector3) -> void:
 	stage.interaction.request_use(Net.my_id(), look)
 

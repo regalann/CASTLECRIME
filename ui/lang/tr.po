@@ -454,6 +454,15 @@ msgstr "Kapağı çarp"
 msgid "ACTION_LEAP"
 msgstr "Üstüne atla"
 
+msgid "ACTION_HOLD_SHUT"
+msgstr "Kapağını tut"
+
+msgid "ACTION_FORCE_OUT"
+msgstr "Kapağı zorla"
+
+msgid "HIDE_PUSHED"
+msgstr "Zorluyor! Şimdi bırak, yere kapaklansın"
+
 msgid "HIDE_NOW"
 msgstr "Şimdi!"
 

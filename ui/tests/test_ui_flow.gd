@@ -444,9 +444,31 @@ func test_hiding_shows_breath_and_door_keys() -> void:
 	equal("acele ettirir", ui.hud.interact.note(), &"HIDE_NOW")
 	EventBus.interact_target_changed.emit(&"", &"", 0, &"", 0.0)
 	check("kapak açılınca tuş kalmaz", not view.is_open())
+	EventBus.interact_target_changed.emit(&"ACTION_LEAVE_HIDE", &"HIDE_WARDROBE", 0, &"", 0.0)
+	check("kapağı aralayabilir", view.can_peek())
+	EventBus.interact_target_changed.emit(&"ACTION_FORCE_OUT", &"HIDE_WARDROBE", 0, &"", 0.0)
+	check("arkadaşı kapağı tutarken nefesini yine tutar ama aralayamaz", view.is_open() and not view.can_peek())
+	equal("zorlamak basılı tutmaktır", ui.hud.interact.note(), &"HUD_HOLD_KEY")
 	EventBus.hide_exited.emit(4, ui.book.local_id)
 	EventBus.interact_target_changed.emit(&"ACTION_LEAVE_HIDE", &"HIDE_WARDROBE", 0, &"", 0.0)
 	check("çıkınca kapanır", not view.is_open())
+
+
+## Kapağı tutan, içerideki yüklenince ne zaman bırakacağını okur.
+func test_holding_a_friends_lid() -> void:
+	_heist()
+	EventBus.interact_target_changed.emit(&"ACTION_HOLD_SHUT", &"HIDE_WARDROBE", 0, &"", 0.0)
+	equal("önce", ui.hud.interact.note(), &"HUD_HOLD_KEY")
+	EventBus.hide_held.emit(3, ui.book.local_id, Vector3.ZERO)
+	EventBus.hide_state_changed.emit(4, HideSpot.PUSHING)
+	equal("başka kapak", ui.hud.interact.note(), &"HUD_HOLD_KEY")
+	EventBus.hide_state_changed.emit(3, HideSpot.PUSHING)
+	equal("içerideki yükleniyor", ui.hud.interact.note(), &"HIDE_PUSHED")
+	EventBus.hide_state_changed.emit(3, 0)
+	equal("durdu", ui.hud.interact.note(), &"HUD_HOLD_KEY")
+	EventBus.hide_state_changed.emit(3, HideSpot.PUSHING)
+	EventBus.hide_held.emit(3, 0, Vector3.ZERO)
+	equal("bıraktı", ui.hud.interact.note(), &"HUD_HOLD_KEY")
 
 
 func test_joining_friend_shows_up() -> void:

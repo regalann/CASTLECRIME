@@ -39,6 +39,8 @@ PRANKS
 - Throw an item at a friend (left click): they get dizzy and drop theirs.
 - Left click next to them with an empty hand to shove them. Giants send
   dwarfs flying.
+- If they hide in a wardrobe, hold E to keep it shut. If they force it open,
+  it hits you in the face. Let go just as they push and they fall over.
 
 SOUND
 - Wear headphones. With speakers on, your friends hear themselves.
