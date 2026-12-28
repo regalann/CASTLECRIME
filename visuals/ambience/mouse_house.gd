@@ -38,12 +38,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var home := Node3D.new()
 	home.transform = spot
 	add_child(home)
-	var paint: StandardMaterial3D = Particles.keep([&"mouse paint"], func() -> Resource:
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.roughness = 0.85
-		return m)
+	var paint := LowPoly.paint()
 	var house := MeshInstance3D.new()
 	house.mesh = MouseHouseMesh.house(theme.petals)
 	_door.mesh = MouseHouseMesh.door(theme.cloth.lightened(0.1))

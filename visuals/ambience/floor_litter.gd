@@ -25,11 +25,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		multimesh.set_instance_transform(i, spots[i])
 		var tint: Color = theme.petals[random.randi() % theme.petals.size()] if theme.litter in TINTED else Color.WHITE.darkened(random.randf_range(0.0, 0.22))
 		multimesh.set_instance_color(i, tint)
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	paint.roughness = 0.9
-	material_override = paint
+	material_override = LowPoly.paint()
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 static func places(layout: LevelLayout, random: RandomNumberGenerator) -> Array[Transform3D]:

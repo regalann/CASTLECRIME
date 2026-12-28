@@ -518,6 +518,54 @@ func _with_view(who: Node3D, view: String) -> HumanView:
 	who.add_child(body)
 	return body
 
+## Konuşanın yanaklarından çizgiler çıkar; rengi notalar gibi sesin inceliğidir, kendi ağzından çıkan görünmez.
+func test_a_talking_friend_is_easy_to_find() -> void:
+	var friend := Player.new()
+	friend.height = 0.6
+	_with_view(friend, "thief_view")
+	_in_group(friend, &"players")
+	var own := Player.new()
+	own.peer_id = Net.my_id()
+	_with_view(own, "thief_view")
+	_in_group(own, &"players", Vector3(3, 0, 0))
+	for who: Player in [friend, own]:
+		EventBus.talking_changed.emit(who.peer_id, true)
+	await process_frames()
+	equal("kendi ağzından çıkan çizgi", own.find_children("*", "VoiceLines", true, false).size(), 0)
+	var lines: VoiceLines = friend.find_children("*", "VoiceLines", true, false)[0]
+	check("konuşan arkadaş belli olmuyor", lines.is_visible_in_tree())
+	check("çizgiler ağzından uzakta: %s" % lines.global_position, lines.global_position.distance_to(effects.mouths._mouth_at(friend).origin) < 0.4)
+	equal("ince sesin rengi", (lines.material_override as StandardMaterial3D).albedo_color, MouthEffects.THIN)
+	EventBus.talking_changed.emit(friend.peer_id, false)
+	lines._process(VoiceLines.SYLLABLE.y)
+	check("susunca çizgiler duruyor", not lines.visible)
+
+## Çalınan eşyanın yerinde izi ve alanın renginde kart kalır; eşya sonra nereden alınırsa alınsın yenisi çıkmaz.
+func test_a_stolen_thing_leaves_a_trace_and_a_card() -> void:
+	var thief := Player.new()
+	var view: ThiefView = _with_view(thief, "thief_view")
+	view.dress(3)
+	_in_group(thief, &"players")
+	for tag: StringName in [&"crown", &"painting_portrait"]:
+		var marker := LevelMarker.new()
+		marker.id = 40 + tag.length()
+		marker.tag = tag
+		_in_group(marker, LevelMarker.GROUPS[LevelMarker.Kind.LOOT], Vector3(0, 2, 0))
+		EventBus.item_picked_up.emit(marker.id + 2, thief.peer_id)
+		check("%s dururken izi çıktı" % tag, not marker.has_node(^"StolenSpot"))
+		for again in 2:
+			EventBus.item_picked_up.emit(marker.id + 1, thief.peer_id)
+		var spots := marker.find_children("*", "StolenSpot", true, false)
+		equal("%s yerinde kalan iz" % tag, spots.size(), 1)
+		var walled := StolenSpot.WALLED.has(tag)
+		var trace: Decal = spots[0].find_children("*", "Decal", true, false)[0]
+		check("%s izi yanlış yüzeyde" % tag, trace.global_basis.y.dot(Vector3.BACK if walled else Vector3.UP) > 0.99)
+		var card: MeshInstance3D = spots[0].find_children("*", "MeshInstance3D", true, false)[0]
+		var colors: PackedColorArray = card.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		check("%s yerindeki kart hırsızın renginde değil" % tag, Array(colors).any(func(c: Color) -> bool: return c.is_equal_approx(view.color)))
+		(spots[0] as StolenSpot)._process(StolenSpot.SETTLE)
+		check("%s yerindeki kart küçücük kaldı" % tag, card.scale.x >= 1.0)
+
 func test_a_bubble_grows_on_the_sleepers_nose() -> void:
 	var castle_owner := Beast.new()
 	_with_view(castle_owner, "owner_view")

@@ -86,9 +86,9 @@ func setup(castle: Node3D, lights: CastleLights) -> void:
 			&"gold_pile_small":
 				_glitter(piece, Vector3(0.6, 0.2, 0.6), 6)
 			&"getaway_van":
-				var van := VanLights.new()
+				var van := VanBody.new()
 				add_child(van)
-				van.global_transform = piece.global_transform
+				van.setup(piece)
 	mesh(_gears)
 
 func _process(delta: float) -> void:
