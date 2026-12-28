@@ -8,7 +8,9 @@ const LANTERN := preload("res://assets/props/lantern.glb")
 const WAKE_TIME := 2.2
 const LIE_DOWN_TIME := 2.0
 const PEEK_TIME := 2.0
+const GET_UP_TIME := 1.0     # sersemlemenin son bu kadarında ayağa kalkar
 const LOOK_TIME := 2.5
+const DAZE_CLIPS: Array[StringName] = [&"dazed", &"knocked", &"get_up"]
 const LANTERN_HANG := 0.34   # m, fenerin tabanı elin bu kadar altında
 ## Kaç kez uyandırıldıysa sol gözü uyurken o kadar aralık kalır.
 const LIGHT_SLEEP_PEEK: Array[float] = [0.0, 0.4, 0.55]
@@ -27,6 +29,7 @@ var _in_bed := 1.0          # 1 yatakta, 0 gövdenin yerinde
 var _lantern: Node3D
 var _look_left := 0.0
 var _lie_left := 0.0
+var _dazed_left := 0.0      # yerde oturup sersemlemesinin kalanı
 var _wakings := 0           # bu gece kaç kez uyandırıldı
 
 func _ready() -> void:
@@ -66,6 +69,7 @@ func set_state(value: EventBus.OwnerState) -> void:
 	_lie_left = 0.0
 	match state:
 		EventBus.OwnerState.SLEEPING:
+			_come_round()
 			clips.play(&"lie_down")
 			# Uyku, yatış hareketi sönmeye başlamadan tam oturur; yoksa sahip yatınca bir an doğrulur.
 			_lie_left = LIE_DOWN_TIME - 0.5
@@ -76,9 +80,12 @@ func set_state(value: EventBus.OwnerState) -> void:
 				clips.play(&"wake")
 		EventBus.OwnerState.CHASING:
 			clips.hold(&"chase")
-			clips.play(&"spot")
+			if _dazed_left <= 0.0:
+				clips.play(&"spot")
 		EventBus.OwnerState.RETURNING:
 			clips.hold(&"tired")
+	for clip_name: StringName in DAZE_CLIPS:
+		clips.lift(clip_name)  # yerdeyken durumu değişse de oturmaya devam eder
 
 # --- Yapay zekânın çağırdıkları ---
 
@@ -99,6 +106,19 @@ func struck() -> void:
 	if state != EventBus.OwnerState.SLEEPING and clips.time_of(&"wake") > WAKE_TIME:
 		clips.play(&"struck")
 
+## Yere düşüp oturur, başı döner; seconds dolduğunda ayaktadır. Bu sürede gövde yerinde durmalı.
+func dazed(seconds: float) -> void:
+	_dazed_left = seconds
+	clips.release(&"struck")
+	clips.release(&"get_up")
+	clips.hold(&"dazed")
+	clips.play(&"knocked")
+
+func _come_round() -> void:
+	_dazed_left = 0.0
+	for clip_name: StringName in DAZE_CLIPS:
+		clips.release(clip_name)
+
 ## Açtığı dolabın kapağı yüzüne çarptı.
 func slammed() -> void:
 	clips.play(&"slammed")
@@ -113,6 +133,12 @@ func _shape_pose(delta: float) -> void:
 		_lie_left -= delta
 		if _lie_left <= 0.0:
 			clips.hold(&"sleep")
+	if _dazed_left > 0.0:
+		var before := _dazed_left
+		_dazed_left -= delta
+		if _dazed_left <= GET_UP_TIME and before > GET_UP_TIME:
+			clips.release(&"dazed")
+			clips.play(&"get_up")
 	var asleep := state == EventBus.OwnerState.SLEEPING and _lie_left <= 0.0
 	var peek_now := LIGHT_SLEEP_PEEK[mini(_wakings, LIGHT_SLEEP_PEEK.size() - 1)] if asleep else 0.0
 	face.peek = move_toward(face.peek, peek_now, delta)
@@ -160,6 +186,7 @@ func _after_solve() -> void:
 		return
 	var hand := rig.bone_transform(HumanRig.R_HAND)
 	var grip := hand * Vector3(-0.10, -0.03, 0.0)
+	grip.y = maxf(grip.y, LANTERN_HANG)  # yere oturunca fener de yere konur
 	var swing := Vector3(_sway.value.z * 2.0 + sin(_clock * 5.0) * 0.12 * _moving, 0.0, -_sway.value.x * 2.0)
 	_lantern.transform = Transform3D(Basis.from_euler(swing), grip) * Transform3D(Basis.IDENTITY, Vector3.DOWN * LANTERN_HANG)
 

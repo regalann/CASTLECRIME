@@ -35,6 +35,13 @@ func release(clip_name: StringName) -> void:
 		_playing[clip_name].held = false
 		_playing[clip_name].ending = true
 
+## Süren hareketi, ondan sonra başlayanların üstüne alır.
+func lift(clip_name: StringName) -> void:
+	if clip_name in _playing:
+		var item := _playing[clip_name]
+		_playing.erase(clip_name)
+		_playing[clip_name] = item
+
 ## Süren hareketi verilen saniyeye alır; yan yana duranlar böylece aynı anda aynı şeyi yapmaz.
 func seek(clip_name: StringName, time: float) -> void:
 	if clip_name in _playing:
