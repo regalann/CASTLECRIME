@@ -31,6 +31,7 @@ Test: `tests/run.sh ai/`
 - 90 saniye oda oda arar; yolda duyduğu sese sapar. Fısıltıyı ve çömelerek yürümeyi ancak dibinde duyar.
 - 2,70'i 16 m'den, 1,85'i 12 m'den, 1,00'i ve çömelen 1,85'i 9 m'den görür. Uzaktakini fark etmesi bir saniye sürer.
 - Kovalarken 4,4 m/sn koşar. Boyu 2,22 m ve üstü olan kaçamaz, boyunu geri vermesi gerekir.
+- **Cüce ve dev (boy sınırı yok):** devin başı kapının üstünde kalsa da bacaklarından görür; yüksek odadaki devi uyandıktan 5-17 saniye sonra görür, 7-21 saniyede tutar. Daha fazla yaklaşamadığı hırsıza eğilip 1,6 m uzanır. Yürüyemediği ama gördüğü köşedekine (yatağın duvar tarafı, sandıkların arası) 1,2 saniye bakıp 3,5 m'ye kadar uzanır; on şatoda bundan uzak köşe yok (`test_dwarf_and_giant.gd` tarar). Görmediği cüceyi kaybeder, başında beklemez.
 - **Saklanan ve susan bulunmaz.** Bulunma yolları: girerken görülmek, içeride konuşmak, perde (ayakları 3,5 m'den görünür), kovalanırken onu kaybettiği yerin 2,5 m yakınındaki dolaba girmek.
 - Boş dolaplara da eğilip bakar. Dolu ama şüphelenmediği dolabı açmaz.
 - Süre bitince yatağına yürür. Yatınca `owner_state_changed(SLEEPING)` yayar, sayacı `rules/` sıfırlar. Dönerken gördüğünü yine kovalar.

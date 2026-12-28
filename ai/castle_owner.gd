@@ -34,6 +34,7 @@ var _suspect_at := Vector3.INF  # emin olmadan önce durup baktığı yer; yoksa
 var _target := 0
 var _last_known: Vector3
 var _returning_for := 0.0
+var _cornered := 0.0            # yanına gidemediği hırsıza bu kadar süredir bakıyor
 var _random := RandomNumberGenerator.new()
 
 func setup(p_world: Creatures, marker: LevelMarker) -> void:
@@ -154,8 +155,10 @@ func can_see(body: PlayerBody) -> bool:
 	var half_fov := CreatureTuning.OWNER_CHASE_HALF_FOV if state == State.CHASING else CreatureTuning.OWNER_HALF_FOV
 	if distance > CreatureTuning.OWNER_FEEL_RANGE and angle_to(at) > half_fov:
 		return false
+	# Devin başı ve gövdesinin ortası kapının üstünde kalabilir; göz hizasındaki bacağı da görünür.
 	return clear_line(_eye(), at + Vector3.UP * (body.body_height - 0.12)) \
-			or clear_line(_eye(), at + Vector3.UP * body.body_height * 0.5)
+			or clear_line(_eye(), at + Vector3.UP * body.body_height * 0.5) \
+			or clear_line(_eye(), at + Vector3.UP * minf(body.body_height * 0.5, CreatureTuning.OWNER_EYE))
 
 ## Gördüklerini yavaş yavaş fark eder: yakındakini hemen, uzaktakini bir saniyede.
 func _watch(delta: float) -> void:
@@ -329,6 +332,7 @@ static func _spot_depth(tag: StringName) -> float:
 
 func _start_chase(peer_id: int) -> void:
 	_target = peer_id
+	_cornered = 0.0
 	_last_known = world.thieves.body_of(peer_id).global_position
 	_spot = -1
 	_spot_known = false
@@ -353,7 +357,11 @@ func _chase(delta: float) -> void:
 	if unseen <= CreatureTuning.OWNER_LOSE_TIME:
 		_last_known = body.global_position
 	var arrived := travel(_last_known, CreatureTuning.OWNER_CHASE_SPEED, delta, 0.3)
-	if _can_grab(body):
+	# Gezinme ağının dışında duran (yatağın arkasındaki cüce) güvende olmasın, oyun da orada takılmasın.
+	var cornered := arrived and unseen == 0.0 and flat_distance(body.global_position) <= CreatureTuning.OWNER_CORNER_RANGE \
+			and absf(body.global_position.y - global_position.y) <= CreatureTuning.OWNER_GRAB_HEIGHT
+	_cornered = _cornered + delta if cornered else 0.0
+	if _can_grab(body, arrived) or _cornered >= CreatureTuning.OWNER_CORNER_TIME:
 		_grab(_target)
 	elif arrived and unseen > CreatureTuning.OWNER_LOSE_TIME:
 		_lose()
@@ -367,11 +375,15 @@ func _closer_visible(current: PlayerBody) -> int:
 			return body.peer_id
 	return 0
 
-func _can_grab(body: PlayerBody) -> bool:
+## arrived: daha fazla yaklaşamıyor. O zaman eğilip mobilyanın altına da uzanır.
+func _can_grab(body: PlayerBody, arrived: bool) -> bool:
 	var at := body.global_position
-	return flat_distance(at) <= CreatureTuning.OWNER_GRAB_RANGE \
-			and absf(at.y - global_position.y) <= CreatureTuning.OWNER_GRAB_HEIGHT \
-			and clear_line(_eye(), at + Vector3.UP * body.body_height * 0.5)
+	var middle := at + Vector3.UP * minf(body.body_height * 0.5, CreatureTuning.OWNER_EYE)
+	if flat_distance(at) > (CreatureTuning.OWNER_GRAB_STRETCH if arrived else CreatureTuning.OWNER_GRAB_RANGE) \
+			or absf(at.y - global_position.y) > CreatureTuning.OWNER_GRAB_HEIGHT:
+		return false
+	return clear_line(_eye(), middle) \
+			or (arrived and clear_line(global_position + Vector3.UP * CreatureTuning.OWNER_BENT_EYE, middle))
 
 func _lose_to_hiding(unseen: float) -> void:
 	var spot := world.thieves.hidden[_target]

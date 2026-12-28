@@ -78,6 +78,10 @@ const OWNER_CLUE_FADE := 0.3       # /sn, eski sesin önemi azalır
 # Şato sahibi: kovalama ve yakalama
 const OWNER_GRAB_RANGE := 1.15     # m
 const OWNER_GRAB_HEIGHT := 2.0     # m
+const OWNER_GRAB_STRETCH := 1.6    # m, daha fazla yaklaşamıyorsa eğilip buraya kadar uzanır; masanın altındaki cüceye de yetişir
+const OWNER_BENT_EYE := 0.4        # m, eğilince
+const OWNER_CORNER_RANGE := 3.5    # m, yanına gidemediği ama gördüğü hırsıza (yatağın arkası, sandıkların arası) uzanabildiği yer
+const OWNER_CORNER_TIME := 1.2     # sn, uzanmadan önce; kaçacak yeri olan bu sürede çıkar
 const OWNER_LOSE_TIME := 0.4       # sn, gözden kaybolanın yerini bu kadar daha bilir
 const OWNER_SAW_HIDING := 0.8      # sn, saklanmadan bu kadar önce gördüyse yerini bilir
 const OWNER_NEAR_SPOT := 2.5       # m, kaybettiği yere bu kadar yakın dolabı mutlaka açar
