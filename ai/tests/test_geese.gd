@@ -36,17 +36,17 @@ func corner(x: float, z: float) -> Vector3:
 	return Vector3(flock._zone.position.x + x, 0, flock._zone.position.z + z)
 
 func in_coop() -> int:
-	return flock.geese.filter(func(g: Goose) -> bool: return flock._inside(flock._coop, g.global_position)).size()
+	return flock.members.filter(func(g: Goose) -> bool: return flock._inside(flock._coop, g.global_position)).size()
 
 func test_flock_guards_the_yard() -> void:
-	equal("kaz sayısı", flock.geese.size(), CastleTuning.GOOSE_COUNT)
-	var start := flock.geese[0].global_position
+	equal("kaz sayısı", flock.members.size(), CastleTuning.GOOSE_COUNT)
+	var start := flock.members[0].global_position
 	var spread := [0.0]
 	run(60.0, func() -> bool:
-		for goose in flock.geese:
-			spread[0] = maxf(spread[0], goose.flat_distance(flock.geese[0].global_position))
+		for goose: Goose in flock.members:
+			spread[0] = maxf(spread[0], goose.flat_distance(flock.members[0].global_position))
 		return false)
-	check("yerinden kıpırdamadı", flock.geese[0].flat_distance(start) > 3.0)
+	check("yerinden kıpırdamadı", flock.members[0].flat_distance(start) > 3.0)
 	check("sürü %.1f m dağıldı" % spread[0], spread[0] < 5.0)
 	equal("kimse yokken", seen(), [])
 	equal("ses", honks, 0)
@@ -105,7 +105,7 @@ func test_leaving_the_yard_ends_the_chase() -> void:
 	equal("koşan", flock.state, S.CHASING)
 	run(8.0)
 	equal("avludan çıkan", flock.state, S.GUARD)
-	for goose in flock.geese:
+	for goose: Goose in flock.members:
 		check("avludan çıktı", flock._inside(flock._zone, goose.global_position))
 
 ## Kısa oyuncu arkalarından yürüyerek sürüyü kümese sokar, uzun olan sürgüyü kapatır.
@@ -113,7 +113,7 @@ func _herd(seconds: float) -> float:
 	var thief := thieves[0]
 	return run(seconds, func() -> bool:
 		var stray: Goose = null
-		for goose in flock.geese:
+		for goose: Goose in flock.members:
 			if not flock._inside(flock._coop, goose.global_position) \
 					and (stray == null or goose.path_length(flock._nest(goose)) > stray.path_length(flock._nest(stray))):
 				stray = goose

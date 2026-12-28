@@ -59,6 +59,12 @@ func _friend_joins() -> Dictionary:
 func _ask() -> Variant:
 	return await link.ask(Net.players.keys().back(), &"creatures")
 
+## Canlıları durdurup sorar; yoksa cevap yoldayken yürümeye devam ederler.
+func _ask_standing(creatures: Creatures) -> Dictionary:
+	creatures.active = false
+	await get_tree().create_timer(0.5).timeout
+	return await _ask()
+
 func test_friend_joining_during_a_search() -> void:
 	var creatures := await _host_on(1)
 	EventBus.noise_made.emit(Vector3(3.5, 0, 5), Tuning.METER_MAX + 10.0, EventBus.NoiseKind.ITEM, 0)
@@ -71,27 +77,42 @@ func test_friend_joining_during_a_search() -> void:
 	equal("arkadaşın gördüğü kedi", seen.cat_state, creatures.cats[0].state)
 	EventBus.bait_placed.emit(1, &"milk", creatures.cats[0].global_position + Vector3(-1.5, 0, 0.5))
 	await frames(60)
-	seen = await _ask()
+	seen = await _ask_standing(creatures)
 	equal("süt içen kedi", seen.cat_state, EventBus.CatState.DRINKING)
 	near("kedinin yeri", creatures.cats[0].global_position.distance_to(seen.cat_at), 0.0, 0.5)
-	near("sahibin yeri", creatures.castle_owner.global_position.distance_to(seen.owner_at), 0.0, 1.0)
+	near("sahibin yeri", creatures.castle_owner.global_position.distance_to(seen.owner_at), 0.0, 0.5)
 	equal("arkadaştaki hatalar", seen.errors, [] as Array[String])
 
 func test_friend_sees_the_geese() -> void:
 	var creatures := await _host_on(2)
 	var flock := creatures.flocks[0]
 	await frames(3)
-	EventBus.bait_placed.emit(1, &"corn", flock.geese[0].global_position + Vector3(3, 0, 0))
+	EventBus.bait_placed.emit(1, &"corn", flock.members[0].global_position + Vector3(3, 0, 0))
 	await frames(3)
 	equal("mısır", flock.state, GooseFlock.State.EATING)
 	var seen := await _friend_joins()
 	if seen.is_empty():
 		return
-	equal("katılınca gördüğü sürü", seen.geese_state, GooseFlock.State.EATING)
+	equal("katılınca gördüğü sürü", seen.obstacles[0][0], GooseFlock.State.EATING)
 	EventBus.item_picked_up.emit(1, 1)
 	await frames(60)
-	seen = await _ask()
-	equal("mısır gidince", seen.geese_state, GooseFlock.State.GUARD)
-	for goose in flock.geese:
-		near("%d. kazın yeri" % goose.index, goose.global_position.distance_to(seen.geese_at[goose.index]), 0.0, 0.5)
+	seen = await _ask_standing(creatures)
+	equal("mısır gidince", seen.obstacles[0][0], GooseFlock.State.GUARD)
+	for goose: Goose in flock.members:
+		near("%d. kazın yeri" % goose.index, goose.global_position.distance_to(seen.obstacles[goose.index][1]), 0.0, 0.5)
+	equal("arkadaştaki hatalar", seen.errors, [] as Array[String])
+
+func test_friend_sees_which_soldier_stopped() -> void:
+	var creatures := await _host_on(8)
+	await frames(3)
+	var squad := creatures.flocks[0] as SoldierSquad
+	EventBus.key_pulled.emit(squad.obstacle_id, (squad.members[2] as ToySoldier).member_id)
+	var seen := await _friend_joins()
+	if seen.is_empty():
+		return
+	seen = await _ask_standing(creatures)
+	for soldier: ToySoldier in squad.members:
+		equal("%d. asker" % soldier.index, seen.obstacles[soldier.index][0], soldier.state)
+		near("%d. askerin yeri" % soldier.index, soldier.global_position.distance_to(seen.obstacles[soldier.index][1]), 0.0, 0.5)
+	equal("yalnızca biri durdu", squad.members.filter(func(m: ToySoldier) -> bool: return m.unwound).size(), 1)
 	equal("arkadaştaki hatalar", seen.errors, [] as Array[String])

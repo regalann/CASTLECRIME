@@ -5,16 +5,17 @@ extends Node3D
 
 const CHANNEL := 4  # 0-3 net/ ve voice/ içindir
 const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"catch_player", &"honk", &"peck",
-		&"shout", &"snatch"]
+		&"shout", &"snatch", &"trumpet", &"roar"]
 
 ## Boşsa yanındaki "Castles" düğümü kullanılır. O da yoksa setup() elle çağrılır.
 @export var castles: CastleLoader
 
 var level: Level
 var thieves: ThiefWatch
+var pace := PaceWatch.new()
 var cats: Array[CastleCat] = []
 var castle_owner: CastleOwner
-var flocks: Array[GooseFlock] = []
+var flocks: Array[Flock] = []
 ## Yerde duran yemler: eşya kimliği -> { kind, position }.
 var baits: Dictionary[int, Dictionary] = {}
 ## Yalnızca soygunda düşünürler.
@@ -56,6 +57,8 @@ func _ready() -> void:
 	EventBus.owner_state_changed.connect(_on_owner_state_changed)
 	EventBus.obstacle_state_changed.connect(_on_obstacle_state_changed)
 	EventBus.switch_changed.connect(_on_switch_changed)
+	EventBus.key_pulled.connect(_on_key_pulled)
+	EventBus.castle_cycle_changed.connect(_on_castle_cycle_changed)
 	EventBus.noise_mask_changed.connect(func(on: bool) -> void: _masked = on)
 	multiplayer.peer_disconnected.connect(func(id: int) -> void: _watchers.erase(id))
 	if castles and castles.castle and castles.is_loaded(castles.day):
@@ -77,16 +80,7 @@ func setup(castle: Level) -> void:
 	for marker in level.markers(LevelMarker.Kind.OWNER_BED).slice(0, 1):
 		castle_owner = CastleOwner.new()
 		_spawn(castle_owner, marker)
-	for marker in marked(level, GooseFlock.TAG):
-		var flock := GooseFlock.new(self, marker)
-		for goose in flock.hatch():
-			_spawn(goose, marker)
-		flock.line_up()
-		flocks.append(flock)
-	for marker in marked(level, Portrait.TAG):
-		_spawn(Portrait.new(), marker)
-	for marker in marked(level, Ghost.TAG):
-		_spawn(Ghost.new(), marker)
+	_spawn_obstacles()
 	for creature in _all:
 		_targets.append(_place_of(creature))
 	if _is_host():
@@ -97,6 +91,24 @@ func setup(castle: Level) -> void:
 	elif multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		_watch.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER)
 	_announce_states()
+
+func _spawn_obstacles() -> void:
+	for marker in level.markers(LevelMarker.Kind.HAZARD):
+		var flock: Flock = null
+		match marker.tag:
+			GooseFlock.TAG: flock = GooseFlock.new(self, marker)
+			PenguinFlock.TAG: flock = PenguinFlock.new(self, marker)
+			SoldierSquad.TAG: flock = SoldierSquad.new(self, marker)
+			Portrait.TAG: _spawn(Portrait.new(), marker)
+			Ghost.TAG: _spawn(Ghost.new(), marker)
+			Parrot.TAG: _spawn(Parrot.new(), marker)
+			Mimic.TAG: _spawn(Mimic.new(), marker)
+			Dragon.TAG: _spawn(Dragon.new(), marker)
+		if flock:
+			for member in flock.hatch():
+				_spawn(member, marker)
+			flock.line_up()
+			flocks.append(flock)
 
 func clear() -> void:
 	for creature in _all:
@@ -165,10 +177,14 @@ func _announce_states() -> void:
 		cat.state = _cat_states.get(cat.cat_id, EventBus.CatState.SLEEPING)
 		EventBus.cat_state_changed.emit(cat.cat_id, cat.state)
 	for flock in flocks:
-		flock.apply(_obstacle_states.get(flock.obstacle_id, GooseFlock.State.GUARD))
-		EventBus.obstacle_state_changed.emit(flock.obstacle_id, GooseFlock.TAG, flock.state)
+		flock.show_state(_obstacle_states.get(flock.obstacle_id, 0))
+		if flock is SoldierSquad:
+			for soldier: ToySoldier in flock.members:
+				if _obstacle_states.has(soldier.member_id):
+					flock.show_unwound(soldier.member_id, true)
+		EventBus.obstacle_state_changed.emit(flock.obstacle_id, flock.tag, flock.state)
 	for creature in _all:
-		if creature is ObstacleCreature and creature is not Goose:
+		if creature is ObstacleCreature and _flock_of(creature.obstacle_id) == null:
 			creature.state = _obstacle_states.get(creature.obstacle_id, 0)
 			EventBus.obstacle_state_changed.emit(creature.obstacle_id, creature.tag, creature.state)
 	if castle_owner:
@@ -224,18 +240,43 @@ func _on_obstacle_state_changed(id: int, _tag: StringName, state: int) -> void:
 		return
 	for flock in flocks:
 		if flock.obstacle_id == id:
-			flock.state = state as GooseFlock.State
+			flock.show_state(state)
+			return
+		if flock is SoldierSquad:
+			flock.show_unwound(id, true)
 	for creature in obstacle(id):
 		creature.state = state
 
 func _on_switch_changed(hazard_id: int, _tag: StringName, on: bool, switch_id: int) -> void:
-	if not _is_host():
+	if not is_deciding():
 		return
-	for flock in flocks:
-		if flock.obstacle_id == hazard_id:
-			flock.set_latch(on)
+	var flock := _flock_of(hazard_id)
+	if flock:
+		flock.on_switch(on, switch_id)
+		return
 	for creature in obstacle(hazard_id):
 		creature.on_switch(on, switch_id)
+
+func _on_castle_cycle_changed(tag: StringName, on: bool) -> void:
+	if not is_deciding():
+		return
+	for flock in flocks:
+		if flock is SoldierSquad and tag == SoldierSquad.TAG:
+			flock.on_music(on)
+	for creature in _all:
+		if creature is Dragon and tag == Dragon.TAG:
+			creature.on_snore(on)
+
+func _on_key_pulled(obstacle_id: int, member_id: int) -> void:
+	var flock := _flock_of(obstacle_id)
+	if is_deciding() and flock is SoldierSquad:
+		flock.pull_key(member_id)
+
+func _flock_of(id: int) -> Flock:
+	for flock in flocks:
+		if flock.obstacle_id == id:
+			return flock
+	return null
 
 ## O engelin gövdeleri: sürüde hepsi, ötekilerde bir tane.
 func obstacle(id: int) -> Array[ObstacleCreature]:
@@ -265,6 +306,7 @@ func _physics_process(delta: float) -> void:
 func tick(delta: float) -> void:
 	if not _nav_ready:
 		_prepare_navigation()
+	pace.measure(thieves.loose(), delta)
 	for flock in flocks:
 		flock.think(delta)
 	for creature in _all:
@@ -319,6 +361,10 @@ func _follow_host(delta: float) -> void:
 			weight = 1.0
 		creature.global_position = creature.global_position.lerp(to, weight)
 		creature.rotation.y = lerp_angle(creature.rotation.y, _targets[i].w, weight)
+
+## Host ve soygun sürüyor: karar verilebilir.
+func is_deciding() -> bool:
+	return active and _is_host()
 
 func _is_host() -> bool:
 	return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()

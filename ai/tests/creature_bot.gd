@@ -19,7 +19,7 @@ func creatures() -> Dictionary:
 		"owner_at": part.castle_owner.global_position,
 		"cat_state": part.cats[0].state if part.cats else -1,
 		"cat_at": part.cats[0].global_position if part.cats else Vector3.ZERO,
-		"geese_state": part.flocks[0].state if part.flocks else -1,
-		"geese_at": part.flocks[0].geese.map(func(g: Goose) -> Vector3: return g.global_position) if part.flocks else [],
+		"obstacles": part._all.filter(func(c: Creature) -> bool: return c is ObstacleCreature).map(
+				func(c: ObstacleCreature) -> Array: return [c.state, c.global_position]),
 		"errors": _errors.take(),
 	}

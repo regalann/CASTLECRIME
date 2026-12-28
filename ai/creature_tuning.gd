@@ -12,6 +12,7 @@ const FALL_SPEED := 6.0            # m/sn, basamakta ve rampada yüksekliğin de
 const SIGHT_MASK := 1 | 8          # görüşü kesen katmanlar: dünya ve kapalı kapı kanadı
 const REPATH_TIME := 0.3           # sn
 const REPATH_DISTANCE := 0.5       # m, hedef bu kadar kayınca yol yeniden sorulur
+const RUN_MARGIN := 1.2             # yürüme hızının bu katından hızlısı koşuyordur
 const UNREACHABLE_GAP := 1.6       # m, yol hedefe bundan uzakta bitiyorsa oraya gidilemez
 
 const SMALL_NAV_RADIUS := 0.25     # m, kedi ve kaz gibi küçüklerin gezinme ağı
@@ -92,8 +93,6 @@ const GOOSE_CHASE_SPEED := 4.8     # m/sn
 const GOOSE_FLEE_SPEED := 3.4      # m/sn
 const GOOSE_CORN_SPEED := 2.6      # m/sn
 const GOOSE_PAUSE := 3.0           # sn, devriyenin köşelerinde otlarlar
-const GOOSE_RUN_MARGIN := 1.2      # yürüme hızının bu katından hızlısı koşuyordur
-const GOOSE_TELEPORT_SPEED := 20.0 # m/sn
 const GOOSE_ALERT_TIME := 0.2      # sn, bu kadar koşana başlarını kaldırırlar
 const GOOSE_NOTICE_TIME := 0.8     # sn, sonra kovalarlar
 const GOOSE_CALM_TIME := 3.0       # sn, kimse koşmayınca yatışırlar
@@ -127,3 +126,47 @@ const GHOST_SEEN_HALF_FOV := 40.0  # derece
 const GHOST_THAW_TIME := 0.4       # sn, bakış kesilince bu kadar daha donuk kalır
 const GHOST_DASH_TIME := 2.5       # sn, kapınca bu kadar süre donmaz; dönüp bakmak hemen geri vermez
 const GHOST_SHAME_TIME := 1.5      # sn, kaptığıyla bu kadar bakılınca utanıp bırakır
+
+# Papağan. Duyma eşiği, gecikmesi ve bağırışı core/castle_tuning.gd içindedir.
+const PARROT_REPEAT_TIME := 2.0    # sn, en az bu kadar bağırır
+const PARROT_SMELL_RANGE := 3.0    # m, kafesin yanına konan bisküviyi yer
+const PARROT_EAT_TIME := 40.0      # sn
+const PARROT_PERCH := 1.52         # m, tünek
+const PARROT_CAGE_GAP := 0.55      # m, kafesin ortası duvardan bu kadar öndedir
+
+# Penguenler. Sayıları, adım sesi ve boy farkı core/castle_tuning.gd içindedir.
+const PENGUIN_SPEED := 2.6         # m/sn, yürüyen anneye yetişemez ama izini sürer
+const PENGUIN_STRIDE := 0.7        # m, her adım bir gürültüdür
+const PENGUIN_RANGE := 9.0         # m, bu kadar yakındakiler arasından en uzunu seçerler
+const PENGUIN_KEEP_RANGE := 14.0   # m, annelerini bu uzaklıkta kaybederler
+const PENGUIN_FIRST_GAP := 1.6     # m, sıranın başı annenin bu kadar arkasında
+const PENGUIN_GAP := 0.8           # m, sıradaki iki penguenin arası
+const PENGUIN_CALM_SPEED := 1.0    # m/sn
+const PENGUIN_PAUSE := 12.0        # sn, gezdikleri her noktada beklerler
+const PENGUIN_WAIT := 4.0          # sn, annesiz kalınca durup bekler, sonra dönerler
+const PENGUIN_SMELL_RANGE := 12.0  # m
+const PENGUIN_EAT_TIME := 30.0     # sn
+const PENGUIN_BLOCK_AFTER := 0.4   # sn, bu kadar durunca yolu gövdeleriyle kapatırlar
+
+# Kurmalı askerler. Müziğin süreleri ve borunun sesi core/castle_tuning.gd içindedir.
+const SOLDIER_COUNT := 4
+const SOLDIER_SPEED := 1.4         # m/sn
+const SOLDIER_MOVING := 0.2        # m, durduğu yerden bu kadar kayan kıpırdamıştır
+const SOLDIER_RANGE := 16.0        # m
+const SOLDIER_KEY_RANGE := 1.4     # m, anahtar arkadan bu kadar yakından çekilir
+const SOLDIER_KEY_ANGLE := 110.0   # derece, önünden sayılan taraf
+
+# Taklit sandık. Tutma süresi ve sesi core/castle_tuning.gd içindedir.
+const MIMIC_BITE_RANGE := 0.95     # m, sandığa dokunma uzaklığı
+const MIMIC_GIGGLE_RANGE := 5.0    # m
+const MIMIC_GIGGLE_TIME := 1.6     # sn
+const MIMIC_ITEM_RANGE := 1.5      # m, yanına düşen eşyayı ısırır
+const MIMIC_OPEN_TIME := 25.0      # sn, ısırdıktan sonra ağzı açık ve zararsız durur
+
+# Ejderha. Horlama ve ninni süreleri core/castle_tuning.gd içindedir.
+const DRAGON_STIR_AT := 1.0        # duyduklarının toplamı; tek gözünü açar
+const DRAGON_WAKE_AT := 3.0        # uyanır
+const DRAGON_CALM_DECAY := 0.2     # /sn
+const DRAGON_AWAKE_TIME := 12.0    # sn
+const DRAGON_LULL_KEEP := 1.3      # sn, saniyede bir gelen iki ses arası ninniyi bozmaz
+const DRAGON_DEEP_SLEEP := 20.0    # sn, ninniden sonra hiçbir şey duymaz

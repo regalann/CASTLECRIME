@@ -1,5 +1,5 @@
 class_name GooseFlock
-extends RefCounted
+extends Flock
 ## Avludaki kaz sürüsü. Koşanın peşine takılıp bağırır, durulunca yatışır.
 ## Kısa oyuncudan kaçar, böylece kümese sürülebilir; uzun biri sürgüyü kapatınca orada kalır. Mısır oyalar.
 
@@ -9,15 +9,7 @@ const TAG := &"geese"
 const CORN := &"corn"
 const SLOTS: Array[Vector2] = [Vector2(0, 0), Vector2(-0.8, 0.9), Vector2(0.8, 1.0), Vector2(-0.35, 1.9), Vector2(1.1, 2.1)]
 
-var geese: Array[Goose] = []
-var state := State.GUARD
-var obstacle_id := 0
-
-var _world: Creatures
-var _zone: AABB
 var _coop: AABB
-var _path: Array[Vector3] = []
-var _next := 0
 var _pause := 0.0
 var _latched := false
 var _bait := 0
@@ -26,45 +18,35 @@ var _target := 0
 var _calm := 0.0                              # kovaladığı ne zamandır koşmuyor
 var _fear_left := 0.0
 var _coop_left := 0.0                         # kimse kovalamazken kümeste oyalandığı süre
-var _pace: Dictionary[int, Vector4] = {}      # oyuncu -> son yeri ve yumuşatılmış hızı
 var _running: Dictionary[int, float] = {}     # avluda ne kadardır koştuğu
 var _runners: Dictionary[int, bool] = {}      # bu karede avluda koşanlar
 
 func _init(world: Creatures, marker: LevelMarker) -> void:
-	_world = world
-	obstacle_id = marker.id
-	var place := world.level.global_transform
-	_zone = place * marker.zone
-	_coop = place * (marker.settings.coop as AABB)
-	for point in marker.path:
-		_path.append(place * point)
+	super(world, marker)
+	_coop = world.level.global_transform * (marker.settings.coop as AABB)
 
-func hatch() -> Array[Goose]:
+func hatch() -> Array[ObstacleCreature]:
 	for i in CastleTuning.GOOSE_COUNT:
 		var goose := Goose.new()
 		goose.index = i
-		geese.append(goose)
-	return geese
+		members.append(goose)
+	return members
 
-## Elebaşının arkasında dizili başlarlar; her makinede aynı yer.
+## Elebaşının arkasında dizili başlarlar.
 func line_up() -> void:
-	for goose in geese:
-		goose.global_position = _slot(_path[0], goose.index, geese[0].rotation.y)
+	for goose: Goose in members:
+		goose.global_position = _slot(_rounds[0], goose.index, _yaw)
 
-func apply(value: int) -> void:
-	state = value as State
-	for goose in geese:
-		goose.state = value
-
-func set_latch(closed: bool) -> void:
+## Sürgü kapanınca kümestekiler kilitli kalır.
+func on_switch(closed: bool, _switch_id: int) -> void:
 	_latched = closed
-	for goose in geese:
+	for goose: Goose in members:
 		goose.locked = closed and _is_home(goose)
 
 func think(delta: float) -> void:
 	_measure(delta)
-	var free: Array[Goose] = geese.filter(func(g: Goose) -> bool: return not g.locked)
-	for goose in geese:
+	var free := _unlocked()
+	for goose: Goose in members:
 		if goose.locked:
 			_rest_in_coop(goose, delta)
 	if free.is_empty():
@@ -85,10 +67,10 @@ func think(delta: float) -> void:
 		State.HERDED: _flee(free, delta)
 		State.EATING: _eat(free, delta)
 
-func _set_state(value: State) -> void:
-	if state != value:
-		apply(value)
-		EventBus.obstacle_state_changed.emit(obstacle_id, TAG, value)
+func _unlocked() -> Array[Goose]:
+	var free: Array[Goose] = []
+	free.assign(members.filter(func(g: Goose) -> bool: return not g.locked))
+	return free
 
 # --- Nöbet ---
 
@@ -100,8 +82,8 @@ func _guard(free: Array[Goose], delta: float) -> void:
 			_rest_in_coop(goose, delta)
 		return
 	_pause -= delta
-	if _pause <= 0.0 and leader.travel(_path[_next], CreatureTuning.GOOSE_WALK_SPEED, delta, 0.3):
-		_next = (_next + 1) % _path.size()
+	if _pause <= 0.0 and leader.travel(_rounds[_stop], CreatureTuning.GOOSE_WALK_SPEED, delta, 0.3):
+		_stop = (_stop + 1) % _rounds.size()
 		_pause = CreatureTuning.GOOSE_PAUSE
 	elif _pause > 0.0:
 		leader.halt(delta)
@@ -121,35 +103,24 @@ func _rest_in_coop(goose: Goose, delta: float) -> void:
 	goose.travel(_nest(goose), CreatureTuning.GOOSE_FOLLOW_SPEED, delta, 0.3)
 
 func _nest(goose: Goose) -> Vector3:
-	var share := (goose.index + 0.5) / geese.size()
+	var share := (goose.index + 0.5) / members.size()
 	var along_x := _coop.size.x > _coop.size.z
 	var at := _coop.position + Vector3(_coop.size.x * (share if along_x else 0.5), 0.0, _coop.size.z * (0.5 if along_x else share))
 	return at
 
 # --- Koşan ---
 
-## Koşup koşmadığı yerinden anlaşılır; uzaktaki oyuncunun gövdesi host'ta hız taşımaz.
 func _measure(delta: float) -> void:
 	_runners.clear()
-	var here: Dictionary[int, bool] = {}
+	var known: Dictionary[int, bool] = {}
 	for body in _world.thieves.loose():
 		var id := body.peer_id
-		var at := body.global_position
-		here[id] = true
-		var last: Vector4 = _pace.get(id, Vector4(at.x, at.y, at.z, 0.0))
-		var moved := Vector2(at.x - last.x, at.z - last.z).length() / delta
-		if moved > CreatureTuning.GOOSE_TELEPORT_SPEED:
-			moved = 0.0  # ışınlandı
-		var speed := lerpf(last.w, moved, 1.0 - exp(-8.0 * delta))
-		_pace[id] = Vector4(at.x, at.y, at.z, speed)
-		var runs := speed > MovementRules.top_speed(MovementRules.Gait.WALK, body.height) * CreatureTuning.GOOSE_RUN_MARGIN \
-				and _inside(_zone, at) and not _scares(body)
-		if runs:
+		known[id] = true
+		if _world.pace.is_running(body) and _inside(_zone, body.global_position) and not _scares(body):
 			_runners[id] = true
-		_running[id] = clampf(_running.get(id, 0.0) + (delta if runs else -delta), 0.0, CreatureTuning.GOOSE_NOTICE_TIME)
-	for id: int in _pace.keys():
-		if not here.has(id):
-			_pace.erase(id)
+		_running[id] = clampf(_running.get(id, 0.0) + (delta if _runners.has(id) else -delta), 0.0, CreatureTuning.GOOSE_NOTICE_TIME)
+	for id: int in _running.keys():
+		if not known.has(id):
 			_running.erase(id)
 
 func _look_for_runner() -> void:
@@ -162,7 +133,7 @@ func _look_for_runner() -> void:
 		if state != State.CHASING or worst != _target:
 			_target = worst
 			_calm = 0.0
-			for goose in geese:
+			for goose: Goose in members:
 				goose.honk_left = goose.index * 0.2
 				goose.forget_path()
 		_set_state(State.CHASING)
@@ -188,7 +159,7 @@ func _chase(free: Array[Goose], delta: float) -> void:
 		_set_state(State.GUARD)
 		return
 	for goose in free:
-		var ring := Vector3(0, 0, 0.9).rotated(Vector3.UP, TAU * goose.index / geese.size())
+		var ring := Vector3(0, 0, 0.9).rotated(Vector3.UP, TAU * goose.index / members.size())
 		var at := _keep_in(body.global_position + ring)
 		if goose.travel(at, CreatureTuning.GOOSE_CHASE_SPEED, delta, 0.3):
 			goose.face(body.global_position, delta)
@@ -275,15 +246,15 @@ func _away(goose: Goose, threat: Vector3, center: Vector3) -> Vector3:
 # --- Mısır ---
 
 func _look_for_corn(free: Array[Goose]) -> void:
-	for id in _world.baits:
-		var bait: Dictionary = _world.baits[id]
-		if bait.kind == CORN and (_inside(_zone, bait.position) or _inside(_coop, bait.position)) \
-				and free[0].flat_distance(bait.position) <= CreatureTuning.GOOSE_SMELL_RANGE:
-			_bait = id
-			_left = CreatureTuning.GOOSE_EAT_TIME
-			_target = 0
-			_set_state(State.EATING)
-			return
+	var from := free[0].global_position
+	var found := _find_bait(CORN, from, CreatureTuning.GOOSE_SMELL_RANGE, _zone)
+	if found == 0:
+		found = _find_bait(CORN, from, CreatureTuning.GOOSE_SMELL_RANGE, _coop)
+	if found:
+		_bait = found
+		_left = CreatureTuning.GOOSE_EAT_TIME
+		_target = 0
+		_set_state(State.EATING)
 
 func _eat(free: Array[Goose], delta: float) -> void:
 	if not _world.baits.has(_bait):
@@ -292,7 +263,7 @@ func _eat(free: Array[Goose], delta: float) -> void:
 	var at: Vector3 = _world.baits[_bait].position
 	var arrived := false
 	for goose in free:
-		var ring := Vector3(0, 0, 0.55).rotated(Vector3.UP, TAU * goose.index / geese.size())
+		var ring := Vector3(0, 0, 0.55).rotated(Vector3.UP, TAU * goose.index / members.size())
 		if goose.travel(at + ring, CreatureTuning.GOOSE_CORN_SPEED, delta, 0.25):
 			goose.face(at, delta)
 			arrived = true
@@ -314,9 +285,3 @@ func _near_open_coop(goose: Goose) -> bool:
 
 func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z).normalized()
-
-func _inside(box: AABB, at: Vector3) -> bool:
-	return box.has_point(Vector3(at.x, box.get_center().y, at.z)) and absf(at.y - box.position.y) < box.size.y
-
-func _keep_in(at: Vector3) -> Vector3:
-	return Vector3(clampf(at.x, _zone.position.x + 0.3, _zone.end.x - 0.3), at.y, clampf(at.z, _zone.position.z + 0.3, _zone.end.z - 0.3))

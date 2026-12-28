@@ -154,7 +154,7 @@ func _process(_delta: float) -> void:
 		"Gürültü %d / 100" % roundi(_meter),
 		"\n".join(_creatures.cats.map(func(c: CastleCat) -> String:
 			return "Kedi: %s   kulağı %.1f / %.1f" % [EventBus.CatState.find_key(c.state), c.ear.alert, Tuning.CAT_WAKE_AT])
-			+ _creatures.flocks.map(func(f: GooseFlock) -> String: return "Kazlar: %s" % GooseFlock.State.find_key(f.state))),
+			+ _creatures.flocks.map(func(f: Flock) -> String: return "%s: %d" % [f.tag, f.state])),
 		"Sahip: %s" % EventBus.OwnerState.find_key(_creatures.castle_owner.state),
 		"\n".join(_events),
 		"WASD, Shift koş, Ctrl çömel, sağ tık boy ver, Tab oyuncu değiştir",
