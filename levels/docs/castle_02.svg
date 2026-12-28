@@ -293,12 +293,12 @@
 <circle cx="340.4" cy="153.4" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="222.8" cy="65.5" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="466.4" cy="64.5" r="4" fill="#e0a800" stroke="#fff"/>
-<circle cx="470.6" cy="64.5" r="4" fill="#e0a800" stroke="#fff"/>
-<text x="470.6" y="58.5" font-size="8" text-anchor="middle" fill="#212529">2.40 m</text>
 <circle cx="477.6" cy="115.6" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="429.2" cy="119.8" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="494.4" cy="158.4" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="494.4" y="152.4" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
+<circle cx="518.2" cy="82.0" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="518.2" y="76.0" font-size="8" text-anchor="middle" fill="#212529">2.45 m</text>
 <circle cx="374.0" cy="177.5" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="228.4" cy="212.2" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="228.4" y="206.2" font-size="8" text-anchor="middle" fill="#212529">2.00 m</text>
@@ -308,7 +308,6 @@
 <text x="236.8" y="188.0" font-size="8" text-anchor="middle" fill="#212529">creaky_floor</text>
 <circle cx="430.0" cy="194.0" r="4" fill="#e03131" stroke="#fff"/>
 <text x="430.0" y="188.0" font-size="8" text-anchor="middle" fill="#212529">creaky_floor</text>
-<circle cx="617.6" cy="77.8" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="630.2" cy="138.0" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="630.2" y="132.0" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
 <circle cx="630.2" cy="174.4" r="4" fill="#e0a800" stroke="#fff"/>
@@ -317,9 +316,14 @@
 <text x="570.0" y="57.8" font-size="8" text-anchor="middle" fill="#212529">2.45 m</text>
 <circle cx="538.9" cy="87.6" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="570.0" cy="208.8" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="630.2" cy="82.0" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="630.2" y="76.0" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
+<circle cx="630.2" cy="199.6" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="630.2" y="193.6" font-size="8" text-anchor="middle" fill="#212529">2.45 m</text>
+<circle cx="614.8" cy="63.8" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="614.8" y="57.8" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
 <circle cx="589.6" cy="283.6" r="4" fill="#862e9c" stroke="#fff"/>
 <text x="589.6" y="277.6" font-size="8" text-anchor="middle" fill="#212529">owner</text>
-<circle cx="627.4" cy="255.6" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="570.0" cy="324.2" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="570.0" y="318.2" font-size="8" text-anchor="middle" fill="#212529">2.45 m</text>
 <circle cx="541.2" cy="306.0" r="4" fill="#2f9e44" stroke="#fff"/>
@@ -364,8 +368,16 @@
 <text x="716.0" y="292.0" font-size="9" text-anchor="middle" fill="#212529">merdiven</text>
 <rect x="706.0" y="426.2" width="20.0" height="12.8" fill="#b08968"/>
 <rect x="774.8" y="427.8" width="11.2" height="11.2" fill="#b08968"/>
+<line x1="1080.0" y1="54.0" x2="1136.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1136.0" y1="54.0" x2="1192.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1192.0" y1="54.0" x2="1248.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1248.0" y1="54.0" x2="1304.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="688.0" y1="166.0" x2="744.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="744.0" y1="166.0" x2="800.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1080.0" y1="166.0" x2="1136.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1136.0" y1="166.0" x2="1192.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1192.0" y1="222.0" x2="1248.0" y2="222.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1248.0" y1="222.0" x2="1304.0" y2="222.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="688.0" y1="446.0" x2="744.0" y2="446.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="744.0" y1="446.0" x2="800.0" y2="446.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="688.0" y1="166.0" x2="688.0" y2="222.0" stroke="#868e96" stroke-width="10.0"/>
@@ -378,12 +390,19 @@
 <line x1="800.0" y1="278.0" x2="800.0" y2="334.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="800.0" y1="334.0" x2="800.0" y2="390.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="800.0" y1="390.0" x2="800.0" y2="446.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1080.0" y1="54.0" x2="1080.0" y2="110.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1080.0" y1="110.0" x2="1080.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1192.0" y1="54.0" x2="1192.0" y2="110.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1192.0" y1="110.0" x2="1192.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1192.0" y1="166.0" x2="1192.0" y2="222.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1304.0" y1="54.0" x2="1304.0" y2="110.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1304.0" y1="110.0" x2="1304.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1304.0" y1="166.0" x2="1304.0" y2="222.0" stroke="#868e96" stroke-width="10.0"/>
 <circle cx="716.0" cy="432.8" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="790.2" cy="390.0" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="790.2" y="384.0" font-size="8" text-anchor="middle" fill="#212529">2.00 m</text>
 <circle cx="697.8" cy="384.4" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="697.8" y="378.4" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
-<circle cx="780.4" cy="433.4" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="759.4" cy="380.2" r="4" fill="#e03131" stroke="#fff"/>
 <text x="759.4" y="374.2" font-size="8" text-anchor="middle" fill="#212529">creaky_floor</text>
 <text x="744.0" y="390.0" font-size="13" text-anchor="middle" fill="#212529">Samanlık</text>

@@ -39,8 +39,8 @@ func _define() -> void:
 		"YYYYYYYYYY",
 	])
 	floor_plan(1, [
-		"..........",
-		"..........",
+		"tt........",
+		"tt........",
 		"..xxxxxx..",
 		"..xxxxxx..",
 		"QQssssssRR",
@@ -100,12 +100,14 @@ func _stage() -> void:
 	hide(&"curtain", &"stage", Wall.N, 6.0)
 	hide(&"curtain", &"stage", Wall.N, 18.0)
 	place(&"furniture/table_long_broken", &"stage", 12.0, 3.4, 90)
-	wall_loot(&"sword_shield_gold", &"stage", Wall.N, 12.0, 2.30)
 	shelf_loot(&"crown", &"stage", Wall.E, 5.6, 2.85)
 	place(&"structure/column", &"stage", 7.6, 5.0)
 	place(&"structure/column", &"stage", 16.4, 5.0)
 	torch(&"stage", Wall.N, 9.0)
 	torch(&"stage", Wall.N, 15.0)
+	wall_loot(&"sword_shield_gold", &"stage", Wall.N, 13.0, 2.30)
+	shelf_loot(&"vase_tall", &"stage", Wall.N, 10.2, 2.65)
+	shelf_loot(&"gem_sapphire", &"stage", Wall.W, 6.0, 2.85)
 
 	var dressing := against(&"furniture/table_medium_long", &"backstage", Wall.N, 5.0)
 	loot(&"hand_mirror", dressing, -0.6, 0.3)
@@ -115,7 +117,6 @@ func _stage() -> void:
 	hide(&"wardrobe", &"backstage", Wall.N, 13.0)
 	hide(&"chest", &"backstage", Wall.S, 12.0)
 	shelf_loot(&"goblet_gold", &"backstage", Wall.N, 16.4, 2.40)
-	floor_loot(&"vase_tall", &"backstage", 19.4, 0.9)
 	torch(&"backstage", Wall.N, 7.4)
 	torch(&"backstage", Wall.S, 16.0)
 
@@ -130,7 +131,7 @@ func _stage() -> void:
 	torch(&"auditorium", Wall.E, 9.6)
 
 func _front() -> void:
-	vitrine(&"foyer", 12.0, 3.4, 0, [&"jewel_egg", &"necklace"])
+	vitrine(&"foyer", 12.0, 3.4, 0, [&"necklace"])
 	loot(&"vase_porcelain", against(&"furniture/pedestal", &"foyer", Wall.N, 7.4))
 	wall_loot(&"painting_portrait", &"foyer", Wall.N, 3.4, 2.40)
 	wall_loot(&"painting_landscape", &"foyer", Wall.N, 20.6, 2.25)
@@ -149,18 +150,20 @@ func _front() -> void:
 	torch(&"cloakroom", Wall.N, 3.8)
 
 	# Çalgı odası: ince ses isteyen kapı ya da büfeden dolaşmak.
-	vitrine(&"instruments", 4.4, 5.4, 0, [&"gem_emerald", &"gem_sapphire"])
+	vitrine(&"instruments", 4.4, 5.4, 0, [&"gem_emerald"])
 	shelf_loot(&"scepter", &"instruments", Wall.E, 3.2, 2.65)
-	loot(&"bust_marble", against(&"furniture/pedestal", &"instruments", Wall.S, 6.6))
 	hide(&"chest", &"instruments", Wall.S, 2.4)
 	torch(&"instruments", Wall.E, 5.4)
 
 func _sides() -> void:
-	vitrine(&"treasury", 4.6, 3.4, 0, [&"ring_box", &"gem_ruby"])
+	vitrine(&"treasury", 4.6, 3.4, 0, [&"ring_box"])
 	shelf_loot(&"crown", &"treasury", Wall.N, 5.4, 2.85)
 	shelf_loot(&"sword_jeweled", &"treasury", Wall.W, 3.0, 2.65)
 	hide(&"chest", &"treasury", Wall.S, 5.4)
 	torch(&"treasury", Wall.W, 5.0)
+	shelf_loot(&"jewel_egg", &"treasury", Wall.W, 6.6, 2.85)
+	shelf_loot(&"bust_marble", &"treasury", Wall.E, 5.2, 2.65)
+	shelf_loot(&"gem_ruby", &"treasury", Wall.N, 2.2, 2.65)
 
 	hide(&"wardrobe", &"costumes", Wall.W, 3.4)
 	hide(&"wardrobe", &"costumes", Wall.S, 5.0)

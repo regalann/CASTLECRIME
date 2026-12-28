@@ -100,6 +100,9 @@ func _steal_until_quota(director: GameDirector) -> void:
 		if i != highest and not director.state.quota_met():
 			await _steal(me, i)
 	var needed := stage.marker_of(highest).needed_height()
+	var crew := Net.players.size()
+	check("%d. gün: en yüksek eşya %d kişiye göre (%.2f m boy ister)" % [director.state.day, crew, needed],
+			needed <= HeightRules.tallest_possible(crew) and (crew < 3 or needed > HeightRules.tallest_possible(2)))
 	equal("%d. gün: %.2f m boy isteyen en yüksek eşya alınır" % [director.state.day, needed], await _steal(me, highest), &"")
 	stage.queue_free()
 
