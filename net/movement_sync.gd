@@ -15,16 +15,19 @@ var _buffers: Dictionary[int, Array] = {}         # uzaktakiler: eskiden yeniye 
 var _clock_offsets: Dictionary[int, float] = {}   # gönderenin saati - bizim saatimiz, ms
 var _epochs: Dictionary[int, int] = {}
 var _guards: Dictionary[int, MoveGuard] = {}      # yalnızca host
-var _heard_at: Dictionary[int, float] = {}        # yalnızca host, ms
+## Son hareket paketinden beri geçen süre, sn. İstemci yalnızca host'unkini tutar. Fizik adımlarıyla sayılır:
+## kendi oyunumuz donunca herkes susmuş görünmez.
+var _silence: Dictionary[int, float] = {}
+var _pushes: Dictionary[int, float] = {}          # yalnızca host, rüzgârın kattığı hız
 var _since_send := 0.0
 var _tick_time := _now()                          # fizik adımlarıyla ilerleyen saat, ms
 
 func reset() -> void:
-	for d: Dictionary in [_latest, _buffers, _clock_offsets, _epochs, _guards, _heard_at]:
+	for d: Dictionary in [_latest, _buffers, _clock_offsets, _epochs, _guards, _silence, _pushes]:
 		d.clear()
 
 func remove_player(peer_id: int) -> void:
-	for d: Dictionary in [_latest, _buffers, _clock_offsets, _epochs, _guards, _heard_at]:
+	for d: Dictionary in [_latest, _buffers, _clock_offsets, _epochs, _guards, _silence, _pushes]:
 		d.erase(peer_id)
 
 func has_position(peer_id: int) -> bool:
@@ -39,9 +42,9 @@ func top_speed(peer_id: int) -> float:
 	var gait := _latest[peer_id].gait if _latest.has(peer_id) else MovementRules.Gait.WALK as int
 	return MovementRules.top_speed(clampi(gait, 0, MovementRules.Gait.size() - 1), Net.height_of(peer_id))
 
-## Host: oyuncudan kaç saniyedir hareket paketi gelmiyor. Gövdesi henüz yoksa 0.
+## Oyuncudan (istemcide yalnızca host'tan) kaç saniyedir hareket paketi gelmiyor. Hiç gelmediyse 0.
 func silent_for(peer_id: int) -> float:
-	return (_now() - _heard_at[peer_id]) / 1000.0 if _heard_at.has(peer_id) else 0.0
+	return _silence.get(peer_id, 0.0)
 
 ## Yalnızca host: oyuncuyu bir yere koyar. Hız denetimine takılmaz.
 func teleport(peer_id: int, position: Vector3) -> void:
@@ -69,7 +72,7 @@ func submit_local(position: Vector3, yaw: float, pitch: float, gait: int) -> voi
 		return
 	var s := MoveState.new()
 	s.peer_id = Net.my_id()
-	s.stamp = Time.get_ticks_msec()
+	s.stamp = roundi(_tick_time)
 	s.epoch = _epochs.get(s.peer_id, 0)
 	s.gait = gait
 	s.position = position
@@ -96,8 +99,9 @@ func send_all_to(peer_id: int) -> void:
 	for id: int in _latest:
 		_teleported.rpc_id(peer_id, id, _latest[id].position, _epochs.get(id, 0))
 
-## Düşük kare hızında bir karede birkaç fizik adımı art arda çalışır. Gerçek saat kullanılsa
-## uzaktaki gövde aralarında kıpırdamaz, player/ onu durmuş sanıp adımlarını saymazdı.
+## Düşük kare hızında bir karede birkaç fizik adımı art arda çalışır. Gerçek saat kullanılsa gönderdiğimiz
+## duruşlar aynı anda alınmış görünür ve arkadaşlarımız bizi ışık hızında koşuyor sanırdı; uzaktaki gövde de
+## adımların arasında kıpırdamaz, player/ onu durmuş sanıp adımlarını saymazdı.
 func _advance_clock(delta: float) -> void:
 	_tick_time += delta * 1000.0
 	var error := _now() - _tick_time
@@ -107,12 +111,15 @@ func _physics_process(delta: float) -> void:
 	_advance_clock(delta)
 	if not Net.is_online():
 		return
+	for id: int in _silence:
+		_silence[id] += delta
 	_since_send += delta
 	if _since_send < 1.0 / NetConfig.MOVE_SEND_RATE - 0.001:
 		return
 	_since_send = 0.0
 	if Net.is_host():
-		if Net.players.size() > 1 and not _latest.is_empty():
+		# Kimsenin gövdesi yokken de gider: istemci host'un yaşadığını bundan bilir.
+		if Net.players.size() > 1:
 			_broadcast.rpc(MoveState.encode(_latest.values()))
 	elif _latest.has(Net.my_id()):
 		_submit.rpc_id(Net.HOST_ID, MoveState.encode([_latest[Net.my_id()]]))
@@ -122,7 +129,7 @@ func _submit(data: PackedByteArray) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if not Net.is_host() or not Net.players.has(sender):
 		return
-	_heard_at[sender] = _now()
+	_silence[sender] = 0.0
 	var states := MoveState.decode(data)
 	if states.size() != 1:
 		return
@@ -140,10 +147,16 @@ static func speed_limit(height: float) -> float:
 	return Tuning.SPEED_RUN * HeightRules.speed_mult(height) * NetConfig.SPEED_TOLERANCE
 
 func max_speed(peer_id: int) -> float:
-	return speed_limit(Net.height_of(peer_id))
+	return speed_limit(Net.height_of(peer_id)) + _pushes.get(peer_id, 0.0)
+
+## Host: oyuncuyu bu fizik adımında rüzgâr şu hızla savuruyor. Esinti onun ekranında daha geç biter,
+## bu yüzden pay birden kesilmez.
+func allow_push(peer_id: int, speed: float, delta: float) -> void:
+	_pushes[peer_id] = maxf(speed, _pushes.get(peer_id, 0.0) - NetConfig.PUSH_FADE * delta)
 
 @rpc("authority", "call_remote", "unreliable_ordered", NetConfig.CHANNEL_MOVE)
 func _broadcast(data: PackedByteArray) -> void:
+	_silence[Net.HOST_ID] = 0.0
 	for s in MoveState.decode(data):
 		if s.peer_id != Net.my_id() and Net.players.has(s.peer_id):
 			_store_remote(s)

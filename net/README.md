@@ -11,9 +11,16 @@ godot --path . res://net/demo/net_demo.tscn -- --host --name=Ada
 godot --path . res://net/demo/net_demo.tscn -- --join=127.0.0.1 --name=Bora
 ```
 
-Aynı evdeki başka bilgisayardan, host'un ekranında yazan adresle katılınır. İnternetten katılmak için host'un modeminde UDP 24565 yönlendirilmelidir; Steam bağlantısı gelince buna gerek kalmayacak.
+Aynı evdeki başka bilgisayardan, host'un ekranında yazan adresle katılınır. İnternetten adresle katılmak için host'un modeminde UDP 24565 yönlendirilmelidir; Steam odasında buna gerek yoktur.
 
-Testler: `tests/run.sh net/tests`. Oturum testleri gerçek istemciler için ayrı Godot süreçleri açar; ikisi 80-110 ms gecikme ve %5 paket kaybı ekler.
+Testler: `tests/run.sh net/tests`. Oturum testleri (`NetSessionCase`) gerçek istemciler için ayrı Godot süreçleri açar; çoğu 80-110 ms gecikme ve %5 paket kaybı ekler. Kötü ağda bir haberin varması saniyeler sürebilir, sabit süre yerine sonucu bekle.
+
+### Steam
+
+GodotSteam eklentisi depoda yok. Kurmak için Godot'da **AssetLib** sekmesinde "GodotSteam GDExtension 4.4+" aranıp indirilir ve editör yeniden başlatılır. Steam açıkken oyun kendiliğinden bağlanır; eklenti yoksa veya Steam kapalıysa her şey adresle çalışmayı sürdürür.
+
+- Oyun Steam'e kaydedilene kadar Valve'ın deneme numarası (480) kullanılır, arkadaşların seni "Spacewar" oynuyor görür. İki kişide de oyun açık olmalı ve iki ayrı Steam hesabı gerekir. Kendi numaramız `NetConfig.STEAM_APP_ID`'ye yazılır.
+- **Gerçek Steam ile henüz denenmedi.** Testler sahte bir Steam kullanır (`FakeSteam`); çağrılar GodotSteam belgelerine göre yazıldı.
 
 ## Arayüz için (`ui/`)
 
@@ -24,12 +31,17 @@ Testler: `tests/run.sh net/tests`. Oturum testleri gerçek istemciler için ayr�
 | `kick(peer_id)` | Yalnızca host |
 | `players[peer_id]` | `name`, `slot` (0-4, renk için), `ready` |
 | `state`, `is_online()`, `is_host()`, `my_id()` | `is_host()` bağlantı yokken de doğrudur |
+| `steam.is_ready()` | Steam düğmeleri yalnızca bu doğruyken gösterilir |
+| `steam.host()` | Steam'de oda kurar; ad Steam'den gelir, sonrası `host(ad)` ile aynıdır |
+| `steam.can_invite()`, `steam.invite()` | Odadayken Steam'in arkadaş davet penceresi |
 
 | `EventBus` sinyali | |
 |---|---|
 | `session_started` | Odaya girildi, `Net.players` dolu |
 | `session_ended(neden)` | `net_left`, `net_full`, `net_version_mismatch`, `net_connect_failed`, `net_host_lost`, `net_kicked` |
 | `player_joined`, `player_left`, `lobby_changed` | Her makinede yerel yayılır |
+
+Daveti kabul eden oyuncu kendiliğinden katılır, oyunu kapalıysa Steam açar; arayüz yalnızca aynı sinyalleri görür.
 
 ## Bölüm sahnesi için
 
@@ -57,15 +69,14 @@ Testler: `tests/run.sh net/tests`. Oturum testleri gerçek istemciler için ayr�
 
 ## Nasıl çalışır
 
-- **Hareket:** saniyede 30 kez gider. Uzaktakiler 100 ms geriden, iki paketin arası doldurularak çizilir; paket gecikirse 80 ms daha aynı hızla yürütülür. Host, boya göre en yüksek hızın 1,25 katını aşanı geri çeker.
+- **Hareket:** saniyede 30 kez gider. Uzaktakiler 100 ms geriden, iki paketin arası doldurularak çizilir; paket gecikirse 80 ms daha aynı hızla yürütülür. Host, boya göre en yüksek hızın 1,25 katını (rüzgârda artı `outside_push`) aşanı geri çeker.
 - **Kopup dönen:** her kurulumun rastgele bir kimliği vardır (`user://net_identity`), yalnızca host'a gönderilir. Aynı kişi, host kopmayı fark etmeden dönse bile eski yerini alır ve boyunu değiştiremez.
 - **Yük:** beş kişi birden koşarken host yaklaşık 124 kbit/sn gönderir, 38 kbit/sn alır. Sesli sohbet bunun dışındadır.
-- **Steam:** `NetTransport`'tan yeni bir sınıf yazılıp `Net.transport`'a verilecek; oyunun gerisi değişmez.
+- **Bağlantı yolu:** `NetTransport`'un iki alt sınıfı vardır, doğrudan adres (`EnetTransport`) ve Steam (`SteamTransport`). Oyunun gerisi hangisi olduğunu bilmez. Steam lobisini ve daveti `SteamLink` yürütür.
 
 ## Sınırlar ve varsayımlar [V]
 
 - Host çıkarsa oda kapanır, başkasına geçmez.
 - Soygun sürerken katılınabilir.
-- Dışarıdan itilen oyuncu (7. şatonun rüzgârı) bugünkü hız denetimine takılır; o engel yapılırken host'ta izin eklenecek.
-- Çöken ya da interneti kesilen oyuncu 5-15 saniyede düşer. Bölüm yüklerken bundan uzun donan makine de düşer.
+- Çöken ya da interneti kesilen oyuncu 10 saniyede düşer; daha kısa kesintiyi oyuncu yalnızca donma olarak görür. Bölüm yüklerken bundan uzun donan makine de düşer.
 - Eşya fiziği yalnızca host'ta işler; istemci ittiği eşyanın kımıldadığını kısa bir gecikmeyle görür.

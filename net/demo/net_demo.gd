@@ -29,6 +29,8 @@ func _ready() -> void:
 	EventBus.session_ended.connect(_on_session_ended)
 	$Ui/Menu/Box/Host.pressed.connect(_host)
 	$Ui/Menu/Box/Join.pressed.connect(_join)
+	$Ui/Menu/Box/SteamHost.visible = Net.steam.is_ready()
+	$Ui/Menu/Box/SteamHost.pressed.connect(_host_on_steam)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--name="):
 			_name.text = arg.get_slice("=", 1)
@@ -41,6 +43,10 @@ func _ready() -> void:
 func _host() -> void:
 	if Net.host(_name.text) != OK:
 		_message.text = "Oda açılamadı. Bu bilgisayarda başka bir oda açık olabilir."
+
+func _host_on_steam() -> void:
+	if Net.steam.host() != OK:
+		_message.text = "Steam odası açılamadı."
 
 func _join() -> void:
 	_message.text = "Bağlanılıyor..." if Net.join(_address.text, _name.text) == OK else "Adres geçersiz."
@@ -62,6 +68,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 			Net.leave()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_I:
+		Net.steam.invite()
 	elif event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -72,7 +80,9 @@ func _process(_delta: float) -> void:
 	var lines: Array[String] = []
 	for id: int in Net.players:
 		lines.append("%s%s: %.2f m" % [Net.players[id].name, " (sen)" if id == Net.my_id() else "", Net.height_of(id)])
-	if Net.is_host():
+	if Net.steam.can_invite():
+		lines.append("I: Steam'den arkadaş davet et")
+	elif Net.is_host():
 		lines.append("Arkadaşların bağlanacağı adres: %s" % ", ".join(_local_addresses()))
 	lines.append("WASD yürü, Shift koş, Ctrl çömel, Boşluk zıpla\nArkadaşına bak, sağ tıkı basılı tut: boyunu ver\nEsc fareyi bırakır, ikinci Esc odadan çıkar")
 	_info.text = "\n".join(lines)

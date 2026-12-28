@@ -1,0 +1,130 @@
+extends NetSessionCase
+## Hareket ve eşyalar.
+
+func test_five_players_move_and_items() -> void:
+	var clients := await _full_room()
+	if clients.is_empty():
+		return
+	var a: int = clients[0]
+	var b: int = clients[1]
+	var c: int = clients[2]
+	var d: int = clients[3]
+
+	var item: LootBody = spawner.get_node("Item")
+	for id: int in clients:
+		check("%d önceden taşınmış eşyayı yerinde buldu" % id, await _until_sees_item(id, item))
+
+	# Hareket. Host düşük kare hızında: bir karede birkaç fizik adımı çalışır, arkadaşın adımları yine sayılmalı.
+	noises.clear()
+	Engine.max_fps = 25
+	link.ask(a, &"run", [Vector2(0, 1), 2.0])
+	await _wait(0.8)
+	var watched: Dictionary = await link.ask(b, &"watch", [a, Tuning.SPEED_RUN, 1.0])
+	check("koşan arkadaş akıcı görünür: en büyük sıçrama %.2f m" % watched.worst, watched.worst < 0.4)
+	check("koşan arkadaş ilerliyor: %.1f m" % watched.distance, absf(watched.distance - Tuning.SPEED_RUN) < 1.5)
+	await _wait(1.0)
+	var own: Dictionary = await link.ask(a, &"report")
+	var ran: float = own.positions[a].z
+	check("geri çekilmeden koştu: %.1f m" % ran, ran > Tuning.SPEED_RUN * 1.7)
+	for id: int in [b, c, d]:
+		var view: Dictionary = await link.ask(id, &"report")
+		check("%d onu doğru yerde görüyor" % id, view.positions[a].distance_to(own.positions[a]) < 0.05)
+	check("host'taki kopya koşuyor", spawner.bodies[a].gait == MovementRules.Gait.RUN)
+	var steps := noises.filter(func(n: Array) -> bool: return n[2] == EventBus.NoiseKind.STEP and n[3] == a).size()
+	near("adımları host'ta bir kez sayıldı", steps, ran / MovementRules.stride(MovementRules.Gait.RUN), 1.5)
+	Engine.max_fps = 0
+	await link.ask(c, &"jump_to", [Vector3(200, 0, 200)])
+	await _wait(0.8)
+	var cheater: Dictionary = await link.ask(c, &"report")
+	check("ışınlanan geri çekildi", cheater.positions[c].distance_to(Vector3(30, 0, 0)) < 0.1)
+
+	# Eşya: host'ta düşer, herkes aynı yerde görür ve çarpmayı bir kez duyar.
+	noises.clear()
+	item.release(Vector3(3, 2.5, -20), Vector3(2, 0, 0))
+	await _wait(2.5)
+	for id: int in clients:
+		check("%d eşyayı aynı yerde görüyor" % id, await _until_sees_item(id, item))
+	var hits := noises.filter(func(n: Array) -> bool: return n[2] == EventBus.NoiseKind.ITEM).size()
+	check("eşya düştü ve ses çıkardı", item.global_position.y < 0.5 and hits > 0)
+	for id: int in clients:
+		var view: Dictionary = await link.ask(id, &"report")
+		equal("%d çarpmaları bir kez duydu" % id, view.events.filter(func(e: Array) -> bool:
+			return e[0] == &"noise_made" and e[1][2] == EventBus.NoiseKind.ITEM).size(), hits)
+
+	# İstemci eşyayı iter: eşya host'ta yürür, iteninden hızlı gitmez.
+	item.release(Vector3(100, 0.3, 0))
+	Net.movement.teleport(a, Vector3(100, 0, -1))
+	await _wait(1.0)
+	await link.ask(a, &"run", [Vector2(0, 1), 2.0])
+	var pushed := item.global_position.z
+	check("istemci eşyayı itti: %.1f m" % pushed, pushed > 1.0 and pushed < Tuning.SPEED_RUN * 2.2)
+	Net.movement.teleport(b, Vector3(100, 0, -20))
+	await _wait(1.5)
+	var rest := item.global_position
+	await link.ask(b, &"push_from_afar", [])
+	await _wait(0.3)
+	check("uzaktaki eşya itilemez", item.global_position.distance_to(rest) < 0.05)
+
+	# Elde taşınırken eşitleme durur; bırakılınca host'taki yer yine herkese gider.
+	await link.ask(a, &"set_item_synced", [false])
+	var net_item: NetItemBody = item.find_children("*", "NetItemBody", true, false)[0]
+	net_item.synced = false
+	item.release(Vector3(-5, 0.3, -10))
+	net_item.synced = true
+	await _wait(1.0)
+	await link.ask(a, &"set_item_synced", [true])
+	check("bırakılan eşya yeni yerinde", await _until_sees_item(a, item))
+
+## Kötü ağda kaybolan paket yeniden gönderilene kadar saniyeler geçebilir; önemli olan sonunda varması.
+func _until_sees_item(id: int, item: LootBody) -> bool:
+	var deadline := Time.get_ticks_msec() + 8000
+	while Time.get_ticks_msec() < deadline:
+		var view: Variant = await link.ask(id, &"report")
+		if view != null and view.item.distance_to(item.global_position) < 0.02:
+			return true
+		await _wait(0.1)
+	return false
+
+## Yavaş bilgisayarda bir karede birkaç fizik adımı art arda çalışır; arkadaşları onu yine düzgün görmeli.
+func test_slow_computer() -> void:
+	Net.host("Host")
+	var slow := await _join("Yavaş", port)
+	var other := await _join("Ada", port)
+	check("iki istemci girdi", slow != 0 and other != 0)
+	if slow == 0 or other == 0:
+		return
+	await link.ask(slow, &"set_fps", [10])
+	link.ask(slow, &"run", [Vector2(0, 1), 3.0])
+	await _wait(1.0)
+	var seen: Dictionary = await link.ask(other, &"watch", [slow, Tuning.SPEED_RUN, 1.5])
+	check("yavaş bilgisayardaki arkadaş ileri zıplamaz: %.2f m" % seen.worst, seen.worst < 0.6)
+	check("ilerlemesi doğru: %.1f m" % seen.distance, absf(seen.distance - Tuning.SPEED_RUN * 1.5) < 1.5)
+
+## Rüzgârı arkasına alan, tek başına koşanın sınırını aşar; esinti iki makinede aynı anda başlayıp bitmez.
+func test_run_with_wind() -> void:
+	_open_bad_network()
+	Net.host("Host")
+	var a := await _join("Ada", bad_port)
+	check("istemci girdi", a != 0)
+	if a == 0:
+		return
+	await _wait(0.5)
+	EventBus.height_changed.emit(a, CastleTuning.WIND_FULL_HEIGHT)
+	await _wait(0.5)
+	var pulled_back: Array = []
+	var count := func(id: int, position: Vector3) -> void: pulled_back.append([id, position])
+	Net.movement.teleported.connect(count)
+	var start := Net.movement.position_of(a)
+	link.ask(a, &"run", [Vector2(0, 1), 4.0])
+	for gust in 2:
+		NetTestBot.set_wind(spawner, true)
+		link.ask(a, &"wind", [true])
+		await _wait(1.2)
+		NetTestBot.set_wind(spawner, false)
+		link.ask(a, &"wind", [false])
+		await _wait(0.8)
+	await _wait(0.5)
+	Net.movement.teleported.disconnect(count)
+	var run := start.distance_to(Net.movement.position_of(a))
+	equal("rüzgârda koşan geri çekilmez", pulled_back, [])
+	check("rüzgâr yolunu uzattı: %.1f m" % run, run > MovementSync.speed_limit(CastleTuning.WIND_FULL_HEIGHT) * 4.0)
