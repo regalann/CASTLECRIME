@@ -28,3 +28,9 @@ func near(what: String, got: float, expected: float, tolerance := 0.0001) -> voi
 func frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
+
+## _process içinde değişen bir şeye (ışık, yazı, görüntü) bakmadan önce: her _process en az n kez çalışmış olur.
+## frames() buna yetmez, yüklü makinede iki fizik karesi tek çizim karesine sığar.
+func process_frames(n := 1) -> void:
+	for i in n + 1:  # process_frame, o karenin _process'lerinden önce gelir
+		await get_tree().process_frame

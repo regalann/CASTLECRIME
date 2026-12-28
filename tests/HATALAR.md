@@ -15,12 +15,15 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 9 | `seviye`, `gorseller` | bilgi | Birinci şatonun çizim yükü (ekran kartsız makinede, 1280x720): PR 45'ten önce 1750-2430 çizim çağrısı ve 508-655 bin üçgen, sonra 1470-2070 çağrı ve 428-549 bin üçgen. 24 ışık, 6'sı gölgeli. Kare hızı gerçek ekran kartında ölçülmedi. | Tek oyuncuyla avlu, salon, mutfak ve hazine odasında `Performance` sayaçları |
 | 10 | `seslisohbet` | düzeltildi (PR 59) | Papağan sesi testi ara sıra 240,98 Hz ölçüyordu (beklenen 257,55). Kayan papağan değil testteki konuşandı: 7,25 m'den 1,40 m'ye inince perdesi oturmadan konuşmaya başlıyordu. | `TEST_JOBS=1 tests/run.sh voice_tests`, birkaç kez |
 | 11 | `etkilesim` | düzeltildi (PR 71) | Serbest kalan arkadaş hücrede dururken yeni yakalanan aynı noktaya konuyordu, ikisi birbirini itiyordu. | `tests/run.sh test_main_scene`, makine doluyken |
-| 12 | `ag` | açık (ara sıra) | `net/tests/test_net_blackout.gd` tam takımda bir kez kaldı: 7,5 saniyelik kesintide istemci odadan düştü. Tek başına 3 kez, sonraki dört tam koşuda da geçti. | Tam takım koşarken |
+| 12 | `ag` | düzeltildi (PR 83) | 10 saniyeden kısa kesintide oyuncu düşebiliyordu: yerel ağda 5 saniyede, yavaş ağda bazen 15 saniyede. `net/tests/test_net_blackout.gd` bu yüzden tam takımda bir kez kaldı. | `tests/run.sh test_net_blackout` |
 | 13 | `oynanis` | açık (küçük) | `test_campaign` yarıda kesilirse kayıt dosyası kalıyor, sonraki koşu 5. günden başlayıp yanlış yerde kalıyor. Etkileşim masası iki kez gördü, burada yeniden üretilmedi. | Testi yarıda durdurup yeniden başlatmak |
 | 14 | `ag` | düzeltildi (PR 77) | Host'un ağı 1 saniye kesilince oda kapanıyor, herkes oyundan atılıyordu (Godot 4.8 hatası, godot#115890). Artık kendi bağlantımız kullanılıyor. | Beş oyunculu soygunda host'un gönderdiği paketleri 1 saniye düşürmek. Eski ana dal `b3b7ec3` kalıyor, yenisi `0606697` geçiyor. |
 | 15 | `oynanis` | düzeltildi (PR 78) | Yakalanan oyuncu oyundan çıkıp girince zindan yerine başlangıç yerine konuyor, kurtuluyordu. | `tests/run.sh test_main` |
 | 16 | `oynanis` | düzeltildi (PR 78) | `test_giant_leaves_during_the_heist` ara sıra kalıyordu. Arkadaşın yerleşme isteği soygun başladıktan sonra ulaşıyor, onu başlangıca geri koyuyordu. | Süzgeç `test_giant_leaves`, dört kopya yan yana |
-| 17 | `etkilesim` | açık (küçük) | Host, istemcinin şatosu kurulurken çıkarsa `interact/interaction.gd` bağlantı yokken çağrı yolluyor. Oyunu etkilemiyor, motor hatasını sayan testleri düşürebilir. | Şato kurulurken host'u kapatmak |
+| 17 | `etkilesim` | düzeltildi (PR 81) | Host, istemcinin şatosu kurulurken çıkarsa `interact/interaction.gd` bağlantı yokken çağrı yolluyordu. Oyunu etkilemiyor, motor hatasını sayan testleri düşürebiliyordu. | Şato kurulurken host'u kapatmak |
+| 18 | `ag` | düzeltildi (PR 83) | `net/tests/test_net_movement.gd` yüklü makinede "istemci eşyayı itti: 0.8 m" satırında kalabiliyordu (sınır 1,0 m). Yeni bağlantıdan (PR 77) önce de vardı. | Süzgeç `test_five_players`, dört kopya yan yana |
+| 19 | `oynanis` | düzeltildi (PR 85) | `interact/tests/test_van_door.gd` tam takımda bir kez "lambası yandı" satırında kaldı. Oyunda sorun yoktu: test fizik karesi bekliyordu, lamba çizim karesinde yanıyor. | `TEST_FPS=15 tests/run.sh test_van_door` |
+| 20 | `animasyon`, `ses`, `oynanis`, `gorseller` | açık (küçük) | Saniyede 15 kareyle koşunca 8 test kalıyor: `test_castle_dwellers`, `test_creature_views` (penguenin basılı ayağı 0,22 kayıyor), `test_human_motion` (2), `test_creature_sounds`, `test_player_rig` (2), `test_visuals` (gizli eşya çakıyor). Çoğu büyük olasılıkla testin beklemesi; düşük kare hızında oyunda da görünüyor mu, bakılmalı. | `TEST_FPS=15 tests/run.sh dosya_adı` |
 
 ## Elle yapılan denemeler
 
@@ -31,5 +34,6 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 28 Aralık | `763aa8b` | Dört cüce (0,50 m) ve bir dev (7,22 m) ile 54 saniyelik soygun | Boy aktarımı 7 saniyede bitti, toplam boy 9,250 m'de kaldı. Boylar, eşyalar, kapılar, oyuncular ve kedi beş makinede aynı. Sahibin yeri 2,4 m farklı göründü: o yürürken host'un ölçümü 0,8 saniye geç alındı. Kare süresi en kötü 42 ms. |
 | 28 Aralık | `2e38ea2` | Dört cüce ve bir dev, 48 saniye | Boylar, eşyalar, kapılar, oyuncular, kedi ve sahip beş makinede aynı. |
 | 28 Aralık | `0606697` | Aynı deneme, ortasında host'un ağı 1 saniye kesik | Kimse düşmedi, sonunda beş makine aynı. Aynı kesinti eski bağlantıda odayı kapattı. |
+| 28 Aralık | `4a9e70a` | Beş oyun, günü şoför kapısından bitirmek | Hedef dolmadan kapı gün bitirmedi. Dolunca konuk oyuncu bitirdi, beşi de sonuç ekranına geçti. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
