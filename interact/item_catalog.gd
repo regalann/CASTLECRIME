@@ -23,6 +23,8 @@ const STAND_INS: Dictionary[StringName, String] = {
 	&"large_vase": "vase_tall",
 	&"marble_bust": "bust_marble",
 	&"milk": "milk_bottle",
+	&"cloth": "cloth_folded",
+	&"wet_rag": "cloth_wet",
 	&"old_book": "book_single",
 	&"ornate_sword": "sword_jeweled",
 	&"porcelain": "vase_porcelain",
@@ -42,9 +44,12 @@ const MASS: Dictionary[StringName, float] = {
 }
 const MASS_SMALL := 1.0
 const MASS_LARGE := 15.0
-## Yere konunca yerine geçen kap: [dolu, boş].
+## Yere konunca yerine geçen model: [dolu, boş]. Boş ad: bitince geriye bir şey kalmaz.
 const BAIT_BOWLS: Dictionary[StringName, Array] = {
 	&"milk": ["cat_bowl_milk", "cat_bowl_empty"],
+	&"corn": ["corn_scattered", ""],
+	&"biscuit": ["biscuit", ""],
+	&"fish": ["fish", ""],
 }
 
 static func subject(tag: StringName) -> StringName:
@@ -61,7 +66,8 @@ static func make_model(tag: StringName, large: bool) -> Node3D:
 	return _load_model(String(tag), STAND_INS.get(tag, ""), 0.6 if large else 0.22)
 
 static func make_bowl(tag: StringName, full: bool) -> Node3D:
-	return _load_model(BAIT_BOWLS[tag][0 if full else 1], "", 0.2)
+	var model: String = BAIT_BOWLS[tag][0 if full else 1]
+	return _load_model(model, "", 0.2) if model else Node3D.new()
 
 static func _load_model(model: String, stand_in: String, box_size: float) -> Node3D:
 	var holder := Node3D.new()

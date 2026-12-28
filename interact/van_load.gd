@@ -7,6 +7,7 @@ var _zone: Area3D
 
 func _init(zone: Area3D) -> void:
 	_zone = zone
+	everywhere = true
 
 func contains(point: Vector3) -> bool:
 	if not is_instance_valid(_zone):

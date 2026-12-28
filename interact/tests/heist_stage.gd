@@ -11,6 +11,7 @@ var level: Level
 var log: Array = []
 var castles: CastleLoader
 var spawner: NetPlayerSpawner
+var path := CASTLE
 
 func _init() -> void:
 	interaction.name = "Interaction"
@@ -39,7 +40,7 @@ func _record(...args: Array) -> void:
 func go_online(is_host: bool) -> void:
 	castles = CastleLoader.new()
 	castles.name = "Castles"
-	castles.scene_for_day = func(_day: int) -> String: return CASTLE
+	castles.scene_for_day = func(_day: int) -> String: return path
 	castles.loaded.connect(func(_day: int) -> void: level = castles.castle)
 	add_child(castles)
 	spawner = NetPlayerSpawner.new()
@@ -55,11 +56,11 @@ func go_online(is_host: bool) -> void:
 		while level == null:
 			await get_tree().process_frame
 
-func open(path := CASTLE, day := 1) -> void:
+func open(scene := CASTLE, day := 1) -> void:
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, day)
 	if level:
 		level.free()
-	level = (load(path) as PackedScene).instantiate()
+	level = (load(scene) as PackedScene).instantiate()
 	level.day = day
 	add_child(level)
 	await level.wait_navigation()
@@ -92,7 +93,7 @@ func find(wanted: Callable) -> GameItem:
 	return null
 
 func low_item() -> GameItem:
-	return find(func(i: GameItem) -> bool: return not i.is_bait() and not i.large and not i.fragile and not is_high(i))
+	return find(func(i: GameItem) -> bool: return i.value > 0 and not i.large and not i.fragile and not is_high(i))
 
 func high_item() -> GameItem:
 	return find(func(i: GameItem) -> bool: return is_high(i) and not i.large)
@@ -103,6 +104,9 @@ func large_item() -> GameItem:
 func fragile_item() -> GameItem:
 	return find(func(i: GameItem) -> bool: return i.fragile and not i.large and not is_high(i))
 
+func tool(tag: StringName) -> GameItem:
+	return find(func(i: GameItem) -> bool: return i.tag == tag)
+
 func bait() -> GameItem:
 	return find(func(i: GameItem) -> bool: return i.is_bait())
 
@@ -110,8 +114,10 @@ static func is_high(i: GameItem) -> bool:
 	return i.grab_point().y - Tuning.REACH_ABOVE_HEAD > Tuning.HEIGHT_BASE + 0.01
 
 func marker_of(i: GameItem) -> LevelMarker:
-	return level.markers(LevelMarker.Kind.TOOL if i.is_bait() else LevelMarker.Kind.LOOT).filter(
-			func(m: LevelMarker) -> bool: return m.id == (i.item_id - (1000 if i.is_bait() else 1)))[0]
+	var tools: int = ItemWorld.SOURCES[&"level_tool"]
+	if i.item_id >= tools:
+		return level.markers(LevelMarker.Kind.TOOL)[i.item_id - tools]
+	return level.markers(LevelMarker.Kind.LOOT)[i.item_id - ItemWorld.SOURCES[&"level_loot"]]
 
 func key_of(i: GameItem) -> StringName:
 	return StringName("item:%d" % i.item_id)
@@ -123,8 +129,8 @@ func spot(tag: StringName) -> HideSpot:
 	return null
 
 ## Gövdeyi, noktaya elin yetişeceği boş bir yere koyar ve ona döndürür. Yer yoksa false.
-## floor_y: noktanın bulunduğu katın zemini.
-func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3, floor_y := 0.0) -> bool:
+## floor_y: noktanın bulunduğu katın zemini; verilmezse noktanın yüksekliğinden bulunur.
+func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3, floor_y := NAN) -> bool:
 	var probe := CylinderShape3D.new()
 	probe.radius = InteractRules.radius_of(body) + 0.03
 	probe.height = minf(body.height, 3.7) - 0.2   # alçak odada gövde tavana kadar uzar
@@ -133,10 +139,13 @@ func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3, floor_y
 	query.collision_mask = BodyTuning.LAYER_WORLD | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM | BodyTuning.LAYER_DOOR
 	query.exclude = [body.get_rid()]
 	var space := get_world_3d().direct_space_state
+	if is_nan(floor_y):
+		floor_y = floorf(point.y / LevelLayout.STOREY) * LevelLayout.STOREY
+	var ground := floor_y + LevelLayout.FLOOR_TOP
 	for i in 8:
 		var distance := lerpf(near, far, i / 7.0)
 		for a in 24:
-			var at := Vector3(point.x, floor_y + 0.02, point.z) + Vector3.FORWARD.rotated(Vector3.UP, a * TAU / 24.0) * distance
+			var at := Vector3(point.x, ground, point.z) + Vector3.FORWARD.rotated(Vector3.UP, a * TAU / 24.0) * distance
 			query.transform.origin = at + Vector3.UP * (probe.height * 0.5 + 0.1)
 			if not space.intersect_shape(query, 1).is_empty():
 				continue
@@ -147,6 +156,11 @@ func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3, floor_y
 				await steps(4 if body.is_multiplayer_authority() else 30)
 				return true
 	return false
+
+## Vitrinleri kırılmış sayar; engelleri denemeyen testler içindekileri alabilsin.
+func open_glass_cases() -> void:
+	for marker in level.tagged(LevelMarker.Kind.HAZARD, &"glass"):
+		interaction.set_state(StringName("glass:%d" % marker.id), GlassCase.BROKEN)
 
 func offer_for(body: PlayerBody, key: StringName) -> InteractOffer:
 	return interaction.thing(key).offer(body)

@@ -1,6 +1,6 @@
 # interact/: eşya, envanter, saklanma, kapı, zindan
 
-Deneme: `interact/demo/interact_demo.tscn` (E al, sol tık fırlat veya sütü koy, G yavaşça bırak, 1-3 cep, sağ tık boy ver, Tab öbür hırsız, K kedi çarptı, Y sahip yakaladı).
+Deneme: `interact/demo/interact_demo.tscn` (E al, sol tık fırlat veya sütü koy, G yavaşça bırak, 1-3 cep, sağ tık boy ver, Tab öbür hırsız, K kedi çarptı, Y sahip yakaladı). Başka şato: `-- --day=5`.
 Test: `tests/run.sh interact/`
 
 ## Oyun sahnesine takmak
@@ -15,6 +15,17 @@ Test: `tests/run.sh interact/`
 - **Süt:** sol tık önüne koyar. Konan süt geri alınmaz.
 - **Saklanma:** bir yere bir kişi. Boyu sığmayan giremez. Büyük eşya dışarıda kalır. Perdenin altından ayakkabılar görünür.
 - **Zindan:** yakalananın bütün eşyaları olduğu yere düşer. Kapıyı dışarıdan bir arkadaşı 1,5 saniye basılı tutarak açar. Oyundan çıkıp girmek kurtarmaz.
+- **Yüksek kollar** 2,55 m'dedir, 2,20 m boy yetişir. Kümesin sürgüsü çekilince avluya bakan kapısı kapanır; o kapı elle oynatılmaz ve açık başlar.
+- **Guguklu saat:** önüne biri girince kapağı 1,5 saniye titrer, sonra kuş öter (gürültü 15). Uzun biri E'yi basılı tuttukça ötmez. İçeride bekleyen için yeniden ötmez, çıkıp girene öter.
+- **Mısır, balık, bisküvi** süt gibi önüne konur.
+- **Avize kolu** 60 saniye, **havalandırma kolu** 30 saniye çalışır, sonra kendiliğinden geri döner. **Müzik kolu** tutuldukça sürer.
+- **Örtü** tabloya ya da papağan kafesine asılınca envanterden çıkar, geri alınabilir.
+- **Sesli kapı** kalın ya da ince sesle konuşulunca açılır ve açık kalır. Ses tanıma yoktur: konuşanın boyuna bakılır, mırıldanmak da sayılır.
+- **Vitrin** ince sesle sessizce çatlar. Eşya fırlatmak da kırar, ama çok ses çıkarır ve içindekilerin değeri yarıya iner.
+- **Boy ölçer kapı** önünde duran herkesin boyu tam ölçüdeyse açılır, geçince kapanır. Anahtar kilidi kalıcı açar ve harcanmaz.
+- **Kilitli kapılar** içeriden elle açılır. Sahip geçerken de açılır; arkasından süzülmek serbesttir.
+- **Yer sisi:** başı sisin altında kalan 3 saniyede bir öksürür. Islak bez hangi cepte olursa olsun korur.
+- **Taklit sandığın tuttuğu arkadaş** E basılı tutularak çekilir; 2,20 m ve üstü daha çabuk çeker.
 - **Kapılar** kapalı başlar. Kapalı kapı oyuncuyu, eşyayı ve görüşü keser; kediye ve sahibe kendiliğinden açılır.
 
 Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler varsayımdır [V]; sayılar `interact_tuning.gd` içinde.
@@ -31,8 +42,15 @@ Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler
 | `item_catalog.gd` | Etiketten model ve ağırlık. `assets/loot/<etiket>.glb` varsa satır gerekmez |
 | `hiding.gd`, `hide_spot.gd` | Saklanma |
 | `door.gd`, `cell_door.gd`, `jail.gd` | Kapılar ve zindan |
+| `obstacles.gd` | Kolları, saatleri ve gıcırdayan zemini seviye noktalarından kurar |
+| `high_switch.gd`, `coop_latch.gd`, `cover.gd` | Yüksek kol ve türleri |
+| `held_switch.gd`, `cuckoo.gd`, `music_crank.gd` | Basılı tutuldukça çalışan kollar |
+| `timed_switch.gd`, `chandelier_switch.gd`, `vent_lever.gd` | Süreli kollar |
+| `locked_door.gd`, `voice_door.gd`, `height_gate.gd` | Elle açılmayan kapılar |
+| `voice_lock.gd`, `glass_case.gd`, `fog_cough.gd` | Ses kilidi, vitrin, sis |
+| `rescue.gd`, `key_puller.gd` | Tutulan arkadaşı çekmek, askerin anahtarını çekmek |
 
-Yeni bir şey eklemek (kol, kapak, vitrin): `Interactable`'ı genişlet, `offer()` ve `perform()` yaz, `Interaction.add_thing()` ile kaydet. Durumunu `set_state()` ile değiştirirsen her makineye ve sonradan katılana kendiliğinden gider.
+Yeni bir şey eklemek (kol, kapak, vitrin): `Interactable`'ı genişlet, `offer()` ve `perform()` yaz, `Interaction.add_thing()` ile kaydet. Basılı tutuldukça süren şeylerde öneriye `sustained` yaz, bırakınca `release()` gelir. Durumunu `set_state()` ile değiştirirsen her makineye ve sonradan katılana kendiliğinden gider.
 
 ## Diğer masalarla anlaşma
 
@@ -41,6 +59,12 @@ Yeni bir şey eklemek (kol, kapak, vitrin): `Interactable`'ı genişlet, `offer(
 | `interact_target_changed`, `interact_progress_changed`, `inventory_changed`, `item_broken` | Her makinede yerel yayılır, ağ taşımaz. Anahtarlar `interact_offer.gd` içinde; konular `ITEM_<ETİKET>`, `HIDE_<ETİKET>`, `DOOR`, `CELL_DOOR`, `VAN`. |
 | `item_picked_up`, `item_dropped`, `item_secured`, `hide_entered`, `hide_exited`, `player_freed` | Host'ta bir kez yayılır, istemcilere `EventRelay` götürür. |
 | `bait_placed` | Yalnızca host'ta. Yiyen canlı bitirince `bait_finished` yayar, kap boşalır. |
+| `switch_changed(hazard_id, tag, on, switch_id)` | Host'ta. Sürgü için `on`, kapı kapalı demektir; saat için kapak tutuluyor, tablo ve papağan için örtülü, hayalet için avize yanıyor. |
+| `obstacle_state_changed` | `cuckoo` için 0 sakin, 1 uyarı, 2 ötüyor, 3 tutuluyor. `fog` için 1 dağıldı, 0 geri geldi. |
+| `castle_cycle_hold_requested(soldiers, on)` | Müzik kolu tutuluyor. |
+| `item_snatched`, `snatch_ended` | `ai/` yayar: hayalet eşyayı kapar, bırakınca eşya verilen yere düşer. `item_dropped` ancak o zaman yayılır. |
+| `player_grabbed`, `player_released` | Tutmayı ve süre dolunca bırakmayı `ai/` yayar, arkadaşı çekince bırakmayı burası. |
+| `key_pulled(obstacle_id, member_id)` | Askerin sırtındaki anahtar çekildi. Asker `can_pull_key(konum)` ile izin verir. |
 | `drop_forced(peer_id)` | Bir engel oyuncuya elindekini düşürtür. Cepteki öbür eşyalar kalır. |
 | `player_caught(peer_id)` | `ai/` yayar. Saklandığı yerden çıkarmak, eşyaları düşürmek ve hücreye taşımak burada olur. |
 

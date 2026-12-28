@@ -6,6 +6,7 @@ extends RefCounted
 const ARM := 1.35                # m, gövdenin ortasından eşyaya yatay mesafe; levels/docs/plan.md ile aynı
 const HOST_SLACK := 0.5          # m, host uzaktaki oyuncuyu gecikmeli gördüğü için pay
 const REACH_SLACK := 0.02        # m
+const SWITCH_SLACK := 0.05       # m, çim döşemeden 3 cm alçaktır; CastleTuning.TALL orada da yetişmeli
 const REACH_DOWN := 1.0          # m, ayağın bundan aşağısına uzanılmaz
 const FLOOR_GAP := 0.12          # m, ayağın altında bu kadar yakında zemin yoksa havada sayılır
 const GRAB_HEIGHT := 0.15        # m, eşyanın tabanından tutma noktasına; LevelLayout.STAND_GAP ile aynı
@@ -14,6 +15,7 @@ const GRAB_HEIGHT := 0.15        # m, eşyanın tabanından tutma noktasına; Le
 const AIM_ITEM := 0.45
 const AIM_SPOT := 0.7
 const AIM_DOOR := 0.8
+const AIM_SWITCH := 0.5
 
 # Envanter
 const POCKETS := 3
@@ -42,6 +44,11 @@ const DOOR_ARM := 1.7            # m
 const DOOR_ANGLE := 1.65         # radyan
 const DOOR_SPEED := 5.0          # radyan/sn
 const CREATURE_DOOR_RANGE := 1.3 # m, kedi veya sahip bu kadar yaklaşınca kapı açılır
+const RESCUE_ARM := 1.6          # m, tutulan arkadaşa uzaklık
 const FREE_TIME := 1.5           # sn, zindan kapısı bu kadar basılı tutularak açılır
+
+# Guguk kuşu
+const CUCKOO_WARNING := 1.5      # sn, kapak titrer; uzun biri yetişip tutabilir
+const CUCKOO_SONG := 3.0         # sn
 
 const FALL_LIMIT := -10.0        # m, buranın altına düşen eşya ilk yerine döner

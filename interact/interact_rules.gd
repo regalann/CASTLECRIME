@@ -21,6 +21,14 @@ static func floor_under(body: PlayerBody) -> float:
 		return NAN
 	return minf(body.global_position.y + LIFT - safe * drop, body.global_position.y)
 
+## Boyu yetmiyorsa veya havadaysa öneriyi kapatır.
+static func check_reach(o: InteractOffer, body: PlayerBody, grab: Vector3, slack := InteractTuning.REACH_SLACK) -> void:
+	var ground := floor_under(body)
+	if is_nan(ground):
+		o.block(InteractOffer.JUMPING)
+	elif grab.y > ground + body.reach() + slack:
+		o.block(InteractOffer.TOO_HIGH, grab.y - ground - Tuning.REACH_ABOVE_HEAD - slack + InteractTuning.REACH_SLACK)
+
 static func flat_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 

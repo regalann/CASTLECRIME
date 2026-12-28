@@ -19,6 +19,8 @@ func _ready() -> void:
 	process_priority = 100  # kamera ve gövdeler yerini aldıktan sonra
 	EventBus.drop_forced.connect(_on_drop_forced)
 	EventBus.bait_finished.connect(_on_bait_finished)
+	EventBus.item_snatched.connect(_on_item_snatched)
+	EventBus.snatch_ended.connect(_on_snatch_ended)
 	EventBus.player_left.connect(func(id: int) -> void:
 		if hub.is_host():
 			drop_all(id)
@@ -38,8 +40,6 @@ func build() -> void:
 	clear()
 	for group in SOURCES:
 		for marker: LevelMarker in get_tree().get_nodes_in_group(group):
-			if group == &"level_tool" and not ItemCatalog.is_bait(marker.tag):
-				continue  # davranışı henüz yazılmamış araç
 			_add(SOURCES[group] + marker.id, marker)
 	for area: Area3D in get_tree().get_nodes_in_group(&"level_extraction"):
 		var van := VanLoad.new(area)
@@ -81,6 +81,13 @@ func all_held(peer_id: int) -> Array[GameItem]:
 		if i:
 			out.append(i)
 	return out
+
+## Üstündeki bu türden ilk eşya; yoksa null.
+func carried(peer_id: int, tag: StringName) -> GameItem:
+	for i in all_held(peer_id):
+		if i.tag == tag:
+			return i
+	return null
 
 ## Eldeki sıra: büyük eşya varken hep eller.
 func active_slot(peer_id: int) -> int:
@@ -191,6 +198,26 @@ func secure(i: GameItem) -> void:
 	_change(i, GameItem.State.SECURED, 0, -1, i.value, i.global_transform)
 	EventBus.item_secured.emit(i.item_id, i.value)
 
+## Örtü asıldı: envanterden çıkar, geri alınana kadar görünmez.
+func use_up(i: GameItem) -> void:
+	_change(i, GameItem.State.USED, 0, -1, i.value, i.global_transform)
+	EventBus.item_dropped.emit(i.item_id, i.global_position)
+
+func set_value(i: GameItem, value: int) -> void:
+	_change(i, i.state, i.holder, i.slot, value, i.global_transform)
+
+func _on_item_snatched(peer_id: int, obstacle_id: int) -> void:
+	var i := active_item(peer_id)
+	if hub.is_host() and hub.is_open and i:
+		_change(i, GameItem.State.SNATCHED, 0, obstacle_id, i.value, i.global_transform)
+
+func _on_snatch_ended(obstacle_id: int, at: Vector3) -> void:
+	if not hub.is_host():
+		return
+	for i: GameItem in _items.values():
+		if i.state == GameItem.State.SNATCHED and i.slot == obstacle_id:
+			_let_go(i, null, at + Vector3.UP * 0.02, Vector3.ZERO)
+
 func _on_drop_forced(peer_id: int) -> void:
 	if hub.is_host() and hub.is_open:
 		drop_forced(peer_id)
@@ -272,6 +299,8 @@ func send_all_to(peer_id: int) -> void:
 
 func _process(_delta: float) -> void:
 	for i: GameItem in _items.values():
+		if i.state == GameItem.State.SNATCHED:
+			_follow_snatcher(i)
 		if i.state != GameItem.State.HELD:
 			continue
 		var body := hub.body_of(i.holder)
@@ -280,6 +309,13 @@ func _process(_delta: float) -> void:
 			continue
 		i.global_transform = _hand_of(body, i)
 		i.visible = i.slot == active_slot(i.holder) and not hub.hiding.is_hidden(i.holder)
+
+func _follow_snatcher(i: GameItem) -> void:
+	for node in get_tree().get_nodes_in_group(&"obstacles"):
+		if node is Node3D and node.get(&"obstacle_id") == i.slot:
+			var hand := node.find_child("hand_socket", true, false) as Node3D
+			i.global_position = hand.global_position if hand else (node as Node3D).global_position + Vector3.UP
+			return
 
 func _hand_of(body: PlayerBody, i: GameItem) -> Transform3D:
 	var camera := hub.input.camera_of(body)

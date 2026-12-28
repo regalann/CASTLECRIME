@@ -10,6 +10,7 @@ var items := ItemWorld.new()
 var hiding := Hiding.new()
 var jail := Jail.new()
 var input := Interactor.new()
+var obstacles := Obstacles.new()
 
 ## Kurulu şatonun günü; kurulmadan önce 0.
 var day := 0
@@ -22,7 +23,8 @@ var _holder := Node3D.new()
 func _ready() -> void:
 	_holder.name = "Things"
 	add_child(_holder)
-	for part: Array in [[items, "Items"], [hiding, "Hiding"], [jail, "Jail"], [input, "Input"]]:
+	for part: Array in [[items, "Items"], [hiding, "Hiding"], [jail, "Jail"], [input, "Input"],
+			[obstacles, "Obstacles"]]:
 		part[0].name = part[1]
 		part[0].hub = self
 		add_child(part[0])
@@ -71,6 +73,7 @@ func _remove_things() -> void:
 	day = 0
 	items.clear()
 	jail.door = null
+	obstacles.clear()
 	for thing: Interactable in _things.values():
 		thing.queue_free()
 	_things.clear()
@@ -82,15 +85,17 @@ func _on_castle_ready(new_day: int) -> void:
 	hiding.build()
 	jail.build()
 	_build_doors()
+	obstacles.build()
 	if not is_host():
 		_ask_everything.rpc_id(HOST, day)
 
 func _build_doors() -> void:
 	for marker: LevelMarker in get_tree().get_nodes_in_group(&"level_door"):
-		if marker.tag == &"crawl":
+		if marker.tag in [&"crawl", &"gap"]:  # kanatsız geçitler
 			continue
 		var is_cell := marker.tag == &"cell"
-		var door: Door = CellDoor.new() if is_cell else Door.new()
+		var door: Door = CellDoor.new() if is_cell else obstacles.make_door(marker)
+		door.hub = self
 		door.opens_for_creatures = not is_cell
 		door.setup(marker.opening)
 		add_thing(StringName("door:%d" % marker.id), door)
@@ -113,7 +118,7 @@ func things_near(at: Vector3) -> Array[Interactable]:
 	var out: Array[Interactable] = []
 	for t: Interactable in _things.values():
 		var where: Vector3 = (t as ItemHandle).item.global_position if t is ItemHandle else t.global_position
-		if t is VanLoad or InteractRules.flat_distance(where, at) < NEAR:
+		if t.everywhere or InteractRules.flat_distance(where, at) < NEAR:
 			out.append(t)
 	return out
 
@@ -124,6 +129,13 @@ func request_interact(peer_id: int, key: StringName) -> void:
 		_interact(peer_id, key, 0.0)
 	else:
 		_ask_interact.rpc_id(HOST, key)
+
+## Basılı tutulan şeyi bırakır.
+func request_release(peer_id: int, key: StringName) -> void:
+	if is_host():
+		_release(peer_id, key)
+	else:
+		_ask_release.rpc_id(HOST, key)
 
 ## Eldeki yemi önüne koyar; ganimetse baktığı yöne fırlatır.
 func request_use(peer_id: int, look: Vector3) -> void:
@@ -150,6 +162,11 @@ func _ask_interact(key: StringName) -> void:
 		_interact(multiplayer.get_remote_sender_id(), key, InteractTuning.HOST_SLACK)
 
 @rpc("any_peer", "call_remote", "reliable")
+func _ask_release(key: StringName) -> void:
+	if is_host():
+		_release(multiplayer.get_remote_sender_id(), key)
+
+@rpc("any_peer", "call_remote", "reliable")
 func _ask_use(look: Vector3) -> void:
 	if is_host():
 		_use(multiplayer.get_remote_sender_id(), look)
@@ -172,8 +189,21 @@ func _interact(peer_id: int, key: StringName, slack: float) -> void:
 	if hiding.is_hidden(peer_id) and not (target is HideSpot and target.occupant == peer_id):
 		return
 	var o := target.offer(body, slack)
-	if o and not o.blocker:
+	if o and not o.blocker and not o.passive:
 		target.perform(peer_id)
+
+func _release(peer_id: int, key: StringName) -> void:
+	var target := thing(key)
+	if target:
+		target.release(peer_id)
+
+## Yalnızca host: tutan kişi hâlâ yerinde mi, boyu hâlâ yetiyor mu?
+func can_keep(peer_id: int, target: Interactable) -> bool:
+	var body := body_of(peer_id)
+	if body == null or hiding.is_hidden(peer_id):
+		return false
+	var o := target.offer(body, InteractTuning.HOST_SLACK)
+	return o != null and not o.blocker
 
 func _can_use_hands(peer_id: int) -> bool:
 	return is_open and body_of(peer_id) != null and not hiding.is_hidden(peer_id)
@@ -204,7 +234,8 @@ func play(cue: StringName, at: Vector3) -> void:
 
 ## Yalnızca host: bir şeyin (kapı, kol) durumunu her makinede değiştirir.
 func set_state(key: StringName, state: int) -> void:
-	_sync_state.rpc(day, key, state, false)
+	if thing(key).state != state:
+		_sync_state.rpc(day, key, state, false)
 
 @rpc("authority", "call_local", "reliable")
 func _sync_state(for_day: int, key: StringName, state: int, sudden: bool) -> void:
@@ -222,5 +253,5 @@ func _ask_everything(for_day: int) -> void:
 	var peer_id := multiplayer.get_remote_sender_id()
 	items.send_all_to(peer_id)
 	for t: Interactable in _things.values():
-		if t.state != 0:
+		if t.state != t.first_state:
 			_sync_state.rpc_id(peer_id, day, t.key, t.state, true)
