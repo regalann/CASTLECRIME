@@ -23,7 +23,9 @@ func test_player_falls() -> void:
 	check("oyuncu düşüyor", player.position.y < 0.0)
 ```
 
-- `check(açıklama, koşul)`, `equal(açıklama, gelen, beklenen)`, `near(açıklama, gelen, beklenen, tolerans)`, `await frames(n)`.
+- `check(açıklama, koşul)`, `equal(açıklama, gelen, beklenen)`, `near(açıklama, gelen, beklenen, tolerans)`, `await frames(n)`, `await process_frames(n)`.
+- `frames` fizik karesi bekler. `_process` içinde değişen bir şeye (ışık, yazı, görüntü) bakacaksan `process_frames` kullan; yoksa test yalnızca yüklü makinede, ara sıra kalır.
+- Ara sıra kalan bir testi her seferinde görmek için: `TEST_FPS=15 tests/run.sh dosya_adı`. Her çizim karesine dört fizik karesi düşer. Oyun saati gerçek saatten hızlı aktığı için ağ ve sesli sohbet testleri bu kipte kalabilir, onlar için kullanma.
 - Her `test_` fonksiyonu temiz bir örnekle çalışır. Hazırlık için `before_each`, temizlik için `after_each`.
 - Test sırasında motorun yazdığı her hata testi düşürür. Hiç kontrol yapmayan test de düşer.
 

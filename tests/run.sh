@@ -2,6 +2,7 @@
 # Bütün testleri çalıştırır:      tests/run.sh
 # Adında "transfer" geçenleri:    tests/run.sh transfer
 # Dosyalar aynı anda çalışır; sayısı: TEST_JOBS=1 tests/run.sh
+# Yavaş ekranı taklit eder:       TEST_FPS=15 tests/run.sh ui
 # Godot'yu sırayla $GODOT, PATH ve önbellekte arar; Linux'ta bulamazsa indirir.
 set -euo pipefail
 
@@ -79,10 +80,10 @@ run_one() {
 	local file=$1 log code=0
 	log="$logs/${file//\//_}.log"
 	if [[ "$file" == *.gd ]]; then
-		limited "$godot" --headless --path "$root" --script res://tests/run_tests.gd -- "--file=res://$file" "$filter" >"$log" 2>&1 || code=$?
+		limited "$godot" --headless ${TEST_FPS:+--fixed-fps "$TEST_FPS"} --path "$root" --script res://tests/run_tests.gd -- "--file=res://$file" "$filter" >"$log" 2>&1 || code=$?
 		if ! grep -q '^SONUÇ:' "$log"; then code=${code/#0/1}; echo "HATA: $file sonuna kadar çalışmadı" >>"$log"; fi
 	else
-		limited "$godot" --headless --path "$root" "res://$file" >"$log" 2>&1 || code=$?
+		limited "$godot" --headless ${TEST_FPS:+--fixed-fps "$TEST_FPS"} --path "$root" "res://$file" >"$log" 2>&1 || code=$?
 		# GDScript hatası çıkış kodunu değiştirmez, bu yüzden çıktıya da bakılır.
 		if grep -qE '^(SCRIPT )?ERROR:' "$log"; then code=${code/#0/1}; fi
 	fi
