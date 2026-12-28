@@ -109,8 +109,10 @@ func test_leaving_returns_to_the_menu_and_a_new_room_opens() -> void:
 	check("menüde mikrofon kapalı", not main.voice.mic_enabled)
 	await _host()
 	check("oyunda mikrofon açık", main.voice.mic_enabled)
-	check("oyunda kontroller açık", main.world.rig().controls_enabled)
-	main.ui._set_open(true)
+	check("lobi ekranında kontroller kapalı", not main.world.rig().controls_enabled)
+	_request_advance()
+	check("soygunda kontroller açık", main.world.rig().controls_enabled)
+	main.ui.set_paused(true)
 	check("menü açıkken kontroller kapalı", not main.world.rig().controls_enabled)
 	var path := main.world.get_path()
 

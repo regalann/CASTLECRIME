@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://gameplay/main/main.gd" id="1"]
 [ext_resource type="Script" path="res://voice/voice_chat.gd" id="2"]
-[ext_resource type="PackedScene" path="res://gameplay/main/plain_menu.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://ui/ui_root.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://visuals/visuals.tscn" id="4"]
 
 [node name="Main" type="Node3D"]

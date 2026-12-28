@@ -4,7 +4,6 @@
 |---|---|
 | `main/main.tscn` | Oyunun açılış sahnesi (F5): menü, ses, gök ve ışık. Odaya girilince `world.tscn`'i ekler, çıkılınca siler. |
 | `main/world.tscn` | Oda açıkken yaşayan her şey. Diğer masaların parçaları buraya takılır, bkz. "Ana sahneye parça takma". |
-| `main/plain_menu.tscn` | Geçici menü. Arayüz masasının `UiRoot`'u gelince silinir. |
 | `player_rig.tscn` | Yerel oyuncunun kamerası, girdisi ve boy verme isteği. Yalnızca bu makinedeki oyuncunun gövdesine eklenir. |
 | `height_transfer.gd` | Boy defteri. Oyun sahnesine bir tane konur, yalnızca host'ta çalışır. |
 | `humming.gd` | Mırıldanmanın gürültüsü. Oyun sahnesine bir tane konur, yalnızca host'ta çalışır. |
@@ -23,12 +22,12 @@ godot --path . -- --host --name=Ada
 godot --path . -- --join=127.0.0.1 --name=Bora
 ```
 
-Lobide Enter "hazırım" demektir; herkes hazırken host'un Enter'ı soygunu başlatır. `--port=` ile başka port seçilir.
+`--port=` ile başka port seçilir.
 
 ```
 Main                 GameMain
 ├─ Voice             VoiceChat
-├─ Ui                menü ve göstergeler
+├─ Ui                UiRoot: menü, lobi, göstergeler
 ├─ Visuals           gök, ay, ışık, efektler
 └─ World             yalnızca odadayken
    ├─ Castles        CastleLoader: günün şatosu (Castles.castle)
