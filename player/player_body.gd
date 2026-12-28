@@ -8,6 +8,9 @@ extends CharacterBody3D
 
 ## Adım atıldı veya yere inildi. Ses ve animasyon için; gürültü ayrıca EventBus'tan yayılır.
 signal stepped(gait: MovementRules.Gait, loudness: float)
+## Donuk eşya itildi. İstemcide eşyayı host oynatır: ağ katmanı bunu host'a iletir,
+## host `item.apply_impulse(impulse, offset)` çağırır. İtiş sürerken her karede gelir.
+signal push_requested(item: RigidBody3D, impulse: Vector3, offset: Vector3)
 
 @export var peer_id := 1
 
@@ -32,7 +35,9 @@ var _shape := CylinderShape3D.new()
 var _last_position := Vector3.ZERO
 var _airborne := false
 var _peak_y := 0.0
-var _stride_left := 0.0
+## Son adımdan beri alınan yolun adım boyuna oranı; 1 olunca adım atılır.
+var _stride_phase := 0.5
+var _still_time := 0.0
 var _eye_lag := 0.0
 
 @onready var _collision: CollisionShape3D = $Collision
@@ -59,7 +64,7 @@ func _physics_process(delta: float) -> void:
 	if is_multiplayer_authority():
 		gait = _choose_gait()
 		_move(delta)
-	_track_steps()
+	_observe_motion(delta)
 	_eye_lag = move_toward(_eye_lag, 0.0, BodyTuning.STEP_SMOOTH * delta)
 
 ## Oyuncuyu bir yere koyar: doğma, zindan, saklanma yeri. Adım sesi çıkarmaz.
@@ -68,6 +73,12 @@ func teleport(to: Vector3) -> void:
 	velocity = Vector3.ZERO
 	_last_position = to
 	_airborne = false
+
+## Yetkili makinede de uzaktaki kopyada da doğrudur; `is_on_floor()` kopyada hep false döner.
+func is_grounded() -> bool:
+	if is_multiplayer_authority():
+		return is_on_floor()
+	return test_move(global_transform, Vector3.DOWN * BodyTuning.REPLICA_GROUND_GAP)
 
 ## Boyu geçiş olmadan ayarlar (gün başı).
 func reset_height(value: float) -> void:
@@ -106,7 +117,8 @@ func _resize(delta: float) -> void:
 	target = move_toward(body_height, target, BodyTuning.POSE_SPEED * delta)
 	if target > body_height:
 		target = body_height + _free_height_above(target - body_height)
-	var radius := minf(_target_radius(), target * 0.5)
+	var radius := minf(_target_radius(), _shape.radius + BodyTuning.WIDEN_SPEED * delta)
+	radius = minf(radius, target * 0.5)
 	if radius > _shape.radius and not _fits(radius, target):
 		radius = _shape.radius
 	if is_equal_approx(target, body_height) and is_equal_approx(radius, _shape.radius):
@@ -146,17 +158,20 @@ func _free_height_above(wanted: float) -> float:
 func _fits(radius: float, tall: float) -> bool:
 	var query := _world_query(radius, tall - 0.1, tall * 0.5 + 0.03)
 	var space := get_world_3d().direct_space_state
-	var points := space.collide_shape(query, 16)
-	var push := Vector3.ZERO
-	for i in range(0, points.size(), 2):
-		var out := points[i + 1] - points[i]
-		out.y = 0.0
-		if out.length() > push.length():
-			push = out
-	if push == Vector3.ZERO:
-		return true
-	query.transform.origin += push * 1.05
-	return space.intersect_shape(query, 1).is_empty()
+	# Köşede iki duvardan sırayla itilir; karşılıklı duvarlar arasında hiç boşa çıkamaz.
+	for attempt in 4:
+		var points := space.collide_shape(query, 16)
+		var push := Vector3.ZERO
+		for i in range(0, points.size(), 2):
+			var out := points[i + 1] - points[i]
+			var flat := Vector3(out.x, 0.0, out.z)
+			var is_floor := absf(out.y) > flat.length()
+			if not is_floor and flat.length() > push.length():
+				push = flat
+		if push == Vector3.ZERO:
+			return true
+		query.transform.origin += push * 1.05
+	return false
 
 # --- Hareket ---
 
@@ -213,32 +228,37 @@ func _push_items(before: Vector3, delta: float) -> void:
 	for i in get_slide_collision_count():
 		var hit := get_slide_collision(i)
 		var item := hit.get_collider() as RigidBody3D
-		if item == null or item.freeze:
+		if item == null:
 			continue
 		var direction := -hit.get_normal()
 		direction.y = 0.0
 		var closing := (before - item.linear_velocity).dot(direction)
-		if closing > 0.0:
-			var impulse := minf(BodyTuning.PUSH_FORCE * delta, closing * item.mass)
-			item.apply_impulse(direction * impulse, hit.get_position() - item.global_position)
-			# Çarpınca sıfırlanan hızı geri ver; yoksa eşya itilirken her karede durulur.
-			var follow := maxf(item.linear_velocity.dot(direction), 0.0)
-			velocity += direction * maxf(follow - velocity.dot(direction), 0.0)
+		if closing <= 0.0:
+			continue
+		var impulse := direction * minf(BodyTuning.PUSH_FORCE * delta, closing * item.mass)
+		var offset := hit.get_position() - item.global_position
+		if item.freeze:
+			push_requested.emit(item, impulse, offset)
+			continue
+		item.apply_impulse(impulse, offset)
+		# Çarpınca sıfırlanan hızı geri ver; yoksa eşya itilirken her karede durulur.
+		var follow := maxf(item.linear_velocity.dot(direction), 0.0)
+		velocity += direction * maxf(follow - velocity.dot(direction), 0.0)
 
 # --- Adım sesi ---
 
-func _is_grounded() -> bool:
-	if is_multiplayer_authority():
-		return is_on_floor()
-	return test_move(global_transform, Vector3.DOWN * BodyTuning.REPLICA_GROUND_GAP)
-
-func _track_steps() -> void:
+func _observe_motion(delta: float) -> void:
 	var moved := global_position - _last_position
 	_last_position = global_position
-	if not movement_enabled or moved.length() > BodyTuning.TELEPORT_DISTANCE:
+	var jumped := moved.length() > BodyTuning.TELEPORT_DISTANCE
+	if not is_multiplayer_authority():
+		# Konum ağdan aralıklı gelir; hız bu yüzden yumuşatılır.
+		var seen := Vector3.ZERO if jumped else moved / delta
+		velocity = velocity.lerp(seen, 1.0 - exp(-BodyTuning.REPLICA_VELOCITY_RATE * delta))
+	if jumped or not movement_enabled:
 		_airborne = false
 		return
-	if not _is_grounded():
+	if not is_grounded():
 		_peak_y = maxf(_peak_y, global_position.y) if _airborne else global_position.y
 		_airborne = true
 		return
@@ -249,12 +269,15 @@ func _track_steps() -> void:
 			return
 	var walked := Vector2(moved.x, moved.z).length()
 	if walked < 0.0005:
-		# Durunca sayaç yarıda kalır; ilk adım yarım adım sonra duyulur.
-		_stride_left = MovementRules.stride(gait) * 0.5
+		# Durup yeniden yürüyenin ilk adımı erken gelir. Yol hiç silinmez: dur kalk gitmek sessiz değildir.
+		_still_time += delta
+		if _still_time > BodyTuning.REST_TIME:
+			_stride_phase = maxf(_stride_phase, 0.5)
 		return
-	_stride_left -= walked
-	if _stride_left <= 0.0:
-		_stride_left += MovementRules.stride(gait)
+	_still_time = 0.0
+	_stride_phase += walked / MovementRules.stride(gait)
+	if _stride_phase >= 1.0:
+		_stride_phase = fmod(_stride_phase, 1.0)
 		_emit_step(gait)
 
 func _emit_step(kind: MovementRules.Gait) -> void:

@@ -18,6 +18,7 @@ const JUMP_HEIGHT := [0.45, 0.40, 0.20]   # m
 const CROUCH_RATIO := 0.6         # çömelince boyun kaçta kaçı kalır
 const BENT_RATIO := 0.9           # gövde boyun bu oranından kısaysa eğilmiş sayılır
 const HEIGHT_SMOOTH := 1.0        # m/sn, görünen boyun gerçek boya yaklaşması
+const WIDEN_SPEED := 0.4          # m/sn, gövde yarıçapının büyümesi
 const POSE_SPEED := 4.0           # m/sn, çömelme ve doğrulma
 const EYE_BELOW_TOP := 0.12       # m
 const AIR_CONTROL := 0.25         # havadayken ivmenin kaçta kaçı kalır
@@ -32,6 +33,8 @@ const STRIDE_WALK := 1.6
 const STRIDE_RUN := 1.733
 const LAND_NOISE_DROP := 0.15      # m, bundan yüksekten iniş ses çıkarır
 const REPLICA_GROUND_GAP := 0.1   # m, uzaktaki kopya yere bu kadar yakınsa yerde sayılır
+const REPLICA_VELOCITY_RATE := 8.0  # /sn, kopyanın hızını yumuşatma
+const REST_TIME := 0.2            # sn, bu kadar durunca yürüyüş baştan başlar
 const TELEPORT_DISTANCE := 1.0    # m, tek karede bundan büyük yer değişimi adım sayılmaz
 
 # Taşıma ve eşya

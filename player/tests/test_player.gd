@@ -244,6 +244,78 @@ func test_replica() -> void:
 	await frames(60)
 	verify("uzaktaki kopya çömelir", absf(p.body_height - 1.85 * 0.6) < 0.01, p.body_height)
 
+## Ağdan konum her karede değil, seyrek gelir; ses ve hız yine de aynı çıkmalı.
+func test_replica_with_sparse_updates() -> void:
+	fresh()
+	var p := spawn(1.85, Vector3(0, 0, 10), 7)
+	p.set_multiplayer_authority(7)
+	for i in 600:
+		if i % 3 == 0:
+			p.global_position.z -= 3.2 / 20.0
+		await get_tree().physics_frame
+	verify("seyrek güncellemede de saniyede ~2 adım", absi(noises.size() - 20) <= 1, noises.size())
+	verify("kopyanın hızı okunabilir", absf(p.velocity.z + 3.2) < 0.8, p.velocity)
+	verify("kopya yerde olduğunu bilir", p.is_grounded())
+	await frames(60)
+	verify("duran kopyanın hızı sıfırlanır", p.velocity.length() < 0.01, p.velocity)
+	p.global_position.y += 0.4
+	await frames(2)
+	verify("havadaki kopya yerde sayılmaz", not p.is_grounded())
+
+func test_stop_and_go_is_not_silent() -> void:
+	fresh()
+	var p := spawn(1.85, Vector3(0, 0, 20))
+	for i in 20:
+		p.move_input = Vector2(0, -1)
+		await frames(12)
+		p.move_input = Vector2.ZERO
+		await frames(20)
+	var walked := 20.0 - p.position.z
+	verify("dur kalk yürümek sessiz değil", noises.size() >= floori(walked / 1.6), [noises.size(), walked])
+
+func test_growing_in_corner() -> void:
+	fresh()
+	box(Vector3(-1, 2, 0), Vector3(1, 4, 6))
+	box(Vector3(0, 2, -1), Vector3(6, 4, 1))
+	var p := spawn(1.0, Vector3(-0.27, 0, -0.27))
+	await frames(5)
+	EventBus.height_changed.emit(1, 2.7)
+	await frames(150)
+	verify("köşede de genişler", absf(p._shape.radius - 0.38) < 0.01, [p.position, p._shape.radius])
+	verify("köşedeki duvarlara gömülmez", p.position.x > -0.13 and p.position.z > -0.13, p.position)
+
+func test_widening_is_smooth() -> void:
+	fresh()
+	box(Vector3(-1.25, 2, 0), Vector3(2, 4, 4))
+	box(Vector3(1.25, 2, 0), Vector3(2, 4, 4))
+	var p := spawn(1.0, Vector3(0, 0, 1))
+	EventBus.height_changed.emit(1, 2.7)
+	await frames(150)
+	p.move_input = Vector2(0, -1)
+	p.rotation.y = PI
+	var biggest := 0.0
+	var before := p._shape.radius
+	for i in 180:
+		await get_tree().physics_frame
+		biggest = maxf(biggest, p._shape.radius - before)
+		before = p._shape.radius
+	verify("aralıktan çıkınca genişler", absf(p._shape.radius - 0.38) < 0.01, [p.position, p._shape.radius])
+	verify("genişleme bir anda olmaz", biggest < 0.02, biggest)
+
+func test_client_push_is_requested() -> void:
+	fresh()
+	var item := loot(2.0, Vector3(0, 0.15, -1))
+	item.freeze = true
+	var p := spawn(1.85)
+	var total := [Vector3.ZERO]
+	p.push_requested.connect(func(pushed: RigidBody3D, impulse: Vector3, _offset: Vector3) -> void:
+		if pushed == item:
+			total[0] += impulse)
+	p.move_input = Vector2(0, -1)
+	await frames(60)
+	verify("donuk eşya yerinde kalır", absf(item.position.z + 1.0) < 0.01, item.position)
+	verify("itme isteği yürüme yönünde", total[0].z < -5.0 and absf(total[0].x) < 0.1, total[0])
+
 func test_landing_and_teleport() -> void:
 	fresh()
 	var p := spawn(1.85, Vector3(0, 2.5, 0))
