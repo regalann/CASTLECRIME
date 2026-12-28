@@ -139,7 +139,7 @@ func test_owner_clips_stay_above_floor() -> void:
 	var view: OwnerView = _dweller(OWNER, EventBus.OwnerState.RETURNING)
 	await frames(5)
 	view.set_process(false)
-	for clip_name: StringName in [&"sleep", &"wake", &"lie_down", &"search", &"chase", &"spot", &"tired", &"peek_low", &"peek_high", &"catch"]:
+	for clip_name: StringName in [&"sleep", &"wake", &"lie_down", &"search", &"chase", &"spot", &"tired", &"peek_low", &"peek_high", &"catch", &"struck", &"slammed"]:
 		view.clips.hold(clip_name)
 		var lowest := INF
 		for i in 100:

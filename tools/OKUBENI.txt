@@ -28,6 +28,12 @@ GÜNÜ BİTİRMEK
 - Hedef dolunca arabanın şoför kapısına git, E'yi basılı tut. Günü oda
   kuran da arkadaşları da bitirebilir.
 
+SAKLANMAK
+- Dolaba, sandığa, yatağın altına ve perdeye E ile girip çıkarsın.
+- Ev sahibi yaklaşınca Boşluk'u basılı tut: nefesini tutarsın, seni duymaz.
+- W'yi basılı tutunca kapağı aralar, daha iyi görürsün. O da seni görür.
+- Kapağı tutarsa hemen E'ye bas: kapağı yüzüne çarpıp kaçarsın.
+
 SES
 - Kulaklık tak. Hoparlör açıkken arkadaşların kendi sesini duyar.
 - Sesin gitmiyorsa Windows'ta Ayarlar > Gizlilik ve güvenlik > Mikrofon

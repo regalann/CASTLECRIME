@@ -442,6 +442,24 @@ msgstr "Hide"
 msgid "ACTION_LEAVE_HIDE"
 msgstr "Get out"
 
+msgid "ACTION_SLAM"
+msgstr "Slam the door"
+
+msgid "ACTION_LEAP"
+msgstr "Jump out at him"
+
+msgid "HIDE_NOW"
+msgstr "Now!"
+
+msgid "HIDE_AJAR"
+msgstr "Peek out"
+
+msgid "HIDE_HOLD_BREATH"
+msgstr "Hold breath"
+
+msgid "HIDE_WINDED"
+msgstr "Out of breath"
+
 msgid "ACTION_OPEN"
 msgstr "Open"
 

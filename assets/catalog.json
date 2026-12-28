@@ -73,7 +73,7 @@
 "hide_spots/hide_bed": {"size": [2.137, 2.375, 2.52], "bottom": 0, "triangles": 1476, "moving": [], "shapes": 11, "source": "CASTLECRIME"},
 "hide_spots/hide_chest": {"size": [1.428, 1.022, 0.916], "bottom": -0.005, "triangles": 1028, "moving": ["chest_lid"], "shapes": 6, "source": "CASTLECRIME"},
 "hide_spots/hide_curtain": {"size": [2.651, 3.12, 0.392], "bottom": 0.14, "triangles": 2260, "moving": ["curtain_left", "curtain_right"], "shapes": 1, "source": "CASTLECRIME"},
-"hide_spots/hide_wardrobe": {"size": [1.26, 2.46, 0.893], "bottom": 0, "triangles": 792, "moving": ["wardrobe_door_left", "wardrobe_door_right"], "shapes": 7, "source": "CASTLECRIME"},
+"hide_spots/hide_wardrobe": {"size": [1.26, 2.46, 0.883], "bottom": 0, "triangles": 1352, "moving": ["wardrobe_door_left", "wardrobe_door_right"], "shapes": 7, "source": "CASTLECRIME"},
 "props/banner_blue": {"size": [1.2, 2.557, 0.25], "bottom": 0.425, "triangles": 97, "moving": [], "shapes": 0, "source": "KayKit Dungeon Remastered"},
 "props/banner_patterna_blue": {"size": [1.2, 2.557, 0.25], "bottom": 0.425, "triangles": 110, "moving": [], "shapes": 0, "source": "KayKit Dungeon Remastered"},
 "props/banner_patterna_red": {"size": [1.2, 2.557, 0.25], "bottom": 0.425, "triangles": 110, "moving": [], "shapes": 0, "source": "KayKit Dungeon Remastered"},

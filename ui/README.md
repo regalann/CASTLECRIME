@@ -10,6 +10,7 @@ Ana fikir: **her şey boyla ölçülür.** Yazılar hırsızların bacakları gi
 | Ekip | Boyları kadar uzun hırsızlar: konuşan, saklanan, tutulan ve zindandaki belli olur. Dev (7,25 m) ve cüce (0,50 m) sıkıştırılarak çizilir, yanlarında gerçek metre yazar |
 | Boy verme | İki ad yan yana; veren kısalır, alan uzar |
 | Basılı tutulan iş | İpucunun altında "basılı tut" yazar, tuttukça harfler soldan sağa uzar |
+| Saklanınca | Kapağı aralama ve nefes tutma tuşları; tutunca kabarcıklar azalır. Sahip yaklaştıkça nefes yazısı kabarır, nefesi duyacak kadar yakınken kızarır. Kapağı tutunca yalnızca çarpma tuşu ve "Şimdi!" kalır |
 | Boy yetmeyince | Eksik ya da fazla santim: "40 CM DAHA LAZIM", 1 m'den fazlası metreyle. Birden çok arkadaş gerekiyorsa kaç kişi olduğu; 4,8 m'yi geçen deve kapıya sığmadığı söylenir |
 | Menü | Seçilen kelime boyunu komşularından alır |
 | On gün | Lobideki merdiven; her günün basamağı istenen para kadar yüksek |

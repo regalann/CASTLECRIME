@@ -207,6 +207,37 @@ func test_camera_does_not_glide_on_teleport() -> void:
 	near("ışınlanınca kamera da orada", rig.camera.global_position.z, me.global_position.z, 0.05)
 	equal("arada bir yerde çizilmez", between, [] as Array[float])
 
+## Saklanınca kamera içeri kayar, bakış dolabın ağzından dışarı döner ve yanlara sınırlı açılır; çıkınca serbest kalır.
+func test_camera_glides_into_a_hiding_place() -> void:
+	await seen()
+	var before := rig.camera.global_position
+	var facing := PI * 0.75
+	me.teleport(me.global_position + Vector3(0.0, 0.0, 1.0))
+	rig.tuck_in(facing, deg_to_rad(60.0))
+	rig.lean = Vector3(0.2, 0.1, 0.0)
+	await process_frames(2)
+	check("kendi sırtını görmez", not me.visible)
+	check("bir anda atlamaz: %.2f m" % rig.camera.global_position.distance_to(before), rig.camera.global_position.distance_to(before) < 0.5)
+	await frames(ceili(PlayerRig.GLIDE_TIME * 60.0) + 5)
+	await process_frames(2)
+	near("gözün yeri", rig.camera.global_position.distance_to(me.global_position + Vector3.UP * me.eye_height() + rig.lean), 0.0, 0.03)
+	near("dışarı bakar", angle_difference(rig.camera.global_rotation.y, facing), 0.0, 0.02)
+	for way: float in [-1.0, 1.0]:
+		rig._turn_left = way * 3.0
+		rig._pitch = way * 1.4
+		await seen()
+		near("yana en çok", rad_to_deg(angle_difference(facing, me.rotation.y)) * way, 60.0, 0.5)
+		near("yukarı aşağı en çok", rad_to_deg(rig._pitch) * way, PlayerRig.NOOK_PITCH, 0.5)
+	rig.step_out()
+	check("kamera çıkana kadar gizli", not me.visible)
+	await frames(ceili(PlayerRig.GLIDE_TIME * 60.0) + 5)
+	await process_frames(2)
+	check("çıkınca gövdesi görünür", me.visible)
+	rig._turn_left = 2.0
+	await seen()
+	check("çıkınca döner", absf(angle_difference(facing, me.rotation.y)) > deg_to_rad(61.0))
+	equal("göz gövdeye döner", rig.lean, Vector3.ZERO)
+
 func test_humming_is_heard_like_talking_until_the_key_or_the_controls_go() -> void:
 	add_child(Humming.new())
 	var heard: Array = []

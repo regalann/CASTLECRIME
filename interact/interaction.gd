@@ -168,6 +168,12 @@ func request_select(peer_id: int, slot: int) -> void:
 	elif _can_ask():
 		_ask_select.rpc_id(HOST, slot)
 
+## Saklanan kapağı aralar, nefesini tutar. Kendi göstergesi host'u beklemez.
+func request_hide_pose(peer_id: int, pose: int) -> void:
+	hiding.set_pose(peer_id, pose)
+	if _can_ask():
+		_ask_hide_pose.rpc_id(HOST, pose)
+
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_interact(key: StringName) -> void:
 	if is_host():
@@ -192,6 +198,11 @@ func _ask_drop() -> void:
 func _ask_select(slot: int) -> void:
 	if is_host():
 		_select(multiplayer.get_remote_sender_id(), slot)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_hide_pose(pose: int) -> void:
+	if is_host():
+		hiding.set_pose(multiplayer.get_remote_sender_id(), pose)
 
 func _interact(peer_id: int, key: StringName, slack: float) -> void:
 	var target := thing(key)

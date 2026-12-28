@@ -5,6 +5,8 @@ extends TestCase
 
 const DT := 1.0 / 60.0
 const K := LevelMarker.Kind
+## Dikkatli saklanan, uyanık sahip bundan yakınsa nefesini tutar (m).
+const HOLD_FROM := 3.5
 
 ## Hırsız: gerçek gövde, yol boyunca yürür ve gerçek adım gürültüsünü çıkarır.
 class Thief:
@@ -12,6 +14,11 @@ class Thief:
 	var gait := MovementRules.Gait.WALK
 	var path := PackedVector3Array()
 	var stride_phase := 0.0
+	var spot := -1             # içinde olduğu saklanma yeri
+	var careful := true        # sahip yaklaşınca nefesini tutar
+	var pose := 0              # HideSpot.AJAR: kapağı aralıyor
+	var breath := Breath.new()
+	var told := 0              # yerin en son duyurulan durumu
 
 	func set_height(value: float) -> void:
 		body.height = value
@@ -105,11 +112,37 @@ func run(seconds: float, until := Callable()) -> float:
 	while passed < seconds:
 		for thief in thieves:
 			thief.step(DT)
+			_breathe(thief)
 		creatures.tick(DT)
 		passed += DT
 		if until and until.call():
 			break
 	return passed
+
+func hide_in(thief: Thief, marker: LevelMarker) -> void:
+	thief.at(marker.global_position)
+	thief.spot = marker.id
+	thief.breath = Breath.new()
+	thief.told = 0
+	EventBus.hide_entered.emit(marker.id, thief.body.peer_id)
+
+func come_out(thief: Thief, at: Vector3) -> void:
+	EventBus.hide_exited.emit(thief.spot, thief.body.peer_id)
+	thief.spot = -1
+	thief.at(at)
+
+## Oyunda interact/hiding.gd'nin yaptığı: nefes ve kapak yerin durumuna yazılır, yetmeyen nefes duyulur.
+func _breathe(thief: Thief) -> void:
+	if thief.spot < 0 or creatures.thieves.jailed.has(thief.body.peer_id):
+		return
+	var near: bool = lord != null and lord.state != EventBus.OwnerState.SLEEPING \
+			and lord.global_position.distance_to(thief.body.global_position) < HOLD_FROM
+	if thief.breath.tick(DT, thief.careful and near):
+		noise(thief.body.global_position + Vector3.UP, InteractTuning.GASP_LOUDNESS, EventBus.NoiseKind.VOICE, thief.body.peer_id)
+	var now := thief.pose | (HideSpot.HOLDING if thief.breath.holding else 0) | (HideSpot.WINDED if thief.breath.winded else 0)
+	if now != thief.told:
+		thief.told = now
+		EventBus.hide_state_changed.emit(thief.spot, now)
 
 func noise(at: Vector3, loudness: float, kind := EventBus.NoiseKind.ITEM, peer_id := 0) -> void:
 	EventBus.noise_made.emit(at, loudness, kind, peer_id)

@@ -33,7 +33,8 @@ Test: `tests/run.sh ai/`
 - 2,70'i 16 m'den, 1,85'i 12 m'den, 1,00'i ve çömelen 1,85'i 9 m'den görür. Uzaktakini fark etmesi bir saniye sürer.
 - Kovalarken 4,4 m/sn koşar. Boyu 2,22 m ve üstü olan kaçamaz, boyunu geri vermesi gerekir.
 - **Cüce ve dev (boy sınırı yok):** devin başı kapının üstünde kalsa da bacaklarından görür; yüksek odadaki devi uyandıktan 5-17 saniye sonra görür, 7-21 saniyede tutar. Daha fazla yaklaşamadığı hırsıza eğilip 1,6 m uzanır. Yürüyemediği ama gördüğü köşedekine (yatağın duvar tarafı, sandıkların arası) 1,2 saniye bakıp 3,5 m'ye kadar uzanır; on şatoda bundan uzak köşe yok (`test_dwarf_and_giant.gd` tarar). Görmediği cüceyi kaybeder, başında beklemez.
-- **Saklanan ve susan bulunmaz.** Bulunma yolları: girerken görülmek, içeride konuşmak, perde (ayakları 3,5 m'den görünür), kovalanırken onu kaybettiği yerin 2,5 m yakınındaki dolaba girmek.
+- **Saklanıp nefesini tutan bulunmaz.** Bulunma yolları: girerken görülmek, içeride konuşmak, sahip 2,6 m'deyken nefes almak (sakin 2,8, soluk soluğa 1,2 saniyede), kapağı aralamak (8 m'den, önündeyken), perde (ayakları 3,5 m'den görünür), kovalanırken onu kaybettiği yerin 2,5 m yakınındaki dolaba girmek.
+- **Bildiği dolabın** önüne gelince kulpu tutar (`hide_spot_checked`: `HANDLE`), 1 saniye sonra açar (`OPENED`), içeridekini çıkarır. O bir saniyede kapağı yüzüne yerse (`hide_slammed`) 1,4 m geri sendeler, 2,4 saniye sersemler, kaçanın ilk 0,8 saniyede gittiği yere koşar. Her çarpılışta kulpu daha kısa tutar (0,7, sonra 0,45 saniye).
 - Boş dolaplara da eğilip bakar. Dolu ama şüphelenmediği dolabı açmaz.
 - Süre bitince yatağına yürür. Yatınca `owner_state_changed(SLEEPING)` yayar, sayacı `rules/` sıfırlar. Dönerken gördüğünü yine kovalar.
 
@@ -73,7 +74,7 @@ Horlarken duymaz. Nefes alırken salondaki sesleri biriktirir: önce tek gözün
 
 | Yön | Sinyal |
 |---|---|
-| Dinleriz | `castle_ready`, `phase_changed`, `noise_made`, `noise_meter_changed` (dolunca uyanır), `noise_mask_changed` (açıkken sağırdırlar), `hide_entered`/`hide_exited` (`spot_id`, `LevelMarker` HIDE kimliğidir), `player_freed`, `player_rejoined` |
+| Dinleriz | `castle_ready`, `phase_changed`, `noise_made`, `noise_meter_changed` (dolunca uyanır), `noise_mask_changed` (açıkken sağırdırlar), `hide_entered`/`hide_exited` (`spot_id`, `LevelMarker` HIDE kimliğidir), `hide_state_changed` (nefesini tutuyor mu, kapağı aralık mı), `hide_slammed`, `player_freed`, `player_rejoined` |
 | `owner_struck(peer_id, from)` | `interact/` yayar: atılan eşya sahibe çarptı. `from`, atıldığı yerdir. |
 | `bait_placed(id, kind, konum)` | `interact/` yayar. Kedi `&"milk"`, kazlar `&"corn"`, papağan `&"biscuit"`, penguenler `&"fish"` ile ilgilenir. Biri geri alınırsa `item_picked_up` yeter. |
 | `switch_changed(hazard_id, tag, on, switch_id)` | `interact/` yayar: `geese` için `on` sürgü kapalı, `portrait` ve `parrot` için örtülü, `ghost` için avize yanık (oda, `switch_id` noktasının `settings.room` alanı). |
@@ -83,12 +84,13 @@ Horlarken duymaz. Nefes alırken salondaki sesleri biriktirir: önce tek gözün
 | `castle_cycle_changed` | `rules/` yayar: `soldiers` açıkken müzik susmuştur, `dragon` açıkken horlar. Uyanan ejderha `castle_cycle_hold_requested` ile horlamayı durdurur. |
 | `bait_finished(id)` | Biz yayarız; kabı `interact/` boşaltır. |
 | `drop_forced(peer_id)` | Biz yayarız; elindekini `interact/` düşürür. |
+| `hide_spot_checked(spot_id, state)` | Biz yayarız: sahip kapağı tuttu, açtı, bıraktı. Kapağı `interact/` oynatır. |
 | `player_caught(peer_id)` | Biz yayarız; saklandığı yerden çıkarmak ve zindana taşımak `interact/` işidir. |
 | `noise_made(..., OBSTACLE, 0)` | Biz yayarız: canlıların bağırışı ve penguenlerin adımı. |
 | `cat_state_changed`, `owner_state_changed`, `obstacle_state_changed` | Değiştiği anda. Şato kurulunca başlangıç durumu da yayılır, soygun sürerken katılan istemcide son bilinen durum. |
 
 - **Gruplar:** hepsi `creatures`, kediler ayrıca `cats`, sahip `castle_owner`, ötekiler `obstacles` (sürünün üyeleri aynı `obstacle_id` ve `state` değerini taşır). `state` alanı her makinede doğrudur.
-- **Görüntü:** `animation/<ad>_view.tscn` (`cat`, `owner`, `goose`, `portrait`, `ghost`, `parrot`, `penguin`, `soldier`, `mimic`, `dragon`) varsa kendiliğinden eklenir, yoksa düz model. `look_at_point`, `pounce`, `peek`, `catch_player`, `struck`, `honk`, `peck`, `shout`, `snatch`, `trumpet`, `roar` çağrıları her makinede oynar.
+- **Görüntü:** `animation/<ad>_view.tscn` (`cat`, `owner`, `goose`, `portrait`, `ghost`, `parrot`, `penguin`, `soldier`, `mimic`, `dragon`) varsa kendiliğinden eklenir, yoksa düz model. `look_at_point`, `pounce`, `peek`, `catch_player`, `struck`, `slammed`, `honk`, `peck`, `shout`, `snatch`, `trumpet`, `roar` çağrıları her makinede oynar.
 - **Kapılar:** canlılar gezinme ağıyla yürür, hiçbir gövdeye çarpmaz; yalnızca sahibin atılan eşyayı durduran bir gövdesi vardır. Kapalı kanat katman 8'de ise görüşü keser.
 - **Ağ:** yerler 4. kanaldan saniyede 20 kez, yalnızca şatosunu kurmuş istemcilere gider. İki süreçli deneme: `tests/test_two_machines.gd`.
 

@@ -60,6 +60,12 @@ signal player_rejoined(old_peer_id: int, new_peer_id: int)  # yalnızca host'ta,
 signal lobby_changed()  # ad, hazır olma veya oyuncu listesi değişti
 signal hide_entered(spot_id: int, peer_id: int)
 signal hide_exited(spot_id: int, peer_id: int)
+## Her makinede yerel, interact/ yayar: saklanma yerinin durumu (HideSpot.AJAR, HOLDING, OPENED...) değişti.
+signal hide_state_changed(spot_id: int, state: int)
+## Host, ai/ yayar: sahip saklanma yerinin başında. HideSpot.HANDLE kapağı tuttu, HideSpot.OPENED açtı, 0 bıraktı.
+signal hide_spot_checked(spot_id: int, state: int)
+## Host, interact/ yayar: içerideki, açılan kapağı sahibin yüzüne çarpıp fırladı.
+signal hide_slammed(spot_id: int, peer_id: int)
 signal player_caught(peer_id: int)
 signal player_freed(peer_id: int)
 # Etkileşim (interact/); her makinede yerel yayılır, ağ katmanı taşımaz
@@ -68,6 +74,9 @@ signal player_freed(peer_id: int)
 signal interact_target_changed(action: StringName, subject: StringName, value: int, blocker: StringName, needed_height: float)
 ## Yalnızca bu makine için: basılı tutulan işin ilerlemesi, 0-1.
 signal interact_progress_changed(ratio: float)
+## Yalnızca bu makine için, saklanırken: kalan nefes (0-1), onu tutuyor mu, uyanık sahip ne kadar yakın
+## (0 uzakta, 1 nefesi duyacak kadar yakında).
+signal breath_changed(air: float, holding: bool, threat: float)
 ## Önce cepler (InteractTuning.POCKETS tane), son eleman eldeki büyük eşya. Boş yer &"". active, eldekinin sırasıdır.
 signal inventory_changed(peer_id: int, items: Array[StringName], active: int)
 ## Kırılgan eşya çarpınca değer kaybetti; value yeni değeridir.

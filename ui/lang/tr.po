@@ -442,6 +442,24 @@ msgstr "Saklan"
 msgid "ACTION_LEAVE_HIDE"
 msgstr "Çık"
 
+msgid "ACTION_SLAM"
+msgstr "Kapağı çarp"
+
+msgid "ACTION_LEAP"
+msgstr "Üstüne atla"
+
+msgid "HIDE_NOW"
+msgstr "Şimdi!"
+
+msgid "HIDE_AJAR"
+msgstr "Kapağı arala"
+
+msgid "HIDE_HOLD_BREATH"
+msgstr "Nefesini tut"
+
+msgid "HIDE_WINDED"
+msgstr "Nefes nefesesin"
+
 msgid "ACTION_OPEN"
 msgstr "Aç"
 

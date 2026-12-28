@@ -90,7 +90,7 @@
 | `hide_bed` | Yatak altı (en çok 1,60 m) | 2,14 x 2,38 x 2,52 | 1476 | 11 |  |
 | `hide_chest` | Sandık (en çok 1,30 m) | 1,43 x 1,02 x 0,92 | 1028 | 6 | `chest_lid` |
 | `hide_curtain` | Perde (sınırsız, ayaklar görünür) | 2,65 x 3,12 x 0,39 | 2260 | 1 | `curtain_left`, `curtain_right` |
-| `hide_wardrobe` | Dolap (en çok 2,00 m) | 1,26 x 2,46 x 0,89 | 792 | 7 | `wardrobe_door_left`, `wardrobe_door_right` |
+| `hide_wardrobe` | Dolap (en çok 2,00 m) | 1,26 x 2,46 x 0,88 | 1352 | 7 | `wardrobe_door_left`, `wardrobe_door_right` |
 
 ## Etkileşim ve süs eşyaları (`props/`)
 

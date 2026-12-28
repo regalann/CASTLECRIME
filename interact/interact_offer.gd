@@ -5,6 +5,8 @@ extends RefCounted
 const TAKE := &"ACTION_TAKE"
 const HIDE := &"ACTION_HIDE"
 const LEAVE_HIDE := &"ACTION_LEAVE_HIDE"
+const SLAM := &"ACTION_SLAM"                ## sahip açmak üzereyken kapağı yüzüne çarpmak
+const LEAP := &"ACTION_LEAP"                ## kapağı olmayan yerden üstüne atlamak
 const OPEN := &"ACTION_OPEN"
 const CLOSE := &"ACTION_CLOSE"
 const FREE := &"ACTION_FREE"

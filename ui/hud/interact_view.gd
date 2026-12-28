@@ -14,6 +14,8 @@ const _DOORS: Array[StringName] = [&"DOOR", &"CELL_DOOR"]
 const _MEASURE := &"ACTION_MEASURE"
 ## Tek basışla olmayan işler; altlarında "basılı tut" yazar.
 const HELD: Array[StringName] = [&"ACTION_END_DAY", &"ACTION_FREE", &"ACTION_PULL_FREE"]
+## Sahip kapağı açarken; bir saniyesi vardır.
+const _URGENT: Array[StringName] = [&"ACTION_SLAM", &"ACTION_LEAP"]
 
 var book: CrewBook
 
@@ -77,6 +79,8 @@ func missing_cm() -> int:
 func note() -> StringName:
 	if _blocker != &"":
 		return &""
+	if _URGENT.has(_action):
+		return &"HIDE_NOW"
 	if _DOORS.has(_subject) and book.stuck_in_room():
 		return &"GIANT_STUCK"
 	return &"HUD_HOLD_KEY" if HELD.has(_action) else &""

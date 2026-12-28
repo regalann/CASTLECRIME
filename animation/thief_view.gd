@@ -19,6 +19,8 @@ const STOOP_BOW := Vector2(14.0, 12.0)  # derece, tam eğilince belin ve göğs�
 const PALM := 0.12             # m, normal boyda bilekten avuca
 const ARM_NORMAL := 0.60       # m, etkileşimin görünen_yer uzaklığına (0,62 m) yetişen kol
 const REACH_TIME := 0.55       # sn, uzanıp geri çekme; ortasında el en uzaktadır
+const SLIDE_TIME := 0.32       # sn, saklanma yerine atlaması ve çıkması
+const SLIDE_FAR := 3.5         # m, bundan uzağa (zindana) atlanmaz
 const GRIP_TIME := 0.15        # sn, elin eşyanın yerine gelmesi ve bırakınca inmesi
 const GRIP := 0.12             # m, küçük eşya tabanından en çok bu kadar yukarıdan tutulur
 
@@ -50,6 +52,8 @@ var _taken_from := Transform3D.IDENTITY
 var _taken_size := Vector3.ZERO  # raftan gelen eşyanın ölçüsü; değişirse başka cebe geçilmiştir
 var _held_seen := Transform3D.IDENTITY  # kendi gözünden: eşyanın kameraya göre yeri
 var _still := 0.0
+var _slide_left := 0.0
+var _slide_from := Transform3D.IDENTITY
 var _dangle_left := 0.0
 var _swimming := false
 var _look_body: Node3D         # konuşan arkadaş
@@ -285,12 +289,19 @@ func _on_humming_changed(id: int, humming: bool) -> void:
 
 func _on_hide_entered(_spot: int, id: int) -> void:
 	if _is_me(id):
+		_slide()
 		clips.hold(&"hide_%s" % (hide_kind if hide_kind != &"" else &"wardrobe"))
 
 func _on_hide_exited(_spot: int, id: int) -> void:
 	if _is_me(id):
+		_slide()
 		for kind: String in Tuning.HIDE_MAX:
 			clips.release(&"hide_%s" % kind)
+
+## Gövde bir anda yer değiştirir; görüntüsü oraya küçük bir sıçrayışla gider.
+func _slide() -> void:
+	_slide_left = SLIDE_TIME
+	_slide_from = global_transform
 
 func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
 	for clip_name: StringName in [&"caught", &"jailed", &"defeat", &"give", &"receive", &"grabbed"]:
@@ -316,6 +327,7 @@ func animate(delta: float) -> void:
 	if _player:
 		_shown_height = move_toward(_shown_height, _player.height, BodyTuning.HEIGHT_SMOOTH * delta)
 		crouch = clampf(1.0 - _player.body_height / _shown_height, 0.0, 0.7)
+	_slide_left = maxf(_slide_left - delta, 0.0)
 	_stoop = move_toward(_stoop, _wanted_stoop(), STOOP_SPEED * delta)
 	crouch = maxf(crouch, _stoop)
 	giant = HeightRules.curve(_shown_height, [0.0, 0.0, 0.0, 0.0, 1.0])
@@ -596,5 +608,8 @@ static func _without_bone(mesh: Mesh, skin: Skin, bone: StringName) -> ArrayMesh
 ## Birinci şahısta boyun, kameranın biraz arkasında durur; aşağı bakınca kendi gövdesini görür.
 func _place_root(root: Transform3D) -> Transform3D:
 	if not _first_person or rig == null:
-		return root
+		if _slide_left <= 0.0 or root.origin.distance_to(_slide_from.origin) > SLIDE_FAR:
+			return root
+		var k := smoothstep(0.0, 1.0, _slide_left / SLIDE_TIME)
+		return root.interpolate_with(_slide_from, k).translated(Vector3.UP * sin(PI * k) * 0.12)
 	return root.translated_local(Vector3.BACK * -(rig.at[HumanRig.HEAD].z + 0.14 * girth))

@@ -1,8 +1,9 @@
 class_name CastleOwner
 extends Creature
 ## Şato sahibi. Sayaç dolunca uyanır, sesin geldiği yerden başlayarak odaları arar, gördüğünü kovalar.
-## Saklanıp susanı bulamaz. Bulduğu durumlar: girerken gördü, içeride konuştu, perdenin altından ayağı göründü,
-## ya da kovalamadan kaçarken en yakındaki dolaba girildi. Süresi dolunca yatağına döner.
+## Saklanıp nefesini tutanı bulamaz. Bulduğu durumlar: girerken gördü, içeride konuştu ya da dibinde nefes aldı,
+## kapağı araladı, perdenin altından ayağı göründü, kovalamadan kaçarken en yakındaki dolaba girdi.
+## Süresi dolunca yatağına döner.
 
 const State := EventBus.OwnerState
 const VIEW := "res://animation/owner_view.tscn"
@@ -23,6 +24,8 @@ var _goal: Vector3
 var _hurry := false
 var _spot := -1                 # varınca açacağı saklanma yeri
 var _spot_known := false        # içinde birinin olduğunu biliyor; süre bitse de bakar
+var _checking := 0              # başında durduğu yerde ne yaptı: HideSpot.HANDLE, OPENED
+var _slams := 0                 # bu uyanışında yüzüne kaç kapak çarptı
 var _visited: Dictionary[int, bool] = {}
 var _clue := 0.0                # peşinde olduğu sesin önemi
 var _loudest := 0.0             # uyurken duyduğu son belirgin ses; uyanınca oraya gider
@@ -40,6 +43,8 @@ var _daze_rest := 0.0
 var _rousing := 0.0             # uyurken kafasına eşya geldi, bu kadar sonra uyanır
 var _solid := StaticBody3D.new()  # fırlatılan eşyanın çarptığı gövde; yatarken yatağın üstündedir
 var _lying: Transform3D
+var _shoved_to := Vector3.INF   # yüzüne kapak çarpınca sendelediği yer
+var _slammer := 0               # kapağı çarpan; ayılınca peşine düşer
 var _random := RandomNumberGenerator.new()
 
 func setup(p_world: Creatures, marker: LevelMarker) -> void:
@@ -81,8 +86,9 @@ func wake() -> void:
 	_clue = 0.0
 	_goal = _loudest_at
 	_hurry = true
-	_spot = -1
-	_spot_known = false
+	_leave_spot()
+	_slams = 0
+	_slammer = 0
 	_dazed = 0.0
 	_rousing = 0.0
 	_begin(Step.RISE, CreatureTuning.OWNER_WAKE_TIME)
@@ -103,6 +109,8 @@ func think(delta: float) -> void:
 	if _dazed > 0.0:
 		_dazed -= delta
 		halt(delta)
+		if _slammer:
+			_stagger(delta)
 		return
 	var busy := state == State.SEARCHING and _step in [Step.RISE, Step.GRAB]
 	_suspect_at = Vector3.INF
@@ -113,7 +121,7 @@ func think(delta: float) -> void:
 		if thief:
 			_start_chase(thief)
 		else:
-			_watch_curtains(delta)
+			_watch_hidden(delta)
 	match state:
 		State.SEARCHING: _search(delta)
 		State.CHASING: _chase(delta)
@@ -159,7 +167,7 @@ func _follow_sound(at: Vector3, heard: float, peer_id: int) -> void:
 	_clue = heard
 	_goal = at
 	_hurry = true
-	_spot = -1
+	_leave_spot()
 	world.gesture(self, &"look_at_point", [at])
 	if _step != Step.RISE:
 		_begin(Step.GO)
@@ -194,10 +202,41 @@ func on_struck(from: Vector3) -> void:
 	_clue = CreatureTuning.OWNER_STRUCK_CLUE
 	_goal = from
 	_hurry = true
-	_spot = -1
-	_spot_known = false
+	_leave_spot()
 	_begin(Step.GO)
 	_set_state(State.SEARCHING)
+
+## Açmak üzere olduğu kapak yüzüne çarptı: geri sendeler, ayılınca kaçanın peşine düşer.
+func on_slammed(spot_id: int, peer_id: int) -> void:
+	if spot_id != _spot or _step != Step.PEEK:
+		return
+	_slams += 1
+	world.gesture(self, &"slammed")
+	_dazed = CreatureTuning.OWNER_SLAM_DAZE
+	_daze_rest = CreatureTuning.OWNER_DAZE_REST
+	_slammer = peer_id
+	var back := world.hide_marker(spot_id).global_basis.z * CreatureTuning.OWNER_SLAM_PUSH
+	_shoved_to = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, global_position + back)
+	_leave_spot()
+	_begin(Step.LOOK, CreatureTuning.OWNER_LOOK_TIME)
+
+## Kapağı yiyince geri sendeler. Kaçanın yalnızca ilk adımlarını görür; ayılınca oraya koşar.
+func _stagger(delta: float) -> void:
+	global_position = global_position.move_toward(_shoved_to, CreatureTuning.OWNER_SLAM_PUSH / 0.25 * delta)
+	var body := world.thieves.body_of(_slammer)
+	if body and world.thieves.is_loose(_slammer) and _dazed > CreatureTuning.OWNER_SLAM_DAZE - CreatureTuning.OWNER_SLAM_GLIMPSE:
+		_last_known = body.global_position
+	if _dazed > 0.0:
+		return
+	var fled_to := _last_known
+	var who := _slammer
+	_slammer = 0
+	if body == null or world.thieves.jailed.has(who):
+		_begin(Step.LOOK, CreatureTuning.OWNER_LOOK_TIME)
+		return
+	_start_chase(who)
+	_last_known = fled_to
+	_seen_ago[who] = INF
 
 # --- Görme ---
 
@@ -251,26 +290,46 @@ func _suspect(before: float, now: float, at: Vector3) -> void:
 	if before < CreatureTuning.OWNER_SUSPECT_AT:
 		world.gesture(self, &"look_at_point", [at])
 
-## Perdenin altından ayaklar görünür.
-func _watch_curtains(delta: float) -> void:
+## Saklananı ele veren bir şey varsa yavaş yavaş fark eder.
+func _watch_hidden(delta: float) -> void:
 	if _spot_known:
 		return
 	for id in world.thieves.hidden:
 		var marker := world.hide_marker(world.thieves.hidden[id])
-		if marker == null or marker.tag != CURTAIN:
+		if marker == null:
 			continue
-		var feet := marker.global_position + marker.global_basis.z * 0.4 + Vector3.UP * 0.1
-		var seen := global_position.distance_to(feet) <= CreatureTuning.OWNER_CURTAIN_RANGE \
-				and angle_to(feet) <= CreatureTuning.OWNER_HALF_FOV and clear_line(_eye(), feet)
 		var so_far: float = _notice.get(id, 0.0)
-		if not seen:
+		var time := _time_to_find(marker)
+		if time == INF:
 			_notice[id] = maxf(so_far - CreatureTuning.OWNER_NOTICE_FADE * delta, 0.0)
 			continue
-		_notice[id] = so_far + delta / CreatureTuning.OWNER_CURTAIN_TIME
-		_suspect(so_far, _notice[id], feet)
+		_notice[id] = so_far + delta / time
+		_suspect(so_far, _notice[id], marker.global_position)
 		if _notice[id] >= 1.0:
 			_go_to_spot(marker.id, true)
 			return
+
+## Oradakini kaç saniyede bulur? Perdenin altındaki ayakları ve aralık kapağın ardını görür,
+## dibindeki nefesi duyar. Hiçbiri yoksa INF.
+func _time_to_find(marker: LevelMarker) -> float:
+	var out := marker.global_basis.z
+	var feet := marker.global_position + out * 0.4 + Vector3.UP * 0.1
+	var gap := marker.global_position + out * 0.8 + Vector3.UP * (0.8 if marker.tag == &"chest" else 1.4)
+	var state: int = world.thieves.spot_state.get(marker.id, 0)
+	var distance := global_position.distance_to(feet)
+	var time := INF
+	if marker.tag == CURTAIN and distance <= CreatureTuning.OWNER_CURTAIN_RANGE and _notices_place(feet):
+		time = CreatureTuning.OWNER_CURTAIN_TIME
+	if state & HideSpot.AJAR and distance <= CreatureTuning.OWNER_AJAR_RANGE \
+			and out.dot(global_position - marker.global_position) > 0.0 and _notices_place(gap):
+		var far := distance / CreatureTuning.OWNER_AJAR_RANGE
+		time = minf(time, lerpf(CreatureTuning.OWNER_AJAR_TIME[0], CreatureTuning.OWNER_AJAR_TIME[1], far))
+	if not state & HideSpot.HOLDING and distance <= CreatureTuning.OWNER_BREATH_RANGE and clear_line(_eye(), gap):
+		time = minf(time, CreatureTuning.OWNER_BREATH_TIME[1 if state & HideSpot.WINDED else 0])
+	return time
+
+func _notices_place(at: Vector3) -> bool:
+	return angle_to(at) <= CreatureTuning.OWNER_HALF_FOV and clear_line(_eye(), at)
 
 # --- Arama ---
 
@@ -307,6 +366,9 @@ func _search(delta: float) -> void:
 			halt(delta)
 			var marker := world.hide_marker(_spot)
 			face(marker.global_position, delta)
+			var pause := CreatureTuning.OWNER_HANDLE_TIME[mini(_slams, CreatureTuning.OWNER_HANDLE_TIME.size() - 1)]
+			if _checking == HideSpot.HANDLE and _step_left <= CreatureTuning.OWNER_PEEK_TIME - pause:
+				_check(HideSpot.OPENED)
 			if _step_left <= 0.0:
 				_finish_peek()
 		Step.GRAB:
@@ -318,20 +380,34 @@ func _arrive() -> void:
 	_clue = 0.0
 	if _spot >= 0 and not gave_up:
 		world.gesture(self, &"peek", [world.hide_marker(_spot).tag])
+		_check(HideSpot.HANDLE)
 		_begin(Step.PEEK, CreatureTuning.OWNER_PEEK_TIME)
 		return
-	_spot = -1
-	_spot_known = false
+	_leave_spot()
+	# Sesin geldiği yer bir devriye noktasının dibindeyse aynı yere bir daha bakmaz.
+	for marker in world.level.markers(LevelMarker.Kind.PATROL):
+		if flat_distance(marker.global_position) < CreatureTuning.OWNER_LOOKED_AROUND:
+			_visited[marker.id] = true
 	_begin(Step.LOOK, CreatureTuning.OWNER_LOOK_TIME)
 
 func _finish_peek() -> void:
 	var found := world.thieves.inside(_spot)
-	_spot = -1
-	_spot_known = false
+	_leave_spot()
 	if found:
 		_grab(found)
 	else:
 		_choose_next()
+
+func _check(what: int) -> void:
+	_checking = what
+	EventBus.hide_spot_checked.emit(_spot, what)
+
+## Baktığı ya da bakmaya gittiği yeri bırakır; açtığı kapak kapanır.
+func _leave_spot() -> void:
+	if _checking:
+		_check(0)
+	_spot = -1
+	_spot_known = false
 
 ## Sıradaki yer: bazen bu odadaki boş bir dolap, yoksa en yakın bakılmamış devriye noktası.
 func _choose_next() -> void:
@@ -377,6 +453,7 @@ func _go_to_spot(spot_id: int, known: bool) -> void:
 	var marker := world.hide_marker(spot_id)
 	if marker == null:
 		return
+	_leave_spot()
 	_spot = spot_id
 	_spot_known = known
 	_hurry = known
@@ -396,8 +473,7 @@ func _start_chase(peer_id: int) -> void:
 	_target = peer_id
 	_cornered = 0.0
 	_last_known = world.thieves.body_of(peer_id).global_position
-	_spot = -1
-	_spot_known = false
+	_leave_spot()
 	_clue = 0.0
 	world.gesture(self, &"look_at_point", [_last_known])
 	_set_state(State.CHASING)
@@ -493,8 +569,7 @@ func _grab(peer_id: int) -> void:
 
 func _start_return() -> void:
 	_returning_for = 0.0
-	_spot = -1
-	_spot_known = false
+	_leave_spot()
 	forget_path()
 	_set_state(State.RETURNING)
 
