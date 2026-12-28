@@ -113,6 +113,8 @@ static func streaks(parent: Node, at: Vector3, amount: int, size: float, spread:
 
 static func _once(parent: Node, at: Vector3, p: GPUParticles3D) -> GPUParticles3D:
 	p.one_shot = true
+	# Açık doğan düğümü yeniden açmayı Godot yarıda kesme sayar, `finished` hiç gelmez.
+	p.emitting = false
 	p.explosiveness = 0.95
 	p.top_level = true
 	parent.add_child(p)

@@ -462,6 +462,8 @@ func test_the_owner_lifts_the_caught_thief_in_a_sack() -> void:
 	castle_owner.state = EventBus.OwnerState.SEARCHING
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
 	var mark: MoodSign = castle_owner.find_children("*", "MoodSign", false, false)[0]
+	# Görüntü gövdesini fizik karesinde izler; sahip konduğu yere varmadan çuval eski yerinde çıkardı.
+	await frames(2)
 	await process_frames()
 	EventBus.player_caught.emit(friend.peer_id)
 	equal("sahibin elindeki çuval", _bags().size(), 1)
@@ -605,6 +607,18 @@ func test_repeated_effects_share_their_parts() -> void:
 			check("mesh yeniden kuruldu", first[i].draw_pass_1 == second[i].draw_pass_1)
 			check("hareket yeniden kuruldu", first[i].process_material == second[i].process_material)
 			check("boya yeniden kuruldu", first[i].material_override == second[i].material_override)
+
+## Silinmeyen parçacıklar uzun bir gecede yüzlerce düğüm ederdi.
+func test_repeated_effects_leave_nothing_behind() -> void:
+	_clear()
+	Particles.burst(effects, Vector3.ZERO, 3, 0.3, Particles.star_mesh(0.1), Color.WHITE, 1.0)
+	Particles.puff(effects, Vector3.ZERO, 3, 0.2, Color.WHITE, 1.0)
+	Particles.flash(effects, Vector3.ZERO, 0.2, Color.WHITE)
+	Particles.streaks(effects, Vector3.ZERO, 3, 0.2, 0.1, Vector3.FORWARD, Color.WHITE)
+	equal("çıkan parçacıklar", _bursts().size(), 5)
+	await get_tree().create_timer(1.4).timeout
+	await process_frames()
+	equal("ömrü bitince kalan parçacıklar", _bursts().size(), 0)
 
 func test_rehearsal_leaves_the_stage() -> void:
 	var rehearsal := effects.find_children("*", "EffectRehearsal", true, false)[0] as EffectRehearsal
