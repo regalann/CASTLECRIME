@@ -47,6 +47,7 @@ var _held_small := false
 var _grip := 0.0               # sağ el küçük eşyayı ne kadar tutuyor
 var _taking := false           # eşya henüz raftan ele geliyor
 var _taken_from := Transform3D.IDENTITY
+var _taken_size := Vector3.ZERO  # raftan gelen eşyanın ölçüsü; değişirse başka cebe geçilmiştir
 var _held_seen := Transform3D.IDENTITY  # kendi gözünden: eşyanın kameraya göre yeri
 var _still := 0.0
 var _dangle_left := 0.0
@@ -147,7 +148,9 @@ func hold_item(item_size: Vector3, large: bool, seen_at: Transform3D) -> Transfo
 		at = global_transform * _palm() + facing.z * maxf(item_size.z * 0.5 - 0.05, 0.0) \
 				- Vector3.UP * minf(item_size.y * 0.5, GRIP)
 	var held := Transform3D(facing, at)
-	if _taking and _reach_left > 0.0:
+	if _taken_size == Vector3.ZERO:
+		_taken_size = item_size
+	if _taking and _taken_size == item_size and _reach_left > 0.0:
 		return _taken_from.interpolate_with(held, smoothstep(0.35, 0.75, 1.0 - _reach_left / REACH_TIME))
 	_taking = false
 	return held
@@ -157,6 +160,7 @@ func take_from(at: Transform3D, grab: Vector3) -> void:
 	reach_to(grab)
 	_taking = true
 	_taken_from = at.orthonormalized()
+	_taken_size = Vector3.ZERO
 
 ## Kendi gözünden: eldeki eşyanın kameraya uzaklığı ve boyu bununla çarpılır. Ekranda aynı büyüklükte görünür
 ## ama cücenin kısa kolu ona yetişir, devin kalın eldiveni de onu örtmez.
