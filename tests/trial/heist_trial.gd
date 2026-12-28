@@ -127,6 +127,8 @@ func _open_room(day: int) -> bool:
 			_network.delay_ms = 5.0
 			_network.jitter_ms = 5.0
 			_network.loss = 0.0
+		elif _options["--bad-net"]:
+			_network.delay_ms = _options["--bad-net"].to_float()
 		add_child(_network)
 		_network.start(port + 1, port)
 	var crew := FRIENDS.slice(0, _options.get("--players", "5").to_int() - 1)

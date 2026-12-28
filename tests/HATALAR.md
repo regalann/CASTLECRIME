@@ -68,5 +68,6 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 28 Aralık | `4149976` + PR 136, 137 | 2, 5 ve 9. şatolar: yatağın altında, sandıkta ve perdede saklanan dışarıdan görünüyor. Ayrıca saklıyken oyundan düşen arkadaş | Hata yok, beş makine aynı. Düşenin başı ortada kalmadı. |
 | 28 Aralık | `21dd001` + PR 137 | 1 ve 4. şatolar iki kişiyle, üç gece üst üste; soygunun ortasında ve sıradaki şato kurulurken bağlantı 8 saniye kesik | Kimse düşmedi, her gece temiz başladı, iki makine aynı. |
 | 28 Aralık | `21dd001` + PR 137 | 7 ve 8. şatolar beş kişiyle, kötü internette iki gece üst üste; aynı iki yerde bağlantı 8 saniye kesik | Kimse düşmedi, her gece temiz başladı, beş makine aynı. |
+| 28 Aralık | `f71dbce` | 1 ve 3. şatolar iki kişiyle, `--pranks`, çok uzak bağlantıyla: gidiş dönüş yaklaşık 430 ms, %5 kayıp | Hata yok, iki makine aynı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
