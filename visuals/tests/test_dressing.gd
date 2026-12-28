@@ -148,6 +148,17 @@ func test_hangings_leave_the_way_clear() -> void:
 			check("%d. şatoda süs eşyayla iç içe: %s" % [day, low], not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return body.intersects(p.box())))
 			check("%d. şatoda süs merdivende: %s" % [day, low], not layout.on_stairs(low))
 
+## Tutsağın bakacağı bir şey olsun: her zindanın boş duvarlarında, hücrenin içine bakan en az üç karalama.
+func test_every_cell_has_doodles_on_its_walls() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var spots := CellDoodles.places(layout)
+		check("%d. şatonun zindanında %d karalama var" % [day, spots.size()], spots.size() >= 3)
+		for spot in spots:
+			var room := layout.room_by_id(layout.room_at(spot * Vector3(0, 0.5, 0)))
+			check("%d. şatoda karalama zindanın dışında: %s" % [day, spot.origin], room.dead_end and room.rect.grow(0.01).has_point(Vector2(spot.origin.x, spot.origin.z)))
+			check("%d. şatoda karalama baş aşağı: %s" % [day, spot.origin], spot.basis.z.dot(Vector3.DOWN) > 0.98)
+
 ## Duvar modelinin altı açıktır: boşluğun üstünde duran her duvarın altında onu kapatan bir kiriş olmalı.
 func test_hanging_walls_have_a_ledge() -> void:
 	var beams := 0

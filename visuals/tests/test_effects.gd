@@ -427,6 +427,85 @@ func test_only_a_player_coughs() -> void:
 	var puff: GPUParticles3D = effects.mouths.get_child(0)
 	check("öksürük ağzından çıkmıyor", puff.global_position.distance_to(Vector3(0, 1.5, 5)) < 0.5)
 
+func test_the_caught_see_the_inside_of_a_sack() -> void:
+	EventBus.player_caught.emit(Net.my_id() + 1)
+	await process_frames()
+	check("arkadaşı yakalanınca kendi ekranına çuval iner", not effects.sack.visible)
+	EventBus.player_caught.emit(Net.my_id())
+	await process_frames()
+	check("yakalananın ekranına çuval inmedi", effects.sack.visible)
+	await get_tree().create_timer(SackView.DROP + SackView.CARRY + SackView.LIFT + 0.1).timeout
+	await process_frames()
+	check("çuval kalkmadı", not effects.sack.visible)
+	EventBus.player_caught.emit(Net.my_id())
+	EventBus.session_ended.emit(&"left")
+	await process_frames()
+	check("oyundan çıkanın ekranında çuval kaldı", not effects.sack.visible)
+
+func _bags() -> Array[Node]:
+	return effects.find_children("*", "BaggedThief", false, false)
+
+func test_the_owner_lifts_the_caught_thief_in_a_sack() -> void:
+	var castle_owner := Beast.new()
+	var holder: HumanView = (load("res://animation/owner_view.tscn") as PackedScene).instantiate()
+	castle_owner.add_child(holder)
+	_in_group(castle_owner, &"castle_owner", Vector3(5, 0, 5))
+	var friend := Player.new()
+	friend.add_child((load("res://animation/thief_view.tscn") as PackedScene).instantiate())
+	_in_group(friend, &"players", Vector3(5, 0, 4))
+	EventBus.player_caught.emit(friend.peer_id)
+	equal("oyuna dönen tutsak, sahip uyurken", _bags().size(), 0)
+	castle_owner.state = EventBus.OwnerState.SEARCHING
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	var mark: MoodSign = castle_owner.find_children("*", "MoodSign", false, false)[0]
+	await process_frames()
+	EventBus.player_caught.emit(friend.peer_id)
+	equal("sahibin elindeki çuval", _bags().size(), 1)
+	await process_frames()
+	var bag: BaggedThief = _bags()[0]
+	var middle := bag.global_transform * -BaggedThief.HOLD
+	var hand := holder.bone_socket(&"LeftHand").global_position
+	check("çuval sahibin ellerinde değil: %s, eli %s" % [middle, hand], middle.distance_to(hand) < 0.8)
+	check("soru işareti çuvalın önünde", not mark.visible)
+	await get_tree().create_timer(BaggedThief.TIME + 0.1).timeout
+	await process_frames()
+	equal("sahip kollarını indirince", _bags().size(), 0)
+	check("soru işareti dönmedi", mark.visible)
+
+## Soygun, sahip birini tutarken biterse çuval ortada kalmaz.
+func test_the_sack_leaves_with_its_owner() -> void:
+	var castle_owner := Beast.new()
+	castle_owner.state = EventBus.OwnerState.SEARCHING
+	castle_owner.add_child((load("res://animation/owner_view.tscn") as PackedScene).instantiate())
+	_in_group(castle_owner, &"castle_owner")
+	var friend := Player.new()
+	friend.add_child((load("res://animation/thief_view.tscn") as PackedScene).instantiate())
+	_in_group(friend, &"players")
+	EventBus.player_caught.emit(friend.peer_id)
+	castle_owner.queue_free()
+	await process_frames()
+	equal("sahipsiz çuval", _bags().size(), 0)
+
+func test_a_held_lid_strains_until_it_flies_open() -> void:
+	var spot := Hazard.new()
+	spot.tag = &"wardrobe"
+	_in_group(spot, LevelMarker.GROUPS[LevelMarker.Kind.HIDE], Vector3(3, 0, 0))
+	var lids: LidEffects = effects.find_children("*", "LidEffects", false, false)[0]
+	var held := 9 << HideSpot.HOLDER_SHIFT
+	EventBus.hide_state_changed.emit(spot.id, held)
+	await get_tree().create_timer(HideSpot.RATTLE * 1.5).timeout
+	equal("yalnızca tutulan kapaktan çıkan", lids.get_child_count(), 0)
+	EventBus.hide_state_changed.emit(spot.id, held | HideSpot.PUSHING)
+	await get_tree().create_timer(HideSpot.RATTLE).timeout
+	check("yüklenilen kapaktan toz çıkmıyor", lids.get_child_count() > 0)
+	EventBus.hide_state_changed.emit(spot.id, held)
+	for puff in lids.get_children():
+		puff.free()
+	await get_tree().create_timer(HideSpot.RATTLE * 1.5).timeout
+	equal("yüklenmeyi bırakınca çıkan", lids.get_child_count(), 0)
+	EventBus.hide_state_changed.emit(spot.id, HideSpot.SLAMMED)
+	check("kapak fırlarken toz çıkmıyor", lids.get_child_count() > 0)
+
 ## Her çıkışta yeniden kurulan mesh ve malzeme gölgelendiricisini de yeniden derletir, oyun bir an takılır.
 func test_repeated_effects_share_their_parts() -> void:
 	var loot := _in_group(Loot.new(), LootGlints.GROUP)

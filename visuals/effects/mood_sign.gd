@@ -25,6 +25,7 @@ const LAUGH_TIME := 1.1   # sn, bir "HA"nın ömrü; dördü bu sürede art arda
 var _symbol: MeshInstance3D
 var _stream: GPUParticles3D
 var _bounce := 0.0
+var _covers := 0
 static var _letters: Dictionary[String, TextMesh] = {}
 
 func _ready() -> void:
@@ -32,6 +33,18 @@ func _ready() -> void:
 	_symbol.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_symbol)
 	_show()
+
+## `cover` durdukça görünmez: başının önündeki bir şeyle üst üste binmesin.
+func yield_to(cover: Node) -> void:
+	if cover.tree_exiting.is_connected(_uncover):
+		return
+	_covers += 1
+	hide()
+	cover.tree_exiting.connect(_uncover)
+
+func _uncover() -> void:
+	_covers -= 1
+	visible = _covers == 0
 
 func _show() -> void:
 	# Eski işaret beklemeden kalkar; uyanan kedinin üstünde Z kalmasın.
