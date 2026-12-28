@@ -88,7 +88,7 @@ Dev, 2,70 m'lik oyuncudan yaklaşık yedi buçuk yarım ses daha kalın konuşur
 
 İki yöntem arasındaki geçiş (boy 1,00 m ya da 2,70 m'yi geçerken) bir blok (20 ms) sürer; ses kesilmez, çıtırtı olmaz. Ötümsüz seslerde (s, ş, f) yalnızca formant değişir.
 
-İnsan kulağıyla dinleme testi yapılmadı; anlaşılırlık yukarıdaki ölçümlere ve kaynak gösterilen çalışmaya dayanıyor.
+Kulakla deneme: örnek dev sesini bir kişi dinledi ve sözü anladı. Daha geniş bir dinleme denemesi yapılmadı; anlaşılırlık bunun dışında yukarıdaki ölçümlere ve kaynak gösterilen çalışmaya dayanıyor.
 
 ## Deneme
 
