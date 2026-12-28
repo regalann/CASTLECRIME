@@ -18,6 +18,7 @@ func check(text: String, ok: bool, detail: Variant = "") -> void:
 
 func _ready() -> void:
 	_test_rules()
+	_test_calibration()
 	_test_packet()
 	_test_codec()
 	_test_resampler()
@@ -91,6 +92,25 @@ func _test_rules() -> void:
 	check("uzak ses boğuk", VoiceRules.cutoff_hz(14.0, normal, 0) < VoiceRules.cutoff_hz(2.0, normal, 0) * 0.5)
 	check("duvar kısar ve boğar", VoiceRules.volume_db(4.0, normal, 1) < VoiceRules.volume_db(4.0, normal, 0)
 			and VoiceRules.cutoff_hz(4.0, normal, 1) < VoiceRules.cutoff_hz(4.0, normal, 0))
+
+func _test_calibration() -> void:
+	for level: float in [-52.0, -28.0, -14.0]:
+		var s := VoiceSender.new(RATE)
+		s.log_levels = true
+		for word in 4:
+			s.push(stereo(voice(TALK_HZ, 0.3, level)))
+			s.push(stereo(voice(TALK_HZ, 0.2, level - 35.0)))
+		s.log_levels = false
+		s.gain_db = VoiceRules.gain_from_levels(s.level_log)
+		s.push(stereo(voice(TALK_HZ, 1.0, level)))
+		check("ayardan sonra %.0f dB normal sayılır" % level,
+				absf(s.loudness / Tuning.VOICE_NORMAL - 1.0) < 0.15, [s.gain_db, s.loudness])
+	var hum := PackedFloat32Array()
+	hum.resize(100)
+	hum.fill(-50.0)
+	check("uğultuyla ayar yapılmaz", is_nan(VoiceRules.gain_from_levels(hum)))
+	hum.fill(-80.0)
+	check("sessizlikle ayar yapılmaz", is_nan(VoiceRules.gain_from_levels(hum)))
 
 func _test_packet() -> void:
 	var audio := PackedByteArray([1, 2, 3])
@@ -317,6 +337,15 @@ func _test_network() -> void:
 	check("susunca işaret kalkar", not chats[2].is_talking(ids[1]))
 	check("konuşma EventBus'tan duyurulur", announced.has([ids[1], true]) and announced.back() == [ids[1], false], announced)
 	EventBus.talking_changed.disconnect(listen)
+
+	# Menzilin ucuna yakın dinleyici ilk heceyi de almalı.
+	bodies[2].position = bodies[1].position + Vector3(0, 0, VoiceRules.audible_range(Tuning.VOICE_NORMAL) * 0.9)
+	var first_missing := speaker._expected
+	await _talk(talker, 0.1, VoiceRules.DB_NORMAL, null)
+	check("uzaktaki dinleyici ilk heceyi kaçırmaz", chats[2].is_talking(ids[1])
+			and speaker._expected > first_missing and speaker.lost_blocks == 0, [first_missing, speaker._expected])
+	check("menzil ilk hecede açılır", speaker._range > VoiceRules.audible_range(Tuning.VOICE_NORMAL) * 0.8, speaker._range)
+	await _talk(talker, 0.6, -80.0, null)
 
 	bodies[2].position = Vector3(0, 0, 60)
 	await _talk(talker, 0.4, VoiceRules.DB_NORMAL, null)

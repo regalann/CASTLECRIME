@@ -1,0 +1,44 @@
+class_name TransferRules
+extends RefCounted
+## Boy aktarımının geometrisi. Oyuncular ayağından tepesine dik bir çizgi sayılır.
+
+const CHEST := 0.7  # araya duvar girdi mi diye bakılan yükseklik, boyun oranı
+
+## İki oyuncunun gövdeleri arasındaki en kısa mesafe; boy farkı mesafe sayılmaz.
+static func body_distance(feet_a: Vector3, height_a: float, feet_b: Vector3, height_b: float) -> float:
+	var gap := maxf(0.0, maxf(feet_a.y - (feet_b.y + height_b), feet_b.y - (feet_a.y + height_a)))
+	var flat := Vector2(feet_a.x - feet_b.x, feet_a.z - feet_b.z).length()
+	return Vector2(flat, gap).length()
+
+## İki oyuncu birbirine boy verecek kadar yakın mı ve araları açık mı? Host kararı ve ekrandaki ipucu aynı
+## hesabı kullanır.
+static func connected(from: Node3D, to: Node3D, max_distance: float) -> bool:
+	var a := from.global_position
+	var b := to.global_position
+	if body_distance(a, from.body_height, b, to.body_height) > max_distance:
+		return false
+	return not wall_between(from.get_world_3d().direct_space_state,
+			a + Vector3.UP * from.body_height * CHEST, b + Vector3.UP * to.body_height * CHEST)
+
+## Bakış çizgisinin gövdeye en yakın geçtiği mesafe. Arkadaki gövde için INF.
+static func aim_miss(eye: Vector3, look: Vector3, feet: Vector3, height: float) -> float:
+	var flat := Vector3(feet.x - eye.x, 0.0, feet.z - eye.z)
+	if flat.dot(look) <= 0.0:
+		return INF
+	var far := eye + look.normalized() * (Tuning.TRANSFER_KEEP_RANGE + Tuning.HEIGHT_MAX)
+	var p := Geometry3D.get_closest_points_between_segments(eye, far, feet, feet + Vector3.UP * height)
+	return p[0].distance_to(p[1])
+
+## Arada duvar, kapı, mobilya var mı? Oyuncular ve savrulan eşyalar engel sayılmaz.
+static func wall_between(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	var skip: Array[RID] = []
+	for i in 12:
+		query.exclude = skip
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			return false
+		if hit.collider is StaticBody3D:  # AnimatableBody3D dahil
+			return true
+		skip.append(hit.rid)
+	return true

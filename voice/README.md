@@ -12,7 +12,8 @@ Mikrofon, boya göre perde, uzak/yakın ses ve konuşma şiddeti. Eklenti isteme
 | `unregister_player(peer_id)` | Oyuncu ayrılınca |
 | `mode`, `push_to_talk(basili)` | Açık mikrofon veya bas-konuş |
 | `mic_enabled` | Mikrofonu kapatma |
-| `sender.gain_db` | Mikrofon seviyesi ayarı |
+| `await calibrate_mic(4.0)` | Ayarlarda "normal konuş" düğmesi; mikrofon seviyesini kendisi bulur |
+| `sender.gain_db` | Mikrofon seviyesi (dB). Oyun yeniden açılınca ayar ekranı geri yazar |
 | `get_speaker(peer_id).muted`, `.user_volume_db` | Kişiyi susturma, kişi sesi |
 | `EventBus.talking_changed(peer_id, talking)`, `is_talking(peer_id)` | Konuşan göstergesi |
 
@@ -46,6 +47,10 @@ Hazır efekt 512'de hızlıdır ama kalın seslerde pürüzlenir. Ayrıca perde 
 
 - `voice/demo/voice_demo.tscn`: kulaklıkla kendi sesini dinle; boy, uzaklık ve duvarı değiştir.
 - `godot --headless --path . res://voice/tests/voice_tests.tscn`: testler; ENet üzerinden bir host ve iki istemci dahil.
+
+## Canlı ölçüm
+
+Linux'ta sanal mikrofon ve gerçek ses sürücüsüyle, ağ olmadan: ağızdan kulağa yaklaşık 120 ms, kayıp blok yok. Bunun 60 ms'i ağ dalgalanmasına karşı tampondur. Windows'ta ve gerçek mikrofonla henüz ölçülmedi.
 
 ## Bilinen sınırlar
 

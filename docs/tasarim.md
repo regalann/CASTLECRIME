@@ -38,10 +38,10 @@ Günün akışı:
 Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [E] Değişim iki yönde de anlık değil, akıcıdır.
 
 ### Gürültü sayacı
-- 0-100 arası tek sayaç, herkesin ekranında görünür. Adım, konuşma şiddeti ve düşen eşya doldurur; sessizlikte saniyede 3 azalır.
+- 0-100 arası tek sayaç, herkesin ekranında görünür. Adım, konuşma şiddeti ve düşen eşya doldurur; sessizlikte yavaşça azalır (`METER_DECAY`).
 - 100 olunca şato sahibi uyanır. [E]
 - Konuşma şiddeti, perde değişmeden önceki mikrofon sesinden ölçülür. Boy konuşmanın gürültüsünü değiştirmez, yalnızca perdesini değiştirir. [V]
-- Bugünkü sayılarla: tek yürüyen kişi sahibi uyandırmaz, beş kişi birden yürürse 100 saniyede, beşi koşarsa 7 saniyede uyanır, tek kişi aralıksız bağırırsa 20 saniyede uyanır.
+- Denge hedefi [V]: yalnızca yürümek sahibi uyandırmaz, beş kişi birden koşarsa birkaç saniyede, tek kişi aralıksız bağırırsa yaklaşık 20 saniyede uyanır. Kesin sayılar `core/tuning.gd` içindedir.
 
 ### Kedi
 - Uyur. Yakınındaki adım veya konuşma onu önce kıpırdatır, sonra uyandırır. [E] Kedi sayacı değil, kendi duyduğunu dinler.
