@@ -282,16 +282,17 @@ func sleep() -> PoseClip:
 
 func _asleep(breath: float) -> Dictionary:
 	return _lying({
-		CHEST: Vector3(3.0 - 6.0 * breath, 0, 0), HANDS: Vector3(-0.42, -0.62, 0.36 + 0.07 * breath),
+		CHEST: Vector3(3.0 - 6.0 * breath, 0, 0), HANDS: Vector3(-0.24, -0.50, 0.66 + 0.04 * breath),
 		FACE: Vector3(1.0, 0.10 + 0.75 * breath, 1),
 	})
 
+## Sırtüstü yatar, elleri göbeğinin üstünde kavuşur. Sahibin göbeği omuzlarından 0,32 m öndedir.
 func _lying(more: Dictionary) -> Dictionary:
 	var pose := {
 		GROUND: Vector3(1, 0.24, 0), HIPS: Vector3.ZERO, HIPS_TURN: Vector3(-90, 0, 0), SPINE: Vector3(2, 0, 0),
 		CHEST: Vector3(2, 0, 0), HEAD: Vector3(8, 0, 6), FREE: Vector3(1, 1, 1),
-		FEET: Vector3(0.05, -0.98, 0.0), ANKLES: Vector3(18, 0, 0), HANDS: Vector3(-0.42, -0.62, 0.38),
-		ELBOWS: Vector3(1, 0, -0.3), WRISTS: Vector3(0, 0, -20), SHOULDERS: Vector3.ZERO, FACE: Vector3(1, 0.1, 1),
+		FEET: Vector3(0.05, -0.98, 0.0), ANKLES: Vector3(18, 0, 0), HANDS: Vector3(-0.24, -0.50, 0.66),
+		ELBOWS: Vector3(1, 0, -0.3), WRISTS: Vector3(0, 0, -58), SHOULDERS: Vector3.ZERO, FACE: Vector3(1, 0.1, 1),
 	}
 	pose.merge(more, true)
 	return pose
