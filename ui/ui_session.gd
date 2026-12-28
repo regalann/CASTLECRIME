@@ -20,6 +20,25 @@ func leave() -> void:
 	pass
 
 
+## Steam açıksa menüde "Steam'de kur" çıkar.
+func has_steam() -> bool:
+	return false
+
+
+func host_steam() -> Error:
+	return ERR_UNAVAILABLE
+
+
+## Oda açıldıktan biraz sonra doğru olur; lobi sürekli sorar.
+func can_invite() -> bool:
+	return false
+
+
+## Steam'in arkadaş davet penceresini açar.
+func invite() -> void:
+	pass
+
+
 func is_host() -> bool:
 	return true
 

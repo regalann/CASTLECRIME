@@ -20,6 +20,7 @@ Denemek için `ui/demo/ui_demo.tscn` sahnesini aç ve F6'ya bas. Ağ ve oyun ger
 Ana sahneye bir `res://ui/ui_root.tscn` koymak yeter. Hangi ekranın açılacağını `EventBus.phase_changed` ve `Net` belirler; fareyi de o yakalar ve bırakır.
 
 - `menu_open` ve `menu_open_changed(open)`: menü açıkken oyuncunun kontrollerini kapat. Duraklatma oyunu durdurmaz.
+- Steam açıksa menüde "Steam'de kur", oda hazır olunca lobide "Davet et" kendiliğinden çıkar.
 - `voice`: oyuncunun `VoiceChat` düğümünü ver; vermezsen mikrofon ayarları görünmez.
 - Lobideki ve sonuç ekranındaki "başla" düğmesi `EventBus.phase_advance_requested` yayar.
 
