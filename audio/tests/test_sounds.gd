@@ -111,9 +111,9 @@ func test_buses_exist() -> void:
 # --- Ayak sesi ---
 
 func test_taller_steps_are_louder_and_deeper() -> void:
-	var short := _step_at(Tuning.HEIGHT_MIN)
+	var short := _step_at(Tuning.HEIGHT_SMALL)
 	var normal := _step_at(Tuning.HEIGHT_BASE)
-	var tall := _step_at(Tuning.HEIGHT_MAX)
+	var tall := _step_at(Tuning.HEIGHT_TALL)
 	near("normal boyda yürüyüş düzeyi", normal[1], AudioRules.STEP_DB, 0.01)
 	check("kısa en az 5 dB daha sessiz", short[1] < normal[1] - 5.0)
 	check("uzun en az 4 dB daha gür", tall[1] > normal[1] + 4.0)
@@ -125,6 +125,41 @@ func test_only_tall_steps_thump() -> void:
 	check("normal boyda gümleme yok", not _heard(&"step/heavy"))
 	_step_at(Tuning.HEIGHT_MAX)
 	check("en uzun boyda gümler", _heard(&"step/heavy"))
+
+func test_dwarf_patters_and_giant_shakes_the_ground() -> void:
+	var small := _step_at(Tuning.HEIGHT_SMALL)
+	var dwarf := _step_at(Tuning.HEIGHT_MIN)
+	check("cücede gümleme yok", not _heard(&"step/heavy") and not _heard(&"step/quake"))
+	check("cüce 1 metreden sessiz ve ince", dwarf[1] < small[1] - 2.0 and dwarf[2] > small[2] + 0.2)
+	var tall := _step_at(Tuning.HEIGHT_TALL)
+	check("2,70'te yer titremez", not _heard(&"step/quake"))
+	var giant := _step_at(Tuning.HEIGHT_MAX)
+	check("dev 2,70'ten gür ve kalın", giant[1] > tall[1] + 1.0 and giant[2] < tall[2] - 0.1)
+	check("devin adımında yer titrer", _heard(&"step/heavy") and _heard(&"step/quake"))
+	var loud := AudioRules.step_db(MovementRules.step_loudness(MovementRules.Gait.RUN, Tuning.HEIGHT_MAX))
+	check("yer, boy büyüdükçe daha çok titrer", AudioRules.quake_db(4.5, loud) < AudioRules.quake_db(Tuning.HEIGHT_MAX, loud) - 6.0)
+	check("titreme yakında tavanı aşmaz", AudioRules.quake_db(Tuning.HEIGHT_MAX, loud) <= AudioRules.NEAR_CEILING_DB)
+
+## Kedinin duyduğu ne kadar artıyorsa oyuncunun duyduğu da o sırayla artar; hiçbir yerde sabit kalmaz.
+func test_heard_level_follows_the_noise_meter() -> void:
+	var steps: Array[float] = []
+	for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.WALK, MovementRules.Gait.RUN]:
+		for height: float in [Tuning.HEIGHT_MIN, 0.75, Tuning.HEIGHT_SMALL, Tuning.HEIGHT_BASE, Tuning.HEIGHT_TALL, 4.5, Tuning.HEIGHT_MAX]:
+			steps.append(MovementRules.step_loudness(gait, height))
+	steps.sort()
+	for i in range(1, steps.size()):
+		if steps[i] - steps[i - 1] > 0.001:
+			check("%.2f, %.2f'den gür duyulur" % [steps[i], steps[i - 1]], AudioRules.step_db(steps[i]) > AudioRules.step_db(steps[i - 1]))
+
+func test_giant_hears_its_own_feet() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	camera.position.y = 6.9
+	var places: Array[Vector3] = []
+	sfx.played.connect(func(_cue: StringName, at: Vector3, _volume: float, _pitch: float) -> void: places.append(at))
+	_step_at(Tuning.HEIGHT_MAX)
+	check("adım kulağın %.1f m altında" % (6.9 - places[0].y), 6.9 - places[0].y < 2.5)
 
 func test_surface_changes_the_step() -> void:
 	var ground := StaticBody3D.new()
@@ -193,10 +228,16 @@ func test_height_flow_sounds_on_both_sides() -> void:
 	var giver: FakePlayer = _put(FakePlayer.new(), &"players")
 	var receiver: FakePlayer = _put(FakePlayer.new(), &"players")
 	receiver.peer_id = 2
-	receiver.height = Tuning.HEIGHT_MAX
 	giver.height = Tuning.HEIGHT_MIN
 	EventBus.height_flow_started.emit(1, 2)
-	await _settle()
+	var grow: SoundLoop = sfx.get_children().filter(func(n: Node) -> bool: return n is SoundLoop and n.cue == &"height/grow")[0]
+	var last := INF
+	for height: float in [Tuning.HEIGHT_BASE, Tuning.HEIGHT_TALL, 4.5, Tuning.HEIGHT_MAX]:
+		receiver.height = height
+		await _settle()
+		check("%.2f m'de büyüme sesi kalınlaşarak sürer" % height, &"height/grow" in _loops() and grow.pitch_scale < last - 0.05)
+		check("%.2f m'de ses gövdeden gelir" % height, grow.position.y > height * 0.4 and grow.position.y < height)
+		last = grow.pitch_scale
 	var loops := _loops()
 	check("veren küçülme sesi çıkarır", &"height/shrink" in loops)
 	check("alan büyüme sesi çıkarır", &"height/grow" in loops)

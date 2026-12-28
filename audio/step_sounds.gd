@@ -1,9 +1,10 @@
 class_name StepSounds
 extends Node
 ## Oyuncuların ayak sesi. Şiddet hareketin kendisinden gelir (PlayerBody), kalınlık boydan:
-## uzunun adımı yüksek, kalın ve gümbür gümbür, kısanınki ince ve hafiftir.
+## uzunun adımı yüksek, kalın ve gümbür gümbür, kısanınki ince ve hafiftir. Devinki yeri titretir.
 ## Hareketli modeli olan oyuncunun sesi, ayağı yere değdiği anda çıkar: kısa sık sık tıpırdar, uzun ağır ağır basar.
 
+const OWN_FEET := 2.0                 # m, kendi ayağının kulağa en çok uzaklığı; dev de kendi adımını duyar
 const HALF_RUG := 0.35                # m, halının üstünde sayılmak için en çok yükseklik farkı
 ## Zemin modelinin adında geçen kelime -> ses. Sıra önemlidir.
 const SURFACES: Dictionary[String, StringName] = {
@@ -52,10 +53,15 @@ func _step(body: Node3D, at: Vector3, loudness: float) -> void:
 	var floor_tag: StringName = body.floor_tag() if body and body.has_method(&"floor_tag") else &""
 	var swims: bool = body and body.has_method(&"is_swimming") and body.is_swimming()
 	var cue := &"step/swim" if swims else &"step/gold" if floor_tag == &"gold_floor" else surface_at(at)
+	if body and body.is_multiplayer_authority():
+		at.y = maxf(at.y, minf(_sfx.ear().y - OWN_FEET, at.y + height))
 	_sfx.play(cue, at, volume, pitch, reach)
 	var heavy := AudioRules.heavy_db(height)
 	if heavy > AudioRules.SILENT_DB and not swims:
 		_sfx.play(&"step/heavy", at, volume + heavy, 1.0, reach)
+	var quake := AudioRules.quake_db(height, volume)
+	if quake > AudioRules.SILENT_DB and not swims:
+		_sfx.play(&"step/quake", at, quake, 1.0, reach)
 	if floor_tag == &"creaky_floor":
 		_sfx.play(&"step/creak", at, volume, pitch, reach)
 
