@@ -134,7 +134,7 @@ func kick(peer_id: int) -> void:
 	# Haber ulaşsın diye biraz bekle; istemci kendisi ayrılmadıysa bağlantıyı kes.
 	await get_tree().create_timer(0.5).timeout
 	if is_online() and players.has(peer_id):
-		_api.disconnect_peer(peer_id)
+		_drop(peer_id)
 
 # --- Kabul ---
 
@@ -213,10 +213,11 @@ func _on_peer_disconnected(peer_id: int) -> void:
 		_remove_player(peer_id)
 		_broadcast_players()
 
+## disconnect_peer bağlantıyı biz kesince peer_disconnected yaymaz. O sinyali öteki sistemler de dinler
+## (ai/, rules/); yayılmazsa giden oyuncuya veri göndermeyi sürdürürler. Listeyi de aynı sinyal günceller.
 func _drop(peer_id: int) -> void:
-	_remove_player(peer_id)
-	_broadcast_players()
 	_api.disconnect_peer(peer_id)
+	_api.peer_disconnected.emit(peer_id)
 
 ## Çökeni ve interneti kesileni ENet'in cevapsız paketlerinden değil, kesilen hareketinden anlarız.
 func _physics_process(_delta: float) -> void:
