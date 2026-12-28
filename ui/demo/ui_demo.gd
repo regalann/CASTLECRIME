@@ -3,12 +3,13 @@ extends Node3D
 ## Diğer masaların yayacağı sinyalleri burası taklit eder.
 
 const HELP := """1/2 gürültü -/+   3 sahip uyanır   4 sahip kovalar   5 uyumaya döner   6 çan (gürültü örtülür)
-7 para   8 süreyi atla   9 zindan   0 saklan   H arkadaş bul   J boy ver/bırak   T konuş   G tutul   E nişan   R basılı tut   I eşya   N sonraki evre"""
+7 para   8 süreyi atla   9 zindan   0 saklan   H arkadaş bul   J boy ver/bırak   T konuş   G tutul   E nişan   R basılı tut   I eşya   D dev ve cüceler   N sonraki evre"""
 
 ## E tuşunun sırayla gösterdiği nişanlar: eylem, konu, değer, engel, gereken boy.
 const TARGETS := [
 	[&"ACTION_TAKE", &"ITEM_CROWN", 250, &"", 0.0],
 	[&"ACTION_TAKE", &"ITEM_CROWN", 250, &"BLOCK_TOO_HIGH", 2.25],
+	[&"ACTION_TAKE", &"ITEM_CROWN", 900, &"BLOCK_TOO_HIGH", 5.80],
 	[&"ACTION_HIDE", &"HIDE_CHEST", 0, &"BLOCK_TOO_TALL", 1.30],
 	[&"ACTION_FREE", &"CELL_DOOR", 0, &"", 0.0],
 	[&"ACTION_TAKE", &"ITEM_GLOBE", 60, &"BLOCK_POCKETS_FULL", 0.0],
@@ -35,6 +36,7 @@ var _giving := false
 var _flags: Dictionary[StringName, bool] = {}
 var _target := -1
 var _load := -1
+var _giant := 0
 var _hold := 0.0
 
 
@@ -94,7 +96,7 @@ func _process(delta: float) -> void:
 	if _giving:
 		var moved := HeightRules.transfer(_heights[0], _heights[1], Tuning.TRANSFER_RATE * delta)
 		if is_equal_approx(moved[0], _heights[0]):
-			_stop_giving(EventBus.HeightStop.GIVER_AT_MIN if moved[0] <= Tuning.HEIGHT_MIN + 0.001 else EventBus.HeightStop.RECEIVER_AT_MAX)
+			_stop_giving(EventBus.HeightStop.GIVER_AT_MIN)
 		_heights[0] = moved[0]
 		_heights[1] = moved[1]
 		EventBus.height_changed.emit(1, moved[0])
@@ -199,6 +201,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			var items: Array[StringName] = []
 			items.assign(LOADS[_load][0])
 			EventBus.inventory_changed.emit(1, items, LOADS[_load][1])
+		KEY_D:
+			# Sırayla: arkadaşın dev, sen dev, herkes normal
+			_giant = (_giant + 1) % 3
+			_heights.fill(Tuning.HEIGHT_BASE if _giant == 0 else Tuning.HEIGHT_MIN)
+			if _giant > 0:
+				_heights[2 - _giant] = Tuning.HEIGHT_MAX
+			for i in _heights.size():
+				EventBus.height_changed.emit(i + 1, _heights[i])
 		KEY_N:
 			_advance()
 

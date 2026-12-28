@@ -10,6 +10,7 @@ const _HEIGHT_BLOCKS: Dictionary[StringName, int] = {
 	&"BLOCK_WRONG_HEIGHT": 0,
 }
 const _VOICE_BLOCKS: Array[StringName] = [&"BLOCK_NEEDS_DEEP_VOICE", &"BLOCK_NEEDS_THIN_VOICE"]
+const _DOORS: Array[StringName] = [&"DOOR", &"CELL_DOOR"]
 const _MEASURE := &"ACTION_MEASURE"
 
 var book: CrewBook
@@ -91,6 +92,8 @@ func _draw() -> void:
 		var right := KeyHint.draw(self, Controls.INTERACT, text, at, _progress_heights(StretchType.upper(text), grow))
 		if _value > 0:
 			_draw_value(Vector2(right + 26.0, at.y), grow)
+		if _DOORS.has(_subject) and book.stuck_in_room():
+			_draw_under(tr(&"GIANT_STUCK"), at + Vector2(0, 48), grow)
 		return
 	var cm := missing_cm()
 	_note.fill = UiPalette.CREAM
@@ -100,10 +103,25 @@ func _draw() -> void:
 	if _VOICE_BLOCKS.has(_blocker):
 		name_text += ": " + tr(_blocker)
 	StretchType.draw_centered(self, StretchType.upper(name_text), at - Vector2(0, 34), 28.0, _note, [grow])
-	var line := tr(&"BLOCK_NEED_CM" if cm > 0 else &"BLOCK_SPARE_CM") % absi(cm)
+	var line := gap_text(cm)
 	# Uzaman gerekiyorsa yazı biraz uzun, kısalman gerekiyorsa biraz basık
 	var tall := grow * (1.15 if cm > 0 else 0.92)
 	StretchType.draw_centered(self, StretchType.upper(line), at + Vector2(0, 14.0 + 38.0 * tall / 100.0), 38.0, _gap, [tall])
+	var friends := book.friends_needed(_needed) if cm > 0 else 0
+	if friends > 1:
+		_draw_under(tr(&"BLOCK_FRIENDS") % friends, at + Vector2(0, 100), grow)
+
+
+func _draw_under(text: String, at: Vector2, grow: float) -> void:
+	_note.fill = UiPalette.GOLD
+	StretchType.draw_centered(self, StretchType.upper(text), at, 28.0, _note, [grow])
+
+
+## Bir metreden az farkı santimle, fazlasını metreyle söyler.
+func gap_text(cm: int) -> String:
+	if absi(cm) < 100:
+		return tr(&"BLOCK_NEED_CM" if cm > 0 else &"BLOCK_SPARE_CM") % absi(cm)
+	return tr(&"BLOCK_NEED_M" if cm > 0 else &"BLOCK_SPARE_M") % UiText.metres(absi(cm) / 100.0)
 
 
 ## Basılı tutulan işte harfler soldan sağa sırayla uzar.
