@@ -308,6 +308,18 @@ func test_giving_height() -> void:
 	equal("neden durdu", ui.hud.give.note(), &"GIVE_GIVER_MIN")
 
 
+func test_shortest_player_is_not_asked_to_give() -> void:
+	_heist()
+	var me := session.local_id()
+	EventBus.height_changed.emit(me, Tuning.HEIGHT_BASE)
+	EventBus.height_target_changed.emit(FRIEND)
+	check("normal boyda verebilir", ui.hud.give.can_give())
+	EventBus.height_changed.emit(me, Tuning.HEIGHT_MIN)
+	check("0,50 m'de veremez", not ui.hud.give.can_give())
+	EventBus.height_changed.emit(me, Tuning.HEIGHT_MIN + 0.1)
+	check("arkadaşı boy verince yine verebilir", ui.hud.give.can_give())
+
+
 func test_giant_and_dwarfs() -> void:
 	_heist()
 	var me := session.local_id()

@@ -22,6 +22,9 @@ msgstr "You"
 msgid "GIVE_HINT"
 msgstr "Give height"
 
+msgid "GIVE_NOTHING_LEFT"
+msgstr "You have no height left to give"
+
 msgid "GIVE_TOO_FAR"
 msgstr "Too far away"
 

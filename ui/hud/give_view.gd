@@ -42,6 +42,7 @@ func _ready() -> void:
 
 func setup(crew: CrewBook) -> void:
 	book = crew
+	book.changed.connect(_refresh)
 
 
 ## Bu oyuncunun içinde olduğu akış; yoksa sıfır.
@@ -50,6 +51,11 @@ func my_flow() -> Vector2i:
 		if flow.x == book.local_id or flow.y == book.local_id:
 			return flow
 	return Vector2i.ZERO
+
+
+## En kısa boydaki oyuncunun verecek bir şeyi yoktur; metrede "0,50" yazıyorsa öyledir.
+func can_give() -> bool:
+	return book.local() != null and book.local().height >= Tuning.HEIGHT_MIN + 0.005
 
 
 func note() -> StringName:
@@ -68,6 +74,8 @@ func _on_stopped(giver: int, receiver: int, reason: EventBus.HeightStop) -> void
 
 
 func _refresh() -> void:
+	if book == null:
+		return
 	_hint_grow.goal[0] = 100.0 if _target != 0 and my_flow() == Vector2i.ZERO else 0.0
 	queue_redraw()
 
@@ -100,15 +108,19 @@ func _draw() -> void:
 		_draw_hint(Vector2(center.x, size.y * 0.71))
 
 
-## Nişan: arkadaş bulununca iki yandan uzar.
+## Nişan: boy verilebilecek arkadaş bulununca iki yandan uzar.
 func _draw_aim(at: Vector2) -> void:
 	var ink := Ink.new(2.0)
-	var tall := 3.0 + 13.0 * clampf(_hint_grow.value[0] / 100.0, 0.0, 1.3)
+	var tall := 3.0 + 13.0 * clampf(_hint_grow.value[0] / 100.0, 0.0, 1.3) * float(can_give())
 	ink.box(Rect2(at.x - 3, at.y - tall, 6, tall * 2.0), UiPalette.CREAM, 2.0)
 	ink.flush(self)
 
 
 func _draw_hint(at: Vector2) -> void:
+	if not can_give():
+		_hint.fill = UiPalette.CREAM_DIM.lightened(0.25)
+		StretchType.draw_centered(self, StretchType.upper(tr(&"GIVE_NOTHING_LEFT")), at, 30.0, _hint, [_hint_grow.value[0]])
+		return
 	var member := book.by_id(_target)
 	var text := tr(&"GIVE_HINT")
 	if member != null and member.name != "":
