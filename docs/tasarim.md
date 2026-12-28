@@ -21,10 +21,11 @@ Günün akışı:
 ## 2. Mekanikler
 
 ### Boy aktarımı
+- **Temel kural [E]: kimse kendi kendine uzayamaz veya kısalamaz. Boy yalnızca oyuncudan oyuncuya geçer; uzamak için bir arkadaşının sana boyunu vermesi gerekir, veren o kadar kısalır.** Boyu tek başına değiştiren tuş, eşya veya güçlendirme eklenmez.
+- Bu yüzden takımın toplam boyu hiç değişmez.
 - Herkes 1,85 m başlar. [E] En az 1,00 m, en çok 2,70 m. [V]
-- Veren oyuncu, 2 m içindeki arkadaşına bakıp tuşa basılı tutar; saniyede 25 cm geçer. Boy yalnızca verilir, zorla alınamaz. [V]
-- Takımın toplam boyu hiç değişmez. [V]
-- Her gün başında herkes 1,85 m'ye döner. [V]
+- Veren oyuncu, 2 m içindeki arkadaşına bakıp tuşa basılı tutar; saniyede 25 cm geçer. [V] Arkadaşından zorla boy alınamaz. [V]
+- Aktarım dışında boy yalnızca iki durumda değişir: gün başında herkes 1,85 m'ye döner, oyundan ayrılanın fazla veya eksik boyu kalanlara paylaştırılır. [V]
 
 | | Kısalınca | Uzayınca |
 |---|---|---|
