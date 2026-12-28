@@ -3,12 +3,14 @@ extends SubViewport
 ## Eşyanın gerçek modelinden küçük resim. Bir kez çizilir, sonra yalnızca dokusu kullanılır.
 
 const _FOLDERS: Array[String] = ["res://assets/loot/", "res://assets/props/"]
+## Adı dosya adından farklı olanlar.
+const _FILES := { &"ITEM_MILK": "milk_bottle" }
 const _PIXELS := 160
 
 
 ## key: "ITEM_CROWN" gibi. Modeli yoksa null döner.
 static func create(key: StringName) -> ItemIcon:
-	var file := String(key).trim_prefix("ITEM_").to_lower() + ".glb"
+	var file := String(_FILES.get(key, String(key).trim_prefix("ITEM_").to_lower())) + ".glb"
 	for folder in _FOLDERS:
 		if ResourceLoader.exists(folder + file):
 			var icon := ItemIcon.new()

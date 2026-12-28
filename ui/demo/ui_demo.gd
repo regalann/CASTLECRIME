@@ -10,7 +10,7 @@ const TARGETS := [
 	[&"ACTION_TAKE", &"ITEM_CROWN", 250, &"", 0.0],
 	[&"ACTION_TAKE", &"ITEM_CROWN", 250, &"BLOCK_TOO_HIGH", 2.25],
 	[&"ACTION_HIDE", &"HIDE_CHEST", 0, &"BLOCK_TOO_TALL", 1.30],
-	[&"ACTION_FREE", &"CELL", 0, &"", 0.0],
+	[&"ACTION_FREE", &"CELL_DOOR", 0, &"", 0.0],
 	[&"ACTION_TAKE", &"ITEM_GLOBE", 60, &"BLOCK_POCKETS_FULL", 0.0],
 	[&"", &"", 0, &"", 0.0],
 ]

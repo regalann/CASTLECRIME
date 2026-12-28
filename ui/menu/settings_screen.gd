@@ -3,9 +3,10 @@ extends Control
 ## Ayarlar. Her satırda seçenekler yan yana dikilir ve seçili olan uzundur; düzeyler yanan mumlarla gösterilir.
 
 signal closed
+signal keys_requested
 
-const PITCH := 84.0
-const TOP := 222.0
+const PITCH := 80.0
+const TOP := 216.0
 const LABEL_WIDE := 330.0
 const CANDLES := 10
 const CANDLE_STEP := 38.0
@@ -22,6 +23,7 @@ class Row:
 	var label := Springs.new(1, 100.0)
 
 var voice: VoiceChat
+var title_key := &"MENU_SETTINGS"
 
 var _rows: Array[Row] = []
 var _selected := 0
@@ -49,7 +51,10 @@ func _init() -> void:
 
 
 func open() -> void:
+	_rows.clear()
 	_build()
+	_selected = 0
+	_aim(true)
 	visible = true
 	grab_focus.call_deferred()
 
@@ -61,7 +66,6 @@ func close() -> void:
 
 
 func _build() -> void:
-	_rows.clear()
 	_choice(0, &"SET_LANGUAGE", [&"SET_TURKISH", &"SET_ENGLISH"],
 		func() -> int: return UiSettings.LANGUAGES.find(UiSettings.current_language()),
 		func(i: int) -> void:
@@ -105,8 +109,7 @@ func _build() -> void:
 	_switch(1, &"SET_CROUCH", &"crouch_toggles", [&"SET_HOLD", &"SET_TOGGLE"])
 	_switch(1, &"SET_RUN", &"run_toggles", [&"SET_HOLD", &"SET_TOGGLE"])
 	_switch(1, &"SET_HEAD_BOB", &"head_bob", [&"SET_OFF", &"SET_ON"])
-	_selected = 0
-	_aim(true)
+	_choice(1, &"SET_KEYS", [&"SET_CHANGE"], func() -> int: return 0, func(_i: int) -> void: keys_requested.emit())
 
 
 func _choice(column: int, key: StringName, options: Array[StringName], read: Callable, write: Callable) -> void:
@@ -288,7 +291,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	_title.striped = false
 	_title.fill = UiPalette.CREAM
-	StretchType.draw_centered(self, StretchType.upper(tr(&"MENU_SETTINGS")), Vector2(size.x * 0.5, 118), 64.0, _title)
+	StretchType.draw_centered(self, StretchType.upper(tr(title_key)), Vector2(size.x * 0.5, 118), 64.0, _title)
 	var ink := Ink.new(3.0)
 	for i in _rows.size():
 		var row := _rows[i]

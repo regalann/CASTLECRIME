@@ -1,0 +1,41 @@
+# Arayüz
+
+Ana fikir: **her şey boyla ölçülür.** Yazılar hırsızların bacakları gibi uzayan kendi alfabemizle çizilir; oyundaki gibi biri uzarken diğeri kısalır.
+
+| Ekranda | Nasıl okunur |
+| --- | --- |
+| Gürültü | Şato sahibinin kulakları uzar, göz kapakları açılır. Gürültü örtülünce kulağına çanlar gelir |
+| Süre | Eriyen mum |
+| Para | Rakamlar hedef rafına uzanır; değince gün tamamdır |
+| Ekip | Boyları kadar uzun hırsızlar: konuşan, saklanan, tutulan ve zindandaki belli olur |
+| Boy verme | İki ad yan yana; veren kısalır, alan uzar |
+| Boy yetmeyince | Eksik ya da fazla santim: "40 CM LAZIM" |
+| Menü | Seçilen kelime boyunu komşularından alır |
+| On gün | Lobideki merdiven; her günün basamağı istenen para kadar yüksek |
+
+Denemek için `ui/demo/ui_demo.tscn` sahnesini aç ve F6'ya bas. Ağ ve oyun gerekmez, tuşlar ekranda yazar.
+
+## Oyuna bağlamak
+
+Ana sahneye bir `res://ui/ui_root.tscn` koymak yeter. Hangi ekranın açılacağını `EventBus.phase_changed` ve `Net` belirler; fareyi de o yakalar ve bırakır.
+
+- `menu_open` ve `menu_open_changed(open)`: menü açıkken oyuncunun kontrollerini kapat. Duraklatma oyunu durdurmaz.
+- `voice`: oyuncunun `VoiceChat` düğümünü ver; vermezsen mikrofon ayarları görünmez.
+- Lobideki ve sonuç ekranındaki "başla" düğmesi `EventBus.phase_advance_requested` yayar.
+
+Göstergelerin gerisi `core/event_bus.gd` sinyallerini dinler. Arayüz oyunun durumunu hiçbir zaman değiştirmez.
+
+## Diğer masalar için
+
+- **Uyarı:** `EventBus.toast_requested.emit(&"TOAST_…")`, metni `lang/` içine. Kendi rengi olsun istersen `hud/toast.gd` içindeki `_COLORS`.
+- **Yeni eşya:** anahtarı `ITEM_` + model adının büyük hâlidir. Cepteki resmi `assets/loot/` ya da `assets/props/` içindeki modelden kendiliğinden çıkar; yalnızca adını `lang/` içine ekle.
+- **Yeni engel ya da şato:** `OBSTACLE_` + etiket, `CASTLE_` + kimlik.
+- **Yeni tuş:** `Controls` içinde tanımla, `key_binds.gd` listesine ve `lang/` içine `ACT_` + eylem adıyla ekle; tuş ayarlarında çıkar.
+- **Metin:** `lang/tr.po` ve `lang/en.po` birlikte değişir. Eksik kalan anahtarı ve alfabede olmayan harfi testler söyler.
+
+## Klasörler
+
+- `type/`: alfabe (`stretch_glyphs.gd`), yazı çizimi, yaylar ve düz renkli şekiller. Alfabede olmayan harf (örneğin bir oyuncunun adında) yedek yazı tipiyle çıkar.
+- `hud/`: soygun ekranı. `menu/`: ana menü, lobi, duraklatma, sonuç, ayarlar, tuşlar.
+- `ui_settings.gd`: ayarlar, `user://settings.cfg`. `ui_session.gd`: menülerin ağdan istedikleri; gerçeği `net_session.gd`.
+- `tests/`: `tests/run.sh ui/`

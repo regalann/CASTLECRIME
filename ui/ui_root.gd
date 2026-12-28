@@ -30,6 +30,7 @@ var lobby := LobbyScreen.new()
 var results := ResultScreen.new()
 var pause := PauseScreen.new()
 var settings := SettingsScreen.new()
+var keys := KeysScreen.new()
 
 var _stage := Control.new()
 var _phase := EventBus.Phase.LOBBY
@@ -38,10 +39,10 @@ var _paused := false
 
 
 func _ready() -> void:
+	Controls.ensure_actions()
 	UiSettings.read()
 	UiSettings.apply()
 	UiSettings.apply_window()
-	Controls.ensure_actions()
 	get_viewport().msaa_2d = Viewport.MSAA_4X
 	if session == null:
 		session = NetSession.new()
@@ -49,7 +50,7 @@ func _ready() -> void:
 	add_child(book)
 	add_child(_stage)
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for screen: Control in [main_menu, lobby, results, pause, hud, toast, settings]:
+	for screen: Control in [main_menu, lobby, results, pause, hud, toast, settings, keys]:
 		_stage.add_child(screen)
 	toast.anchor_right = 1.0
 	toast.offset_top = 230.0
@@ -71,6 +72,8 @@ func _ready() -> void:
 	pause.settings_requested.connect(settings.open)
 	pause.resumed.connect(set_paused.bind(false))
 	settings.closed.connect(_on_settings_closed)
+	settings.keys_requested.connect(keys.open)
+	keys.closed.connect(settings.grab_focus)
 	get_viewport().size_changed.connect(_fit)
 
 	_fit()
