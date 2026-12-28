@@ -15,6 +15,7 @@ const REASON_HOST_LOST := &"net_host_lost"
 const REASON_KICKED := &"net_kicked"
 
 var state := State.OFFLINE
+## `host` ve `join` ayrıca bir yol verilmezse bunu kullanır.
 var transport: NetTransport = EnetTransport.new()
 ## Kopup dönen oyuncuyu host'un tanıması için; yalnızca host'a gönderilir.
 var identity := NetIdentity.load_or_create()
@@ -23,13 +24,16 @@ var players: Dictionary[int, NetPlayer] = {}
 var movement: MovementSync
 var events: EventRelay
 var items: ItemSync
+var steam: SteamLink
 
 var _api: SceneMultiplayer
+var _link: NetTransport  # bu oturumun yolu
 var _my_name := ""
 var _admitted: Dictionary[int, Array] = {}  # kabul edilmiş, bağlantısı tamamlanmamış: id -> [ad, kimlik]
 var _seats: Dictionary[String, int] = {}    # host: kimlik -> o kişinin son peer_id'si
 var _attempt := 0
 var _hosting := false
+var _in_join := false
 
 func _ready() -> void:
 	_api = multiplayer as SceneMultiplayer
@@ -44,19 +48,21 @@ func _ready() -> void:
 	movement = MovementSync.new()
 	events = EventRelay.new()
 	items = ItemSync.new()
+	steam = SteamLink.new()
 	# RPC yolları her makinede aynı olmalı, bu yüzden adlar sabit.
-	for part: Array in [[movement, "Movement"], [events, "Events"], [items, "Items"]]:
+	for part: Array in [[movement, "Movement"], [events, "Events"], [items, "Items"], [steam, "Steam"]]:
 		part[0].name = part[1]
 		add_child(part[0])
 
 # --- Oturumu kullananlar için ---
 
-func host(player_name: String) -> Error:
+func host(player_name: String, via: NetTransport = transport) -> Error:
 	if state != State.OFFLINE:
 		return ERR_ALREADY_IN_USE
-	var peer := transport.create_host()
+	var peer := via.create_host()
 	if peer == null:
 		return ERR_CANT_CREATE
+	_link = via
 	_api.multiplayer_peer = peer
 	_hosting = true
 	state = State.ONLINE
@@ -64,22 +70,36 @@ func host(player_name: String) -> Error:
 	EventBus.session_started.emit()
 	return OK
 
-## Sonuç sonra gelir: girince session_started, giremeyince session_ended(neden).
-func join(address: String, player_name: String) -> Error:
+## OK dönerse sonuç sonra gelir: girince session_started, giremeyince session_ended(neden).
+func join(address: String, player_name: String, via: NetTransport = transport) -> Error:
 	if state != State.OFFLINE:
 		return ERR_ALREADY_IN_USE
-	var peer := transport.create_client(address)
-	if peer == null:
-		return ERR_CANT_CONNECT
+	_link = via
 	_my_name = player_name
 	state = State.CONNECTING
-	_api.multiplayer_peer = peer
 	_attempt += 1
+	_in_join = true
+	_connect_to(address, _attempt)
+	_in_join = false
+	if state == State.OFFLINE:
+		return ERR_CANT_CONNECT
 	get_tree().create_timer(NetConfig.JOIN_TIMEOUT).timeout.connect(_on_join_timeout.bind(_attempt))
 	return OK
 
-func leave() -> void:
-	_end(REASON_LEFT)
+func _connect_to(address: String, attempt: int) -> void:
+	var peer: MultiplayerPeer = await _link.create_client(address)
+	if state != State.CONNECTING or attempt != _attempt:
+		if peer:
+			peer.close()  # beklerken vazgeçilmiş
+	elif peer:
+		_api.multiplayer_peer = peer
+	elif _in_join:
+		state = State.OFFLINE  # hatayı join döndürür
+	else:
+		_end(_link.failure)
+
+func leave(reason := REASON_LEFT) -> void:
+	_end(reason)
 
 func is_online() -> bool:
 	return state == State.ONLINE
@@ -156,9 +176,7 @@ func _drop_ghosts(token: String) -> void:
 	for key: String in _seats:
 		var old := _seats[key]
 		if key.get_slice("#", 0) == token and players.has(old) and movement.silent_for(old) > NetConfig.GHOST_AFTER:
-			_remove_player(old)
-			_broadcast_players()
-			_api.disconnect_peer(old)
+			_drop(old)
 
 ## Aynı bilgisayarda açılan ikinci oyun aynı kimliği taşır; ona "#2" diye ayrı yer verilir.
 func _take_seat(peer_id: int, token: String) -> void:
@@ -180,7 +198,7 @@ func _on_peer_authentication_failed(peer_id: int) -> void:
 
 func _on_peer_connected(peer_id: int) -> void:
 	if _api.is_server():
-		transport.configure_peer(_api.multiplayer_peer, peer_id)
+		_link.configure_peer(_api.multiplayer_peer, peer_id)
 		var hello: Array = _admitted[peer_id]
 		_admitted.erase(peer_id)
 		_take_seat(peer_id, hello[1])
@@ -188,12 +206,29 @@ func _on_peer_connected(peer_id: int) -> void:
 		movement.send_all_to(peer_id)
 		events.send_snapshot_to(peer_id)
 	elif peer_id == HOST_ID:
-		transport.configure_peer(_api.multiplayer_peer, peer_id)
+		_link.configure_peer(_api.multiplayer_peer, peer_id)
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	if _api.is_server() and players.has(peer_id):
 		_remove_player(peer_id)
 		_broadcast_players()
+
+func _drop(peer_id: int) -> void:
+	_remove_player(peer_id)
+	_broadcast_players()
+	_api.disconnect_peer(peer_id)
+
+## Çökeni ve interneti kesileni ENet'in cevapsız paketlerinden değil, kesilen hareketinden anlarız.
+func _physics_process(_delta: float) -> void:
+	if state != State.ONLINE:
+		return
+	if not _hosting:
+		if movement.silent_for(HOST_ID) > NetConfig.SILENCE_LIMIT:
+			_end(REASON_HOST_LOST)
+		return
+	for id: int in players.keys():
+		if movement.silent_for(id) > NetConfig.SILENCE_LIMIT:
+			_drop(id)
 
 func _on_join_timeout(attempt: int) -> void:
 	if state == State.CONNECTING and attempt == _attempt:
@@ -207,6 +242,7 @@ func _end(reason: StringName) -> void:
 	state = State.OFFLINE
 	_api.multiplayer_peer.close()
 	_api.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_link.close()
 	_admitted.clear()
 	_seats.clear()
 	for id: int in players.keys():

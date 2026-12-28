@@ -51,6 +51,17 @@ static func build_castle(s: NetPlayerSpawner, day: int) -> void:
 		s.add_child(marker)
 	s.use_castle(day)
 
+## +Z yönüne esen rüzgâr.
+static func set_wind(s: NetPlayerSpawner, on: bool) -> void:
+	var zone := s.get_node_or_null("Wind") as WindZone
+	if zone == null:
+		zone = WindZone.new()
+		zone.name = "Wind"
+		zone.size = Vector3(200, 4, 200)
+		zone.rotation.y = PI
+		s.add_child(zone)
+	zone.active = on
+
 static func _box(size: Vector3) -> CollisionShape3D:
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()
@@ -79,7 +90,13 @@ func _ready() -> void:
 		api.peer_authenticating.connect(func(id: int) -> void:
 			api.send_auth(id, var_to_bytes([999, "Eski", ""])))
 	Net.identity = options.get("--token", options.get("--name", ""))
-	if Net.join(options["--address"], options.get("--name", "")) != OK:
+	var error: Error
+	if "--steam" in OS.get_cmdline_user_args():
+		Net.steam.start(FakeSteam.new(options.get("--name", "")), FakeSteamPeer.new)
+		error = Net.steam.join(options["--address"].get_slice(":", 1).to_int())
+	else:
+		error = Net.join(options["--address"], options.get("--name", ""))
+	if error != OK:
 		get_tree().quit(1)
 
 func _record(...args: Array) -> void:
@@ -119,6 +136,15 @@ func watch(peer_id: int, speed: float, seconds: float) -> Dictionary:
 		last = body.global_position
 		time = now
 	return {"worst": worst, "distance": start.distance_to(last)}
+
+func wind(on: bool) -> void:
+	set_wind(spawner, on)
+
+func steam_lobby() -> int:
+	return Net.steam._lobby
+
+func set_fps(fps: int) -> void:
+	Engine.max_fps = fps
 
 func jump_to(position: Vector3) -> void:
 	spawner.local_body().global_position = position

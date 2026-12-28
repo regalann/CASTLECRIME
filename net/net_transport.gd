@@ -1,15 +1,22 @@
 class_name NetTransport
 extends RefCounted
-## Bağlantının alt katmanı. Oyun kodu bunu görmez; Steam gelince yalnızca yeni bir alt sınıf yazılır.
+## Bağlantının alt katmanı. Oyun kodu bunu görmez: doğrudan adres (EnetTransport) veya Steam (SteamTransport).
 ## İki kurucu da başarıda MultiplayerPeer, hatada null döndürür.
+
+## create_client null döndürünce session_ended ile bildirilecek neden.
+var failure := &"net_connect_failed"
 
 func create_host() -> MultiplayerPeer:
 	return null
 
-## address: ENet'te "ip" veya "ip:port", Steam'de lobi kimliği.
+## address: ENet'te "ip" veya "ip:port", Steam'de lobi kimliği. Cevabı bekleyebilir, `await` ile çağrılır.
 func create_client(_address: String) -> MultiplayerPeer:
 	return null
 
 ## Yeni bağlanan taraf için ince ayar (zaman aşımı gibi).
 func configure_peer(_peer: MultiplayerPeer, _peer_id: int) -> void:
+	pass
+
+## Oturum bitti veya katılmaktan vazgeçildi.
+func close() -> void:
 	pass

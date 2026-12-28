@@ -1,0 +1,71 @@
+extends NetSessionCase
+## Boylar, kopma ve geri dönme.
+
+## Host eskisini daha düşürmemişken aynı kişi yeniden bağlanır.
+func _join_again(bot_name: String, to_port: int, old: int) -> int:
+	var before := Net.players.keys()
+	_bot(bot_name, to_port)
+	await _until(func() -> bool: return not Net.players.has(old) and Net.players.size() == before.size())
+	return Net.players.keys().filter(func(id: int) -> bool: return id not in before).back() if Net.players.keys() != before else 0
+
+func test_five_players_heights_and_reconnect() -> void:
+	var clients := await _full_room()
+	if clients.is_empty():
+		return
+	var a: int = clients[0]
+	var b: int = clients[1]
+	var c: int = clients[2]
+	var d: int = clients[3]
+
+	# Boy: aynı anda üç aktarım, toplam hep aynı.
+	for i in 5:
+		Net.movement.teleport(Net.players.keys()[i], Vector3(0.9, 0, 0).rotated(Vector3.UP, i * TAU / 5))
+	await _wait(0.6)
+	link.ask(a, &"give", [d])
+	link.ask(b, &"give", [d])
+	EventBus.height_give_requested.emit(1, c)
+	var worst_total := 0.0
+	for i in 180:
+		await get_tree().physics_frame
+		worst_total = maxf(worst_total, absf(spawner.get_node("HeightTransfer").total_height() - Tuning.HEIGHT_BASE * 5))
+	check("aktarım sürerken toplam değişmedi (sapma %.5f)" % worst_total, worst_total < 0.0002)
+	EventBus.height_give_requested.emit(1, 0)
+	await link.ask(a, &"give", [0])
+	await link.ask(b, &"give", [0])
+	near("iki kişiden alan sınırda durdu", Net.height_of(d), Tuning.HEIGHT_MAX, 0.01)
+	await _wait(0.6)
+	await _check_same_heights("üç aktarım sonrası", clients)
+
+	# Kısalan oyuncunun bilgisayarı çöker. Boyu kimseye dağılmaz, dönünce geri alır.
+	var short := Net.height_of(a)
+	check("veren kısaldı: %.2f" % short, short < 1.5)
+	var others := _heights()
+	others.erase(a)
+	link.ask(a, &"crash", [], 0.1)
+	await _wait(NetConfig.GHOST_AFTER + 0.5)
+	check("çöken henüz listede", Net.players.has(a))
+	var back := await _join_again("Ada", bad_port, a)
+	check("çöken hemen geri girebildi", back != 0 and Net.players.size() == 5 and not Net.players.has(a))
+	equal("aynı adla", Net.players[back].name if back else "", "Ada")
+	await _wait(0.6)
+	near("boyunu geri aldı", Net.height_of(back), short, 0.001)
+	for id: int in others:
+		near("%d boyu değişmedi" % id, Net.height_of(id), others[id], 0.001)
+	await _check_same_heights("dönüş sonrası", [back, b, c, d])
+
+	# Dönmeyen, zaman aşımıyla düşer.
+	link.ask(b, &"crash", [], 0.1)
+	var started := Time.get_ticks_msec()
+	check("çöken fark edildi", await _until(func() -> bool: return not Net.players.has(b), 25.0))
+	print("  çöken oyuncu %.1f sn'de düştü" % ((Time.get_ticks_msec() - started) / 1000.0))
+	# Kendi isteğiyle çıkan hemen düşer, o da geri gelebilir.
+	await link.ask(c, &"leave", [], 0.1)
+	check("ayrılan hemen düştü", await _until(func() -> bool: return not Net.players.has(c), 3.0))
+	var c_again := await _join("Can", port)
+	await _wait(0.6)
+	near("ayrılıp dönen boyunu değiştiremedi", Net.height_of(c_again), others[c], 0.001)
+
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 4)
+	check("yeni günde herkes normal boyda", _heights().values().all(func(h: float) -> bool: return h == Tuning.HEIGHT_BASE))
+	await _wait(0.5)
+	await _check_same_heights("yeni gün", [c_again, d])

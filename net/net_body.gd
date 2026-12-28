@@ -19,13 +19,15 @@ func _ready() -> void:
 	Net.movement.teleported.connect(_on_teleported)
 	_body.push_requested.connect(Net.items.push)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _body.is_multiplayer_authority() and Net.is_online():
 		if camera:
 			pitch = camera.rotation.x
 		Net.movement.submit_local(_body.global_position, _body.rotation.y, pitch, _body.gait)
 	elif not _body.is_multiplayer_authority():
 		_follow()
+		if Net.is_host():
+			Net.movement.allow_push(_body.peer_id, _body.outside_push.length(), delta)
 
 func _follow() -> void:
 	var s := Net.movement.sample(_body.peer_id)
