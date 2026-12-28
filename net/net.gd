@@ -186,7 +186,6 @@ func _on_peer_connected(peer_id: int) -> void:
 		_take_seat(peer_id, hello[1])
 		_add_player(peer_id, hello[0])
 		movement.send_all_to(peer_id)
-		items.send_all_to(peer_id)
 		events.send_snapshot_to(peer_id)
 	elif peer_id == HOST_ID:
 		transport.configure_peer(_api.multiplayer_peer, peer_id)
@@ -270,6 +269,7 @@ func _sync_players(list: Array) -> void:
 		if id not in present:
 			_remove_player(id)
 	if first:
+		items.request_all()
 		EventBus.session_started.emit()
 	EventBus.lobby_changed.emit()
 

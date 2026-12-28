@@ -1,0 +1,47 @@
+name: Oyun
+
+# Her pull request'te ve main'de testleri çalıştırır, Windows paketini üretip gerçek Windows'ta açar.
+# Paketi GitHub'a yüklemez: depo herkese açık olduğu için bu, oyunu yayınlamak olur.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Testler
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/castlecrime
+          key: godot-4.8-linux
+      - run: tests/run.sh
+
+  windows:
+    name: Windows paketi
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/castlecrime
+            ~/AppData/Roaming/Godot/export_templates
+          key: godot-4.8-windows
+      - run: tools/build_windows.sh

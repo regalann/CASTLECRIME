@@ -1,0 +1,171 @@
+extends TestCase
+## Görünümün oyuna uyduğunu denetler: temalar tam, ışıklar yerinde, efektler doğru olayda çıkar ve silinir.
+
+const VISUALS := preload("res://visuals/visuals.tscn")
+
+class Lamp extends Marker3D:
+	var tag: StringName
+
+class Cat extends Node3D:
+	var cat_id := 3
+
+var visuals: Node3D
+var atmosphere: CastleAtmosphere
+var effects: WorldEffects
+
+func before_each() -> void:
+	visuals = VISUALS.instantiate()
+	add_child(visuals)
+	atmosphere = visuals.get_node(^"Atmosphere")
+	effects = visuals.get_node(^"Effects")
+
+func test_every_castle_has_a_theme() -> void:
+	equal("tema sayısı", CastleThemes.LIST.size(), Castles.count())
+	var fields := CastleTheme.new().get_property_list().map(func(p: Dictionary) -> String: return p.name)
+	for day in range(1, Castles.count() + 1):
+		equal("%d. günün teması" % day, CastleThemes.for_day(day).id, Castles.for_day(day).id)
+		for field: String in CastleThemes.LIST[day - 1]:
+			check("%d. temada bilinmeyen alan: %s" % [day, field], field in fields)
+
+func test_grey_castle_is_lit() -> void:
+	var castle: Level = (load(CastleList.scene_for_day(1)) as PackedScene).instantiate()
+	add_child(castle)
+	await castle.wait_navigation()
+	EventBus.castle_ready.emit(1)
+	check("şato giydirilmedi", atmosphere.lights != null)
+	for r in castle.layout.rooms:
+		if not r.open_sky:
+			var center := castle.to_global(Vector3(r.rect.get_center().x, 1.5, r.rect.get_center().y))
+			var reached := atmosphere.lights.lamps().any(func(l: OmniLight3D) -> bool: return l.global_position.distance_to(center) < l.omni_range)
+			check("%s karanlık" % r.id, reached)
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	check("eski şatonun ışıkları kaldı", atmosphere.lights == null)
+
+func test_theme_and_weather_follow_the_day() -> void:
+	var room := Node3D.new()
+	add_child(room)
+	var wall: Node3D = (load("res://assets/structure/wall.glb") as PackedScene).instantiate()
+	room.add_child(wall)
+	var lamp := Lamp.new()
+	lamp.tag = &"torch"
+	room.add_child(lamp)
+	for day in range(1, Castles.count() + 1):
+		atmosphere.dress_with(room, day, [lamp], [AABB(Vector3.ZERO, Vector3(10, 4, 10))])
+		await frames(1)
+		equal("%d. günün teması" % day, atmosphere.theme.id, Castles.for_day(day).id)
+		equal("%d. gün ışık sayısı" % day, atmosphere.lights.lamps().size(), 1)
+		var weathers := atmosphere.find_children("*", "CastleWeather", true, false).size()
+		equal("%d. gün hava" % day, weathers, 0 if atmosphere.theme.weather == CastleTheme.Weather.CLEAR else 1)
+	var mesh := wall.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	check("duvar boyanmadı", mesh.get_surface_override_material(0) is ShaderMaterial)
+
+func test_only_nearest_lamps_cast_shadows() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	var lamps: Array[Marker3D] = []
+	for i in 12:
+		var lamp := Lamp.new()
+		lamp.tag = &"torch"
+		add_child(lamp)
+		lamp.position = Vector3(i * 4.0, 2.0, 0.0)
+		lamps.append(lamp)
+	atmosphere.quality = CastleAtmosphere.Quality.MEDIUM
+	atmosphere.dress_with(visuals, 1, lamps, [])
+	await frames(2)
+	var casting := atmosphere.lights.lamps().map(func(l: OmniLight3D) -> bool: return l.shadow_enabled)
+	equal("gölge düşüren ışık", casting.count(true), CastleAtmosphere.SHADOWS[CastleAtmosphere.Quality.MEDIUM])
+	check("en yakın ışık gölgesiz", casting[0])
+	check("en uzak ışık gölgeli", not casting[11])
+
+func test_awake_owner_alarms_the_lights() -> void:
+	atmosphere.dress_with(visuals, 1, [], [])
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.CHASING)
+	await frames(10)
+	check("alevler telaşlanmadı", atmosphere.lights.alarm > 0.0)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	await frames(30)
+	near("alevler sakinleşmedi", atmosphere.lights.alarm, 0.0)
+
+func test_height_hose_lives_with_the_flow() -> void:
+	for id in [1, 2]:
+		var body: PlayerBody = (load("res://player/player.tscn") as PackedScene).instantiate()
+		body.peer_id = id
+		add_child(body)
+		body.position = Vector3(id * 1.5, 0, 0)
+	EventBus.height_flow_started.emit(1, 2)
+	equal("hortum sayısı", effects.hoses.size(), 1)
+	var hose: HeightHose = effects.hoses[Vector2i(1, 2)]
+	await frames(20)
+	EventBus.height_flow_stopped.emit(1, 2, EventBus.HeightStop.RELEASED)
+	equal("bırakınca kalan hortum", effects.hoses.size(), 0)
+	await frames(90)
+	check("hortum silinmedi", not is_instance_valid(hose))
+
+## Veren ya da alan akış sürerken oyundan çıkabilir.
+func test_hose_survives_a_leaving_player() -> void:
+	var bodies: Array[Node3D] = []
+	for i in 2:
+		bodies.append(Node3D.new())
+		add_child(bodies[i])
+	var hose := HeightHose.between(bodies[0], bodies[1])
+	effects.add_child(hose)
+	await frames(5)
+	bodies[1].free()
+	await frames(90)
+	check("hortum silinmedi", not is_instance_valid(hose))
+
+func test_louder_steps_draw_bigger_rings() -> void:
+	check("uzunun halkası küçük", NoiseRings.radius(Tuning.STEP_WALK * 1.8) > NoiseRings.radius(Tuning.STEP_WALK * 0.5))
+	EventBus.noise_made.emit(Vector3.ZERO, Tuning.STEP_CROUCH, EventBus.NoiseKind.STEP, 1)
+	equal("çömelen iz bırakıyor", _visible_rings(), 0)
+	EventBus.noise_made.emit(Vector3.ZERO, Tuning.STEP_RUN, EventBus.NoiseKind.STEP, 1)
+	equal("koşanın halkası", _visible_rings(), 1)
+	await frames(60)
+	equal("halka silinmedi", _visible_rings(), 0)
+
+func _visible_rings() -> int:
+	return effects.rings.get_children().filter(func(r: Node3D) -> bool: return r.visible).size()
+
+func test_moods_follow_the_cat_and_the_owner() -> void:
+	var cat := Cat.new()
+	cat.add_to_group(&"cats")
+	add_child(cat)
+	var castle_owner := Node3D.new()
+	castle_owner.add_to_group(&"castle_owner")
+	add_child(castle_owner)
+	for state: EventBus.CatState in EventBus.CatState.values():
+		EventBus.cat_state_changed.emit(3, state)
+		await frames(1)
+	equal("süt içen kedi", (cat.get_child(0) as MoodSign).mood, MoodSign.Mood.HAPPY)
+	equal("kedinin işaret sayısı", cat.get_child_count(), 1)
+	for state: EventBus.OwnerState in EventBus.OwnerState.values():
+		EventBus.owner_state_changed.emit(state)
+		await frames(1)
+	equal("sahibin işaret sayısı", castle_owner.get_child_count(), 1)
+	cat.free()
+	EventBus.cat_state_changed.emit(3, EventBus.CatState.CHASING)
+	check("silinen kedi hata vermedi", true)
+
+func test_glints_only_on_visible_loot() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	var item := Node3D.new()
+	item.add_to_group(LootGlints.GROUP)
+	add_child(item)
+	item.position = Vector3(0, 0, -3)
+	var glints := effects.find_children("*", "LootGlints", true, false)[0] as LootGlints
+	var seen := false
+	for i in roundi((LootGlints.PAUSE.y + LootGlints.FLASH) * 60.0) + 10:
+		await frames(1)
+		seen = seen or glints.multimesh.visible_instance_count > 0
+		if seen:
+			break
+	check("eşya hiç çakmadı", seen)
+	item.hide()
+	await frames(2)
+	equal("gizli eşya çakıyor", glints.multimesh.visible_instance_count, 0)
+	item.free()
+	await frames(2)
+	equal("silinen eşya çakıyor", glints.multimesh.visible_instance_count, 0)

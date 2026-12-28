@@ -48,11 +48,15 @@ signal talking_changed(peer_id: int, talking: bool)
 signal phase_changed(phase: Phase, day: int)
 signal loot_total_changed(total: int, quota: int)
 signal toast_requested(text_key: StringName)
+## Sinyali olmayan bir olayın sesi (kapı, kırılma, süt). cue: audio/sound_bank.gd. Her makinede yerel yayılır.
+signal sound_requested(cue: StringName, position: Vector3)
 ## Soygunda kalan süre, saniyede bir.
 signal heist_time_changed(seconds_left: int)
 ## Host'un "başla / devam" düğmesi. İstemciden gelirse yok sayılır.
 signal phase_advance_requested()
 ## Günün şatosu bu makinede kuruldu; doğma yerleri ve gezinme haritası hazır. Her makinede yerel yayılır.
 signal castle_ready(day: int)
-## Sinyali olmayan bir olayın sesi (kapı, kırılma, süt). cue: audio/sound_bank.gd. Her makinede yerel yayılır.
-signal sound_requested(cue: StringName, position: Vector3)
+## Şato saati: dönemli engel (clock_gong, tide, wind, soldiers, dragon) açıldı veya kapandı. Host yayar.
+signal castle_cycle_changed(tag: StringName, on: bool)
+## Host'ta: engel tutulduğu sürece kapalı kalsın (müzik kutusunun kolu, uyanan ejderha).
+signal castle_cycle_hold_requested(tag: StringName, held: bool)

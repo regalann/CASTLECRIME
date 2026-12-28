@@ -11,6 +11,8 @@ signal stepped(gait: MovementRules.Gait, loudness: float)
 ## Donuk eşya itildi. İstemcide eşyayı host oynatır: ağ katmanı bunu host'a iletir,
 ## host `item.apply_impulse(impulse, offset)` çağırır. İtiş sürerken her karede gelir.
 signal push_requested(item: RigidBody3D, impulse: Vector3, offset: Vector3)
+## Ayağı yerden kesildi ve yüzüyor, ya da yeniden yürüyor. Her makinede yayılır.
+signal swimming_changed(swimming: bool)
 
 @export var peer_id := 1
 
@@ -29,6 +31,10 @@ var height := Tuning.HEIGHT_BASE
 var gait := MovementRules.Gait.WALK
 ## Gövdenin şu anki yüksekliği; çömelince ve alçak tavan altında boydan kısadır.
 var body_height := Tuning.HEIGHT_BASE
+## Şu an içinde olunan alanlar; listeyi alanların kendisi tutar.
+var zones: Array[BodyZone] = []
+## Rüzgârın eklediği hız. Her makinede hesaplanır; host hız denetiminde bunu paya ekler.
+var outside_push := Vector3.ZERO
 
 var _shown_height := Tuning.HEIGHT_BASE
 var _shape := CylinderShape3D.new()
@@ -39,6 +45,9 @@ var _peak_y := 0.0
 var _stride_phase := 0.5
 var _still_time := 0.0
 var _eye_lag := 0.0
+var _held := false     # bir engel tutuyor
+var _crouched := false
+var _was_swimming := false
 
 @onready var _collision: CollisionShape3D = $Collision
 @onready var _placeholder: MeshInstance3D = $Placeholder
@@ -46,7 +55,7 @@ var _eye_lag := 0.0
 func _ready() -> void:
 	add_to_group(&"players")
 	collision_layer = BodyTuning.LAYER_PLAYER
-	collision_mask = BodyTuning.LAYER_WORLD | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM
+	collision_mask = BodyTuning.SOLID | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM
 	# Arkadaşının tepesinde duran, onun hareketiyle sürüklenmesin.
 	platform_floor_layers = BodyTuning.LAYER_WORLD
 	floor_snap_length = BodyTuning.STEP_UP
@@ -58,12 +67,19 @@ func _ready() -> void:
 	_placeholder.mesh = _placeholder.mesh.duplicate()
 	_sync_nodes()
 	EventBus.height_changed.connect(_on_height_changed)
+	EventBus.player_grabbed.connect(func(id: int, _obstacle: int) -> void: _set_held(id, true))
+	EventBus.player_released.connect(func(id: int) -> void: _set_held(id, false))
 
 func _physics_process(delta: float) -> void:
+	outside_push = _zone_push()
+	_crouched = _should_crouch()
 	_resize(delta)
 	if is_multiplayer_authority():
 		gait = _choose_gait()
 		_move(delta)
+	if is_swimming() != _was_swimming:
+		_was_swimming = is_swimming()
+		swimming_changed.emit(_was_swimming)
 	_observe_motion(delta)
 	_eye_lag = move_toward(_eye_lag, 0.0, BodyTuning.STEP_SMOOTH * delta)
 
@@ -79,6 +95,22 @@ func is_grounded() -> bool:
 	if is_multiplayer_authority():
 		return is_on_floor()
 	return test_move(global_transform, Vector3.DOWN * BodyTuning.REPLICA_GROUND_GAP)
+
+func is_swimming() -> bool:
+	return gait == MovementRules.Gait.SWIM
+
+## Ayağın su yüzeyinden derinliği (m); su yoksa 0.
+func water_depth() -> float:
+	var deepest := 0.0
+	for zone in zones:
+		if zone is WaterZone and zone.covers(self):
+			deepest = maxf(deepest, (zone as WaterZone).surface_y() - global_position.y)
+	return deepest
+
+## Basılan özel zemin (`creaky_floor`, `gold_floor`); yoksa boş. Adım sesini seçmek için.
+func floor_tag() -> StringName:
+	var zone := _loudest_floor()
+	return zone.tag if zone else &""
 
 ## Boyu geçiş olmadan ayarlar (gün başı).
 func reset_height(value: float) -> void:
@@ -100,10 +132,63 @@ func _on_height_changed(id: int, value: float) -> void:
 	if id == peer_id:
 		height = value
 
+func _set_held(id: int, held: bool) -> void:
+	if id == peer_id:
+		_held = held
+
+func _can_move() -> bool:
+	return movement_enabled and not _held
+
 func _choose_gait() -> MovementRules.Gait:
-	if wants_crouch or is_bent():
+	if _must_swim():
+		return MovementRules.Gait.SWIM
+	if _crouched or is_bent():
 		return MovementRules.Gait.CROUCH
 	return MovementRules.Gait.RUN if wants_run else MovementRules.Gait.WALK
+
+## Tutulan oyuncunun duruşu değişmez. Suda, başı su altında kalacaksa çömelinmez.
+func _should_crouch() -> bool:
+	if not is_multiplayer_authority():
+		return gait == MovementRules.Gait.CROUCH
+	if _held:
+		return _crouched
+	return wants_crouch and ObstacleRules.can_wade(_shown_height * BodyTuning.CROUCH_RATIO, water_depth())
+
+# --- Alanlar ---
+
+func _zone_push() -> Vector3:
+	var push := Vector3.ZERO
+	if _can_move():
+		for zone in zones:
+			if zone is WindZone and zone.covers(self):
+				push += (zone as WindZone).push_on(self)
+	return push
+
+func _loudest_floor() -> FloorZone:
+	var loudest: FloorZone = null
+	for zone in zones:
+		var ground := zone as FloorZone
+		if ground and ground.covers(self) and (loudest == null or ground.step_mult(height) > loudest.step_mult(height)):
+			loudest = ground
+	return loudest
+
+## Su, ayağın altındaki zemine göre boyu aşıyor mu?
+func _must_swim() -> bool:
+	var depth := water_depth()
+	if depth <= 0.0:
+		return false
+	if not is_on_floor():
+		var below := Vector3.DOWN * BodyTuning.SWIM_FLOOR_PROBE
+		var hit := KinematicCollision3D.new()
+		depth += hit.get_travel().length() if test_move(global_transform, below, hit) else below.length()
+	if is_swimming():
+		depth += BodyTuning.SWIM_EXIT_MARGIN
+	return not ObstacleRules.can_wade(_shown_height, depth)
+
+## Yüzenin başı, yürüyebildiği en derin sudaki kadar dışarıda kalır; böylece geçişte zıplama olmaz.
+func _float_speed() -> float:
+	var too_deep := water_depth() - (_shown_height - CastleTuning.TIDE_WADE_MARGIN)
+	return clampf(too_deep * 5.0, -BodyTuning.SWIM_RISE_MAX, BodyTuning.SWIM_RISE_MAX)
 
 # --- Ölçü ---
 
@@ -112,8 +197,7 @@ func _target_radius() -> float:
 
 func _resize(delta: float) -> void:
 	_shown_height = move_toward(_shown_height, height, BodyTuning.HEIGHT_SMOOTH * delta)
-	var crouching := wants_crouch if is_multiplayer_authority() else gait == MovementRules.Gait.CROUCH
-	var target := _shown_height * (BodyTuning.CROUCH_RATIO if crouching else 1.0)
+	var target := _shown_height * (BodyTuning.CROUCH_RATIO if _crouched else 1.0)
 	target = move_toward(body_height, target, BodyTuning.POSE_SPEED * delta)
 	if target > body_height:
 		target = body_height + _free_height_above(target - body_height)
@@ -143,7 +227,7 @@ func _world_query(radius: float, tall: float, center_y: float) -> PhysicsShapeQu
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = probe
 	query.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * center_y)
-	query.collision_mask = BodyTuning.LAYER_WORLD
+	query.collision_mask = BodyTuning.SOLID
 	return query
 
 ## Başın üstünde, istenen kadarın ne kadarı boş. Arkadaşlar ve eşyalar tavan sayılmaz.
@@ -177,30 +261,38 @@ func _fits(radius: float, tall: float) -> bool:
 
 func _move(delta: float) -> void:
 	var wish := Vector3.ZERO
-	if movement_enabled:
+	if _can_move():
 		var local := move_input.limit_length(1.0)
 		wish = Basis(Vector3.UP, rotation.y) * Vector3(local.x, 0.0, local.y)
 		wish *= MovementRules.top_speed(gait, height, carried_mass)
+		if not is_swimming():
+			wish *= MovementRules.wade_mult(water_depth() / _shown_height)
+		wish += outside_push
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var speeding_up := wish.length() > flat.length()
 	var rate := MovementRules.by_height(height, BodyTuning.ACCEL if speeding_up else BodyTuning.BRAKE)
-	if not is_on_floor():
+	floor_snap_length = 0.0 if is_swimming() else BodyTuning.STEP_UP
+	if is_swimming():
+		rate *= BodyTuning.SWIM_GRIP
+		velocity.y = move_toward(velocity.y, _float_speed(), BodyTuning.SWIM_BUOYANCY * delta)
+	elif not is_on_floor():
 		rate *= BodyTuning.AIR_CONTROL
 		velocity += get_gravity() * delta
-	elif wants_jump and movement_enabled and gait != MovementRules.Gait.CROUCH:
+	elif wants_jump and _can_move() and gait != MovementRules.Gait.CROUCH:
 		velocity.y = sqrt(2.0 * get_gravity().length() * MovementRules.jump_height(height))
-	flat = flat.move_toward(wish, rate * delta)
+	flat = Vector3.ZERO if _held else flat.move_toward(wish, rate * delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
-	if velocity.y <= 0.0 and _climb_step(flat * delta):
+	if (is_swimming() or velocity.y <= 0.0) and _climb_step(flat * delta):
 		return
 	var before := velocity
 	move_and_slide()
 	_push_items(before, delta)
 
 ## Önü alçak bir basamakla kesildiyse gövdeyi basamağın üstüne koyar ve true döndürür.
+## Yüzen de çıkabilir; yoksa sudan merdivene geçemezdi.
 func _climb_step(motion: Vector3) -> bool:
-	if not is_on_floor() or motion.is_zero_approx() or not test_move(global_transform, motion):
+	if not (is_on_floor() or is_swimming()) or motion.is_zero_approx() or not test_move(global_transform, motion):
 		return false
 	# Basamağın kenarında dengede kalmamak için en az bu kadar içeri basar.
 	motion = motion.normalized() * maxf(motion.length(), BodyTuning.STEP_IN)
@@ -258,14 +350,14 @@ func _observe_motion(delta: float) -> void:
 	if jumped or not movement_enabled:
 		_airborne = false
 		return
-	if not is_grounded():
+	if not is_grounded() and not is_swimming():
 		_peak_y = maxf(_peak_y, global_position.y) if _airborne else global_position.y
 		_airborne = true
 		return
 	if _airborne:
 		_airborne = false
 		if _peak_y - global_position.y > BodyTuning.LAND_NOISE_DROP:
-			_emit_step(MovementRules.Gait.RUN)
+			_emit_step(MovementRules.Gait.SWIM if is_swimming() else MovementRules.Gait.RUN)
 			return
 	var walked := Vector2(moved.x, moved.z).length()
 	if walked < 0.0005:
@@ -282,5 +374,8 @@ func _observe_motion(delta: float) -> void:
 
 func _emit_step(kind: MovementRules.Gait) -> void:
 	var loudness := MovementRules.step_loudness(kind, height)
+	var ground := _loudest_floor()
+	if ground:
+		loudness *= ground.step_mult(height)
 	stepped.emit(kind, loudness)
 	EventBus.noise_made.emit(global_position, loudness, EventBus.NoiseKind.STEP, peer_id)

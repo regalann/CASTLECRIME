@@ -11,7 +11,7 @@ var _cooldown := 0.0
 
 func _ready() -> void:
 	collision_layer = BodyTuning.LAYER_ITEM
-	collision_mask = BodyTuning.LAYER_WORLD | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM
+	collision_mask = BodyTuning.SOLID | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM
 	contact_monitor = true
 	max_contacts_reported = 4
 	continuous_cd = true

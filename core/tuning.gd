@@ -32,6 +32,7 @@ const PITCH_LIMIT := 85.0                     # derece
 const CAMERA_FOV := 75.0                      # derece, dikey; oyuncu ayarlardan değiştirebilir
 const CAMERA_SNAP_DISTANCE := 1.0             # m, tek karede bundan büyük yer değişimi ışınlanmadır
 const GAMEPAD_LOOK_SPEED := 200.0             # derece/sn
+const CURTAIN_FADE := 0.6                     # sn, şato kurulunca karanlığın açılması
 
 # Hareket (m/sn)
 const SPEED_CROUCH := 1.6

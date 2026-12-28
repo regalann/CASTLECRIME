@@ -2,7 +2,7 @@
 
 Bütün modeller: [ASSET_LISTESI.md](ASSET_LISTESI.md). Lisanslar: [LISANSLAR.md](LISANSLAR.md).
 Hepsini görmek için `assets/showcase/showcase.tscn` sahnesini aç (sağ/sol ok: bölüm, yukarı/aşağı ok: oyuncunun boyu).
-Test: `tests/run.sh test_assets`
+Test: `tests/run.sh test_assets` (dosyalar) ve `tests/run.sh test_passages` (kim nereden geçer)
 
 ## Herkes için
 
@@ -24,8 +24,19 @@ Test: `tests/run.sh test_assets`
 ## Seviye
 
 - `structure/` 4 m'lik ızgaraya oturur: duvar 4 x 4 x 1 m, zemin 4 x 4 veya 2 x 2 m. Zeminin üst yüzü yaklaşık y = 0,05'tir.
-- `structure/`, `furniture/`, `hide_spots/`, `vehicles/` modellerinin durağan çarpışması hazırdır (katman 1). Halılarda, ateşte ve perde kumaşında yoktur.
-- `stairs_2m` ve `stairs_4m` basamakları 20 cm yüksek, 30 cm derindir; oyuncu gövdesi bu ölçüde denendi. -Z yönüne çıkar. `stairs_rail_*` aynı z konumunda, x = ±1,43'e konur.
+- `structure/`, `furniture/`, `hide_spots/`, `vehicles/` modellerinin durağan çarpışması hazırdır (katman 1) ve birkaç sade kutudan oluşur: masa altı, raf arası, kapı ve pencere boşlukları açıktır. Halılarda, ateşte ve perde kumaşında çarpışma yoktur. Kutular `_build/colliders.py` içindedir; gövdenin adı `<parça>_body`.
+- `stairs_2m` ve `stairs_4m` basamakları 20 cm yüksek, 30 cm derindir; -Z yönüne çıkar. Çarpışması eğik düzlemdir ve ilk basamağın 30 cm önünde başlar, oraya eşya koyma. `stairs_rail_*` aynı z konumunda, x = ±1,43'e konur.
+- Geçitler. Ölçüler çarpışma boşluğudur ve gerçek oyuncu gövdesiyle denenir:
+
+| Parça | Boşluk (en x boy) | Kim geçer |
+|---|---|---|
+| `wall_doorway`, `wall_doorway_scaffold` | 1,90 x 3,02 m, kanat açıkken 1,72 m | Herkes |
+| `dungeon_cell_door` | 1,40 x 3,05 m | Herkes |
+| `wall_crawl` | 1,00 x 1,00 m | Boyu 1,60 m'ye kadar olan, çömelerek |
+| `wall_gap` | 0,50 x 3,00 m | Yalnızca çok kısalar (1,00 m geçer, 1,85 m geçemez) |
+
+- `ceiling_wood_large` tahtalarının alt yüzü y = 0'dır, kirişler 18 cm daha sarkar. Üst yüzü y = 0,04'te kalır, üst katın zemininin altına gizlenir.
+- Avlu: `floor_grass_large` (üst yüzü y = 0,02), `hedge` (2 m'de bir yan yana), `well`, `tree` (gövde çarpışır, yapraklar çarpışmaz).
 - `bookcase_tall` rafları 0,10 / 0,60 / 1,10 / 1,60 / 2,10 / 2,60 m'dedir. 1,10 ve 2,60 rafları ganimet için boştur; 2,60'a ancak 2,25 m ve üstü yetişir.
 
 ## Etkileşim
@@ -43,11 +54,11 @@ Test: `tests/run.sh test_assets`
 
 ## Modelleri yeniden üretmek
 
-`_build/` Godot tarafından okunmaz (`.gdignore`). Model `.glb` dosyasını elle değiştirme, betiği değiştir:
+`_build/` Godot tarafından okunmaz (`.gdignore`). Model `.glb` dosyasını elle değiştirme, betiği değiştir. `wall_crawl` ve `wall_gap`, KayKit duvarından kesildiği için sıra önemlidir:
 
 ```
 pip install bpy numpy pillow
-python assets/_build/build_models.py [ad ...]
 python assets/_build/import_kaykit.py <dungeon-remastered klonu> <furniture-bits klonu>
+python assets/_build/build_models.py [ad ...]
 python assets/_build/make_catalog.py
 ```

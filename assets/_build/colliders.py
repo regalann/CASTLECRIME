@@ -1,0 +1,351 @@
+"""Her durağan modelin elle yazılmış basit çarpışması: birkaç kutu, silindir ya da dışbükey gövde.
+
+Ölçüler Godot eksenlerinde ve model uzayındadır (Y yukarı, ön +Z, metre). Sonuç .glb içine
+OMI_physics uzantısıyla yazılır; Godot bunu StaticBody3D ve CollisionShape3D olarak açar.
+"""
+import numpy as np
+
+import glb_tools as glb
+
+
+# --- Şekiller ---
+
+def box(x0, x1, y0, y1, z0, z1):
+    return {"kind": "box", "low": (x0, y0, z0), "high": (x1, y1, z1)}
+
+
+def slab(x, z, y0, y1):
+    """Ortası sıfırda olan kutu; x ve z yarım genişliktir."""
+    return box(-x, x, y0, y1, -z, z)
+
+
+def cylinder(radius, start, end, at=(0.0, 0.0), axis="y"):
+    """axis 'y' ise at = (x, z); 'z' ise at = (x, y)."""
+    return {"kind": "cylinder", "radius": radius, "start": start, "end": end, "at": at, "axis": axis}
+
+
+def hull(points):
+    return {"kind": "hull", "points": points}
+
+
+def prism_x(profile, x0, x1):
+    """(z, y) kesitini X boyunca uzatır. Kesit dışbükey olmalıdır."""
+    return hull([(x, y, z) for z, y in profile for x in (x0, x1)])
+
+
+def prism_z(profile, z0, z1):
+    """(x, y) kesitini Z boyunca uzatır. Kesit dışbükey olmalıdır."""
+    return hull([(x, y, z) for x, y in profile for z in (z0, z1)])
+
+
+def rocks(min_triangles):
+    """Ağın en az bu kadar üçgenli her kopuk parçası için bir dışbükey gövde."""
+    return {"kind": "rocks", "min_triangles": min_triangles}
+
+
+# --- KayKit duvar düzeni: 50 cm kalın gövde, altta ve üstte 1 m kalın kuşak ---
+
+CORE, TRIM, BASE_TOP, CROWN = 0.25, 0.5, 0.5, 3.35
+DOOR_HOLE = (-0.95, 0.95, 0.0, 3.02)
+
+
+def _minus(rect, hole):
+    """Dikdörtgenden bir boşluk çıkarır, kalanı en çok dört dikdörtgene böler."""
+    x0, x1, y0, y1 = rect
+    if hole is None or hole[0] >= x1 or hole[1] <= x0 or hole[2] >= y1 or hole[3] <= y0:
+        return [rect]
+    a, b, c, d = max(hole[0], x0), min(hole[1], x1), max(hole[2], y0), min(hole[3], y1)
+    parts = [(x0, a, y0, y1), (b, x1, y0, y1), (a, b, y0, c), (a, b, d, y1)]
+    return [p for p in parts if p[1] - p[0] > 1e-6 and p[3] - p[2] > 1e-6]
+
+
+def wall(x0=-2.0, x1=2.0, trim=None, hole=None, z=0.0):
+    """X boyunca duvar. trim: kuşakların uçları gövdeninkinden farklıysa."""
+    t0, t1 = trim or (x0, x1)
+    out = []
+    for rect, half in (((x0, x1, 0, 4), CORE), ((t0, t1, 0, BASE_TOP), TRIM), ((t0, t1, CROWN, 4), TRIM)):
+        out += [box(*r, z - half, z + half) for r in _minus(rect, hole)]
+    return out
+
+
+def wall_side(z0, z1, trim=None, x=0.0):
+    """Z boyunca duvar."""
+    turned = wall(z0, z1, trim)
+    return [box(x + b["low"][2], x + b["high"][2], b["low"][1], b["high"][1], b["low"][0], b["high"][0])
+            for b in turned]
+
+
+def pillar():
+    return [slab(0.55, 0.55, 0, 4), slab(0.75, 0.75, 0, BASE_TOP), slab(0.75, 0.75, CROWN, 4)]
+
+
+def door_leaf():
+    return [box(-0.98, 0.98, 0, 3.0, -0.1, 0.1)]
+
+
+def table(x, z, top, under, leg, inset=0.0):
+    """Üstü (under-top arası) dolu, altı boş masa. leg: ayak kalınlığı, inset: ayağın kenardan payı."""
+    out = [slab(x, z, under, top)]
+    for sx in (1, -1):
+        for sz in (1, -1):
+            a, b = sorted((sx * (x - inset), sx * (x - inset - leg)))
+            c, d = sorted((sz * (z - inset), sz * (z - inset - leg)))
+            out.append(box(a, b, 0, under, c, d))
+    return out
+
+
+def sofa(x, arm):
+    return [box(-x, x, 0, 0.4, -0.6, 0.62), box(-x, x, 0.4, 0.95, -0.6, -0.36),
+            box(-x, -arm, 0.4, 0.8, -0.36, 0.62), box(arm, x, 0.4, 0.8, -0.36, 0.62)]
+
+
+def chair(back=(-0.3, 0.3, -0.36, -0.2)):
+    x0, x1, z0, z1 = back
+    return [slab(0.3, 0.3, 0, 0.4), box(x0, x1, 0.4, 1.0, z0, z1)]
+
+
+def stairs(steps):
+    """Basamak burunlarından geçen eğik düzlem. İlk basamağın 30 cm önünde yerden başlar."""
+    half, rise = steps * 0.15, steps * 0.2
+    return [prism_x([(half + 0.3, 0), (-half + 0.3, rise), (-half, rise), (-half, 0)], -1.5, 1.5)]
+
+
+def stairs_rail(steps):
+    front, back, rise = steps * 0.15 - 0.05, -steps * 0.15 + 0.05, steps * 0.2
+    return [prism_x([(front, 0.2), (front, 1.2), (back, rise + 0.95), (back, rise)], -0.07, 0.07)]
+
+
+def bookcase():
+    out = [box(s * 0.765 - 0.035, s * 0.765 + 0.035, 0, 2.95, -0.21, 0.21) for s in (1, -1)]
+    out += [box(-0.76, 0.76, 0, 2.95, -0.21, -0.17), slab(0.86, 0.25, 2.86, 2.95), slab(0.83, 0.23, 0, 0.10)]
+    out += [box(-0.74, 0.74, z - 0.02, z + 0.02, -0.18, 0.18) for z in (0.58, 1.08, 1.58, 2.08, 2.58)]
+    # Kitap sıraları
+    out += [box(a, b, y, y + 0.36, -0.13, 0.13)
+            for y, a, b in ((0.10, -0.70, 0.73), (0.60, -0.70, 0.18), (1.60, -0.25, 0.73), (2.10, -0.70, 0.48))]
+    return out
+
+
+def wardrobe():
+    return [slab(0.60, 0.42, 0, 0.10), slab(0.62, 0.43, 2.16, 2.30), box(-0.55, 0.55, 0.1, 2.16, -0.39, -0.34),
+            box(0.51, 0.59, 0.1, 2.16, -0.39, 0.40), box(-0.59, -0.51, 0.1, 2.16, -0.39, 0.40)]
+
+
+def chest_shell():
+    return [slab(0.68, 0.42, 0, 0.06), box(-0.68, 0.68, 0, 0.74, 0.36, 0.42), box(-0.68, 0.68, 0, 0.74, -0.42, -0.36),
+            box(0.62, 0.68, 0, 0.74, -0.42, 0.42), box(-0.68, -0.62, 0, 0.74, -0.42, 0.42)]
+
+
+def canopy_bed():
+    out = [slab(0.99, 1.18, 0.64, 0.99), slab(1.06, 1.26, 2.28, 2.38), box(-0.95, 0.95, 0.75, 1.6, -1.19, -1.11)]
+    for x in (0.95, -0.95):
+        for z in (1.15, -1.15):
+            out += [box(x - 0.08, x + 0.08, 0, 0.9, z - 0.08, z + 0.08), box(x - 0.05, x + 0.05, 0.9, 2.3, z - 0.05, z + 0.05)]
+    return out
+
+
+def van():
+    out = [box(-0.95, 0.95, 0.12, 0.60, -2.30, 2.2), box(-1.0, 1.0, 2.18, 2.30, -2.32, 0.52),
+           box(-0.95, 0.95, 0.6, 2.2, 0.37, 0.47), box(-0.99, 0.99, 0.5, 1.12, 0.41, 1.55),
+           box(-0.92, 0.92, 1.12, 2.16, 0.41, 1.44), box(-0.97, 0.97, 0.5, 1.0, 1.5, 2.3),
+           box(-0.99, 0.99, 0.41, 0.59, -2.39, -2.25)]
+    out += [box(s * 0.95 - 0.06, s * 0.95 + 0.06, 0.45, 2.22, -2.30, 0.46) for s in (1, -1)]
+    return out
+
+
+def _floor(x, z, top):
+    return [slab(x, z, -0.1, top)]
+
+
+SOLID_WALL = wall()
+SLOPE = [(-2, 0), (2, 0), (2, 0.3), (-0.9, 3.05), (-0.9, 4), (-2, 4)]
+
+# Model adı -> {parça adı: şekiller}. Gövdenin adı "" ile yazılır.
+COLLIDERS: dict[str, dict[str, list]] = {
+    # Duvarlar
+    **{name: {"": SOLID_WALL} for name in (
+        "wall", "wall_cracked", "wall_scaffold", "wall_gated", "wall_archedwindow_gated",
+        "wall_archedwindow_gated_scaffold", "wall_window_closed", "wall_window_closed_scaffold")},
+    "wall_arched": {"": wall(hole=(-0.95, 0.95, 0.5, 2.7)) + [box(-0.95, 0.95, 0.5, 2.7, -0.05, 0.05)]},
+    "wall_archedwindow_open": {"": wall(hole=(-0.95, 0.95, 1.05, 2.65))},
+    "wall_window_open": {"": wall(hole=(-0.7, 0.7, 1.3, 2.6))},
+    "wall_window_open_scaffold": {"": wall(hole=(-0.7, 0.7, 1.3, 2.6))},
+    "wall_broken": {"": wall(hole=(-0.6, 0.8, 1.4, 2.15))},
+    "wall_doorway": {"": wall(hole=DOOR_HOLE), "wall_doorway_door": door_leaf()},
+    "wall_doorway_scaffold": {"": wall(hole=DOOR_HOLE), "wall_doorway_scaffold_door": door_leaf()},
+    "wall_doorway_tsplit": {"": wall(-4, 4, hole=DOOR_HOLE) + wall_side(0.25, 2, (0.5, 2), 2)
+                            + wall_side(0.25, 2, (0.5, 2), -2)},
+    "wall_doorway_sides": {"": wall(-1.75, 1.75, (-1.5, 1.5), DOOR_HOLE) + wall_side(-2, 2, x=2) + wall_side(-2, 2, x=-2)},
+    "wall_crawl": {"": wall(hole=(-0.5, 0.5, 0, 1.0)) + [slab(0.74, 0.54, 1.0, 1.16)]},
+    "wall_gap": {"": wall(hole=(-0.25, 0.25, 0, 3.0))},
+    **{name: {"": wall(-2, 0.25, (-2, 0.5)) + wall_side(0.25, 2, (0.5, 2))}
+       for name in ("wall_corner", "wall_corner_gated", "wall_corner_scaffold")},
+    "wall_corner_small": {"": wall(-1, 0.25, (-1, 0.5)) + wall_side(0.25, 1, (0.5, 1))},
+    "wall_crossing": {"": wall() + wall_side(0.25, 2, (0.5, 2)) + wall_side(-2, -0.25, (-2, -0.5))},
+    "wall_tsplit": {"": wall() + wall_side(0.25, 2, (0.5, 2))},
+    "wall_tsplit_sloped": {"": wall() + [prism_x([(0.25, 0), (1.7, 0), (1.7, 1.6), (0.85, 2.35), (0.25, 2.35)], -0.25, 0.25),
+                                         box(-0.25, 0.25, 2.3, 4, 0.25, 0.85), box(-0.5, 0.5, 0, 0.3, 0.5, 2.0)]},
+    "wall_endcap": {"": wall(0, 1.0)},
+    "wall_half": {"": wall(0, 2)},
+    "wall_half_endcap": {"": wall(-2, -0.3, (-2, 0))},
+    "wall_half_endcap_sloped": {"": [box(-2, -1.2, 0, 4, -CORE, CORE), box(-2, -0.9, CROWN, 4, -TRIM, TRIM), box(-2, 0, 0, 0.3, -TRIM, TRIM),
+                                     prism_z([(-1.2, 0), (-0.3, 0), (-0.3, 1.55), (-1.2, 2.35)], -CORE, CORE)]},
+    "wall_sloped": {"": [prism_z([(-2, 0), (1.9, 0), (1.9, 0.35), (-1.0, 3.05), (-2, 3.05)], -CORE, CORE),
+                         box(-2, -1.1, 3.0, 4, -CORE, CORE), box(-2, -0.9, CROWN, 4, -TRIM, TRIM), box(-2, 2, 0, 0.3, -TRIM, TRIM)]},
+    "wall_pillar": {"": wall() + pillar()},
+    "wall_open_scaffold": {"": [box(-2, -1.75, 0, 4, -CORE, CORE), box(1.75, 2, 0, 4, -CORE, CORE), slab(2, CORE, 3.2, 4), slab(2, TRIM, CROWN, 4)]},
+    "wall_shelves": {"": wall() + [box(-0.95, 0.95, y, y + 0.2, 0.25, 0.75) for y in (1.0, 2.5)]},
+    "dungeon_cell_door": {"": [box(-2, -0.7, 0, 4, -0.05, 0.05), box(0.7, 2, 0, 4, -0.05, 0.05), box(-0.7, 0.7, 3.05, 4, -0.05, 0.05)],
+                          "cell_door": [box(-0.68, 0.68, 0.04, 3.02, -0.04, 0.04)]},
+    # Sütun ve korkuluk
+    "pillar": {"": pillar()}, "pillar_decorated": {"": pillar()},
+    "column": {"": [slab(0.35, 0.35, 0, 1.4)]},
+    "barrier": {"": [slab(2, 0.25, 0, 1.1)]},
+    "barrier_column": {"": [slab(2, 0.25, 0, 1.1), slab(0.35, 0.35, 0, 1.4)]},
+    "barrier_column_half": {"": [box(0, 2, 0, 1.1, -0.25, 0.25), slab(0.35, 0.35, 0, 1.4)]},
+    "barrier_corner": {"": [box(-2, 0, 0, 1.1, -0.25, 0.25), box(-0.25, 0.25, 0, 1.1, 0, 2), slab(0.35, 0.35, 0, 1.4)]},
+    "barrier_half": {"": [box(0, 2, 0, 1.1, -0.25, 0.25)]},
+    # Merdiven
+    "stairs_2m": {"": stairs(10)}, "stairs_4m": {"": stairs(20)},
+    "stairs_rail_2m": {"": stairs_rail(10)}, "stairs_rail_4m": {"": stairs_rail(20)},
+    # Zemin ve tavan
+    **{name: {"": _floor(2, 2, 0.05)} for name in ("floor_tile_large", "floor_wood_large", "floor_wood_large_dark")},
+    **{name: {"": _floor(1, 1, 0.05)} for name in (
+        "floor_tile_small", "floor_tile_small_broken_a", "floor_tile_small_broken_b", "floor_tile_small_weeds_a",
+        "floor_wood_small", "floor_wood_small_dark")},
+    "floor_tile_small_corner": {"": [hull([(x, y, z) for x, z in ((-1, -1), (1, -1), (1, 1)) for y in (-0.1, 0.05)])]},
+    "floor_tile_large_rocks": {"": _floor(2, 2, 0.05) + [box(-1.2, 0.9, 0.05, 0.3, -0.8, 0.95)]},
+    "floor_dirt_large": {"": _floor(2, 2, 0.02)}, "floor_dirt_large_rocky": {"": _floor(2, 2, 0.02)},
+    "floor_dirt_small_a": {"": _floor(1, 1, 0.02)}, "floor_dirt_small_weeds": {"": _floor(1, 1, 0.02)},
+    "floor_grass_large": {"": _floor(2, 2, 0.02)},
+    # Izgaraların demiri 14 cm aşağıdadır
+    **{name: {"": [box(*r[:2], -0.2, 0.05, *r[2:]) for r in _minus((-2, 2, -2, 2), (-1.6, 1.6, -1.6, 1.6))] + [slab(1.6, 1.6, -0.2, -0.09)]}
+       for name in ("floor_tile_big_grate", "floor_tile_big_grate_open")},
+    "floor_tile_grate": {"": [box(*r[:2], -0.2, 0.05, *r[2:]) for r in _minus((-2, 2, -1, 1), (-1.72, 1.72, -0.73, 0.73))] + [slab(1.72, 0.73, -0.2, -0.09)]},
+    "floor_foundation_allsides": {"": [slab(1.05, 1.05, 0, 2)]},
+    "floor_foundation_corner": {"": [box(-1.05, 1, 0, 2, -1, 1.05)]},
+    "floor_foundation_front": {"": [box(-1, 1, 0, 2, -1, 1.05)]},
+    "ceiling_wood_large": {"": [slab(2, 2, 0, 0.05)]},
+    "rubble_half": {"": [rocks(24)]}, "rubble_large": {"": [rocks(35)]},
+    # Avlu
+    "hedge": {"": [slab(1, 0.27, 0, 1.17)]},
+    "well": {"": [cylinder(0.80, 0, 0.72), box(-0.88, -0.74, 0.7, 2.15, -0.08, 0.08), box(0.74, 0.88, 0.7, 2.15, -0.08, 0.08),
+                  prism_x([(0.80, 2.05), (0, 2.75), (-0.80, 2.05)], -1.15, 1.15)]},
+    "tree": {"": [cylinder(0.22, 0, 2.3)]},
+    # Mobilya
+    "armchair": {"": sofa(0.72, 0.48)}, "couch": {"": sofa(1.2, 0.96)},
+    "armor_stand": {"": [slab(0.35, 0.28, 0, 0.12), slab(0.34, 0.17, 0.12, 1.92)]},
+    "barrel_large": {"": [cylinder(0.70, 0, 1.55)]}, "barrel_small": {"": [cylinder(0.38, 0, 0.8)]},
+    "barrel_small_stack": {"": [cylinder(0.36, -0.4, 0.4, at, "z") for at in ((-0.37, 0.37), (0.37, 0.37), (0, 1.045))]},
+    "keg": {"": [cylinder(0.71, -0.76, 0.78, (0, 0.92), "z"), slab(0.6, 0.37, 0, 0.35)]},
+    **{name: {"": [slab(x, 1.2, 0, 0.42), box(-x - 0.04, x + 0.04, 0, 0.78, -1.2, -0.97)]}
+       for name, x in (("bed_double_a", 1.2), ("bed_single_a", 0.6))},
+    **{name: {"": [slab(x, 1.2, 0, 0.42), box(-x - 0.04, x + 0.04, 0, 0.78, -1.2, -0.97), box(-x - 0.04, x + 0.04, 0, 0.56, 0.97, 1.2)]}
+       for name, x in (("bed_double_b", 1.2), ("bed_single_b", 0.6))},
+    "bed_floor": {"": [slab(0.6, 1.2, 0, 0.18)]}, "bed_frame": {"": [slab(0.6, 1.2, 0, 0.58)]},
+    "bookcase_tall": {"": bookcase()},
+    "box_large": {"": [slab(0.6, 0.6, 0, 1.2)]}, "box_small": {"": [slab(0.4, 0.4, 0, 0.8)]},
+    "crates_stacked": {"": [box(-0.87, 0.47, 0, 1.44, -0.86, 0.2), box(-0.08, 0.8, 0, 0.8, 0, 0.87)]},
+    "cabinet_medium": {"": [slab(0.8, 0.4, 0, 0.8)]}, "cabinet_small": {"": [slab(0.4, 0.4, 0, 0.8)]},
+    **{name: {"": chair()} for name in ("chair_a", "chair_a_wood", "chair_b_wood")},
+    "chair_rustic": {"": chair((-0.3, 0.3, -0.3, -0.12))},
+    "chair_stool": {"": [slab(0.3, 0.3, 0, 0.4)]}, "stool_rustic": {"": [slab(0.3, 0.3, 0, 0.4)]},
+    "chest": {"": [box(-0.62, 0.62, 0, 0.48, -0.46, 0.46)], "chest_lid": [box(-0.66, 0.66, 0.48, 0.98, -0.5, 0.5)]},
+    "fireplace": {"": [box(-1.04, -0.6, 0, 1.23, -0.33, 0.33), box(0.6, 1.04, 0, 1.23, -0.33, 0.33), box(-0.6, 0.6, 0, 1.23, -0.33, -0.22),
+                       slab(1.17, 0.39, 1.23, 1.67), slab(0.65, 0.27, 1.67, 3.99), box(-0.6, 0.6, 0, 0.06, -0.3, 0.3)]},
+    "kitchen_counter": {"": [slab(1.0, 0.36, 0, 0.94)]},
+    "kitchen_stove": {"": [slab(0.64, 0.44, 0, 0.96), cylinder(0.12, 0.94, 2.94, (0.38, -0.24))]},
+    "pedestal": {"": [slab(0.275, 0.275, 0, 0.12), slab(0.2, 0.2, 0.1, 0.92), slab(0.26, 0.26, 0.9, 1.0)]},
+    **{name: {"": [box(-x, x, -0.08, 0.08, 0, 0.4)]}
+       for name, x in (("shelf_a_big", 0.8), ("shelf_a_small", 0.4), ("shelf_large", 0.8), ("shelf_small", 0.4))},
+    "shelves": {"": [box(-0.8, 0.8, y, y + 0.16, 0.2, 0.6) for y in (0.8, 2.0)]},
+    "table_long": {"": table(0.8, 1.6, 0.8, 0.64, 0.32, 0.08)}, "table_long_tablecloth": {"": table(0.8, 1.6, 0.8, 0.64, 0.32, 0.08)},
+    "table_long_broken": {"": [box(-0.92, 0, 0.6, 0.82, -1.6, 1.7), box(0, 0.46, 0.35, 0.8, -1.6, 1.55), box(-0.72, 0.72, 0, 0.6, 1.2, 1.52),
+                               box(-0.72, 0.72, 0, 0.6, -1.52, -1.2), box(0.4, 0.8, 0, 0.45, -1.7, 1.7)]},
+    "table_rustic_medium": {"": table(0.8, 0.8, 0.8, 0.64, 0.32, 0.08)}, "table_medium_tablecloth": {"": table(0.8, 0.8, 0.8, 0.64, 0.32, 0.08)},
+    "table_rustic_small": {"": table(0.4, 0.4, 0.8, 0.64, 0.24, 0.04)},
+    "table_low": {"": [slab(0.96, 0.6, 0, 0.4)]},
+    "table_medium": {"": table(0.8, 0.8, 0.8, 0.48, 0.18, 0.05)}, "table_medium_long": {"": table(1.2, 0.8, 0.8, 0.48, 0.18, 0.05)},
+    "table_small": {"": table(0.4, 0.4, 0.8, 0.48, 0.18, 0.04)},
+    "trunk_large_a": {"": [slab(0.58, 0.48, 0, 0.76)]}, "trunk_medium_a": {"": [slab(0.36, 0.32, 0, 0.55)]},
+    "trunk_small_a": {"": [slab(0.26, 0.21, 0, 0.37)]},
+    # Saklanma yerleri
+    "hide_wardrobe": {"": wardrobe(), "wardrobe_door_left": [box(-0.50, -0.005, 0.11, 2.14, 0.365, 0.405)],
+                      "wardrobe_door_right": [box(0.005, 0.50, 0.11, 2.14, 0.365, 0.405)]},
+    "hide_chest": {"": chest_shell(), "chest_lid": [slab(0.68, 0.40, 0.75, 0.96)]},
+    "hide_bed": {"": canopy_bed()},
+    "hide_curtain": {"": [slab(1.3, 0.04, 3.16, 3.24)]},
+    # Araba
+    "getaway_van": {"": van(), "van_door_left": [box(0.01, 0.895, 0.61, 2.17, -2.33, -2.27)],
+                    "van_door_right": [box(-0.895, -0.01, 0.61, 2.17, -2.33, -2.27)]},
+}
+
+
+# --- .glb'ye yazma ---
+
+def _hull_mesh(doc, data: bytearray, points) -> int:
+    """Dışbükey gövdeyi Godot noktalardan hesaplar; üçgenler yalnızca biçim gereğidir."""
+    points = np.asarray(points, "<f4")
+    order = np.arange(len(points), dtype="<u2")
+    index = np.concatenate([order, order[: -len(order) % 3]])
+
+    def view(array, count, component, kind, **extra):
+        data.extend(b"\0" * (-len(data) % 4))
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": array.nbytes})
+        data.extend(array.tobytes())
+        doc["accessors"].append({"bufferView": len(doc["bufferViews"]) - 1, "componentType": component,
+                                 "count": count, "type": kind, **extra})
+        return len(doc["accessors"]) - 1
+
+    position = view(points, len(points), 5126, "VEC3", min=points.min(0).tolist(), max=points.max(0).tolist())
+    indices = view(index, len(index), 5123, "SCALAR")
+    doc["meshes"].append({"name": "hull", "primitives": [{"attributes": {"POSITION": position}, "indices": indices}]})
+    return len(doc["meshes"]) - 1
+
+
+def attach(name: str, doc: dict, blob: bytes) -> bytes:
+    """Modelin COLLIDERS kaydını uygular ve yeni veriyi döndürür."""
+    data = bytearray(blob)
+    shapes, nodes = [], doc["nodes"]
+    origins = glb.origins(doc)
+    for part, wanted in COLLIDERS[name].items():
+        owner = next(i for i, n in enumerate(nodes) if n["name"] == (part or name))
+        origin = np.array(origins[owner])
+        triangles = glb.triangles(doc, blob, owner)
+        flat = []
+        for shape in wanted:
+            if shape["kind"] == "rocks":
+                points = triangles.reshape(-1, 3)
+                parts = glb.components(points, np.arange(len(points)))
+                flat += [hull(np.unique(points[p], axis=0)) for p in parts if len(p) >= 3 * shape["min_triangles"]]
+            else:
+                flat.append(shape)
+        children = []
+        for number, shape in enumerate(flat, 1):
+            node = {"name": f"{part or name}_shape{number}"}
+            if shape["kind"] == "box":
+                low, high = np.array(shape["low"]), np.array(shape["high"])
+                if not (high > low).all():
+                    raise ValueError(f"{name}: ters kutu {shape}")
+                shapes.append({"type": "box", "box": {"size": (high - low).round(4).tolist()}})
+                node["translation"] = ((low + high) / 2 - origin).round(4).tolist()
+            elif shape["kind"] == "cylinder":
+                length, middle = shape["end"] - shape["start"], (shape["start"] + shape["end"]) / 2
+                shapes.append({"type": "cylinder", "cylinder": {
+                    "height": round(length, 4), "radiusTop": shape["radius"], "radiusBottom": shape["radius"]}})
+                a, b = shape["at"]
+                at = np.array((a, middle, b) if shape["axis"] == "y" else (a, b, middle))
+                node["translation"] = (at - origin).round(4).tolist()
+                if shape["axis"] == "z":
+                    node["rotation"] = [0.70710678, 0, 0, 0.70710678]
+            else:
+                mesh = _hull_mesh(doc, data, np.array(shape["points"]) - origin)
+                shapes.append({"type": "convex", "convex": {"mesh": mesh}})
+            node["extensions"] = {"OMI_physics_body": {"collider": {"shape": len(shapes) - 1}}}
+            nodes.append(node)
+            children.append(len(nodes) - 1)
+        nodes.append({"name": f"{part or name}_body", "children": children,
+                      "extensions": {"OMI_physics_body": {"motion": {"type": "static"}}}})
+        nodes[owner].setdefault("children", []).append(len(nodes) - 1)
+    doc.setdefault("extensions", {})["OMI_physics_shape"] = {"shapes": shapes}
+    doc["extensionsUsed"] = sorted({*doc.get("extensionsUsed", []), "OMI_physics_body", "OMI_physics_shape"})
+    return bytes(data)
