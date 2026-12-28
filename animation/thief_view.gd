@@ -13,6 +13,10 @@ const FIDGET_AFTER := 6.0
 const TALK_LOOK_RANGE := 7.0
 const WIND_FEEL := 2.5         # itişin, gövdenin yatmasına katkısı
 const CAUGHT_TIME := 1.2       # sn, yakalanınca havada çırpınma
+const STOOP_MAX := 0.68        # en kısa arkadaşına boy verirken ya da alırken ne kadar çömeldiği
+const STOOP_SPEED := 0.8       # /sn
+const STOOP_BOW := Vector2(14.0, 12.0)  # derece, tam eğilince belin ve göğsün öne yatması
+const PALM := 0.12             # m, normal boyda bilekten avuca
 
 ## Kazağın rengi.
 @export var color := COLORS[0]: set = set_color
@@ -30,6 +34,7 @@ var _stretch := Spring.new(2.6, 0.32)
 var _measured := 0.0
 var _givers: Dictionary[int, bool] = {}  # şu an bana boy verenler
 var _partner: Node3D          # boy alıp verdiği arkadaş
+var _stoop := 0.0              # kısa arkadaşına eğilme, çömelmeyle aynı ölçüde
 var _reach_to := Vector3.ZERO
 var _reach_left := 0.0
 var _carry_box := Vector3.ZERO  # taşınan eşyanın ölçüsü, sıfırsa taşımıyor
@@ -248,6 +253,9 @@ func animate(delta: float) -> void:
 	if _player:
 		_shown_height = move_toward(_shown_height, _player.height, BodyTuning.HEIGHT_SMOOTH * delta)
 		crouch = clampf(1.0 - _player.body_height / _shown_height, 0.0, 0.7)
+	_stoop = move_toward(_stoop, _wanted_stoop(), STOOP_SPEED * delta)
+	crouch = maxf(crouch, _stoop)
+	giant = HeightRules.curve(_shown_height, [0.0, 0.0, 0.0, 0.0, 1.0])
 	bulk = MovementRules.by_height(_shown_height, [-1.0, 0.0, 1.0])
 	walk_speed = Tuning.SPEED_WALK * HeightRules.speed_mult(_shown_height)
 	_update_first_person()
@@ -261,6 +269,7 @@ func _apply_height(value: float) -> void:
 	_measured = value
 	BodyStretch.apply(_skeleton, value)
 	rig.measure()
+	girth = BodyStretch.girth(value)
 
 func _shape_pose(delta: float) -> void:
 	if _dangle_left > 0.0:
@@ -297,7 +306,9 @@ func _watch_water() -> void:
 
 func _update_look(delta: float) -> void:
 	if is_instance_valid(_partner):
-		look_at_point(_partner.global_position + Vector3.UP * (_partner.body_height - 0.2))
+		var view := _partner_view()
+		look_at_point(view.global_transform * view.rig.head_top(view._head_height() * 0.4) if view
+				else _partner.global_position + Vector3.UP * (_partner.body_height - 0.2))
 		return
 	_look_left -= delta
 	if _look_left > 0.0 and is_instance_valid(_look_body):
@@ -358,23 +369,70 @@ func _place_hands() -> void:
 		rig.hand_goal[1] = global_transform.affine_inverse() * _reach_to
 		rig.hand_goal_weight[1] = smoothstep(0.0, 0.7, k)
 
+func _partner_view() -> ThiefView:
+	for child in _partner.get_children():
+		if child is ThiefView:
+			return child
+	return null
+
+## Kısa arkadaşına eğilme: elleri onunkilere yetişsin diye ne kadar çömelmesi gerektiği, dik boyunun payı olarak.
+## Kendi gözünden bakan eğilmez: kamerası gövdeyle inmez, sırtının içinde kalırdı.
+func _wanted_stoop() -> float:
+	if _first_person or not is_instance_valid(_partner):
+		return 0.0
+	var view := _partner_view()
+	if view == null:
+		return 0.0
+	var theirs := view.global_transform * view.rig.shoulders()
+	var reach := (rig.arm_length + view.rig.arm_length) * 0.9
+	var above := global_position.y + _shown_height - _head_height() - 0.1 * girth - theirs.y
+	# Kollar aradaki yükseklik farkına yetiyorsa kimse eğilmez; yetmiyorsa eller buluşana kadar inilir.
+	var needed := smoothstep(0.06, 0.2, (above - reach) / _shown_height)
+	# Eğilince omuzlar öne de gider; aradaki yolun bir bölümü böyle kapanır.
+	var apart := Vector2(theirs.x - global_position.x, theirs.z - global_position.z).length() * 0.7
+	var covered := sqrt(maxf(reach * reach - apart * apart, 0.0))
+	return clampf((above - covered) / _shown_height, 0.0, STOOP_MAX) * needed
+
+## Eğilen, alırken de öne yatar; "receive" hareketi tek başına göğsü geriye atar.
+func _after_clips() -> void:
+	if _stoop <= 0.0:
+		return
+	var bow := STOOP_BOW * (_stoop / STOOP_MAX)
+	pose[HumanPose.SPINE].x = maxf(pose[HumanPose.SPINE].x, bow.x)
+	pose[HumanPose.CHEST].x = maxf(pose[HumanPose.CHEST].x, bow.y)
+
+## Eller, iki arkadaşın omuzları arasında avuç avuca buluşur; kolu uzun olan daha çok uzanır.
+## Arkadaşın görüntüsü yoksa (deneme gövdesi) göğsüne doğru uzanır.
 func _reach_partner() -> void:
 	var inverse := global_transform.affine_inverse()
-	var chest: Vector3 = inverse * (_partner.global_position + Vector3.UP * _partner.body_height * 0.62)
+	var view := _partner_view()
+	var mine := rig.shoulders()
+	var arm := rig.arm_length
+	var beat := sin(_clock * 13.0)
+	var target: Vector3 = inverse * (_partner.global_position + Vector3.UP * _partner.body_height * 0.62)
+	var apart := 0.10 * girth
+	if view:
+		var theirs: Vector3 = inverse * (view.global_transform * view.rig.shoulders())
+		var between := maxf(mine.distance_to(theirs) - PALM * (girth + view.girth), 0.0)
+		var far := clampf(between * arm / (arm + view.rig.arm_length), arm * 0.3, arm * 0.97)
+		target = mine + mine.direction_to(theirs) * far * (0.97 + 0.03 * beat)
+		apart = 0.10 * minf(girth, view.girth)
 	for side in 2:
 		var out := 1.0 - 2.0 * side
-		var from := rig.at[HumanRig.CHEST] + Vector3(out * 0.19, 0.12, 0.0)
-		var way := (chest + Vector3(out * 0.10, 0.0, 0.0) - from).normalized()
-		var pulse := 0.90 + 0.05 * sin(_clock * 13.0 + side * PI)
-		rig.hand_goal[side] = from + way * rig.arm_length * pulse
-		rig.hand_goal_weight[side] = 0.75
+		var from := mine + Vector3(out * 0.19 * girth, 0.0, 0.0)
+		var way: Vector3 = target + Vector3(out * apart, 0.0, 0.0) - from
+		if view:
+			rig.hand_goal[side] = from + way.limit_length(arm * 0.97)
+		else:
+			rig.hand_goal[side] = from + way.normalized() * arm * (0.90 + 0.05 * beat * out)
+		rig.hand_goal_weight[side] = 1.0 if view else 0.75
 
 func _hold_box() -> void:
-	var middle := rig.at[HumanRig.CHEST] + Vector3(0.0, -0.10 * rig.leg_length, 0.24 + _carry_box.z * 0.5)
+	var middle := rig.at[HumanRig.CHEST] + Vector3(0.0, -0.10 * rig.leg_length, 0.24 * girth + _carry_box.z * 0.5)
 	carry_anchor.position = middle
 	for side in 2:
 		var out := 1.0 - 2.0 * side
-		rig.hand_goal[side] = middle + Vector3(out * (_carry_box.x * 0.5 + 0.03), -_carry_box.y * 0.2, -0.04)
+		rig.hand_goal[side] = middle + Vector3(out * (_carry_box.x * 0.5 + 0.03 * girth), -_carry_box.y * 0.2, -0.04)
 		rig.hand_goal_weight[side] = 1.0
 
 # --- Birinci şahıs ---

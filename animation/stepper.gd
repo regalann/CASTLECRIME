@@ -76,8 +76,13 @@ func update(delta: float, root: Transform3D, velocity: Vector3, yaw_rate: float,
 				foot.from_yaw = foot.yaw
 			else:
 				continue
-		foot.swing = minf(foot.swing + delta / air_time, 1.0)
 		var left := (1.0 - foot.swing) * air_time
+		if walking:
+			# Geç kalkan ayak, sırası gelince yerde olacak kadar hızlanır; yoksa ayaklar döngüden kopar
+			# ve iki ayak üst üste basar (koşarak başlayan cüce).
+			left = minf(left, (1.0 - phase) / frequency)
+		foot.swing = minf(foot.swing + (1.0 - foot.swing) * delta / maxf(left, delta), 1.0)
+		left = maxf(left - delta, 0.0)
 		var lead := (flat * (left + ground_time * 0.5)).limit_length(reach + flat.length() * left)
 		var landing := root * foot.home + lead
 		if foot.swing >= 0.3 or not foot.ground:

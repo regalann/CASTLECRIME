@@ -3,7 +3,14 @@
 Hepsini görmek için `animation/demo/animation_demo.tscn` sahnesini aç (sağ/sol ok: bölüm, yukarı/aşağı ok: ortadaki hırsızın boyu, boşluk: durdur). Öteki şatoların canlıları: `creature_demo.tscn`.
 Test: `tests/run.sh animation`
 
-Hareketler dosyada kayıtlı animasyon değildir; her karede boydan ve hızdan hesaplanır. Basılı ayak dünyada sabit durur, gövde üstünden geçer. Böylece 1,00 m ile 2,70 m arasındaki her boyda ayak kaymaz: kısa oyuncu sık ve küçük, uzun oyuncu ağır ve geniş adım atar.
+Hareketler dosyada kayıtlı animasyon değildir; her karede boydan ve hızdan hesaplanır. Basılı ayak dünyada sabit durur, gövde üstünden geçer. Böylece 0,50 m'lik cüceden 7,25 m'lik deve her boyda ayak kaymaz: kısa oyuncu sık ve küçük, uzun oyuncu ağır ve geniş adım atar.
+
+## Cüceden deve
+
+- Biçim `BodyStretch` içindedir: cücede baş, el ve ayak küçülür, devde irileşir ve kalınlaşır. Ayak açıklığı, basış ve avuç `BodyStretch.girth(boy)` ile büyür.
+- Cüce saniyede en çok 9 kez basar (`StrideRules.MAX_FREQUENCY`); arada iki ayağı da havadadır. Dev yürürken saniyede bir adım bile atmaz, her basışta gövdesi çöker.
+- Boy alıp verirken eller iki arkadaşın omuzları arasında buluşur. Arkadaşı çok kısaysa uzun olan diz çöküp eğilir. Kendi gözünden bakan eğilmez, kamerası yerinde kalır.
+- Elde ve kucakta duran eşya, taşıyan kaç metre olursa olsun kendi ölçüsünde kalır; kemikler büyümez, yalnızca görüntü kalınlaşır.
 
 ## Takmak
 

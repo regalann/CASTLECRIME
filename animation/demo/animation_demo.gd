@@ -6,6 +6,8 @@ const THIEF := preload("res://animation/thief_player.tscn")
 const OWNER := preload("res://animation/owner_view.tscn")
 const CAT := preload("res://animation/cat_view.tscn")
 const HEIGHTS: Array[float] = [1.0, 1.85, 2.7]
+## Sınır kalkınca gelen boylar: cüce, kapıdan çömelerek geçen ve beş kişilik ekibin devi. {boy, yeri, döndüğü çember}
+const EXTREMES: Array[Vector3] = [Vector3(0.5, -4.5, 0.5), Vector3(4.4, -0.5, 1.6), Vector3(7.25, 5.0, 2.4)]
 const GAP := 2.7
 
 ## {yazı, süre, işlev}. İşlev bölümün başında bir kez çağrılır, await kullanabilir.
@@ -15,6 +17,10 @@ var _sections: Array[Array] = [
 	["Sessiz yürüyüş", 5.0, _show_walk.bind(false, true)],
 	["Zıplama", 4.0, _show_jump],
 	["Boy aktarımı", 6.5, _show_transfer],
+	["Cüce, 4,40 m ve dev: yürüyüş", 6.0, _show_extremes.bind(false, false)],
+	["Cüce, 4,40 m ve dev: koşu", 5.0, _show_extremes.bind(true, false)],
+	["Cüce, 4,40 m ve dev: sessiz yürüyüş", 5.0, _show_extremes.bind(false, true)],
+	["Dev, cüceye boy verir", 9.0, _show_giant_transfer],
 	["Ev sahibi uyandı!", 2.5, _show_clips.bind([&"startle"])],
 	["Taşıma, uzanma, fırlatma", 4.0, _show_items],
 	["Saklanma: sandık, yatak altı, dolap", 4.0, _show_clips.bind([&"hide_chest", &"hide_bed", &"hide_wardrobe"])],
@@ -144,6 +150,30 @@ func _show_transfer() -> void:
 		if not await _wait(0.04):
 			return
 	EventBus.height_flow_stopped.emit(1, 2, EventBus.HeightStop.GIVER_AT_MIN)
+
+func _show_extremes(run: bool, crouch: bool) -> void:
+	_look(Vector3(0.5, 3.3, 0), 21.0)
+	for i in EXTREMES.size():
+		var body := _thief(i + 1, EXTREMES[i].x, Vector3(EXTREMES[i].y, 0, 0.8), PI * 0.5)
+		body.move_input = Vector2(0, -1)
+		body.wants_run = run
+		body.wants_crouch = crouch
+		_circling[body] = EXTREMES[i].z
+
+func _show_giant_transfer() -> void:
+	_thief(1, Tuning.HEIGHT_MAX, Vector3(-1.0, 0, 0), -PI * 0.5)
+	_thief(2, Tuning.HEIGHT_MIN, Vector3(1.0, 0, 0), PI * 0.5)
+	_look(Vector3(0, 2.4, 0), 15.0)
+	if not await _wait(1.0):
+		return
+	EventBus.height_flow_started.emit(1, 2)
+	for i in 170:
+		var moved := (i + 1) * 0.01
+		EventBus.height_changed.emit(1, Tuning.HEIGHT_MAX - moved)
+		EventBus.height_changed.emit(2, Tuning.HEIGHT_MIN + moved)
+		if not await _wait(0.04):
+			return
+	EventBus.height_flow_stopped.emit(1, 2, EventBus.HeightStop.RELEASED)
 
 func _show_clips(names: Array) -> void:
 	var all := _three(PI * 0.85)

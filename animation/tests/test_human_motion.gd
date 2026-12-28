@@ -1,7 +1,7 @@
 extends TestCase
-## Hırsızın hareketi her boyda tutuyor mu: ayak kaymıyor, yere batmıyor, baş gövdenin boyunda.
+## Hırsızın hareketi cüceden deve her boyda tutuyor mu: ayak kaymıyor, yere batmıyor, baş gövdenin boyunda.
 
-const HEIGHTS: Array[float] = [1.0, 1.3, 1.85, 2.3, 2.7]
+const HEIGHTS: Array[float] = [0.5, 1.0, 1.3, 1.85, 2.7, 4.4, 7.25]
 const PLAYER := preload("res://animation/thief_player.tscn")
 
 var _floor: StaticBody3D
@@ -19,15 +19,24 @@ func after_each() -> void:
 	for child in get_children():
 		child.free()
 
-func _thief(height: float) -> PlayerBody:
+func _thief(height: float, at := Vector3.ZERO, yaw := 0.0) -> PlayerBody:
 	var body: PlayerBody = PLAYER.instantiate()
 	body.reset_height(height)
 	body.body_height = height
+	body.position = at
+	body.rotation.y = yaw
 	add_child(body)
 	return body
 
+## Dev eğik durur; payı boyuyla büyür.
+func _slack(height: float, least: float) -> float:
+	return maxf(least, height * 0.03)
+
 func _view(body: PlayerBody) -> ThiefView:
 	return body.get_node("ThiefView")
+
+func _head_top(body: PlayerBody) -> float:
+	return (_view(body).global_transform * _view(body).rig.head_top(BodyStretch.head_height(body.height))).y
 
 func _bone(view: HumanView, bone: int) -> Vector3:
 	return view.global_transform * view.rig.at[bone]
@@ -44,7 +53,8 @@ func test_planted_feet_do_not_slide() -> void:
 			var steps := [0]
 			view.foot_down.connect(func(_side: int, _at: Vector3) -> void: steps[0] += 1)
 			var before: Array[Vector3] = [Vector3.INF, Vector3.INF]
-			for i in 90:
+			# Dev saniyede bir adım bile atmaz; ona daha uzun bakılır.
+			for i in int(90 * maxf(1.0, height / Tuning.HEIGHT_TALL)):
 				await get_tree().physics_frame
 				for side in 2:
 					var foot := view.stepper.feet[side]
@@ -62,22 +72,22 @@ func test_planted_feet_do_not_slide() -> void:
 
 func test_short_steps_faster_than_tall() -> void:
 	var speeds: Array[float] = []
-	for height: float in [1.0, 1.85, 2.7]:
+	for height: float in [0.5, 1.0, 1.85, 2.7, 4.4, 7.25]:
 		var leg := 0.7 * BodyStretch.body_scale(height)
 		speeds.append(StrideRules.frequency(Tuning.SPEED_WALK * HeightRules.speed_mult(height), leg))
-	check("kısa, normalden sık adım atar", speeds[0] > speeds[1])
-	check("uzun, normalden seyrek adım atar", speeds[2] < speeds[1])
+	for i in range(1, speeds.size()):
+		check("%d. boy bir kısasından seyrek adım atar" % i, speeds[i] < speeds[i - 1])
 
 func test_head_is_at_body_height() -> void:
 	for height in HEIGHTS:
 		var body := _thief(height)
 		await frames(40)
-		near("%.2f m ayakta" % height, _view(body).rig.head_top(BodyStretch.HEAD).y, height, 0.05)
+		near("%.2f m ayakta" % height, _head_top(body), height, _slack(height, 0.05))
 		body.wants_crouch = true
 		await frames(60)
 		# 1,30 m altında baş ve ayaklar zaten çömelme boyunu doldurur.
 		if height > 1.3:
-			near("%.2f m çömelmiş" % height, _view(body).rig.head_top(BodyStretch.HEAD).y, body.body_height, 0.08)
+			near("%.2f m çömelmiş" % height, _head_top(body), body.body_height, _slack(height, 0.08))
 		body.free()
 
 ## Şato sahibine özel olanlar test_castle_dwellers.gd içinde onun ölçüleriyle denenir.
@@ -85,7 +95,7 @@ func test_every_clip_stays_above_floor() -> void:
 	const OWNERS: Array[String] = ["sleep", "wake", "lie_down", "search", "chase", "spot", "tired", "peek_low", "peek_high", "catch"]
 	const BONES: Array[int] = [HumanRig.L_HAND, HumanRig.R_HAND, HumanRig.L_FOOT, HumanRig.R_FOOT, HumanRig.HEAD, HumanRig.HIPS]
 	var methods := HumanClips.new().get_script().get_script_method_list() as Array
-	for height: float in [1.0, 1.85, 2.7]:
+	for height: float in [0.5, 1.0, 1.85, 2.7, 7.25]:
 		var body := _thief(height)
 		var view := _view(body)
 		await frames(20)
@@ -120,10 +130,97 @@ func test_height_transfer_uses_arms() -> void:
 	EventBus.height_changed.emit(1, 1.35)
 	EventBus.height_changed.emit(2, 2.35)
 	await frames(120)
-	near("alanın başı 2,35 m'de", _view(taker).rig.head_top(BodyStretch.HEAD).y, 2.35, 0.08)
+	near("alanın başı 2,35 m'de", _head_top(taker), 2.35, 0.08)
 	EventBus.height_flow_stopped.emit(1, 2, EventBus.HeightStop.RELEASED)
 	await frames(30)
 	check("bırakınca biter", not _view(giver).clips.is_playing(&"give") and not _view(taker).clips.is_playing(&"receive"))
+
+## Boy farkı ne olursa olsun eller avuç avuca buluşur: uzun olan diz çöker, kısa olan kollarını kaldırır.
+func test_hands_meet_at_any_height() -> void:
+	for pair: Array in [[0.5, 7.25, 1.3], [7.25, 0.5, 2.0], [1.0, 4.4, 1.3], [1.85, 1.85, 1.0], [2.7, 1.0, 1.3]]:
+		var giver := _thief(pair[0])
+		var taker := _thief(pair[1], Vector3(0, 0, -pair[2]), PI)
+		taker.peer_id = 2
+		await frames(5)
+		EventBus.height_flow_started.emit(1, 2)
+		await frames(100)
+		var palms := ThiefView.PALM * (BodyStretch.girth(pair[0]) + BodyStretch.girth(pair[1]))
+		for side in 2:
+			var gap := _bone(_view(giver), HumanRig.L_HAND + side * 4).distance_to(_bone(_view(taker), HumanRig.R_HAND - side * 4))
+			check("%.2f m'den %.2f m'ye: bilekler %.2f m uzak" % [pair[0], pair[1], gap], gap < palms + 0.15)
+		EventBus.height_flow_stopped.emit(1, 2, EventBus.HeightStop.RELEASED)
+		await frames(80)
+		for body: PlayerBody in [giver, taker]:
+			near("%.2f m bırakınca doğrulur" % body.height, _head_top(body), body.height, _slack(body.height, 0.08))
+		giver.free()
+		taker.free()
+
+## Kendi gözünden bakan dev eğilmez; kamerası gövdesiyle inmez.
+func test_first_person_giant_does_not_stoop() -> void:
+	var giant := _thief(7.25)
+	var dwarf := _thief(0.5, Vector3(0, 0, -1.3), PI)
+	dwarf.peer_id = 2
+	var camera := Camera3D.new()
+	giant.add_child(camera)
+	camera.make_current()
+	await frames(5)
+	EventBus.height_flow_started.emit(1, 2)
+	await frames(100)
+	near("çömelmedi", _view(giant).crouch, 0.0, 0.001)
+
+## Diz hiçbir boyda geriye kırılmaz: hep öne, çömelince öne ve dışa bakar.
+func test_knees_bend_forward() -> void:
+	for height: float in [0.5, 1.85, 4.4, 7.25]:
+		for crouched: bool in [false, true]:
+			var body := _thief(height)
+			var view := _view(body)
+			body.move_input = Vector2(0, -1)
+			body.wants_crouch = crouched
+			await frames(60)
+			var worst := INF
+			for i in 120:
+				await get_tree().physics_frame
+				for side in 2:
+					var hip := view.rig.at[HumanRig.L_UPPER_LEG + side * 3]
+					var shin := view.rig.at[HumanRig.L_LOWER_LEG + side * 3] - hip
+					var whole := view.rig.at[HumanRig.L_FOOT + side * 3] - hip
+					var bend := shin - whole * shin.dot(whole) / whole.length_squared()
+					var front := Vector3((1.0 - 2.0 * side) * (0.12 + view.crouch * 0.9), 0.0, 1.0).normalized()
+					worst = minf(worst, bend.dot(front) / view.rig.leg_length)
+			check("%.2f m, çömelme %s: diz en çok %.3f bacak boyu geride" % [height, crouched, -worst], worst > -0.02)
+			body.free()
+
+## Cüce tıpır tıpır, dev ağır ağır basar. Her basış ayrı duyulacak kadar aralıklıdır.
+func test_dwarf_scurries_giant_plods() -> void:
+	var counts: Array[int] = []
+	for height: float in [0.5, 1.85, 7.25]:
+		var body := _thief(height)
+		body.move_input = Vector2(0, -1)
+		await frames(30)
+		var landed: Array[int] = []
+		_view(body).foot_down.connect(func(_side: int, _at: Vector3) -> void: landed.append(Engine.get_physics_frames()))
+		await frames(240)
+		counts.append(landed.size())
+		for i in range(1, landed.size()):
+			check("%.2f m: iki basış arası %d kare" % [height, landed[i] - landed[i - 1]], landed[i] - landed[i - 1] >= 4)
+		body.free()
+	check("cüce 4 saniyede %d kez basar" % counts[0], counts[0] >= 28 and counts[0] <= 2 * StrideRules.MAX_FREQUENCY * 4.0 + 1)
+	check("normal boy %d kez basar" % counts[1], counts[1] < counts[0] and counts[1] > counts[2])
+	check("dev 4 saniyede %d kez basar" % counts[2], counts[2] >= 3 and counts[2] <= 5)
+
+## Kucaktaki kutu her boyda iki elin arasındadır. Cücenin kolları büyük kutuyu saramaz; ona boyuna göre kutu verilir.
+func test_carried_box_stays_between_hands() -> void:
+	for height: float in [0.5, 1.85, 7.25]:
+		var box := Vector3(0.62, 0.50, 0.45) * minf(height, 1.0)
+		var body := _thief(height)
+		var view := _view(body)
+		view.start_carry(box)
+		await frames(40)
+		for side in 2:
+			var hand := view.carry_anchor.global_transform.affine_inverse() * _bone(view, HumanRig.L_HAND + side * 4)
+			var gap := absf(hand.x) - box.x * 0.5
+			check("%.2f m: bilek kutunun yanından %.2f m uzak" % [height, gap], gap > -0.02 and gap < 0.1 * BodyStretch.girth(height) + 0.05)
+		body.free()
 
 func test_receives_until_last_giver_stops() -> void:
 	var taker := _thief(1.5)
