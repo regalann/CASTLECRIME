@@ -177,6 +177,93 @@ func _bars(head_yaw: float, rattle: float) -> Dictionary:
 		WRISTS: Vector3(0, 0, 60), SHOULDERS: Vector3(0, -6, -6), FACE: Vector3(0.4, 0.15, 0.3),
 	}
 
+# --- Arkadaşa şaka ---
+
+## Kafasına eşya yedi: başı döner, ayakta zor durur. Döngüdür, bırakılana kadar sürer.
+func stunned() -> PoseClip:
+	var clip := PoseClip.new(1.5, true).with_fade(0.1)
+	for i in 8:
+		clip.key(1.5 * i / 8.0, _reel(TAU * i / 8.0))
+	return clip
+
+## Baş daire çizer; göğüs ve kalça onu geriden izler.
+func _reel(turn: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0.10 * sin(turn - 1.2), -0.10 + 0.02 * cos(turn * 2.0), 0.06 * cos(turn - 1.2)),
+		HIPS_TURN: Vector3(4.0 * cos(turn - 1.2), 0, -6.0 * sin(turn - 1.2)),
+		SPINE: Vector3(5.0 + 7.0 * cos(turn - 0.6), 0, -8.0 * sin(turn - 0.6)),
+		CHEST: Vector3(7.0 + 8.0 * cos(turn - 0.3), 0, -9.0 * sin(turn - 0.3)),
+		HEAD: Vector3(10.0 + 20.0 * cos(turn), 0, -22.0 * sin(turn)),
+		SHOULDERS: Vector3(0, -4, -10),
+		L_HAND: Vector3(0.38 + 0.16 * sin(turn), -0.70 + 0.10 * sin(turn), 0.22 + 0.16 * cos(turn)),
+		R_HAND: Vector3(0.38 - 0.16 * sin(turn), -0.70 - 0.10 * sin(turn), 0.22 + 0.16 * cos(turn)),
+		ELBOWS: Vector3(0.7, 0, -0.8), WRISTS: Vector3(0, 0, -25),
+		FACE: Vector3(0.45 + 0.15 * sin(turn), 0.45, 1),
+	}
+
+## Sersemliği geçti: başını silkeler, gözünü kırpıştırır.
+func come_round() -> PoseClip:
+	var clip := PoseClip.new(0.75).with_fade(0.12) \
+		.key(0.0, {HEAD: Vector3(16, 0, 0), CHEST: Vector3(8, 0, 0), FACE: Vector3(1, 0.2, 1)})
+	for i in 5:
+		var side := 1.0 - 2.0 * (i % 2)
+		clip.key(0.10 + i * 0.09, {HEAD: Vector3(12.0 - 2.0 * i, 26.0 * side, 5.0 * side), CHEST: Vector3(6, 5.0 * side, 0), FACE: Vector3(1, 0.2, 1)})
+	return clip.key(0.62, {HEAD: Vector3(-4, 0, 0), CHEST: Vector3(-3, 0, 0), FACE: Vector3(0, 0.3, 1)}) \
+		.key(0.75, {HEAD: Vector3.ZERO, CHEST: Vector3.ZERO, FACE: Vector3.ZERO})
+
+## Boş elle arkadaşını iter: kollar bir anda açılır. Ellerin yüksekliğini ThiefView arkadaşının boyuna göre verir.
+func shove() -> PoseClip:
+	return PoseClip.new(0.55).with_fade(0.05) \
+		.key(0.0, _push(Vector3(0.05, -0.10, 0.45), 0.0)).key(0.08, _push(Vector3(-0.04, 0.02, 0.97), 1.0)) \
+		.key(0.22, _push(Vector3(-0.04, 0.02, 0.95), 0.9)).key(0.55, _push(Vector3(0.08, -0.75, 0.30), 0.0))
+
+func _push(hands: Vector3, k: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0, -0.07 * k, 0.16 * k), HIPS_TURN: Vector3(8.0 * k, 0, 0),
+		SPINE: Vector3(-4.0 + 15.0 * k, 0, 0), CHEST: Vector3(-4.0 + 17.0 * k, 0, 0), HEAD: Vector3(-4.0 * k, 0, 0),
+		HANDS: hands, ELBOWS: Vector3(0.9, -0.7, -0.2), WRISTS: Vector3(0, 0, 60.0 * k), SHOULDERS: Vector3(0, -22.0 * k, 4.0 * k),
+		FACE: Vector3(0.45 * k, 0.35 * k, 0),
+	}
+
+## İtildi: kollarını yel değirmeni gibi çevirip dengesini bulur. Gövdenin yattığı yönü ThiefView verir.
+func shoved() -> PoseClip:
+	var clip := PoseClip.new(1.0).with_fade(0.05) \
+		.key(0.0, _flail(0.0, 0.6))
+	for i in 7:
+		clip.key(0.07 + i * 0.10, _flail(i * 1.65, 1.0 - 0.08 * i))
+	return clip.key(1.0, {
+		HIPS: Vector3.ZERO, HANDS: Vector3(0.18, -0.85, 0.12), ELBOWS: Vector3(0.35, 0, -1), SHOULDERS: Vector3.ZERO, FACE: Vector3.ZERO})
+
+func _flail(turn: float, k: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0, -0.09 * k, 0), SHOULDERS: Vector3(0, 0, 18.0 * k), ELBOWS: Vector3(0.6, -0.6, -0.5),
+		L_HAND: Vector3(0.62, 0.62 * sin(turn), 0.55 * cos(turn)) * k + Vector3(0.18, -0.85, 0.12) * (1.0 - k),
+		R_HAND: Vector3(0.62, 0.62 * sin(turn + PI), 0.55 * cos(turn + PI)) * k + Vector3(0.18, -0.85, 0.12) * (1.0 - k),
+		FACE: Vector3(0, 0.95 * k, 0.4),
+	}
+
+## Şakayı yapan önce parmağıyla gösterir, sonra karnını tutup güler.
+func laugh() -> PoseClip:
+	var clip := PoseClip.new(1.6).with_fade(0.12) \
+		.key(0.0, _giggle(0.0, 0.0, 0.0)).key(0.14, _giggle(1.0, 0.0, 1.0)).key(0.28, _giggle(1.0, 0.0, 0.0)).key(0.42, _giggle(1.0, 0.1, 1.0))
+	for i in 9:
+		clip.key(0.58 + i * 0.10, _giggle(0.0, sin(PI * (0.25 + i * 0.075)), 1.0 - (i % 2)))
+	return clip.key(1.6, {
+		HIPS: Vector3.ZERO, SPINE: Vector3.ZERO, CHEST: Vector3.ZERO, HEAD: Vector3.ZERO, SHOULDERS: Vector3.ZERO,
+		HANDS: Vector3(0.12, -0.80, 0.18), ELBOWS: Vector3(0.5, 0, -1), WRISTS: Vector3.ZERO, FACE: Vector3(0.3, 0.2, 0)})
+
+## point: sağ el arkadaşını gösterir; bend: gülmekten iki büklüm; ha: her kahkahada sarsılma.
+func _giggle(point: float, bend: float, ha: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0, -0.04 - 0.06 * bend - 0.03 * ha, -0.06 * bend),
+		SPINE: Vector3(-4.0 + 16.0 * bend, 0, 0), CHEST: Vector3(-7.0 + 20.0 * bend + 5.0 * ha, 0, 0),
+		HEAD: Vector3(-10.0 + 18.0 * bend - 5.0 * ha, 0, 0), SHOULDERS: Vector3(0, -6, 3.0 + 10.0 * ha),
+		L_HAND: Vector3(-0.30, -0.36, 0.46), L_ELBOW: Vector3(1, -0.4, -0.2), L_WRIST: Vector3(0, 0, -45),
+		R_HAND: Vector3(-0.22, -0.44, 0.46).lerp(Vector3(0.02, 0.04 + 0.05 * ha, 0.95), point),
+		R_ELBOW: Vector3(1, -0.4, -0.2), R_WRIST: Vector3(0, 0, -45.0 * (1.0 - point)),
+		FACE: Vector3(0.35 + 0.65 * bend, 0.75 + 0.25 * ha, 0),
+	}
+
 # --- Saklanma ---
 
 ## Sandık: dizler karında, baş önde.
