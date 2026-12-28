@@ -4,7 +4,7 @@ Ana sahneye tek düğüm konur: `audio/game_audio.tscn`, `Main`'in altına (men�
 
 | Dosya | İçindeki |
 |---|---|
-| `step_sounds.gd` | Ayak sesi: şiddet, boya göre kalınlık, zemin |
+| `step_sounds.gd` | Ayak sesi: yürüyüş, şiddet, boya göre kalınlık, zemin |
 | `creature_sounds.gd` | Kedi ve şato sahibi |
 | `event_sounds.gd` | Eşya, boy aktarımı, mırıldanma, saklanma, yakalanma, süre |
 | `obstacle_sounds.gd` | 2-10. şatoların engelleri |
@@ -22,6 +22,7 @@ Test: `tests/run.sh audio/`. Hazır turu kaydetmek için: `godot --path . --writ
 ## Oyuncu ne duyar
 
 - **Boy:** uzunun adımı daha gür, daha kalın ve uzaktan duyulur; 1,95 m'den sonra altına gümleme biner. Kısanınki ince ve hafiftir. Düzey, `noise_made` ile gelen şiddetten hesaplanır: kedi neyi duyuyorsa oyuncu da onu duyar.
+- **Yürüyüş:** her zeminin üç ayrı kaydı var. Yürüyen topuk ve burun basar (`step/stone`), koşan sert vurur ve sürter (`step/stone_run`), çömelen parmak ucunda süzülür, pantolonu hışırdar (`step/stone_sneak`). Zıplayan koşan ayak gibi iner. Kendi ayağının düzeyi uzaklıktan değil `AudioRules.own_step_db`'den gelir; yoksa kulağa yakın olduğu için yürüyüş de koşu da tavana dayanır ve aynı duyulurdu.
 - **Cüce ve dev:** boyun sınırı yok (0,50 m - 7,25 m). Cüce minik minik tıpırdar; ayakları saniyede on beş kez bassa da ses saniyede en çok on kez çıkar. 3,2 m'den sonra her adımda yer titrer, raflardaki tabaklar şıngırdar (`step/quake`); titreme boyla artar. Dev kendi adımını da duyar: ses kulağının en çok 2 m altından gelir. Boy aktarma ve mırıldanma sesi 7 m'ye kadar kalınlaşarak sürer ve gövdenin göğsünde kalır.
 - **An:** gövdenin `foot_down` bildiren bir görüntüsü varsa (`animation/thief_player.tscn`) adım sesi `noise_made`'i beklemez, ayak yere değince çıkar; şiddeti aynı kuraldan hesaplanır. Zıplayıp inme ve yüzme yine `noise_made` ile duyulur.
 - **Kedi:** mırlar, kıpırdanır, uyanınca tıslar, koşarken patileri duyulur, süt içer.
@@ -41,6 +42,17 @@ Test: `tests/run.sh audio/`. Hazır turu kaydetmek için: `godot --path . --writ
 | Sinyali olmayan ses | `EventBus.sound_requested.emit(&"door/open", konum)`, her makinede yerel |
 | Dönen bir şeyin sesi | Düğümü `sound_source` grubuna koy, `sound` meta'sına `SoundBank.LOOPS` içinden bir ad yaz |
 | Düğme | Tık sesi kendiliğinden gelir. Başka ses için `sound` meta'sı: `"ui/confirm"`, `"ui/back"`; boşsa sessizdir. |
+
+Dolap ve sahip için hazır, çağıranın `sound_requested` ile istediği sesler:
+
+| Ses | Ne zaman |
+|---|---|
+| `hide/breath` | Saklanırken arada bir: gergin, hafif nefes |
+| `hide/hold`, `hide/gasp` | Nefesini tutunca; dayanamayıp bırakınca |
+| `hide/creak` | Dolabın kapağı içeriden aralanınca |
+| `owner/bonk` | Sahibin kafasına eşya çarpınca |
+
+Nefes sesleri, konumun 3 m yakınındaki oyuncunun boyuna göre incelir veya kalınlaşır.
 
 ### Engeller
 

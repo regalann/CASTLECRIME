@@ -9,9 +9,11 @@ const ROOT := "res://audio/sfx/%s.ogg"
 ## Ad -> [duyulduğu uzaklık (m), perdenin rastgele oynadığı oran].
 const CUES: Dictionary[StringName, Array] = {
 	&"step/stone": [18.0, 0.06], &"step/wood": [18.0, 0.06], &"step/carpet": [14.0, 0.06], &"step/grass": [16.0, 0.06],
+	&"step/stone_run": [30.0, 0.05], &"step/wood_run": [30.0, 0.05], &"step/carpet_run": [24.0, 0.05], &"step/grass_run": [26.0, 0.05], &"step/gold_run": [34.0, 0.05],
+	&"step/stone_sneak": [8.0, 0.06], &"step/wood_sneak": [8.0, 0.06], &"step/carpet_sneak": [8.0, 0.06], &"step/grass_sneak": [8.0, 0.06], &"step/gold_sneak": [10.0, 0.06],
 	&"step/heavy": [30.0, 0.05], &"step/quake": [45.0, 0.04], &"step/creak": [30.0, 0.08], &"step/owner": [26.0, 0.04], &"step/cat": [12.0, 0.08],
 	&"cat/stir": [18.0, 0.04], &"cat/wake": [35.0, 0.03], &"cat/meow": [30.0, 0.05], &"cat/scared": [30.0, 0.04],
-	&"owner/wake": [60.0, 0.0], &"owner/mutter": [28.0, 0.03], &"owner/spot": [40.0, 0.02],
+	&"owner/wake": [60.0, 0.0], &"owner/bonk": [40.0, 0.03], &"owner/mutter": [28.0, 0.03], &"owner/spot": [40.0, 0.02],
 	&"owner/give_up": [35.0, 0.02], &"owner/bed": [30.0, 0.0], &"owner/laugh": [40.0, 0.0], &"owner/cough": [25.0, 0.03],
 	&"item/hit_metal": [28.0, 0.08], &"item/hit_metal_big": [40.0, 0.05], &"item/hit_glass": [24.0, 0.08],
 	&"item/hit_wood": [22.0, 0.08], &"item/hit_stone": [24.0, 0.08], &"item/hit_soft": [14.0, 0.08],
@@ -21,6 +23,7 @@ const CUES: Dictionary[StringName, Array] = {
 	&"item/secure": [30.0, 0.0], &"item/pour_milk": [14.0, 0.03],
 	&"height/stop": [18.0, 0.03], &"height/limit": [18.0, 0.0],
 	&"hide/wardrobe": [16.0, 0.04], &"hide/chest": [16.0, 0.04], &"hide/bed": [12.0, 0.05], &"hide/curtain": [12.0, 0.05],
+	&"hide/breath": [9.0, 0.03], &"hide/hold": [9.0, 0.03], &"hide/gasp": [24.0, 0.03], &"hide/creak": [16.0, 0.05],
 	&"door/open": [22.0, 0.06], &"door/close": [24.0, 0.06],
 	&"jail/caught": [40.0, 0.0], &"jail/close": [40.0, 0.03], &"jail/open": [35.0, 0.03], &"jail/keys": [16.0, 0.05],
 	&"obstacle/lever": [26.0, 0.04], &"obstacle/unlock": [26.0, 0.0],

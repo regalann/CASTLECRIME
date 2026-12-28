@@ -9,12 +9,15 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 
 | Kayıt | Yapan | Kaynak |
 |---|---|---|
+| Breathing_scared.wav | Adam_N | <https://freesound.org/people/Adam_N/sounds/166125/> |
+| gasp-1 | bacruz666 | <https://freesound.org/s/341908/> |
 | Cough | Bramdv | <https://freesound.org/people/Bramdv/sounds/209719/> |
 | glass-shattering_02.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203374/> |
 | glass-shattering_03.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203373/> |
 | glass-shattering_05.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203377/> |
 | duck-1 | DrMaysta | <https://freesound.org/s/418509/> |
 | Cough 2.wav | ecfike | <https://freesound.org/people/ecfike/sounds/154443/> |
+| gasp-2 | GentlemanWalrus | <https://freesound.org/s/180005/> |
 | owl-1 | howebzar | <https://freesound.org/s/415153/> |
 | drip-1 | Iamgiorgio | <https://freesound.org/s/371830/> |
 | gate-1 | jaava73 | <https://freesound.org/s/54269/> |
@@ -51,6 +54,11 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | footstep_grass_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | footstep_grass_003 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | footstep_grass_004 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| footstep_snow_000 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| footstep_snow_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| footstep_snow_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| footstep_snow_003 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| footstep_snow_004 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | footstep_wood_000 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | footstep_wood_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | footstep_wood_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
@@ -94,6 +102,7 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | impactSoft_heavy_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactSoft_heavy_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactSoft_heavy_003 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| impactSoft_heavy_004 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactSoft_medium_000 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactSoft_medium_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactSoft_medium_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
@@ -103,6 +112,7 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | impactWood_heavy_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactWood_heavy_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactWood_heavy_003 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| impactWood_heavy_004 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactWood_light_000 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactWood_light_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactWood_light_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
@@ -117,8 +127,12 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | roaring wind.aiff | klangfabrik | <https://freesound.org/people/klangfabrik/sounds/117773/> |
 | door hinge squeak creak o,c.aiff | kyles | <https://freesound.org/people/kyles/sounds/51805/> |
 | Breath | mcroce | <https://freesound.org/people/mcroce/sounds/234335/> |
+| 01-21 Footsteps, sneakers on gravel and leaves.wav | MentalSanityOff | <https://freesound.org/people/MentalSanityOff/sounds/218304/> |
 | Dog Snores | mingusassin | <https://freesound.org/people/mingusassin/sounds/234145/> |
+| Footsteps_Carpet.wav | mlsulli | <https://freesound.org/people/mlsulli/sounds/234855/> |
 | Creaking pier | morosopher | <https://freesound.org/people/morosopher/sounds/191497/> |
+| footsteps on wood | Mydo1 | <https://freesound.org/people/Mydo1/sounds/198962/> |
+| Frightened Breathing.aiff | nickrave | <https://freesound.org/people/nickrave/sounds/112557/> |
 | owl-3 | nigelcoop | <https://freesound.org/s/72718/> |
 | bubbles-1 | OpenGameArt | <https://opengameart.org/content/40-cc0-water-splash-slime-sfx> |
 | bubbles-4 | OpenGameArt | <https://opengameart.org/content/bubble-sound-effects> |
@@ -130,6 +144,10 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | clock_tick-4 | OpenGameArt | <https://opengameart.org/content/ticking-clock> |
 | crickets-2 | OpenGameArt | <https://opengameart.org/content/cricket-sounds> |
 | heartbeat-2 | OpenGameArt | <https://opengameart.org/content/heartbeat-sounds> |
+| leaves-1 | OpenGameArt | <https://opengameart.org/content/various-sound-effects-0> |
+| leaves-3 | OpenGameArt | <https://opengameart.org/content/20-rustles-dry-leaves> |
+| leaves-4 | OpenGameArt | <https://opengameart.org/content/20-rustles-dry-leaves> |
+| leaves-5 | OpenGameArt | <https://opengameart.org/content/20-rustles-dry-leaves> |
 | ocean_wave-1 | OpenGameArt | <https://opengameart.org/content/beach-ocean-waves> |
 | pop-1 | OpenGameArt | <https://opengameart.org/content/3-pop-sounds> |
 | pour-1 | OpenGameArt | <https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx> |
@@ -155,6 +173,7 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | wrench-1 | OpenGameArt | <https://opengameart.org/content/68-workshop-sounds> |
 | mantelclock.wav | photog123 | <https://freesound.org/people/photog123/sounds/198965/> |
 | Cough | poorenglishjuggler | <https://freesound.org/people/poorenglishjuggler/sounds/155650/> |
+| Footsteps in Factory Hall on Wood and Concrete.wav | RutgerMuller | <https://freesound.org/people/RutgerMuller/sounds/155858/> |
 | Footsteps Wooden Stairs Squeaking 1.wav | RutgerMuller | <https://freesound.org/people/RutgerMuller/sounds/51149/> |
 | crackling_fire_021012.wav | sagetyrtle | <https://freesound.org/people/sagetyrtle/sounds/145774/> |
 | Snorking#05.aif | scarfield | <https://freesound.org/people/scarfield/sounds/52001/> |
@@ -163,8 +182,10 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | kast_extreem_kraken.mp3 | stijnjobse | <https://freesound.org/people/stijnjobse/sounds/103401/> |
 | CrDr_005.wav | tec studios | <https://freesound.org/people/tec%20studios/sounds/107120/> |
 | MAD CAT !.wav | temawas | <https://freesound.org/people/temawas/sounds/133047/> |
+| gasp-3 | thatkellytrna | <https://freesound.org/s/425782/> |
 | snoring 04.01.11.wav | toiletrolltube | <https://freesound.org/people/toiletrolltube/sounds/183882/> |
 | Man Snoring - Freesound.wav | trentbh | <https://freesound.org/people/trentbh/sounds/233312/> |
+| breath.wav | UncleSigmund | <https://freesound.org/people/UncleSigmund/sounds/30709/> |
 | Versilian Community Sample Library | Versilian Studios | <https://github.com/sgossner/VCSL> |
 | VSCO 2: Community Edition | Versilian Studios | <https://github.com/sgossner/VSCO-2-CE> |
 | catAttack.wav | Zabuhailo | <https://freesound.org/people/Zabuhailo/sounds/146972/> |

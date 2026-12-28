@@ -1,17 +1,21 @@
 extends TestCase
-## Hareketli modeli olanın ayak sesi, ayağının yere değdiği anda çıkar.
+## Hareketli modeli olanın ayak sesi, ayağının yere değdiği anda çıkar; yürüyen, koşan ve çömelen ayrı duyulur.
 
 const PLAYER := preload("res://animation/thief_player.tscn")
 const LATE := 3               # fizik karesi, basışla ses arasında en çok
 
 var audio: GameAudio
+var sfx: Sfx
+var ground: StaticBody3D
 var body: PlayerBody
+var cues: Array[StringName] = []
+var at_ear: Array[float] = []  # adımların kulaktaki düzeyi
 var heard: Array[int] = []    # seslerin fizik karesi
 var volumes: Array[float] = []
 var landed: Array[int] = []   # basışların fizik karesi
 
 func before_each() -> void:
-	var ground := StaticBody3D.new()
+	ground = StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(200, 1, 200)
@@ -21,8 +25,11 @@ func before_each() -> void:
 	add_child(ground)
 	audio = preload("res://audio/game_audio.tscn").instantiate()
 	add_child(audio)
-	(audio.get_node("%Sfx") as Sfx).played.connect(func(cue: StringName, _at: Vector3, volume: float, _pitch: float) -> void:
-		if cue == &"step/stone":
+	sfx = audio.get_node("%Sfx")
+	sfx.played.connect(func(cue: StringName, at: Vector3, volume: float, _pitch: float) -> void:
+		cues.append(cue)
+		at_ear.append(volume + Sfx.near_gain(sfx.distance_to_ear(at), AudioRules.step_reach(_loudness())))
+		if cue.begins_with("step/stone"):
 			heard.append(Engine.get_physics_frames())
 			volumes.append(volume))
 
@@ -42,7 +49,21 @@ func _spawn(height: float) -> void:
 	await frames(10)
 	_forget()
 
+func _loudness() -> float:
+	return MovementRules.step_loudness(body.gait, body.height)
+
+## Gövdeyi verilen yürüyüşle yürütür; yalnızca o yürüyüşün adımları kalır.
+func _go(gait: MovementRules.Gait) -> void:
+	body.wants_crouch = gait == MovementRules.Gait.CROUCH
+	body.wants_run = gait == MovementRules.Gait.RUN
+	body.move_input = Vector2(0, -1)
+	await frames(30)
+	_forget()
+	await frames(60)
+
 func _forget() -> void:
+	cues.clear()
+	at_ear.clear()
 	heard.clear()
 	volumes.clear()
 	landed.clear()
@@ -94,3 +115,28 @@ func test_standing_is_silent_and_landing_is_heard() -> void:
 	body.wants_jump = false
 	await frames(70)
 	equal("zıplayınca bir iniş sesi", heard.size(), 1)
+	check("iniş koşan ayak gibi sert: %s" % [cues], &"step/stone_run" in cues)
+
+func test_every_floor_tells_the_gaits_apart() -> void:
+	await _spawn(Tuning.HEIGHT_BASE)
+	for surface: String in ["stone", "wood", "carpet", "grass"]:
+		ground.set_meta(&"surface", surface)
+		for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.WALK, MovementRules.Gait.RUN]:
+			await _go(gait)
+			var wanted := StringName("step/" + surface + StepSounds.GAITS.get(gait, ""))
+			check("%s: duyulan %s" % [wanted, cues], cues.size() >= 2 and cues.all(func(cue: StringName) -> bool: return cue == wanted))
+
+func test_own_walk_and_run_do_not_meet_at_the_ceiling() -> void:
+	await _spawn(Tuning.HEIGHT_BASE)
+	var camera := Camera3D.new()
+	body.add_child(camera)
+	camera.position.y = body.eye_height()
+	camera.make_current()
+	var levels := {}
+	for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.WALK, MovementRules.Gait.RUN]:
+		await _go(gait)
+		levels[gait] = at_ear.max()
+		check("kulakta %.1f dB, tavanın altında" % levels[gait], levels[gait] < AudioRules.NEAR_CEILING_DB)
+	levels[MovementRules.Gait.RUN] -= AudioRules.RUN_DB
+	check("sessiz yürüyüş yürüyüşten kısık: %s" % levels, levels[MovementRules.Gait.CROUCH] < levels[MovementRules.Gait.WALK] - 6.0)
+	check("koşu yürüyüşten gür: %s" % levels, levels[MovementRules.Gait.RUN] > levels[MovementRules.Gait.WALK] + 4.0)

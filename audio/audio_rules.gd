@@ -6,6 +6,10 @@ enum Layer { CALM, SNEAK, TENSE, CHASE }
 
 const SILENT_DB := -60.0
 const STEP_DB := 5.0                  # normal boyda yürüyüşün düzeyi; müziğin üstünde kalmalı
+const RUN_DB := -6.0                  # koşu bu kadar kısık çalınır, kaydı zaten gürdür: yakında yürüyüşle birlikte tavana dayanmasın
+# Kendi ayağı kulağa çok yakındır, uzaklıkla hesaplansa yürüyüş de koşu da tavana dayanır, cüce de gümbürderdi.
+const OWN_STEP_DB := 0.0              # normal boyda yürüyenin kendi adımının kulaktaki düzeyi
+const OWN_SQUEEZE := 0.75             # sessiz ve gürültülü adımın buna uzaklığı bu oranla küçülür
 const STEP_LOWEST_DB := -22.0         # en sessiz adımın buna göre farkı
 const STEP_KNEE_DB := 8.0             # bundan gürültülü adımın fazlası dörtte bir duyulur: dev koşunca kulak acımasın
 const STEP_REACH := [7.0, 60.0]       # m, en sessiz ve en gürültülü adımın duyulduğu uzaklık
@@ -25,6 +29,10 @@ const LARGE_ROOM := 260.0
 static func step_db(loudness: float) -> float:
 	var db := linear_to_db(maxf(loudness, 0.001) / Tuning.STEP_WALK)
 	return STEP_DB + maxf(minf(db, STEP_KNEE_DB) + maxf(db - STEP_KNEE_DB, 0.0) * 0.25, STEP_LOWEST_DB)
+
+## Kendi adımının kulaktaki düzeyi; step: aynı adımın `step_db` düzeyi.
+static func own_step_db(step: float) -> float:
+	return OWN_STEP_DB + (step - STEP_DB) * OWN_SQUEEZE
 
 static func step_pitch(height: float) -> float:
 	return HeightRules.curve(height, STEP_PITCH)

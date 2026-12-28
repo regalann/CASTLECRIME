@@ -8,25 +8,134 @@ from sources import esc, kit, vcsl, vsco
 
 # --- Adımlar: zemin türüne göre beşer çeşit ---
 
+def _heel_toe(floor, i, toe_db):
+    """Yürüyüş: topuk, ardından usulca burun."""
+    heel, toe = (trim(kit(f"impact-sounds/footstep_{floor}_00{n}"), -35) for n in (i, (i + 2) % 5))
+    return fade(mix((heel, 0, 0), (level(fade(pitch(toe, 1.2), 0.003, 0.03), loudest(heel) + toe_db), 0.085, 0)), 0.001, 0.05)
+
+
 @cue("step/stone", 5, -20)
 def step_stone(i):
-    boot = trim(kit(f"impact-sounds/footstep_concrete_00{i}"))
-    return fade(lowpass(boot, 7500), 0.001, 0.05)
+    return lowpass(_heel_toe("concrete", i, -8), 7500)
 
 
 @cue("step/wood", 5, -20)
 def step_wood(i):
-    return fade(trim(kit(f"impact-sounds/footstep_wood_00{i}")), 0.001, 0.05)
+    return _heel_toe("wood", i, -9)
 
 
 @cue("step/carpet", 5, -22)
 def step_carpet(i):
-    return fade(trim(kit(f"impact-sounds/footstep_carpet_00{i}")), 0.001, 0.05)
+    return _heel_toe("carpet", i, -8)
 
 
 @cue("step/grass", 5, -21)
 def step_grass(i):
-    return fade(trim(kit(f"impact-sounds/footstep_grass_00{i}")), 0.001, 0.05)
+    return _heel_toe("grass", i, -7)
+
+
+# Koşu ve parmak ucu ayrı kayıtlardır; üç yürüyüş yalnızca gürlükle ayrılsaydı yakında aynı duyulurdu.
+# Koşan ayak tek parça ve sert iner, arkasından sürter. Kaydı yürüyüşten gürdür (AudioRules.RUN_DB).
+# Parmak ucunda vuruş yoktur: taban yavaşça yayılır, topuk usulca iner, pantolon hışırdar. Saniyede dört adım
+# atılır; ses bir sonrakine değmeden biter ki adımlar tek tek seçilsin.
+
+def _thud(name, i, speed, hz):
+    return trim(lowpass(pitch(kit(f"impact-sounds/{name}_00{i}"), speed), hz), -30)
+
+
+def _snow(i, speed=1.0):
+    return trim(highpass(pitch(kit(f"impact-sounds/footstep_snow_00{i}"), speed), 200), -35)
+
+
+def _swish(i, speed):
+    """Halıda sürünen taban."""
+    a, b = [(2.03, 2.30), (2.50, 2.80), (2.03, 2.26), (2.54, 2.80), (2.85, 3.03)][i]
+    return shape(bandpass(pitch(esc("5-234855-A", a, b), speed), 350, 4500), [(0, 0), (0.05, 1), (0.1, 0.55), (0.19, 0)])[: seconds(0.19)]
+
+
+def _cloth(i):
+    x = bandpass(kit(f"rpg-audio/{['cloth2', 'cloth4', 'cloth1', 'cloth3', 'clothBelt'][i]}", 0.03), 1000, 6000)
+    return shape(x[: seconds(0.16)], [(0, 0), (0.06, 1), (0.16, 0)])
+
+
+@cue("step/stone_run", 5, -16)
+def step_stone_run(i):
+    at = [0.388, 0.930, 2.564, 3.646, 4.184][i]
+    heel = highpass(esc("1-155858-E", at - 0.004, at + 0.07), 110)
+    sole = highpass(esc("1-155858-E", at + 0.07, at + 0.24), 300)
+    grit = highpass(_snow(i), 2500)[: seconds(0.14)]
+    return fade(mix((level(heel, -16), 0, 0), (level(_thud("impactSoft_heavy", i, 0.95, 480), -18), 0.002, 0),
+                    (level(sole, -23), 0.035, 0), (level(fade(grit, 0.02, 0.08), -29), 0.05, 0)), 0.001, 0.08)
+
+
+@cue("step/wood_run", 5, -16)
+def step_wood_run(i):
+    at = [0.578, 1.122, 1.708, 2.250, 2.850][i]
+    heel = esc("5-51149-A", at - 0.004, at + 0.10)
+    sole = fade(esc("5-51149-A", at + 0.09, at + 0.32), 0.01, 0.1)
+    return fade(mix((level(heel, -17), 0, 0), (level(sole, -18), 0.03, 0),
+                    (level(_thud("impactWood_heavy", i, 0.62, 700), -17), 0.002, 0)), 0.001, 0.1)
+
+
+@cue("step/carpet_run", 5, -17)
+def step_carpet_run(i):
+    at = [3.848, 4.192, 3.468, 3.148, 3.848][i]
+    hit = highpass(esc("5-234855-A", at - 0.004, at + 0.16), 90)
+    foot = pitch(trim(kit(f"impact-sounds/footstep_carpet_00{i}")), 0.78)
+    return fade(mix((level(hit, -21), 0, 0), (level(foot, -18), 0.002, 0), (level(_thud("impactSoft_medium", i, 0.72, 800), -18), 0, 0),
+                    (level(_swish(i, 1.35), -25), 0.02, 0)), 0.001, 0.07)
+
+
+@cue("step/grass_run", 5, -17)
+def step_grass_run(i):
+    at = [0.536, 1.246, 1.996, 2.634, 3.988][i]
+    leaves = highpass(esc("4-218304-A", at - 0.004, at + 0.24), 150)
+    foot = pitch(trim(kit(f"impact-sounds/footstep_grass_00{i}")), 0.75)
+    return fade(mix((level(leaves, -19), 0, 0), (level(foot, -18), 0.002, 0), (level(fade(_snow(i, 1.1), 0.004, 0.06), -22), 0.01, 0),
+                    (level(_thud("impactSoft_heavy", i, 0.8, 380), -19), 0, 0)), 0.001, 0.08)
+
+
+@cue("step/stone_sneak", 5, -22)
+def step_stone_sneak(i):
+    toe = fade(trim(lowpass(pitch(kit(f"impact-sounds/footstep_concrete_00{i}"), 0.8), 1100), -30), 0.012, 0.05)
+    return fade(mix((level(_swish(i, 1.2), -17), 0, 0), (level(toe, -26), 0.015, 0), (level(toe, -29), 0.11, 0),
+                    (level(_cloth(i), -23), 0.05, 0)), 0.01, 0.05)
+
+
+@cue("step/wood_sneak", 5, -22)
+def step_wood_sneak(i):
+    at = [0.596, 1.178, 1.830, 3.748, 2.420][i]
+    board = lowpass(esc("4-198962-B", at - 0.01, at + 0.2), 900)
+    return fade(mix((level(fade(board, 0.03, 0.1), -20), 0, 0), (level(_swish(i, 1.0), -21), 0.005, 0), (level(_cloth(i), -23), 0.05, 0)), 0.01, 0.05)
+
+
+@cue("step/carpet_sneak", 5, -23)
+def step_carpet_sneak(i):
+    return fade(mix((level(lowpass(_swish(i, 0.85), 3000), -18), 0, 0), (level(lowpass(_cloth(i), 4000), -23), 0.05, 0)), 0.01, 0.05)
+
+
+@cue("step/grass_sneak", 5, -23)
+def step_grass_sneak(i):
+    clip, a, b = [("leaves-3", 0.05, 0.40), ("leaves-5", 0.30, 0.66), ("leaves-1", 0.02, 0.36), ("leaves-4", 0.05, 0.42), ("leaves-5", 0.70, 1.05)][i]
+    rustle = shape(bandpass(kit(f"opengameart/{clip}", a, b), 500, 6000), [(0, 0), (0.06, 1), (0.12, 0.5), (0.21, 0)])[: seconds(0.21)]
+    toe = fade(trim(lowpass(pitch(kit(f"impact-sounds/footstep_grass_00{i}"), 0.8), 1200), -30), 0.012, 0.05)
+    return fade(mix((level(rustle, -18), 0, 0), (level(toe, -25), 0.02, 0), (level(_cloth(i), -26), 0.05, 0)), 0.01, 0.05)
+
+
+@cue("step/gold_run", 4, -15)
+def step_gold_run(i):
+    """Altın yığınında koşmak: her adımda bir avuç para saçılır."""
+    spill = pitch(kit("rpg-audio/handleCoins2" if i % 2 else "rpg-audio/handleCoins"), 0.8 + 0.05 * i)[: seconds(0.45)]
+    chips = [level(kit(f"casino-audio/chips-collide-{n}"), -21) for n in (1, 2)]
+    return fade(mix((step_stone_run(i), 0, -5), (level(spill, -16), 0.01, 0), (chips[i % 2], 0.05, 0), (chips[1 - i % 2], 0.14, -3)), 0.001, 0.1)
+
+
+@cue("step/gold_sneak", 4, -22)
+def step_gold_sneak(i):
+    """Parmak ucunda bile birkaç para kayar."""
+    slide = pitch(kit("rpg-audio/handleCoins" if i % 2 else "rpg-audio/handleCoins2"), 1.05 - 0.05 * i)[: seconds(0.22)]
+    chip = kit(f"casino-audio/chips-collide-{i % 2 + 1}")[: seconds(0.12)]
+    return fade(mix((level(_swish(i, 1.1), -21), 0, 0), (level(fade(slide, 0.05, 0.1), -22), 0.02, 0), (level(chip, -26), 0.12, 0)), 0.01, 0.05)
 
 
 @cue("step/heavy", 4, -15)
@@ -190,6 +299,17 @@ def owner_wake(_):
     bed = fade(esc("3-103401-A", 1.9, 2.55), 0.03, 0.1)
     talk = _wah([(50, 55, 0.24, 0.22, 0.6, -4), (50, 60, 0.62, 0, 1.0, 0)])
     return mix((level(snort, -15), 0, 0), (level(fade(cough), -17), 0.72, 0), (level(bed, -20), 1.05, 0), (level(talk, -12), 1.55, 0))
+
+
+@cue("owner/bonk", 3, -12)
+def owner_bonk(i):
+    """Uyurken kafasına eşya yer: içi boş bir 'tok', ardından homurtu."""
+    block = "Idiophones/Struck Idiophones/Woodblock/wood_click_ff.wav"
+    tok = trim(pitch(vcsl(block), [0.54, 0.6, 0.48][i]))
+    skull = trim(lowpass(pitch(vcsl("Idiophones/Struck Idiophones/Slit Drum/LogDrumLo_MedM_v3_rr1_Sum.wav"), [1.5, 1.7, 1.35][i]), 1500))[: seconds(0.2)]
+    grunt = _wah([[(54, 46, 0.3, 0, 0.6, 0)], [(47, 48, 0.1, 0.03, 0.2, -4), (53, 45, 0.32, 0, 0.8, 0)], [(50, 42, 0.42, 0, 0.3, 0)]][i])
+    snort = fade(pitch(esc("2-52001-B", 3.0, 3.3), 1.05), 0.02, 0.1)
+    return mix((level(tok, -12), 0, 0), (level(fade(skull, 0.001, 0.08), -17), 0.001, 0), (level(grunt, -15), 0.17, 0), (level(snort, -23), 0.15, 0))
 
 
 @cue("owner/mutter", 5, -18, window=0.15)
@@ -365,6 +485,51 @@ def hide_bed(_):
 def hide_curtain(_):
     rings = fade(highpass(kit("opengameart/chain-2"), 2500), 0.02, 0.1)
     return mix((level(kit("rpg-audio/cloth3"), -21), 0, 0), (level(rings, -30), 0.02, 0), (level(kit("rpg-audio/cloth4"), -24), 0.3, 0))
+
+
+# Nefesler oyuncunundur: Sfx, sesi çıkaranın boyuna göre kalınlaştırır.
+
+def _breath(clip, a, b, speed=0.85):
+    x = highpass(pitch(esc(clip, a, b), speed), 280)
+    return fade(x, 0.04, 0.1)
+
+
+@cue("hide/breath", 5, -23, window=0.2)
+def hide_breath(i):
+    """Dolapta: içine çeker, titreyerek bırakır."""
+    if i < 3:
+        clip, a, b = [("3-112557-B", 0.04, 0.98), ("3-112557-B", 0.99, 2.02), ("3-112557-A", 0.98, 1.90)][i]
+        x = _breath(clip, a, b, 0.8)
+        t = np.arange(len(x)) / SR
+        return x * (1 - 0.3 * (t / t[-1]) * (1 + np.sin(2 * np.pi * (8 + i) * t)))
+    return _breath(*[("3-166125-A", 0.85, 2.15), ("3-166125-B", 3.05, 4.15)][i - 3], 0.95)
+
+
+@cue("hide/hold", 3, -20, window=0.12)
+def hide_hold(i):
+    """Sahip yaklaştı: hızlıca içine çeker ve tutar."""
+    x = [lambda: kit("freesound/gasp-1", 0.03, 0.36), lambda: kit("freesound/gasp-2", 0.02, 0.38), lambda: kit("freesound/gasp-3", 2.29, 2.64)][i]()
+    return fade(highpass(pitch(x, [0.95, 1.0, 0.92][i]), 250), 0.03, 0.05)
+
+
+@cue("hide/gasp", 3, -14, window=0.12)
+def hide_gasp(i):
+    """Nefesi yetmedi: patlar gibi bırakır, gürültüyle içine çeker."""
+    if i == 0:
+        return fade(highpass(esc("3-112557-A", 2.52, 3.66), 180), 0.01, 0.12)
+    burst = fade(highpass(esc("1-30709-A", 1.80, 2.45), 200), 0.01, 0.2)
+    if i == 1:
+        return mix((level(burst, -15), 0, 0), (level(fade(kit("freesound/gasp-2", 0.0, 0.4), 0.02, 0.08), -16), 0.5, 0),
+                   (level(_breath("3-112557-A", 3.66, 4.02, 0.9), -24), 0.95, 0))
+    return mix((level(fade(highpass(kit("freesound/gasp-3", 0.05, 0.3), 200), 0.01, 0.1), -16), 0, 0),
+               (level(fade(highpass(esc("3-112557-A", 3.28, 3.66), 180), 0.02, 0.05), -14), 0.24, 0), (level(burst, -20), 0.62, 0))
+
+
+@cue("hide/creak", 4, -23, window=0.12)
+def hide_creak(i):
+    """Dolabın kapağı içeriden aralanır: kısık, ince, uzayan bir gıcırtı."""
+    clip, a, b, speed = [("1-51805-C", 3.53, 3.99, 0.72), ("3-103401-B", 2.95, 3.66, 0.95), ("1-51805-E", 3.76, 4.40, 0.8), ("3-103401-B", 3.68, 4.31, 1.05)][i]
+    return fade(highpass(pitch(esc(clip, a, b), speed), 300), 0.06, 0.12)
 
 
 @cue("hide/heartbeat", db=-18, window=0.2, looped=True)
