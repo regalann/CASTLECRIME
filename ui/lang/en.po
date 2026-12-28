@@ -508,6 +508,42 @@ msgstr "stack of coins"
 msgid "ITEM_COIN_STACK_LARGE"
 msgstr "big stack of coins"
 
+msgid "ITEM_COIN_POUCH"
+msgstr "coin pouch"
+
+msgid "ITEM_DAGGER"
+msgstr "dagger"
+
+msgid "ITEM_EGG_GOLDEN"
+msgstr "golden egg"
+
+msgid "ITEM_FIGURINE"
+msgstr "figurine"
+
+msgid "ITEM_GOLD_BAR"
+msgstr "gold bar"
+
+msgid "ITEM_GOLDEN_LADLE"
+msgstr "golden ladle"
+
+msgid "ITEM_GOLDEN_MASK"
+msgstr "golden mask"
+
+msgid "ITEM_GRAMOPHONE"
+msgstr "gramophone"
+
+msgid "ITEM_JEWELRY_BOX"
+msgstr "jewelry box"
+
+msgid "ITEM_SILVER_JUG"
+msgstr "silver jug"
+
+msgid "ITEM_SPICE_BOX"
+msgstr "spice box"
+
+msgid "ITEM_SUIT_OF_ARMOR"
+msgstr "suit of armor"
+
 msgid "ITEM_CROWN"
 msgstr "crown"
 
