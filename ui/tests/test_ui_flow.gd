@@ -88,6 +88,16 @@ func test_lost_session_returns_to_menu_with_reason() -> void:
 	check("nedeni ekranda", ui.main_menu._message == &"net_host_lost")
 
 
+func test_menu_shows_the_package_version() -> void:
+	const SETTING := "application/config/version"
+	var before: Variant = ProjectSettings.get_setting(SETTING, "")
+	ProjectSettings.set_setting(SETTING, "")
+	equal("kaynaktan çalışınca boş", MainMenu.version_text(), "")
+	ProjectSettings.set_setting(SETTING, "2026.12.28-d5ade39")
+	check("pakette görünür", MainMenu.version_text().contains("2026.12.28-d5ade39"))
+	ProjectSettings.set_setting(SETTING, before)
+
+
 func test_settings_return_focus() -> void:
 	ui.main_menu.settings_requested.emit()
 	await frames(2)
