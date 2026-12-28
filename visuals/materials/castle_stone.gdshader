@@ -5,6 +5,7 @@ shader_type spatial;
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 stone : source_color = vec3(1.0);
 uniform vec3 wood : source_color = vec3(1.0);
+uniform vec3 grass : source_color = vec3(0.31, 0.54, 0.29);
 uniform float grime : hint_range(0.0, 1.0) = 0.35;
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -36,7 +37,12 @@ void fragment() {
 	float low = min(base.r, min(base.g, base.b));
 	// Atlasta taş gri, ahşap kızıldır; doygunluk ikisini ayırır.
 	float is_wood = smoothstep(0.30, 0.55, (high - low) / max(high, 0.001)) * step(base.b, base.r);
-	vec3 color = base * mix(stone, wood, is_wood);
+	float is_grass = smoothstep(0.04, 0.14, base.g - max(base.r, base.b));
+	// Atlasın kızılı büyük yüzeylerde bağırır; ahşap kahverengiye çekilir.
+	float light = dot(base, vec3(0.30, 0.55, 0.15));
+	vec3 plank = mix(base, vec3(1.34, 0.93, 0.62) * light, 0.55);
+	vec3 color = mix(base * stone, plank * wood, is_wood);
+	color = mix(color, grass * (0.45 + light * 0.75), is_grass);
 
 	float patches = noise(world_position * 0.55) * 0.6 + noise(world_position * 2.3) * 0.4;
 	color *= 1.0 + (patches - 0.5) * 0.45 * mix(grime, grime * 0.5, is_wood);
@@ -45,6 +51,6 @@ void fragment() {
 	color *= 1.0 - foot * wall * grime * 0.55;
 
 	ALBEDO = color;
-	ROUGHNESS = mix(0.92, 0.62, is_wood);
-	SPECULAR = 0.35;
+	ROUGHNESS = mix(mix(0.92, 0.62, is_wood), 1.0, is_grass);
+	SPECULAR = 0.35 * (1.0 - is_grass);
 }

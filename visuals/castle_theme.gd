@@ -6,7 +6,11 @@ enum Weather { CLEAR, DRIZZLE, SNOW, SEA_MIST, EMBERS }
 ## Oda içinde havada süzülenler.
 enum Motes { DUST, FEATHERS, BRASS, WISPS, PETALS, SALT, FROST, CONFETTI, BUBBLES, EMBERS }
 
+## Duvarların dışında görünen.
+enum Outside { FOREST, SEA }
+
 @export var id: StringName
+@export var outside := Outside.FOREST
 
 @export_group("Gökyüzü")
 @export var sky_top := Color("0b1230")

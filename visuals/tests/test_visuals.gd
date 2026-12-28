@@ -87,6 +87,58 @@ func test_awake_owner_alarms_the_lights() -> void:
 	await frames(30)
 	near("alevler sakinleşmedi", atmosphere.lights.alarm, 0.0)
 
+class Hazard extends Lamp:
+	var id := 0
+	var zone: AABB
+
+func _hazard(tag: StringName) -> Marker3D:
+	var hazard := Hazard.new()
+	hazard.tag = tag
+	hazard.id = 7
+	hazard.zone = AABB(Vector3(0, 0, 0), Vector3(8, 3, 8))
+	add_child(hazard)
+	return hazard
+
+func test_tide_reaches_the_rule_depth_and_leaves() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	camera.position = Vector3(4, 1.2, 4)
+	atmosphere.dress_with(visuals, 6, [], [])
+	atmosphere.add_hazards([_hazard(&"tide")])
+	var water := atmosphere.zones.waters[0]
+	await frames(2)
+	check("su baştan görünüyor", not water.visible)
+	EventBus.castle_cycle_changed.emit(&"tide", true)
+	await frames(roundi(TideWater.RISE_TIME * 60.0) + 20)
+	near("su yüksekliği", water.global_position.y, CastleTuning.TIDE_DEPTH)
+	near("su altı görüşü", atmosphere.environment.fog_density, CastleAtmosphere.UNDERWATER_FOG)
+	EventBus.castle_cycle_changed.emit(&"tide", false)
+	await frames(roundi(TideWater.RISE_TIME * 60.0) + 20)
+	check("su çekilmedi", not water.visible)
+	near("görüş düzelmedi", atmosphere.environment.fog_density, atmosphere.theme.fog_density)
+
+func test_fog_matches_the_rule_height_and_clears() -> void:
+	atmosphere.dress_with(visuals, 9, [], [])
+	atmosphere.add_hazards([_hazard(&"fog"), _hazard(&"wind"), _hazard(&"gold_floor"), _hazard(&"mimic")])
+	var fog := atmosphere.zones.fogs[7]
+	near("sisin tepesi", fog.global_position.y + (fog.mesh as BoxMesh).size.y / 2.0, CastleTuning.FOG_TOP)
+	EventBus.obstacle_state_changed.emit(7, &"fog", 1)
+	await frames(roundi(HazardZones.FOG_FADE * 60.0) + 20)
+	near("sis dağılmadı", (fog.material_override as ShaderMaterial).get_shader_parameter(&"amount"), 0.0)
+	EventBus.castle_cycle_changed.emit(&"wind", true)
+	check("rüzgâr esmiyor", atmosphere.zones.winds[0].blowing)
+
+func test_gong_pulses_only_while_ringing() -> void:
+	atmosphere.dress_with(visuals, 3, [], [])
+	atmosphere.add_hazards([_hazard(&"clock_gong")])
+	EventBus.castle_cycle_changed.emit(&"clock_gong", true)
+	await frames(5)
+	check("çan halkası yok", atmosphere.zones.get_child_count() > 0)
+	EventBus.castle_cycle_changed.emit(&"clock_gong", false)
+	await frames(150)
+	equal("halka kaldı", atmosphere.zones.get_child_count(), 0)
+
 func test_height_hose_lives_with_the_flow() -> void:
 	for id in [1, 2]:
 		var body: PlayerBody = (load("res://player/player.tscn") as PackedScene).instantiate()
