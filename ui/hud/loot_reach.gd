@@ -8,9 +8,12 @@ const LETTER := 62.0
 const LOW := 90.0
 const TOUCH := 180.0
 const OVER := 194.0
+const WAY_OUT_LETTER := 26.0
 
 ## Sonuç ekranı daha büyük çizer.
 @export var letter := LETTER
+## Hedef dolunca günün nereden bitirileceğini de yazar; sonuç ekranında gerekmez.
+var shows_way_out := false
 
 var _total := 0
 var _quota := 0
@@ -19,6 +22,7 @@ var _heights := Springs.new(7, LOW)
 var _shelf := Springs.new(1, TOUCH)
 var _digits := StretchStyle.big()
 var _small := StretchStyle.small()
+var _way := StretchStyle.small(UiPalette.GOLD)
 
 
 func _ready() -> void:
@@ -95,3 +99,12 @@ func _draw() -> void:
 	ink.disc(coin, Vector2.ONE * goal_size * 0.28, UiPalette.GOLD_DARK, 8, false)
 	ink.flush(self)
 	StretchType.draw(self, goal, Vector2(x - goal_wide * 0.5 - goal_size * 0.6, shelf_y - 19.0), goal_size, _small)
+	if met and shows_way_out:
+		var way := StretchType.upper(tr(&"HUD_DRIVER_DOOR"))
+		StretchType.draw(self, way, Vector2(right - StretchType.width(way, WAY_OUT_LETTER, _way), size.y - way_out_foot(_shelf.value[0])),
+			WAY_OUT_LETTER, _way)
+
+
+## Kapıyı söyleyen satırın ekranın tabanından yüksekliği. Dar pencerede eldeki eşyanın adının üstünden geçer.
+func way_out_foot(shelf := TOUCH) -> float:
+	return 14.0 + shelf * letter / 100.0 + 29.0 + letter * 0.45 + 22.0

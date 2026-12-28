@@ -863,7 +863,12 @@ def getaway_van():
     p.add(box((1.92, 0.85, 0.45), (0, -1.80, 0.78), 0.12), body)
     p.add(box((1.56, 0.03, 0.62), (0, -1.442, 1.62), 0.01, (-0.075, 0, 0)), "glass", "gem")
     for s in (1, -1):
+        # Kabin kapısı: koyu çerçeve, üstünde kanat, cam ve kol. Üst yarısı kabin duvarı gibi içeri yatar
+        for size, grow, color in ((1.0, 0.0, "black"), (0.94, 0.012, body)):
+            p.add(box((0.03, 0.96 * size, 0.58 * size), (s * (0.982 + grow), -0.93, 0.81), 0.01), color)
+            p.add(box((0.03, 0.96 * size, 0.92 * size), (s * (0.902 + grow), -0.93, 1.60), 0.01, (0, -s * 0.12, 0)), color)
         p.add(box((0.03, 0.62, 0.52), (s * 0.925, -0.95, 1.66), 0.01, (0, -s * 0.12, 0)), "glass", "gem")
+        p.add(box((0.05, 0.18, 0.05), (s * 1.02, -0.60, 0.98), 0.01), "steel", "metal")
         p.add(cylinder(0.14, 0.05, (s * 0.66, -2.20, 0.84), 12, (HALF, 0, 0)), "yellow", "glow", flat=True)
         p.add(box((0.08, 0.18, 0.22), (s * 1.06, -1.42, 1.38), 0.02), trim)
         for y in (-1.45, 1.55):

@@ -52,6 +52,9 @@ const CELL_GAP := 0.8             # m, hücrede denenen yerlerin arası
 const CELL_CLEARANCE := 0.02      # m, hücrede iki gövde arasında kalan en az boşluk
 const FREE_TIME := 1.5           # sn, zindan kapısı bu kadar basılı tutularak açılır
 
+# Araba
+const END_DAY_TIME := 1.5        # sn, gün yanlışlıkla bitmesin diye basılı tutulur
+
 # Guguk kuşu
 const CUCKOO_WARNING := 1.5      # sn, kapak titrer; uzun biri yetişip tutabilir
 const CUCKOO_SONG := 3.0         # sn

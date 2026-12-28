@@ -174,6 +174,8 @@ var facades: Array[StringName] = [&"structure/wall", &"structure/wall_window_ope
 var inner_walls: Array[StringName] = [&"structure/wall", &"structure/wall", &"structure/wall_arched"]
 ## Eşyaların bırakıldığı araba alanı.
 var extraction := AABB()
+## Arabanın şoför kapısının dibi, yerde. Araba yoksa INF.
+var driver_door := Vector3.INF
 
 var _by_key: Dictionary[String, Room] = {}
 var _by_id: Dictionary[StringName, Room] = {}
@@ -561,9 +563,11 @@ func _index_of(point: Point) -> int:
 	return -1
 
 ## Kaçış kamyoneti: kasasının ağzı kuzeye bakar. Bırakma alanı kasayı ve önünü kaplar, oyuncular önünde doğar.
+## Şoför kapısı doğudadır (sürücünün solu).
 func getaway(id: StringName, x: float, z: float) -> void:
 	place(&"vehicles/getaway_van", id, x, z)
 	extraction = area(id, x - 2.0, z - 4.4, 4.0, 5.2)
+	driver_door = spot(id, x + 1.0, z + 0.93)
 	for i in 5:
 		spawn(id, x + (i - 2) * 1.6, z - 5.6 - absf(i - 2) * 0.4, 180)
 

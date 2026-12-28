@@ -16,6 +16,12 @@ msgstr "Who's there?!"
 msgid "HUD_TARGET"
 msgstr "Target"
 
+msgid "HUD_DRIVER_DOOR"
+msgstr "To the driver's door"
+
+msgid "HUD_HOLD_KEY"
+msgstr "hold it down"
+
 msgid "HUD_ME"
 msgstr "You"
 
@@ -135,9 +141,6 @@ msgstr "Leave"
 
 msgid "MENU_RESUME"
 msgstr "Resume"
-
-msgid "MENU_FINISH_DAY"
-msgstr "Get away"
 
 msgid "MENU_NEXT_DAY"
 msgstr "Next castle"
@@ -442,6 +445,9 @@ msgstr "Free"
 msgid "ACTION_LOAD"
 msgstr "Load"
 
+msgid "ACTION_END_DAY"
+msgstr "End the day"
+
 msgid "ACTION_PULL"
 msgstr "Pull"
 
@@ -568,6 +574,9 @@ msgstr "someone is inside"
 msgid "BLOCK_LOCKED_IN"
 msgstr "can't open it from inside"
 
+msgid "BLOCK_QUOTA_LEFT"
+msgstr "target not reached yet"
+
 msgid "HIDE_CHEST"
 msgstr "chest"
 
@@ -588,6 +597,9 @@ msgstr "cell"
 
 msgid "VAN"
 msgstr "van"
+
+msgid "VAN_DOOR"
+msgstr "driver's door"
 
 msgid "ITEM_MILK"
 msgstr "milk"

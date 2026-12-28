@@ -24,6 +24,11 @@ PLAYING TOGETHER
   the host's computer. Friends type the host's internet (IP) address.
 - The others click "Ready", then the host clicks "Start heist".
 
+ENDING THE DAY
+- Take what you steal to the back of the van and press E to load it.
+- When you reach the target, go to the driver's door and hold E. The host
+  or any friend can end the day.
+
 SOUND
 - Wear headphones. With speakers on, your friends hear themselves.
 - If your voice doesn't get through, check Windows Settings > Privacy &

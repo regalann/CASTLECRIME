@@ -300,7 +300,7 @@
 
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
-| `getaway_van` | Kaçış kamyoneti | 2,22 x 2,29 x 4,70 | 2036 | 11 | `van_door_left`, `van_door_right` |
+| `getaway_van` | Kaçış kamyoneti | 2,22 x 2,29 x 4,70 | 2476 | 11 | `van_door_left`, `van_door_right` |
 
 ## On şatonun engel düzenekleri (`obstacles/`)
 

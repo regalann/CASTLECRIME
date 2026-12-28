@@ -13,7 +13,7 @@ Beş arkadaş gece bir şatoya girer, eşya çalar ve her gün belirlenen değer
 Günün akışı:
 
 1. **Lobi:** oyuncular toplanır, günün şatosunu ve hedefini görür.
-2. **Soygun:** 10 dakika. [V] Eşyalar şatodan çıkarılıp arabaya konunca sayılır. [V]
+2. **Soygun:** 10 dakika. [V] Eşyalar şatodan çıkarılıp arabaya konunca sayılır. [V] Hedef dolunca bir oyuncu arabanın şoför kapısına gidip "Günü bitir" der; soygun menüden bitirilmez. [E] Bunu herkes yapabilir ve tuş 1,5 saniye basılı tutulur; hedef dolunca kapının önünde lamba yanar. [V] Kimse bitirmezse süre dolunca biter.
 3. **Sonuç:** toplam hedefe ulaştıysa ertesi gün başlar, hedef artar ve ekip başka bir şatoya geçer. [E] Ulaşmadıysa bölümünün ilk şatosuna döner. [V]
 
 On gün, on şato vardır; her şatonun kendi engelleri olur. [E] Sıra, hedefler ve bütün engeller: [satolar.md](satolar.md).

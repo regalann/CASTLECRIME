@@ -196,6 +196,15 @@ func place_bait(peer_id: int) -> void:
 	EventBus.item_dropped.emit(i.item_id, ground)
 	EventBus.bait_placed.emit(i.item_id, i.tag, ground)
 
+## Üstündekilerin arabaya konunca edeceği para.
+func loot_value(peer_id: int) -> int:
+	return all_held(peer_id).reduce(func(sum: int, i: GameItem) -> int: return sum + i.value, 0)
+
+func load_van(peer_id: int) -> void:
+	for i in all_held(peer_id):
+		if i.value > 0:
+			secure(i)
+
 func secure(i: GameItem) -> void:
 	_change(i, GameItem.State.SECURED, 0, -1, i.value, i.global_transform)
 	EventBus.item_secured.emit(i.item_id, i.value)

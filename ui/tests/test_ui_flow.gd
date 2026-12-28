@@ -228,6 +228,16 @@ func test_toasts_wait_in_line_but_owner_goes_first() -> void:
 	equal("sahip uyandı öne geçer", ui.toast.current(), &"TOAST_OWNER_AWAKE")
 
 
+## Gün arabanın şoför kapısından biter: menü bitirmez, hedef dolunca ekran kapıyı söyler.
+func test_day_ends_at_the_van_not_in_the_menu() -> void:
+	_heist()
+	EventBus.loot_total_changed.emit(500, 200)
+	ui.set_paused(true)
+	equal("duraklatma menüsü", ui.pause.menu._keys, [&"MENU_RESUME", &"MENU_SETTINGS", &"MENU_LEAVE"] as Array[StringName])
+	check("sonuç ekranı kapıyı göstermez", ui.hud.loot.shows_way_out and not ui.results.loot.shows_way_out)
+	check("satır eldeki eşyanın adına binmez", ui.hud.loot.way_out_foot() > Pockets.name_top() + 10.0)
+
+
 func test_loot_reaches_the_shelf() -> void:
 	near("boş kese", LootReach.height_for(0, 200), LootReach.LOW)
 	check("hedefe bir kala değmez", LootReach.height_for(199, 200) < LootReach.TOUCH)
@@ -253,6 +263,16 @@ func test_noise_opens_the_owners_ears() -> void:
 	EventBus.noise_meter_changed.emit(90.0)
 	await frames(60)
 	check("gürültüde kulak uzar", ui.hud.owner_face.ear_length() > quiet + 50.0)
+
+
+func test_keys_to_hold_are_told() -> void:
+	_heist()
+	EventBus.interact_target_changed.emit(&"ACTION_END_DAY", &"VAN_DOOR", 0, &"", 0.0)
+	equal("günü bitirmek basılı tutulur", ui.hud.interact.note(), &"HUD_HOLD_KEY")
+	EventBus.interact_target_changed.emit(&"ACTION_END_DAY", &"VAN_DOOR", 0, &"BLOCK_QUOTA_LEFT", 0.0)
+	equal("engelliyken yazmaz", ui.hud.interact.note(), &"")
+	EventBus.interact_target_changed.emit(&"ACTION_TAKE", &"ITEM_CROWN", 250, &"", 0.0)
+	equal("tek basışta yazmaz", ui.hud.interact.note(), &"")
 
 
 func test_missing_height_is_told_in_centimetres() -> void:

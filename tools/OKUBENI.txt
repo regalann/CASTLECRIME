@@ -23,6 +23,11 @@ BİRLİKTE OYNAMAK
   adresini (IP) yazar.
 - Ötekiler "Hazırım" der, oda kuran "Soyguna başla"ya basar.
 
+GÜNÜ BİTİRMEK
+- Çaldıklarını arabanın arkasına götür, E ile yükle.
+- Hedef dolunca arabanın şoför kapısına git, E'yi basılı tut. Günü oda
+  kuran da arkadaşları da bitirebilir.
+
 SES
 - Kulaklık tak. Hoparlör açıkken arkadaşların kendi sesini duyar.
 - Sesin gitmiyorsa Windows'ta Ayarlar > Gizlilik ve güvenlik > Mikrofon

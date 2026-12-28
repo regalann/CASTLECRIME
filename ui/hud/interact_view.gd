@@ -12,6 +12,8 @@ const _HEIGHT_BLOCKS: Dictionary[StringName, int] = {
 const _VOICE_BLOCKS: Array[StringName] = [&"BLOCK_NEEDS_DEEP_VOICE", &"BLOCK_NEEDS_THIN_VOICE"]
 const _DOORS: Array[StringName] = [&"DOOR", &"CELL_DOOR"]
 const _MEASURE := &"ACTION_MEASURE"
+## Tek basışla olmayan işler; altlarında "basılı tut" yazar.
+const HELD: Array[StringName] = [&"ACTION_END_DAY", &"ACTION_FREE", &"ACTION_PULL_FREE"]
 
 var book: CrewBook
 
@@ -71,6 +73,15 @@ func missing_cm() -> int:
 	return mini(floori(gap * 100.0 + 0.01), 0)
 
 
+## Yapılacak işin altındaki açıklama; yoksa &"".
+func note() -> StringName:
+	if _blocker != &"":
+		return &""
+	if _DOORS.has(_subject) and book.stuck_in_room():
+		return &"GIANT_STUCK"
+	return &"HUD_HOLD_KEY" if HELD.has(_action) else &""
+
+
 func _process(delta: float) -> void:
 	if is_visible_in_tree() and _grow.step(delta):
 		queue_redraw()
@@ -92,8 +103,8 @@ func _draw() -> void:
 		var right := KeyHint.draw(self, Controls.INTERACT, text, at, _progress_heights(StretchType.upper(text), grow))
 		if _value > 0:
 			_draw_value(Vector2(right + 26.0, at.y), grow)
-		if _DOORS.has(_subject) and book.stuck_in_room():
-			_draw_under(tr(&"GIANT_STUCK"), at + Vector2(0, 48), grow)
+		if note() != &"":
+			_draw_under(tr(note()), at + Vector2(0, 48), grow)
 		return
 	var cm := missing_cm()
 	_note.fill = UiPalette.CREAM

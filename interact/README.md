@@ -15,6 +15,7 @@ Test: `tests/run.sh interact/`
 - **Cüce (0,50 m)** kapıları ve zindanı açar, her saklanma yerine girer; uzanması 0,85 m'dir.
 - **Envanter:** 3 cep, bir de eller. Büyük eşya iki eli de doldurur, ağırlığı kadar yavaşlatır; elindeyken başka bir şey alınmaz, yüzmeye başlayınca düşer.
 - **Bırakmak ve fırlatmak:** G sessizce önüne koyar. Sol tık fırlatır: ses çıkarır, kırılgan eşyanın değerini yarıya indirir (en az beşte biri kalır). Arabanın alanına düşen eşya sayılır, üstündekiler orada E ile yüklenir.
+- **Günü bitirmek:** hedef dolunca arabanın şoför kapısında (sürücünün solu) E 1,5 saniye basılı tutulur; host olmayan da bitirebilir. Hedef dolunca kapının önündeki lamba yanar, dolmadıysa kapı nedenini söyler. Kapıya ganimetle gelen önce onu yükler.
 - **Süt:** sol tık önüne koyar. Konan süt geri alınmaz.
 - **Saklanma:** bir yere bir kişi. Boyu sığmayan giremez. Büyük eşya dışarıda kalır. Perdenin altından ayakkabılar görünür.
 - **Zindan:** yakalananın bütün eşyaları olduğu yere düşer. Tutsaklar hücrenin içinde, birbirine ve duvara değmeyen yerlere konur. Kapıyı dışarıdan bir arkadaşı 1,5 saniye basılı tutarak açar. Oyundan çıkıp girmek kurtarmaz.
@@ -42,6 +43,7 @@ Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler
 | `interactable.gd`, `interact_offer.gd` | E ile kullanılan şeylerin temeli ve önerisi. İpucu ile host kararı aynı hesaptır |
 | `interact_rules.gd` | Uzanma, nişan, yere bırakma, kırılma hesapları |
 | `item_world.gd`, `game_item.gd`, `item_handle.gd`, `van_load.gd` | Eşyalar, envanter, araba |
+| `van_door.gd` | Şoför kapısı: günü bitirmek |
 | `item_catalog.gd` | Etiketten model ve ağırlık. `assets/loot/<etiket>.glb` varsa satır gerekmez |
 | `hiding.gd`, `hide_spot.gd` | Saklanma |
 | `door.gd`, `cell_door.gd`, `jail.gd` | Kapılar ve zindan |
@@ -59,7 +61,8 @@ Yeni bir şey eklemek (kol, kapak, vitrin): `Interactable`'ı genişlet, `offer(
 
 | Sinyal | |
 |---|---|
-| `interact_target_changed`, `interact_progress_changed`, `inventory_changed`, `item_broken` | Her makinede yerel yayılır, ağ taşımaz. Anahtarlar `interact_offer.gd` içinde; konular `ITEM_<ETİKET>`, `HIDE_<ETİKET>`, `DOOR`, `CELL_DOOR`, `VAN`. |
+| `interact_target_changed`, `interact_progress_changed`, `inventory_changed`, `item_broken` | Her makinede yerel yayılır, ağ taşımaz. Anahtarlar `interact_offer.gd` içinde; konular `ITEM_<ETİKET>`, `HIDE_<ETİKET>`, `DOOR`, `CELL_DOOR`, `VAN`, `VAN_DOOR`. |
+| `phase_advance_requested` | Şoför kapısından gün bitirilince host'ta bir kez yayılır; hedefi `loot_total_changed` söyler. |
 | `item_picked_up`, `item_dropped`, `item_secured`, `hide_entered`, `hide_exited`, `player_freed` | Host'ta bir kez yayılır, istemcilere `EventRelay` götürür. |
 | `bait_placed` | Yalnızca host'ta. Yiyen canlı bitirince `bait_finished` yayar, kap boşalır. |
 | `switch_changed(hazard_id, tag, on, switch_id)` | Host'ta. Sürgü için `on`, kapı kapalı demektir; saat için kapak tutuluyor, tablo ve papağan için örtülü, hayalet için avize yanıyor. |

@@ -214,6 +214,7 @@ func check_routes() -> void:
 	equal("hücre", level.markers(K.CELL).size(), 1)
 	check("araba alanı yok", level.layout.extraction.has_volume())
 	var start := level.markers(K.PLAYER_SPAWN)[0].position
+	check("şoför kapısının önüne gidilemiyor", reaches(start, level.layout.driver_door + Vector3.RIGHT * 0.7, 0.5))
 	var bed := level.markers(K.OWNER_BED)[0].position
 	for m in level.markers(K.LOOT) + level.markers(K.HIDE) + level.markers(K.TOOL) + level.markers(K.SWITCH):
 		var tolerance := 1.75 if m.tag == &"bed" else ARM

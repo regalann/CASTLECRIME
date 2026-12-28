@@ -77,3 +77,4 @@ for m in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
 - Soygunu başlatmadan ve yol sormadan önce `await level.wait_navigation()` bekle.
 - Yürünebilir alan `level.nav_region` içindedir (sahip ölçüsü, alçak geçide girmez). Küçükler için `level.bake_navigation(0.25, 0.75)` sonucunu ayrı bir haritada kullan.
 - `level_extraction` grubundaki `Area3D`, kamyonetin kasasını ve önünü kaplar.
+- `level_driver_door` grubundaki `Marker3D`, şoför kapısının dibindedir (sürücünün solu, doğu yanı); +Z yüzü dışarı bakar. Önü boş kalmalı, gün oradan bitirilir.

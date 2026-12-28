@@ -16,6 +16,12 @@ msgstr "Kim o?!"
 msgid "HUD_TARGET"
 msgstr "Hedef"
 
+msgid "HUD_DRIVER_DOOR"
+msgstr "Şoför kapısına git"
+
+msgid "HUD_HOLD_KEY"
+msgstr "basılı tut"
+
 msgid "HUD_ME"
 msgstr "Sen"
 
@@ -135,9 +141,6 @@ msgstr "Ayrıl"
 
 msgid "MENU_RESUME"
 msgstr "Devam"
-
-msgid "MENU_FINISH_DAY"
-msgstr "Kaçalım"
 
 msgid "MENU_NEXT_DAY"
 msgstr "Sıradaki şato"
@@ -442,6 +445,9 @@ msgstr "Kurtar"
 msgid "ACTION_LOAD"
 msgstr "Arabaya koy"
 
+msgid "ACTION_END_DAY"
+msgstr "Günü bitir"
+
 msgid "ACTION_PULL"
 msgstr "Çek"
 
@@ -568,6 +574,9 @@ msgstr "içeride biri var"
 msgid "BLOCK_LOCKED_IN"
 msgstr "içeriden açılmıyor"
 
+msgid "BLOCK_QUOTA_LEFT"
+msgstr "hedef daha dolmadı"
+
 msgid "HIDE_CHEST"
 msgstr "sandık"
 
@@ -588,6 +597,9 @@ msgstr "zindan"
 
 msgid "VAN"
 msgstr "araba"
+
+msgid "VAN_DOOR"
+msgstr "şoför kapısı"
 
 msgid "ITEM_MILK"
 msgstr "süt"

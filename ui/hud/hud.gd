@@ -22,6 +22,7 @@ func _ready() -> void:
 	_place(crew, Vector2(0, 1), Rect2(20, -330, 480, 330))
 	_place(candle, Vector2(1, 1), Rect2(-260, -330, 240, 330))
 	_place(loot, Vector2(1, 1), Rect2(-560, -330, 270, 330))
+	loot.shows_way_out = true
 	resized.connect(_make_room)
 	_make_room()
 	_place(owner_face, Vector2(0.5, 0), Rect2(-420, 0, 840, 220))

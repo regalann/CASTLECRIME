@@ -70,6 +70,7 @@ func build() -> void:
 		_models[p] = _model(&"Furniture", p.model, p.transform())
 	_build_markers()
 	_build_extraction()
+	_build_driver_door()
 	nav_region = NavigationRegion3D.new()
 	nav_region.navigation_mesh = bake_navigation(NAV_RADIUS, NAV_HEIGHT)
 	_add(nav_region, &"Navigation")
@@ -270,6 +271,16 @@ func _build_extraction() -> void:
 	node.position = layout.extraction.get_center()
 	zone.add_child(node)
 	_add(zone, &"Extraction")
+
+## +Z yüzü arabadan dışarı bakar.
+func _build_driver_door() -> void:
+	if layout.driver_door == Vector3.INF:
+		return
+	var door := Marker3D.new()
+	door.add_to_group(&"level_driver_door")
+	door.position = layout.driver_door
+	door.rotation.y = PI / 2.0
+	_add(door, &"DriverDoor")
 
 func _add(node: Node, node_name: StringName) -> void:
 	node.name = node_name
