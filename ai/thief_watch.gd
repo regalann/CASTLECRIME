@@ -5,6 +5,7 @@ extends RefCounted
 
 var hidden: Dictionary[int, int] = {}   # oyuncu -> saklanma yerinin LevelMarker kimliği
 var jailed: Dictionary[int, bool] = {}
+var loot: Dictionary[int, int] = {}     # taşınan eşya -> taşıyan
 
 var _tree: SceneTree
 
@@ -14,6 +15,7 @@ func _init(tree: SceneTree) -> void:
 func reset() -> void:
 	hidden.clear()
 	jailed.clear()
+	loot.clear()
 
 func bodies() -> Array[PlayerBody]:
 	var found: Array[PlayerBody] = []
@@ -35,6 +37,9 @@ func is_loose(peer_id: int) -> bool:
 func loose() -> Array[PlayerBody]:
 	return bodies().filter(func(b: PlayerBody) -> bool: return is_loose(b.peer_id))
 
+func carries_loot(peer_id: int) -> bool:
+	return peer_id in loot.values()
+
 ## O yerde saklanan oyuncu; yoksa 0.
 func inside(spot_id: int) -> int:
 	for id in hidden:
@@ -48,6 +53,9 @@ func rename(old_id: int, new_id: int) -> void:
 		if record.has(old_id):
 			record[new_id] = record[old_id]
 			record.erase(old_id)
+	for item in loot:
+		if loot[item] == old_id:
+			loot[item] = new_id
 
 func remove(peer_id: int) -> void:
 	hidden.erase(peer_id)

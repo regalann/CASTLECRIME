@@ -5,9 +5,9 @@ extends Control
 
 const LETTER := 62.0
 ## Rakamların boyu (harf birimi): boş kese, rafa değen, hedefi aşan.
-const LOW := 62.0
-const TOUCH := 290.0
-const OVER := 312.0
+const LOW := 90.0
+const TOUCH := 180.0
+const OVER := 194.0
 
 ## Sonuç ekranı daha büyük çizer.
 @export var letter := LETTER
@@ -52,7 +52,7 @@ static func height_for(total: int, quota: int) -> float:
 		return LOW
 	if total >= quota:
 		return minf(TOUCH + (OVER - TOUCH) * (float(total) / quota - 1.0) * 4.0, OVER)
-	return lerpf(LOW, TOUCH - 26.0, float(total) / quota)
+	return lerpf(LOW, TOUCH - 14.0, float(total) / quota)
 
 
 func _process(delta: float) -> void:
@@ -88,7 +88,7 @@ func _draw() -> void:
 			Vector2(x + side * (half - 10), shelf_y + 24), Vector2(x + side * (half - 14), shelf_y + 24)], UiPalette.WOOD_DARK)
 	ink.box(Rect2(x - half, shelf_y - 14, half * 2.0, 14), UiPalette.GOLD if met else UiPalette.WOOD)
 	var goal := StretchType.upper(tr(&"HUD_TARGET")) + " " + UiText.money(_quota)
-	var goal_size := letter * 0.42
+	var goal_size := letter * 0.45
 	var goal_wide := StretchType.width(goal, goal_size, _small)
 	var coin := Vector2(x + goal_wide * 0.5 + 6.0, shelf_y - 14.0 - goal_size * 0.5 - 4.0)
 	ink.disc(coin, Vector2.ONE * goal_size * 0.52, UiPalette.GOLD, 8)

@@ -32,7 +32,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	text_changed.connect(func(_new: String) -> void: queue_redraw())
-	focus_entered.connect(func() -> void: _grow.goal[0] = 122.0)
+	focus_entered.connect(func() -> void: _grow.goal[0] = 108.0)
 	focus_exited.connect(func() -> void: _grow.goal[0] = 100.0)
 
 
@@ -67,4 +67,4 @@ func _draw() -> void:
 		var x := at.x + StretchType.width(shown.left(caret_column), letter, _text) + 5.0
 		ink.box(Rect2(x, at.y - 40, 5, 42), UiPalette.SHOE, 0.0, false)
 		ink.flush(self)
-	StretchType.draw(self, StretchType.upper(tr(title)), Vector2(52, -14), 19.0, _title)
+	StretchType.draw(self, StretchType.upper(tr(title)), Vector2(52, -14), 24.0, _title)

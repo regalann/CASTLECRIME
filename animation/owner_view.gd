@@ -11,10 +11,11 @@ const PEEK_TIME := 1.6
 const LOOK_TIME := 2.5
 const LANTERN_HANG := 0.34   # m, fenerin tabanı elin bu kadar altında
 
-## Yatak düğümü (başucu -Z). Verilirse uyurken onun üstünde yatar, uyanınca gövdesinin yanına iner.
+## Yatak düğümü (başucu -Z). Uyurken onun üstünde yatar, uyanınca gövdesinin yanına iner.
+## Boşsa şatonun sahip yatağıdır; şato da yoksa gövdesinin yerinde yatar.
 @export var bed: Node3D
 ## Yatağın, üstüne yatılan yüzünün yüksekliği (m).
-@export var bed_top := 0.6
+@export var bed_top := 0.42
 ## Kıyafetin hangi şatonunki olduğu. Boşsa günün şatosu; eklenmeden önce yazılır.
 @export var castle: StringName
 
@@ -102,13 +103,24 @@ func _shape_pose(delta: float) -> void:
 	_in_bed = move_toward(_in_bed, 1.0 if waking or lying else 0.0, delta / 0.6)
 
 func _place_root(root: Transform3D) -> Transform3D:
-	if not is_instance_valid(bed) or _in_bed <= 0.0:
+	if _in_bed <= 0.0:
 		return root
-	var on_bed := bed.global_transform.orthonormalized().translated_local(Vector3(0.0, bed_top, 0.05))
+	# Yeni günde şato değişir; eskisinin yatağı ağaçtan çıkmış ya da silinmiş olabilir.
+	if not is_instance_valid(bed) or not bed.is_inside_tree():
+		bed = _castle_bed()
+	if not bed:
+		return root
+	var on_bed := bed.global_transform.orthonormalized().translated_local(Vector3(0.0, bed_top, 0.22))
 	var k := smoothstep(0.0, 1.0, _in_bed)
 	var between := root.interpolate_with(on_bed, k)
 	between.origin.y += sin(PI * k) * 0.15
 	return between
+
+func _castle_bed() -> Node3D:
+	for marker: LevelMarker in get_tree().get_nodes_in_group(LevelMarker.GROUPS[LevelMarker.Kind.OWNER_BED]):
+		if is_instance_valid(marker.model) and marker.model.is_inside_tree():
+			return marker.model
+	return null
 
 # --- Fener ---
 

@@ -10,7 +10,7 @@ Hareketler dosyada kayıtlı animasyon değildir; her karede boydan ve hızdan h
 | Sahne | Nereye | Ne yapmak gerekir |
 |---|---|---|
 | `thief_player.tscn` | Oyuncu sahnesi olarak `player/player.tscn` yerine | Hiçbir şey. İçinde `PlayerBody` ve `ThiefView` vardır; rengi ve şapkayı lobi sırasından alır. |
-| `owner_view.tscn` | Şato sahibinin gövdesinin altına | İsteğe bağlı `bed`: yatak düğümü, başucu -Z |
+| `owner_view.tscn` | Şato sahibinin gövdesinin altına | Şatodaki sahip yatağını kendisi bulur; başka yatak için `bed`: yatak düğümü, başucu -Z |
 | `cat_view.tscn` | Kedinin gövdesinin altına | `cat_id` |
 | Öteki canlılar | Aşağıda | Gövdenin `state` alanı veya `set_state(sayı)` |
 
@@ -40,7 +40,7 @@ Hepsi durumunu üstündeki gövdenin `state` (int) alanından her karede okur; a
 | `cuckoo_view.tscn` | `HIDDEN, WARNING, CALLING, HELD` | `cuckoo_clock` modelinin altına konur; kapağı, yayı ve sarkacı da o oynatır |
 | `portrait_view.tscn` | `WATCHING, SUSPICIOUS, SHOUTING, COVERED` | `shout()`. Gövdenin altına konur, tabloyu kendisi getirir; `portrait_watcher` modelinin altına da konabilir |
 | `ghost_view.tscn` | `ROAMING, APPROACHING, FROZEN, CARRYING, FLEEING` | `snatch()`; eşya `hand_socket` altına |
-| `parrot_view.tscn` | `IDLE, LISTENING, REPEATING, EATING, COVERED` | Başlangıcı tüneğin üstüdür |
+| `parrot_view.tscn` | `IDLE, LISTENING, REPEATING, EATING, COVERED` | Başlangıcı ayaklarının altıdır; `position` ile tüneğe konur |
 | `penguin_view.tscn` | `CALM, FOLLOWING, CONFUSED, EATING` | `honk()` |
 | `soldier_view.tscn` | `MARCHING, WATCHING, ALARM, UNWOUND` | `trumpet()`; borusu yalnızca öttürürken görünür |
 | `mimic_view.tscn` | `HIDDEN, GIGGLING, BITING, OPENED` | `HIDDEN` iken gerçek sandıktan ayırt edilemez |

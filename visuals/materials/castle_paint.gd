@@ -4,6 +4,7 @@ extends RefCounted
 ## böylece farklı parçalar tek seferde çizilir. Mobilya ve ganimet kendi renginde kalır.
 
 const FOLDER := "res://assets/structure/"
+const TILE := 4.0          # m, bir duvar ya da döşeme parçasının kenarı
 ## Bunlar kendi parlaklığını korur.
 const KEEP: Array[String] = ["metal", "glow", "gem"]
 
@@ -40,18 +41,17 @@ static func roof(castle: Node) -> MultiMeshInstance3D:
 static func apply(castle: Node, theme: CastleTheme) -> int:
 	var paints: Dictionary[Texture2D, ShaderMaterial] = {}
 	var count := 0
-	for part: Node in [castle] + castle.find_children("*", "Node3D", true, false):
-		if not part.scene_file_path.begins_with(FOLDER):
+	for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null or not mesh.mesh.resource_path.begins_with(FOLDER):
 			continue
-		for mesh: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
-			# Tek yüzlü parçalar da gölge düşürsün.
-			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-			for surface in mesh.mesh.get_surface_count():
-				var own := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
-				if own == null or own.albedo_texture == null or own.resource_name in KEEP:
-					continue
-				if not paints.has(own.albedo_texture):
-					paints[own.albedo_texture] = material(theme, own.albedo_texture)
-				mesh.set_surface_override_material(surface, paints[own.albedo_texture])
-				count += 1
+		# Tek yüzlü parçalar da gölge düşürsün.
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		for surface in mesh.mesh.get_surface_count():
+			var own := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
+			if own == null or own.albedo_texture == null or own.resource_name in KEEP:
+				continue
+			if not paints.has(own.albedo_texture):
+				paints[own.albedo_texture] = material(theme, own.albedo_texture)
+			mesh.set_surface_override_material(surface, paints[own.albedo_texture])
+			count += 1
 	return count
