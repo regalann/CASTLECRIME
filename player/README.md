@@ -1,0 +1,34 @@
+# player/: oyuncu gövdesi ve eşya fiziği
+
+Deneme odası: `player/demo/player_demo.tscn` (WASD, Shift, Ctrl, Boşluk; Q kısalır, E uzar).
+Test: `tests/run.sh test_player`
+
+## PlayerBody (`player.tscn`)
+
+Başlangıç noktası ayakların altıdır. `Placeholder` geçici görüntüdür, modelle değişir.
+
+| Kim | Ne yapar |
+|---|---|
+| gameplay | Her fizik karesinde `move_input` (y geri), `wants_run`, `wants_crouch`, `wants_jump` ve `rotation.y` yazar. Kamera için `eye_height()`, erişim için `reach()` okur. |
+| ağ | `peer_id` ve düğümün yetkisini verir. Konum, `rotation.y` ve `gait` eşitlenir; başka alan gerekmez. Boy `EventBus.height_changed` ile gelir. Host hızı `MovementRules.top_speed` ile denetler. |
+| etkileşim | Saklanınca `movement_enabled = false`, büyük eşyada `carried_mass` (kg), doğma ve zindan için `teleport()`. |
+| animasyon, ses | `stepped(gait, loudness)`, `gait`, `body_height`, `velocity`. |
+
+- Adım sesi (`noise_made`, STEP) her makinede, uzaktaki kopyalar dahil, yer değişiminden hesaplanır. **Ağ katmanı STEP gürültüsünü yeniden yaymamalı**, yoksa iki kez sayılır.
+- Alçak tavan altında uzayan oyuncu sığdığı kadar uzar, eğilmiş sayılır ve çömelme hızında yürür. Tavan bitince doğrulur.
+- Dar aralıkta uzayan oyuncu genişlemez; aralıktan çıkınca genişler.
+
+## LootBody (`loot_body.gd`)
+
+`RigidBody3D`; altına bir `CollisionShape3D` ve model eklenir, `mass` verilir. Çarpınca `impacted(speed)` ve ITEM gürültüsü yayar. Bırakmak veya fırlatmak için `release(konum, hız)`. Yalnızca host'ta serbesttir, istemcide `freeze = true` olur; ITEM gürültüsünü istemcilere ağ katmanı taşır.
+
+## Seviye için ölçüler
+
+| | |
+|---|---|
+| Çarpışma katmanları | 1 dünya, 2 oyuncu, 3 eşya |
+| Gövde çapı | 1,00 m boyda 44 cm, 1,85 m boyda 60 cm, 2,70 m boyda 76 cm |
+| Basamak | en çok 30 cm yükseklik; test edilen 20 cm yükseklik, 30 cm derinlik |
+| Rampa | en çok 45 derece; test edilen 25 derece |
+| Çömelince yükseklik | boyun %60'ı |
+| Zıplama | kısa 45 cm, normal 40 cm, uzun 20 cm |
