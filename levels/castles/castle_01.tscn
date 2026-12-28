@@ -1,8 +1,8 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://levels/level.gd" id="1"]
-[ext_resource type="Script" path="res://levels/layouts/ground_floor.gd" id="2"]
+[ext_resource type="Script" path="res://levels/castles/castle_01.gd" id="2"]
 
-[node name="Castle" type="Node3D"]
+[node name="Castle01" type="Node3D"]
 script = ExtResource("1")
 layout_script = ExtResource("2")
