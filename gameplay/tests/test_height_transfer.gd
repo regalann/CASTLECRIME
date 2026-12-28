@@ -1,13 +1,13 @@
 extends TestCase
 ## Host'taki boy defteri: kurallar, sınırlar, ayrılan oyuncu.
 
-const FakeBody := preload("res://gameplay/demo/fake_body.gd")
+const Player := preload("res://player/player.tscn")
 const Stop := EventBus.HeightStop
 
 var host: HeightTransfer
-var a: CharacterBody3D
-var b: CharacterBody3D
-var c: CharacterBody3D
+var a: PlayerBody
+var b: PlayerBody
+var c: PlayerBody
 var stops: Array[EventBus.HeightStop] = []
 var changes := 0
 
@@ -28,8 +28,10 @@ func _on_stop(_giver: int, _receiver: int, why: EventBus.HeightStop) -> void:
 func _on_change(_id: int, _height: float) -> void:
 	changes += 1
 
-func spawn(id: int, at: Vector3) -> CharacterBody3D:
-	var body: CharacterBody3D = FakeBody.make(id, at)
+func spawn(id: int, at: Vector3) -> PlayerBody:
+	var body: PlayerBody = Player.instantiate()
+	body.peer_id = id
+	body.position = at
 	add_child(body)
 	return body
 
@@ -105,7 +107,7 @@ func test_hidden_player() -> void:
 func test_nobody_changes_height_alone() -> void:
 	give(1, 1)
 	equal("kendine verilemez", host.height_of(1), Tuning.HEIGHT_BASE)
-	for body: CharacterBody3D in [a, b, c]:
+	for body: PlayerBody in [a, b, c]:
 		body.wants_crouch = true
 	await frames(30)
 	for id: int in [1, 2, 3]:
@@ -132,5 +134,5 @@ func test_new_day_resets() -> void:
 	await frames(30)
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
 	await frames(5)
-	for body: CharacterBody3D in [a, b, c]:
+	for body: PlayerBody in [a, b, c]:
 		equal("yeni günde boy başa döner", body.height, Tuning.HEIGHT_BASE)

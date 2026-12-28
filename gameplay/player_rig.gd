@@ -15,7 +15,7 @@ var controls_enabled := true:
 		if not value and _body:
 			_release_all()
 
-var _body: CharacterBody3D
+var _body: PlayerBody
 var _turn_left := 0.0   # farenin istediği, gövdenin henüz yapmadığı dönüş (radyan)
 var _pitch := 0.0
 var _eye_from := Vector3.ZERO  # gözün son iki fizik karesindeki yeri
@@ -32,7 +32,7 @@ var _hidden: Dictionary[int, bool] = {}
 
 func _ready() -> void:
 	Controls.ensure_actions()
-	_body = get_parent() as CharacterBody3D
+	_body = get_parent() as PlayerBody
 	if _body == null:  # sahne tek başına açıldı
 		process_mode = PROCESS_MODE_DISABLED
 		return

@@ -7,7 +7,6 @@
 | `transfer_rules.gd`, `look_rules.gd` | Mesafe, nişan ve dönüş hesapları |
 | `controls.gd` | Tuş düzeni ve oyuncu ayarları (hassasiyet, ters eksen, görüş açısı, çömelme/koşma aç-kapa, baş sallanması) |
 | `demo/gameplay_demo.tscn` | Tek kişilik deneme odası (F6). Tab ile oyuncular arasında geçilir. |
-| `demo/fake_body.gd` | `player/` main'e girene kadar yedek gövde. Gerçek gövde varsa testler ve deneme odası onu kullanır. |
 
 Test: `tests/run.sh gameplay`
 

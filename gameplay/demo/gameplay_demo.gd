@@ -3,12 +3,12 @@ extends Node3D
 ## Tab ile gövdeler arasında geçilir; böylece bir arkadaşa boy verip sonra onunla oynayabilirsin.
 ## Buradaki yazılar geliştirici içindir, oyuna girmez.
 
-const FakeBody := preload("res://gameplay/demo/fake_body.gd")
+const Player := preload("res://player/player.tscn")
 const Rig := preload("res://gameplay/player_rig.tscn")
 const SHELF_ITEM_HEIGHT := 2.6
 const COLORS: Array[Color] = [Color("d9803f"), Color("4f8fc0"), Color("7aa35a")]
 
-var bodies: Array[CharacterBody3D] = []
+var bodies: Array[PlayerBody] = []
 var rig: PlayerRig
 var active := 0
 var _target := 0
@@ -20,7 +20,9 @@ func _ready() -> void:
 	_build_room()
 	add_child(HeightTransfer.new())
 	for i in 3:
-		var body: CharacterBody3D = FakeBody.make(i + 1, Vector3(i * 1.0 - 1.0, 0.05, 1.3 if i == 1 else 0.0))
+		var body: PlayerBody = Player.instantiate()
+		body.peer_id = i + 1
+		body.position = Vector3(i * 1.0 - 1.0, 0.05, 1.3 if i == 1 else 0.0)
 		add_child(body)
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = COLORS[i]
@@ -79,7 +81,7 @@ func _process(_delta: float) -> void:
 	_label.text = "\n".join([
 		"Sen: %d. oyuncu, %.2f m   hız x%.2f   adım sesi x%.2f   ses perdesi x%.2f" % [me.peer_id, me.height,
 				HeightRules.speed_mult(me.height), HeightRules.step_noise_mult(me.height), HeightRules.voice_pitch(me.height)],
-		"Boylar: " + "  ".join(bodies.map(func(b: CharacterBody3D) -> String: return "%d: %.2f m" % [b.peer_id, b.height])),
+		"Boylar: " + "  ".join(bodies.map(func(b: PlayerBody) -> String: return "%d: %.2f m" % [b.peer_id, b.height])),
 		"Raftaki altın (%.2f m): %s" % [SHELF_ITEM_HEIGHT, "uzanabilirsin" if can_reach else "boyun yetmiyor"],
 		("Sağ tıkı basılı tut: %d. arkadaşa boy ver" % _target) if _target else "Boy vermek için yakındaki arkadaşına bak",
 		_last,

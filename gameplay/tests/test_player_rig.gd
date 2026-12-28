@@ -1,11 +1,11 @@
 extends TestCase
 ## Tuş ve bakıştan boy aktarımına, zıplamaya ve kameraya kadar bütün yol, gerçek girdi olaylarıyla.
 
-const FakeBody := preload("res://gameplay/demo/fake_body.gd")
+const Player := preload("res://player/player.tscn")
 const Rig := preload("res://gameplay/player_rig.tscn")
 
-var me: CharacterBody3D
-var friend: CharacterBody3D
+var me: PlayerBody
+var friend: PlayerBody
 var rig: PlayerRig
 var target := 0
 var starts := 0
@@ -19,9 +19,12 @@ func before_each() -> void:
 	shape.shape = WorldBoundaryShape3D.new()
 	ground.add_child(shape)
 	add_child(ground)
-	me = FakeBody.make(1, Vector3.ZERO)
+	me = Player.instantiate()
+	me.peer_id = 1
 	add_child(me)
-	friend = FakeBody.make(2, Vector3(0, 0, -1.5))
+	friend = Player.instantiate()
+	friend.peer_id = 2
+	friend.position.z = -1.5
 	add_child(friend)
 	rig = Rig.instantiate()
 	me.add_child(rig)
@@ -61,7 +64,7 @@ func test_hold_to_give() -> void:
 	check("basılı tutunca boy geçer", friend.height > 2.0)
 	press(Controls.GIVE_HEIGHT, false)
 	await frames(3)
-	var h: float = friend.height
+	var h := friend.height
 	await frames(10)
 	equal("bırakınca durur", friend.height, h)
 
@@ -70,7 +73,7 @@ func test_looking_away_stops() -> void:
 	await frames(5)
 	rig._add_look(Vector2(PI / 2, 0))
 	await frames(10)
-	var h: float = friend.height
+	var h := friend.height
 	check("aktarım başlamıştı", h > Tuning.HEIGHT_BASE)
 	await frames(10)
 	equal("başka yere dönünce durur", friend.height, h)
@@ -122,7 +125,7 @@ func test_late_stop_news_does_not_stick() -> void:
 	EventBus.height_flow_stopped.emit(1, 2, EventBus.HeightStop.OUT_OF_RANGE)
 	press(Controls.GIVE_HEIGHT, false)
 	await frames(5)
-	var h: float = friend.height
+	var h := friend.height
 	await frames(20)
 	equal("tuş bırakılınca boy akmaz", friend.height, h)
 
