@@ -167,6 +167,25 @@ func test_crawls_admit_only_shortened_players() -> void:
 		equal("%.2f m hazine geçidinden geçiyor" % heights[i], _ends[i * 2].z > 20.5, fits)
 		equal("%.2f m avlu geçidinden geçiyor" % heights[i], _ends[i * 2 + 1].z > 27.5, fits)
 
+## Gezinti oyuncusu da kurala uyar: boy yalnızca yakındaki arkadaştan gelir.
+func test_walker_height_comes_from_friend() -> void:
+	var me := DevWalker.new()
+	var friend := DevWalker.new()
+	me.position = Vector3(12, 0.05, 31.5)
+	friend.position = me.position + Vector3(1, 0, 0)
+	level.add_child(me)
+	level.add_child(friend)
+	await frames(2)
+	friend.give_to(me, 0.35)
+	near("alan uzadı", me.height, Tuning.CAT_SCARE_HEIGHT)
+	near("veren kısaldı", friend.height, Tuning.HEIGHT_BASE - 0.35)
+	friend.give_to(me, 5.0)
+	near("toplam boy değişmedi", me.height + friend.height, Tuning.HEIGHT_BASE * 2.0)
+	var before := me.height
+	me.position.x += Tuning.TRANSFER_RANGE + 2.0
+	me.give_to(friend, 0.2)
+	near("uzaktan boy geçmez", me.height, before)
+
 var _ends: Array[Vector3] = []
 var _walking := 0
 

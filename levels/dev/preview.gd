@@ -1,7 +1,8 @@
 extends Node3D
-## Yalnızca bölüm sahnesi tek başına açılınca eklenir: geçici ışık, etiketler, deneme oyuncusu.
+## Yalnızca bölüm sahnesi tek başına açılınca eklenir: geçici ışık, etiketler, deneme oyuncusu ve arkadaşı.
 
 var walker: DevWalker
+var _friend_mesh := MeshInstance3D.new()
 
 func _ready() -> void:
 	var level: Level = get_parent()
@@ -40,11 +41,25 @@ func _ready() -> void:
 		_ball(m.position + Vector3.UP * 0.2, 0.3, Color(1.0, 0.45, 0.1))
 	for m in level.markers(LevelMarker.Kind.OWNER_BED):
 		_ball(m.position + Vector3.UP * 0.9, 0.4, Color(0.8, 0.1, 0.1))
-	walker = DevWalker.new()
 	var spawn := level.markers(LevelMarker.Kind.PLAYER_SPAWN)[0]
+	var friend := DevWalker.new()
+	friend.position = spawn.position + Vector3(1.2, 0.1, 0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.25, 0.5, 0.9)
+	_friend_mesh.mesh = CapsuleMesh.new()
+	_friend_mesh.material_override = material
+	friend.add_child(_friend_mesh)
+	add_child(friend)
+	walker = DevWalker.new()
+	walker.friend = friend
 	walker.position = spawn.position + Vector3.UP * 0.1
 	walker.rotation.y = spawn.rotation.y + PI
 	add_child(walker)
+
+## Arkadaşın görünen gövdesi boyuyla birlikte uzar.
+func _process(_delta: float) -> void:
+	(_friend_mesh.mesh as CapsuleMesh).height = walker.friend.height
+	_friend_mesh.position.y = walker.friend.height / 2.0
 
 func _ball(pos: Vector3, radius: float, color: Color) -> void:
 	var mesh := SphereMesh.new()

@@ -1,7 +1,8 @@
 class_name DevWalker
 extends CharacterBody3D
 ## Bölümü gezmek için geçici oyuncu. Gerçek oyuncu fizik masasının `player/` klasöründedir.
-## WASD yürü, Shift koş, C çömel, Q kısal, E uza, fare bak, Esc fareyi bırak.
+## WASD yürü, Shift koş, C çömel, fare bak, Esc fareyi bırak.
+## Kimse kendi başına uzayıp kısalamaz: Q arkadaşına boy verir, E arkadaşı sana verir, F onu yanına çağırır.
 
 ## En kısa ve en uzun oyuncunun gövde yarıçapı ile çömelme oranı; fizik masasının ölçüleri.
 const RADIUS := [0.22, 0.38]
@@ -18,6 +19,9 @@ var crouching := false:
 		crouching = v
 		_apply_height()
 
+## Boy alışverişi yapılan arkadaş. Arkadaşın kendisinde boştur ve tuşlara uymaz.
+var friend: DevWalker
+
 ## Boş değilse klavye yerine bu yöne yürür; testler kullanır.
 var auto_direction := Vector3.ZERO
 var _capsule := CapsuleShape3D.new()
@@ -32,7 +36,7 @@ func _init() -> void:
 	_apply_height()
 
 func _ready() -> void:
-	if DisplayServer.get_name() != "headless":
+	if friend and DisplayServer.get_name() != "headless":
 		_camera.make_current()
 
 func _apply_height() -> void:
@@ -42,7 +46,19 @@ func _apply_height() -> void:
 	_shape.position.y = body / 2.0
 	_camera.position.y = body - 0.12
 
+## Bu oyuncu yakındaki `other` oyuncusuna boy verir. Toplam boy değişmez; alanın başı tavana değerse geçmez.
+func give_to(other: DevWalker, amount: float) -> void:
+	if position.distance_to(other.position) > Tuning.TRANSFER_RANGE:
+		return
+	if other.test_move(other.global_transform, Vector3.UP * 0.05):
+		return
+	var result := HeightRules.transfer(height, other.height, amount)
+	height = result[0]
+	other.height = result[1]
+
 func _unhandled_input(event: InputEvent) -> void:
+	if friend == null:
+		return
 	if event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"ui_cancel"):
@@ -53,18 +69,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	var direction := auto_direction
-	if direction == Vector3.ZERO:
+	if direction == Vector3.ZERO and friend:
 		var x := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
 		var z := float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))
 		direction = (basis * Vector3(x, 0, z)).normalized()
-	var grow := float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q))
-	if grow != 0.0 and not (grow > 0.0 and test_move(global_transform, Vector3.UP * 0.05)):
-		height += grow * Tuning.TRANSFER_RATE * delta
-	if auto_direction == Vector3.ZERO:
+	if friend:
+		if Input.is_physical_key_pressed(KEY_Q):
+			give_to(friend, Tuning.TRANSFER_RATE * delta)
+		if Input.is_physical_key_pressed(KEY_E):
+			friend.give_to(self, Tuning.TRANSFER_RATE * delta)
+		if Input.is_physical_key_pressed(KEY_F):
+			friend.position = position
+	if friend and auto_direction == Vector3.ZERO:
 		var wants := Input.is_physical_key_pressed(KEY_C)
 		if wants or not crouching or not test_move(global_transform, Vector3.UP * height * (1.0 - CROUCH)):
 			crouching = wants
-	var speed := Tuning.SPEED_RUN if Input.is_physical_key_pressed(KEY_SHIFT) else Tuning.SPEED_WALK
+	var speed := Tuning.SPEED_RUN if friend and Input.is_physical_key_pressed(KEY_SHIFT) else Tuning.SPEED_WALK
 	if crouching:
 		speed = Tuning.SPEED_CROUCH
 	speed *= HeightRules.speed_mult(height)
