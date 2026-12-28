@@ -14,7 +14,8 @@ const TINTED: Array[CastleTheme.Litter] = [CastleTheme.Litter.BLOCK, CastleTheme
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = SEED
-	var spots := places(layout, random)
+	var den := MouseHouse.place(layout, theme.id).origin
+	var spots := places(layout, random).filter(func(spot: Transform3D) -> bool: return spot.origin.distance_to(den) > MouseHouse.YARD)
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true

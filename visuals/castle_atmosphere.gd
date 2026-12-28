@@ -88,6 +88,8 @@ func _on_castle_ready(day: int) -> void:
 func _paint_doors() -> void:
 	for door in get_tree().root.find_children("*", "Door", true, false):
 		CastlePaint.apply(door, theme)
+	for leaf: MeshInstance3D in get_tree().root.find_children(VoiceDoorBack.LEAF, "MeshInstance3D", true, false):
+		VoiceDoorBack.fit(leaf, theme.wood)
 
 ## Yeni günde şato baştan kurulur; eskisinin ışıkları boşlukta asılı kalmasın.
 func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
@@ -153,7 +155,7 @@ func _furnish(castle: Level) -> void:
 	skyline = CastleSkyline.new()
 	var prints := Footprints.new()
 	prints.zones = zones
-	for part: Node3D in [CastleLedges.new(), WallHangings.new(), FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), YardMeadow.new(), NightLife.new(), skyline, prints]:
+	for part: Node3D in [CastleLedges.new(), StairBacks.new(), WallHangings.new(), FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), skyline, prints]:
 		_dressing.add_child(part)
 		part.global_transform = castle.global_transform
 		part.call(&"setup", castle.layout, theme)
