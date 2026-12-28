@@ -76,6 +76,11 @@ func reach() -> PoseClip:
 		.key(0.22, {CHEST: Vector3(4, 14, 5), SPINE: Vector3(5, 6, 3), R_SHOULDER: Vector3(0, -12, 14), R_ELBOW: Vector3(0.6, -0.8, -0.2)}) \
 		.key(0.55, {CHEST: Vector3(0, 0, 0), SPINE: Vector3(0, 0, 0), R_SHOULDER: Vector3.ZERO, R_ELBOW: Vector3(0.5, -0.7, -0.6)})
 
+## Küçük eşyayı göğsünün önünde tutar; elini ThiefView yerine koyar.
+func hold() -> PoseClip:
+	return PoseClip.new(1.0, true).with_fade(0.2) \
+		.key(0.0, {R_ELBOW: Vector3(0.6, -1.0, -0.3), R_WRIST: Vector3(0, 0, 0)})
+
 ## Eşyayı önüne bırakır.
 func put() -> PoseClip:
 	return PoseClip.new(0.6).with_fade(0.14) \
