@@ -88,6 +88,7 @@ func _parade() -> void:
 		against(&"props/banner_triple_red", &"parade", Wall.N, x)
 	hide(&"curtain", &"parade", Wall.W, 2.4)
 	hide(&"curtain", &"parade", Wall.E, 6.0)
+	hide(&"wardrobe", &"parade", Wall.W, 14.6)
 	loot(&"coin_stack_medium", against(&"furniture/pedestal", &"parade", Wall.W, 12.6))
 	shelf_loot(&"goblet_gold", &"parade", Wall.E, 14.0, 2.40)
 	torch(&"parade", Wall.W, 11.4)
