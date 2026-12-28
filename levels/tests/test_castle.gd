@@ -9,7 +9,7 @@ const TALL_RADIUS := 0.38
 var level: Level
 
 func before_each() -> void:
-	await _open("res://levels/castle.tscn")
+	await _open("res://levels/castles/castle_01.tscn")
 
 func _open(path: String) -> void:
 	if level:
@@ -118,6 +118,23 @@ func test_day_one_needs_height_transfer() -> void:
 	check("ilk gün boy aktarmadan bitiyor", low < DayRules.quota(1))
 	check("5. gün bu katla bitirilemiyor", low + high >= DayRules.quota(5))
 	print("eşya: %d adet, boy istemeyen %d, isteyen %d, toplam %d" % [level.markers(K.LOOT).size(), low, high, low + high])
+
+func test_every_day_has_a_castle() -> void:
+	for day in range(1, 25):
+		check("%d. günün şatosu yok" % day, ResourceLoader.exists(CastleList.scene_for_day(day)))
+
+## Eşyalar hedefle birlikte değerlenir; yoksa ileriki günler bitirilemez.
+func test_values_follow_quota() -> void:
+	var first := _total_value()
+	level.free()
+	level = (load(CastleList.scene_for_day(4)) as PackedScene).instantiate()
+	level.day = 4
+	add_child(level)
+	await level.wait_navigation()
+	near("4. günün toplamı", float(_total_value()) / first, float(DayRules.quota(4)) / DayRules.quota(1), 0.02)
+
+func _total_value() -> int:
+	return level.markers(K.LOOT).reduce(func(sum: int, m: LevelMarker) -> int: return sum + m.value, 0)
 
 func test_rooms_have_two_exits_and_hiding_places() -> void:
 	for r in level.layout.rooms:
