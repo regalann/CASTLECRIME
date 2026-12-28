@@ -2,6 +2,8 @@ class_name NetSession
 extends UiSession
 ## Menüleri Net'e bağlar.
 
+var _on_steam := false
+
 
 func _ready() -> void:
 	EventBus.session_started.connect(func() -> void: started.emit())
@@ -10,6 +12,7 @@ func _ready() -> void:
 
 
 func host(player_name: String) -> Error:
+	_on_steam = false
 	return Net.host(player_name)
 
 
@@ -19,6 +22,23 @@ func join(address: String, player_name: String) -> Error:
 
 func leave() -> void:
 	Net.leave()
+
+
+func has_steam() -> bool:
+	return Net.steam.is_ready()
+
+
+func host_steam() -> Error:
+	_on_steam = true
+	return Net.steam.host()
+
+
+func can_invite() -> bool:
+	return Net.steam.can_invite()
+
+
+func invite() -> void:
+	Net.steam.invite()
 
 
 func is_host() -> bool:
@@ -50,7 +70,8 @@ func everyone_ready() -> bool:
 
 
 func address() -> String:
-	if not Net.is_host():
+	# Steam odasına adresle girilmez.
+	if not Net.is_host() or _on_steam:
 		return ""
 	for ip in IP.get_local_addresses():
 		if ip.begins_with("192.168.") or ip.begins_with("10.") or ip.begins_with("172."):
