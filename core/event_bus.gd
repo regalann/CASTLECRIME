@@ -54,3 +54,5 @@ signal heist_time_changed(seconds_left: int)
 signal phase_advance_requested()
 ## Günün şatosu bu makinede kuruldu; doğma yerleri ve gezinme haritası hazır. Her makinede yerel yayılır.
 signal castle_ready(day: int)
+## Sinyali olmayan bir olayın sesi (kapı, kırılma, süt). cue: audio/sound_bank.gd. Her makinede yerel yayılır.
+signal sound_requested(cue: StringName, position: Vector3)
