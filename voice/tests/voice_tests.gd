@@ -1,0 +1,307 @@
+extends Node3D
+## godot --headless --path . res://voice/tests/voice_tests.tscn
+## Hesapları, perdeyi ve ENet üzerinden bir host ile iki istemciyi dener. Mikrofon gerekmez.
+
+const PORT := 47613
+const RATE := 48000
+const TALK_HZ := 160.0
+
+var failed := 0
+var count := 0
+var noises: Array[Dictionary] = []
+
+func check(text: String, ok: bool, detail: Variant = "") -> void:
+	count += 1
+	if not ok:
+		failed += 1
+		printerr("HATA: ", text, "  ", detail)
+
+func _ready() -> void:
+	_test_rules()
+	_test_packet()
+	_test_codec()
+	_test_resampler()
+	_test_pitch()
+	_test_sender()
+	await _test_walls()
+	await _test_network()
+	# Ses motoru çalanları bir sonraki karışımda bırakır.
+	for child in get_children():
+		child.queue_free()
+	await get_tree().create_timer(0.3).timeout
+	print("%d kontrol, %d hata" % [count, failed])
+	get_tree().quit(1 if failed else 0)
+
+## İnsan sesine benzeyen, harmonikli ses. `level`: RMS (dBFS).
+func voice(hz: float, seconds: float, level: float, rate := RATE, start := 0.0) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(seconds * rate))
+	var gain := db_to_linear(level) / 0.8416
+	for i in out.size():
+		var t := (start + float(i) / rate) * hz * TAU
+		out[i] = gain * (sin(t) + 0.6 * sin(2.0 * t + 0.4) + 0.25 * sin(3.0 * t + 1.0))
+	return out
+
+func stereo(samples: PackedFloat32Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(samples.size())
+	for i in samples.size():
+		out[i] = Vector2(samples[i], samples[i])
+	return out
+
+## Öz-ilinti ile temel perde (Hz).
+func pitch_of(x: PackedFloat32Array, rate: float) -> float:
+	var from := x.size() / 2
+	var best := 0
+	var scores := {}
+	var top := 0.0
+	for lag in range(int(rate / 500.0), int(rate / 60.0)):
+		var dot := 0.0
+		var energy := 1e-9
+		for k in range(from, from + int(rate * 0.04)):
+			dot += x[k] * x[k - lag]
+			energy += x[k - lag] * x[k - lag]
+		scores[lag] = dot / sqrt(energy)
+		top = maxf(top, scores[lag])
+	for lag: int in scores:   # katlarını değil, ilk güçlü tepeyi al
+		if scores[lag] > top * 0.93:
+			best = lag
+			while scores.get(best + 1, -INF) > scores[best]:
+				best += 1
+			break
+	return rate / best if best else 0.0
+
+func _test_rules() -> void:
+	check("fısıltı", is_equal_approx(VoiceRules.loudness_from_db(VoiceRules.DB_WHISPER), Tuning.VOICE_WHISPER))
+	check("normal", is_equal_approx(VoiceRules.loudness_from_db(VoiceRules.DB_NORMAL), Tuning.VOICE_NORMAL))
+	check("bağırma", is_equal_approx(VoiceRules.loudness_from_db(0.0), Tuning.VOICE_SHOUT))
+	check("sessizlik 0", VoiceRules.loudness_from_db(-70.0) == 0.0)
+	var whisper := VoiceRules.audible_range(Tuning.VOICE_WHISPER)
+	var normal := VoiceRules.audible_range(Tuning.VOICE_NORMAL)
+	var shout := VoiceRules.audible_range(Tuning.VOICE_SHOUT)
+	check("bağıran daha uzaktan duyulur", whisper < normal and normal < shout, [whisper, normal, shout])
+	var last := 1.0
+	for i in 40:
+		var db := VoiceRules.distance_db(i * 0.4, normal)
+		check("uzaklaştıkça ses artmaz", db <= last)
+		last = db
+	check("yakında tam ses", VoiceRules.distance_db(1.0, normal) == 0.0)
+	check("menzil dışı sessiz", VoiceRules.distance_db(normal, normal) == VoiceRules.SILENT_DB)
+	check("uzak ses boğuk", VoiceRules.cutoff_hz(14.0, normal, 0) < VoiceRules.cutoff_hz(2.0, normal, 0) * 0.5)
+	check("duvar kısar ve boğar", VoiceRules.volume_db(4.0, normal, 1) < VoiceRules.volume_db(4.0, normal, 0)
+			and VoiceRules.cutoff_hz(4.0, normal, 1) < VoiceRules.cutoff_hz(4.0, normal, 0))
+
+func _test_packet() -> void:
+	var audio := PackedByteArray([1, 2, 3])
+	for loudness: float in [0.2, 1.5, 8.0]:
+		var info := VoicePacket.decode(VoicePacket.encode(VoicePacket.FLAG_START, 70000, loudness, audio))
+		check("paket şiddeti", absf(info.loudness - loudness) < loudness * 0.05, info)
+		check("paket sırası", info.sequence == 70000 & 0xFFFF)
+	check("kısa paket atılır", VoicePacket.decode(PackedByteArray([1, 2])).is_empty())
+	check("boş ses atılır", VoicePacket.decode(PackedByteArray([0, 0, 0, 0])).is_empty())
+	var huge := PackedByteArray()
+	huge.resize(5000)
+	check("dev paket atılır", VoicePacket.decode(huge).is_empty())
+	check("sıra başa döner", VoicePacket.sequence_gap(65535, 1) == 2 and VoicePacket.sequence_gap(1, 65535) == -2)
+
+func _test_codec() -> void:
+	var rate := VoiceCodec.SAMPLE_RATE
+	var x := voice(TALK_HZ, 0.2, -20.0, rate)
+	var codec := VoiceCodec.new()
+	var noise := 0.0
+	var signal_power := 0.0
+	for b in x.size() / VoiceCodec.BLOCK:
+		var block := x.slice(b * VoiceCodec.BLOCK, (b + 1) * VoiceCodec.BLOCK)
+		var bytes := codec.encode(block)
+		check("blok boyu", bytes.size() == VoiceCodec.BLOCK_BYTES)
+		var back := VoiceCodec.decode(bytes, 0)
+		if b == 0:
+			continue   # ilk blokta adım boyu yerine oturur
+		for i in block.size():
+			noise += pow(back[i] - block[i], 2.0)
+			signal_power += block[i] * block[i]
+	var snr := 10.0 * log(signal_power / noise) / log(10.0)
+	check("sıkıştırma gürültüsü düşük", snr > 25.0, snr)
+	check("bozuk blok boş döner", VoiceCodec.decode(PackedByteArray([0, 0, 200, 1]), 0).is_empty())
+
+func _test_resampler() -> void:
+	for from: int in [44100, 48000]:
+		var r := VoiceResampler.new(from, VoiceCodec.SAMPLE_RATE)
+		var x := voice(TALK_HZ, 0.5, -20.0, from)
+		var out := PackedFloat32Array()
+		var i := 0
+		while i < x.size():   # mikrofon düzensiz boyda parça verir
+			out.append_array(r.process(x.slice(i, i + 701)))
+			i += 701
+		check("%d Hz süre korunur" % from, absi(out.size() - VoiceCodec.SAMPLE_RATE / 2) < 20, out.size())
+		check("%d Hz perde korunur" % from, absf(pitch_of(out, VoiceCodec.SAMPLE_RATE) / TALK_HZ - 1.0) < 0.02)
+
+func _test_pitch() -> void:
+	var rate := VoiceCodec.SAMPLE_RATE
+	for hz: float in [95.0, 160.0, 230.0]:
+		var x := voice(hz, 0.6, -20.0, rate)
+		for height: float in [Tuning.HEIGHT_MIN, 1.5, Tuning.HEIGHT_BASE, 2.3, Tuning.HEIGHT_MAX]:
+			var shifter := VoicePitchShifter.new()
+			var out := PackedFloat32Array()
+			var ratio := HeightRules.voice_pitch(height)
+			var latency := 0.0
+			for b in x.size() / VoiceCodec.BLOCK:
+				out.append_array(shifter.process(x.slice(b * VoiceCodec.BLOCK, (b + 1) * VoiceCodec.BLOCK), ratio))
+				latency = maxf(latency, shifter.latency())
+			var got := pitch_of(out, rate) / hz
+			check("perde %.0f Hz, boy %.2f" % [hz, height], absf(got / ratio - 1.0) < 0.04, [got, ratio])
+			check("perde gecikmesi 25 ms altında", latency < 0.025, latency)
+
+func _test_sender() -> void:
+	var s := VoiceSender.new(RATE)
+	var fan := PackedFloat32Array()
+	fan.resize(RATE * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in fan.size():
+		fan[i] = rng.randf_range(-0.008, 0.008)
+	check("sessizlikte paket yok", s.push(stereo(PackedFloat32Array(range(RATE).map(func(_i: int) -> float: return 0.0)))).is_empty())
+	var late := 0
+	s.push(stereo(fan))   # yeni bir uğultuya iki saniyede alışır
+	s.push(stereo(fan))
+	late = s.push(stereo(fan)).size()
+	check("vantilatör konuşma sayılmaz", late == 0, late)
+	var packets := s.push(stereo(voice(TALK_HZ, 1.0, VoiceRules.DB_NORMAL)))
+	check("konuşma paket üretir", packets.size() >= 48, packets.size())
+	check("ilk paket başlangıç işaretli", VoicePacket.decode(packets[0]).flags == VoicePacket.FLAG_START)
+	check("normal konuşma şiddeti", absf(s.loudness - Tuning.VOICE_NORMAL) < 0.2, s.loudness)
+	var normal := s.loudness
+	s.height = Tuning.HEIGHT_MAX
+	s.push(stereo(voice(TALK_HZ, 1.0, VoiceRules.DB_NORMAL)))
+	check("boy konuşmanın gürültüsünü değiştirmez", absf(s.loudness - normal) < 0.1, s.loudness)
+	packets = s.push(stereo(fan))
+	check("susunca biter", not s.talking and VoicePacket.decode(packets[-1]).flags == VoicePacket.FLAG_END)
+	s.push(stereo(voice(TALK_HZ, 4.0, -12.0)))
+	check("uzun bağırış kesilmez", s.talking and s.loudness > Tuning.VOICE_SHOUT * 0.9, s.loudness)
+	s.push(stereo(fan))
+	s.push(stereo(voice(TALK_HZ, 0.02, -6.0)))
+	check("tek tıkırtı bağırma sayılmaz", s.loudness < Tuning.VOICE_SHOUT * 0.8, s.loudness)
+	s.allow_auto = false
+	s.push(stereo(fan))
+	check("bas-konuşta tuşsuz gönderilmez", s.push(stereo(voice(TALK_HZ, 0.5, -20.0))).is_empty())
+	s.force_open = true
+	check("bas-konuşta tuşla gönderilir", s.push(stereo(voice(TALK_HZ, 0.5, -20.0))).size() > 20)
+
+func _test_walls() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	var speaker := VoiceSpeaker.new()
+	speaker.peer_id = 99
+	add_child(speaker)
+	speaker.position = Vector3(0, 0, -8)
+	for z: float in [-2.0, -4.0]:
+		_box(StaticBody3D.new(), z)
+	_box(CharacterBody3D.new(), -6.0)
+	for i in 3:
+		await get_tree().physics_frame
+	check("iki duvar sayılır, oyuncu sayılmaz", speaker._count_walls(Vector3.ZERO) == 2, speaker._count_walls(Vector3.ZERO))
+	speaker.free()
+	check("ses yolu temizlenir", AudioServer.get_bus_index(&"Voice_99") < 0)
+
+func _box(body: PhysicsBody3D, z: float) -> void:
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	body.add_child(shape)
+	body.position = Vector3(0, 40, z)
+	if body is StaticBody3D or body is CharacterBody3D:
+		body.position.y = 0
+	add_child(body)
+	body.add_to_group(&"boxes")
+
+## Tek süreçte üç ayrı ağ dalı: host, konuşan istemci, dinleyen istemci.
+func _test_network() -> void:
+	get_tree().call_group(&"boxes", &"queue_free")
+	EventBus.noise_made.connect(func(position: Vector3, loudness: float, kind: int, peer_id: int) -> void:
+		noises.append({"position": position, "loudness": loudness, "kind": kind, "peer": peer_id}))
+	var chats: Array[VoiceChat] = []
+	var ids: Array[int] = []
+	for i in 3:
+		var branch := Node.new()
+		branch.name = "Peer%d" % i
+		add_child(branch)
+		var api := SceneMultiplayer.new()
+		get_tree().set_multiplayer(api, branch.get_path())
+		var peer := ENetMultiplayerPeer.new()
+		var error := peer.create_server(PORT, 4) if i == 0 else peer.create_client("127.0.0.1", PORT)
+		check("ağ açılır", error == OK)
+		api.multiplayer_peer = peer
+		var chat := VoiceChat.new()
+		chat.name = "Voice"
+		chat.mic_enabled = false
+		branch.add_child(chat)
+		chat.sender = VoiceSender.new(RATE)
+		chats.append(chat)
+	for i in 200:
+		await get_tree().process_frame
+		if chats.all(func(c: VoiceChat) -> bool: return c.multiplayer.get_peers().size() == 2):
+			break
+		await get_tree().create_timer(0.02).timeout
+	for chat in chats:
+		ids.append(chat.multiplayer.get_unique_id())
+	check("üç kişi bağlandı", chats[2].multiplayer.get_peers().size() == 2)
+	var bodies: Array[Node3D] = []
+	for i in 3:
+		var body := Node3D.new()
+		add_child(body)
+		bodies.append(body)
+	bodies[1].position = Vector3(0, 0, -3)
+	for chat in chats:
+		for i in 3:
+			chat.register_player(ids[i], bodies[i])
+	var talker := chats[1]
+	var speaker := chats[2].get_speaker(ids[1])
+	var capture := AudioEffectCapture.new()
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(speaker._bus), capture)
+
+	for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX]:
+		EventBus.height_changed.emit(ids[1], height)
+		noises.clear()
+		await _talk(talker, 1.2, VoiceRules.DB_NORMAL, capture)
+		var frames := capture.get_buffer(capture.get_frames_available())
+		var mono := PackedFloat32Array()
+		for f in frames:
+			mono.append(f.x + f.y)
+		var hz := pitch_of(mono, AudioServer.get_mix_rate())
+		var want := TALK_HZ * HeightRules.voice_pitch(height)
+		check("ağdan duyulan perde, boy %.2f" % height, absf(hz / want - 1.0) < 0.06, [hz, want])
+		check("konuşuyor işareti", chats[2].is_talking(ids[1]) and chats[0].is_talking(ids[1]))
+		check("gürültü yalnızca konuşandan ve bir kez", not noises.is_empty()
+				and noises.all(func(n: Dictionary) -> bool: return n.peer == ids[1] and n.kind == EventBus.NoiseKind.VOICE)
+				and noises.size() <= 6, noises.size())
+		check("gürültü şiddeti", absf(noises[-1].loudness - Tuning.VOICE_NORMAL) < 0.25, noises[-1])
+	check("kayıp ve atılan blok yok", speaker.lost_blocks == 0 and speaker.dropped_blocks == 0,
+			[speaker.lost_blocks, speaker.dropped_blocks])
+	await _talk(talker, 0.6, -80.0, null)
+	check("susunca işaret kalkar", not chats[2].is_talking(ids[1]))
+
+	bodies[2].position = Vector3(0, 0, 60)
+	await _talk(talker, 0.4, VoiceRules.DB_NORMAL, null)
+	check("menzil dışına paket gitmez, host yine duyar",
+			not chats[2].is_talking(ids[1]) and chats[0].is_talking(ids[1]))
+	var before := speaker._expected
+	chats[2]._speakers[ids[1]].receive(PackedByteArray([9, 9]))
+	check("bozuk paket hoparlörü etkilemez", speaker._expected == before)
+	for chat in chats:
+		chat.multiplayer.multiplayer_peer.close()
+
+## Gerçek zamanlı konuşma: mikrofon gibi 10 ms'lik parçalar verir.
+func _talk(chat: VoiceChat, seconds: float, level: float, capture: AudioEffectCapture) -> void:
+	var samples := stereo(voice(TALK_HZ, seconds, level))
+	var start := Time.get_ticks_usec()
+	var sent := 0
+	var cleared := false
+	while sent < samples.size():
+		await get_tree().process_frame
+		var due := mini(int((Time.get_ticks_usec() - start) * RATE / 1000000.0), samples.size())
+		if due - sent >= RATE / 100 or due == samples.size():
+			chat.feed(samples.slice(sent, due))
+			sent = due
+		if capture and not cleared and sent > samples.size() / 2:
+			capture.clear_buffer()
+			cleared = true

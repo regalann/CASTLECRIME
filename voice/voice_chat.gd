@@ -1,0 +1,173 @@
+class_name VoiceChat
+extends Node
+## Oyun içi sesli sohbetin tek giriş noktası. Her makinede sahnede aynı yolda durmalıdır.
+##
+## Oyuncu doğunca `register_player`, ayrılınca `unregister_player` çağrılır.
+## Boyu EventBus.height_changed'den öğrenir; host, konuşmayı noise_made (VOICE) olarak yayar.
+
+enum Mode { OPEN, PUSH_TO_TALK }
+
+signal talking_changed(peer_id: int, talking: bool)
+
+const CHANNEL := 3                  # ses, oyun paketlerini bekletmesin
+const NOISE_INTERVAL := 0.25        # sn
+const CULL_MARGIN := 1.3            # menzilin bu kadar dışındakine paket gönderilmez
+const MAX_PACKETS_PER_SECOND := 80  # 50 normal; fazlasını gönderen bozuktur
+
+@export var mode := Mode.OPEN
+@export var mic_enabled := true: set = set_mic_enabled
+## Kendi sesini duyma; yalnızca deneme sahnesi içindir.
+@export var hear_self := false
+
+var sender: VoiceSender
+var mic_error := ""
+
+var _bodies: Dictionary[int, Node3D] = {}
+var _heights: Dictionary[int, float] = {}
+var _speakers: Dictionary[int, VoiceSpeaker] = {}
+var _talking: Dictionary[int, bool] = {}
+var _heard: Dictionary[int, float] = {}     # host: son aralıktaki en yüksek şiddet
+var _budget: Dictionary[int, float] = {}
+var _noise_timer := 0.0
+
+func _ready() -> void:
+	EventBus.height_changed.connect(_on_height_changed)
+	set_mic_enabled(mic_enabled)
+
+func _exit_tree() -> void:
+	AudioServer.set_input_device_active(false)
+
+func register_player(peer_id: int, body: Node3D) -> void:
+	unregister_player(peer_id)
+	_bodies[peer_id] = body
+	if peer_id != _my_id() or hear_self:
+		var speaker := VoiceSpeaker.new()
+		speaker.peer_id = peer_id
+		speaker.body = body
+		speaker.height = _heights.get(peer_id, Tuning.HEIGHT_BASE)
+		_speakers[peer_id] = speaker
+		add_child(speaker)
+
+func unregister_player(peer_id: int) -> void:
+	_bodies.erase(peer_id)
+	_heard.erase(peer_id)
+	_budget.erase(peer_id)
+	_set_talking(peer_id, false)
+	_talking.erase(peer_id)
+	if _speakers.has(peer_id):
+		_speakers[peer_id].queue_free()
+		_speakers.erase(peer_id)
+
+func get_speaker(peer_id: int) -> VoiceSpeaker:
+	return _speakers.get(peer_id)
+
+func is_talking(peer_id: int) -> bool:
+	return _talking.get(peer_id, false)
+
+## Bas-konuş tuşu; yalnızca Mode.PUSH_TO_TALK iken etkilidir.
+func push_to_talk(pressed: bool) -> void:
+	if sender:
+		sender.force_open = pressed and mode == Mode.PUSH_TO_TALK
+
+func set_mic_enabled(value: bool) -> void:
+	mic_enabled = value
+	if not is_inside_tree():
+		return
+	if value:
+		ProjectSettings.set_setting("audio/driver/enable_input", true)
+		var error := AudioServer.set_input_device_active(true)
+		mic_error = "" if error == OK else error_string(error)
+		sender = VoiceSender.new(AudioServer.get_input_mix_rate())
+		sender.height = _heights.get(_my_id(), Tuning.HEIGHT_BASE)
+	else:
+		if sender:
+			_send(sender.stop())
+			_set_talking(_my_id(), false)
+		AudioServer.set_input_device_active(false)
+
+func _process(delta: float) -> void:
+	for peer_id in _budget:
+		_budget[peer_id] = minf(_budget[peer_id] + MAX_PACKETS_PER_SECOND * delta, MAX_PACKETS_PER_SECOND)
+	if mic_enabled and sender:
+		var available := AudioServer.get_input_frames_available()
+		if available > 0:
+			feed(AudioServer.get_input_frames(available))
+	_noise_timer += delta
+	if _noise_timer >= NOISE_INTERVAL:
+		_noise_timer = 0.0
+		_publish_noise()
+
+## Mikrofon karelerini işler ve gönderir. Testler mikrofon yerine bunu çağırır.
+func feed(frames: PackedVector2Array) -> void:
+	sender.allow_auto = mode == Mode.OPEN
+	_send(sender.push(frames))
+	_set_talking(_my_id(), sender.talking)
+
+func _send(packets: Array[PackedByteArray]) -> void:
+	var me := _my_id()
+	for packet in packets:
+		_hear(me, packet)
+		if not _connected():
+			continue
+		for peer_id in multiplayer.get_peers():
+			if peer_id == 1 or _in_range(me, peer_id, packet):
+				_receive.rpc_id(peer_id, packet)
+
+## Konuşma bitti paketi herkese gider; uzaklaşan kişide "konuşuyor" işareti kalmasın.
+func _in_range(from: int, to: int, packet: PackedByteArray) -> bool:
+	if not (_bodies.has(from) and _bodies.has(to)):
+		return true
+	if packet.decode_u8(0) & VoicePacket.FLAG_END:
+		return true
+	var reach := VoiceRules.audible_range(sender.loudness) * CULL_MARGIN
+	return _bodies[from].global_position.distance_to(_bodies[to].global_position) <= reach
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", CHANNEL)
+func _receive(packet: PackedByteArray) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	var budget: float = _budget.get(from, MAX_PACKETS_PER_SECOND)
+	if budget < 1.0:
+		return
+	_budget[from] = budget - 1.0
+	_hear(from, packet)
+
+func _hear(from: int, packet: PackedByteArray) -> void:
+	var info := VoicePacket.decode(packet)
+	if info.is_empty():
+		return
+	_heard[from] = maxf(_heard.get(from, 0.0), info.loudness)
+	if from != _my_id():
+		_set_talking(from, info.flags & VoicePacket.FLAG_END == 0)
+	if _speakers.has(from):
+		_speakers[from].receive(packet)
+
+## Gürültüye host karar verir. Şiddet bir saniyelik konuşma değeridir, süreye bölünmez.
+func _publish_noise() -> void:
+	if _is_host():
+		for peer_id in _heard:
+			if _heard[peer_id] > 0.0 and is_instance_valid(_bodies.get(peer_id)):
+				EventBus.noise_made.emit(_bodies[peer_id].global_position, _heard[peer_id],
+						EventBus.NoiseKind.VOICE, peer_id)
+	_heard.clear()
+
+func _on_height_changed(peer_id: int, height: float) -> void:
+	_heights[peer_id] = height
+	if peer_id == _my_id() and sender:
+		sender.height = height
+	if _speakers.has(peer_id):
+		_speakers[peer_id].height = height
+
+func _set_talking(peer_id: int, value: bool) -> void:
+	if _talking.get(peer_id, false) != value:
+		_talking[peer_id] = value
+		talking_changed.emit(peer_id, value)
+
+func _connected() -> bool:
+	return multiplayer.has_multiplayer_peer() \
+			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+func _is_host() -> bool:
+	return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
+
+func _my_id() -> int:
+	return multiplayer.get_unique_id() if _connected() else 1
