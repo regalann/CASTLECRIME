@@ -2,7 +2,6 @@ class_name UiSettings
 extends RefCounted
 ## Oyuncunun ayarları: okur, uygular, user://settings.cfg dosyasına yazar.
 
-const PATH := "user://settings.cfg"
 const LANGUAGES := ["tr", "en"]
 ## Yalnızca oyunda gerçekten var olan ses yolları ayar ekranında görünür.
 const BUSES: Array[StringName] = [&"Master", &"Music", &"Effects", &"Voice"]
@@ -13,7 +12,10 @@ const FOV_MIN := 60.0            # derece, dikey
 const FOV_MAX := 100.0
 const _SECTION := "settings"
 const _SAVED := ["language", "fullscreen", "hud_scale", "reduce_motion", "player_name", "last_address",
-	"mouse_sensitivity", "fov", "invert_y", "crouch_toggles", "run_toggles", "head_bob", "volumes"]
+	"mouse_sensitivity", "fov", "invert_y", "crouch_toggles", "run_toggles", "head_bob", "volumes", "keys"]
+
+## Testler oyuncunun kaydına dokunmasın diye değiştirir.
+static var path := "user://settings.cfg"
 
 static var language := ""   # boşsa bilgisayarın dili
 static var fullscreen := false
@@ -28,11 +30,12 @@ static var crouch_toggles := false
 static var run_toggles := false
 static var head_bob := true
 static var volumes: Dictionary = {}
+static var keys: Dictionary = {}   # eylem -> KeyBinds.pack()
 
 static var _texts_loaded := false
 
 
-static func read(path := PATH) -> void:
+static func read() -> void:
 	var file := ConfigFile.new()
 	if file.load(path) == OK:
 		var script: Script = UiSettings
@@ -45,7 +48,7 @@ static func read(path := PATH) -> void:
 		hud_scale = 1.0
 
 
-static func write(path := PATH) -> void:
+static func write() -> void:
 	var file := ConfigFile.new()
 	for key: String in _SAVED:
 		file.set_value(_SECTION, key, (UiSettings as Script).get(key))
@@ -58,6 +61,7 @@ static func apply() -> void:
 	apply_language()
 	for bus: StringName in volumes:
 		_apply_volume(bus)
+	KeyBinds.apply(keys)
 	apply_controls()
 
 
