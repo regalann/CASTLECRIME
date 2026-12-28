@@ -28,9 +28,6 @@ msgstr "Çok uzaklaştın"
 msgid "GIVE_GIVER_MIN"
 msgstr "Daha fazla kısalamazsın"
 
-msgid "GIVE_RECEIVER_MAX"
-msgstr "Arkadaşın tavana değdi"
-
 msgid "KEY_MOUSE_1"
 msgstr "Sol tık"
 
@@ -519,6 +516,18 @@ msgstr "sığmıyorsun"
 
 msgid "BLOCK_NEED_CM"
 msgstr "%d cm daha lazım"
+
+msgid "BLOCK_NEED_M"
+msgstr "%s m daha lazım"
+
+msgid "BLOCK_SPARE_M"
+msgstr "%s m fazlasın"
+
+msgid "BLOCK_FRIENDS"
+msgstr "en az %d arkadaşın boyu gerek"
+
+msgid "GIANT_STUCK"
+msgstr "Kapıya sığmazsın, boyunu geri ver"
 
 msgid "BLOCK_SPARE_CM"
 msgstr "%d cm fazlasın"

@@ -39,7 +39,7 @@ func test_five_players_heights_and_reconnect() -> void:
 
 	# Kısalan oyuncunun bilgisayarı çöker. Boyu kimseye dağılmaz, dönünce geri alır.
 	var short := Net.height_of(a)
-	check("veren kısaldı: %.2f" % short, short < 1.5)
+	check("veren kısaldı: %.2f" % short, short < Tuning.HEIGHT_BASE - 0.1)
 	var others := _heights()
 	others.erase(a)
 	link.ask(a, &"crash", [], 0.1)
