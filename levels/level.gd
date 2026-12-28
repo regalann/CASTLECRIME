@@ -3,7 +3,11 @@ class_name Level
 extends Node3D
 ## Bir `LevelLayout` planından gri kutu bölümü kurar. Sonuç her makinede aynıdır:
 ## rastgelelik yoktur, düğüm adları ve nokta kimlikleri plan sırasından gelir.
+## Gezinme haritası arka planda hazırlanır; soygun başlamadan `await level.wait_navigation()` beklenir.
 ## Sahne tek başına (F6) açılınca deneme oyuncusu, ışık ve etiketler eklenir.
+
+## Yürünebilir alan haritaya girdi; bundan önce sorulan yollar boş veya yanlıştır.
+signal navigation_ready
 
 const SKIN := 0.15              # her oda ortak duvarın kendi yarısını kurar
 const SLAB := 0.3
@@ -27,6 +31,7 @@ const COLORS: Dictionary[LevelLayout.Look, Color] = {
 
 var layout: LevelLayout
 var nav_region: NavigationRegion3D
+var _navigation_is_ready := false
 var _markers: Dictionary[LevelMarker.Kind, Array] = {}
 var _tools: Dictionary[StringName, Dictionary] = {}
 var _bodies: Dictionary[StringName, StaticBody3D] = {}
@@ -71,6 +76,30 @@ func build() -> void:
 	nav_region = NavigationRegion3D.new()
 	nav_region.navigation_mesh = bake_navigation(NAV_RADIUS, NAV_HEIGHT)
 	_add(nav_region, "Navigation")
+	_navigation_is_ready = false
+	if not Engine.is_editor_hint():
+		_watch_navigation()
+
+## Harita hazırsa hemen, değilse hazır olunca döner.
+func wait_navigation() -> void:
+	if not _navigation_is_ready:
+		await navigation_ready
+
+func is_navigation_ready() -> bool:
+	return _navigation_is_ready
+
+## Haritadaki en yakın nokta bu bölümün bölgesine aitse, bölge haritaya girmiş ve
+## önceki şatonun bölgesi çıkmış demektir.
+func _watch_navigation() -> void:
+	var region := nav_region
+	var probe := to_global(region.navigation_mesh.get_vertices()[0])
+	while is_instance_valid(region) and region == nav_region and is_inside_tree():
+		var map := region.get_navigation_map()
+		if NavigationServer3D.map_get_iteration_id(map) > 0 and NavigationServer3D.map_get_closest_point_owner(map, probe) == region.get_rid():
+			_navigation_is_ready = true
+			navigation_ready.emit()
+			return
+		await get_tree().physics_frame
 
 ## Verilen ölçüde biri için yürünebilir alan. Kedi için küçük ölçüyle çağırıp ayrı haritada kullan.
 func bake_navigation(radius: float, height: float) -> NavigationMesh:

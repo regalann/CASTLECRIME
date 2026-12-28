@@ -16,14 +16,17 @@ func _open(path: String) -> void:
 		level.free()
 	level = load(path).instantiate()
 	add_child(level)
-	# Gezinme haritası arka planda hazırlanır.
-	var start := level.markers(K.PLAYER_SPAWN)[0].position
-	var target := level.markers(K.PATROL)[0].position
-	for i in 300:
-		await frames(1)
-		if not _route(start, target).is_empty():
-			return
-	check("gezinme haritası hazırlanmadı", false)
+	await level.wait_navigation()
+	await frames(1)
+
+## Şato değişince yollar eski şatodan değil, yenisinden gelir.
+func test_navigation_follows_level_change() -> void:
+	var spawn := level.markers(K.PLAYER_SPAWN)[0].position
+	check("şatoda yol var", _reaches(spawn, level.markers(K.PATROL)[3].position, 0.3))
+	await _open("res://levels/small_room.tscn")
+	check("oda hazır", level.is_navigation_ready())
+	check("eski şatonun yolu kaldı", not _reaches(spawn, Vector3(36.5, 0, 22.5), 1.0))
+	check("odada yol var", _reaches(level.markers(K.PLAYER_SPAWN)[0].position, level.markers(K.PATROL)[0].position, 0.3))
 
 func test_loot_is_placed_well() -> void:
 	_check_loot()

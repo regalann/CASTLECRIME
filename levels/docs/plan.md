@@ -46,6 +46,7 @@ for m in level.markers(LevelMarker.Kind.LOOT):
 | `CAT_BED`, `OWNER_BED`, `PATROL` | yapay zekâ | konum |
 
 - `id` ve düğüm adları her makinede aynıdır. Plan sırası değişirse değişir; kayda `id` yazma.
+- Gezinme haritası arka planda hazırlanır. Soygunu başlatmadan ve yol sormadan önce `await level.wait_navigation()` bekle (`navigation_ready` sinyali de var).
 - Yürünebilir alan `level.nav_region` içindedir (sahip ölçüsü, alçak geçide girmez). Kedi için `level.bake_navigation(0.25, 0.75)` sonucunu **ayrı bir haritada** kullan.
 - Duvarlar, zemin ve mobilya oda başına bir `StaticBody3D`, çarpışma katmanı 1.
 - `Extraction` bir `Area3D`'dir (`level_extraction` grubu), arabanın çevresini kaplar.
