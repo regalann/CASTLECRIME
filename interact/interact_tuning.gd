@@ -48,7 +48,8 @@ const DOOR_ANGLE := 1.65         # radyan
 const DOOR_SPEED := 5.0          # radyan/sn
 const CREATURE_DOOR_RANGE := 1.3 # m, kedi veya sahip bu kadar yaklaşınca kapı açılır
 const RESCUE_ARM := 1.6          # m, tutulan arkadaşa uzaklık
-const CELL_GAP := 0.8             # m, hücrede tutsakların arası
+const CELL_GAP := 0.8             # m, hücrede denenen yerlerin arası
+const CELL_CLEARANCE := 0.02      # m, hücrede iki gövde arasında kalan en az boşluk
 const FREE_TIME := 1.5           # sn, zindan kapısı bu kadar basılı tutularak açılır
 
 # Guguk kuşu
