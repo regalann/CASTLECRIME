@@ -130,6 +130,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Paketleme betiğinin yazdığı sürüm; kaynaktan çalışınca boştur ve görünmez.
+static func version_text() -> String:
+	var version := String(ProjectSettings.get_setting("application/config/version", ""))
+	return "" if version == "" else String(TranslationServer.translate(&"MENU_VERSION")) % version
+
+
 func _draw() -> void:
+	# Sağ altta, zeminin üstünde: "sürümleriniz farklı" denince kimin paketi eski, buradan anlaşılır
+	var version := StretchType.upper(version_text())
+	StretchType.draw(self, version, Vector2(size.x - 40.0 - StretchType.width(version, 24.0, _text), size.y - 24.0), 24.0, _text)
 	if _message != &"":
 		_write(tr(_message), Vector2(size.x * 0.5, size.y - SHELF + 208.0), 32.0, _note)

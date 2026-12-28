@@ -388,11 +388,14 @@ msgstr "Hum"
 msgid "SET_OFF"
 msgstr "Off"
 
+msgid "MENU_VERSION"
+msgstr "Version %s"
+
 msgid "net_full"
 msgstr "The room is full"
 
 msgid "net_version_mismatch"
-msgstr "Your game versions differ"
+msgstr "Your game versions differ, everyone needs the newest zip"
 
 msgid "net_connect_failed"
 msgstr "Nobody answered the door"

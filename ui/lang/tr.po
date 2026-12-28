@@ -388,11 +388,14 @@ msgstr "Mırıldan"
 msgid "SET_OFF"
 msgstr "Kapalı"
 
+msgid "MENU_VERSION"
+msgstr "Sürüm %s"
+
 msgid "net_full"
 msgstr "Oda dolu"
 
 msgid "net_version_mismatch"
-msgstr "Oyun sürümleriniz farklı"
+msgstr "Oyun sürümleriniz farklı, herkes en yeni zip'i açsın"
 
 msgid "net_connect_failed"
 msgstr "Kapıyı açan olmadı"
