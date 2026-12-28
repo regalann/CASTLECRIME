@@ -20,6 +20,11 @@ func _on_ended(reason: StringName) -> void:
 func _start() -> void:
 	Net.steam.start(steam, FakeSteamPeer.new)
 
+## Cevaplar kare başında gelir. `frames` fizik adımı sayar, yavaş bir karede birkaçı birden geçer.
+func _answers() -> void:
+	for i in 2:
+		await get_tree().process_frame
+
 func test_without_steam() -> void:
 	check("Steam yokken hazır değil", not Net.steam.is_ready() and not Net.steam.can_invite())
 	equal("oda açılmaz", Net.steam.host(), ERR_UNAVAILABLE)
@@ -34,7 +39,7 @@ func test_host() -> void:
 	_start()
 	equal("oda açılır", Net.steam.host(), OK)
 	equal("Steam adıyla", Net.players[1].name, "Ada")
-	await frames(2)
+	await _answers()
 	Net.steam.invite()
 	equal("davet penceresi bu lobi için açılır", steam.invited_to, [steam._own_lobby])
 	check("kendi lobimizden çıkılmaz", steam.left.is_empty())
@@ -46,7 +51,7 @@ func test_lobby_refused() -> void:
 	_start()
 	steam.create_result = 2
 	Net.steam.host()
-	await frames(2)
+	await _answers()
 	equal("lobi açılamazsa oda kapanır", [Net.state, endings], [Net.State.OFFLINE, [&"net_connect_failed"]])
 
 func test_lobby_created_too_late() -> void:
@@ -55,7 +60,7 @@ func test_lobby_created_too_late() -> void:
 	Net.steam.host()
 	Net.leave()
 	steam.silent = false
-	await frames(2)
+	await _answers()
 	equal("cevabı beklerken kapatılan oda geride lobi bırakmaz", steam.left, [steam._own_lobby])
 
 func test_full_lobby() -> void:
@@ -63,7 +68,7 @@ func test_full_lobby() -> void:
 	steam.enter_response = SteamLink.ENTER_FULL
 	equal("katılma başlar", Net.steam.join(12), OK)
 	equal("cevap bekleniyor", Net.state, Net.State.CONNECTING)
-	await frames(2)
+	await _answers()
 	equal("dolu lobi", [Net.state, endings], [Net.State.OFFLINE, [&"net_full"]])
 
 func test_cancelled_join() -> void:
@@ -74,18 +79,18 @@ func test_cancelled_join() -> void:
 	equal("vazgeçilir", [Net.state, endings], [Net.State.OFFLINE, [&"net_left"]])
 	Net.steam.host()
 	steam.silent = false
-	await frames(2)
+	await _answers()
 	equal("geç gelen lobiden çıkılır", steam.left, [12])
 	check("yeni oda yerinde", Net.is_online() and Net.steam.can_invite())
 
 func test_accepted_invite() -> void:
 	_start()
 	Net.steam.host()
-	await frames(2)
+	await _answers()
 	steam.join_requested.emit(steam._own_lobby, 3)
 	check("kendi odasına daveti yok sayar", Net.is_online() and endings.is_empty())
 	steam.join_requested.emit(12, 3)
 	equal("önceki odadan çıkar, yenisine bağlanır", [endings, Net.state], [[&"net_left"], Net.State.CONNECTING])
 	equal("eski lobi bırakılır", steam.left, [steam._own_lobby])
-	await frames(2)
+	await _answers()
 	equal("yeni lobide", Net.steam._lobby, 12)
