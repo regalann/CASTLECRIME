@@ -34,6 +34,8 @@ func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:
 	var o := InteractOffer.new(InteractOffer.LOAD, &"VAN")
 	o.value = total
 	o.anywhere = true
+	# Arabaya bakması gerekmez; eli önüne uzanır.
+	o.aim_at = body.global_position + Vector3.UP * body.body_height * InteractTuning.HAND_RATIO + InteractRules.forward(body) * 0.6
 	return o
 
 func perform(peer_id: int) -> void:
