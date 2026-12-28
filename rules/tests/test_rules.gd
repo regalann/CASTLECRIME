@@ -11,6 +11,7 @@ var log: Array[String] = []
 var meters: Array[float] = []
 var times: Array[int] = []
 var loot: Array = []
+var crews: Array[int] = []
 
 
 func before_each() -> void:
@@ -19,6 +20,9 @@ func before_each() -> void:
 	EventBus.toast_requested.connect(func(key: StringName) -> void: log.append(key))
 	EventBus.noise_meter_changed.connect(func(v: float) -> void: meters.append(v))
 	EventBus.heist_time_changed.connect(func(t: int) -> void: times.append(t))
+	EventBus.crew_size_changed.connect(func(players: int) -> void:
+		crews.append(players)
+		log.append("CREW %d" % players))
 	EventBus.loot_total_changed.connect(func(t: int, q: int) -> void: loot.append([t, q]))
 
 
@@ -97,13 +101,21 @@ func test_quota_follows_player_count() -> void:
 	check("aynı sayı değişiklik değildir", not s.set_player_count(3))
 	s.advance()
 	check("soygunda katılan artırmaz", not s.set_player_count(4) and s.quota() == DayRules.quota(1, 3))
+	equal("soygunda katılan rafları yükseltmez", s.crew, 3)
 	check("ayrılan düşürür", s.set_player_count(2) and s.quota() == DayRules.quota(1, 2))
+	equal("ayrılınca raflar iner", s.crew, 2)
 	check("dönen eski hedefi getirir", s.set_player_count(3) and s.quota() == DayRules.quota(1, 3))
+	equal("dönünce raflar yükselmez", s.crew, 2)
 	s.secure_item(1, s.quota())
 	s.advance()
 	check("sonuç ekranında değişmez", not s.set_player_count(5) and s.quota_met())
 	s.advance()
 	equal("ertesi gün yeni sayıyla başlar", s.quota(), DayRules.quota(2, 5))
+	equal("ertesi gün raflar da yeni sayıya göre", s.crew, 5)
+	s.set_player_count(2)
+	equal("lobide raflar iner", s.crew, 2)
+	s.set_player_count(4)
+	equal("lobide raflar yükselir", s.crew, 4)
 
 
 func test_jail() -> void:
@@ -209,7 +221,7 @@ func test_director() -> void:
 	quota = DayRules.quota(1, 1)  # tek kişi
 	var d := _director(self)
 	d._physics_process(0.1)
-	check("açılışta lobi ve hedef duyurulur", log == ["LOBBY 1"] and loot == [[0, quota]])
+	check("açılışta lobi ve hedef duyurulur", log == ["CREW 1", "LOBBY 1"] and loot == [[0, quota]])
 	_noise(50.0)
 	EventBus.phase_advance_requested.emit()
 	d._physics_process(0.1)
@@ -238,7 +250,7 @@ func test_director() -> void:
 	log.clear()
 	d = _director(self)
 	d._physics_process(0.1)
-	check("yeniden açılınca 2. gün", log == ["LOBBY 2"])
+	check("yeniden açılınca 2. gün", log == ["CREW 1", "LOBBY 2"])
 	EventBus.phase_advance_requested.emit()
 	EventBus.player_caught.emit(1)
 	check("tek oyuncu yakalanınca biter", log.back() == "GAME_OVER 2")
@@ -266,15 +278,16 @@ func test_two_players() -> void:
 	log.clear()
 	host._physics_process(0.1)
 	client._physics_process(0.1)
-	check("yalnızca host duyurur", log == ["LOBBY 1"])
+	check("yalnızca host duyurur, kişi sayısı evreden önce", log == ["CREW 2", "LOBBY 1"])
 	equal("hedef iki kişiye göre", loot.back(), [0, DayRules.quota(1, 2)])
 	EventBus.phase_advance_requested.emit()
-	check("yalnızca host başlatır", log == ["LOBBY 1", "HEIST 1"] and client.state.phase == Phase.LOBBY)
+	check("yalnızca host başlatır", log == ["CREW 2", "LOBBY 1", "HEIST 1"] and client.state.phase == Phase.LOBBY)
 	EventBus.player_caught.emit(1)
 	check("istemci dışarıdayken sürer", host.state.phase == Phase.HEIST)
 	EventBus.item_secured.emit(1, 10)
 	peers[1].close()
 	check("dışarıdaki tek oyuncu ayrılınca gün biter", await _until(func() -> bool: return host.state.phase == Phase.GAME_OVER))
+	equal("ayrılınca raflar iner", crews.back(), 1)
 	check("ayrılınca hedef düşer", [10, DayRules.quota(1, 1)] in loot)
 	for node in sides:
 		node.multiplayer.multiplayer_peer = null

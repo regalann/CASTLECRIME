@@ -10,6 +10,8 @@ signal loaded(day: int)
 var castle: Level
 ## castle hangi günün şatosu.
 var day := 0
+## Yeni şatonun raflarını belirleyen kişi sayısı. Kurulu şato sayı değişince kendini uydurur.
+var players := Tuning.MAX_PLAYERS
 ## Günü sahne yoluna çevirir. Testler kendi sahnesini verir.
 var scene_for_day: Callable = CastleList.scene_for_day
 
@@ -18,10 +20,15 @@ var _is_ready := false
 
 func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
+	EventBus.crew_size_changed.connect(_on_crew_size_changed)
 
 
 func is_loaded(for_day: int) -> bool:
 	return _is_ready and day == for_day
+
+
+func _on_crew_size_changed(count: int) -> void:
+	players = clampi(count, 1, Tuning.MAX_PLAYERS)
 
 
 ## Lobi yeni gündür: aynı şato bile olsa baştan kurulur. Sonradan katılan oyuncu lobiyi kaçırmış olabilir.
@@ -45,6 +52,7 @@ func _load(new_day: int) -> void:
 	day = new_day
 	_is_ready = false
 	next.day = new_day
+	next.players = players
 	add_child(next)
 	await next.wait_navigation()
 	if castle != next:

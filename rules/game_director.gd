@@ -23,6 +23,7 @@ var _store: SaveStore
 var _was_host := false
 var _emitted_meter := 0.0
 var _emitted_seconds := -1
+var _emitted_crew := 0
 var _since_meter_emit := 0.0
 ## Oyuncunun en son yüklediği şatonun günü. Yalnızca host'ta dolar.
 var _loaded_day: Dictionary[int, int] = {}
@@ -102,6 +103,7 @@ func _everyone_loaded() -> bool:
 func _start_from_save() -> void:
 	state = RunState.from_save(_store.read())
 	state.set_player_count(_players().size())
+	_emitted_crew = 0
 	_announce_phase()
 
 
@@ -119,12 +121,20 @@ func _announce_phase() -> void:
 		_loaded_day.clear()
 	elif state.phase == EventBus.Phase.HEIST:
 		clock.start(state.day)
+	_emit_crew()  # yeni şato doğru yükseklikle kurulsun diye evreden önce
 	EventBus.phase_changed.emit(state.phase, state.day)
 	EventBus.loot_total_changed.emit(state.total, state.quota())
 	_emit_meter()
 	_emitted_seconds = -1
 	if state.phase == EventBus.Phase.HEIST:
 		_emit_time()
+
+
+func _emit_crew() -> void:
+	if state.crew == _emitted_crew:
+		return
+	_emitted_crew = state.crew
+	EventBus.crew_size_changed.emit(state.crew)
 
 
 func _emit_meter() -> void:
@@ -196,7 +206,9 @@ func _on_item_secured(item_id: int, value: int) -> void:
 
 func _set_player_count(count: int) -> void:
 	var was_met := state.quota_met()
-	if state.set_player_count(count):
+	var quota_changed := state.set_player_count(count)
+	_emit_crew()
+	if quota_changed:
 		_announce_loot(was_met)
 
 
