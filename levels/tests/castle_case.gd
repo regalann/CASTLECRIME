@@ -177,7 +177,8 @@ func check_furniture() -> void:
 	for i in solid.size():
 		var box := solid[i].box().grow(-0.04)
 		for j in range(i + 1, solid.size()):
-			check("%s ile %s iç içe (%s)" % [solid[i].model, solid[j].model, solid[i].room], not box.intersects(solid[j].box().grow(-0.04)))
+			if not _meshed(solid[i], solid[j]):
+				check("%s ile %s iç içe (%s)" % [solid[i].model, solid[j].model, solid[i].room], not box.intersects(solid[j].box().grow(-0.04)))
 		for wall in level.layout.wall_boxes(solid[i].room):
 			check("%s duvara gömülü (%s, %s)" % [solid[i].model, solid[i].room, solid[i].pos], not box.intersects(wall.grow(-0.04)))
 		for s in level.layout.stairs:
@@ -192,6 +193,10 @@ func check_furniture() -> void:
 				if m.kind != K.HAZARD or m.position.y - m.floor_y > 1.0:
 					var foot := Vector3(m.position.x, m.floor_y + 1.0, m.position.z)
 					check("%s, %s|%s geçişinin önünde asılı" % [m.tag, o.a, o.b], not free.grow(0.3).has_point(foot))
+
+## Yan yana asılı dişlilerin dişleri birbirine geçer.
+func _meshed(a: LevelLayout.Piece, b: LevelLayout.Piece) -> bool:
+	return a.model.begins_with("decor/gear") and b.model.begins_with("decor/gear")
 
 func check_rooms() -> void:
 	for r in level.layout.rooms:

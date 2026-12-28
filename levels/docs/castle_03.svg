@@ -131,6 +131,9 @@
 <rect x="437.1" y="472.2" width="57.8" height="59.7" fill="#b08968"/>
 <rect x="147.5" y="531.4" width="33.0" height="25.2" fill="#b08968"/>
 <rect x="431.8" y="567.4" width="23.4" height="25.2" fill="#b08968"/>
+<rect x="166.1" y="173.0" width="22.4" height="12.6" fill="#b08968"/>
+<rect x="224.2" y="314.4" width="22.4" height="12.6" fill="#b08968"/>
+<rect x="253.6" y="146.4" width="22.4" height="12.6" fill="#b08968"/>
 <line x1="24.0" y1="54.0" x2="80.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="80.0" y1="54.0" x2="136.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="136.0" y1="54.0" x2="192.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
@@ -358,6 +361,7 @@
 <rect x="1067.4" y="370.4" width="5.6" height="22.4" fill="#b08968"/>
 <rect x="1049.2" y="422.2" width="16.8" height="16.8" fill="#b08968"/>
 <rect x="1060.2" y="396.8" width="12.8" height="20.0" fill="#b08968"/>
+<rect x="975.0" y="378.8" width="12.6" height="22.4" fill="#b08968"/>
 <line x1="576.0" y1="54.0" x2="632.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="632.0" y1="54.0" x2="688.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="688.0" y1="54.0" x2="744.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
@@ -497,6 +501,8 @@
 <text x="1310.0" y="418.0" font-size="9" text-anchor="middle" fill="#212529">merdiven</text>
 <rect x="1492.0" y="427.8" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="1431.4" y="433.5" width="37.1" height="5.5" fill="#b08968"/>
+<rect x="1367.1" y="434.7" width="31.3" height="4.3" fill="#b08968"/>
+<rect x="1396.1" y="434.7" width="20.1" height="4.3" fill="#b08968"/>
 <line x1="1464.0" y1="54.0" x2="1520.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="1520.0" y1="54.0" x2="1576.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="1576.0" y1="54.0" x2="1632.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>

@@ -49,6 +49,7 @@ func _define() -> void:
 	_galleries()
 	_rooms()
 	_outside()
+	_decor()
 	patrol([&"bedroom", &"north", &"west", &"hall", &"east", &"treasury", &"kitchen", &"pantry",
 		&"music", &"guest", &"studio", &"library", &"dining", &"guard", &"garden"])
 
@@ -220,3 +221,16 @@ func _outside() -> void:
 		place(&"structure/hedge", &"courtyard", x + (2.0 if x > 24.0 else -2.0), 3.6)
 	torch(&"courtyard", Wall.N, 19.2)
 	torch(&"courtyard", Wall.N, 25.0)
+
+## Yarım kalmış tablolar ve ayaklı şamdanlar.
+func _decor() -> void:
+	place(&"decor/easel", &"studio", 5.2, 5.2, -35)
+	place(&"decor/easel", &"studio", 3.4, 4.0, 40)
+	place(&"decor/easel", &"garden", 8.6, 3.4, -140)
+	against(&"decor/candelabra_floor", &"studio", Wall.S, 4.4)
+	against(&"decor/candelabra_floor", &"library", Wall.S, 4.0)
+	against(&"decor/candelabra_floor", &"dining", Wall.E, 6.8)
+	against(&"decor/candelabra_floor", &"hall", Wall.N, 9.0)
+	against(&"decor/candelabra_floor", &"hall", Wall.N, 26.6)
+	against(&"decor/candelabra_floor", &"music", Wall.N, 6.8)
+	against(&"decor/candelabra_floor", &"treasury", Wall.S, 6.9)

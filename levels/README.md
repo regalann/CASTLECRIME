@@ -6,7 +6,7 @@
 | `castles/castle_XX.tscn` | O planı açan sahne |
 | `castles/castle_list.gd` | Hangi gün hangi şato: `CastleList.scene_for_day(day)` sahne yolunu verir |
 | `small_room.tscn` | Deneme odası: yüksek eşyalar, bir alçak geçit, bir merdiven |
-| `level_layout.gd` | Plan dili: `room`, `floor_plan`, `door`, `stairs_up`, `shelf_loot`, `hazard`... |
+| `level_layout.gd` | Plan dili: `room`, `floor_plan`, `door`, `stairs_up`, `shelf_loot`, `hang`, `hazard`... |
 | `level.gd` | Plandan sahneyi, yürünebilir alanı ve noktaları kurar |
 | `level_kit.gd` | `assets/` modellerini açar, ölçer |
 | `docs/plan.md` | Şatoların fikri, nokta türleri ve engel ayarları; yanında her şatonun planı |

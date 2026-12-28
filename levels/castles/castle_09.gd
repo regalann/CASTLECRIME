@@ -59,6 +59,7 @@ func _define() -> void:
 	_north()
 	_laboratory()
 	_south()
+	_decor()
 	patrol([&"bedroom", &"library", &"gallery", &"treasury", &"laboratory", &"study", &"kitchen",
 		&"pantry", &"cellar", &"fog_lab", &"guard", &"mezzanine", &"observatory"])
 
@@ -123,7 +124,9 @@ func _north() -> void:
 	var tall := against(&"furniture/bookcase_tall", &"library", Wall.N, 5.0)
 	loot(&"globe", tall)
 	against(&"furniture/bookcase_tall", &"library", Wall.N, 6.9)
-	loot(&"coin_stack_medium", place(&"furniture/table_medium", &"library", 12.0, 3.6), -0.4)
+	var desk := place(&"furniture/table_medium", &"library", 12.0, 3.6)
+	loot(&"coin_stack_medium", desk, -0.4)
+	on(desk, &"decor/alembic", 0.35)
 	hide(&"curtain", &"library", Wall.N, 10.4)
 	wall_loot(&"painting_landscape", &"library", Wall.E, 5.6, 2.25)
 	torch(&"library", Wall.E, 3.6)
@@ -203,7 +206,9 @@ func _south() -> void:
 	torch(&"pantry", Wall.N, 7.2)
 
 	tool(&"wet_rag", against(&"furniture/table_small", &"study", Wall.N, 2.4))
-	loot(&"coin_stack_small", against(&"furniture/table_medium", &"study", Wall.E, 4.0), 0.4)
+	var trial := against(&"furniture/table_medium", &"study", Wall.E, 4.0)
+	loot(&"coin_stack_small", trial, 0.4)
+	on(trial, &"decor/alembic", -0.35)
 	tool(&"cloth", against(&"furniture/trunk_medium_a", &"study", Wall.E, 9.0))
 	shelf_loot(&"scepter", &"study", Wall.N, 5.6, 2.40)
 	hide(&"wardrobe", &"study", Wall.E, 11.6)
@@ -217,3 +222,18 @@ func _south() -> void:
 		place(&"structure/hedge", &"courtyard", x, 3.6)
 	torch(&"courtyard", Wall.N, 23.4)
 	torch(&"courtyard", Wall.N, 29.4)
+
+## Simyacının kazanları ve imbikleri.
+func _decor() -> void:
+	against(&"decor/cauldron", &"cellar", Wall.N, 7.4)
+	against(&"decor/cauldron", &"cellar", Wall.E, 7.4)
+	against(&"decor/cauldron", &"kitchen", Wall.S, 3.0)
+	against(&"decor/cauldron", &"laboratory", Wall.N, 7.6)
+
+	var bench := against(&"furniture/table_medium_long", &"laboratory", Wall.N, 4.2)
+	on(bench, &"decor/alembic", -0.6)
+	on(bench, &"props/bottle_a_green", 0.2, 0.3)
+	on(bench, &"props/bottle_c_brown", 0.8, 0.1)
+	var stills := against(&"furniture/table_medium_long", &"fog_lab", Wall.S, 12.0)
+	on(stills, &"decor/alembic", 0.6)
+	on(stills, &"decor/alembic", -0.4, 0.2, 0, 180.0)

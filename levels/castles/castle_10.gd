@@ -63,6 +63,7 @@ func _define() -> void:
 	_south()
 	_balconies()
 	_outside()
+	_decor()
 	patrol([&"bedroom", &"back", &"banquet", &"kitchen", &"guest", &"nave", &"hoard", &"armory", &"library",
 		&"west_balcony", &"south_balcony", &"east_balcony", &"north_balcony", &"treasury", &"guard"])
 
@@ -236,3 +237,16 @@ func _outside() -> void:
 		place(&"structure/pillar", &"courtyard", x, 3.4)
 	torch(&"courtyard", Wall.N, 19.6)
 	torch(&"courtyard", Wall.N, 28.4)
+
+## Ejderhanın yatağı: altın tepeleri ve salona girerken altından geçilen kemer.
+func _decor() -> void:
+	place(&"decor/gold_pile_large", &"hoard", 7.4, 12.2)
+	place(&"decor/gold_pile_large", &"hoard", 17.4, 10.2, 90)
+	place(&"decor/gold_pile_large", &"hoard", 7.4, 4.4, 180)
+	for at: Vector2 in [Vector2(15.6, 4.6), Vector2(17.0, 14.4), Vector2(10.6, 13.8), Vector2(4.9, 8.4)]:
+		place(&"decor/gold_pile_small", &"hoard", at.x, at.y, at.x * 50.0)
+	place(&"decor/dragon_arch", &"hoard", 12.0, 16.6)
+
+	place(&"decor/gold_pile_small", &"treasury", 6.0, 3.8, 30)
+	place(&"decor/gold_pile_small", &"treasury", 8.3, 4.6, 200)
+	place(&"decor/gold_pile_small", &"back", 21.4, 5.4, 70)
