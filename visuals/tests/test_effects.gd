@@ -186,6 +186,49 @@ func test_a_bonk_spins_stars_until_the_daze_ends() -> void:
 	await process_frames()
 	equal("ayılınca yıldız kalmaz", rings.call().size(), 0)
 
+func test_giants_shake_only_those_nearby() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	var giant: Player = _in_group(Player.new(), &"players")
+	var shaken := func(height: float, far: float) -> float:
+		giant.body_height = height
+		giant.position = Vector3(far, 0, 0)
+		effects.shake._strength = 0.0
+		EventBus.noise_made.emit(giant.global_position, 1.0, EventBus.NoiseKind.STEP, giant.peer_id)
+		return effects.shake._strength
+	check("yanındaki dev sarsmıyor", shaken.call(5.0, 2.0) > 0.03)
+	check("uzaklaşınca sarsıntı azalmıyor", shaken.call(5.0, 9.0) < shaken.call(5.0, 2.0) * 0.5)
+	equal("uzaktaki dev", shaken.call(5.0, 20.0), 0.0)
+	equal("olağan boydaki", shaken.call(1.8, 1.0), 0.0)
+	Controls.head_bob_scale = 0.0
+	equal("sallanmayı kapatanda", shaken.call(5.0, 2.0), 0.0)
+	Controls.head_bob_scale = 1.0
+	shaken.call(5.0, 2.0)
+	await process_frames()
+	check("görüntü kaymadı", not is_zero_approx(camera.v_offset) or not is_zero_approx(camera.h_offset))
+	await get_tree().create_timer(1.2).timeout
+	check("sarsıntı dinmiyor", is_zero_approx(camera.v_offset) and is_zero_approx(camera.h_offset))
+	camera.free()
+
+func test_only_flying_loot_leaves_a_trail() -> void:
+	var loot: Loot = _in_group(Loot.new(), LootGlints.GROUP)
+	var trails: ThrowTrails = effects.find_children("*", "ThrowTrails", true, false)[0]
+	EventBus.item_dropped.emit(loot.item_id, Vector3.ZERO)
+	await frames(2)
+	var trail: GPUParticles3D = trails.get_child(0)
+	check("yere konan eşya iz bırakıyor", not trail.emitting)
+	for i in 4:
+		loot.position.x += 0.2
+		await frames(1)
+	check("uçan eşyanın izi yok", trail.emitting)
+	await frames(2)
+	check("duran eşya iz bırakıyor", not trail.emitting)
+	EventBus.item_picked_up.emit(loot.item_id, 3)
+	await get_tree().create_timer(trail.lifetime + 0.1).timeout
+	await process_frames()
+	equal("eline alınanın izi kaldı", trails.get_child_count(), 0)
+
 func test_dirty_shoes_leave_prints_indoors() -> void:
 	var castle: Level = (load(CastleList.scene_for_day(7)) as PackedScene).instantiate()
 	var layout: LevelLayout = castle.layout_script.new()

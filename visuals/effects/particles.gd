@@ -239,6 +239,10 @@ static func ramp(offsets: PackedFloat32Array, colors: PackedColorArray) -> Gradi
 		texture.gradient.colors = colors
 		return texture)
 
+## Tam boyda doğup incelerek biten iz.
+static func fading() -> CurveTexture:
+	return _curve([Vector2(0.0, 1.0), Vector2(1.0, 0.1)])
+
 static func _curve(points: PackedVector2Array) -> CurveTexture:
 	return keep([&"curve", points], func() -> Resource:
 		var texture := CurveTexture.new()
