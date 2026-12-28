@@ -17,6 +17,10 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 11 | `etkilesim` | düzeltildi (PR 71) | Serbest kalan arkadaş hücrede dururken yeni yakalanan aynı noktaya konuyordu, ikisi birbirini itiyordu. | `tests/run.sh test_main_scene`, makine doluyken |
 | 12 | `ag` | açık (ara sıra) | `net/tests/test_net_blackout.gd` tam takımda bir kez kaldı: 7,5 saniyelik kesintide istemci odadan düştü. Tek başına 3 kez, sonraki dört tam koşuda da geçti. | Tam takım koşarken |
 | 13 | `oynanis` | açık (küçük) | `test_campaign` yarıda kesilirse kayıt dosyası kalıyor, sonraki koşu 5. günden başlayıp yanlış yerde kalıyor. Etkileşim masası iki kez gördü, burada yeniden üretilmedi. | Testi yarıda durdurup yeniden başlatmak |
+| 14 | `ag` | düzeltildi (PR 77) | Host'un ağı 1 saniye kesilince oda kapanıyor, herkes oyundan atılıyordu (Godot 4.8 hatası, godot#115890). Artık kendi bağlantımız kullanılıyor. | Beş oyunculu soygunda host'un gönderdiği paketleri 1 saniye düşürmek. Eski ana dal `b3b7ec3` kalıyor, yenisi `0606697` geçiyor. |
+| 15 | `oynanis` | düzeltildi (PR 78) | Yakalanan oyuncu oyundan çıkıp girince zindan yerine başlangıç yerine konuyor, kurtuluyordu. | `tests/run.sh test_main` |
+| 16 | `oynanis` | düzeltildi (PR 78) | `test_giant_leaves_during_the_heist` ara sıra kalıyordu. Arkadaşın yerleşme isteği soygun başladıktan sonra ulaşıyor, onu başlangıca geri koyuyordu. | Süzgeç `test_giant_leaves`, dört kopya yan yana |
+| 17 | `etkilesim` | açık (küçük) | Host, istemcinin şatosu kurulurken çıkarsa `interact/interaction.gd` bağlantı yokken çağrı yolluyor. Oyunu etkilemiyor, motor hatasını sayan testleri düşürebilir. | Şato kurulurken host'u kapatmak |
 
 ## Elle yapılan denemeler
 
@@ -25,5 +29,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 28 Aralık | `d0f0a50` | Beş penceresiz oyun, 90 saniyelik soygun, rastgele hedefler | Eşyalar, boylar, kapılar, kedi ve sahip beş makinede aynı. Betik hatası yok. Kare süresi en kötü 30 ms. |
 | 28 Aralık | `d4a3d95` | Aynı deneme, iki kez | İkinci koşuda her şey santimetresine kadar aynı. İlk koşudaki 0,2-0,4 m yükseklik farkı oyundan değil denemedendi: betik zıplama tuşunu basılı bırakıyordu. |
 | 28 Aralık | `763aa8b` | Dört cüce (0,50 m) ve bir dev (7,22 m) ile 54 saniyelik soygun | Boy aktarımı 7 saniyede bitti, toplam boy 9,250 m'de kaldı. Boylar, eşyalar, kapılar, oyuncular ve kedi beş makinede aynı. Sahibin yeri 2,4 m farklı göründü: o yürürken host'un ölçümü 0,8 saniye geç alındı. Kare süresi en kötü 42 ms. |
+| 28 Aralık | `2e38ea2` | Dört cüce ve bir dev, 48 saniye | Boylar, eşyalar, kapılar, oyuncular, kedi ve sahip beş makinede aynı. |
+| 28 Aralık | `0606697` | Aynı deneme, ortasında host'un ağı 1 saniye kesik | Kimse düşmedi, sonunda beş makine aynı. Aynı kesinti eski bağlantıda odayı kapattı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
