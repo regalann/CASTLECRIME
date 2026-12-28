@@ -190,6 +190,12 @@ msgstr "Everyone is ready"
 msgid "LOBBY_ADDRESS"
 msgstr "Address for friends on your network"
 
+msgid "LOBBY_ADDRESS_AWAY"
+msgstr "Address for friends far away (%s)"
+
+msgid "LOBBY_ALONE"
+msgstr "Waiting for friends"
+
 msgid "RESULT_WON"
 msgstr "Target met!"
 

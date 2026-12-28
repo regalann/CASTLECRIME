@@ -549,6 +549,25 @@ func test_quality_choice_reaches_the_castle() -> void:
 	air.free()
 
 
+## Uzaktaki arkadaş tam ilk giren "Hazırım" demeden adresi sorar; adres o sırada kaybolmasın.
+func test_addresses_stay_while_there_is_room() -> void:
+	session.crew = 2
+	session.host("Mert")
+	check("bekleyen var", ui.lobby._waiting_for() > 0)
+	equal("yalnızca ev adresi", ui.lobby.addresses().values(), ["192.168.1.20"] as Array[String])
+	session.away = "26.12.34.56"
+	ui.lobby._process(LobbyScreen.ADDRESS_EVERY + 0.1)
+	equal("lobideyken açılan sanal ağ da çıkar", ui.lobby.addresses().values(), ["192.168.1.20", "26.12.34.56"] as Array[String])
+	check("hangi programın adresi olduğu yazar", ui.lobby.addresses().keys()[1].contains("Radmin VPN"))
+	session.crew = Tuning.MAX_PLAYERS
+	session.roster_changed.emit()
+	equal("oda dolunca kalkar", ui.lobby.addresses().size(), 0)
+	session.crew = 2
+	session._host = false
+	session.roster_changed.emit()
+	equal("yalnızca oda kuranda", ui.lobby.addresses().size(), 0)
+
+
 func test_steam_buttons_appear_only_with_steam() -> void:
 	check("Steam yokken düğme yok", not ui.main_menu.menu._keys.has(&"MENU_HOST_STEAM"))
 	session.steam = true
