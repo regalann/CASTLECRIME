@@ -80,6 +80,16 @@ static func throw_velocity(look: Vector3, mass: float) -> Vector3:
 	var speed := clampf(InteractTuning.THROW_SPEED / sqrt(maxf(mass, 1.0)), InteractTuning.THROW_SPEED_MIN, InteractTuning.THROW_SPEED)
 	return look.normalized() * speed + Vector3.UP * InteractTuning.THROW_LIFT
 
+## Kafaya gelen eşya kaç saniye sersemletir: ağır olan daha uzun.
+static func stun_time(mass: float) -> float:
+	return clampf(remap(mass, 1.0, InteractTuning.STUN_HEAVY, InteractTuning.STUN_TIME, InteractTuning.STUN_TIME_HEAVY),
+			InteractTuning.STUN_TIME, InteractTuning.STUN_TIME_HEAVY)
+
+## İtilenin savrulma hızı. ratio: itenin boyu / itilenin boyu.
+static func shove_velocity(ahead: Vector3, ratio: float) -> Vector3:
+	var speed := clampf(InteractTuning.SHOVE_SPEED * ratio, InteractTuning.SHOVE_SPEED_MIN, InteractTuning.SHOVE_SPEED_MAX)
+	return ahead * speed + Vector3.UP * minf(InteractTuning.SHOVE_LIFT * ratio, InteractTuning.SHOVE_LIFT_MAX)
+
 ## Sert çarpan kırılgan eşyanın yeni değeri.
 static func value_after_impact(value: int, first_value: int, speed: float) -> int:
 	if speed < InteractTuning.BREAK_SPEED:

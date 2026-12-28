@@ -18,6 +18,8 @@ func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
 	EventBus.hide_entered.connect(func(_spot: int, id: int) -> void: _hidden[id] = true)
 	EventBus.hide_exited.connect(func(_spot: int, id: int) -> void: _hidden.erase(id))
+	EventBus.player_stunned.connect(func(id: int, _by: int, _seconds: float) -> void:
+		_stop(id, EventBus.HeightStop.UNAVAILABLE))
 	if EventBus.has_signal(&"player_rejoined"):  # sinyali ağ katmanı ekler
 		EventBus.connect(&"player_rejoined", _on_player_rejoined)
 
@@ -117,7 +119,8 @@ func _on_give_requested(giver: int, target: int) -> void:
 	if target == 0 or target == giver:
 		return
 	# İki kişi birbirine aynı anda verirse boy boşa döner; ilk başlayan sürer.
-	if not _available(giver, bodies) or not _available(target, bodies) or _flows.get(target, 0) == giver:
+	if not _available(giver, bodies) or not _available(target, bodies) or _flows.get(target, 0) == giver \
+			or bodies[giver].is_stunned():
 		EventBus.height_flow_stopped.emit(giver, target, EventBus.HeightStop.UNAVAILABLE)
 		return
 	# İstemci 2 m içindekini hedefler; host gecikme payıyla denetler, yoksa sınırda istekler boşa döner.

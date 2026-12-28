@@ -13,6 +13,7 @@ var _kept_key: StringName   # basılı tuttuğu şey
 var _pocket := 0            # son seçilen cep; tekerlek, host'un yanıtını beklemeden bundan devam eder
 var _pose := 0              # saklanırken yaptığı: HideSpot.AJAR, HOLDING
 var _held_since_entry := 0  # saklanmadan önce basılmış tuşlar; bırakılana kadar sayılmaz
+var _shovable := 0          # boş elle itebileceği arkadaş
 
 func _ready() -> void:
 	EventBus.inventory_changed.connect(func(peer_id: int, _items: Array[StringName], active: int) -> void:
@@ -34,8 +35,9 @@ func _physics_process(delta: float) -> void:
 	if local_body() == null:
 		_rig = _find_rig()
 	var body := local_body()
-	if body == null or not hub.is_open or not _rig.controls_enabled:
+	if body == null or not hub.is_open or not _rig.controls_enabled or body.is_stunned():
 		_show(null)
+		_show_friend(null)
 		_set_progress(0.0)
 		_let_go(body)
 		_set_pose(body, 0)
@@ -43,6 +45,8 @@ func _physics_process(delta: float) -> void:
 	_read_pose(body)
 	var best := best_offer(body, _rig.camera.global_position, _rig.look_direction())
 	_show(best[1])
+	var empty_handed := hub.items.active_item(body.peer_id) == null and not hub.hiding.is_hidden(body.peer_id)
+	_show_friend(hub.pranks.target_of(body, _rig.look_direction()) if empty_handed else null)
 	_read_keys(body, best[0], best[1], delta)
 
 func _find_rig() -> PlayerRig:
@@ -143,6 +147,12 @@ func _show(o: InteractOffer) -> void:
 		EventBus.interact_target_changed.emit(o.action, o.subject, o.value, o.blocker, o.needed_height)
 	else:
 		EventBus.interact_target_changed.emit(&"", &"", 0, &"", 0.0)
+
+func _show_friend(friend: PlayerBody) -> void:
+	var id := friend.peer_id if friend else 0
+	if id != _shovable:
+		_shovable = id
+		EventBus.shove_target_changed.emit(id)
 
 func _set_progress(ratio: float) -> void:
 	if ratio != _progress:

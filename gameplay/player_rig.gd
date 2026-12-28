@@ -42,6 +42,8 @@ var _wants_give := false  # tuşa basıldı, henüz kimseye bağlanmadı
 var _giving_to := 0
 var _humming := false
 var _hidden: Dictionary[int, bool] = {}
+var _dizzy_for := 0.0   # sn, kafasına eşya geleli
+var _dizzy_left := 0.0  # sn, ayılmasına kalan
 
 func _ready() -> void:
 	Controls.ensure_actions()
@@ -56,6 +58,10 @@ func _ready() -> void:
 	EventBus.phase_changed.connect(func(phase: EventBus.Phase, _day: int) -> void:
 		if phase == EventBus.Phase.LOBBY:
 			_hidden.clear())
+	EventBus.player_stunned.connect(func(id: int, _by: int, seconds: float) -> void:
+		if id == _body.peer_id:
+			_dizzy_for = 0.0
+			_dizzy_left = seconds)
 	camera.make_current()
 
 func _exit_tree() -> void:
@@ -136,7 +142,14 @@ func _process(delta: float) -> void:
 		if _glide_left <= 0.0 and is_nan(_nook):
 			_body.show()
 	camera.fov = Controls.fov
-	camera.global_transform = Transform3D(Basis.from_euler(Vector3(look.x, look.y, 0.0)), eye)
+	camera.global_transform = Transform3D(Basis.from_euler(Vector3(look.x, look.y, 0.0) + _dizziness(delta)), eye)
+
+func _dizziness(delta: float) -> Vector3:
+	if _dizzy_left <= 0.0:
+		return Vector3.ZERO
+	_dizzy_for += delta
+	_dizzy_left -= delta
+	return LookRules.dizziness(_dizzy_for, maxf(_dizzy_left, 0.0)) * Controls.head_bob_scale
 
 func _head_bob(delta: float) -> float:
 	var speed := Vector2(_body.velocity.x, _body.velocity.z).length() if _body.is_on_floor() else 0.0
@@ -165,8 +178,13 @@ func _physics_process(delta: float) -> void:
 	# Yere değmeden az önce basılan zıplama da sayılır; basılı tutmak yeniden zıplatmaz.
 	_jump_left = Tuning.JUMP_BUFFER if Input.is_action_just_pressed(Controls.JUMP) else maxf(_jump_left - delta, 0.0)
 	_body.wants_jump = _jump_left > 0.0
-	_update_target()
-	_update_giving()
+	if _body.is_stunned():
+		_wants_give = false
+		_stop_giving()
+		_set_target(0)
+	else:
+		_update_target()
+		_update_giving()
 	_set_humming(Input.is_action_pressed(Controls.HUM))
 
 func _release_all() -> void:

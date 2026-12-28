@@ -35,6 +35,11 @@ HIDING
 - Hold W to open the door a crack and see better. He can see you too.
 - If he grabs the door, press E right away: slam it in his face and run.
 
+PRANKS
+- Throw an item at a friend (left click): they get dizzy and drop theirs.
+- Left click next to them with an empty hand to shove them. Giants send
+  dwarfs flying.
+
 SOUND
 - Wear headphones. With speakers on, your friends hear themselves.
 - If your voice doesn't get through, check Windows Settings > Privacy &
@@ -46,7 +51,7 @@ KEYS
   Mouse          look              Ctrl     crouch
   Right click    look at a friend and hold: give them your height
   E              take, open, hide  G        put an item down gently
-  Left click     use item          1-5      pockets (wheel)
+  Left click     throw, shove      1-5      pockets (wheel)
   Space          jump              H        hum
   V              push to talk      Esc      menu
 Change the keys in the game's "Settings" screen.

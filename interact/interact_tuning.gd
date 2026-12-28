@@ -41,6 +41,23 @@ const THROW_LIFT := 1.2          # m/sn, düz bakarken de biraz havalansın
 const FORCED_SPEED := 1.2        # m/sn, elinden düşen eşyanın savrulması
 const HAND_RATIO := 0.6          # elin yüksekliği / gövde yüksekliği
 
+# Arkadaşa şaka
+const STUN_SPEED := 2.0          # m/sn, atılan eşya bundan yavaş değerse sersemletmez
+const STUN_TIME := 1.7           # sn, 1 kg ve altı
+const STUN_TIME_HEAVY := 3.0     # sn, STUN_HEAVY ve üstü
+const STUN_HEAVY := 12.0         # kg
+const STUN_GUARD := 3.0          # sn, kendine gelen bu kadar süre yeniden sersemlemez; kimse kilitli kalmasın
+const SHOVE_ARM := 1.5           # m, iki gövdenin ortası arası
+const SHOVE_SPEED := 4.0         # m/sn, eşit boyda; itenin boyu kaç katıysa o kadar artar
+const SHOVE_SPEED_MIN := 0.8
+const SHOVE_SPEED_MAX := 9.0
+const SHOVE_LIFT := 1.6          # m/sn, ayağı yerden kesilsin
+const SHOVE_LIFT_MAX := 2.6      # m/sn, cücenin zıplaması kadar: savrulan, boy istemeden yeni bir yere çıkamaz
+const SHOVE_COOLDOWN := 0.7      # sn
+const SHOVE_LOUDNESS := 1.0      # eşit boyda; hızı kadar artar
+const SHOVE_STUN_RATIO := 1.8    # iten bu kadar kat uzunsa itilen sersemler de
+const SHOVE_STUN_TIME := 1.2     # sn
+
 # Kırılma
 const BREAK_SPEED := 2.5         # m/sn, bundan sert çarpan kırılgan eşya değer kaybeder
 const BREAK_KEEP := 0.5          # her sert çarpmada kalan değer

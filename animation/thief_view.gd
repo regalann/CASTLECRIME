@@ -211,6 +211,8 @@ func _listen() -> void:
 	EventBus.player_freed.connect(_on_player_freed)
 	EventBus.player_grabbed.connect(_on_player_grabbed)
 	EventBus.player_released.connect(_on_player_released)
+	EventBus.player_stunned.connect(_on_player_stunned)
+	EventBus.player_shoved.connect(_on_player_shoved)
 	EventBus.humming_changed.connect(_on_humming_changed)
 	EventBus.lobby_changed.connect(_dress_from_lobby)
 	EventBus.hide_entered.connect(_on_hide_entered)
@@ -285,6 +287,16 @@ func _on_player_grabbed(id: int, _obstacle: int) -> void:
 func _on_player_released(id: int) -> void:
 	if _is_me(id):
 		clips.release(&"grabbed")
+
+func _on_player_stunned(id: int, _by: int, _seconds: float) -> void:
+	if _is_me(id):
+		clips.play(&"slammed")
+
+## İtenin eli arkadaşının göğsüne gider.
+func _on_player_shoved(id: int, by: int, _push: Vector3) -> void:
+	var friend := _find_player(id)
+	if _is_me(by) and friend:
+		reach_to(friend.global_position + Vector3.UP * friend.body_height * 0.7)
 
 func _on_humming_changed(id: int, humming: bool) -> void:
 	if _is_me(id):

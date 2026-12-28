@@ -11,6 +11,7 @@ var hiding := Hiding.new()
 var jail := Jail.new()
 var input := Interactor.new()
 var obstacles := Obstacles.new()
+var pranks := Pranks.new()
 
 ## Kurulu şatonun günü; kurulmadan önce 0.
 var day := 0
@@ -26,7 +27,7 @@ func _ready() -> void:
 	_holder.name = "Things"
 	add_child(_holder)
 	for part: Array in [[items, "Items"], [hiding, "Hiding"], [jail, "Jail"], [input, "Input"],
-			[obstacles, "Obstacles"]]:
+			[obstacles, "Obstacles"], [pranks, "Pranks"]]:
 		part[0].name = part[1]
 		part[0].hub = self
 		add_child(part[0])
@@ -149,10 +150,10 @@ func request_release(peer_id: int, key: StringName) -> void:
 	elif _can_ask():
 		_ask_release.rpc_id(HOST, key)
 
-## Eldeki yemi önüne koyar; ganimetse baktığı yöne fırlatır.
+## Eldeki yemi önüne koyar, ganimeti baktığı yöne fırlatır; eli boşsa baktığı arkadaşı iter.
 func request_use(peer_id: int, look: Vector3) -> void:
 	if is_host():
-		_use(peer_id, look)
+		_use(peer_id, look, 0.0)
 	elif _can_ask():
 		_ask_use.rpc_id(HOST, look)
 
@@ -187,7 +188,7 @@ func _ask_release(key: StringName) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_use(look: Vector3) -> void:
 	if is_host():
-		_use(multiplayer.get_remote_sender_id(), look)
+		_use(multiplayer.get_remote_sender_id(), look, InteractTuning.HOST_SLACK)
 
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_drop() -> void:
@@ -207,7 +208,7 @@ func _ask_hide_pose(pose: int) -> void:
 func _interact(peer_id: int, key: StringName, slack: float) -> void:
 	var target := thing(key)
 	var body := body_of(peer_id)
-	if not is_open or target == null or body == null:
+	if not is_open or target == null or body == null or body.is_stunned():
 		return
 	if hiding.is_hidden(peer_id) and not (target is HideSpot and target.occupant == peer_id):
 		return
@@ -232,15 +233,16 @@ func _release(peer_id: int, key: StringName) -> void:
 ## Yalnızca host: tutan kişi hâlâ yerinde mi, boyu hâlâ yetiyor mu?
 func can_keep(peer_id: int, target: Interactable) -> bool:
 	var body := body_of(peer_id)
-	if body == null or hiding.is_hidden(peer_id):
+	if body == null or body.is_stunned() or hiding.is_hidden(peer_id):
 		return false
 	var o := target.offer(body, InteractTuning.HOST_SLACK)
 	return o != null and not o.blocker
 
 func _can_use_hands(peer_id: int) -> bool:
-	return is_open and body_of(peer_id) != null and not hiding.is_hidden(peer_id)
+	var body := body_of(peer_id)
+	return is_open and body != null and not body.is_stunned() and not hiding.is_hidden(peer_id)
 
-func _use(peer_id: int, look: Vector3) -> void:
+func _use(peer_id: int, look: Vector3, slack: float) -> void:
 	if not _can_use_hands(peer_id):
 		return
 	var item := items.active_item(peer_id)
@@ -248,6 +250,8 @@ func _use(peer_id: int, look: Vector3) -> void:
 		items.place_bait(peer_id)
 	elif item:
 		items.throw(peer_id, look)
+	else:
+		pranks.shove(peer_id, look, slack)
 
 func _drop(peer_id: int) -> void:
 	if _can_use_hands(peer_id):

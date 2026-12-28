@@ -31,6 +31,8 @@ const RELAYED: Dictionary[StringName, Array] = {
 	&"player_grabbed": [&"grabbed", 0],
 	&"player_released": [&"grabbed", 0],
 	&"humming_changed": [&"humming", 0],
+	&"player_stunned": [&"", -1],
+	&"player_shoved": [&"", -1],
 }
 ## Durumu bitiren olaylar: saklanan kaydı siler. Sonradan gelen için zaten hiç başlamamıştır.
 const ENDINGS: Array[StringName] = [&"height_flow_stopped", &"hide_exited", &"player_freed", &"player_released"]

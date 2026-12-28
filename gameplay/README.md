@@ -61,7 +61,7 @@ Main                 GameMain
 | Saklanırken nefesini tut (basılı tut) | Boşluk | A |
 | Saklanırken kapağı arala (basılı tut) | W | Sol çubuk ileri |
 | Etkileşim | E | X |
-| Eşyayı kullan | Sol tık | RT |
+| Eşyayı at ya da önüne koy; eli boşken arkadaşını it | Sol tık | RT |
 | Eşyayı bırak | G | Y |
 | Envanter | 1-5, tekerlek | Yön tuşları sola, sağa |
 | Bas-konuş | V | LB |
@@ -76,6 +76,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 - **fizik:** gövde `players` grubundadır; `peer_id`, `height`, `body_height`, `eye_height()` verir, `move_input`, `wants_run`, `wants_crouch`, `wants_jump` alır. `rotation.y` bu klasörden yazılır.
 - **etkilesim:** eşya almak için oyuncu yerde olmalı (`PlayerBody.is_grounded()`; `is_on_floor()` uzak oyuncuların kopyasında hep `false` döner). Yoksa zıplamak, boy istemenin yerini tutar. Saklanınca gövdenin `movement_enabled` alanı kapatılır, `controls_enabled` açık kalır ki oyuncu etrafına bakabilsin; `PlayerRig.tuck_in()` kamerayı içeri alır ve bakışı sınırlar, `step_out()` bırakır.
 - **ses, seviye:** mırıldanma `humming_changed` ile başlar ve biter; host saniyede dört kez `noise_made` (VOICE, `VOICE_NORMAL`) yayar. Sesle açılan engel konuşmayla mırıldanmayı ayırmaz.
+- **Sersemleyen** (`player_stunned`) boy veremez, sürmekte olan aktarımı da kesilir; alabilir. Ekranı `LookRules.dizziness` kadar döner; "Baş sallanması" ayarı kapalıysa dönmez.
 - **hud:** `height_target_changed` boy verme ipucunu açıp kapatır; `height_flow_stopped` nedeni söyler. Menü açılınca `PlayerRig.controls_enabled = false`; fareyi yakalayıp bırakmak da menünün işidir. Ayar ekranı `Controls` içindeki değişkenleri yazar.
 
 **Kural [E]:** kimse kendi kendine uzayıp kısalamaz; boy yalnızca bir oyuncu diğerine verince değişir. Alanın üst sınırı yoktur: herkes cüceye, biri deve dönüşebilir. Veren `HEIGHT_MIN` boyunda durur.
