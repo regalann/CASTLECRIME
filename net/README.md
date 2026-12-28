@@ -33,8 +33,10 @@ Testler: `tests/run.sh net/tests`. Oturum testleri gerçek istemciler için ayr�
 
 ## Bölüm sahnesi için
 
-- `NetPlayerSpawner`: her oyuncuya bir gövde açar. `player_scene`, `local_rig` (PlayerRig), `voice` (VoiceChat) ve `spawn_points` alır. Gün başında host `respawn_all()` çağırır.
-- `HeightTransfer` ve `VoiceChat` her makinede aynı sahne yolunda durur. Örnek: `net_demo.tscn`.
+- `NetPlayerSpawner`: her oyuncuya bir gövde açar, ayrılanınkini siler. `player_scene`, `local_rig` (PlayerRig) ve `voice` (VoiceChat) alır; kamerayı ve ses kaydını kendisi bağlar. `bodies[peer_id]`, `local_body()`, `body_added(peer_id, body)`, `body_removed(peer_id)`.
+- `EventBus.castle_ready` gelince herkesi o şatonun `PLAYER_SPAWN` noktalarına koyar. Şatosunu geç kuran ve sonradan katılan da kendi hazır olunca konur. Şatosuz sahnede `spawn_points` elle verilir.
+- `VoiceChat` her makinede aynı sahne yolunda durur. Örnek: `net_demo.tscn`.
+- İstemcide sıra hep şöyledir: `player_joined`, `session_started`, sonra evre ve öteki son durumlar. Sahnesi daha sonra açılan sistem son evreyi `Net.events.last(&"phase", 0, [])` ile okur: `[evre, gün]`.
 
 ## Öteki masalarla anlaşma
 
@@ -45,7 +47,8 @@ Testler: `tests/run.sh net/tests`. Oturum testleri gerçek istemciler için ayr�
 | `height_give_requested` | İstemciden host'a. Veren her zaman gönderendir, başkasının boyu verilemez. |
 | `noise_made` STEP | İletilmez, her makine gövdelerin hareketinden hesaplar |
 | `noise_made` VOICE | İletilmez, host ses paketlerinden çıkarır |
-| `noise_made` ITEM, CAT | Host'tan istemcilere, ses çalınsın diye |
+| `noise_made` ITEM, CAT, OBSTACLE | Host'tan istemcilere, ses çalınsın diye |
+| `humming_changed` | Tuşa basan makinede kendi `peer_id`'siyle yayılır; host'ta ve öteki istemcilerde yeniden yayılır |
 | `player_rejoined(eski, yeni)` | Yalnızca host'ta, gövdesi açılmadan önce. `peer_id` ile kayıt tutan her sistem (boy, zindan) kaydını yeni kimliğe taşır; yoksa oyuncu çıkıp girerek durumundan kurtulur. |
 
 - **Bir oyuncuyu taşımak** (zindan, doğma): host'ta `Net.movement.teleport(peer_id, konum)`. Gövdenin konumunu doğrudan yazmak uzaktaki oyuncuyu taşımaz.
@@ -63,5 +66,6 @@ Testler: `tests/run.sh net/tests`. Oturum testleri gerçek istemciler için ayr�
 
 - Host çıkarsa oda kapanır, başkasına geçmez.
 - Soygun sürerken katılınabilir.
+- Dışarıdan itilen oyuncu (7. şatonun rüzgârı) bugünkü hız denetimine takılır; o engel yapılırken host'ta izin eklenecek.
 - Çöken ya da interneti kesilen oyuncu 5-15 saniyede düşer. Bölüm yüklerken bundan uzun donan makine de düşer.
 - Eşya fiziği yalnızca host'ta işler; istemci ittiği eşyanın kımıldadığını kısa bir gecikmeyle görür.
