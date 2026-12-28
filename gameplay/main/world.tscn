@@ -1,14 +1,15 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://gameplay/main/world.gd" id="1"]
 [ext_resource type="Script" path="res://rules/castle_loader.gd" id="2"]
 [ext_resource type="Script" path="res://rules/game_director.gd" id="3"]
 [ext_resource type="Script" path="res://gameplay/height_transfer.gd" id="4"]
 [ext_resource type="Script" path="res://net/player_spawner.gd" id="5"]
-[ext_resource type="PackedScene" path="res://player/player.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://animation/thief_player.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://gameplay/player_rig.tscn" id="7"]
-[ext_resource type="PackedScene" path="res://ai/creatures.tscn" id="8"]
-[ext_resource type="Script" path="res://interact/interaction.gd" id="9"]
+[ext_resource type="Script" path="res://gameplay/humming.gd" id="8"]
+[ext_resource type="PackedScene" path="res://ai/creatures.tscn" id="9"]
+[ext_resource type="Script" path="res://interact/interaction.gd" id="10"]
 
 [node name="World" type="Node3D"]
 script = ExtResource("1")
@@ -23,15 +24,18 @@ castles = NodePath("../Castles")
 [node name="HeightTransfer" type="Node" parent="."]
 script = ExtResource("4")
 
+[node name="Humming" type="Node" parent="."]
+script = ExtResource("8")
+
 [node name="Players" type="Node3D" parent="."]
 script = ExtResource("5")
 player_scene = ExtResource("6")
 local_rig = ExtResource("7")
 
-[node name="Creatures" parent="." instance=ExtResource("8")]
+[node name="Creatures" parent="." instance=ExtResource("9")]
 
 [node name="Interaction" type="Node3D" parent="."]
-script = ExtResource("9")
+script = ExtResource("10")
 
 [node name="Curtain" type="CanvasLayer" parent="."]
 layer = 0

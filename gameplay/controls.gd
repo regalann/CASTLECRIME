@@ -22,6 +22,7 @@ const SLOT_1 := &"slot_1"
 const SLOT_2 := &"slot_2"
 const SLOT_3 := &"slot_3"
 const PUSH_TO_TALK := &"push_to_talk"
+const HUM := &"hum"
 const PAUSE := &"pause"
 
 const STICK_DEADZONE := 0.2
@@ -56,6 +57,7 @@ static func ensure_actions() -> void:
 	_add(SLOT_2, [_key(KEY_2), _pad(JOY_BUTTON_DPAD_UP)])
 	_add(SLOT_3, [_key(KEY_3), _pad(JOY_BUTTON_DPAD_RIGHT)])
 	_add(PUSH_TO_TALK, [_key(KEY_V), _pad(JOY_BUTTON_LEFT_SHOULDER)])
+	_add(HUM, [_key(KEY_H), _pad(JOY_BUTTON_DPAD_DOWN)])
 	_add(PAUSE, [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
 
 static func _add(action: StringName, events: Array[InputEvent]) -> void:

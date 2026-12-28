@@ -109,13 +109,20 @@ func test_leaving_returns_to_the_menu_and_a_new_room_opens() -> void:
 	check("menüde mikrofon kapalı", not main.voice.mic_enabled)
 	await _host()
 	check("oyunda mikrofon açık", main.voice.mic_enabled)
-	check("oyunda kontroller açık", main.world.rig().controls_enabled)
-	main.ui._set_open(true)
+	check("lobi ekranında kontroller kapalı", not main.world.rig().controls_enabled)
+	check("lobinin arkasında şato çizilmez", await _until(func() -> bool: return get_viewport().disable_3d, 3.0))
+	_request_advance()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("soygunda şato çizilir", not get_viewport().disable_3d)
+	check("soygunda kontroller açık", main.world.rig().controls_enabled)
+	main.ui.set_paused(true)
 	check("menü açıkken kontroller kapalı", not main.world.rig().controls_enabled)
 	var path := main.world.get_path()
 
 	Net.leave()
 	check("çıkınca oyun silindi", main.world == null and not has_node(path))
+	check("çıkınca menü çizilir", not get_viewport().disable_3d)
 	check("çıkınca mikrofon kapandı", not main.voice.mic_enabled)
 	check("menü kamerası", main.get_viewport().get_camera_3d() == main.get_node("MenuCamera"))
 	await frames(1)

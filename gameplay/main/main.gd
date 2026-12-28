@@ -10,7 +10,7 @@ extends Node3D
 const World := preload("res://gameplay/main/world.tscn")
 
 @onready var voice: VoiceChat = $Voice
-@onready var ui: PlainMenu = $Ui  # yerine res://ui/ui_root.tscn (UiRoot) gelecek
+@onready var ui: UiRoot = $Ui
 @onready var _menu_camera: Camera3D = $MenuCamera
 
 ## Odada değilken null. Yolu her makinede aynı olmalı: RPC'ler düğümü yoluyla bulur.
