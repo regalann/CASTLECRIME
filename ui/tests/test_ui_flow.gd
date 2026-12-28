@@ -1,0 +1,271 @@
+extends TestCase
+## UiRoot sahte ağla: hangi evrede hangi ekran, fare, uyarılar ve göstergeler.
+
+const FRIEND := 2
+
+var ui: UiRoot
+var session: FakeSession
+var open_changes: Array[bool] = []
+var _path := UiSettings.path
+
+
+func before_each() -> void:
+	UiSettings.path = "user://ui_flow_test.cfg"
+	open_changes.clear()
+	session = FakeSession.new()
+	add_child(session)
+	ui = UiRoot.new()
+	ui.session = session
+	ui.captures_mouse = false
+	ui.menu_open_changed.connect(func(open: bool) -> void: open_changes.append(open))
+	add_child(ui)
+	await frames(1)
+
+
+func after_each() -> void:
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	ui.free()
+	session.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(UiSettings.path))
+	UiSettings.path = _path
+	UiSettings.keys = {}
+	KeyBinds.apply({})
+
+
+func _heist() -> void:
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+
+
+func _shown() -> Array[Control]:
+	var out: Array[Control] = []
+	for screen: Control in [ui.main_menu, ui.lobby, ui.results, ui.pause, ui.hud, ui.settings, ui.keys]:
+		if screen.visible:
+			out.append(screen)
+	return out
+
+
+func test_each_phase_has_its_screen() -> void:
+	equal("açılış", _shown(), [ui.main_menu] as Array[Control])
+	session.host("Mert")
+	equal("lobi", _shown(), [ui.lobby] as Array[Control])
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	equal("soygun", _shown(), [ui.hud] as Array[Control])
+	check("soygunda menü kapalı", not ui.menu_open)
+	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
+	equal("sonuç", _shown(), [ui.results] as Array[Control])
+	EventBus.phase_changed.emit(EventBus.Phase.VICTORY, 10)
+	equal("zafer", _shown(), [ui.results] as Array[Control])
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	equal("yeni gün", _shown(), [ui.lobby] as Array[Control])
+	equal("menü değişimleri", open_changes, [false, true] as Array[bool])
+
+
+func test_pause_keeps_owner_visible_and_closes_with_phase() -> void:
+	_heist()
+	ui.set_paused(true)
+	check("menü açık", ui.menu_open)
+	check("duraklatma açık", ui.pause.visible)
+	check("sahibin yüzü görünür", ui.hud.owner_face.is_visible_in_tree())
+	check("cepler gizli", not ui.hud.pockets.is_visible_in_tree())
+	ui.set_paused(false)
+	check("cepler geri geldi", ui.hud.pockets.is_visible_in_tree())
+	ui.set_paused(true)
+	EventBus.phase_changed.emit(EventBus.Phase.GAME_OVER, 1)
+	equal("soygun bitince duraklatma kapanır", _shown(), [ui.results] as Array[Control])
+	ui.set_paused(true)
+	check("soygun dışında duraklatılamaz", not ui.pause.visible)
+
+
+func test_lost_session_returns_to_menu_with_reason() -> void:
+	_heist()
+	session.leave()
+	equal("ana menü", _shown(), [ui.main_menu] as Array[Control])
+	check("menü açık", ui.menu_open)
+	session.host("Mert")
+	session._active = false
+	session.ended.emit(&"net_host_lost")
+	check("nedeni ekranda", ui.main_menu._message == &"net_host_lost")
+
+
+func test_settings_return_focus() -> void:
+	ui.main_menu.settings_requested.emit()
+	await frames(2)
+	check("ayarlar odakta", ui.settings.has_focus())
+	ui.settings.keys_requested.emit()
+	await frames(2)
+	check("tuşlar odakta", ui.keys.has_focus())
+	ui.keys.close()
+	check("ayarlara döner", ui.settings.has_focus())
+	ui.settings.close()
+	check("menüye döner", ui.main_menu.menu.has_focus())
+
+
+func test_settings_change_and_survive() -> void:
+	ui.settings.open()
+	for row in ui.settings.rows():
+		var before: Variant = row.read.call()
+		if row.options.is_empty():
+			row.write.call(0.3)
+			near("%s düzeyi" % row.key, row.read.call(), 0.3, 0.01)
+		elif row.options.size() > 1:
+			row.write.call(1)
+			equal("%s seçimi" % row.key, row.read.call(), 1)
+		row.write.call(before)
+	UiSettings.player_name = "Ayşe"
+	UiSettings.write()
+	UiSettings.player_name = ""
+	UiSettings.read()
+	equal("ad saklandı", UiSettings.player_name, "Ayşe")
+	UiSettings.player_name = ""
+
+
+func _press(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = true
+	return event
+
+
+func test_key_can_be_changed() -> void:
+	ui.keys.open()
+	var row := ui.keys.rows()[KeyBinds.actions().find(Controls.INTERACT)]
+	row.write.call(0)
+	equal("tuş bekliyor", ui.keys.waiting_for(), Controls.INTERACT)
+	ui.keys._gui_input(_press(KEY_ESCAPE))
+	equal("Esc vazgeçer", ui.keys.waiting_for(), &"")
+	check("E duruyor", _press(KEY_E).is_action(Controls.INTERACT))
+	row.write.call(0)
+	ui.keys._gui_input(_press(KEY_G))
+	check("G artık al", _press(KEY_G).is_action(Controls.INTERACT))
+	check("E artık bırak", _press(KEY_E).is_action(Controls.DROP_ITEM))
+	check("E al değil", not _press(KEY_E).is_action(Controls.INTERACT))
+	# Oyun yeniden açılınca
+	UiSettings.write()
+	UiSettings.keys = {}
+	KeyBinds.apply({})
+	check("varsayılan geri geldi", _press(KEY_E).is_action(Controls.INTERACT))
+	UiSettings.read()
+	KeyBinds.apply(UiSettings.keys)
+	check("kayıttan okundu", _press(KEY_G).is_action(Controls.INTERACT))
+
+
+func test_toasts_wait_in_line_but_owner_goes_first() -> void:
+	_heist()
+	EventBus.toast_requested.emit(&"TOAST_QUOTA_REACHED")
+	await frames(2)
+	equal("ilk uyarı", ui.toast.current(), &"TOAST_QUOTA_REACHED")
+	EventBus.toast_requested.emit(&"TOAST_OWNER_ASLEEP")
+	EventBus.toast_requested.emit(&"TOAST_OWNER_AWAKE")
+	for i in 240:
+		if ui.toast.current() == &"TOAST_OWNER_AWAKE":
+			break
+		await frames(1)
+	equal("sahip uyandı öne geçer", ui.toast.current(), &"TOAST_OWNER_AWAKE")
+
+
+func test_loot_reaches_the_shelf() -> void:
+	near("boş kese", LootReach.height_for(0, 200), LootReach.LOW)
+	check("hedefe bir kala değmez", LootReach.height_for(199, 200) < LootReach.TOUCH)
+	near("hedefte değer", LootReach.height_for(200, 200), LootReach.TOUCH)
+	check("fazlası aşar", LootReach.height_for(260, 200) > LootReach.TOUCH)
+	near("hedef yokken", LootReach.height_for(50, 0), LootReach.LOW)
+
+
+func test_candle_burns_from_the_first_time() -> void:
+	_heist()
+	EventBus.heist_time_changed.emit(400)
+	near("tam mum", ui.hud.candle.fraction(), 1.0)
+	EventBus.heist_time_changed.emit(100)
+	near("çeyrek mum", ui.hud.candle.fraction(), 0.25)
+	equal("saat", CandleClock.clock_text(65), "1:05")
+
+
+func test_noise_opens_the_owners_ears() -> void:
+	_heist()
+	EventBus.noise_meter_changed.emit(0.0)
+	await frames(60)
+	var quiet := ui.hud.owner_face.ear_length()
+	EventBus.noise_meter_changed.emit(90.0)
+	await frames(60)
+	check("gürültüde kulak uzar", ui.hud.owner_face.ear_length() > quiet + 50.0)
+
+
+func test_missing_height_is_told_in_centimetres() -> void:
+	_heist()
+	EventBus.height_changed.emit(session.local_id(), 1.85)
+	EventBus.interact_target_changed.emit(&"ACTION_TAKE", &"ITEM_CROWN", 250, &"BLOCK_TOO_HIGH", 2.25)
+	equal("eksik", ui.hud.interact.missing_cm(), 40)
+	EventBus.interact_target_changed.emit(&"ACTION_HIDE", &"HIDE_CHEST", 0, &"BLOCK_TOO_TALL", 1.30)
+	equal("fazla", ui.hud.interact.missing_cm(), -55)
+	EventBus.interact_target_changed.emit(&"ACTION_TAKE", &"ITEM_CROWN", 250, &"BLOCK_POCKETS_FULL", 0.0)
+	equal("boyla ilgisiz", ui.hud.interact.missing_cm(), 0)
+
+
+func test_pockets_show_only_my_items() -> void:
+	_heist()
+	EventBus.inventory_changed.emit(FRIEND, [&"ITEM_CROWN", &"", &"", &""] as Array[StringName], 0)
+	equal("arkadaşınki karışmaz", ui.hud.pockets.items()[0], &"")
+	EventBus.inventory_changed.emit(session.local_id(), [&"", &"ITEM_MILK", &"", &"ITEM_GLOBE"] as Array[StringName], 3)
+	equal("cepteki süt", ui.hud.pockets.items()[1], &"ITEM_MILK")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	equal("yeni günde boşalır", ui.hud.pockets.items()[1], &"")
+
+
+func test_every_loot_model_has_an_icon() -> void:
+	for file in ResourceLoader.list_directory("res://assets/loot/"):
+		if file.ends_with(".glb"):
+			var icon := ItemIcon.create(StringName("ITEM_" + file.get_basename().to_upper()))
+			check("resmi var: " + file, icon != null)
+			if icon != null:
+				icon.free()
+	var milk := ItemIcon.create(&"ITEM_MILK")
+	check("süt şişesi", milk != null)
+	if milk != null:
+		milk.free()
+
+
+func test_giving_height() -> void:
+	_heist()
+	var me := session.local_id()
+	EventBus.height_flow_started.emit(FRIEND, 3)
+	equal("başkalarının akışı bana görünmez", ui.hud.give.my_flow(), Vector2i.ZERO)
+	EventBus.height_flow_started.emit(me, FRIEND)
+	equal("benim akışım", ui.hud.give.my_flow(), Vector2i(me, FRIEND))
+	EventBus.height_flow_stopped.emit(me, FRIEND, EventBus.HeightStop.RECEIVER_AT_MAX)
+	equal("neden durdu", ui.hud.give.note(), &"GIVE_RECEIVER_MAX")
+
+
+func test_crew_marks_follow_events() -> void:
+	_heist()
+	EventBus.player_caught.emit(FRIEND)
+	EventBus.hide_entered.emit(1, 3)
+	EventBus.talking_changed.emit(4, true)
+	check("zindanda", ui.book.by_id(FRIEND).caught)
+	check("saklandı", ui.book.by_id(3).hidden)
+	check("konuşuyor", ui.book.by_id(4).talking)
+	EventBus.player_freed.emit(FRIEND)
+	check("kurtuldu", not ui.book.by_id(FRIEND).caught)
+
+
+func test_joining_friend_shows_up() -> void:
+	session.host("Mert")
+	equal("beş kişi", ui.book.members.size(), 5)
+	check("renkler ayrı", CrewBook.color(0) != CrewBook.color(1))
+	session.leave()
+	equal("liste boşalır", ui.book.members.size(), 0)
+
+
+## 4:3'ten 21:9'a ve bütün gösterge boylarında yan yana duranlar birbirine binmez.
+func test_layout_fits_every_window() -> void:
+	_heist()
+	for wide: float in [4.0 / 3.0, 1.6, 16.0 / 9.0, 21.0 / 9.0]:
+		var stage := UiRoot.stage_size(Vector2(1080.0 * wide, 1080.0))
+		check("sahne yeterince geniş (%.2f)" % wide, stage.x >= UiRoot.DESIGN_WIDTH_MIN - 1.0 and stage.y >= UiRoot.DESIGN_HEIGHT - 1.0)
+		for scale_by: float in UiSettings.HUD_SCALES:
+			ui.hud.size = stage / scale_by
+			var hands := ui.hud.pockets.position.x + 330.0 + Pockets.STEP * 2.0 + 40.0 + 80.0
+			check("eldeki eşya paraya değmez (%.2f, %.1f)" % [wide, scale_by], hands <= ui.hud.loot.position.x + ui.hud.loot.size.x - 190.0)
+			check("cepler ekibe değmez (%.2f, %.1f)" % [wide, scale_by],
+				ui.hud.pockets.position.x + 330.0 - Pockets.STEP - 46.0 >= ui.hud.crew.position.x + ui.hud.crew.size.x)

@@ -1,0 +1,674 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "OWNER_SNORE"
+msgstr "Zzzhh…"
+
+msgid "OWNER_STIR"
+msgstr "Hmm?"
+
+msgid "OWNER_WHO"
+msgstr "Who's there?!"
+
+msgid "HUD_TARGET"
+msgstr "Target"
+
+msgid "HUD_ME"
+msgstr "You"
+
+msgid "GIVE_HINT"
+msgstr "Give height"
+
+msgid "GIVE_TOO_FAR"
+msgstr "Too far away"
+
+msgid "GIVE_GIVER_MIN"
+msgstr "You can't get any shorter"
+
+msgid "GIVE_RECEIVER_MAX"
+msgstr "Your friend can't get any taller"
+
+msgid "KEY_MOUSE_1"
+msgstr "Left click"
+
+msgid "KEY_MOUSE_2"
+msgstr "Right click"
+
+msgid "KEY_MOUSE_3"
+msgstr "Middle click"
+
+msgid "KEY_SPACE"
+msgstr "Space"
+
+msgid "KEY_SHIFT"
+msgstr "Shift"
+
+msgid "KEY_CTRL"
+msgstr "Ctrl"
+
+msgid "KEY_ENTER"
+msgstr "Enter"
+
+msgid "KEY_LEFT"
+msgstr "Left arrow"
+
+msgid "KEY_RIGHT"
+msgstr "Right arrow"
+
+msgid "KEY_UP"
+msgstr "Up arrow"
+
+msgid "KEY_DOWN"
+msgstr "Down arrow"
+
+msgid "TOAST_OWNER_AWAKE"
+msgstr "The owner is awake!"
+
+msgid "TOAST_STILL_LOADING"
+msgstr "The castle isn't ready yet"
+
+msgid "TOAST_OWNER_ASLEEP"
+msgstr "The owner went back to bed"
+
+msgid "TOAST_QUOTA_REACHED"
+msgstr "Target reached!"
+
+msgid "TOAST_GRABBED"
+msgstr "You're stuck! Call for help!"
+
+msgid "OWNER_DEAF"
+msgstr "Can't hear a thing"
+
+msgid "MENU_HOST"
+msgstr "Host"
+
+msgid "MENU_JOIN"
+msgstr "Join"
+
+msgid "MENU_SETTINGS"
+msgstr "Settings"
+
+msgid "MENU_QUIT"
+msgstr "Quit"
+
+msgid "MENU_CONNECT"
+msgstr "Connect"
+
+msgid "MENU_BACK"
+msgstr "Back"
+
+msgid "MENU_CANCEL"
+msgstr "Cancel"
+
+msgid "MENU_DONE"
+msgstr "Done"
+
+msgid "MENU_CONNECTING"
+msgstr "Knocking on the door…"
+
+msgid "MENU_BAD_ADDRESS"
+msgstr "That address doesn't look right"
+
+msgid "MENU_HOST_FAILED"
+msgstr "Couldn't open a room; the game may already be running"
+
+msgid "MENU_START"
+msgstr "Start heist"
+
+msgid "MENU_READY"
+msgstr "Ready"
+
+msgid "MENU_NOT_READY"
+msgstr "Not ready"
+
+msgid "MENU_LEAVE"
+msgstr "Leave"
+
+msgid "MENU_RESUME"
+msgstr "Resume"
+
+msgid "MENU_FINISH_DAY"
+msgstr "Get away"
+
+msgid "MENU_NEXT_DAY"
+msgstr "Next castle"
+
+msgid "MENU_RETRY"
+msgstr "Try again"
+
+msgid "MENU_NEW_RUN"
+msgstr "New run"
+
+msgid "LABEL_NAME"
+msgstr "Your name"
+
+msgid "LABEL_ADDRESS"
+msgstr "Friend's address"
+
+msgid "NAME_DEFAULT"
+msgstr "Thief"
+
+msgid "DAY"
+msgstr "Day %d"
+
+msgid "LOBBY_EMPTY"
+msgstr "Empty"
+
+msgid "LOBBY_BEWARE"
+msgstr "Watch out tonight"
+
+msgid "LOBBY_WAIT_HOST"
+msgstr "Waiting for the host to start"
+
+msgid "LOBBY_NOT_READY"
+msgstr "%d not ready yet"
+
+msgid "LOBBY_ALL_READY"
+msgstr "Everyone is ready"
+
+msgid "LOBBY_ADDRESS"
+msgstr "Address for friends on your network"
+
+msgid "RESULT_WON"
+msgstr "Target met!"
+
+msgid "RESULT_LOST"
+msgstr "Not enough…"
+
+msgid "RESULT_VICTORY"
+msgstr "All ten castles, empty!"
+
+msgid "RESULT_NEXT"
+msgstr "Up next"
+
+msgid "RESULT_BACK_TO"
+msgstr "Back to"
+
+msgid "PAUSE_TITLE"
+msgstr "Break"
+
+msgid "PAUSE_NOTE"
+msgstr "The game is still running, stay quiet"
+
+msgid "SET_LANGUAGE"
+msgstr "Language"
+
+msgid "SET_TURKISH"
+msgstr "TÜRKÇE"
+
+msgid "SET_ENGLISH"
+msgstr "ENGLISH"
+
+msgid "SET_BUS_MASTER"
+msgstr "Volume"
+
+msgid "SET_BUS_MUSIC"
+msgstr "Music"
+
+msgid "SET_BUS_EFFECTS"
+msgstr "Effects"
+
+msgid "SET_BUS_VOICE"
+msgstr "Friends' voices"
+
+msgid "SET_MIC"
+msgstr "Microphone"
+
+msgid "SET_MIC_OPEN"
+msgstr "Open"
+
+msgid "SET_MIC_PUSH"
+msgstr "Push to talk"
+
+msgid "SET_MIC_LEVEL"
+msgstr "Mic level"
+
+msgid "SET_CALIBRATE"
+msgstr "Adjust"
+
+msgid "SET_CALIBRATING"
+msgstr "Speak now…"
+
+msgid "SET_SCREEN"
+msgstr "Display"
+
+msgid "SET_WINDOW"
+msgstr "Window"
+
+msgid "SET_FULLSCREEN"
+msgstr "Fullscreen"
+
+msgid "SET_HUD_SIZE"
+msgstr "HUD size"
+
+msgid "SET_SMALL"
+msgstr "Short"
+
+msgid "SET_NORMAL"
+msgstr "Normal"
+
+msgid "SET_LARGE"
+msgstr "Tall"
+
+msgid "SET_MOTION"
+msgstr "Letters"
+
+msgid "SET_BOUNCY"
+msgstr "Bouncy"
+
+msgid "SET_QUIET"
+msgstr "Calm"
+
+msgid "SET_MOUSE"
+msgstr "Mouse speed"
+
+msgid "SET_FOV"
+msgstr "Field of view"
+
+msgid "SET_INVERT"
+msgstr "Invert look"
+
+msgid "SET_CROUCH"
+msgstr "Crouch"
+
+msgid "SET_RUN"
+msgstr "Run"
+
+msgid "SET_HOLD"
+msgstr "Hold"
+
+msgid "SET_TOGGLE"
+msgstr "Toggle"
+
+msgid "SET_HEAD_BOB"
+msgstr "Head bob"
+
+msgid "SET_ON"
+msgstr "On"
+
+msgid "SET_KEYS"
+msgstr "Keys"
+
+msgid "SET_CHANGE"
+msgstr "Change"
+
+msgid "SET_PRESS_KEY"
+msgstr "Press a key…"
+
+msgid "SET_KEYS_RESET"
+msgstr "All keys"
+
+msgid "SET_RESET"
+msgstr "Reset"
+
+msgid "ACT_MOVE_FORWARD"
+msgstr "Forward"
+
+msgid "ACT_MOVE_BACK"
+msgstr "Back"
+
+msgid "ACT_MOVE_LEFT"
+msgstr "Left"
+
+msgid "ACT_MOVE_RIGHT"
+msgstr "Right"
+
+msgid "ACT_RUN"
+msgstr "Run"
+
+msgid "ACT_CROUCH"
+msgstr "Crouch"
+
+msgid "ACT_JUMP"
+msgstr "Jump"
+
+msgid "ACT_GIVE_HEIGHT"
+msgstr "Give height"
+
+msgid "ACT_INTERACT"
+msgstr "Take, open, hide"
+
+msgid "ACT_USE_ITEM"
+msgstr "Use item"
+
+msgid "ACT_DROP_ITEM"
+msgstr "Put down gently"
+
+msgid "ACT_SLOT_1"
+msgstr "Pocket 1"
+
+msgid "ACT_SLOT_2"
+msgstr "Pocket 2"
+
+msgid "ACT_SLOT_3"
+msgstr "Pocket 3"
+
+msgid "ACT_PUSH_TO_TALK"
+msgstr "Push to talk"
+
+msgid "ACT_HUM"
+msgstr "Hum"
+
+msgid "SET_OFF"
+msgstr "Off"
+
+msgid "net_full"
+msgstr "The room is full"
+
+msgid "net_version_mismatch"
+msgstr "Your game versions differ"
+
+msgid "net_connect_failed"
+msgstr "Nobody answered the door"
+
+msgid "net_host_lost"
+msgstr "The host is gone"
+
+msgid "net_kicked"
+msgstr "You were removed from the room"
+
+msgid "CASTLE_CAT_CASTLE"
+msgstr "Lazy Cat Castle"
+
+msgid "CASTLE_GOOSE_MANOR"
+msgstr "Goose Manor"
+
+msgid "CASTLE_CLOCK_TOWER"
+msgstr "Clock Tower"
+
+msgid "CASTLE_PORTRAIT_HOUSE"
+msgstr "House of Portraits"
+
+msgid "CASTLE_OPERA_CASTLE"
+msgstr "Opera Castle"
+
+msgid "CASTLE_PIRATE_FORT"
+msgstr "Pirate Fort"
+
+msgid "CASTLE_ICE_CASTLE"
+msgstr "Ice Castle"
+
+msgid "CASTLE_TOY_CASTLE"
+msgstr "Toy Castle"
+
+msgid "CASTLE_ALCHEMIST_CASTLE"
+msgstr "Alchemist's Castle"
+
+msgid "CASTLE_DRAGON_CASTLE"
+msgstr "Dragon Castle"
+
+msgid "ACTION_TAKE"
+msgstr "Take"
+
+msgid "ACTION_HIDE"
+msgstr "Hide"
+
+msgid "ACTION_LEAVE_HIDE"
+msgstr "Get out"
+
+msgid "ACTION_OPEN"
+msgstr "Open"
+
+msgid "ACTION_CLOSE"
+msgstr "Close"
+
+msgid "ACTION_FREE"
+msgstr "Free"
+
+msgid "ACTION_LOAD"
+msgstr "Load"
+
+msgid "BLOCK_TOO_HIGH"
+msgstr "too high"
+
+msgid "BLOCK_TOO_TALL"
+msgstr "you don't fit"
+
+msgid "BLOCK_NEED_CM"
+msgstr "need %d cm more"
+
+msgid "BLOCK_SPARE_CM"
+msgstr "%d cm too tall"
+
+msgid "BLOCK_JUMPING"
+msgstr "land first"
+
+msgid "BLOCK_POCKETS_FULL"
+msgstr "your pockets are full"
+
+msgid "BLOCK_HANDS_FULL"
+msgstr "your hands are full"
+
+msgid "BLOCK_DOORWAY"
+msgstr "the doorway is blocked"
+
+msgid "BLOCK_OCCUPIED"
+msgstr "someone is inside"
+
+msgid "BLOCK_LOCKED_IN"
+msgstr "can't open it from inside"
+
+msgid "HIDE_CHEST"
+msgstr "chest"
+
+msgid "HIDE_BED"
+msgstr "under the bed"
+
+msgid "HIDE_WARDROBE"
+msgstr "wardrobe"
+
+msgid "HIDE_CURTAIN"
+msgstr "curtain"
+
+msgid "DOOR"
+msgstr "door"
+
+msgid "CELL_DOOR"
+msgstr "cell"
+
+msgid "VAN"
+msgstr "van"
+
+msgid "ITEM_MILK"
+msgstr "milk"
+
+msgid "ITEM_CHEESE"
+msgstr "cheese"
+
+msgid "ITEM_CORN"
+msgstr "corn"
+
+msgid "ITEM_FISH"
+msgstr "fish"
+
+msgid "ITEM_BISCUIT"
+msgstr "biscuit"
+
+msgid "ITEM_BUST_MARBLE"
+msgstr "marble bust"
+
+msgid "ITEM_CANDELABRA_SILVER"
+msgstr "silver candelabra"
+
+msgid "ITEM_CHEST_GOLD"
+msgstr "chest of gold"
+
+msgid "ITEM_COIN"
+msgstr "gold coin"
+
+msgid "ITEM_COIN_STACK_SMALL"
+msgstr "a few coins"
+
+msgid "ITEM_COIN_STACK_MEDIUM"
+msgstr "stack of coins"
+
+msgid "ITEM_COIN_STACK_LARGE"
+msgstr "big stack of coins"
+
+msgid "ITEM_COIN_POUCH"
+msgstr "coin pouch"
+
+msgid "ITEM_DAGGER"
+msgstr "dagger"
+
+msgid "ITEM_EGG_GOLDEN"
+msgstr "golden egg"
+
+msgid "ITEM_FIGURINE"
+msgstr "figurine"
+
+msgid "ITEM_GOLD_BAR"
+msgstr "gold bar"
+
+msgid "ITEM_GOLDEN_LADLE"
+msgstr "golden ladle"
+
+msgid "ITEM_GOLDEN_MASK"
+msgstr "golden mask"
+
+msgid "ITEM_GRAMOPHONE"
+msgstr "gramophone"
+
+msgid "ITEM_JEWELRY_BOX"
+msgstr "jewelry box"
+
+msgid "ITEM_SILVER_JUG"
+msgstr "silver jug"
+
+msgid "ITEM_SPICE_BOX"
+msgstr "spice box"
+
+msgid "ITEM_SUIT_OF_ARMOR"
+msgstr "suit of armor"
+
+msgid "ITEM_CROWN"
+msgstr "crown"
+
+msgid "ITEM_GEM_EMERALD"
+msgstr "emerald"
+
+msgid "ITEM_GEM_RUBY"
+msgstr "ruby"
+
+msgid "ITEM_GEM_SAPPHIRE"
+msgstr "sapphire"
+
+msgid "ITEM_GLOBE"
+msgstr "globe"
+
+msgid "ITEM_GOBLET_GOLD"
+msgstr "golden goblet"
+
+msgid "ITEM_GRANDFATHER_CLOCK"
+msgstr "grandfather clock"
+
+msgid "ITEM_HAND_MIRROR"
+msgstr "hand mirror"
+
+msgid "ITEM_HELMET_KNIGHT"
+msgstr "knight's helmet"
+
+msgid "ITEM_JEWEL_EGG"
+msgstr "jeweled egg"
+
+msgid "ITEM_MANTEL_CLOCK"
+msgstr "mantel clock"
+
+msgid "ITEM_NECKLACE"
+msgstr "necklace"
+
+msgid "ITEM_PAINTING_CAT"
+msgstr "cat painting"
+
+msgid "ITEM_PAINTING_LANDSCAPE"
+msgstr "landscape painting"
+
+msgid "ITEM_PAINTING_PORTRAIT"
+msgstr "king's portrait"
+
+msgid "ITEM_RING_BOX"
+msgstr "ring box"
+
+msgid "ITEM_SCEPTER"
+msgstr "scepter"
+
+msgid "ITEM_STATUE_GOLDEN_CAT"
+msgstr "golden cat statue"
+
+msgid "ITEM_SWORD_JEWELED"
+msgstr "jeweled sword"
+
+msgid "ITEM_SWORD_SHIELD_GOLD"
+msgstr "golden shield and swords"
+
+msgid "ITEM_TEAPOT_SILVER"
+msgstr "silver teapot"
+
+msgid "ITEM_TRAY_SILVER"
+msgstr "silver tray"
+
+msgid "ITEM_VASE_PORCELAIN"
+msgstr "porcelain vase"
+
+msgid "ITEM_VASE_TALL"
+msgstr "tall vase"
+
+msgid "OBSTACLE_CAT"
+msgstr "the cat"
+
+msgid "OBSTACLE_GEESE"
+msgstr "a flock of geese"
+
+msgid "OBSTACLE_CREAKY_FLOOR"
+msgstr "creaky floorboards"
+
+msgid "OBSTACLE_CLOCK_GONG"
+msgstr "the great bell"
+
+msgid "OBSTACLE_CUCKOO"
+msgstr "the cuckoo"
+
+msgid "OBSTACLE_PORTRAIT"
+msgstr "the watching portrait"
+
+msgid "OBSTACLE_GHOST"
+msgstr "the shy ghost"
+
+msgid "OBSTACLE_GLASS"
+msgstr "the crystal case"
+
+msgid "OBSTACLE_VOICE_DOOR"
+msgstr "the listening door"
+
+msgid "OBSTACLE_TIDE"
+msgstr "the tide"
+
+msgid "OBSTACLE_PARROT"
+msgstr "the parrot"
+
+msgid "OBSTACLE_WIND"
+msgstr "the windy bridge"
+
+msgid "OBSTACLE_PENGUINS"
+msgstr "the penguins"
+
+msgid "OBSTACLE_SOLDIERS"
+msgstr "clockwork soldiers"
+
+msgid "OBSTACLE_HEIGHT_GATE"
+msgstr "the height gate"
+
+msgid "OBSTACLE_FOG"
+msgstr "ground fog"
+
+msgid "OBSTACLE_MIMIC"
+msgstr "the mimic chest"
+
+msgid "OBSTACLE_DRAGON"
+msgstr "the dragon"
+
+msgid "OBSTACLE_GOLD_FLOOR"
+msgstr "the golden floor"
