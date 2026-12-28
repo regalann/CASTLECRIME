@@ -1,0 +1,39 @@
+class_name MainBot
+extends Node
+## Asıl oyunu ayrı süreçte açan istemci. test_main.gd açar; port verilmezse hiçbir şey yapmaz.
+
+const Main := preload("res://gameplay/main/main.tscn")
+
+var main: GameMain
+
+## Düğüm yolu gerçek oyundaki gibi /root/Main olmalı, yoksa RPC'ler karşı tarafta yerini bulamaz.
+static func open_main(tree: SceneTree) -> GameMain:
+	var game: GameMain = Main.instantiate()
+	tree.root.add_child(game)
+	return game
+
+func _ready() -> void:
+	var port := 0
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--bot-port="):
+			port = arg.get_slice("=", 1).to_int()
+	if port == 0:
+		return
+	EventBus.session_ended.connect(func(_reason: StringName) -> void: get_tree().quit())
+	NetTestLink.open(get_tree(), self)
+	await get_tree().process_frame
+	main = open_main(get_tree())
+	Net.transport = EnetTransport.new(port)
+	Net.join("127.0.0.1", "Bora")
+
+func report() -> Dictionary:
+	var world := main.world
+	return {
+		"day": world.castles.day,
+		"waiting": world.is_waiting(),
+		"position": world.players.local_body().global_position,
+		"heights": Net.players.keys().map(Net.height_of),
+	}
+
+func give(target: int) -> void:
+	EventBus.height_give_requested.emit(Net.my_id(), target)

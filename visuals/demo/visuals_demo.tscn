@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://visuals/demo/visuals_demo.gd" id="1"]
+
+[node name="VisualsDemo" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(0.819152, -0.0893, 0.566588, 0, 0.987783, 0.155686, -0.573576, -0.127530, 0.809144, 3.4, 2.2, 4.8)
+fov = 75.0
+current = true

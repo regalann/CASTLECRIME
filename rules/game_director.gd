@@ -17,6 +17,7 @@ const TOAST_STILL_LOADING := &"TOAST_STILL_LOADING"
 
 var state := RunState.new()
 var meter := NoiseMeter.new()
+var clock := CastleClock.new()
 
 var _store: SaveStore
 var _was_host := false
@@ -35,6 +36,9 @@ func _ready() -> void:
 	EventBus.item_secured.connect(_on_item_secured)
 	EventBus.player_caught.connect(_on_player_caught)
 	EventBus.player_freed.connect(_on_player_freed)
+	EventBus.player_rejoined.connect(_on_player_rejoined)
+	EventBus.castle_cycle_hold_requested.connect(_on_castle_cycle_hold_requested)
+	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	if castles:
 		castles.loaded.connect(_on_castle_loaded)
@@ -48,6 +52,7 @@ func _physics_process(delta: float) -> void:
 	if not host or state.phase != EventBus.Phase.HEIST:
 		return
 
+	_tick_clock(delta)
 	if meter.tick(delta):
 		EventBus.toast_requested.emit(TOAST_OWNER_AWAKE)
 	_since_meter_emit += delta
@@ -58,6 +63,25 @@ func _physics_process(delta: float) -> void:
 		_after_phase_change()
 	else:
 		_emit_time()
+
+
+func _tick_clock(delta: float) -> void:
+	var was_masked := clock.masks_noise()
+	for tag in clock.tick(delta):
+		EventBus.castle_cycle_changed.emit(tag, clock.is_on(tag))
+	if clock.masks_noise() != was_masked:
+		EventBus.noise_mask_changed.emit(not was_masked)
+
+
+## Soygun bitince açık kalan her şey kapanır, ertesi gün kapalı başlar.
+func _stop_clock() -> void:
+	var was_masked := clock.masks_noise()
+	var active := clock.active()
+	clock.stop()
+	for tag in active:
+		EventBus.castle_cycle_changed.emit(tag, false)
+	if was_masked:
+		EventBus.noise_mask_changed.emit(false)
 
 
 ## Bağlantı yokken de Godot tek oyuncuyu host sayar.
@@ -77,6 +101,7 @@ func _everyone_loaded() -> bool:
 
 func _start_from_save() -> void:
 	state = RunState.from_save(_store.read())
+	state.set_player_count(_players().size())
 	_announce_phase()
 
 
@@ -89,8 +114,11 @@ func _after_phase_change() -> void:
 
 func _announce_phase() -> void:
 	meter.reset()
+	_stop_clock()
 	if state.phase == EventBus.Phase.LOBBY:
 		_loaded_day.clear()
+	elif state.phase == EventBus.Phase.HEIST:
+		clock.start(state.day)
 	EventBus.phase_changed.emit(state.phase, state.day)
 	EventBus.loot_total_changed.emit(state.total, state.quota())
 	_emit_meter()
@@ -125,6 +153,11 @@ func _on_phase_advance_requested() -> void:
 		_after_phase_change()
 
 
+func _on_castle_cycle_hold_requested(tag: StringName, held: bool) -> void:
+	if _is_host():
+		clock.hold(tag, held)
+
+
 func _on_castle_loaded(day: int) -> void:
 	if _is_host():
 		_loaded_day[multiplayer.get_unique_id()] = day
@@ -140,7 +173,7 @@ func _report_castle_loaded(day: int) -> void:
 
 
 func _on_noise_made(_position: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
-	if _is_host() and state.phase == EventBus.Phase.HEIST:
+	if _is_host() and state.phase == EventBus.Phase.HEIST and not clock.masks_noise():
 		meter.add(loudness, kind, peer_id)
 
 
@@ -157,8 +190,17 @@ func _on_item_secured(item_id: int, value: int) -> void:
 	if not _is_host():
 		return
 	var was_met := state.quota_met()
-	if not state.secure_item(item_id, value):
-		return
+	if state.secure_item(item_id, value):
+		_announce_loot(was_met)
+
+
+func _set_player_count(count: int) -> void:
+	var was_met := state.quota_met()
+	if state.set_player_count(count):
+		_announce_loot(was_met)
+
+
+func _announce_loot(was_met: bool) -> void:
 	EventBus.loot_total_changed.emit(state.total, state.quota())
 	if state.quota_met() and not was_met:
 		EventBus.toast_requested.emit(TOAST_QUOTA_REACHED)
@@ -176,13 +218,24 @@ func _on_player_freed(peer_id: int) -> void:
 		state.free_player(peer_id)
 
 
+func _on_player_rejoined(old_peer_id: int, new_peer_id: int) -> void:
+	if _is_host():
+		state.move_player(old_peer_id, new_peer_id)
+
+
+func _on_peer_connected(_peer_id: int) -> void:
+	if _is_host():
+		_set_player_count(_players().size())
+
+
+## Zindan kaydı silinmez: dönerse player_rejoined ile yeni kimliğine taşınır.
 func _on_peer_disconnected(peer_id: int) -> void:
 	if not _is_host():
 		return
-	state.free_player(peer_id)
 	_loaded_day.erase(peer_id)
 	var players := _players()
 	players.erase(peer_id)
+	_set_player_count(players.size())
 	_end_if_all_jailed(players)
 
 

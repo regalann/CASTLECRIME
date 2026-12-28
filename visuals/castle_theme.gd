@@ -1,0 +1,45 @@
+class_name CastleTheme
+extends Resource
+## Bir şatonun rengi, ışığı ve havası. Hepsi `castle_themes.gd` içinde yazılıdır.
+
+enum Weather { CLEAR, DRIZZLE, SNOW, SEA_MIST, EMBERS }
+## Oda içinde havada süzülenler.
+enum Motes { DUST, FEATHERS, BRASS, WISPS, PETALS, SALT, FROST, CONFETTI, BUBBLES, EMBERS }
+
+@export var id: StringName
+
+@export_group("Gökyüzü")
+@export var sky_top := Color("0b1230")
+@export var sky_horizon := Color("3a4a86")
+@export var hills := Color("141a38")
+@export var moon := Color("fff3d6")
+@export_range(0.0, 1.0) var clouds := 0.35
+@export_range(0.0, 1.0) var stars := 0.8
+## Kuzey ışıklarının gücü.
+@export_range(0.0, 1.0) var aurora := 0.0
+@export var aurora_color := Color("4dffc3")
+
+@export_group("Işık")
+@export var moonlight := Color("9db8ff")
+@export var moonlight_energy := 0.9
+@export var ambient := Color("6f7fc4")
+@export var ambient_energy := 0.5
+## Meşale, avize ve şöminenin ışığı.
+@export var flame := Color("ffa657")
+@export var flame_energy := 1.0
+## Şato sahibi ararken alevlerin döndüğü renk.
+@export var alarm := Color("ff6a3d")
+
+@export_group("Hava")
+@export var fog := Color("33406e")
+@export var fog_density := 0.006
+@export var weather := Weather.CLEAR
+@export var motes := Motes.DUST
+
+@export_group("Malzeme")
+## Duvar, zemin ve merdiven modellerinin rengini çarpar.
+@export var stone := Color.WHITE
+@export var wood := Color.WHITE
+@export var grass := Color("4f8a4a")
+@export_range(0.5, 1.5) var saturation := 1.08
+@export_range(0.5, 1.5) var contrast := 1.05

@@ -354,8 +354,90 @@ func _test_network() -> void:
 	var before := speaker._expected
 	chats[2]._speakers[ids[1]].receive(PackedByteArray([9, 9]))
 	check("bozuk paket hoparlörü etkilemez", speaker._expected == before)
+	bodies[2].position = Vector3.ZERO
+	await _test_echo(chats, ids)
 	for chat in chats:
 		chat.multiplayer.multiplayer_peer.close()
+	noises.clear()
+	await get_tree().create_timer(0.4).timeout   # bağlantı kopunca motor hatası vermemeli
+	check("bağlantı kopunca sessiz kalır", noises.is_empty(), noises)
+
+## Papağan: host duyar, herkes aynı sözü papağanın yerinden, daha ince ve bağırarak duyar.
+func _test_echo(chats: Array[VoiceChat], ids: Array[int]) -> void:
+	var talker := chats[1]
+	var height := 1.4
+	EventBus.height_changed.emit(ids[1], height)
+	check("dinleyen yokken konuşma hatırlanmaz", chats[0].memory.last_time(ids[1]) == -1)
+	var echoes: Array[VoiceEcho] = []
+	for chat in chats:
+		var echo := VoiceEcho.new()
+		echo.name = "Echo"
+		echo.position = Vector3(0, 0, -20)
+		chat.get_parent().add_child(echo)
+		echoes.append(echo)
+	check("istemci papağanı konuşturamaz", not echoes[1].hear(ids[1], 1.0))
+	var started: Array = []
+	var finished: Array = []
+	echoes[0].repeat_started.connect(func(peer_id: int, seconds: float) -> void: started.append([peer_id, seconds]))
+	echoes[0].repeat_finished.connect(func() -> void: finished.append(true))
+	var capture := AudioEffectCapture.new()
+	capture.buffer_length = 5.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(echoes[2].speaker._bus), capture)
+
+	_talk(talker, 1.0, -36.0, null)
+	await get_tree().create_timer(0.3).timeout
+	check("papağan dinlemeye başlar", echoes[0].hear(ids[1], 2.0))
+	check("meşgulken ikinci söz alınmaz", not echoes[0].hear(ids[0], 2.0))
+	await get_tree().create_timer(1.6).timeout
+	check("istemciler söz saklamaz", chats[2].memory.last_time(ids[1]) == -1)
+	check("gecikme dolmadan konuşmaz", started.is_empty() and not echoes[2].speaker.talking)
+	noises.clear()
+	capture.clear_buffer()
+	await get_tree().create_timer(0.8).timeout
+	check("sözü tekrarlar", started.size() == 1 and started[0][0] == ids[1] and absf(started[0][1] - 1.3) < 0.35, started)
+	check("papağan uzaktan duyulur", echoes[2].speaker._range > VoiceRules.MAX_RANGE * 0.9, echoes[2].speaker._range)
+	var mono := PackedFloat32Array()
+	for f in capture.get_buffer(capture.get_frames_available()):
+		mono.append(f.x + f.y)
+	var want := TALK_HZ * HeightRules.voice_pitch(height) * VoiceEcho.PITCH
+	mono = mono.slice(-int(AudioServer.get_mix_rate() * 0.25))   # sözün ortası; öncesi sessizlik
+	var hz := pitch_of(mono, AudioServer.get_mix_rate())
+	check("papağan sesi konuşanın boyuna göre", absf(hz / want - 1.0) < 0.06, [hz, want])
+	check("tekrar oyuncu gürültüsü sayılmaz", noises.is_empty(), noises)
+	await get_tree().create_timer(1.2).timeout
+	check("bitince susar", finished.size() == 1 and echoes[0].state == VoiceEcho.State.IDLE
+			and not echoes[2].speaker.talking)
+	check("papağanda kayıp yok", echoes[2].speaker.lost_blocks == 0, echoes[2].speaker.lost_blocks)
+
+	echoes[0].hear(ids[2], 0.2)   # hiç konuşmamış, yalnızca mırıldanmış oyuncu
+	await get_tree().create_timer(0.4).timeout
+	check("sözü olmayan için süre 0", started.size() == 2 and started[1] == [ids[2], 0.0], started)
+	_talk(talker, 0.4, -28.0, null)
+	await get_tree().create_timer(0.2).timeout
+	echoes[0].hear(ids[1], 0.6)
+	await get_tree().create_timer(0.8).timeout
+	check("yeniden konuşur", echoes[2].speaker.talking)
+	echoes[0].cancel()
+	await get_tree().create_timer(0.1).timeout
+	check("örtü atılınca hemen susar", not echoes[2].speaker.talking and echoes[0].state == VoiceEcho.State.IDLE)
+	for echo in echoes:
+		echo.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("papağan gidince hafıza silinir", chats[0].memory.last_time(ids[1]) == -1)
+	_test_memory()
+
+func _test_memory() -> void:
+	var memory := VoiceMemory.new()
+	memory.listeners = 1
+	var packet := VoicePacket.encode(0, 0, 1.0, PackedByteArray([1, 2, 3, 4]))
+	for t in range(0, 8000, 1000):
+		memory.add(5, t, packet)
+	memory.forget_old(8000)
+	check("hafıza 5 saniyeden eskiyi siler", memory.since(5, 0).size() == 5, memory.since(5, 0).size())
+	check("istenen andan sonrası gelir", memory.since(5, 6000).size() == 2)
+	memory.forget_old(20000)
+	check("susan oyuncunun sözü silinir", memory.last_time(5) == -1)
 
 ## Gerçek zamanlı konuşma: mikrofon gibi 10 ms'lik parçalar verir.
 func _talk(chat: VoiceChat, seconds: float, level: float, capture: AudioEffectCapture) -> void:
