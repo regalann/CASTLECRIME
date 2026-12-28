@@ -9,32 +9,60 @@ const NEAR := 5.0          # m, duvara en yakın ağaç
 const FAR := 34.0
 const GROUND_Y := -0.15
 const SEA_Y := -0.7
-const SEA_CELL := 1.6      # m
+const GRID := 2.0          # m, zemin parçalarının ve dalganın ortak ızgarası (kat planındaki karonun yarısı)
 
-func setup(theme: CastleTheme, bounds: AABB) -> void:
-	var center := Vector3(bounds.get_center().x, 0, bounds.get_center().z)
-	var ground := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(bounds.size.x, bounds.size.z) + Vector2.ONE * REACH * 2.0
-	ground.mesh = plane
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ground)
-	if theme.outside == CastleTheme.Outside.SEA:
-		plane.subdivide_width = ceili(plane.size.x / SEA_CELL)
-		plane.subdivide_depth = ceili(plane.size.y / SEA_CELL)
-		var sea := TideWater.paint(theme)
-		sea.set_shader_parameter(&"wave_height", 0.22)
-		sea.set_shader_parameter(&"wave_scale", 0.45)
-		ground.material_override = sea
-		ground.position = center + Vector3.UP * SEA_Y
-		return
+## `pits`: zeminin altında odası olan yerler (dünya konumunda x, z). Zemin oralarda deliktir.
+func setup(theme: CastleTheme, bounds: AABB, pits: Array[Rect2] = []) -> void:
+	var sea_around := theme.outside == CastleTheme.Outside.SEA
+	var whole := Rect2(bounds.position.x, bounds.position.z, bounds.size.x, bounds.size.z).grow(REACH)
+	var from := (whole.position / GRID).floor() * GRID
+	var pieces: Array[Rect2] = [Rect2(from, ((whole.end - from) / GRID).ceil() * GRID)]
+	for pit in pits:
+		var rest: Array[Rect2] = []
+		for piece in pieces:
+			rest.append_array(without(piece, pit))
+		pieces = rest
+	var paint: Material = _sea(theme) if sea_around else _soil(theme)
+	for piece in pieces:
+		var plane := PlaneMesh.new()
+		plane.size = piece.size
+		if sea_around:
+			plane.subdivide_width = roundi(piece.size.x / GRID) - 1
+			plane.subdivide_depth = roundi(piece.size.y / GRID) - 1
+		var ground := MeshInstance3D.new()
+		ground.mesh = plane
+		ground.material_override = paint
+		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ground.position = Vector3(piece.get_center().x, SEA_Y if sea_around else GROUND_Y, piece.get_center().y)
+		add_child(ground)
+	if not sea_around:
+		_plant(theme, bounds)
+
+## `piece` dikdörtgeninden `pit` çıkınca kalan parçalar.
+static func without(piece: Rect2, pit: Rect2) -> Array[Rect2]:
+	var hole := piece.intersection(pit)
+	if not hole.has_area():
+		return [piece]
+	var rest: Array[Rect2] = [
+		Rect2(piece.position, Vector2(piece.size.x, hole.position.y - piece.position.y)),
+		Rect2(piece.position.x, hole.end.y, piece.size.x, piece.end.y - hole.end.y),
+		Rect2(piece.position.x, hole.position.y, hole.position.x - piece.position.x, hole.size.y),
+		Rect2(hole.end.x, hole.position.y, piece.end.x - hole.end.x, hole.size.y),
+	]
+	return rest.filter(func(r: Rect2) -> bool: return r.has_area())
+
+func _sea(theme: CastleTheme) -> ShaderMaterial:
+	var sea := TideWater.paint(theme)
+	sea.set_shader_parameter(&"wave_height", 0.22)
+	sea.set_shader_parameter(&"wave_scale", 0.45)
+	return sea
+
+func _soil(theme: CastleTheme) -> StandardMaterial3D:
 	var soil := StandardMaterial3D.new()
 	soil.albedo_color = theme.grass.darkened(0.35)
 	soil.roughness = 1.0
 	soil.metallic_specular = 0.0
-	ground.material_override = soil
-	ground.position = center + Vector3.UP * GROUND_Y
-	_plant(theme, bounds)
+	return soil
 
 ## Ağaçlar her makinede aynı yerdedir, tohumu temanın adıdır.
 func _plant(theme: CastleTheme, bounds: AABB) -> void:

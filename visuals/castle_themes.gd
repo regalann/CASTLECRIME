@@ -29,7 +29,7 @@ const LIST: Array[Dictionary] = [
 	{ "id": &"opera_castle", "sky_top": Color("1c0b26"), "sky_horizon": Color("8a3b62"), "hills": Color("260f26"),
 		"moon": Color("ffd9e2"), "stars": 1.0, "moonlight": Color("ffb3d0"), "ambient": Color("a8688c"),
 		"flame": Color("ffb45c"), "flame_energy": 1.2, "alarm": Color("ff3d5e"), "fog": Color("5a2a48"), "motes": M.PETALS,
-		"stone": Color("ffe4dc"), "wood": Color("e8b4a0"), "grass": Color("5c7a4c") },
+		"stone": Color("ffe4dc"), "wood": Color("c8bca8"), "grass": Color("5c7a4c") },
 	# Deniz yeşili, nemli mahzen, fener ışığı.
 	{ "id": &"pirate_fort", "outside": CastleTheme.Outside.SEA, "sky_top": Color("061a26"), "sky_horizon": Color("2f7a7a"), "hills": Color("08202a"),
 		"moon": Color("e2fff0"), "clouds": 0.55, "moonlight": Color("8fe6d8"), "ambient": Color("4f9a98"),
