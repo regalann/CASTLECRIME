@@ -29,12 +29,15 @@ Main                 GameMain
 ├─ Voice             VoiceChat
 ├─ Ui                UiRoot: menü, lobi, göstergeler
 ├─ Visuals           gök, ay, ışık, efektler
+├─ Audio             ses efektleri ve müzik
 └─ World             yalnızca odadayken
    ├─ Castles        CastleLoader: günün şatosu (Castles.castle)
    ├─ Director       GameDirector: gün, para, gürültü, kayıt
    ├─ HeightTransfer boy defteri
    ├─ Humming        mırıldanmanın gürültüsü
-   └─ Players        NetPlayerSpawner: oyuncu gövdeleri
+   ├─ Players        NetPlayerSpawner: oyuncu gövdeleri
+   ├─ Creatures      kedi ve şato sahibi
+   └─ Interaction    eşya, saklanma, kapı, zindan
 ```
 
 ### Ana sahneye parça takma
