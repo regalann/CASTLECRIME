@@ -25,16 +25,16 @@ func _init() -> void:
 	row.name_size = 17.0
 	for part: Control in [loot, row]:
 		add_child(part)
+		part.anchor_left = 0.5
+		part.anchor_right = 0.5
 		part.anchor_top = 1.0
 		part.anchor_bottom = 1.0
 		part.offset_top = -SHELF - 560.0
 		part.offset_bottom = -SHELF + 14.0
-	row.offset_left = 130.0
-	row.offset_right = 850.0
-	loot.anchor_left = 1.0
-	loot.anchor_right = 1.0
-	loot.offset_left = -900.0
-	loot.offset_right = -180.0
+	row.offset_left = -830.0
+	row.offset_right = -110.0
+	loot.offset_left = 60.0
+	loot.offset_right = 780.0
 	_verdict.damping = 10.0
 	menu.chosen.connect(_on_chosen)
 	EventBus.loot_total_changed.connect(func(total: int, quota: int) -> void:
