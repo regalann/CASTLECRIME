@@ -7,6 +7,8 @@ extends Node3D
 var world: Creatures
 ## Görünen model; animation/ sahnesi hazırsa o, değilse duruş hâlindeki model.
 var view: Node3D
+## Küçüklerin gezinme ağı ayrıdır; alçak geçitlerden geçerler.
+var small := false
 ## Son travel() hedefe ulaşamadan bittiyse true.
 var gave_up := false
 
@@ -111,6 +113,11 @@ func path_length(to: Vector3) -> float:
 
 func route(to: Vector3) -> PackedVector3Array:
 	return NavigationServer3D.map_get_path(_nav_map, global_position, to, true)
+
+## O noktada durulabilir mi: gezinme ağının üstünde veya hemen yanında.
+func can_stand(at: Vector3) -> bool:
+	var near := NavigationServer3D.map_get_closest_point(_nav_map, at)
+	return Vector2(near.x - at.x, near.z - at.z).length() < 0.3 and absf(near.y - at.y) < 1.0
 
 func _plan(to: Vector3) -> void:
 	_path = route(to)

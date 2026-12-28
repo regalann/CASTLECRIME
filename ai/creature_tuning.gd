@@ -14,14 +14,15 @@ const REPATH_TIME := 0.3           # sn
 const REPATH_DISTANCE := 0.5       # m, hedef bu kadar kayınca yol yeniden sorulur
 const UNREACHABLE_GAP := 1.6       # m, yol hedefe bundan uzakta bitiyorsa oraya gidilemez
 
+const SMALL_NAV_RADIUS := 0.25     # m, kedi ve kaz gibi küçüklerin gezinme ağı
+const SMALL_NAV_HEIGHT := 0.75     # m, alçak geçitlerden geçerler
+
 # Ağ: istemcideki kopyanın yeri
 const SEND_RATE := 20.0            # /sn
 const SMOOTHING := 14.0            # büyükse kopya yerine daha çabuk gider
 const SNAP_DISTANCE := 3.0         # m, bundan uzağa süzülmez, atlar
 
 # Kedi: duyma
-const CAT_NAV_RADIUS := 0.25       # m
-const CAT_NAV_HEIGHT := 0.75       # m, alçak geçitlerden geçer
 const CAT_STIR_AT := 0.8           # Tuning.CAT_WAKE_AT'e giderken burada kulak kabartır
 const CAT_SETTLE_AT := 0.3         # bunun altına inince yeniden dalar
 const CAT_WAKE_TIME := 0.7         # sn, gerinme
@@ -83,3 +84,26 @@ const OWNER_LAST_MINUTE := 10.0    # sn, kovalama bitince aramaya en az bu kadar
 const OWNER_CURTAIN_RANGE := 3.5   # m, perdenin altından ayakları görür
 const OWNER_CURTAIN_TIME := 1.5    # sn
 const OWNER_LOST_LIMIT := 60.0     # sn, yatağına bu sürede dönemezse yatağında belirir
+
+# Kazlar. Boyun sınırı, sayıları ve bağırışları core/castle_tuning.gd içindedir.
+const GOOSE_WALK_SPEED := 1.1      # m/sn, elebaşının devriyesi
+const GOOSE_FOLLOW_SPEED := 1.7    # m/sn
+const GOOSE_CHASE_SPEED := 4.8     # m/sn
+const GOOSE_FLEE_SPEED := 3.4      # m/sn
+const GOOSE_CORN_SPEED := 2.6      # m/sn
+const GOOSE_PAUSE := 3.0           # sn, devriyenin köşelerinde otlarlar
+const GOOSE_RUN_MARGIN := 1.2      # yürüme hızının bu katından hızlısı koşuyordur
+const GOOSE_TELEPORT_SPEED := 20.0 # m/sn
+const GOOSE_ALERT_TIME := 0.2      # sn, bu kadar koşana başlarını kaldırırlar
+const GOOSE_NOTICE_TIME := 0.8     # sn, sonra kovalarlar
+const GOOSE_CALM_TIME := 3.0       # sn, kimse koşmayınca yatışırlar
+const GOOSE_PECK_RANGE := 1.3      # m
+const GOOSE_FEAR_RANGE := 3.5      # m, kısa oyuncudan kaçtıkları uzaklık
+const GOOSE_FEAR_TIME := 1.5       # sn
+const GOOSE_FLEE_STEP := 2.5       # m
+const GOOSE_HOME_PULL := 0.6       # kaçarken kümese yönelme payı; 0 ise yalnızca uzağa kaçar
+const GOOSE_FLOCK_PULL := 0.3      # kaçarken sürüden kopmama payı
+const GOOSE_NEAR_COOP := 4.0       # m, kümese bu kadar yakınken sürülen içeri girer
+const GOOSE_COOP_TIME := 12.0      # sn, sürgü kapanmazsa kümesten bu kadar sonra çıkarlar
+const GOOSE_SMELL_RANGE := 14.0    # m
+const GOOSE_EAT_TIME := 30.0       # sn

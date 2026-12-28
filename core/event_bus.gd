@@ -22,6 +22,9 @@ signal noise_made(position: Vector3, loudness: float, kind: NoiseKind, peer_id: 
 signal noise_meter_changed(value: float)
 ## Kedi dışındaki bütün engeller. tag, core/castles.gd'deki etikettir; state'in anlamını engeli yazan masa belgeler.
 signal obstacle_state_changed(obstacle_id: int, tag: StringName, state: int)
+## Host: yüksek bir kol, sürgü veya örtü değişti. hazard_id bağlı olduğu engelin, switch_id kolun nokta kimliğidir (tabloda -1);
+## on: sürgü kapalı, avize yanık, örtü takılı.
+signal switch_changed(hazard_id: int, tag: StringName, on: bool, switch_id: int)
 ## Çan veya horlama: açıkken hiçbir gürültü sayılmaz ve duyulmaz.
 signal noise_mask_changed(active: bool)
 ## Mırıldanma tuşu; mikrofonu olmayan da sesle açılan engelleri çözebilsin.

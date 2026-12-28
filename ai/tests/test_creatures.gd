@@ -52,7 +52,7 @@ func test_full_heist_loop() -> void:
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
 	await EventBus.castle_ready
 	await frames(1)
-	check("eski sahip kaldı", old != creatures.castle_owner and creatures.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion()).size() == creatures.cats.size() + 1)
+	check("eski sahip kaldı", old != creatures.castle_owner and creatures.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion()).size() == creatures._all.size())
 	EventBus.toast_requested.disconnect(note)
 	DirAccess.remove_absolute(SAVE)
 
