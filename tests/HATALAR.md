@@ -28,6 +28,8 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 22 | `mantik`, `test` | düzeltildi (PR 106) | Aynı makinede iki test takımı yan yana çalışınca kural testleri kalıyordu: ağ portu da `user://` altındaki kayıt adı da ortaktı. Artık her test dosyasının `user://` klasörü de ayrı (`tests/run.sh`, Linux). | İki kopyada aynı anda `tests/run.sh rules/` |
 | 23 | `oynanis` | düzeltildi (PR 102) | Sandığın içinden bakınca kapağın kilidi görüşün ortasını kapatıyordu. | Sandığa girmek |
 | 24 | `ag`, `yayin` | düzeltildi (PR 103) | Farklı paketi açan iki oyuncu uyarılmadan aynı odaya giriyor, katılan hiçbir eşyayı alamıyordu. Artık odaya giremiyor ve nedenini görüyor. | İki farklı zip'le aynı odaya girmek |
+| 25 | `ag` | düzeltildi (PR 116) | `net/tests/test_net_blackout.gd` içindeki `test_alive_without_a_body` GitHub'da bir kez kaldı: "oyuncu host'un yaşadığını biliyor: -19.97". Oyunda sorun yoktu: test, host'un ilk haberi oyuncuya varmadan soruyordu. | Yavaş makinede `tests/run.sh test_net_blackout` |
+| 26 | `ag` | açık | `test_net_blackout.gd` içindeki `test_short_blackout` bir kez kaldı: "istemci de odada kaldı: beklenen false, gelen true". Oyunda sorun yok: oyuncu listesinin paketi kayboldu, test istemcinin odaya girdiğini görmeden ağı kesti, istemcinin 10 saniyelik giriş süresi doldu. | 12. satırdaki beklemeyi silip `tests/run.sh test_net_blackout` |
 
 ## Elle yapılan denemeler
 
@@ -46,5 +48,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 28 Aralık | `d5ade39` | 1, 2, 5, 6, 7 ve 9. şatolar: dolapta nefes tutmak, kapağı aralamak, sahibin yüzüne çarpmak | Hata yok, beş makine aynı. 2 ve 5'te oyuncular 90 saniyede 43 kez saklandı. |
 | 28 Aralık | `7a4f7d0` | On şatonun hepsi, Windows paketinden önce | Hata yok, beş makine aynı. |
 | 28 Aralık | `5df50e4` | 1, 4 ve 7. şatolar; 2. şatoda beşi hep birbirine sataştı (`--pranks`) | Hata yok, beş makine aynı. 2. şatoda bir dakikada 31 itme oldu, kimse duvara girmedi. |
+| 28 Aralık | `f9696a6` | 3 ve 6. şatolar, `--pranks`: şakaların hareketleri, yıldızları ve çift görmesiyle | Hata yok, beş makine aynı. İki dakikada 87 itme, bir sersemleme. |
+| 28 Aralık | `17abf78` | 2 ve 8. şatolar `--pranks`, 1 ve 7. şatolar 90 saniye: saklananın kapağını tutmak ve zorlamak, uyanık sahibin kafasına eşya atmak | Hata yok, beş makine aynı. Kapak dört kez tutuldu, sahip dört kez sersemledi. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.

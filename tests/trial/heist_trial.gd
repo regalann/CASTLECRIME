@@ -11,9 +11,10 @@ const SAME_PLACE := 0.5       # m
 const OUT_OF_REACH := 2.0     # m, yürünebilen yerden bu kadar uzaktaki şeye ulaşılamaz
 const NAMES: Dictionary[StringName, String] = {
 	&"item_picked_up": "eşya alma", &"item_secured": "arabaya koyma", &"hide_entered": "saklanma",
-	&"height_flow_started": "boy verme", &"player_caught": "yakalanma", &"player_freed": "kurtarma",
+	&"hide_held": "kapağı tutma ve bırakma", &"height_flow_started": "boy verme",
+	&"player_caught": "yakalanma", &"player_freed": "kurtarma",
 	&"player_grabbed": "taklit sandığa kapılma", &"player_stunned": "sersemleme", &"player_shoved": "itilme",
-	&"obstacle_state_changed": "engel hareketi",
+	&"owner_dazed": "sahibin sersemlemesi", &"obstacle_state_changed": "engel hareketi",
 }
 
 var _options: Dictionary[String, String] = {}

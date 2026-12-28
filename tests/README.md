@@ -45,10 +45,10 @@ Kendi sürecini isteyen testler (örneğin ağ) sahne olabilir. Adı `_tests.tsc
 tests/trial.sh            # on şatonun hepsi, yaklaşık 13 dakika
 tests/trial.sh 3 7        # 3. ve 7. gün
 tests/trial.sh 3 --giant  # önce dört cüce ve bir dev olurlar
-tests/trial.sh 3 --pranks # hep birbirlerini iter, kafalarına eşya atarlar
+tests/trial.sh 3 --pranks # hep birbirlerini iter, kafalarına eşya atar, saklananın kapağını tutarlar
 ```
 
-Beş ayrı oyun aynı odaya girer ve kendi başına oynar: eşya toplar, arabaya taşır, boy verir, yakalanır, kapıları ve kolları kullanır. Sahip uyanınca saklanır, nefesini tutar, dolabın kapağını yüzüne çarpar. Sonunda beş makinenin gördüğü karşılaştırılır: boylar, eşyalar, arabadaki para, kapılar, canlılar ve olayların sayısı. Fark, motor hatası, oyundan düşen veya duvarın içinde kalan oyuncu varsa deneme bozuktur. Kötü internet (`--bad-net`) ve kesinti (`--outage=8`) da denenir.
+Beş ayrı oyun aynı odaya girer ve kendi başına oynar: eşya toplar, arabaya taşır, boy verir, yakalanır, kapıları ve kolları kullanır. Sahip uyanınca saklanır, nefesini tutar, dolabın kapağını yüzüne çarpar; elinde eşya varsa kafasına atar. Sonunda beş makinenin gördüğü karşılaştırılır: boylar, eşyalar, arabadaki para, kapılar, canlılar ve olayların sayısı. Fark, motor hatası, oyundan düşen veya duvarın içinde kalan oyuncu varsa deneme bozuktur. Kötü internet (`--bad-net`) ve kesinti (`--outage=8`) da denenir.
 
 `tests/run.sh` bunu çalıştırmaz. Birden çok masanın işi birleşince ve paket çıkarmadan önce çalıştır; oyuncular rastgele oynadığı için her koşu başka yerlere bakar.
 

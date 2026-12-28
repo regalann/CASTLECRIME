@@ -7,7 +7,8 @@ const STUCK_AFTER := 0.8      # sn
 const WALK_LIMIT := 25.0      # sn, tek bir hedefe en çok bu kadar yürür
 const CORNER := 0.5           # m, yolun köşesine varmış sayılır
 const GIVE_RANGE := 2.0       # m
-const THROW_RANGE := 4.0      # m, elindeki eşyayı bu kadar yakındaki arkadaşının kafasına atar
+const THROW_RANGE := 4.0      # m, elindeki eşyayı bu kadar yakındaki arkadaşının ya da sahibin kafasına atar
+const DARE_RANGE := 9.0       # m, uyanık sahibi bu kadar yakında görünce ona eşya atmaya kalkışabilir
 const SHOVE_RANGE := 1.2      # m
 const CHASE_TIME := 3.0       # sn, şaka yapacağı arkadaşının peşinden bu kadar koşar
 const HIDE_LIMIT := 15.0      # sn, sahip gitmese de saklandığı yerde en çok bu kadar kalır
@@ -15,9 +16,11 @@ const HOLD_FROM := 4.0        # m, uyanık sahip bundan yakınsa nefesini tutar
 const SAFE_FROM := 7.0        # m, sahip bundan uzaktaysa çıkmayı düşünür
 ## Host'un kararıyla olan şeyler. Her makine hepsini aynı sayıda görmeli.
 const SHARED_EVENTS: Array[StringName] = [
-	&"item_picked_up", &"item_dropped", &"item_secured", &"hide_entered", &"hide_exited", &"hide_state_changed", &"height_flow_started",
+	&"item_picked_up", &"item_dropped", &"item_secured",
+	&"hide_entered", &"hide_exited", &"hide_state_changed", &"hide_held", &"height_flow_started",
 	&"player_caught", &"player_freed", &"player_grabbed", &"player_released", &"player_stunned", &"player_shoved",
-	&"cat_state_changed", &"owner_state_changed", &"owner_sleep_changed", &"obstacle_state_changed", &"castle_cycle_changed",
+	&"cat_state_changed", &"owner_state_changed", &"owner_sleep_changed", &"owner_dazed",
+	&"obstacle_state_changed", &"castle_cycle_changed",
 ]
 
 var main: GameMain
@@ -161,6 +164,9 @@ func _pick_goal() -> Node3D:
 		return refuge
 	if hub.items.loot_value(Net.my_id()) > 0 and _chance(0.6):
 		return hub.thing(&"van:0")
+	var closet := _nearest_full_closet()
+	if closet and _chance(_mischief):
+		return closet
 	if _nearest_friend(INF) and _chance(_mischief):
 		return main.world.players.bodies[_nearest_friend(INF)]
 	var creatures := get_tree().get_nodes_in_group(&"obstacles")
@@ -192,28 +198,45 @@ func _hide_spots() -> Array[HideSpot]:
 
 ## Boyunun sığdığı en yakın boş saklanma yeri.
 func _nearest_refuge() -> HideSpot:
+	return _nearest_spot(func(spot: HideSpot) -> bool: return spot.occupant == 0 and _body().height <= spot.max_height)
+
+## İçinde arkadaşı olan, kapağını kimsenin tutmadığı en yakın dolap ya da sandık.
+func _nearest_full_closet() -> HideSpot:
+	return _nearest_spot(func(spot: HideSpot) -> bool: return spot.occupant != 0 and spot.has_door() and spot.holder() == 0)
+
+func _nearest_spot(fits: Callable) -> HideSpot:
+	var here := _body().global_position
 	var best: HideSpot
 	for spot in _hide_spots():
-		if spot.occupant == 0 and _body().height <= spot.max_height and (best == null \
-				or _body().global_position.distance_to(spot.global_position) < _body().global_position.distance_to(best.global_position)):
+		if fits.call(spot) and (best == null \
+				or here.distance_to(spot.global_position) < here.distance_to(best.global_position)):
 			best = spot
 	return best
 
+func _owner() -> CastleOwner:
+	return get_tree().get_first_node_in_group(&"castle_owner") as CastleOwner
+
 ## Uyanık sahibin uzaklığı (m); uyuyorsa sonsuz.
 func _owner_distance() -> float:
-	var lord := get_tree().get_first_node_in_group(&"castle_owner") as CastleOwner
+	var lord := _owner()
 	if lord == null or lord.state == EventBus.OwnerState.SLEEPING:
 		return INF
 	return lord.global_position.distance_to(_body().global_position)
 
+## Elinde eşya var ve uyanık sahip önünde: kafasına atılabilir.
+func _can_hit_owner() -> bool:
+	return _hub().items.active_item(Net.my_id()) != null and _owner_distance() < DARE_RANGE \
+			and not InteractRules.out_of_sight(_body(), _owner().global_position + Vector3.UP * CreatureTuning.OWNER_TALL * 0.7)
+
 ## Sahip yakındayken nefesini tutar, bazen dışarıyı görmek için kapağı aralar. Sahip kulpu tutunca çoğu
-## kapağı yüzüne çarpıp kaçar. Süre bitince bazısı içeride kalır: saklıyken görülen de karşılaştırılsın.
+## kapağı yüzüne çarpıp kaçar. Arkadaşı kapağı tutarsa zorlar. Şakacılar uzun kalır ki tutmaya yetişen olsun.
+## Süre bitince bazısı içeride kalır: saklıyken görülen de karşılaştırılsın.
 func _stay_hidden(spot: HideSpot) -> void:
 	var me := Net.my_id()
 	var hub := _hub()
 	var curious := _chance(0.3)
 	var brave := _chance(0.8)
-	var patience := _random.randf_range(1.0, 4.0)
+	var patience := _random.randf_range(1.0, 4.0 + 8.0 * _mischief)
 	var limit := Time.get_ticks_msec() + HIDE_LIMIT * 1000.0
 	var pose := 0
 	while patience > 0.0 and Time.get_ticks_msec() < limit and _is_on() and hub.hiding.is_hidden(me):
@@ -226,12 +249,35 @@ func _stay_hidden(spot: HideSpot) -> void:
 		if brave and spot.state & HideSpot.HANDLE:
 			_count(&"kapağı çarpma")
 			break
+		if spot.holder():
+			await _push_lid(spot)
+			pose = 0
+			continue
 		await _wait(0.1)
 		if away > SAFE_FROM:
 			patience -= 0.1
 	if is_heist_open() and hub.hiding.is_hidden(me) and (_is_on() or _chance(0.5)):
 		hub.request_interact(me, spot.key)
 	await _wait(0.5)
+
+## Dışarıdan tutulan kapağa yüklenir. Arkadaşı o sırada bırakırsa kapaklanır, bırakmazsa kapak onun yüzüne çarpar.
+func _push_lid(spot: HideSpot) -> void:
+	var me := Net.my_id()
+	var hub := _hub()
+	var offer := spot.offer(_body())
+	if offer == null or offer.action != InteractOffer.FORCE_OUT:
+		await _wait(0.1)
+		return
+	_count(&"kapağı zorlama")
+	hub.request_hide_pose(me, HideSpot.PUSHING)
+	var until := Time.get_ticks_msec() + int(offer.hold_time * 1000.0)
+	while Time.get_ticks_msec() < until and _is_on() and spot.holder() and hub.hiding.is_hidden(me):
+		await get_tree().physics_frame
+	if is_heist_open() and hub.hiding.is_hidden(me):
+		if spot.holder():
+			hub.request_interact(me, spot.key)
+			await _wait(0.5)
+		hub.request_hide_pose(me, 0)
 
 func _count(what: StringName) -> void:
 	_used[what] = _used.get(what, 0) + 1
@@ -274,7 +320,9 @@ func _walk_to(goal: Vector3, upright := false) -> void:
 		await get_tree().physics_frame
 		since += get_physics_process_delta_time()
 		if since > STUCK_AFTER and _is_on():
-			if body.global_position.distance_to(last) < CORNER:
+			if _can_hit_owner() and _chance(maxf(_mischief, 0.3)):
+				await _prank(_owner())
+			elif body.global_position.distance_to(last) < CORNER:
 				stuck += 1
 				await _get_past()
 			last = body.global_position
@@ -321,18 +369,19 @@ func _give_to(friend: int) -> void:
 	await _wait(_random.randf_range(0.5, 2.5))
 	EventBus.height_give_requested.emit(Net.my_id(), 0)
 
-## Peşinden koşar; elinde eşya varsa kafasına atar, eli boşsa iter.
-func _prank(friend: PlayerBody) -> void:
+## Arkadaşının ya da sahibin peşinden koşar; elinde eşya varsa kafasına atar, eli boşsa iter.
+func _prank(victim: Node3D) -> void:
 	var body := _body()
 	var armed := _hub().items.active_item(Net.my_id()) != null
 	var limit := Time.get_ticks_msec() + CHASE_TIME * 1000.0
-	while friend != body and _is_on() and _is_free() and is_instance_valid(friend) and Time.get_ticks_msec() < limit:
-		var way := friend.global_position - body.global_position
+	while victim != body and _is_on() and _is_free() and is_instance_valid(victim) and Time.get_ticks_msec() < limit:
+		var way := victim.global_position - body.global_position
 		_face(way)
 		if way.length() <= (THROW_RANGE if armed else SHOVE_RANGE):
 			body.move_input = Vector2.ZERO
-			_count(&"eşya atma" if armed else &"itme")
-			_hub().request_use(Net.my_id(), way + Vector3.UP * (friend.body_height * 0.7 - body.eye_height()))
+			_count((&"sahibe eşya atma" if victim is CastleOwner else &"eşya atma") if armed else &"itme")
+			var tall := (victim as PlayerBody).body_height if victim is PlayerBody else CreatureTuning.OWNER_TALL
+			_hub().request_use(Net.my_id(), way + Vector3.UP * (tall * 0.7 - body.eye_height()))
 			await _wait(0.5)
 			return
 		body.move_input = Vector2(0, -1)
