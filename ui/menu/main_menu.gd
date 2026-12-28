@@ -69,7 +69,10 @@ func _refresh() -> void:
 	elif _joining:
 		menu.set_items([&"MENU_CONNECT", &"MENU_BACK"])
 	else:
-		menu.set_items([&"MENU_HOST", &"MENU_JOIN", &"MENU_SETTINGS", &"MENU_QUIT"])
+		var items: Array[StringName] = [&"MENU_HOST", &"MENU_JOIN", &"MENU_SETTINGS", &"MENU_QUIT"]
+		if _session != null and _session.has_steam():
+			items.push_front(&"MENU_HOST_STEAM")
+		menu.set_items(items)
 	queue_redraw()
 
 
@@ -78,6 +81,9 @@ func _on_chosen(key: StringName) -> void:
 	match key:
 		&"MENU_HOST":
 			if _session.host(_player_name()) != OK:
+				_message = &"MENU_HOST_FAILED"
+		&"MENU_HOST_STEAM":
+			if _session.host_steam() != OK:
 				_message = &"MENU_HOST_FAILED"
 		&"MENU_JOIN":
 			_joining = true

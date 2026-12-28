@@ -15,6 +15,7 @@ var _session: UiSession
 var _book: CrewBook
 var _day := 1
 var _quota := 0
+var _inviting := false
 var _goal := StretchStyle.big(UiPalette.GOLD)
 
 
@@ -60,13 +61,22 @@ func setup(session: UiSession, book: CrewBook) -> void:
 func _refresh() -> void:
 	if _session == null:
 		return
-	if _session.is_host():
-		menu.set_items([&"MENU_START", &"MENU_SETTINGS", &"MENU_LEAVE"])
-	else:
+	var items: Array[StringName] = [&"MENU_START", &"MENU_SETTINGS", &"MENU_LEAVE"]
+	if not _session.is_host():
 		var me := _book.local()
-		var ready := me != null and me.ready
-		menu.set_items([&"MENU_NOT_READY" if ready else &"MENU_READY", &"MENU_SETTINGS", &"MENU_LEAVE"])
+		items[0] = &"MENU_NOT_READY" if me != null and me.ready else &"MENU_READY"
+	_inviting = _session.can_invite()
+	if _inviting:
+		items.insert(1, &"MENU_INVITE")
+	menu.set_items(items)
 	queue_redraw()
+
+
+## Steam odası hazır olunca davet kendiliğinden çıkar.
+func _process(delta: float) -> void:
+	super(delta)
+	if visible and _session != null and _session.can_invite() != _inviting:
+		_refresh()
 
 
 ## Host'un kendisi dışında bekleyen var mı?
@@ -86,6 +96,8 @@ func _on_chosen(key: StringName) -> void:
 			_session.set_ready(true)
 		&"MENU_NOT_READY":
 			_session.set_ready(false)
+		&"MENU_INVITE":
+			_session.invite()
 		&"MENU_SETTINGS":
 			settings_requested.emit()
 		&"MENU_LEAVE":

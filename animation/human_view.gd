@@ -52,7 +52,7 @@ func _ready() -> void:
 	top_level = true
 	_body = get_parent() as Node3D
 	if _body == null:
-		_body = self
+		_body = BodyMotion.stand_in(self)
 	motion = BodyMotion.new(_body)
 	_seed = fmod(float(get_instance_id() % 9973) * 0.618, 100.0)
 	stepper.foot_down.connect(func(side: int, at: Vector3) -> void: foot_down.emit(side, at))
