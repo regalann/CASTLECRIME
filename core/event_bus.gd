@@ -33,6 +33,13 @@ signal owner_state_changed(state: OwnerState)
 signal item_picked_up(item_id: int, peer_id: int)
 signal item_dropped(item_id: int, position: Vector3)
 signal item_secured(item_id: int, value: int)
+# Ağ (net/)
+signal session_started()  # odaya girildi; Net.players dolu
+signal session_ended(reason_key: StringName)
+signal player_joined(peer_id: int)
+signal player_left(peer_id: int)
+signal player_rejoined(old_peer_id: int, new_peer_id: int)  # yalnızca host'ta, player_joined'den önce
+signal lobby_changed()  # ad, hazır olma veya oyuncu listesi değişti
 signal hide_entered(spot_id: int, peer_id: int)
 signal hide_exited(spot_id: int, peer_id: int)
 signal player_caught(peer_id: int)
@@ -45,3 +52,5 @@ signal toast_requested(text_key: StringName)
 signal heist_time_changed(seconds_left: int)
 ## Host'un "başla / devam" düğmesi. İstemciden gelirse yok sayılır.
 signal phase_advance_requested()
+## Günün şatosu bu makinede kuruldu; doğma yerleri ve gezinme haritası hazır. Her makinede yerel yayılır.
+signal castle_ready(day: int)
