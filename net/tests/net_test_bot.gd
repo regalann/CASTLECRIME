@@ -40,6 +40,17 @@ static func make_spawner() -> NetPlayerSpawner:
 	s.add_child(item)
 	return s
 
+## Günün şatosu yerine, doğma noktaları z = -30'da duran bir sahte şato kurar.
+static func build_castle(s: NetPlayerSpawner, day: int) -> void:
+	for i in 2:
+		var marker := LevelMarker.new()
+		marker.kind = LevelMarker.Kind.PLAYER_SPAWN
+		marker.id = i
+		marker.position = Vector3(i * 4.0, 0.0, -30.0)
+		marker.add_to_group(LevelMarker.GROUPS[marker.kind])
+		s.add_child(marker)
+	s.use_castle(day)
+
 static func _box(size: Vector3) -> CollisionShape3D:
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()
@@ -119,6 +130,12 @@ func push_from_afar() -> void:
 	for i in 10:
 		Net.items.push(spawner.get_node("Item"), Vector3(0, 0, 100), Vector3.ZERO)
 		await get_tree().create_timer(0.05).timeout
+
+func use_castle(day: int) -> void:
+	build_castle(spawner, day)
+
+func hum(on: bool) -> void:
+	EventBus.emit_signal(&"humming_changed", Net.my_id(), on)
 
 func set_item_synced(on: bool) -> void:
 	spawner.get_node("Item").find_children("*", "NetItemBody", true, false)[0].synced = on

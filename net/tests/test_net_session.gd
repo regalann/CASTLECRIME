@@ -124,6 +124,20 @@ func test_two_players() -> void:
 	near("bırakınca durdu", Net.height_of(1) - Tuning.HEIGHT_BASE, given, 0.03)
 	await _check_same_heights("iki oyuncu", [a])
 
+	# Yeni şato: host kurunca herkes yeni noktalara geçer; geç kuran istemci bir kez daha konur, sonra konmaz.
+	NetTestBot.build_castle(spawner, 2)
+	await _wait(0.3)
+	near("host yeni noktasında", spawner.bodies[1].global_position.distance_to(Vector3(0, 0, -30)), 0.0, 0.05)
+	near("istemci yeni noktasında", Net.movement.position_of(a).distance_to(Vector3(4, 0, -30)), 0.0, 0.05)
+	Net.movement.teleport(a, Vector3(50, 0, 0))
+	await link.ask(a, &"use_castle", [2])
+	await _wait(0.3)
+	near("geç kuran yerine kondu", Net.movement.position_of(a).distance_to(Vector3(4, 0, -30)), 0.0, 0.05)
+	Net.movement.teleport(a, Vector3(50, 0, 0))
+	await link.ask(a, &"use_castle", [2])
+	await _wait(0.3)
+	near("aynı şatoda ikinci kez konmaz", Net.movement.position_of(a).distance_to(Vector3(50, 0, 0)), 0.0, 0.05)
+
 	Net.kick(a)
 	equal("atılan nedenini öğrenir", await _exit_of(pids[0]), NetTestBot.exit_code(&"net_kicked"))
 	await _until(func() -> bool: return Net.players.size() == 1)
@@ -136,6 +150,8 @@ func _full_room() -> Array:
 	add_child(network)
 	equal("kötü ağ açıldı", network.start(bad_port, port), OK)
 	Net.host("Host")
+	spawner.get_node("Item").release(Vector3(-15, 0.3, -20))
+	await _wait(0.5)
 	var ids := []
 	for entry: Array in [["Ada", bad_port], ["Bora", bad_port], ["Can", port], ["Defne", bad_port]]:
 		ids.append(await _join(entry[0], entry[1]))
@@ -178,6 +194,25 @@ func test_five_players_lobby_and_events() -> void:
 	check("bitmiş saklanma anlatılmaz", state.filter(func(e: Array) -> bool: return e[0] in [&"hide_entered", &"hide_exited"]).is_empty())
 	check("eski uyarı gösterilmez", not state.has([&"toast_requested", [&"TEST"]]))
 
+	# On şato planının sinyalleri (docs/satolar.md) EventBus'a girince bu bölüm de çalışır.
+	if EventBus.has_signal(&"humming_changed"):
+		EventBus.emit_signal(&"player_grabbed", d, 3)
+		EventBus.emit_signal(&"obstacle_state_changed", 3, &"mimic", 1)
+		EventBus.noise_made.emit(Vector3.ZERO, 5.0, 4, 0)
+		EventBus.emit_signal(&"noise_mask_changed", true)
+		await link.ask(a, &"hum", [true])
+		await link.ask(a, &"hum", [false])
+		await _wait(0.3)
+		for id: int in [a, d]:
+			var seen: Array = (await link.ask(id, &"report")).events
+			equal("%d mırıldanmayı sırasıyla ve bir kez duydu" % id,
+					seen.filter(func(e: Array) -> bool: return e[0] == &"humming_changed"),
+					[[&"humming_changed", [a, true]], [&"humming_changed", [a, false]]])
+			check("%d engeli, tutulanı ve gürültüsünü öğrendi" % id, seen.has([&"player_grabbed", [d, 3]])
+					and seen.has([&"obstacle_state_changed", [3, &"mimic", 1]])
+					and seen.has([&"noise_made", [Vector3.ZERO, 5.0, 4, 0]])
+					and seen.has([&"noise_mask_changed", [true]]))
+
 	Net.leave()
 	equal("host çıkınca istemci nedenini öğrenir", await _exit_of(pids[0]), NetTestBot.exit_code(&"net_host_lost"))
 	check("host tarafı temizlendi", Net.players.is_empty() and spawner.bodies.is_empty() and not Net.is_online())
@@ -191,6 +226,12 @@ func test_five_players_move_and_items() -> void:
 	var b: int = clients[1]
 	var c: int = clients[2]
 	var d: int = clients[3]
+
+	var item: LootBody = spawner.get_node("Item")
+	await _wait(1.5)
+	for id: int in clients:
+		var view: Dictionary = await link.ask(id, &"report")
+		check("%d önceden taşınmış eşyayı yerinde buldu" % id, view.item.distance_to(item.global_position) < 0.02)
 
 	# Hareket. Host düşük kare hızında: bir karede birkaç fizik adımı çalışır, arkadaşın adımları yine sayılmalı.
 	noises.clear()
@@ -218,7 +259,6 @@ func test_five_players_move_and_items() -> void:
 
 	# Eşya: host'ta düşer, herkes aynı yerde görür ve çarpmayı bir kez duyar.
 	noises.clear()
-	var item: LootBody = spawner.get_node("Item")
 	item.release(Vector3(3, 2.5, -20), Vector3(2, 0, 0))
 	await _wait(3.0)
 	var hits := noises.filter(func(n: Array) -> bool: return n[2] == EventBus.NoiseKind.ITEM).size()

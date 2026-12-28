@@ -5,6 +5,8 @@ extends Node
 
 ## Host bir oyuncuyu taşıdı (doğma, zindan, hız düzeltmesi).
 signal teleported(peer_id: int, position: Vector3)
+## Host'ta: istemci o günün şatosunu kurdu, doğma noktasına konmak istiyor.
+signal placing_requested(peer_id: int, day: int)
 
 const MAX_BUFFERED := 32
 
@@ -50,6 +52,16 @@ func teleport(peer_id: int, position: Vector3) -> void:
 	if _guards.has(peer_id):
 		_guards[peer_id].restart(position, _now() / 1000.0)
 	_teleported.rpc(peer_id, position, epoch)
+
+func request_placing(day: int) -> void:
+	if Net.is_online() and not Net.is_host():
+		_request_placing.rpc_id(Net.HOST_ID, day)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_placing(day: int) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if Net.is_host() and Net.players.has(sender):
+		placing_requested.emit(sender, day)
 
 ## Kendi gövdemizin bu karedeki durumu.
 func submit_local(position: Vector3, yaw: float, pitch: float, gait: int) -> void:
