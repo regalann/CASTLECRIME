@@ -15,11 +15,11 @@ const HOLDER_SHIFT := 7  ## bu bitten yukarısı: kapağı dışarıdan tutan ar
 ## Tür başına ölçüler (m). depth: ortasından ön yüzüne; aim: nişanın yüksekliği; top: üstünden de uzanılabilen
 ## alçak yerlerin üst yüzü, 0 ise yalnızca önden girilir; stand: gövdenin durduğu yer;
 ## eye: gözün yeri; lean: kapak aralıkken gözün yeri; turn: başın dönüşü (derece);
-## seen: gövde dışarıdan da görünür mü (aralıktan, kapak açılınca).
+## seen: gövde dışarıdan da görünür mü (aralıktan, kapak açılınca, yatağın altından).
 const STYLES: Dictionary[StringName, Dictionary] = {
 	&"chest": { "depth": 0.45, "aim": 0.5, "top": 1.05, "stand": Vector3(0, 0.06, -0.05), "turn": 70.0, "seen": false,
 			"eye": Vector3(0.36, 0.80, 0.24), "lean": Vector3(0.36, 0.92, 0.30) },  # kapağın ortasındaki kilidin yanından bakar
-	&"bed": { "depth": 1.2, "aim": 0.4, "top": 0.9, "stand": Vector3(0, 0, 0.6), "turn": 100.0, "seen": false, "eye": Vector3(0, 0.30, 0.6) },
+	&"bed": { "depth": 1.2, "aim": 0.4, "top": 0.9, "stand": Vector3(0, 0, 0.86), "turn": 100.0, "seen": true, "eye": Vector3(0, 0.30, 0.6) },
 	&"wardrobe": { "depth": 0.42, "aim": 1.2, "top": 0.0, "stand": Vector3(0, 0.10, 0), "turn": 60.0, "seen": true,
 			"eye": Vector3(0.21, 1.87, 0.02), "lean": Vector3(0, 1.87, 0.34) },  # kapağın birinin panjurundan bakar, ortadaki dikmeden değil
 	&"curtain": { "depth": 0.18, "aim": 1.3, "top": 0.0, "stand": Vector3(0, 0, 0.18), "turn": 100.0, "seen": false, "eye": Vector3(0, 2.6, 0.18) },

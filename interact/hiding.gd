@@ -255,6 +255,9 @@ func _stow(peer_id: int) -> void:
 	body.collision_layer = 0
 	body.set_physics_process(false)
 	body.visible = s.style().seen
+	var view := hub.items.view_of(peer_id)
+	if view:
+		view.hide_in(s)
 	body.body_height = minf(body.body_height, (s.style().eye as Vector3).y + BodyTuning.EYE_BELOW_TOP)
 	if body.is_multiplayer_authority():
 		body.rotation.y = s.facing()

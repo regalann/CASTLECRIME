@@ -571,6 +571,40 @@ func test_hides_upright_in_wardrobe() -> void:
 		check("%.2f m: çıkınca yine çömelik" % height, view.crouch > 0.2)
 		body.free()
 
+## Yatağın altında her boyda yere serilir, başı gövdenin durduğu noktadadır. Bakınırken yalnızca başı döner, şapkası oraya sığmaz.
+func test_lies_flat_under_the_bed() -> void:
+	var bed := HideSpot.new()
+	bed.tag = &"bed"
+	bed.spot_id = 4
+	add_child(bed)
+	for height: float in [0.3, 0.6, 1.0, Tuning.HIDE_MAX[&"bed"]]:
+		var body := _thief(height)
+		var view := _view(body)
+		view.dress(2)
+		await frames(5)
+		body.set_physics_process(false)
+		view.set_process(false)
+		view.hide_in(bed)
+		for look: float in [0.0, 1.5]:
+			body.rotation.y = bed.facing() + look
+			_animate(view, 1.0)
+			var who := "%.2f m, %.1f radyan yana bakarken" % [height, look]
+			var head := _bone(view, HumanRig.HEAD)
+			near(who + " başı yerinde", Vector2(head.x, head.z).length(), 0.0, 0.10)
+			check(who + " gövdesi yerde", _bone(view, HumanRig.HIPS).y < 0.21 * view.girth)
+			for side in 2:
+				check(who + " eli yerde", look > 0.0 or _bone(view, HumanRig.L_HAND + side * 4).y < 0.17 * view.girth)
+				var foot := _bone(view, HumanRig.L_FOOT + side * 3)
+				check(who + " ayakları arkasında: %s" % foot, foot.z < head.z and absf(foot.x) < 0.2 + height * 0.1)
+			var facing := view.global_basis * (view.rig.turn[HumanRig.HEAD] * Vector3.BACK)
+			equal(who + " başı döner: %s" % facing, facing.x > 0.7, look > 0.0)
+		check("%.2f m: şapkası çıkar" % height, not view.bone_socket(&"Head").get_child(0).visible)
+		EventBus.hide_exited.emit(4, 1)
+		_animate(view, 1.0)
+		check("%.2f m: çıkınca doğrulur" % height, _head_top(body) > height * 0.93)
+		check("%.2f m: şapkasını takar" % height, view.bone_socket(&"Head").get_child(0).visible)
+		body.free()
+
 func _animate(view: ThiefView, seconds: float) -> void:
 	for i in ceili(seconds * 30.0):
 		view.animate(1.0 / 30.0)

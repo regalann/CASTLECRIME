@@ -33,7 +33,7 @@ const JOLT := Vector2(26.0, 14.0)  # derece, itilen ya da vurulan gövdenin yatm
 
 ## Rüzgâr (dünya, m/sn). Gövde ona karşı yatar. Şatodaki rüzgâr (PlayerBody.outside_push) buna eklenir.
 var wind := Vector3.ZERO
-## Saklanınca hangi duruş: chest, bed, wardrobe, curtain. etkilesim yazar, boşsa dolap duruşu kullanılır.
+## İçinde saklandığı yerin türü: chest, bed, wardrobe, curtain; dışarıdayken boş. hide_in() yazar.
 var hide_kind: StringName = &""
 
 var _player: PlayerBody
@@ -55,6 +55,7 @@ var _taken_size := Vector3.ZERO  # raftan gelen eşyanın ölçüsü; değişirs
 var _held_seen := Transform3D.IDENTITY  # kendi gözünden: eşyanın kameraya göre yeri
 var _still := 0.0
 var _spot := -1                # içinde saklandığı yer
+var _spot_yaw := 0.0           # o yerden dışarı bakış yönü
 var _shut_spot := -1           # kapağını tuttuğu yer
 var _shut_grip := Vector3.ZERO
 var _shut_leaves: Array[Node3D] = []  # o yerin kapakları; sarsılınca eller de onlarla gider
@@ -136,7 +137,13 @@ func set_hat(value: String) -> void:
 		_hat_node = (load("res://assets/characters/%s.glb" % hat) as PackedScene).instantiate()
 		bone_socket(&"Head").add_child(_hat_node)
 		_hat_node.position.y = BodyStretch.HEAD
+		_fit_hat()
 		_refresh_first_person()
+
+## Yatağın altına şapka sığmaz, yorganı delerdi.
+func _fit_hat() -> void:
+	if _hat_node:
+		_hat_node.visible = hide_kind != &"bed"
 
 # --- Eşya masasının çağırdıkları ---
 
@@ -353,14 +360,27 @@ func _on_hide_entered(spot: int, id: int) -> void:
 		_spot = spot
 		clips.hold(_hide_clip())
 
+## Yerin duruşuna geçer. Hiding her makinede çağırır; gövdesi haberden sonra kurulan da böyle bulunur.
+func hide_in(s: HideSpot) -> void:
+	_spot = s.spot_id
+	_spot_yaw = s.facing()
+	_set_hide_kind(s.tag)
+	_on_hide_state_changed(_spot, s.state)
+
 func _on_hide_exited(_from: int, id: int) -> void:
 	if _is_me(id):
 		_slide()
 		_spot = -1
 		clips.release(&"hide_peek")
 		clips.release(&"hide_push")
-		for kind: String in Tuning.HIDE_MAX:
-			clips.release(&"hide_%s" % kind)
+		_set_hide_kind(&"")
+
+func _set_hide_kind(kind: StringName) -> void:
+	hide_kind = kind
+	_fit_hat()
+	for other: String in Tuning.HIDE_MAX:
+		if other != kind:
+			clips.release(&"hide_%s" % other)
 
 func _hide_clip() -> StringName:
 	return StringName("hide_%s" % (hide_kind if hide_kind != &"" else &"wardrobe"))
@@ -517,6 +537,9 @@ func _watch_water() -> void:
 			clips.release(&"swim")
 
 func _update_look(delta: float) -> void:
+	if hide_kind == &"bed":
+		look_at_point(_body.global_transform * Vector3(0.0, _standing_height() - 0.2, -5.0))
+		return
 	if is_instance_valid(_partner):
 		var view := _partner_view()
 		look_at_point(view.global_transform * view.rig.head_top(view._head_height() * 0.4) if view
@@ -827,6 +850,9 @@ static func _without_bone(mesh: Mesh, skin: Skin, bone: StringName) -> ArrayMesh
 
 ## Birinci şahısta boyun, kameranın biraz arkasında durur; aşağı bakınca kendi gövdesini görür.
 func _place_root(root: Transform3D) -> Transform3D:
+	if hide_kind == &"bed":
+		# Yatağın altında dönülmez: gövdesi düz yatar, bakındıkça yalnızca başı döner.
+		root.basis = Basis(Vector3.UP, _spot_yaw + PI)
 	if not _first_person or rig == null:
 		if _slide_left <= 0.0 or root.origin.distance_to(_slide_from.origin) > SLIDE_FAR:
 			return root

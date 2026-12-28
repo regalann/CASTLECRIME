@@ -307,7 +307,7 @@ func _look(delta: float) -> void:
 	var weight := look_weight * (1.0 - pose[HumanPose.FACE].z)
 	if weight > 0.0:
 		var eye := Vector3.UP * (_standing_height() - 0.2)
-		var way := motion.root.affine_inverse() * look_point - eye
+		var way := global_transform.affine_inverse() * look_point - eye
 		var yaw := rad_to_deg(atan2(way.x, way.z))
 		var pitch := -rad_to_deg(atan2(way.y, Vector2(way.x, way.z).length()))
 		if absf(yaw) < 120.0:
@@ -333,7 +333,7 @@ func _solve(delta: float) -> void:
 	pose[HumanPose.HEAD] += Vector3(shake.z, shake.x, shake.y) * 2.0
 	var offset := pose[HumanPose.HIPS] * leg
 	var ground := pose[HumanPose.GROUND]
-	var hips := Vector3(offset.x, lerpf(rig.hips_height, ground.y, ground.x) + offset.y, offset.z)
+	var hips := Vector3(offset.x, lerpf(rig.hips_height, ground.y * girth, ground.x) + offset.y, offset.z)
 	rig.solve_spine(pose, hips)
 	var free := pose[HumanPose.FREE].x
 	if crouch > 0.0:
