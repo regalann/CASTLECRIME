@@ -82,6 +82,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 
 - Oyundan çıkan, arkadaşlarından aldığı boyu geride bırakır: fazlası, normal boyunun altında kalanlara eksikleri oranında döner. Böylece kalanlar yüksek eşyalara yine yetişir ve kimse bununla normal boyunu aşamaz.
 - Boy verip kısalmışken çıkan, aynı gün dönerse kaldığı boydan sürer; çıkıp girerek kimse uzayamaz.
+- Aktarım saniyede 25 cm'dir; normal boydan uzun veren, boyu oranında hızlı verir (`TransferRules.rate`). Dev 5,80 m'den 1,85 m'ye 8,5 sn'de iner, sahip onu çoğu odada 7-11 sn'de görür.
 - İki kişi birbirine aynı anda boy veremez, ama birkaç kişi aynı kişiye verebilir.
 - Saklanan oyuncu boy alıp veremez.
 - Boylar `LOBBY` evresinde, yani yeni günün başında sıfırlanır.

@@ -78,7 +78,8 @@ func test_four_dwarfs_make_a_giant() -> void:
 	give(2, 1)
 	await frames(60)
 	give(2, 0)
-	near("dev, cüceye boyunu geri verebilir", host.height_of(1), Tuning.HEIGHT_MIN + 0.25, 0.01)
+	check("dev, cüceye boyunu hızla geri verir (%.2f m)" % (host.height_of(1) - Tuning.HEIGHT_MIN), host.height_of(1) > Tuning.HEIGHT_MIN + 0.8)
+	near("toplam yine korunur", host.total_height(), Tuning.HEIGHT_BASE * 5)
 
 func _until_stopped(count: int) -> void:
 	for i in 1200:

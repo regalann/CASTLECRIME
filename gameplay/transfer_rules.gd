@@ -4,6 +4,11 @@ extends RefCounted
 
 const CHEST := 0.7  # araya duvar girdi mi diye bakılan yükseklik, boyun oranı
 
+## Verenin saniyede verdiği boy (m). Normal ve kısa boyda sabittir; uzadıkça artar ki dev, sahip gelirken
+## boyunu çabuk geri verebilsin: 5,80 m'lik dev 1,5 sn'de kapıdan geçecek boya, 8,5 sn'de normal boya iner.
+static func rate(giver_height: float) -> float:
+	return Tuning.TRANSFER_RATE * maxf(1.0, giver_height / Tuning.HEIGHT_BASE)
+
 ## İki oyuncunun gövdeleri arasındaki en kısa mesafe; boy farkı mesafe sayılmaz.
 static func body_distance(feet_a: Vector3, height_a: float, feet_b: Vector3, height_b: float) -> float:
 	var gap := maxf(0.0, maxf(feet_a.y - (feet_b.y + height_b), feet_b.y - (feet_a.y + height_a)))
