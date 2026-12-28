@@ -4,6 +4,12 @@ extends TestCase
 const VISUALS := preload("res://visuals/visuals.tscn")
 const MOON := CastleAir.MOON_ANGLES
 
+class Thief extends Node3D:
+	var height := 0.5
+	var body_height: float:
+		get:
+			return height
+
 var atmosphere: CastleAtmosphere
 
 func before_each() -> void:
@@ -158,6 +164,69 @@ func test_every_cell_has_doodles_on_its_walls() -> void:
 			var room := layout.room_by_id(layout.room_at(spot * Vector3(0, 0.5, 0)))
 			check("%d. şatoda karalama zindanın dışında: %s" % [day, spot.origin], room.dead_end and room.rect.grow(0.01).has_point(Vector2(spot.origin.x, spot.origin.z)))
 			check("%d. şatoda karalama baş aşağı: %s" % [day, spot.origin], spot.basis.z.dot(Vector3.DOWN) > 0.98)
+
+## Fare evi her şatonun içinde, önü boş bir duvarın dibindedir; su basan, sisli veya kapı ağzı olan yerde değildir.
+func test_every_castle_has_a_mouse_house() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var at := MouseHouse.place(layout, CastleThemes.for_day(day).id)
+		check("%d. şatoda fare evi yok" % day, at != Transform3D())
+		var room := layout.room_by_id(layout.room_at(at * Vector3(0, 0.3, 0.6)))
+		check("%d. şatoda fare evi oda dışında: %s" % [day, at.origin], room != null and not room.open_sky and not room.dead_end)
+		near("%d. şatoda fare evi yerde değil" % day, at.origin.y, room.floor_y() + LevelLayout.FLOOR_TOP, 0.001)
+		var yard := at * AABB(Vector3(-0.7, 0.05, 0.05), Vector3(1.2, 0.3, 1.0))
+		check("%d. şatoda fare evinin önü dolu" % day, not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return yard.intersects(p.box())))
+		for p in layout.points:
+			check("%d. şatoda fare evi %s içinde" % [day, p.tag], p.kind != LevelMarker.Kind.HAZARD or not p.zone.intersects(yard))
+		check("%d. şatoda fare evi kapı ağzında" % day, not layout.openings.any(func(o: LevelLayout.Opening) -> bool: return o.pos.distance_to(at.origin) < 1.2))
+
+func test_the_mouse_trusts_only_the_tiny() -> void:
+	var house := MouseHouse.new()
+	add_child(house)
+	house.set_process(false)
+	house.setup(_layout(1), CastleThemes.for_day(1))
+	var live := func(seconds: float) -> void:
+		for i in int(seconds * 20.0):
+			house._process(0.05)
+	var lit := func() -> bool: return house.find_children("*", "OmniLight3D", true, false)[0].visible
+	live.call(1.0)
+	check("yalnızken ışığı yanmıyor", lit.call())
+	check("kimse yokken el sallıyor", not house.is_greeting())
+	var thief := Thief.new()
+	thief.add_to_group(&"players")
+	add_child(thief)
+	thief.global_position = (house.get_child(0) as Node3D).to_global(Vector3(0.2, 0, 1.0))
+	thief.height = 0.5
+	live.call(3.0)
+	check("cüceye çıkıp el sallamıyor", house.is_greeting() and lit.call())
+	thief.height = Tuning.HEIGHT_BASE
+	live.call(1.0)
+	check("iri birinden kaçmıyor", house.is_hiding() and not lit.call())
+	thief.global_position.y += 40.0
+	live.call(MouseHouse.CALM + 1.0)
+	check("korkutan gidince kapısını açmıyor", not house.is_hiding() and lit.call())
+
+## Merdivenin arkasındaki duvar odaya bakar; arkası başka odaya veya duvara dayanan merdivene konmaz.
+func test_stairs_show_a_wall_from_behind() -> void:
+	var count := 0
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		for back in StairBacks.places(layout):
+			count += 1
+			var seen_from := back.origin + Vector3.UP - back.basis.z.normalized()
+			check("%d. şatoda merdivenin arkası odaya bakmıyor: %s" % [day, seen_from], layout.room_at(seen_from) != &"")
+			check("%d. şatoda duvar merdivenin içinde: %s" % [day, back.origin], not layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return s.box().has_point(seen_from)))
+	check("arkası giydirilen merdiven az: %d" % count, count >= 10)
+
+func test_the_talking_door_has_planks_behind() -> void:
+	for model: String in VoiceDoor.FACES.values() + ["voice_door_pirate"]:
+		var leaf: MeshInstance3D = _model("obstacles/%s" % model, Vector3.ZERO, self).find_child(VoiceDoorBack.LEAF, true, false)
+		var back := VoiceDoorBack.fit(leaf, Color.WHITE)
+		var planks := back.mesh.get_aabb()
+		near("%s: tahtalar arka yüzde değil" % model, planks.end.z, VoiceDoorBack.BACK, 0.001)
+		check("%s: tahtalar kanattan taşıyor: %s" % [model, planks], leaf.mesh.get_aabb().grow(0.08).encloses(planks))
+		check("%s: tahtalar yarım: %s" % [model, planks], planks.size.y > 2.5 and planks.size.x > 1.6)
+		check("%s: ikinci kez takılıyor" % model, VoiceDoorBack.fit(leaf, Color.WHITE) == back)
 
 ## Duvar modelinin altı açıktır: boşluğun üstünde duran her duvarın altında onu kapatan bir kiriş olmalı.
 func test_hanging_walls_have_a_ledge() -> void:

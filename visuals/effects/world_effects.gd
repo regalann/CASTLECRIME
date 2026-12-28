@@ -169,6 +169,9 @@ func _on_item_secured(_item_id: int, value: int) -> void:
 func _on_cat_state(cat_id: int, state: EventBus.CatState) -> void:
 	for cat in get_tree().get_nodes_in_group(&"cats"):
 		if cat.get(&"cat_id") == cat_id:
+			if state == EventBus.CatState.SLEEPING:
+				for view in cat.find_children("*", "CatView", true, false):
+					SleepBubble.on_cat(view)
 			set_mood(cat, {
 				EventBus.CatState.SLEEPING: MoodSign.Mood.SLEEP,
 				EventBus.CatState.STIRRING: MoodSign.Mood.CURIOUS,
@@ -180,6 +183,8 @@ func _on_cat_state(cat_id: int, state: EventBus.CatState) -> void:
 func _on_owner_state(state: EventBus.OwnerState) -> void:
 	var castle_owner := get_tree().get_first_node_in_group(&"castle_owner") as Node3D
 	if castle_owner:
+		if state == EventBus.OwnerState.SLEEPING and _view(castle_owner):
+			SleepBubble.on_owner(_view(castle_owner))
 		set_mood(castle_owner, {
 			EventBus.OwnerState.SLEEPING: MoodSign.Mood.SLEEP,
 			EventBus.OwnerState.SEARCHING: MoodSign.Mood.CURIOUS,
@@ -195,6 +200,8 @@ func _on_owner_dazed(seconds: float) -> void:
 	var stars := daze(castle_owner, seconds)
 	stars.add_chicks()
 	OwnerRage.of(_head(castle_owner)).grow(seconds)
+	if _view(castle_owner):
+		HeadLumps.grow_on(_head(castle_owner), false)
 	if _signs.has(castle_owner):
 		_signs[castle_owner].yield_to(stars)
 
@@ -202,6 +209,8 @@ func _on_owner_dazed(seconds: float) -> void:
 func _on_player_stunned(peer_id: int, by_peer_id: int, seconds: float) -> void:
 	_laugh_soon(by_peer_id)
 	var who := body(peer_id)
+	if who and _view(who):
+		HeadLumps.grow_on(_head(who), true)
 	if peer_id == Net.my_id():
 		dizzy.daze(seconds)
 		shake.kick(CameraShake.MOST)

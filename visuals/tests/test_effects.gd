@@ -36,6 +36,10 @@ class Beast extends Node3D:
 	var state := 0
 	var sign_height := 1.0
 
+class Cat extends Node3D:
+	var cat_id := 0
+	var state := EventBus.CatState.SLEEPING
+
 class Hazard extends Marker3D:
 	var id := 7
 	var tag: StringName
@@ -505,6 +509,82 @@ func test_a_held_lid_strains_until_it_flies_open() -> void:
 	equal("yüklenmeyi bırakınca çıkan", lids.get_child_count(), 0)
 	EventBus.hide_state_changed.emit(spot.id, HideSpot.SLAMMED)
 	check("kapak fırlarken toz çıkmıyor", lids.get_child_count() > 0)
+
+## Hırsızın veya şato sahibinin gerçek görüntüsünü taşıyan gövde.
+func _with_view(who: Node3D, view: String) -> HumanView:
+	var body: HumanView = (load("res://animation/%s.tscn" % view) as PackedScene).instantiate()
+	who.add_child(body)
+	return body
+
+func _lumps(who: Node3D) -> HeadLumps:
+	var found := who.find_children("*", "HeadLumps", true, false)
+	return null if found.is_empty() else found[0]
+
+## Her vuruşta bir şiş daha; üst üste binip şapkasını kaldırırlar, zamanla inince şapka yerine oturur.
+func test_every_hit_raises_another_lump() -> void:
+	var friend := Player.new()
+	var view: ThiefView = _with_view(friend, "thief_view")
+	_in_group(friend, &"players")
+	view.hat = "hat_top"
+	var hat: Node3D = view.bone_socket(&"Head").get_children().filter(func(n: Node) -> bool: return n.scene_file_path.ends_with("hat_top.glb"))[0]
+	var most := HeadLumps.TOWER.size()
+	for hit in most + 1:
+		EventBus.player_stunned.emit(friend.peer_id, 0, 0.1)
+		equal("%d. vuruştan sonra şiş" % (hit + 1), _lumps(friend).count(), mini(hit + 1, most))
+	await get_tree().create_timer(0.6).timeout
+	check("şapka şişlerin üstüne çıkmadı: %.2f" % hat.position.y, hat.position.y > BodyStretch.HEAD + 0.25)
+	_lumps(friend)._process(HeadLumps.KEEP + HeadLumps.SINK)
+	await process_frames()
+	check("şişler inmiyor", _lumps(friend) == null)
+	near("şapka yerine oturmadı", hat.position.y, BodyStretch.HEAD, 0.001)
+	EventBus.player_stunned.emit(friend.peer_id, 0, 0.1)
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	await process_frames(3)
+	check("yeni güne şişle başlıyor", _lumps(friend) == null)
+
+## Sahibin şişlerini sayan, kaçıncı kez kalktığını bilir.
+func test_the_owners_lumps_count_his_dazes() -> void:
+	var castle_owner := Beast.new()
+	_with_view(castle_owner, "owner_view")
+	_in_group(castle_owner, &"castle_owner")
+	for daze in CreatureTuning.OWNER_TEMPER_MAX + 1:
+		EventBus.owner_dazed.emit(0.0)
+		equal("%d. sersemlikten sonra şiş" % (daze + 1), _lumps(castle_owner).count(), mini(daze + 1, CreatureTuning.OWNER_TEMPER_MAX))
+	_lumps(castle_owner)._process(HeadLumps.KEEP * 2.0)
+	await process_frames()
+	check("uyumadan şişleri indi", _lumps(castle_owner) != null)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	_lumps(castle_owner)._process(HeadLumps.SINK + 0.1)
+	await process_frames()
+	check("uyuyunca şişleri inmiyor", _lumps(castle_owner) == null)
+
+func test_a_bubble_grows_on_the_sleepers_nose() -> void:
+	var castle_owner := Beast.new()
+	_with_view(castle_owner, "owner_view")
+	_in_group(castle_owner, &"castle_owner")
+	var cat := Cat.new()
+	cat.add_child((load("res://animation/cat_view.tscn") as PackedScene).instantiate())
+	_in_group(cat, &"cats", Vector3(5, 0, 0))
+	for sleeper: Node3D in [castle_owner, cat]:
+		var say := func(asleep: bool) -> void:
+			if sleeper == cat:
+				EventBus.cat_state_changed.emit(cat.cat_id, EventBus.CatState.SLEEPING if asleep else EventBus.CatState.STIRRING)
+			else:
+				EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING if asleep else EventBus.OwnerState.SEARCHING)
+		var name_it := "kedinin" if sleeper == cat else "sahibin"
+		say.call(true)
+		await process_frames()
+		var bubble: SleepBubble = sleeper.find_children("*", "SleepBubble", true, false)[0]
+		check("uyuyan %s burnunda balon yok" % name_it, bubble.visible)
+		check("%s balonu yüzünde değil: %s" % [name_it, bubble.global_position], bubble.global_position.distance_to(sleeper.global_position) < 2.2)
+		say.call(false)
+		await process_frames()
+		check("%s balonu uyanınca patlamadı" % name_it, not bubble.visible)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	var bubbles := castle_owner.find_children("*", "SleepBubble", true, false)
+	equal("yeniden uyuyunca balon", bubbles.size(), 1)
+	EventBus.noise_meter_changed.emit(Tuning.METER_MAX * 0.5)
+	near("gürültü balona yansımıyor", (bubbles[0] as SleepBubble).alarm, 0.5, 0.001)
 
 ## Her çıkışta yeniden kurulan mesh ve malzeme gölgelendiricisini de yeniden derletir, oyun bir an takılır.
 func test_repeated_effects_share_their_parts() -> void:
