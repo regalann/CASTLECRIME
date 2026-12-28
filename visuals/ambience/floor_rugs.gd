@@ -45,11 +45,11 @@ static func places(layout: LevelLayout) -> Array[Transform3D]:
 	for room in layout.rooms:
 		if not _deserves_rug(layout, room):
 			continue
-		var taken := _taken(layout, room)
+		var full := taken(layout, room)
 		if maxf(room.rect.size.x, room.rect.size.y) >= LONG_ROOM * minf(room.rect.size.x, room.rect.size.y):
-			_lay_runners(layout, room, taken, out)
+			_lay_runners(layout, room, full, out)
 		else:
-			_lay_rug(layout, room, taken, out)
+			_lay_rug(layout, room, full, out)
 	return out
 
 static func _deserves_rug(layout: LevelLayout, room: LevelLayout.Room) -> bool:
@@ -65,7 +65,7 @@ static func _is_any(model: StringName, names: Array[String]) -> bool:
 	return names.any(func(part: String) -> bool: return part in String(model))
 
 ## Odanın zemininde halının değmemesi gereken yerler.
-static func _taken(layout: LevelLayout, room: LevelLayout.Room) -> Array[Rect2]:
+static func taken(layout: LevelLayout, room: LevelLayout.Room) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for p in layout.pieces:
 		if p.room == room.id and not _is_any(p.model, LIGHT):
@@ -104,7 +104,7 @@ static func _nearest_free(layout: LevelLayout, room: LevelLayout.Room, taken: Ar
 			if way.length() > OFF_CENTER or way.length() >= best.distance_to(middle):
 				continue
 			var flat := Rect2(middle + way - size / 2.0, size)
-			if inner.encloses(flat) and _is_floor(layout, room, flat.grow(GAP)) and not taken.any(flat.intersects):
+			if inner.encloses(flat) and is_floor(layout, room, flat.grow(GAP)) and not taken.any(flat.intersects):
 				best = middle + way
 	return best
 
@@ -120,7 +120,7 @@ static func _lay_runners(layout: LevelLayout, room: LevelLayout.Room, taken: Arr
 	var steps := floori((length - FROM_WALL * 2.0) / 0.25)
 	for i in steps + 1:
 		var slice := Rect2(from + axis * i * 0.25 - side / 2.0, side + axis * 0.25)
-		var ok := i < steps and _is_floor(layout, room, slice) and not taken.any(slice.intersects)
+		var ok := i < steps and is_floor(layout, room, slice) and not taken.any(slice.intersects)
 		if ok:
 			free += 0.25
 		if free >= RUNNER.x and (not ok or free >= RUNNER.y):
@@ -131,7 +131,7 @@ static func _lay_runners(layout: LevelLayout, room: LevelLayout.Room, taken: Arr
 			free = 0.0
 
 ## Dikdörtgenin altı bütünüyle bu odanın döşemesi mi?
-static func _is_floor(layout: LevelLayout, room: LevelLayout.Room, flat: Rect2) -> bool:
+static func is_floor(layout: LevelLayout, room: LevelLayout.Room, flat: Rect2) -> bool:
 	for x in range(floori(flat.position.x / LevelLayout.CELL), ceili(flat.end.x / LevelLayout.CELL)):
 		for z in range(floori(flat.position.y / LevelLayout.CELL), ceili(flat.end.y / LevelLayout.CELL)):
 			if layout.occupant(room.level, x, z) != room or not layout.has_floor(room.level, x, z):

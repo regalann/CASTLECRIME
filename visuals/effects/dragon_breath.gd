@@ -12,6 +12,8 @@ const EXHALES: Array[Vector3] = [Vector3(5.0, 2.2, 3.7), Vector3(2.0, 0.95, 1.75
 ## Kükrerken ağzının açık olduğu aralık.
 const ROAR := Vector2(0.85, 2.15)
 const FIRE_LIGHT := 11.0
+const RUMBLE := 0.07      # m, kükrerken yanındakinin ekranı bu kadar sarsılır
+const RUMBLE_REACH := 32.0
 
 var _dragon: Node3D
 var _state := 0
@@ -71,6 +73,8 @@ func _process(delta: float) -> void:
 	var roars := is_roaring()
 	for flames in _fire:
 		flames.emitting = roars
+	if roars:
+		get_tree().call_group(CameraShake.GROUP, &"at", global_position, RUMBLE, RUMBLE_REACH)
 	_light.light_energy = move_toward(_light.light_energy, FIRE_LIGHT * randf_range(0.75, 1.0) if roars else 0.0, delta * 60.0)
 	_light.visible = _light.light_energy > 0.0
 

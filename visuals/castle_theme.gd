@@ -12,6 +12,8 @@ enum Outside { FOREST, SEA }
 enum Bloom { DAISY, TULIP, MUSHROOM, CRYSTAL, COAL }
 ## Kulelerin çevresinde uçan.
 enum Flyer { NONE, BAT, GULL, GOOSE, DRAKE, BALLOON }
+## Odalarda duvar diplerine dökülen.
+enum Litter { FISH_BONE, FEATHER, COG, PAGE, STARFISH, SHARD, BLOCK, SPLAT, BONE }
 
 @export var id: StringName
 @export var outside := Outside.FOREST
@@ -78,6 +80,10 @@ enum Flyer { NONE, BAT, GULL, GOOSE, DRAKE, BALLOON }
 
 ## Avluda ayağa bulaşıp içeride iz bırakan (kar, çamur, is); saydamlığı izin koyuluğu. Saydamsa iz kalmaz.
 @export var dirt := Color.TRANSPARENT
+
+@export var litter := Litter.PAGE
+## Tavan köşelerinin ne kadarında örümcek ağı var, 0-1.
+@export_range(0.0, 1.0) var webs := 0.35
 
 @export_group("Gece canlıları")
 ## Balonlar çiçeklerin renklerini (`petals`) alır.

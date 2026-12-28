@@ -12,12 +12,15 @@ const HEAVY := 2.8       # m, bu boy ve üstünün adımı yerden toz kaldırır
 const FALL := 0.9        # m, bundan yüksekten inenin ayağının altından toz kalkar
 const GLASS_BROKEN := 2  # interact/glass_case.gd
 const BONK := &"owner/bonk"
+const GIANT_STEP := 0.013   # m, devin her metresi için yanındakinin ekranı bu kadar sarsılır
+const STEP_REACH := 14.0    # m
 
 ## Boy hortumları: [veren, alan] -> hortum.
 var hoses: Dictionary[Vector2i, HeightHose] = {}
 var rings := NoiseRings.new()
 var mouths := MouthEffects.new()
 var peek := PeekView.new()
+var shake := CameraShake.new()
 
 var _signs: Dictionary[Node3D, MoodSign] = {}
 ## Kendine özgü görüntüsü takılmış canlılar.
@@ -32,6 +35,8 @@ func _ready() -> void:
 	add_child(mouths)
 	add_child(LootGlints.new())
 	add_child(peek)
+	add_child(shake)
+	add_child(ThrowTrails.new())
 	add_child(EffectRehearsal.new())
 	EventBus.noise_made.connect(_on_noise)
 	EventBus.height_flow_started.connect(_on_flow_started)
@@ -89,6 +94,9 @@ func _on_noise(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: 
 			elif who and _height(who) >= HEAVY:
 				var tall := roundf(_height(who))
 				Particles.puff(self, at + Vector3.UP * 0.05, 10, tall * 0.28, DUST, tall * 0.45)
+				# Dev kendi adımıyla sallanıp durmaz, yanındakiler sallanır.
+				if peer_id != Net.my_id():
+					shake.at(at, GIANT_STEP * tall, STEP_REACH)
 		EventBus.NoiseKind.ITEM:
 			if wet:
 				WaterSplash.burst(self, at, loudness)
