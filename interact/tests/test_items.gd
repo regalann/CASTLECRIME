@@ -79,7 +79,7 @@ func test_standing_on_things_does_not_extend_reach() -> void:
 	await frames(60)
 	me.teleport(friend.global_position + Vector3.UP * (friend.body_height + 0.02))
 	await frames(10)
-	check("arkadaşın üstünde durmuyor", me.global_position.y > 0.8)
+	check("arkadaşın üstünde durmuyor", me.global_position.y > friend.body_height - 0.1)
 	check("arkadaşın üstü zemin sayılıyor", is_nan(InteractRules.floor_under(me)))
 	me.teleport(stage.level.markers(LevelMarker.Kind.PLAYER_SPAWN)[2].global_position)
 	await frames(10)

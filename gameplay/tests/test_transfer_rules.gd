@@ -20,7 +20,7 @@ func test_turning() -> void:
 	near("kısa boy anında döner", LookRules.turn_step(0.1, Tuning.HEIGHT_MIN, TICK), 0.1)
 	check("uzun boy ağır döner", LookRules.turn_step(0.1, Tuning.HEIGHT_MAX, TICK) < 0.02)
 	check("uzun boyun dönüş hızı sınırlı",
-			LookRules.turn_step(PI, Tuning.HEIGHT_MAX, TICK) <= deg_to_rad(Tuning.TURN_RATE_MAX[2]) * TICK + 0.0001)
+			LookRules.turn_step(PI, Tuning.HEIGHT_MAX, TICK) <= deg_to_rad(Tuning.TURN_RATE_MAX[-1]) * TICK + 0.0001)
 
 func test_controls_added_once() -> void:
 	Controls.ensure_actions()

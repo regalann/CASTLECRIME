@@ -31,7 +31,7 @@ static func step_reach(loudness: float) -> float:
 static func heavy_db(height: float) -> float:
 	if height < HEAVY_FROM:
 		return SILENT_DB
-	return lerpf(HEAVY_DB[0], HEAVY_DB[1], inverse_lerp(HEAVY_FROM, Tuning.HEIGHT_MAX, minf(height, Tuning.HEIGHT_MAX)))
+	return lerpf(HEAVY_DB[0], HEAVY_DB[1], inverse_lerp(HEAVY_FROM, Tuning.HEIGHT_TALL, minf(height, Tuning.HEIGHT_TALL)))
 
 ## Çarpmanın düzeyi; loudness 1'den 25'e kadar gelir.
 static func impact_db(loudness: float) -> float:
@@ -57,7 +57,4 @@ static func music_mix(owner: EventBus.OwnerState, cat_chasing: bool, meter: floa
 	return [1.0, lerpf(0.7, 1.0, clampf(meter / 50.0, 0.0, 1.0)) * (1.0 - alarm), alarm * 0.6, 0.0]
 
 static func _by_height(height: float, v: Array) -> float:
-	var h := clampf(height, Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX)
-	if h <= Tuning.HEIGHT_BASE:
-		return remap(h, Tuning.HEIGHT_MIN, Tuning.HEIGHT_BASE, v[0], v[1])
-	return remap(h, Tuning.HEIGHT_BASE, Tuning.HEIGHT_MAX, v[1], v[2])
+	return HeightRules.curve(height, v)

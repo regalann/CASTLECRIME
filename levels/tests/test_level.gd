@@ -34,7 +34,7 @@ func test_stairs_and_crawls_by_height() -> void:
 	await open(ROOM)
 	# Kediyi korkutacak kadar boy veren arkadaş da geçide sığmalı.
 	var friend := Tuning.HEIGHT_BASE - (Tuning.CAT_SCARE_HEIGHT - Tuning.HEIGHT_BASE)
-	var heights: Array[float] = [Tuning.HEIGHT_MIN, friend, Tuning.HEIGHT_BASE, Tuning.HEIGHT_MAX]
+	var heights: Array[float] = [Tuning.HEIGHT_MIN, friend, Tuning.HEIGHT_BASE, Tuning.HEIGHT_TALL]
 	var crawl: LevelLayout.Opening = level.layout.openings[0]
 	var step := level.layout.stairs[0]
 	for h in heights:

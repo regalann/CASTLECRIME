@@ -25,17 +25,21 @@ On gün, on şato vardır; her şatonun kendi engelleri olur. [E] Sıra, hedefle
 ### Boy aktarımı
 - **Temel kural [E]: kimse kendi kendine uzayamaz veya kısalamaz. Boy yalnızca oyuncudan oyuncuya geçer; uzamak için bir arkadaşının sana boyunu vermesi gerekir, veren o kadar kısalır.** Boyu tek başına değiştiren tuş, eşya veya güçlendirme eklenmez.
 - Bu yüzden oyundaki takımın toplam boyu gün boyunca değişmez; yalnızca biri oyundan çıkarsa onun boyu da onunla gider.
-- Herkes 1,85 m başlar. [E] En az 1,00 m, en çok 2,70 m. [V]
+- Herkes 1,85 m başlar. [E] **Boy sınırı yoktur: bütün oyuncular cüceye, biri deve dönüşebilir.** [E] Tek taban 0,50 m'dir; gövde bundan küçükken yürüyemez. [V] Üst sınır konmaz, toplam boy sabit olduğu için çıkılabilen boy kişi sayısından çıkar: 2 kişi 3,20 m, 3 kişi 4,55 m, 4 kişi 5,90 m, 5 kişi 7,25 m.
+- Kapılar 3 m'dir: yaklaşık 4,8 m'ye kadar olan oyuncu çömelerek geçer, daha büyük dev bulunduğu odada kalır ve çıkmak için boyunu geri verir. [V] Bu yüzden ekip devini yüksek odanın içinde yapar; sahip gelirse dev kaçamaz.
+- **Yükseklikler kişi sayısına göre ayarlanır [E]: bazı odaların duvarları normal bir insanın yetişemeyeceği kadar yüksektir ve üstündekine ulaşmak için iki üç kişinin boyu gerekir. Beş kişi girdiyse eşyalar çok daha yukarıdadır; iki kişi girdiyse iki kişinin yetişeceği yere iner. O anki ekibin yetişemeyeceği hiçbir eşya olmaz.** Sayılar: [satolar.md](satolar.md), 1. bölüm.
 - Veren oyuncu, 2 m içindeki arkadaşına bakıp tuşa basılı tutar; saniyede 25 cm geçer. [V] Arkadaşından zorla boy alınamaz. [V]
 - Aktarım dışında boy yalnızca gün başında değişir: herkes 1,85 m'ye döner. Oyundan çıkanın boyu kimseye dağıtılmaz, aynı gün dönerse kaldığı boydan sürer. [V]
 
-| | Kısalınca | Uzayınca |
-|---|---|---|
-| Hız [E] | artar, en çok 1,25 kat | düşer, en az 0,65 kat |
-| Ayak sesi [E] | azalır, en az 0,5 kat | artar, en çok 1,8 kat |
-| Konuşma sesi [E] | incelir, perde 1,45 | kalınlaşır, perde 0,70 |
-| Uzanma | alçalır | yükselir (boy + 35 cm) |
-| Saklanma | dar yerlere sığar | çoğu yere sığmaz |
+| | Cüce (0,50 m) | 1,00 m | 2,70 m | Dev (7,25 m) |
+|---|---|---|---|---|
+| Hız [E] | 1,30 kat | 1,25 kat | 0,65 kat | 0,40 kat |
+| Ayak sesi [E] | 0,35 kat | 0,5 kat | 1,8 kat | 3 kat |
+| Konuşma sesi [E] | perde 1,80 | perde 1,45 | perde 0,70 | perde 0,45 |
+| Uzanma (boy + 35 cm) | 0,85 m | 1,35 m | 3,05 m | 7,60 m |
+| Saklanma | her yere sığar | her yere sığar | yalnızca perde | yalnızca perde |
+
+Aradaki boylarda değerler akıcı değişir; normal boyda (1,85 m) hepsi 1'dir.
 
 Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [E] Değişim iki yönde de anlık değil, akıcıdır.
 

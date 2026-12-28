@@ -45,7 +45,7 @@ func _crosses(height: float, crouch := false, x := 0.0) -> bool:
 	await frames(40)
 	player.move_input = Vector2(0, -1)
 	var done := false
-	for i in 400:
+	for i in 700:   # dev çömelerek ağır ağır geçer
 		await get_tree().physics_frame
 		if player.position.z < -ACROSS + 1.0:
 			done = true
@@ -60,8 +60,9 @@ func test_doorways() -> void:
 		var leaf: String = "cell_door" if key == "dungeon_cell_door" else key + "_door"
 		(model.find_child(leaf) as Node3D).rotation.y = -1.6
 		await frames(2)
-		for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_BASE, Tuning.HEIGHT_MAX]:
+		for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_BASE, Tuning.HEIGHT_TALL]:
 			check("%s açıkken %.2f m geçer" % [key, height], await _crosses(height))
+		check("%s 4,40 m çömelince geçer" % key, await _crosses(4.40, true))
 		model.free()
 
 func test_obstacle_doors() -> void:
@@ -71,8 +72,9 @@ func test_obstacle_doors() -> void:
 		for leaf: String in info[1]:
 			(model.find_child(leaf) as Node3D).rotation.y = info[1][leaf]
 		await frames(2)
-		for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX]:
+		for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_TALL]:
 			check("%s açıkken %.2f m geçer" % [info[0], height], await _crosses(height))
+		check("%s 4,40 m çömelince geçer" % info[0], await _crosses(4.40, true))
 		model.free()
 
 func test_crawl_hole_is_for_short_players() -> void:
