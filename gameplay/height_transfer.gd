@@ -7,6 +7,7 @@ extends Node
 const PLAYERS := &"players"
 
 var _heights: Dictionary[int, float] = {}
+var _present: Dictionary[int, bool] = {}
 var _flows: Dictionary[int, int] = {}  # veren -> alan
 var _hidden: Dictionary[int, bool] = {}
 var _dirty: Dictionary[int, bool] = {}
@@ -28,7 +29,8 @@ func total_height() -> float:
 	return sum
 
 func reset_heights() -> void:
-	for id in _heights:
+	_heights.clear()
+	for id in _bodies():
 		_heights[id] = Tuning.HEIGHT_BASE
 		_dirty[id] = true
 	_send()
@@ -51,38 +53,21 @@ func _bodies() -> Dictionary[int, Node3D]:
 			found[node.peer_id] = node
 	return found
 
+## Boy yalnızca başkası verince değişir. Ayrılanın boyu kimseye dağıtılmaz, gün sonuna kadar saklanır:
+## aynı peer_id ile dönen kaldığı boydan sürer, çıkıp girerek uzayamaz.
 func _track_players(bodies: Dictionary[int, Node3D]) -> void:
 	for id in bodies:
 		if not _heights.has(id):
 			_heights[id] = Tuning.HEIGHT_BASE
 			_dirty[id] = true
-	for id: int in _heights.keys():
+		elif not _present.has(id):
+			_dirty[id] = true
+	for id: int in _present.keys():
 		if not bodies.has(id):
-			_remove_player(id)
-
-## Ayrılanın fazla ya da eksik boyu kalanlara paylaştırılır; kişi başı ortalama hep 1,85 m kalır.
-func _remove_player(id: int) -> void:
-	_stop(id, EventBus.HeightStop.UNAVAILABLE)
-	for giver: int in _flows.keys():
-		if _flows[giver] == id:
-			_stop(giver, EventBus.HeightStop.UNAVAILABLE)
-	var left := height_of(id) - Tuning.HEIGHT_BASE
-	_heights.erase(id)
-	_hidden.erase(id)
-	_dirty.erase(id)
-	while absf(left) > 0.0001:
-		var open: Array[int] = []
-		for other in _heights:
-			if (left > 0.0 and _heights[other] < Tuning.HEIGHT_MAX) or (left < 0.0 and _heights[other] > Tuning.HEIGHT_MIN):
-				open.append(other)
-		if open.is_empty():
-			return
-		var share := left / open.size()
-		for other in open:
-			var before := _heights[other]
-			_heights[other] = clampf(before + share, Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX)
-			left -= _heights[other] - before
-			_dirty[other] = true
+			_hidden.erase(id)
+	_present.clear()
+	for id in bodies:
+		_present[id] = true
 
 func _flow(giver: int, receiver: int, bodies: Dictionary[int, Node3D], delta: float) -> void:
 	if not _available(giver, bodies) or not _available(receiver, bodies):

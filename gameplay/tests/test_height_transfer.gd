@@ -104,13 +104,28 @@ func test_hidden_player() -> void:
 	await frames(3)
 	check("çıkınca verilir", host.height_of(1) > Tuning.HEIGHT_BASE)
 
-func test_leaving_player_returns_height() -> void:
+func test_nobody_changes_height_alone() -> void:
+	give(1, 1)
+	equal("kendine verilemez", host.height_of(1), Tuning.HEIGHT_BASE)
+	for body: CharacterBody3D in [a, b, c]:
+		body.wants_crouch = true
+	await frames(30)
+	for id: int in [1, 2, 3]:
+		equal("kimse vermeden boy değişmez", host.height_of(id), Tuning.HEIGHT_BASE)
+
+func test_leaving_does_not_change_others() -> void:
 	give(1, 2)
 	await frames(60)
+	var giver := host.height_of(1)
+	var receiver := host.height_of(2)
 	b.free()
-	await frames(2)
+	await frames(5)
 	equal("aktarım biter", stops, [Stop.UNAVAILABLE] as Array[EventBus.HeightStop])
-	near("fazla boy kalanlara döner", host.total_height(), Tuning.HEIGHT_BASE * 2)
+	near("ayrılanın boyu dağıtılmaz", host.height_of(1), giver, 0.01)
+	equal("diğeri de değişmez", host.height_of(3), Tuning.HEIGHT_BASE)
+	b = spawn(2, Vector3(1.5, 0, 0))
+	await frames(3)
+	near("dönen kaldığı boydan sürer", b.height, receiver, 0.01)
 
 func test_new_day_resets() -> void:
 	give(1, 2)
