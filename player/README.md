@@ -37,13 +37,13 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 
 ## LootBody (`loot_body.gd`)
 
-`RigidBody3D`; altına bir `CollisionShape3D` ve model eklenir, `mass` verilir. Çarpınca `impacted(speed)` ve ITEM gürültüsü yayar. Bırakmak veya fırlatmak için `release(konum, hız)`. Yalnızca host'ta serbesttir, istemcide `freeze = true` olur ve itilince yerinden oynamaz, `push_requested` ile host'tan istenir; ITEM gürültüsünü istemcilere ağ katmanı taşır.
+`RigidBody3D`; altına bir `CollisionShape3D` ve model eklenir, `mass` verilir. Çarpınca `impacted(speed)` ve ITEM gürültüsü yayar; maskesinde `LAYER_CREATURE` varsa canlıya değince `struck_creature` yayar. Bırakmak veya fırlatmak için `release(konum, hız)`. Yalnızca host'ta serbesttir, istemcide `freeze = true` olur ve itilince yerinden oynamaz, `push_requested` ile host'tan istenir; ITEM gürültüsünü istemcilere ağ katmanı taşır.
 
 ## Seviye için ölçüler
 
 | | |
 |---|---|
-| Çarpışma katmanları | 1 dünya, 2 oyuncu, 3 eşya, 4 kapı (oyuncuyu ve eşyayı durdurur) |
+| Çarpışma katmanları | 1 dünya, 2 oyuncu, 3 eşya, 4 kapı (oyuncuyu ve eşyayı durdurur), 5 canlı (yalnızca fırlatılan eşyayı durdurur) |
 | Basamak | en çok 30 cm yükseklik, her boyda; test edilen 20 cm yükseklik, 30 cm derinlik |
 | Rampa | en çok 45 derece; test edilen 25 derece, şato merdiveninde denenen 33 derece |
 | Çömelince yükseklik | boyun %60'ı |

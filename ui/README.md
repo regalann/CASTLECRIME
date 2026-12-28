@@ -4,7 +4,7 @@ Ana fikir: **her şey boyla ölçülür.** Yazılar hırsızların bacakları gi
 
 | Ekranda | Nasıl okunur |
 | --- | --- |
-| Gürültü | Şato sahibinin kulakları uzar, göz kapakları açılır. Gürültü örtülünce kulağına çanlar gelir |
+| Gürültü | Şato sahibinin kulakları uzar, göz kapakları açılır. Gürültü örtülünce kulağına çanlar gelir. Uyandırılıp yeniden uyuyan sahibin bir gözü aralık kalır, altında "Uykusu hafif" yazar (`owner_sleep_changed`) |
 | Süre | Eriyen mum |
 | Para | Rakamlar hedef rafına uzanır; değince gün tamamdır ve üstünde "Şoför kapısına git" yazar |
 | Ekip | Boyları kadar uzun hırsızlar: konuşan, saklanan, tutulan ve zindandaki belli olur. Dev (7,25 m) ve cüce (0,50 m) sıkıştırılarak çizilir, yanlarında gerçek metre yazar |

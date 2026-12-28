@@ -42,16 +42,6 @@ static func aim_miss(eye: Vector3, look: Vector3, feet: Vector3, height: float) 
 	var p := Geometry3D.get_closest_points_between_segments(eye, far, feet, feet + Vector3.UP * height)
 	return p[0].distance_to(p[1])
 
-## Arada duvar, kapı, mobilya var mı? Oyuncular ve savrulan eşyalar engel sayılmaz.
+## Arada duvar, kapı, mobilya var mı? Oyuncular, savrulan eşyalar ve şato sahibi engel sayılmaz.
 static func wall_between(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
-	var query := PhysicsRayQueryParameters3D.create(from, to)
-	var skip: Array[RID] = []
-	for i in 12:
-		query.exclude = skip
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
-			return false
-		if hit.collider is StaticBody3D:  # AnimatableBody3D dahil
-			return true
-		skip.append(hit.rid)
-	return true
+	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, BodyTuning.SOLID)).is_empty()

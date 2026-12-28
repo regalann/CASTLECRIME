@@ -10,18 +10,18 @@ Sıra ve etiketler `core/castles.gd`, sayılar `core/castle_tuning.gd`, boy hesa
 
 | Gün | Şato | Kimlik | Hedef | Şatodaki toplam |
 |---|---|---|---|---|
-| 1 | Miskin Kedi Şatosu | `cat_castle` | 500 | 1.500 |
-| 2 | Kaz Malikânesi | `goose_manor` | 680 | 1.960 |
-| 3 | Saat Kulesi | `clock_tower` | 910 | 2.530 |
-| 4 | Portreler Köşkü | `portrait_house` | 1.230 | 3.280 |
-| 5 | Opera Şatosu | `opera_castle` | 1.660 | 4.240 |
-| 6 | Korsan Kalesi | `pirate_fort` | 2.240 | 5.480 |
-| 7 | Buz Şatosu | `ice_castle` | 3.030 | 7.070 |
-| 8 | Oyuncak Şatosu | `toy_castle` | 4.090 | 9.090 |
-| 9 | Simyacı Şatosu | `alchemist_castle` | 5.520 | 11.650 |
-| 10 | Ejderha Şatosu | `dragon_castle` | 7.450 | 14.900 |
+| 1 | Miskin Kedi Şatosu | `cat_castle` | 1.000 | 1.600 |
+| 2 | Kaz Malikânesi | `goose_manor` | 1.350 | 2.120 |
+| 3 | Saat Kulesi | `clock_tower` | 1.820 | 2.810 |
+| 4 | Portreler Köşkü | `portrait_house` | 2.460 | 3.730 |
+| 5 | Opera Şatosu | `opera_castle` | 3.320 | 4.940 |
+| 6 | Korsan Kalesi | `pirate_fort` | 4.480 | 6.550 |
+| 7 | Buz Şatosu | `ice_castle` | 6.050 | 8.670 |
+| 8 | Oyuncak Şatosu | `toy_castle` | 8.170 | 11.480 |
+| 9 | Simyacı Şatosu | `alchemist_castle` | 11.030 | 15.200 |
+| 10 | Ejderha Şatosu | `dragon_castle` | 14.890 | 20.100 |
 
-- **Ganimet payı:** şatodaki toplam, 1. gün hedefin 3 katı, 10. gün 2 katıdır; sonlara doğru hata payı azalır. Normal boyla alınabilenler beş kişilik hedefin 0,40-0,49'udur: tek kişi kazanabilir, iki ve daha çok kişi boy aktarmadan kazanamaz.
+- **Ganimet payı:** şatodaki toplam, 1. gün beş kişilik hedefin 1,6 katı, 10. gün 1,35 katıdır; sonlara doğru hata payı azalır. İki kişi 1. gün ganimetin üçte birini, beş kişi %62'sini götürmek zorundadır; 10. gün %41 ve %74. Normal boyla alınabilenler iki kişinin hedefinin yaklaşık yarısıdır: boy aktarmadan kazanılmaz. Tek kişide bütün raflar indiği için boy gerekmez.
 - **Az kişiyle:** hedef 5, 4, 3, 2, 1 kişi için %100, 85, 70, 55 ve 35'tir. Soygun başlarken belirlenir. Biri ayrılırsa düşer, geri dönerse eski hâline gelir; hiçbir zaman soygun başındaki sayının hedefini aşmaz, yeni katılan artırmaz.
 - **Yükseklikler kişi sayısına göre [E]:** kalabalık ekipte eşyalar çok daha yukarıdadır, iki kişiyle iki kişinin yetişeceği yere iner. Sayılar varsayımdır [V]:
 

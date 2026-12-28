@@ -384,6 +384,18 @@ func spot() -> PoseClip:
 		.key(0.16, {R_HAND: Vector3(0.05, 0.22, 0.96), HEAD: Vector3(-10, 0, 0), CHEST: Vector3(-10, 14, 0), R_ELBOW: Vector3(0.8, -0.6, 0), FACE: Vector3(0, 1, 0)}) \
 		.key(0.65, {R_HAND: Vector3(0.05, 0.12, 0.92), HEAD: Vector3(0, 0, 0), CHEST: Vector3(6, 6, 0), R_ELBOW: Vector3(0.8, -0.6, 0), FACE: Vector3(0, 0.8, 0)})
 
+## Kafasına eşya geldi: başı öne düşer, boştaki eliyle kafasını tutup sendeler.
+func struck() -> PoseClip:
+	var arm := Vector3(1, -0.4, 0)
+	var clip := PoseClip.new(1.3).with_fade(0.06) \
+		.key(0.0, {HIPS: Vector3.ZERO, CHEST: Vector3.ZERO, HEAD: Vector3.ZERO, L_HAND: Vector3(0.1, -0.8, 0.2), L_ELBOW: arm, FACE: Vector3(0, 0.6, 0)}) \
+		.key(0.09, {HIPS: Vector3(0, -0.05, 0.02), CHEST: Vector3(14, 0, 0), HEAD: Vector3(36, 0, 6), L_HAND: Vector3(0.0, 0.2, 0.4), L_ELBOW: arm, FACE: Vector3(1, 0.7, 0)})
+	for i in 4:
+		var side := 1.0 - 2.0 * (i % 2)
+		clip.key(0.32 + i * 0.22, {HIPS: Vector3(0.04 * side, -0.05, 0), CHEST: Vector3(8, 0, 6.0 * side), HEAD: Vector3(14, 0, 12.0 * side),
+				L_HAND: Vector3(-0.06, 0.76, 0.08), L_ELBOW: arm, FACE: Vector3(0.75, 0.35, 0)})
+	return clip.key(1.3, {HIPS: Vector3.ZERO, CHEST: Vector3.ZERO, HEAD: Vector3.ZERO, L_HAND: Vector3(0.1, -0.7, 0.2), L_ELBOW: arm, FACE: Vector3.ZERO})
+
 ## Vazgeçti: omuzları düşük, esneyerek döner.
 func tired() -> PoseClip:
 	var arm := Vector3(0.10, -0.95, 0.14)

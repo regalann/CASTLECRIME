@@ -25,9 +25,9 @@ Test: `tests/run.sh rules`
 | Sinyal | Kim yayar, nasıl |
 |---|---|
 | `phase_advance_requested` | `hud`: host'un başla/devam düğmesi; soygunda `etkilesim`: arabanın şoför kapısı. İstemciden gelirse yok sayılır. |
-| `noise_made` | Şiddet boy çarpanı uygulanmış gelir. `VOICE` için şiddet "bir saniyelik konuşma"dır, kare süresine bölünmez; daha sık gelirse saniyenin en yükseği sayılır. |
+| `noise_made` | Şiddet boy çarpanı uygulanmış gelir. `VOICE` için şiddet "bir saniyelik konuşma"dır, kare süresine bölünmez; daha sık gelirse saniyenin en yükseği sayılır. Sayaca, sesin uyuyan sahibe yakınlığıyla (`NoiseRules.closeness`) ve o gece kaç kez uyandırıldığıyla (`NoiseRules.light_sleep`) çarpılıp eklenir. |
 | `item_secured` | `etkilesim`: eşya arabaya konunca. Değer, kırılma payı düşülmüş son değerdir. Aynı `item_id` bir günde bir kez sayılır. |
-| `owner_state_changed` | `yapayzeka`: sahip yatağına varınca `SLEEPING`. Sayaç o an sıfırlanır. |
+| `owner_state_changed` | `yapayzeka`: sahip yatağına varınca `SLEEPING`. Sayaç o an sıfırlanır. Sayaç dolmadan uyanırsa (üstüne eşya atıldı) sayacı doldurur ve uyarıyı gösteririz. |
 | `player_caught`, `player_freed` | Zindana giren ve çıkan oyuncu. |
 | `player_rejoined` | `ag`: zindandayken çıkıp dönen oyuncu zindanda kalır. |
 | `castle_cycle_hold_requested` | `yapayzeka`, `etkilesim`: `true` geldiği sürece engel kapalı kalır, `false` gelince dönemi baştan başlar. Müzik kutusunun kolu müziği böyle uzatır, uyanan ejderha horlamayı böyle keser. |
@@ -44,6 +44,7 @@ Test: `tests/run.sh rules`
 | `castle_cycle_changed` | Dönemli engel açıldı veya kapandı. Etiketler: `clock_gong` (çalıyor), `tide` (su yüksek), `wind` (esiyor), `soldiers` (müzik sustu, kıpırdayan yakalanır), `dragon` (horluyor). Soygun başında hepsi kapalıdır ve bu ayrıca duyurulmaz. |
 | `noise_mask_changed` | Çan veya horlama gürültüyü örtüyor. Açıkken sayaca hiçbir şey eklenmez. |
 | `noise_meter_changed` | En çok saniyede 10 kez. `Tuning.METER_MAX` değeri bir kez gelir ve **sahibi uyandırma işaretidir**. |
+| `owner_sleep_changed` | Uyandırılan sahip yatağına döndü; `wakings` o gece kaç kez uyandığıdır, uykusu o kadar hafiftir. Yeni gün 0'dan başlar, ayrıca duyurulmaz: dinleyen `phase_changed`'de sıfırlar. |
 | `toast_requested` | `TOAST_OWNER_AWAKE`, `TOAST_OWNER_ASLEEP`, `TOAST_QUOTA_REACHED`, `TOAST_STILL_LOADING`. Başka masa bunları ayrıca yaymaz. |
 
 ## Akış

@@ -21,6 +21,11 @@ const DROP_ITEM := &"drop_item"
 const SLOT_1 := &"slot_1"
 const SLOT_2 := &"slot_2"
 const SLOT_3 := &"slot_3"
+const SLOT_4 := &"slot_4"
+const SLOT_5 := &"slot_5"
+const SLOTS: Array[StringName] = [SLOT_1, SLOT_2, SLOT_3, SLOT_4, SLOT_5]
+const SLOT_NEXT := &"slot_next"
+const SLOT_PREVIOUS := &"slot_previous"
 const PUSH_TO_TALK := &"push_to_talk"
 const HUM := &"hum"
 const PAUSE := &"pause"
@@ -53,9 +58,10 @@ static func ensure_actions() -> void:
 	_add(INTERACT, [_key(KEY_E), _pad(JOY_BUTTON_X)])
 	_add(USE_ITEM, [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
 	_add(DROP_ITEM, [_key(KEY_G), _pad(JOY_BUTTON_Y)])
-	_add(SLOT_1, [_key(KEY_1), _pad(JOY_BUTTON_DPAD_LEFT)])
-	_add(SLOT_2, [_key(KEY_2), _pad(JOY_BUTTON_DPAD_UP)])
-	_add(SLOT_3, [_key(KEY_3), _pad(JOY_BUTTON_DPAD_RIGHT)])
+	for i in SLOTS.size():
+		_add(SLOTS[i], [_key((KEY_1 + i) as Key)])
+	_add(SLOT_NEXT, [_mouse(MOUSE_BUTTON_WHEEL_DOWN), _pad(JOY_BUTTON_DPAD_RIGHT)])
+	_add(SLOT_PREVIOUS, [_mouse(MOUSE_BUTTON_WHEEL_UP), _pad(JOY_BUTTON_DPAD_LEFT)])
 	_add(PUSH_TO_TALK, [_key(KEY_V), _pad(JOY_BUTTON_LEFT_SHOULDER)])
 	_add(HUM, [_key(KEY_H), _pad(JOY_BUTTON_DPAD_DOWN)])
 	_add(PAUSE, [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])

@@ -67,6 +67,52 @@ func test_catches_who_stands_still() -> void:
 	run(200.0, func() -> bool: return lord.state == S.SLEEPING)
 	equal("zindandakini yeniden yakaladı", seen_in_log(&"player_caught"), 1)
 
+func test_struck_in_his_sleep() -> void:
+	var from := Vector3(20, 0, 19)
+	EventBus.owner_struck.emit(1, from)
+	run(CreatureTuning.OWNER_ROUSE_TIME - 0.1)
+	equal("önce homurdanır", lord.state, S.SLEEPING)
+	run(0.2)
+	equal("sonra uyanır", lord.state, S.SEARCHING)
+	EventBus.owner_struck.emit(1, from)
+	run(CreatureTuning.OWNER_WAKE_TIME + 30.0, func() -> bool: return lord.flat_distance(from) < 1.0)
+	check("fırlatanın yerine gitmedi, %.1f m uzakta" % lord.flat_distance(from), lord.flat_distance(from) < 1.0)
+
+## Uyanıkken gelen eşya onu durdurur ve dolabın başından ayırır; arka arkaya atılanlar yerine çivilemez.
+func test_struck_while_awake() -> void:
+	var from := Vector3(20, 0, 19)
+	var wardrobe := hide_marker(&"wardrobe", &"kitchen")
+	add_thief(FAR)
+	hide_in(thieves[0], wardrobe)
+	lord.wake()
+	lord._go_to_spot(wardrobe.id, true)
+	run(1.0)
+	EventBus.owner_struck.emit(2, from)
+	var at := lord.global_position
+	run(CreatureTuning.OWNER_DAZE_TIME - 0.1)
+	near("sersemken yürüdü", lord.flat_distance(at), 0.0, 0.01)
+	run(1.0)
+	at = lord.global_position
+	EventBus.owner_struck.emit(2, from)
+	run(1.0)
+	check("ikinci eşya da durdurdu", lord.flat_distance(at) > 1.0)
+	run(30.0, func() -> bool: return lord.flat_distance(from) < 1.0)
+	check("eşyanın geldiği yere gitmedi", lord.flat_distance(from) < 1.0)
+	equal("dolaptaki bulundu", seen_in_log(&"player_caught"), 0)
+
+func test_struck_while_chasing() -> void:
+	var thief := add_thief(Vector3(9.5, 0, 10.5))
+	lord.global_position = Vector3(5.5, 0, 10.5)
+	lord.wake()
+	lord._start_chase(1)
+	run(0.2)
+	EventBus.owner_struck.emit(2, FAR)
+	var at := lord.global_position
+	run(CreatureTuning.OWNER_DAZE_TIME - 0.1)
+	near("sersemken koştu", lord.flat_distance(at), 0.0, 0.01)
+	run(6.0, func() -> bool: return seen_in_log(&"player_caught") > 0)
+	equal("ayılınca kovalamayı sürdürür", seen_in_log(&"player_caught"), 1)
+
 func _chase_at(height: float) -> int:
 	log.clear()
 	var thief := add_thief(Vector3(9.5, 0, 10.5), height)

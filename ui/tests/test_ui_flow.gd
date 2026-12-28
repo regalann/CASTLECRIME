@@ -265,6 +265,26 @@ func test_noise_opens_the_owners_ears() -> void:
 	check("gürültüde kulak uzar", ui.hud.owner_face.ear_length() > quiet + 50.0)
 
 
+## Uyandırılıp yeniden uyuyan sahibin uykusu hafiftir: tek gözü aralık kalır. Yeni gün derin uykuyla başlar.
+func test_light_sleeper_keeps_one_eye_open() -> void:
+	_heist()
+	var face: OwnerFace = ui.hud.owner_face
+	equal("derin uykuda gözü kapalı", face.peek(), 0.0)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	EventBus.owner_sleep_changed.emit(1)
+	var once := face.peek()
+	check("bir kez uyandıysa gözü aralık", once > 0.0)
+	EventBus.owner_sleep_changed.emit(2)
+	check("iki kez uyandıysa daha aralık", face.peek() > once)
+	EventBus.noise_mask_changed.emit(true)
+	equal("çan çalarken duymaz, gözü kapalı", face.peek(), 0.0)
+	EventBus.noise_mask_changed.emit(false)
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 2)
+	equal("yeni gün derin uyur", face.peek(), 0.0)
+
+
 func test_keys_to_hold_are_told() -> void:
 	_heist()
 	EventBus.interact_target_changed.emit(&"ACTION_END_DAY", &"VAN_DOOR", 0, &"", 0.0)
@@ -294,11 +314,12 @@ func test_missing_height_is_told_in_centimetres() -> void:
 
 func test_pockets_show_only_my_items() -> void:
 	_heist()
-	EventBus.inventory_changed.emit(FRIEND, [&"ITEM_CROWN", &"", &"", &""] as Array[StringName], 0)
+	EventBus.inventory_changed.emit(FRIEND, [&"ITEM_CROWN", &"", &"", &"", &"", &""] as Array[StringName], 0)
 	equal("arkadaşınki karışmaz", ui.hud.pockets.items()[0], &"")
-	EventBus.inventory_changed.emit(session.local_id(), [&"", &"milk", &"", &"grandfather_clock"] as Array[StringName], 3)
+	EventBus.inventory_changed.emit(session.local_id(), [&"", &"milk", &"", &"", &"crown", &"grandfather_clock"] as Array[StringName], Pockets.HAND)
 	equal("cepteki süt", ui.hud.pockets.items()[1], &"ITEM_MILK")
-	equal("eldeki saat", ui.hud.pockets.items()[3], &"ITEM_GRANDFATHER_CLOCK")
+	equal("beşinci cepteki taç", ui.hud.pockets.items()[4], &"ITEM_CROWN")
+	equal("eldeki saat", ui.hud.pockets.items()[Pockets.HAND], &"ITEM_GRANDFATHER_CLOCK")
 	check("sütün resmi var", ui.hud.pockets._icons[&"ITEM_MILK"] != null)
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
 	equal("yeni günde boşalır", ui.hud.pockets.items()[1], &"")
@@ -391,10 +412,10 @@ func test_layout_fits_every_window() -> void:
 		check("sahne yeterince geniş (%.2f)" % wide, stage.x >= UiRoot.DESIGN_WIDTH_MIN - 1.0 and stage.y >= UiRoot.DESIGN_HEIGHT - 1.0)
 		for scale_by: float in UiSettings.HUD_SCALES:
 			ui.hud.size = stage / scale_by
-			var hands := ui.hud.pockets.position.x + 330.0 + Pockets.STEP * 2.0 + 40.0 + 80.0
-			check("eldeki eşya paraya değmez (%.2f, %.1f)" % [wide, scale_by], hands <= ui.hud.loot.position.x + ui.hud.loot.size.x - 190.0)
-			check("cepler ekibe değmez (%.2f, %.1f)" % [wide, scale_by],
-				ui.hud.pockets.position.x + 330.0 - Pockets.STEP - 46.0 >= ui.hud.crew.position.x + ui.hud.crew.size.x)
+			var bag := ui.hud.pockets.get_rect()
+			check("eldeki eşya paraya değmez (%.2f, %.1f)" % [wide, scale_by], bag.end.x <= ui.hud.loot.position.x + 1.0)
+			check("cepler ekibe değmez (%.2f, %.1f)" % [wide, scale_by], bag.position.x >= ui.hud.crew.position.x + ui.hud.crew.size.x - 1.0)
+			check("cepler okunur boyda (%.2f, %.1f)" % [wide, scale_by], ui.hud.pockets.scale.x * scale_by >= 0.8)
 
 
 func test_settings_rows_stay_in_their_column() -> void:

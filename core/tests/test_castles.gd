@@ -37,7 +37,8 @@ func test_quota_grows_and_scales() -> void:
 		equal("beş kişi tam hedef", DayRules.quota(day, 5), DayRules.quota(day))
 		for players in range(2, 6):
 			check("%d kişinin hedefi daha azdan yüksek" % players, DayRules.quota(day, players) > DayRules.quota(day, players - 1))
-		check("%d. günün ganimeti hedefin en az iki katı" % day, Castles.loot_total(day) >= DayRules.quota(day) * 2 - 10)
+		check("%d. günde beş kişi ganimetin dörtte birini bırakabilir" % day, DayRules.quota(day) <= Castles.loot_total(day) * 0.75)
+		check("%d. günde beş kişi ganimetin yarısından çoğunu götürmeli" % day, DayRules.quota(day) >= Castles.loot_total(day) * 0.6)
 	print("  gün | hedef 5 / 2 / 1 kişi | şatodaki toplam")
 	for day in range(1, 11):
 		print("  %3d | %5d / %d / %d | %d" % [day, DayRules.quota(day), DayRules.quota(day, 2), DayRules.quota(day, 1), Castles.loot_total(day)])

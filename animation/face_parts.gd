@@ -8,6 +8,8 @@ const LID_CLOSED := 80.0
 
 ## Yalnızca sağ gözün kapalılığı (0-1); express'in değerinden büyükse geçerlidir.
 var wink := 0.0
+## Kapaklar kapalıyken sol gözün aralık kalan payı (0-1): tek gözü açık uyuyan.
+var peek := 0.0
 
 var _lids: Array[MeshInstance3D] = []
 var _lid_size := Vector3.ONE
@@ -42,7 +44,7 @@ static func attach(skeleton: Skeleton3D, eye: Vector3, eye_size: Vector3, lid_co
 ## lids: 0 açık, 1 kapalı. open: ağız, 0-1.
 func express(lids: float, open: float) -> void:
 	for i in _lids.size():
-		var shut := clampf(maxf(lids, wink) if i == 1 else lids, 0.0, 1.0)
+		var shut := clampf(maxf(lids, wink) if i == 1 else lids * (1.0 - peek), 0.0, 1.0)
 		var angle := deg_to_rad(lerpf(LID_OPEN, LID_CLOSED, shut))
 		_lids[i].visible = shut > 0.02
 		_lids[i].basis = Basis.from_scale(_lid_size) * Basis(Vector3.RIGHT, angle)

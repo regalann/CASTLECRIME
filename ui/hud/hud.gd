@@ -18,7 +18,7 @@ func _ready() -> void:
 		add_child(part)
 	give.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	interact.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_place(pockets, Vector2(0.5, 1), Rect2(-330, -200, 660, 200))
+	pockets.size = Vector2(Pockets.LEFT + Pockets.RIGHT, 200)
 	_place(crew, Vector2(0, 1), Rect2(20, -330, 480, 330))
 	_place(candle, Vector2(1, 1), Rect2(-260, -330, 240, 330))
 	_place(loot, Vector2(1, 1), Rect2(-560, -330, 270, 330))
@@ -33,6 +33,8 @@ func setup(book: CrewBook) -> void:
 	give.setup(book)
 	interact.setup(book)
 	pockets.setup(book)
+	book.changed.connect(_make_room)
+	_make_room()
 	EventBus.player_grabbed.connect(func(id: int, _obstacle: int) -> void:
 		if id == book.local_id:
 			EventBus.toast_requested.emit(&"TOAST_GRABBED"))
@@ -44,11 +46,15 @@ func set_paused(on: bool) -> void:
 		part.visible = not on
 
 
-## Gösterge boyu büyükken eldeki eşya paranın üstüne binmesin diye cepler sola kayar.
+## Cepler ortada durur. Gösterge boyu büyükken ekip ile para arasına sığsınlar diye sola kayar ve küçülürler.
 func _make_room() -> void:
-	var shift := clampf((1860.0 - size.x) * 0.3, 0.0, 90.0)
-	pockets.offset_left = -330.0 - shift
-	pockets.offset_right = 330.0 - shift
+	const LOOT_WIDE := 565.0  # beş haneli hedefin rafı
+	var friends := crew.book.members.size() if crew.book else Tuning.MAX_PLAYERS
+	var crew_end := crew.position.x + crew.spacing * friends + 10.0
+	var grow := minf((size.x - crew_end - LOOT_WIDE) / pockets.size.x, 1.0)
+	var middle := minf(size.x * 0.5, size.x - LOOT_WIDE - Pockets.RIGHT * grow)
+	pockets.scale = Vector2.ONE * grow
+	pockets.position = Vector2(middle - Pockets.LEFT * grow, size.y - pockets.size.y * grow)
 
 
 static func _place(part: Control, corner: Vector2, rect: Rect2) -> void:

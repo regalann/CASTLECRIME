@@ -4,9 +4,9 @@ extends RefCounted
 ## Şiddetler Tuning'deki STEP_* ve VOICE_* ile aynı ölçektedir.
 
 # Ganimet: şatodaki toplam değer / günün hedefi
-const LOOT_RATIO_FIRST := 3.0
-const LOOT_RATIO_LAST := 2.0
-const LOOT_EASY_MAX := 0.49      # normal boyla alınabilenler / beş kişilik hedef; iki kişinin hedefi (0,55) boysuz tutmaz
+const LOOT_RATIO_FIRST := 1.6
+const LOOT_RATIO_LAST := 1.35
+const LOOT_EASY_MAX := 0.33      # normal boyla alınabilenler / beş kişilik hedef; iki kişinin hedefi (0,55) boysuz tutmaz
 
 # Hedefin oyuncu sayısına göre payı: 1, 2, 3, 4, 5 kişi
 const QUOTA_BY_PLAYERS := [0.35, 0.55, 0.7, 0.85, 1.0]

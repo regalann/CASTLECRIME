@@ -27,7 +27,7 @@ Gövdenin önü -Z, başlangıcı ayak altıdır. Yürüyüş ve koşu yalnızca
 
 ## Kendiliğinden gelenler (EventBus)
 
-`height_changed`, `height_flow_started/stopped`, `talking_changed`, `humming_changed`, `owner_state_changed`, `cat_state_changed`, `player_caught/freed`, `player_grabbed/released`, `hide_entered/exited`, `phase_changed`. Geç katılan için sahip ve kedi, başlangıç durumunu ebeveynin `state` alanından okur.
+`height_changed`, `height_flow_started/stopped`, `talking_changed`, `humming_changed`, `owner_state_changed`, `owner_sleep_changed` (uyandırılmış sahip tek gözü aralık uyur), `cat_state_changed`, `player_caught/freed`, `player_grabbed/released`, `hide_entered/exited`, `phase_changed`. Geç katılan için sahip ve kedi, başlangıç durumunu ebeveynin `state` alanından okur.
 
 ## Çağrılacaklar
 

@@ -85,6 +85,9 @@ msgstr "Target reached!"
 msgid "TOAST_GRABBED"
 msgstr "You're stuck! Call for help!"
 
+msgid "OWNER_LIGHT_SLEEP"
+msgstr "Sleeping lightly"
+
 msgid "OWNER_DEAF"
 msgstr "Can't hear a thing"
 
@@ -369,6 +372,12 @@ msgstr "Pocket 2"
 
 msgid "ACT_SLOT_3"
 msgstr "Pocket 3"
+
+msgid "ACT_SLOT_4"
+msgstr "Pocket 4"
+
+msgid "ACT_SLOT_5"
+msgstr "Pocket 5"
 
 msgid "ACT_PUSH_TO_TALK"
 msgstr "Push to talk"
