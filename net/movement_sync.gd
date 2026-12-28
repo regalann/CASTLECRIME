@@ -1,0 +1,181 @@
+class_name MovementSync
+extends Node
+## Hareket. Herkes kendi gövdesini yürütür; host hızı boya göre denetler ve sonucu dağıtır.
+## Sahnedeki gövdeleri NetBody buraya bağlar.
+
+## Host bir oyuncuyu taşıdı (doğma, zindan, hız düzeltmesi).
+signal teleported(peer_id: int, position: Vector3)
+
+const MAX_BUFFERED := 32
+
+var _latest: Dictionary[int, MoveState] = {}
+var _buffers: Dictionary[int, Array] = {}         # uzaktakiler: eskiden yeniye MoveState
+var _clock_offsets: Dictionary[int, float] = {}   # gönderenin saati - bizim saatimiz, ms
+var _epochs: Dictionary[int, int] = {}
+var _guards: Dictionary[int, MoveGuard] = {}      # yalnızca host
+var _heard_at: Dictionary[int, float] = {}        # yalnızca host, ms
+var _since_send := 0.0
+var _tick_time := _now()                          # fizik adımlarıyla ilerleyen saat, ms
+
+func reset() -> void:
+	for d: Dictionary in [_latest, _buffers, _clock_offsets, _epochs, _guards, _heard_at]:
+		d.clear()
+
+func remove_player(peer_id: int) -> void:
+	for d: Dictionary in [_latest, _buffers, _clock_offsets, _epochs, _guards, _heard_at]:
+		d.erase(peer_id)
+
+func has_position(peer_id: int) -> bool:
+	return _latest.has(peer_id)
+
+## Bilinen son konum, yumuşatılmamış. Host'un kararları buna dayanır.
+func position_of(peer_id: int) -> Vector3:
+	return _latest[peer_id].position if _latest.has(peer_id) else Vector3.ZERO
+
+## Oyuncunun bildirdiği yürüyüşle ve host'un bildiği boyuyla en yüksek hızı.
+func top_speed(peer_id: int) -> float:
+	var gait := _latest[peer_id].gait if _latest.has(peer_id) else MovementRules.Gait.WALK as int
+	return MovementRules.top_speed(clampi(gait, 0, MovementRules.Gait.size() - 1), Net.height_of(peer_id))
+
+## Host: oyuncudan kaç saniyedir hareket paketi gelmiyor. Gövdesi henüz yoksa 0.
+func silent_for(peer_id: int) -> float:
+	return (_now() - _heard_at[peer_id]) / 1000.0 if _heard_at.has(peer_id) else 0.0
+
+## Yalnızca host: oyuncuyu bir yere koyar. Hız denetimine takılmaz.
+func teleport(peer_id: int, position: Vector3) -> void:
+	if not Net.is_host() or not Net.players.has(peer_id):
+		return
+	var epoch: int = (_epochs.get(peer_id, 0) + 1) % 256
+	_place(peer_id, position, epoch)
+	if _guards.has(peer_id):
+		_guards[peer_id].restart(position, _now() / 1000.0)
+	_teleported.rpc(peer_id, position, epoch)
+
+## Kendi gövdemizin bu karedeki durumu.
+func submit_local(position: Vector3, yaw: float, pitch: float, gait: int) -> void:
+	if not Net.is_online():
+		return
+	var s := MoveState.new()
+	s.peer_id = Net.my_id()
+	s.stamp = Time.get_ticks_msec()
+	s.epoch = _epochs.get(s.peer_id, 0)
+	s.gait = gait
+	s.position = position
+	s.yaw = yaw
+	s.pitch = pitch
+	_latest[s.peer_id] = s
+
+## Uzaktaki oyuncunun bu fizik adımındaki yumuşatılmış duruşu; bilinmiyorsa null.
+func sample(peer_id: int) -> MoveState:
+	var buffer: Array = _buffers.get(peer_id, [])
+	if buffer.is_empty():
+		return _latest.get(peer_id)
+	var t: float = _tick_time + _clock_offsets[peer_id] - NetConfig.INTERPOLATION_DELAY_MS
+	while buffer.size() > 2 and buffer[1].stamp <= t:
+		buffer.pop_front()
+	if buffer.size() == 1:
+		return buffer[0]
+	var a: MoveState = buffer[0]
+	var b: MoveState = buffer[1]
+	t = clampf(t, a.stamp, b.stamp + NetConfig.EXTRAPOLATION_MS)
+	return MoveState.blend(a, b, (t - a.stamp) / (b.stamp - a.stamp))
+
+func send_all_to(peer_id: int) -> void:
+	for id: int in _latest:
+		_teleported.rpc_id(peer_id, id, _latest[id].position, _epochs.get(id, 0))
+
+## Düşük kare hızında bir karede birkaç fizik adımı art arda çalışır. Gerçek saat kullanılsa
+## uzaktaki gövde aralarında kıpırdamaz, player/ onu durmuş sanıp adımlarını saymazdı.
+func _advance_clock(delta: float) -> void:
+	_tick_time += delta * 1000.0
+	var error := _now() - _tick_time
+	_tick_time += error if absf(error) > 200.0 else error * 0.05
+
+func _physics_process(delta: float) -> void:
+	_advance_clock(delta)
+	if not Net.is_online():
+		return
+	_since_send += delta
+	if _since_send < 1.0 / NetConfig.MOVE_SEND_RATE - 0.001:
+		return
+	_since_send = 0.0
+	if Net.is_host():
+		if Net.players.size() > 1 and not _latest.is_empty():
+			_broadcast.rpc(MoveState.encode(_latest.values()))
+	elif _latest.has(Net.my_id()):
+		_submit.rpc_id(Net.HOST_ID, MoveState.encode([_latest[Net.my_id()]]))
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", NetConfig.CHANNEL_MOVE)
+func _submit(data: PackedByteArray) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if not Net.is_host() or not Net.players.has(sender):
+		return
+	_heard_at[sender] = _now()
+	var states := MoveState.decode(data)
+	if states.size() != 1:
+		return
+	var s := states[0]
+	s.peer_id = sender
+	if s.epoch != _epochs.get(sender, 0):
+		return  # ışınlamadan önce yola çıkmış
+	var guard: MoveGuard = _guards.get_or_add(sender, MoveGuard.new())
+	if guard.accept(s.position, _now() / 1000.0, max_speed(sender)):
+		_store_remote(s)
+	else:
+		teleport(sender, position_of(sender))
+
+static func speed_limit(height: float) -> float:
+	return Tuning.SPEED_RUN * HeightRules.speed_mult(height) * NetConfig.SPEED_TOLERANCE
+
+func max_speed(peer_id: int) -> float:
+	return speed_limit(Net.height_of(peer_id))
+
+@rpc("authority", "call_remote", "unreliable_ordered", NetConfig.CHANNEL_MOVE)
+func _broadcast(data: PackedByteArray) -> void:
+	for s in MoveState.decode(data):
+		if s.peer_id != Net.my_id() and Net.players.has(s.peer_id):
+			_store_remote(s)
+
+func _store_remote(s: MoveState) -> void:
+	var id := s.peer_id
+	if s.epoch != _epochs.get(id, 0):
+		# Işınlama haberi başka kanaldan gelir; hangisi önce gelirse gelsin eski yol silinir.
+		if not _is_newer_epoch(s.epoch, _epochs.get(id, 0)):
+			return
+		_epochs[id] = s.epoch
+		_buffers.erase(id)
+	var buffer: Array = _buffers.get_or_add(id, [])
+	if not buffer.is_empty() and s.stamp <= buffer.back().stamp:
+		return
+	# En hızlı gelen paket saat farkını en iyi gösterir; yavaşlar onu yalnızca azar azar çeker.
+	var offset := s.stamp - _now()
+	var known: float = _clock_offsets.get(id, offset)
+	_clock_offsets[id] = maxf(offset, lerpf(known, offset, 0.02))
+	buffer.append(s)
+	if buffer.size() > MAX_BUFFERED:
+		buffer.pop_front()
+	_latest[id] = s
+
+@rpc("authority", "call_remote", "reliable")
+func _teleported(peer_id: int, position: Vector3, epoch: int) -> void:
+	if Net.players.has(peer_id) and not _is_newer_epoch(_epochs.get(peer_id, 0), epoch):
+		_place(peer_id, position, epoch)
+
+func _place(peer_id: int, position: Vector3, epoch: int) -> void:
+	var s := MoveState.new()
+	if _latest.has(peer_id):
+		s = MoveState.blend(_latest[peer_id], _latest[peer_id], 1.0)
+	s.peer_id = peer_id
+	s.position = position
+	s.epoch = epoch
+	_epochs[peer_id] = epoch
+	_latest[peer_id] = s
+	_buffers.erase(peer_id)
+	teleported.emit(peer_id, position)
+
+## epoch 0-255 arasında döner.
+static func _is_newer_epoch(a: int, b: int) -> bool:
+	return a != b and posmod(a - b, 256) < 128
+
+static func _now() -> float:
+	return Time.get_ticks_usec() / 1000.0
