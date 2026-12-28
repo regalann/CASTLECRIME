@@ -25,13 +25,18 @@ func test_wakes_only_when_meter_is_full() -> void:
 	EventBus.noise_meter_changed.emit(100.0)
 	equal("100'de", lord.state, S.SEARCHING)
 
+## En yakındaki bile kaçacak kadar, uzaktaki saklanacak kadar zaman bulur.
 func test_gives_time_to_hide() -> void:
-	var corridor := level.markers(K.PATROL).filter(func(m: LevelMarker) -> bool: return m.room == &"corridor")[0].position as Vector3
-	add_thief(corridor)
-	wake_at(corridor)
-	var seconds := run(30.0, func() -> bool: return lord.state == S.CHASING)
-	print("  koridorun ortasındakini fark etmesi: %.1f sn" % seconds)
-	check("%.1f sn'de geldi, saklanacak zaman yok" % seconds, seconds > 6.0)
+	add_thief(level.markers(K.OWNER_BED)[0].global_position + lord.global_basis.z * -2.0)
+	noise(thieves[0].body.global_position, 9.0)
+	for case: Array in [["yatağın önündeki", thieves[0].body.global_position, 4.0], ["salondaki", Vector3(20, 0, 19), 7.0]]:
+		creatures.setup(level)
+		lord = creatures.castle_owner
+		thieves[0].at(case[1])
+		wake_at(case[1])
+		var seconds := run(30.0, func() -> bool: return lord.state == S.CHASING)
+		print("  %s: %.1f sn" % [case[0], seconds])
+		check("%s %.1f sn'de fark edildi" % [case[0], seconds], seconds > case[2])
 
 func test_goes_to_the_noise_first() -> void:
 	wake_at(Vector3(12.5, 0, 7))
@@ -136,21 +141,25 @@ func test_feet_under_curtain() -> void:
 	lord.wake()
 	run(3.0)
 	lord.global_position = curtain.global_position + curtain.global_basis.z * 3.0
-	lord.rotation.y = curtain.global_rotation.y  # perdeye bakıyor
+	lord.face(curtain.global_position, 10.0)
 	lord._begin(CastleOwner.Step.LOOK, CreatureTuning.OWNER_LOOK_TIME)
 	run(8.0, func() -> bool: return seen_in_log(&"player_caught") > 0)
 	equal("perdenin altındaki ayaklar", seen_in_log(&"player_caught"), 1)
 
 func test_walls_and_back_block_sight() -> void:
-	var door := level.markers(K.DOOR).filter(func(m: LevelMarker) -> bool: return m.room == &"kitchen|corridor")[0].position as Vector3
-	var body := add_thief(door + Vector3(0, 0, -1.8)).body
-	lord.global_position = door + Vector3(0, 0, 1.8)
-	lord.rotation.y = 0.0
+	var door: LevelMarker = level.markers(K.DOOR).filter(func(m: LevelMarker) -> bool:
+		return &"kitchen" in m.room.split("|") and &"corridor" in m.room.split("|"))[0]
+	var at := Vector3(door.global_position.x, 0, door.global_position.z)
+	var through := Vector3(0, 0, 1)  # koridor mutfağın güneyindedir
+	var body := add_thief(at - through * 2.0).body
+	lord.global_position = at + through * 1.5
+	lord.face(body.global_position, 10.0)
 	check("açık kapıdan görmüyor", lord.can_see(body))
-	body.global_position = door + Vector3(-3.6, 0, -1.8)
+	body.global_position += Vector3(3, 0, 0)
+	lord.face(body.global_position, 10.0)
 	check("duvarın arkasını görüyor", not lord.can_see(body))
-	body.global_position = door + Vector3(0, 0, -1.8)
-	lord.rotation.y = PI
+	body.global_position -= Vector3(3, 0, 0)
+	lord.face(lord.global_position + through, 10.0)
 	check("arkasını görüyor", not lord.can_see(body))
 
 func test_short_and_crouched_are_harder_to_see() -> void:
@@ -170,11 +179,20 @@ func test_all_jailed_ends_quietly() -> void:
 	run(5.0)
 	equal("yakalama", seen_in_log(&"player_caught"), 1)
 
-## Kalkan üstüne düşen kimse yokken bile sayaç kilitli kalmasın: sahip nerede olursa olsun yatağına döner.
-func test_always_returns_from_every_room() -> void:
-	for marker in level.markers(K.PATROL) + level.markers(K.PLAYER_SPAWN):
-		lord.wake()
-		lord.global_position = marker.global_position
-		lord._start_return()
-		var seconds := run(90.0, func() -> bool: return lord.state == S.SLEEPING)
-		check("%s noktasından %.0f sn'de dönemedi" % [marker.room, seconds], lord.state == S.SLEEPING and seconds < CreatureTuning.OWNER_LOST_LIMIT)
+## Sayaç kilitli kalmasın: hangi şatoda, nerede olursa olsun yatağına döner.
+func test_always_returns_in_every_castle() -> void:
+	var done := {}
+	for day in range(1, 11):
+		var path := CastleList.scene_for_day(day)
+		if done.has(path):
+			continue
+		done[path] = true
+		if day > 1:
+			await open_castle(path)
+		for marker in level.markers(K.PATROL) + level.markers(K.PLAYER_SPAWN).slice(0, 1):
+			lord.wake()
+			lord.global_position = marker.global_position
+			lord._start_return()
+			var seconds := run(90.0, func() -> bool: return lord.state == S.SLEEPING)
+			check("%s, %s: %.0f sn'de dönemedi" % [path.get_file(), marker.room, seconds],
+					lord.state == S.SLEEPING and seconds < CreatureTuning.OWNER_LOST_LIMIT)

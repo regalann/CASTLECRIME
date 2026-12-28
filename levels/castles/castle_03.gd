@@ -145,14 +145,14 @@ func _ground() -> void:
 
 	place(&"furniture/rug_rectangle_a", &"hall", 10.0, 4.0, 90)
 	loot(&"vase_porcelain", against(&"furniture/pedestal", &"hall", Wall.N, 5.4))
-	floor_loot(&"grandfather_clock", &"hall", 14.6, 0.8)
+	floor_loot(&"grandfather_clock", &"hall", 17.6, 0.8)
 	wall_loot(&"painting_portrait", &"hall", Wall.S, 15.6, 2.40)
 	hide(&"curtain", &"hall", Wall.S, 4.0)
 	torch(&"hall", Wall.N, 7.2)
 	torch(&"hall", Wall.N, 12.8)
-	var guard_bird := wall_hazard(&"cuckoo", &"hall", Wall.N, 10.0, CastleTuning.HIGH_REACH)
+	var guard_bird := wall_hazard(&"cuckoo", &"hall", Wall.N, 14.4, CastleTuning.HIGH_REACH)
 	guard_bird.zone = area(&"hall", 8.0, 0.5, 4.0, 3.0)
-	switch(guard_bird, &"hall", Wall.N, 10.0)
+	switch(guard_bird, &"hall", Wall.N, 14.4)
 
 	against(&"furniture/shelves", &"pantry", Wall.E, 3.0)
 	against(&"furniture/crates_stacked", &"pantry", Wall.E, 6.4)
