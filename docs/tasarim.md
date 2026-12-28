@@ -1,6 +1,6 @@
 # CASTLECRIME: ortak tasarım ve mimari
 
-Her ajan işe başlamadan önce bu belgeyi ve `ajanlar.md` dosyasını okur. Bir kural burada yazıyorsa ona uyulur; değişmesi gerekiyorsa mimari masasına yazılır.
+Her ajan işe başlamadan önce bu belgeyi, `satolar.md` ve `ajanlar.md` dosyalarını okur. Bir kural burada yazıyorsa ona uyulur; değişmesi gerekiyorsa mimari masasına yazılır.
 
 **Motor:** Godot 4.8 (28 Aralık 2026'da seçildi). Herkes aynı sürümü kullanır: 4.8-stable, standart (GDScript) paket.
 
@@ -12,20 +12,22 @@ Beş arkadaş gece bir şatoya girer, eşya çalar ve her gün belirlenen değer
 
 Günün akışı:
 
-1. **Lobi:** oyuncular toplanır, günün hedefini görür.
+1. **Lobi:** oyuncular toplanır, günün şatosunu ve hedefini görür.
 2. **Soygun:** 10 dakika. [V] Eşyalar şatodan çıkarılıp arabaya konunca sayılır. [V]
-3. **Sonuç:** toplam hedefe ulaştıysa ertesi gün başlar ve hedef artar. Ulaşmadıysa oyun biter, 1. güne dönülür. [V]
+3. **Sonuç:** toplam hedefe ulaştıysa ertesi gün başlar, hedef artar ve ekip başka bir şatoya geçer. [E] Ulaşmadıysa bölümünün ilk şatosuna döner. [V]
 
-1-5 kişiyle oynanır; hedef beş kişiye göre ayarlanır. [V]
+On gün, on şato vardır; her şatonun kendi engelleri olur. [E] Sıra, hedefler ve bütün engeller: [satolar.md](satolar.md).
+
+1-5 kişiyle oynanır; hedef kişi sayısına göre ayarlanır. [V]
 
 ## 2. Mekanikler
 
 ### Boy aktarımı
 - **Temel kural [E]: kimse kendi kendine uzayamaz veya kısalamaz. Boy yalnızca oyuncudan oyuncuya geçer; uzamak için bir arkadaşının sana boyunu vermesi gerekir, veren o kadar kısalır.** Boyu tek başına değiştiren tuş, eşya veya güçlendirme eklenmez.
-- Bu yüzden takımın toplam boyu hiç değişmez.
+- Bu yüzden oyundaki takımın toplam boyu gün boyunca değişmez; yalnızca biri oyundan çıkarsa onun boyu da onunla gider.
 - Herkes 1,85 m başlar. [E] En az 1,00 m, en çok 2,70 m. [V]
 - Veren oyuncu, 2 m içindeki arkadaşına bakıp tuşa basılı tutar; saniyede 25 cm geçer. [V] Arkadaşından zorla boy alınamaz. [V]
-- Aktarım dışında boy yalnızca iki durumda değişir: gün başında herkes 1,85 m'ye döner, oyundan ayrılanın fazla veya eksik boyu kalanlara paylaştırılır. [V]
+- Aktarım dışında boy yalnızca gün başında değişir: herkes 1,85 m'ye döner. Oyundan çıkanın boyu kimseye dağıtılmaz, aynı gün dönerse kaldığı boydan sürer. [V]
 
 | | Kısalınca | Uzayınca |
 |---|---|---|
@@ -84,14 +86,17 @@ Hazır dosyalar:
 | `core/tuning.gd` | Bütün denge sayıları. Başka yere sayı yazılmaz. |
 | `core/height_rules.gd` | Boydan hız, ses, perde, uzanma ve aktarım |
 | `core/noise_rules.gd` | Duyma yarıçapı ve sayaç |
-| `core/day_rules.gd` | Günün hedefi |
+| `core/day_rules.gd` | Günün hedefi, kişi sayısına göre |
+| `core/castles.gd` | Şato sırası, engel etiketleri, bölümler, ganimet toplamı |
+| `core/castle_tuning.gd` | Şatoların ve engellerin sayıları |
+| `core/obstacle_rules.gd` | Engellerin boy ve sesle ilgili hesapları |
 | `core/event_bus.gd` | Ortak durumlar ve sinyaller |
 | `tests/run_tests.gd` | Yukarıdakilerin testleri |
 
 ## 5. Birlikte çalışma kuralları
 
 1. Her klasörün tek sahibi vardır (`ajanlar.md`). Başkasının klasörüne yazma; sahibine söyle.
-2. `core/` mimarinindir, içindeki `tuning.gd` sayıları gameplay'indir. Sinyal eklemek serbest, var olanı değiştirmek değil.
+2. `core/` mimarinindir, içindeki `tuning.gd` ve `castle_tuning.gd` sayıları gameplay'indir. Sinyal eklemek serbest, var olanı değiştirmek değil.
 3. Başkasının işi hazır değilse sahtesini kendi klasöründe yap, sinyal adlarına uy.
 4. Her sahne tek başına açılıp denenebilsin.
 5. Ağ sınıfına bağlı her özellik en az iki oyuncuyla denenir.
