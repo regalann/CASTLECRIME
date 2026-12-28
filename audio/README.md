@@ -47,8 +47,9 @@ Test: `tests/run.sh audio/`. Hazır turu kaydetmek için: `godot --path . --writ
 `ObstacleSounds` şunları kendiliğinden çalar, engeli yazanın bir şey yapması gerekmez:
 
 - **Şato saati** (`castle_cycle_changed`): çan, gelgit, rüzgâr, asker müziği, ejderhanın horlaması. Çan, gelgit ve rüzgârdan önce uyarı sesi gelir.
-- **Gürültü** (`noise_made`, OBSTACLE): 6 m içindeki en yakın engelin sesi. Kaz bağırır, tablo çığlık atar, guguk öter, taklit sandık ısırır. Sisin gürültüsünde `peer_id` öksüren oyuncudur; boyuna göre öksürür. Penguen sürüsü yürürken yarım saniyede bir duyurur; cıvıltısı en çok saniyede bir çalar (`NOISE_GAP`).
+- **Gürültü** (`noise_made`, OBSTACLE): 6 m içindeki en yakın engelin sesi; gürültüsü olmayan engeller (gıcırdayan döşeme, gelgit) sayılmaz. Kaz bağırır, tablo çığlık atar, guguk öter, taklit sandık ısırır. `peer_id` doluysa siste öksüren oyuncudur; boyuna göre öksürür. Penguen sürüsü yürürken yarım saniyede bir duyurur; cıvıltısı en çok saniyede bir çalar (`NOISE_GAP`).
 - **Adımlar ve boştaki ses:** `obstacles` grubundaki, `tag` alanı olan canlılar. Canlı yoksa ses, şatodaki HAZARD noktasından gelir.
+- **Engelin durumu** (`obstacle_state_changed`): tabloya veya kafese örtü asılınca hışırtı; dağıtılan sis dönene kadar tıslamaz.
 - **Zemin ve su:** `PlayerBody.floor_tag()` ve `is_swimming()`.
 
 Kalan anları engeli yazan `sound_requested(ses, konum)` ile her makinede ister:
