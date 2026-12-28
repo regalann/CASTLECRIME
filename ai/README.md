@@ -7,10 +7,14 @@ Oyun sahnesine tek düğüm konur: `ai/creatures.tscn`. Adı ve yolu her makined
 | `creatures.gd` | Doğurma, gürültüyü dağıtma, yemler, istemcilere yer ve hareket gönderme |
 | `creature.gd` | Ortak gövde: yol bulma, zemine basma, görüş çizgisi. Yeni canlı bunu genişletir. |
 | `cat.gd` (`CastleCat`), `castle_owner.gd` | Kedi ve şato sahibi |
+| `obstacle_creature.gd` | Öteki canlıların ortak alanları: `obstacle_id`, `tag`, `state` |
+| `flock.gd` | Birlikte karar verenlerin ortağı: `goose_flock.gd`, `penguin_flock.gd`, `soldier_squad.gd`; üyeleri `goose.gd`, `penguin.gd`, `toy_soldier.gd` |
+| `portrait.gd`, `ghost.gd`, `parrot.gd`, `mimic.gd`, `dragon.gd` | Tek başına duranlar |
+| `pace_watch.gd` | Oyuncuların hızı; koşanı host'ta yerinden anlar |
 | `creature_ear.gd` | Duyduklarını biriktiren kulak |
 | `thief_watch.gd` | Kim ortada, kim saklı, kim zindanda |
 | `creature_tuning.gd` | Davranış sayıları [V]. Ortak olanlar `core/tuning.gd` içindedir. |
-| `demo/ai_demo.tscn` | Denemek için (F6): üç hırsız, süt, saklanma, bağırma |
+| `demo/ai_demo.tscn` | Denemek için (F6): üç hırsız, yemler, saklanma, bağırma. Başka gün: `godot --path . res://ai/demo/ai_demo.tscn -- --day=2` |
 
 Test: `tests/run.sh ai/`
 
@@ -31,19 +35,57 @@ Test: `tests/run.sh ai/`
 - Boş dolaplara da eğilip bakar. Dolu ama şüphelenmediği dolabı açmaz.
 - Süre bitince yatağına yürür. Yatınca `owner_state_changed(SLEEPING)` yayar, sayacı `rules/` sıfırlar. Dönerken gördüğünü yine kovalar.
 
+## Kazlar (2. şato)
+
+- Beş kaz avluda elebaşının arkasında gezer. Yürüyene karışmazlar.
+- Avluda koşana 0,2 saniyede başlarını kaldırır, 0,8 saniyede peşine takılırlar. Her kaz saniyede bir bağırır; koşmayı sürdüren sayacı 29 saniyede doldurur. 3 saniye koşmayınca, saklanınca veya avludan çıkınca yatışırlar.
+- 1,40 m ve altından kaçarlar ve onu kovalamazlar. Arkalarından yürüyen kısa oyuncu onları kümese sokar; sürgü kapanınca içeridekiler kilitli kalır, kapanmazsa 12 saniye sonra çıkarlar.
+- 14 m yakına, avluya veya kümese konan mısırı 30 saniye yerler, o sırada kimseye aldırmazlar.
+
+## Tablo ve hayalet (4. şato)
+
+- **Tablo** alanındaki hırsızın gözü 1,50-2,00 m arasındaysa 0,8 saniyede bağırır (12), görmeyi sürdürürse yaklaşık 3 saniyede bir yineler. Çömelen, 1,60'tan kısa ve 2,10'dan uzun olan görünmez. Örtülünce kördür.
+- **Hayalet** yalnızca üstünde eşya olana yaklaşır (2,4 m/sn; yürüyen uzaklaşır). 14 m içinden yüzü ona dönük biri varken donar. Dokununca elindekini kapar, 2,5 saniye bakışa aldırmadan kaçar, eşyayı başka odaya bırakır; bu sırada 1,5 saniye bakılırsa orada bırakır. Sonra 20 saniye kimseye yaklaşmaz. Avizesi yanan odaya girmez, içindeyse kaçar.
+
+## Papağan (6. ve 9. şato)
+
+Yakınındaki konuşmayı 6 saniye sonra bağırarak yineler (12). Fısıltıyı ve uzaktakini duymaz. Örtü susturur; 3 m yakına konan bisküviyi 40 saniye yer. Sözü `voice/voice_echo.gd` çalar.
+
+## Penguenler (7. şato)
+
+Kapının önünde durur ve gövdeleriyle yolu kapatırlar. 9 m yakındaki en uzun oyuncunun peşine tek sıra takılırlar; her adımları gürültüdür. En uzun iki kişinin boy farkı 10 cm'den azsa şaşırıp dururlar. Balığı 30 saniye yerler. Annesiz kalınca avluda gezip ara ara kapıya dönerler. Yürürken içlerinden geçilir.
+
+## Kurmalı askerler (8. şato)
+
+Dört asker müzikle yürür. Müzik susunca 0,3 saniye pay verir, sonra durduğu yerden 20 cm kayanı 16 m'den görüp boru öttürürler (25; oyuncu başına sessizlikte bir kez). Arkadan yaklaşan anahtarlarını çekerse o gün bir daha kıpırdamazlar.
+
+## Taklit sandık (9. şato)
+
+5 m içinde konuşulunca kıkırdar. 95 cm'ye gireni ısırıp tutar (20), 15 saniyede bırakır. Yanına 1,5 m'ye düşen eşyayı da ısırır. Isırdıktan sonra 25 saniye ağzı açık ve zararsızdır.
+
+## Ejderha (10. şato)
+
+Horlarken duymaz. Nefes alırken salondaki sesleri biriktirir: önce tek gözünü açar, sonra uyanır. Uyanınca salondakiler elindekini düşürür, kükremesi sayacı doldurup sahibi kaldırır. 8 m içinde biri ince (1,35 ve altı) biri kalın (2,35 ve üstü) 5 saniye ninni söylerse 20 saniye hiçbir şey duymaz; ince ve kalın ses tek başına da uyandırmaz.
+
 ## Öteki masalarla anlaşma
 
 | Yön | Sinyal |
 |---|---|
 | Dinleriz | `castle_ready`, `phase_changed`, `noise_made`, `noise_meter_changed` (dolunca uyanır), `noise_mask_changed` (açıkken sağırdırlar), `hide_entered`/`hide_exited` (`spot_id`, `LevelMarker` HIDE kimliğidir), `player_freed`, `player_rejoined` |
-| `bait_placed(id, kind, konum)` | `interact/` yayar. Kedi yalnızca `&"milk"` ile ilgilenir. Biri geri alınırsa `item_picked_up` yeter. |
+| `bait_placed(id, kind, konum)` | `interact/` yayar. Kedi `&"milk"`, kazlar `&"corn"`, papağan `&"biscuit"`, penguenler `&"fish"` ile ilgilenir. Biri geri alınırsa `item_picked_up` yeter. |
+| `switch_changed(hazard_id, tag, on, switch_id)` | `interact/` yayar: `geese` için `on` sürgü kapalı, `portrait` ve `parrot` için örtülü, `ghost` için avize yanık (oda, `switch_id` noktasının `settings.room` alanı). |
+| `key_pulled(obstacle_id, member_id)` | `interact/` yayar: askerin anahtarı çekildi. Çekilebilir mi: `ToySoldier.can_pull_key(oyuncunun yeri)`. |
+| `item_snatched`, `snatch_ended` | Biz yayarız (hayalet). Eşyayı `interact/` taşır. |
+| `player_grabbed(peer_id, obstacle_id)` | Biz yayarız (taklit sandık). `player_released` süre dolunca bizden, arkadaşı kurtarınca `interact/`'tan gelir. |
+| `castle_cycle_changed` | `rules/` yayar: `soldiers` açıkken müzik susmuştur, `dragon` açıkken horlar. Uyanan ejderha `castle_cycle_hold_requested` ile horlamayı durdurur. |
 | `bait_finished(id)` | Biz yayarız; kabı `interact/` boşaltır. |
 | `drop_forced(peer_id)` | Biz yayarız; elindekini `interact/` düşürür. |
 | `player_caught(peer_id)` | Biz yayarız; saklandığı yerden çıkarmak ve zindana taşımak `interact/` işidir. |
-| `cat_state_changed`, `owner_state_changed` | Değiştiği anda. Şato kurulunca başlangıç durumu da yayılır, soygun sürerken katılan istemcide son bilinen durum. |
+| `noise_made(..., OBSTACLE, 0)` | Biz yayarız: canlıların bağırışı ve penguenlerin adımı. |
+| `cat_state_changed`, `owner_state_changed`, `obstacle_state_changed` | Değiştiği anda. Şato kurulunca başlangıç durumu da yayılır, soygun sürerken katılan istemcide son bilinen durum. |
 
-- **Gruplar:** hepsi `creatures`, kediler ayrıca `cats`, sahip `castle_owner`. `state` alanı her makinede doğrudur.
-- **Görüntü:** `animation/cat_view.tscn` ve `owner_view.tscn` varsa kendiliğinden eklenir, yoksa düz model. `look_at_point`, `pounce`, `peek`, `catch_player` çağrıları her makinede oynar.
+- **Gruplar:** hepsi `creatures`, kediler ayrıca `cats`, sahip `castle_owner`, ötekiler `obstacles` (sürünün üyeleri aynı `obstacle_id` ve `state` değerini taşır). `state` alanı her makinede doğrudur.
+- **Görüntü:** `animation/<ad>_view.tscn` (`cat`, `owner`, `goose`, `portrait`, `ghost`, `parrot`, `penguin`, `soldier`, `mimic`, `dragon`) varsa kendiliğinden eklenir, yoksa düz model. `look_at_point`, `pounce`, `peek`, `catch_player`, `honk`, `peck`, `shout`, `snatch`, `trumpet`, `roar` çağrıları her makinede oynar.
 - **Kapılar:** canlılar gezinme ağıyla yürür, hiçbir gövdeye çarpmaz. Kapalı kanat katman 8'de ise görüşü keser.
 - **Ağ:** yerler 4. kanaldan saniyede 20 kez, yalnızca şatosunu kurmuş istemcilere gider. İki süreçli deneme: `tests/test_two_machines.gd`.
 
@@ -64,6 +106,29 @@ Test: `tests/run.sh ai/`
 | `CHASING` | Koşar |
 | `RETURNING` | Yatağına yürür |
 
+| Kazlar (`geese`) | |
+|---|---|
+| 0 `GUARD` | Gezer, otlar |
+| 1 `ALERT` | Durup koşana bakar |
+| 2 `CHASING` | Kovalar; saniyede bir `honk`, dibindeyse `peck` |
+| 3 `HERDED` | Kısa oyuncudan kaçar |
+| 4 `EATING` | Mısıra gider ve yer |
+| 5 `PENNED` | Hepsi kümeste kilitli |
+
+Ötekiler, `obstacle_state_changed` ile aynı sayılar:
+
+| `tag` | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| `portrait` | bakınır | şüphelendi | bağırıyor | örtülü | |
+| `ghost` | geziyor | yaklaşıyor | donuk | eşya götürüyor | ışıktan kaçıyor |
+| `parrot` | sakin | ezberledi, bekliyor | bağırıyor | yiyor | örtülü |
+| `penguins` | sakin | peşinde | şaşkın | yiyor | |
+| `soldiers` | yürüyor | duruyor, bakıyor | yakaladı | kurması bitti | |
+| `mimic` | gizli | kıkırdıyor | ısırdı, tutuyor | ağzı açık | |
+| `dragon` | nefes alıyor | horluyor | tek gözü açık | uyanık | |
+
+Kurması biten asker yalnızca kendisi için, `ToySoldier.member_id` (1000 ve üstü) kimliğiyle 3 yayar.
+
 ## Yeni canlı eklemek
 
-`Creature`'ı genişlet; `setup` içinde görüntüyü ekle, `think(delta)` içinde karar ver, `on_noise` ile dinle. `travel`, `face`, `clear_line`, `path_length` hazırdır. Ardından `Creatures.setup` içinde kendi noktasından doğur.
+`Creature`'ı genişlet; `setup` içinde görüntüyü ekle, `think(delta)` içinde karar ver, `on_noise` ile dinle. `travel`, `face`, `clear_line`, `path_length` hazırdır. Kedi ve sahip dışındakiler `ObstacleCreature`'dır. Ardından `Creatures.setup` içinde kendi etiketli noktasından (`marked`) doğur.

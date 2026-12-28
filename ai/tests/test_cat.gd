@@ -66,7 +66,7 @@ func test_tires_and_goes_back_to_sleep() -> void:
 	thieves[0].body.global_position = Vector3(500, 0, 500)
 	run(60.0, func() -> bool: return cat.state == S.SLEEPING)
 	equal("durumlar", states(&"cat_state_changed"), [S.CHASING, S.STIRRING, S.SLEEPING])
-	check("yatağına dönmedi", cat.flat_distance(Creatures.cat_beds(level)[0].position) < 0.3)
+	check("yatağına dönmedi", cat.flat_distance(Creatures.marked(level, &"cat")[0].position) < 0.3)
 
 ## 35 cm alan kediyi kaçırır; bir santim eksiği kaçırmaz.
 func test_tall_friend_scares_it() -> void:

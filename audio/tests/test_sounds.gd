@@ -30,7 +30,13 @@ func after_each() -> void:
 	audio.queue_free()
 	for child in get_children():
 		child.queue_free()
-	await frames(2)
+	await _settle()
+
+## Bilgisayar yavaşken arka arkaya fizik karesi koşabilir; her ikisinden de geçilmesini bekler.
+func _settle() -> void:
+	for i in 2:
+		await get_tree().physics_frame
+		await get_tree().process_frame
 
 func _heard(cue: StringName) -> bool:
 	return heard.any(func(h: Array) -> bool: return h[0] == cue)
@@ -128,7 +134,7 @@ func test_surface_changes_the_step() -> void:
 	ground.set_meta(&"surface", "floor_wood_large")
 	add_child(ground)
 	ground.position = Vector3(0, -0.5, 0)
-	await frames(2)
+	await _settle()
 	equal("ahşapta ahşap sesi", _step_at(Tuning.HEIGHT_BASE)[0], &"step/wood")
 
 func test_mask_softens_steps() -> void:
@@ -142,7 +148,7 @@ func test_mask_softens_steps() -> void:
 func test_cat_follows_its_state() -> void:
 	var cat := _put(FakeCat.new(), &"cats")
 	EventBus.castle_ready.emit(1)
-	await frames(2)
+	await _settle()
 	check("uyuyan kedi mırlar", &"cat/sleep" in _loops())
 	EventBus.cat_state_changed.emit(0, EventBus.CatState.STIRRING)
 	check("kıpırdanır", _heard(&"cat/stir"))
@@ -159,10 +165,10 @@ func test_cat_follows_its_state() -> void:
 func test_owner_follows_his_state() -> void:
 	_put(Node3D.new(), &"castle_owner")
 	EventBus.castle_ready.emit(1)
-	await frames(2)
+	await _settle()
 	check("uyurken horlar", &"owner/snore" in _loops())
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
-	await frames(2)
+	await _settle()
 	check("uyanınca bağırır", _heard(&"owner/wake"))
 	check("horlama biter", &"owner/snore" not in _loops())
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.CHASING)
@@ -190,7 +196,7 @@ func test_height_flow_sounds_on_both_sides() -> void:
 	receiver.height = Tuning.HEIGHT_MAX
 	giver.height = Tuning.HEIGHT_MIN
 	EventBus.height_flow_started.emit(1, 2)
-	await frames(2)
+	await _settle()
 	var loops := _loops()
 	check("veren küçülme sesi çıkarır", &"height/shrink" in loops)
 	check("alan büyüme sesi çıkarır", &"height/grow" in loops)
@@ -202,7 +208,7 @@ func test_humming_pitch_follows_height() -> void:
 	var body: FakePlayer = _put(FakePlayer.new(), &"players")
 	body.height = Tuning.HEIGHT_MAX
 	EventBus.humming_changed.emit(PEER, true)
-	await frames(3)
+	await _settle()
 	var hum: SoundLoop = sfx.get_children().filter(func(n: Node) -> bool: return n is SoundLoop)[0]
 	near("uzunun mırıltısı kalın", hum.pitch_scale, HeightRules.voice_pitch(Tuning.HEIGHT_MAX), 0.01)
 	EventBus.humming_changed.emit(PEER, false)
@@ -211,7 +217,7 @@ func test_humming_pitch_follows_height() -> void:
 func test_loop_ends_with_its_node() -> void:
 	var body := _put(FakePlayer.new(), &"players")
 	EventBus.humming_changed.emit(PEER, true)
-	await frames(2)
+	await _settle()
 	body.queue_free()
 	await get_tree().create_timer(0.6).timeout
 	equal("oyuncu gidince ses kalmaz", _loops(), [])
@@ -252,10 +258,10 @@ func test_music_mix_follows_danger() -> void:
 
 func test_music_follows_the_game() -> void:
 	var music: MusicDirector = audio.get_node("Music")
-	await frames(3)
+	await _settle()
 	check("menüde lobi müziği", music.is_lobby_playing())
 	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
-	await frames(3)
+	await _settle()
 	check("soygun müziği başladı", music.is_heist_playing())
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
 	equal("uyanınca vurgu", music.current_sting(), "sting_owner_awake")

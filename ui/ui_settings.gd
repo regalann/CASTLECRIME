@@ -10,9 +10,10 @@ const MOUSE_MIN := 0.03          # derece / piksel
 const MOUSE_MAX := 0.33
 const FOV_MIN := 60.0            # derece, dikey
 const FOV_MAX := 100.0
+enum Mic { OPEN, PUSH_TO_TALK, OFF }
 const _SECTION := "settings"
 const _SAVED := ["language", "fullscreen", "hud_scale", "reduce_motion", "player_name", "last_address",
-	"mouse_sensitivity", "fov", "invert_y", "crouch_toggles", "run_toggles", "head_bob", "volumes", "keys"]
+	"mouse_sensitivity", "fov", "invert_y", "crouch_toggles", "run_toggles", "head_bob", "volumes", "keys", "mic", "mic_gain"]
 
 ## Testler oyuncunun kaydına dokunmasın diye değiştirir.
 static var path := "user://settings.cfg"
@@ -32,6 +33,9 @@ static var head_bob := true
 static var volumes: Dictionary = {}
 static var keys: Dictionary = {}   # eylem -> KeyBinds.pack()
 
+static var mic := Mic.OPEN as int
+static var mic_gain := 0.0       # dB, "ayarla" düğmesi bulur
+
 static var _texts_loaded := false
 
 
@@ -44,6 +48,7 @@ static func read() -> void:
 			var saved: Variant = file.get_value(_SECTION, key, now)
 			if typeof(saved) == typeof(now):
 				script.set(key, saved)
+	mic = clampi(mic, Mic.OPEN, Mic.OFF)
 	if not HUD_SCALES.has(hud_scale):
 		hud_scale = 1.0
 
@@ -72,6 +77,19 @@ static func apply_controls() -> void:
 	Controls.crouch_toggles = crouch_toggles
 	Controls.run_toggles = run_toggles
 	Controls.head_bob_scale = 1.0 if head_bob else 0.0
+
+
+## Mikrofon yalnızca odadayken açılır; "kapalı" seçildiyse orada da kapalı kalır.
+static func apply_voice(voice: VoiceChat, in_room: bool) -> void:
+	if voice == null:
+		return
+	if mic != Mic.OFF:
+		voice.mode = VoiceChat.Mode.PUSH_TO_TALK if mic == Mic.PUSH_TO_TALK else VoiceChat.Mode.OPEN
+	var on := in_room and mic != Mic.OFF
+	if voice.mic_enabled != on:
+		voice.mic_enabled = on
+	if voice.sender:
+		voice.sender.gain_db = mic_gain
 
 
 ## Pencere kipi yalnızca oyuncu değiştirince ya da açılışta uygulanır.

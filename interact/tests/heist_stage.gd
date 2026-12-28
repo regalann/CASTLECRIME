@@ -113,6 +113,12 @@ func bait() -> GameItem:
 static func is_high(i: GameItem) -> bool:
 	return i.grab_point().y - Tuning.REACH_ABOVE_HEAD > Tuning.HEIGHT_BASE + 0.01
 
+func marker_of(i: GameItem) -> LevelMarker:
+	var tools: int = ItemWorld.SOURCES[&"level_tool"]
+	if i.item_id >= tools:
+		return level.markers(LevelMarker.Kind.TOOL)[i.item_id - tools]
+	return level.markers(LevelMarker.Kind.LOOT)[i.item_id - ItemWorld.SOURCES[&"level_loot"]]
+
 func key_of(i: GameItem) -> StringName:
 	return StringName("item:%d" % i.item_id)
 
@@ -123,7 +129,8 @@ func spot(tag: StringName) -> HideSpot:
 	return null
 
 ## Gövdeyi, noktaya elin yetişeceği boş bir yere koyar ve ona döndürür. Yer yoksa false.
-func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3) -> bool:
+## floor_y: noktanın bulunduğu katın zemini; verilmezse noktanın yüksekliğinden bulunur.
+func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3, floor_y := NAN) -> bool:
 	var probe := CylinderShape3D.new()
 	probe.radius = InteractRules.radius_of(body) + 0.03
 	probe.height = body.height - 0.2
@@ -132,7 +139,9 @@ func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3) -> bool
 	query.collision_mask = BodyTuning.LAYER_WORLD | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM | BodyTuning.LAYER_DOOR
 	query.exclude = [body.get_rid()]
 	var space := get_world_3d().direct_space_state
-	var ground := floorf(point.y / LevelLayout.STOREY) * LevelLayout.STOREY + LevelLayout.FLOOR_TOP
+	if is_nan(floor_y):
+		floor_y = floorf(point.y / LevelLayout.STOREY) * LevelLayout.STOREY
+	var ground := floor_y + LevelLayout.FLOOR_TOP
 	for i in 8:
 		var distance := lerpf(near, far, i / 7.0)
 		for a in 24:
@@ -153,7 +162,7 @@ func offer_for(body: PlayerBody, key: StringName) -> InteractOffer:
 
 ## Yanına gidip alır; engel varsa engelin adını, yoksa &"" döndürür.
 func grab(body: PlayerBody, i: GameItem) -> StringName:
-	if not await stand_by(body, i.grab_point()):
+	if not await stand_by(body, i.grab_point(), 0.6, 1.3, marker_of(i).floor_y):
 		return &"NO_PLACE"
 	var o := offer_for(body, key_of(i))
 	if o == null:

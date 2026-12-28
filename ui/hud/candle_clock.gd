@@ -36,10 +36,10 @@ func _on_time(seconds: int) -> void:
 	var hurry := seconds <= HURRY
 	_style.fill = UiPalette.ALARM if hurry else UiPalette.CREAM
 	for i in _digits.goal.size():
-		_digits.goal[i] = 100.0 + (60.0 * (1.0 - float(seconds) / HURRY) if hurry else 0.0)
+		_digits.goal[i] = 100.0 + (16.0 * (1.0 - float(seconds) / HURRY) if hurry else 0.0)
 	if hurry and not UiSettings.reduce_motion:
 		for i in _digits.value.size():
-			_digits.value[i] = _digits.goal[i] + 45.0
+			_digits.value[i] = _digits.goal[i] + 14.0
 
 
 func _process(delta: float) -> void:
@@ -55,5 +55,5 @@ func _draw() -> void:
 	Candle.draw(ink, Vector2(size.x - 44.0, size.y - 14.0), maxf(TALL * fraction(), 3.0), WIDTH, _time, _seconds > 0)
 	ink.flush(self)
 	var text := clock_text(_seconds)
-	var wide := StretchType.width(text, 34.0, _style, true)
-	StretchType.draw(self, text, Vector2(size.x - 92.0 - wide, size.y - 14.0), 34.0, _style, _digits.value, [], true)
+	var wide := StretchType.width(text, 40.0, _style, true)
+	StretchType.draw(self, text, Vector2(size.x - 92.0 - wide, size.y - 14.0), 40.0, _style, _digits.value, [], true)

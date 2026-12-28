@@ -46,5 +46,5 @@ func _on_chosen(key: StringName) -> void:
 
 func _draw() -> void:
 	_big.fill = UiPalette.CREAM
-	_write(tr(&"PAUSE_TITLE"), Vector2(size.x * 0.5, size.y * 0.42), 120.0, _big, 135.0)
-	_write(tr(&"PAUSE_NOTE"), Vector2(size.x * 0.5, size.y * 0.42 + 60.0), 24.0, _note)
+	_write(tr(&"PAUSE_TITLE"), Vector2(size.x * 0.5, size.y * 0.42), 120.0, _big, 115.0)
+	_write(tr(&"PAUSE_NOTE"), Vector2(size.x * 0.5, size.y * 0.42 + 64.0), 32.0, _note)

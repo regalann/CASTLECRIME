@@ -3,7 +3,14 @@ extends Control
 ## Nişandaki eşya, kapı veya saklanma yeri: ne yapılır, değeri ne, yapılamıyorsa neden.
 ## Engel boysa eksik ya da fazla santimi söyler: "40 CM LAZIM".
 
-const _HEIGHT_BLOCKS: Array[StringName] = [&"BLOCK_TOO_HIGH", &"BLOCK_TOO_TALL"]
+## Değer: uzamak mı gerekiyor (1), kısalmak mı (-1), tam o boy mu (0).
+const _HEIGHT_BLOCKS: Dictionary[StringName, int] = {
+	&"BLOCK_TOO_HIGH": 1, &"BLOCK_NEEDS_DEEP_VOICE": 1,
+	&"BLOCK_TOO_TALL": -1, &"BLOCK_NEEDS_THIN_VOICE": -1,
+	&"BLOCK_WRONG_HEIGHT": 0,
+}
+const _VOICE_BLOCKS: Array[StringName] = [&"BLOCK_NEEDS_DEEP_VOICE", &"BLOCK_NEEDS_THIN_VOICE"]
+const _MEASURE := &"ACTION_MEASURE"
 
 var book: CrewBook
 
@@ -57,7 +64,10 @@ func missing_cm() -> int:
 	if me == null or not _HEIGHT_BLOCKS.has(_blocker):
 		return 0
 	var gap := _needed - me.height
-	return maxi(ceili(gap * 100.0 - 0.01), 0) if _blocker == &"BLOCK_TOO_HIGH" else mini(floori(gap * 100.0 + 0.01), 0)
+	var way := _HEIGHT_BLOCKS[_blocker]
+	if way > 0 or (way == 0 and gap > 0.0):
+		return maxi(ceili(gap * 100.0 - 0.01), 0)
+	return mini(floori(gap * 100.0 + 0.01), 0)
 
 
 func _process(delta: float) -> void:
@@ -71,6 +81,11 @@ func _draw() -> void:
 		return
 	var at := Vector2(size.x * 0.5, size.y * 0.61)
 	var name_text := UiText.title(_subject)
+	if _action == _MEASURE and _blocker == &"":
+		# Kapı kendi açılır, basılacak tuş yok
+		_note.fill = UiPalette.GOLD
+		StretchType.draw_centered(self, StretchType.upper(tr(&"GATE_RIGHT")), at, 34.0, _note, [grow])
+		return
 	if _blocker == &"":
 		var text := tr(_action) + ": " + name_text
 		var right := KeyHint.draw(self, Controls.INTERACT, text, at, _progress_heights(StretchType.upper(text), grow))
@@ -78,16 +93,17 @@ func _draw() -> void:
 			_draw_value(Vector2(right + 26.0, at.y), grow)
 		return
 	var cm := missing_cm()
-	if cm == 0:
-		_note.fill = UiPalette.CREAM
-		StretchType.draw_centered(self, StretchType.upper(name_text + ": " + tr(_blocker)), at, 24.0, _note, [grow])
-		return
 	_note.fill = UiPalette.CREAM
-	StretchType.draw_centered(self, StretchType.upper(name_text), at - Vector2(0, 30), 22.0, _note, [grow])
+	if cm == 0:
+		StretchType.draw_centered(self, StretchType.upper(name_text + ": " + tr(_blocker)), at, 30.0, _note, [grow])
+		return
+	if _VOICE_BLOCKS.has(_blocker):
+		name_text += ": " + tr(_blocker)
+	StretchType.draw_centered(self, StretchType.upper(name_text), at - Vector2(0, 34), 28.0, _note, [grow])
 	var line := tr(&"BLOCK_NEED_CM" if cm > 0 else &"BLOCK_SPARE_CM") % absi(cm)
-	# Eksik çoksa yazı da uzar
-	var tall := grow * (1.0 + minf(absi(cm), 85) / 85.0 * 0.9 if cm > 0 else 0.62)
-	StretchType.draw_centered(self, StretchType.upper(line), at + Vector2(0, 14.0 + 32.0 * tall / 100.0), 32.0, _gap, [tall])
+	# Uzaman gerekiyorsa yazı biraz uzun, kısalman gerekiyorsa biraz basık
+	var tall := grow * (1.15 if cm > 0 else 0.92)
+	StretchType.draw_centered(self, StretchType.upper(line), at + Vector2(0, 14.0 + 38.0 * tall / 100.0), 38.0, _gap, [tall])
 
 
 ## Basılı tutulan işte harfler soldan sağa sırayla uzar.
@@ -96,7 +112,7 @@ func _progress_heights(text: String, grow: float) -> PackedFloat32Array:
 		return [grow]
 	var out := PackedFloat32Array()
 	for i in text.length():
-		out.append(grow * (1.0 + 0.75 * clampf(_progress * (text.length() + 2.0) - i, 0.0, 1.0)))
+		out.append(grow * (1.0 + 0.25 * clampf(_progress * (text.length() + 2.0) - i, 0.0, 1.0)))
 	return out
 
 
@@ -106,4 +122,4 @@ func _draw_value(at: Vector2, grow: float) -> void:
 	ink.disc(at + Vector2(6, -12), Vector2(7, 7) * grow / 100.0, UiPalette.GOLD_DARK, 8, false)
 	ink.flush(self)
 	_note.fill = UiPalette.GOLD
-	StretchType.draw(self, UiText.money(_value), at + Vector2(28, 0), 26.0, _note, [grow])
+	StretchType.draw(self, UiText.money(_value), at + Vector2(28, 0), 32.0, _note, [grow])

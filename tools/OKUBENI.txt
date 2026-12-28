@@ -9,15 +9,13 @@ AÇMAK
 
 BİRLİKTE OYNAMAK
 - Herkeste aynı zip olsun. Dosya adındaki sürüm farklıysa oyunlar uyuşmaz.
-- Bir kişi "Oda kur"a basar. Ötekiler onun adresini yazıp "Katıl"a basar.
-- Aynı evdeyseniz adres, oda kuranın bilgisayarının IPv4 adresidir. Windows'ta
-  Ayarlar > Ağ ve internet > bağlantının özellikleri bölümünde yazar,
-  çoğunlukla 192.168 ile başlar.
+- Bir kişi "Oyun kur"a basar. Ötekiler "Katıl"a basıp onun adresini yazar.
+- Aynı evdeyseniz adres, oda kuranın ekranında "Aynı evdekiler için adres"
+  diye yazar.
 - Farklı evlerdeyseniz oda kuranın modeminde UDP 24565 numaralı bağlantı
   noktası onun bilgisayarına yönlendirilmeli. Arkadaşları da onun internet
   adresini (IP) yazar.
-- Odada herkes Enter'a basıp hazır olur. Sonra oda kuran bir kez daha
-  Enter'a basınca soygun başlar.
+- Ötekiler "Hazırım" der, oda kuran "Soyguna başla"ya basar.
 
 SES
 - Kulaklık tak. Hoparlör açıkken arkadaşların kendi sesini duyar.
@@ -29,7 +27,11 @@ TUŞLAR
   W A S D        yürü              Shift    koş
   Fare           bak               Ctrl     çömel
   Sağ tık        arkadaşına bakıp basılı tut: boyunu ona ver
-  Boşluk         zıpla             Esc      menü
+  E              al, aç, saklan    G        eşyayı usulca bırak
+  Sol tık        eşyayı kullan     1 2 3    cepler
+  Boşluk         zıpla             H        mırıldan
+  V              bas-konuş         Esc      menü
+Tuşlar ve dil oyunun Ayarlar ekranından değişir.
 
 SORUN ÇIKARSA
 Şu dosyayı gönder (adresi klasör çubuğuna yapıştır):

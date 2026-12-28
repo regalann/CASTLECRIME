@@ -18,6 +18,9 @@ var clips: ClipPlayer
 var pose := PackedVector3Array()
 var face: FaceParts
 
+## Yerinden ayrılmayan canlı (papağan): gövdesine bağlı kalır, ona verilen yer (tünek) korunur.
+var _perched := false
+var _given_at := Vector3.ZERO
 var _body: Node3D
 var _skeleton: Skeleton3D
 var _clock := 0.0
@@ -34,6 +37,7 @@ var _glance_in := 0.0
 var _blink_in := 2.0
 
 func _ready() -> void:
+	_given_at = position
 	top_level = true
 	_body = get_parent() as Node3D
 	if _body == null:
@@ -42,6 +46,9 @@ func _ready() -> void:
 	# Yan yana duran iki kaz aynı anda aynı hareketi yapmasın.
 	_seed = fmod(float(get_instance_id() % 9973) * 0.618, 100.0)
 	_build()
+	if _perched and _body == get_parent():
+		top_level = false
+		transform = Transform3D(Basis(Vector3.UP, PI), _given_at)
 	state = _state_of_body(0)
 	_choose_clip(true)
 
@@ -93,7 +100,10 @@ func animate(delta: float) -> void:
 	_clock += delta
 	set_state(_state_of_body(state))
 	motion.update(delta)
-	global_transform = motion.root
+	if top_level:
+		global_transform = motion.root
+	else:
+		motion.root = global_transform
 	if motion.jumped:
 		motion.jumped = false
 		_on_jump()

@@ -23,6 +23,8 @@ class Row:
 	var label := Springs.new(1, 100.0)
 
 var voice: VoiceChat
+## Odada mı? Mikrofon menüde açık kalmasın.
+var in_room := false
 var title_key := &"MENU_SETTINGS"
 
 var _rows: Array[Row] = []
@@ -78,11 +80,10 @@ func _build() -> void:
 				func(v: float) -> void: UiSettings.set_volume(bus, v))
 	if voice != null:
 		_choice(1, &"SET_MIC", [&"SET_MIC_OPEN", &"SET_MIC_PUSH", &"SET_OFF"],
-			func() -> int: return 2 if not voice.mic_enabled else int(voice.mode),
+			func() -> int: return UiSettings.mic,
 			func(i: int) -> void:
-				voice.mic_enabled = i != 2
-				if i != 2:
-					voice.mode = i as VoiceChat.Mode)
+				UiSettings.mic = i
+				UiSettings.apply_voice(voice, in_room))
 		_choice(1, &"SET_MIC_LEVEL", [&"SET_CALIBRATE"], func() -> int: return 0, func(_i: int) -> void: _calibrate())
 	_choice(0, &"SET_SCREEN", [&"SET_WINDOW", &"SET_FULLSCREEN"],
 		func() -> int: return int(UiSettings.fullscreen),
@@ -142,8 +143,13 @@ func _calibrate() -> void:
 	if _calibrating or voice == null:
 		return
 	_calibrating = true
-	await voice.calibrate_mic()
+	# Menüdeyken mikrofon kapalıdır; yalnızca ölçüm süresince açılır.
+	if not voice.mic_enabled:
+		voice.mic_enabled = true
+	if await voice.calibrate_mic():
+		UiSettings.mic_gain = voice.sender.gain_db
 	_calibrating = false
+	UiSettings.apply_voice(voice, in_room)
 
 
 func rows() -> Array[Row]:
@@ -171,10 +177,10 @@ func change(step: int) -> void:
 func _aim(now := false) -> void:
 	for i in _rows.size():
 		var row := _rows[i]
-		row.label.goal[0] = 142.0 if i == _selected else 96.0
+		row.label.goal[0] = 110.0 if i == _selected else 100.0
 		var on: int = int(row.read.call()) if not row.options.is_empty() else 0
 		for j in row.heights.size():
-			row.heights[j].goal[0] = 150.0 if j == on else 62.0
+			row.heights[j].goal[0] = 116.0 if j == on else 94.0
 			if now:
 				row.heights[j].value[0] = row.heights[j].goal[0]
 
@@ -296,22 +302,22 @@ func _draw() -> void:
 	for i in _rows.size():
 		var row := _rows[i]
 		var at := _origin(row)
-		_label.fill = UiPalette.WHITE if i == _selected else UiPalette.CREAM_DIM.lightened(0.2)
-		StretchType.draw(self, StretchType.upper(tr(row.key)), at, 23.0, _label, row.label.value)
+		_label.fill = UiPalette.GOLD.lightened(0.3) if i == _selected else UiPalette.CREAM
+		StretchType.draw(self, StretchType.upper(tr(row.key)), at, 26.0, _label, row.label.value)
 		if row.options.is_empty():
 			_draw_candles(ink, at + Vector2(LABEL_WIDE + CANDLE_STEP * 0.5, 0), float(row.read.call()))
 			continue
 		var rects := _option_rects(row)
 		var on := int(row.read.call())
 		for j in rects.size():
-			_option.fill = UiPalette.CREAM if j == on else UiPalette.CREAM_DIM
+			_option.fill = UiPalette.CREAM if j == on else UiPalette.CREAM_DIM.lightened(0.12)
 			StretchType.draw(self, _option_text(row.options[j]), Vector2(rects[j].position.x, at.y), 30.0, _option, row.heights[j].value)
 	var back := _back_rect()
 	var chosen := _selected == _rows.size()
 	_title.striped = chosen
 	_title.fill = UiPalette.CREW[2] if chosen else UiPalette.CREAM
 	StretchType.draw_centered(self, StretchType.upper(tr(_BACK)), Vector2(back.get_center().x, size.y - 36.0), 64.0, _title,
-		[165.0 if chosen else 95.0])
+		[125.0 if chosen else 100.0])
 
 
 ## Düzey: yanan mum sayısı. Mumlar sağa doğru uzar.

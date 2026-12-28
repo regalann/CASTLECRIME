@@ -1,6 +1,6 @@
 class_name ParrotView
 extends BirdView
-## Papağanın görüntüsü. Başlangıç noktası tüneğin üstüdür; yürümez.
+## Papağanın görüntüsü. Başlangıç noktası ayaklarının altıdır; position ile tüneğe konur, yürümez.
 
 enum State { IDLE, LISTENING, REPEATING, EATING, COVERED }
 
@@ -11,8 +11,14 @@ const CLIPS := {
 }
 
 func _build() -> void:
+	_perched = true
 	look_limit = Vector2(40.0, 75.0)
 	_set_bird(MODEL, Vector3(0.052, 0.098, 0.092), Vector3(0.030, 0.033, 0.025), Color("b8242e"))
+
+func _pose_body(delta: float) -> void:
+	# Kafes yerinden oynarsa ayakları tünekle birlikte gider.
+	stepper.reset(motion.root)
+	super(delta)
 
 func _state_clip() -> StringName:
 	return CLIPS.get(state, &"")
