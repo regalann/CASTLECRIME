@@ -21,7 +21,7 @@ Sıra ve etiketler `core/castles.gd`, sayılar `core/castle_tuning.gd`, boy hesa
 | 9 | Simyacı Şatosu | `alchemist_castle` | 5.520 | 11.650 |
 | 10 | Ejderha Şatosu | `dragon_castle` | 7.450 | 14.900 |
 
-- **Ganimet payı:** şatodaki toplam, 1. gün hedefin 3 katı, 10. gün 2 katıdır; sonlara doğru hata payı azalır. Normal boyla alınabilenler hedefin en çok 0,9'udur, boy aktarmadan gün kazanılmaz.
+- **Ganimet payı:** şatodaki toplam, 1. gün hedefin 3 katı, 10. gün 2 katıdır; sonlara doğru hata payı azalır. Normal boyla alınabilenler beş kişilik hedefin 0,40-0,49'udur: tek kişi kazanabilir, iki ve daha çok kişi boy aktarmadan kazanamaz.
 - **Az kişiyle:** hedef 5, 4, 3, 2, 1 kişi için %100, 85, 70, 55 ve 35'tir. Soygun başlarken belirlenir. Biri ayrılırsa düşer, geri dönerse eski hâline gelir; hiçbir zaman soygun başındaki sayının hedefini aşmaz, yeni katılan artırmaz.
 - **Kaybedince** ekip bölümünün ilk şatosuna döner: 1-3, 4-6, 7-10. Her seferinde 1. şatoya dönülseydi son şatoları neredeyse kimse görmezdi.
 - **10. gün kazanılınca** oyun biter (`Phase.VICTORY`), sonra 1. günden yeniden başlanabilir. Sonsuz mod sonraki iş.

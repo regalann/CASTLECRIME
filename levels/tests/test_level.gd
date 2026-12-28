@@ -17,8 +17,24 @@ func test_navigation_follows_level_change() -> void:
 
 func test_small_room() -> void:
 	await open(ROOM)
-	check_loot()
+	check_loot(2)
 	check_furniture()
+
+## Oyuncu sayısı değişince raf, üstündeki noktayla birlikte taşınır ve eşyalara haber verilir.
+func test_shelves_follow_crew_size() -> void:
+	await open(CASTLE, 1, 5)
+	var news := [0]
+	var count := func() -> void: news[0] += 1
+	EventBus.castle_heights_changed.connect(count)
+	var crown: LevelMarker = level.markers(K.LOOT).filter(func(m: LevelMarker) -> bool: return m.tag == &"crown")[0]
+	var tall := crown.needed_height()
+	var gap := crown.position.y - crown.model.position.y
+	EventBus.crew_size_changed.emit(2)
+	check("iki kişide raf inmedi: %.2f, %.2f" % [tall, crown.needed_height()], crown.needed_height() < tall - 0.5)
+	near("eşya rafından ayrıldı", crown.position.y - crown.model.position.y, gap, 0.001)
+	EventBus.crew_size_changed.emit(2)
+	equal("yalnızca değişince haber verilir", news[0], 1)
+	EventBus.castle_heights_changed.disconnect(count)
 
 func test_every_day_has_a_castle() -> void:
 	for day in range(1, 25):
@@ -28,18 +44,18 @@ func test_every_day_has_a_castle() -> void:
 func test_values_follow_day() -> void:
 	for day: int in [1, 4, 10]:
 		await open(CASTLE, day)
-		check_value(day)
+		check_total(day)
 
 func test_stairs_and_crawls_by_height() -> void:
 	await open(ROOM)
 	# Kediyi korkutacak kadar boy veren arkadaş da geçide sığmalı.
 	var friend := Tuning.HEIGHT_BASE - (Tuning.CAT_SCARE_HEIGHT - Tuning.HEIGHT_BASE)
-	var heights: Array[float] = [Tuning.HEIGHT_MIN, friend, Tuning.HEIGHT_BASE, Tuning.HEIGHT_MAX]
+	var heights: Array[float] = [Tuning.HEIGHT_MIN, friend, Tuning.HEIGHT_BASE, DOOR_HEIGHT]
 	var crawl: LevelLayout.Opening = level.layout.openings[0]
 	var step := level.layout.stairs[0]
 	for h in heights:
 		_walk(h, true, crawl.pos + Vector3(-2.0, 0.05, 0), [crawl.pos + Vector3(2.0, 0, 0)])
-		_walk(h, false, step.bottom + Vector3.UP * 0.05, [step.top])
+		_walk(h, h > LevelLayout.CEILING, step.bottom + Vector3.UP * 0.05, [step.top])
 	await _all_arrived()
 	for i in heights.size():
 		equal("%.2f m alçak geçitten geçiyor" % heights[i], _ends[i * 2].x > crawl.pos.x + 1.0, heights[i] < Tuning.HEIGHT_BASE)
