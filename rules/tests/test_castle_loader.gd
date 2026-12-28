@@ -1,10 +1,11 @@
 extends TestCase
 ## Şato geçişi: gün değişince yeni şato, herkes yükleyince soygun.
 
-const SAVE := "user://test_castles_save.json"
-const PORT := 24818
 const ROOM := "res://levels/small_room.tscn"
 const Phase := EventBus.Phase
+
+## Süreç numarası adda durur: yan yana çalışan iki test takımı aynı kaydı kullanmasın.
+var save_path := "user://test_castles_save_%d.json" % OS.get_process_id()
 
 var ready_days: Array[int] = []
 var phases: Array[Phase] = []
@@ -33,7 +34,7 @@ func _loader(parent: Node) -> CastleLoader:
 func _director(parent: Node, castles: CastleLoader) -> GameDirector:
 	var d := GameDirector.new()
 	d.name = "GameDirector"
-	d.save_path = SAVE
+	d.save_path = save_path
 	d.castles = castles
 	parent.add_child(d)
 	return d
@@ -144,9 +145,10 @@ func test_solo_start_waits_for_castle() -> void:
 	check("1. günü kaybedince de yeniden yükleme beklenir", d.state.phase == Phase.LOBBY and toasts.size() == 2)
 
 
-## Aynı süreçte gerçek ENet ile bir host, bir istemci; her birinin kendi 3B dünyası var.
+## Aynı süreçte gerçek ENet ile bir host, bir istemci; her birinin kendi 3B dünyası var. Boş portu işletim sistemi seçer.
 func test_start_waits_for_every_player() -> void:
 	var sides: Array[SubViewport] = []
+	var port := 0
 	for side: String in ["Host", "Client"]:
 		var view := SubViewport.new()
 		view.name = side
@@ -154,8 +156,9 @@ func test_start_waits_for_every_player() -> void:
 		add_child(view)
 		get_tree().set_multiplayer(SceneMultiplayer.new(), view.get_path())
 		var peer := ENetMultiplayerPeer.new()
-		var error := peer.create_server(PORT) if side == "Host" else peer.create_client("127.0.0.1", PORT)
+		var error := peer.create_server(port) if side == "Host" else peer.create_client("127.0.0.1", port)
 		check("%s bağlantısı kuruldu" % side, error == OK)
+		port = peer.host.get_local_port()
 		view.multiplayer.multiplayer_peer = peer
 		sides.append(view)
 	var client_id := sides[1].multiplayer.get_unique_id()
@@ -188,5 +191,5 @@ func _until(condition: Callable) -> bool:
 
 func _clean() -> void:
 	for suffix: String in ["", ".tmp", ".bad"]:
-		if FileAccess.file_exists(SAVE + suffix):
-			DirAccess.remove_absolute(SAVE + suffix)
+		if FileAccess.file_exists(save_path + suffix):
+			DirAccess.remove_absolute(save_path + suffix)
