@@ -25,10 +25,12 @@ const PUSH_TO_TALK := &"push_to_talk"
 const PAUSE := &"pause"
 
 const STICK_DEADZONE := 0.2
+const ALL_DEVICES := -1  # hangi klavye, fare ya da kol olduğu fark etmez
 
 ## Oyuncunun ayarları; ayar ekranı yazar, kontroller okur.
 static var mouse_sensitivity := 0.12  # derece / piksel
 static var invert_y := false
+static var fov := Tuning.CAMERA_FOV
 static var crouch_toggles := false
 static var run_toggles := false
 static var head_bob_scale := 1.0      # 0: baş sallanması kapalı
@@ -61,6 +63,7 @@ static func _add(action: StringName, events: Array[InputEvent]) -> void:
 		return
 	InputMap.add_action(action, STICK_DEADZONE)
 	for e in events:
+		e.device = ALL_DEVICES
 		InputMap.action_add_event(action, e)
 
 static func _key(code: Key) -> InputEvent:

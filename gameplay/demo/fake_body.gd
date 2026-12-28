@@ -1,5 +1,18 @@
 extends CharacterBody3D
-## Yalnızca deneme odası ve testler için basit gövde. Oyundaki gerçek gövde player/ klasöründedir.
+## player/ klasörü main'e girene kadar deneme odası ve testler için yedek gövde.
+## make() gerçek gövde varsa onu verir; o girince bu dosya silinebilir.
+
+const REAL := "res://player/player.tscn"
+
+static func make(id: int, at: Vector3) -> CharacterBody3D:
+	var body: CharacterBody3D
+	if ResourceLoader.exists(REAL):
+		body = load(REAL).instantiate()
+	else:
+		body = load("res://gameplay/demo/fake_body.gd").new()
+	body.peer_id = id
+	body.position = at
+	return body
 
 @export var peer_id := 1
 var height := Tuning.HEIGHT_BASE
@@ -20,6 +33,7 @@ func _ready() -> void:
 	_mesh.radius = 0.3
 	_collision.shape = _shape
 	_visual.mesh = _mesh
+	_visual.name = "Placeholder"
 	add_child(_collision)
 	add_child(_visual)
 	EventBus.height_changed.connect(func(id: int, h: float) -> void:
@@ -43,5 +57,4 @@ func _physics_process(delta: float) -> void:
 	velocity.y -= 9.8 * delta
 	if wants_jump and is_on_floor():
 		velocity.y = 4.0
-	wants_jump = false
 	move_and_slide()

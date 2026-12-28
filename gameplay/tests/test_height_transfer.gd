@@ -29,9 +29,7 @@ func _on_change(_id: int, _height: float) -> void:
 	changes += 1
 
 func spawn(id: int, at: Vector3) -> CharacterBody3D:
-	var body := FakeBody.new()
-	body.peer_id = id
-	body.position = at
+	var body: CharacterBody3D = FakeBody.make(id, at)
 	add_child(body)
 	return body
 

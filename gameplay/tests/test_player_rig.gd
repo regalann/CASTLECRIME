@@ -1,5 +1,5 @@
 extends TestCase
-## Tuş ve bakıştan boy aktarımına kadar bütün yol, gerçek girdi olaylarıyla.
+## Tuş ve bakıştan boy aktarımına, zıplamaya ve kameraya kadar bütün yol, gerçek girdi olaylarıyla.
 
 const FakeBody := preload("res://gameplay/demo/fake_body.gd")
 const Rig := preload("res://gameplay/player_rig.tscn")
@@ -8,37 +8,50 @@ var me: CharacterBody3D
 var friend: CharacterBody3D
 var rig: PlayerRig
 var target := 0
+var starts := 0
 
 func before_each() -> void:
 	EventBus.height_target_changed.connect(_on_target)
+	EventBus.height_flow_started.connect(_on_start)
 	add_child(HeightTransfer.new())
 	var ground := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	shape.shape = WorldBoundaryShape3D.new()
 	ground.add_child(shape)
 	add_child(ground)
-	me = FakeBody.new()
+	me = FakeBody.make(1, Vector3.ZERO)
 	add_child(me)
-	friend = FakeBody.new()
-	friend.peer_id = 2
-	friend.position.z = -1.5
+	friend = FakeBody.make(2, Vector3(0, 0, -1.5))
 	add_child(friend)
 	rig = Rig.instantiate()
 	me.add_child(rig)
 	await frames(5)
 
 func after_each() -> void:
-	for action in [Controls.GIVE_HEIGHT, Controls.MOVE_BACK]:
+	Engine.physics_ticks_per_second = 60
+	Controls.crouch_toggles = false
+	for action: StringName in [Controls.GIVE_HEIGHT, Controls.MOVE_BACK, Controls.JUMP, Controls.CROUCH]:
 		press(action, false)
+	left_trigger(0.0)
 	await frames(2)
 
 func _on_target(id: int) -> void:
 	target = id
 
+func _on_start(_giver: int, _receiver: int) -> void:
+	starts += 1
+
 func press(action: StringName, down: bool) -> void:
 	var e := InputEventAction.new()
 	e.action = action
 	e.pressed = down
+	Input.parse_input_event(e)
+
+func left_trigger(value: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.device = 1
+	e.axis = JOY_AXIS_TRIGGER_LEFT
+	e.axis_value = value
 	Input.parse_input_event(e)
 
 func test_hold_to_give() -> void:
@@ -63,6 +76,87 @@ func test_looking_away_stops() -> void:
 	equal("başka yere dönünce durur", friend.height, h)
 	equal("hedef kalmaz", target, 0)
 
+## Ekranın ortasında fareyi durduran bir arayüz öğesi varken de bakış ve sağ tık çalışmalı.
+func test_real_mouse_under_hud() -> void:
+	var cover := ColorRect.new()
+	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(cover)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:  # ekransız çalışmada fare yakalanamaz
+		var motion := InputEventMouseMotion.new()
+		motion.screen_relative = Vector2(100, 0)
+		Input.parse_input_event(motion)
+		await frames(3)
+		near("fare döndürür", me.rotation.y, deg_to_rad(-100 * Controls.mouse_sensitivity), 0.001)
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	Input.parse_input_event(click)
+	await frames(5)
+	click = click.duplicate()
+	click.pressed = false
+	Input.parse_input_event(click)
+	equal("sağ tık boy verir", starts, 1)
+
+func test_press_before_looking() -> void:
+	rig._add_look(Vector2(PI / 2, 0))
+	await frames(3)
+	press(Controls.GIVE_HEIGHT, true)
+	await frames(5)
+	equal("kimseye bakmadan başlamaz", starts, 0)
+	rig._add_look(Vector2(-PI / 2, 0))
+	await frames(5)
+	equal("tuş basılıyken arkadaşa dönünce başlar", starts, 1)
+
+func test_half_pressed_trigger_starts_once() -> void:
+	for i in 10:
+		left_trigger(0.3 + i * 0.07)
+		await frames(2)
+	equal("tetik oynadıkça yeniden başlamaz", starts, 1)
+
+## Host'un önceki basışa ait "durdu" haberi, ağ gecikmesiyle yeni basışın ortasında gelebilir.
+func test_late_stop_news_does_not_stick() -> void:
+	press(Controls.GIVE_HEIGHT, true)
+	await frames(5)
+	EventBus.height_flow_stopped.emit(1, 2, EventBus.HeightStop.OUT_OF_RANGE)
+	press(Controls.GIVE_HEIGHT, false)
+	await frames(5)
+	var h: float = friend.height
+	await frames(20)
+	equal("tuş bırakılınca boy akmaz", friend.height, h)
+
+func test_hidden_friend_is_no_target() -> void:
+	EventBus.hide_entered.emit(1, 2)
+	await frames(3)
+	equal("saklanan arkadaş hedef değil", target, 0)
+	EventBus.hide_exited.emit(1, 2)
+	await frames(3)
+	equal("çıkınca hedef olur", target, 2)
+
+func test_one_press_one_jump() -> void:
+	await frames(20)
+	press(Controls.JUMP, true)
+	var takeoffs := 0
+	var grounded := true
+	for i in 150:
+		await frames(1)
+		if grounded and not me.is_on_floor():
+			takeoffs += 1
+		grounded = me.is_on_floor()
+	equal("basılı tutulan zıplama bir kez zıplatır", takeoffs, 1)
+
+func test_crouch_toggle() -> void:
+	Controls.crouch_toggles = true
+	press(Controls.CROUCH, true)
+	await frames(3)
+	press(Controls.CROUCH, false)
+	await frames(3)
+	check("aç-kapa ayarında çömelik kalır", me.wants_crouch)
+	press(Controls.CROUCH, true)
+	await frames(3)
+	check("ikinci basışta kalkar", not me.wants_crouch)
+
 func test_controls_disabled() -> void:
 	press(Controls.MOVE_BACK, true)
 	await frames(30)
@@ -71,3 +165,24 @@ func test_controls_disabled() -> void:
 	await frames(30)
 	near("kontroller kapanınca durur", Vector2(me.velocity.x, me.velocity.z).length(), 0.0, 0.01)
 	equal("kapalıyken hedef yok", target, 0)
+
+func test_camera_is_smooth_between_ticks() -> void:
+	near("göz hizası", rig.camera.global_position.y - me.global_position.y, me.eye_height(), 0.03)
+	Engine.physics_ticks_per_second = 10
+	press(Controls.MOVE_BACK, true)
+	await frames(5)
+	var seen: Dictionary[float, bool] = {}
+	var first := Engine.get_physics_frames()
+	var drawn := 0
+	while Engine.get_physics_frames() - first < 5:
+		await get_tree().process_frame
+		drawn += 1
+		seen[rig.camera.global_position.z] = true
+	var ticks := Engine.get_physics_frames() - first
+	check("kamera %d çizimde %d ayrı yerde, fizik %d kare" % [drawn, seen.size(), ticks], seen.size() >= mini(drawn, ticks * 2))
+
+func test_camera_does_not_glide_on_teleport() -> void:
+	me.global_position = Vector3(0, 0, 20)
+	await frames(2)
+	await get_tree().process_frame
+	near("ışınlanınca kamera da orada", rig.camera.global_position.z, me.global_position.z, 0.05)

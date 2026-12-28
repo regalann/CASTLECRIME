@@ -11,7 +11,7 @@ const HEIGHT_MIN := 1.00
 const HEIGHT_MAX := 2.70
 const TRANSFER_RATE := 0.25      # m/sn, tuş basılıyken
 const TRANSFER_RANGE := 2.0      # m
-const TRANSFER_KEEP_RANGE := 2.6 # m, başlamış aktarım bu mesafede kopar
+const TRANSFER_KEEP_RANGE := 2.6 # m, aktarım bu mesafede kopar; aradaki pay ağ gecikmesi için
 const TRANSFER_AIM_RADIUS := 0.5 # m, bakış çizgisi arkadaşa bu kadar yakın geçmeli
 const TRANSFER_KEEP_AIM_RADIUS := 1.2  # m, başlamış aktarımda daha hoşgörülü
 const TRANSFER_SYNC_INTERVAL := 0.05   # sn, akarken yeni boyların bildirilme aralığı
@@ -29,13 +29,15 @@ const TURN_BACKLOG_MAX := 100.0               # derece, fare gövdeden en çok b
 const HEAD_BOB := [0.012, 0.025, 0.06]        # m
 const STRIDE_LENGTH := [1.0, 1.5, 2.2]        # m, iki sallanma arası
 const PITCH_LIMIT := 85.0                     # derece
-const CAMERA_FOV := 80.0                      # derece, dikey
+const CAMERA_FOV := 75.0                      # derece, dikey; oyuncu ayarlardan değiştirebilir
+const CAMERA_SNAP_DISTANCE := 1.0             # m, tek karede bundan büyük yer değişimi ışınlanmadır
 const GAMEPAD_LOOK_SPEED := 200.0             # derece/sn
 
 # Hareket (m/sn)
 const SPEED_CROUCH := 1.6
 const SPEED_WALK := 3.2
 const SPEED_RUN := 5.2
+const JUMP_BUFFER := 0.12        # sn, yere değmeden bu kadar önce basılan zıplama sayılır
 
 # Gürültü: tek adımın ve bir saniyelik konuşmanın şiddeti
 const STEP_CROUCH := 0.1

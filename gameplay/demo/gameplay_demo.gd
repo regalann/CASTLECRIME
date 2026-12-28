@@ -20,13 +20,11 @@ func _ready() -> void:
 	_build_room()
 	add_child(HeightTransfer.new())
 	for i in 3:
-		var body := FakeBody.new()
-		body.peer_id = i + 1
-		body.position = Vector3(i * 1.0 - 1.0, 0.05, 1.3 if i == 1 else 0.0)
+		var body: CharacterBody3D = FakeBody.make(i + 1, Vector3(i * 1.0 - 1.0, 0.05, 1.3 if i == 1 else 0.0))
 		add_child(body)
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = COLORS[i]
-		body._visual.material_override = paint
+		_mesh(body).material_override = paint
 		bodies.append(body)
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -37,6 +35,7 @@ func _ready() -> void:
 	layer.add_child(_label)
 	var dot := ColorRect.new()
 	dot.size = Vector2(4, 4)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dot.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 	layer.add_child(dot)
 	EventBus.height_target_changed.connect(func(id: int) -> void: _target = id)
@@ -55,13 +54,15 @@ func _ready() -> void:
 func _control(index: int) -> void:
 	if rig:
 		rig.controls_enabled = false
-		rig.get_parent()._visual.show()
+		_mesh(bodies[active]).show()
 		rig.free()
 	active = index
 	rig = Rig.instantiate()
 	bodies[index].add_child(rig)
-	bodies[index]._visual.hide()
-	rig.camera.make_current()
+	_mesh(bodies[index]).hide()
+
+func _mesh(body: Node) -> MeshInstance3D:
+	return body.get_node(^"Placeholder")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB:

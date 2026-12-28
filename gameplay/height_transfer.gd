@@ -77,7 +77,7 @@ func _flow(giver: int, receiver: int, bodies: Dictionary[int, Node3D], delta: fl
 		return
 	var from := bodies[giver]
 	var to := bodies[receiver]
-	if not _connected(from, to, Tuning.TRANSFER_KEEP_RANGE):
+	if not TransferRules.connected(from, to, Tuning.TRANSFER_KEEP_RANGE):
 		_stop(giver, EventBus.HeightStop.OUT_OF_RANGE)
 		return
 	if _heights[giver] <= Tuning.HEIGHT_MIN + 0.0001:
@@ -95,14 +95,6 @@ func _flow(giver: int, receiver: int, bodies: Dictionary[int, Node3D], delta: fl
 func _available(id: int, bodies: Dictionary[int, Node3D]) -> bool:
 	return _heights.has(id) and bodies.has(id) and not _hidden.has(id)
 
-func _connected(from: Node3D, to: Node3D, max_distance: float) -> bool:
-	var a := from.global_position
-	var b := to.global_position
-	if TransferRules.body_distance(a, from.body_height, b, to.body_height) > max_distance:
-		return false
-	return not TransferRules.wall_between(from.get_world_3d().direct_space_state,
-			a + Vector3.UP * from.body_height * 0.7, b + Vector3.UP * to.body_height * 0.7)
-
 func _on_give_requested(giver: int, target: int) -> void:
 	if not multiplayer.is_server():
 		return
@@ -114,7 +106,8 @@ func _on_give_requested(giver: int, target: int) -> void:
 	if not _available(giver, bodies) or not _available(target, bodies) or _flows.get(target, 0) == giver:
 		EventBus.height_flow_stopped.emit(giver, target, EventBus.HeightStop.UNAVAILABLE)
 		return
-	if not _connected(bodies[giver], bodies[target], Tuning.TRANSFER_RANGE):
+	# İstemci 2 m içindekini hedefler; host gecikme payıyla denetler, yoksa sınırda istekler boşa döner.
+	if not TransferRules.connected(bodies[giver], bodies[target], Tuning.TRANSFER_KEEP_RANGE):
 		EventBus.height_flow_stopped.emit(giver, target, EventBus.HeightStop.OUT_OF_RANGE)
 		return
 	_flows[giver] = target
