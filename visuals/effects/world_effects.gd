@@ -11,6 +11,7 @@ const DUST := Color(0.80, 0.74, 0.66, 0.42)
 const HEAVY := 2.8       # m, bu boy ve üstünün adımı yerden toz kaldırır
 const FALL := 0.9        # m, bundan yüksekten inenin ayağının altından toz kalkar
 const GLASS_BROKEN := 2  # interact/glass_case.gd
+const FLASH := Color("fff2b0")
 const GIANT_STEP := 0.013   # m, devin her metresi için yanındakinin ekranı bu kadar sarsılır
 const STEP_REACH := 14.0    # m
 
@@ -20,6 +21,8 @@ var rings := NoiseRings.new()
 var mouths := MouthEffects.new()
 var peek := PeekView.new()
 var shake := CameraShake.new()
+var trails := ThrowTrails.new()
+var dizzy := DizzyView.new()
 
 var _signs: Dictionary[Node3D, MoodSign] = {}
 ## Kendine özgü görüntüsü takılmış canlılar.
@@ -35,7 +38,8 @@ func _ready() -> void:
 	add_child(LootGlints.new())
 	add_child(peek)
 	add_child(shake)
-	add_child(ThrowTrails.new())
+	add_child(trails)
+	add_child(dizzy)
 	add_child(EffectRehearsal.new())
 	EventBus.noise_made.connect(_on_noise)
 	EventBus.height_flow_started.connect(_on_flow_started)
@@ -52,6 +56,8 @@ func _ready() -> void:
 	EventBus.humming_changed.connect(_on_humming)
 	EventBus.player_caught.connect(_on_player_caught)
 	EventBus.player_freed.connect(_on_player_freed)
+	EventBus.player_stunned.connect(_on_player_stunned)
+	EventBus.player_shoved.connect(_on_player_shoved)
 	EventBus.player_left.connect(_on_player_left)
 	EventBus.phase_changed.connect(func(_phase: EventBus.Phase, _day: int) -> void: _drop_hoses())
 	EventBus.session_ended.connect(func(_reason: StringName) -> void: _drop_hoses())
@@ -190,6 +196,27 @@ func _on_hide_state(spot_id: int, state: int) -> void:
 		daze(get_tree().get_first_node_in_group(&"castle_owner"), CreatureTuning.OWNER_SLAM_DAZE, true)
 	_slammed[spot_id] = slammed
 
+## Sersemleyen kendi ekranında başka bir görüntü görür, başındaki yıldızları ötekiler görür.
+func _on_player_stunned(peer_id: int, _by_peer_id: int, seconds: float) -> void:
+	if peer_id == Net.my_id():
+		dizzy.daze(seconds)
+		shake.kick(CameraShake.MOST)
+	else:
+		daze(body(peer_id), seconds)
+
+## Tozu ve halkayı itişin gürültüsü çıkarır; burada hız çizgileri ve savrulanın izi kalır.
+func _on_player_shoved(peer_id: int, _by_peer_id: int, velocity: Vector3) -> void:
+	var who := body(peer_id)
+	if who == null or velocity.is_zero_approx():
+		return
+	var force := clampf(velocity.length() / InteractTuning.SHOVE_SPEED, 0.4, 2.0)
+	if peer_id == Net.my_id():
+		shake.kick(CameraShake.MOST * 0.5 * force)
+	var tall := _height(who)
+	var way := velocity.normalized()
+	Particles.streaks(self, who.global_position + Vector3.UP * tall * 0.55 - way * 0.4, 10, snappedf(0.7 * force, 0.1), snappedf(maxf(tall * 0.25, 0.3), 0.1), way, Color(1, 1, 1, 0.8))
+	trails.follow(who, tall * 0.35, tall * 0.5, ThrowTrails.FLING)
+
 ## Çarpma anının parlaması ve `time` saniye başında dönen yıldızlar; `chicks` ise civcivler de.
 func daze(who: Node3D, time: float, chicks := false) -> void:
 	if who == null:
@@ -203,7 +230,7 @@ func daze(who: Node3D, time: float, chicks := false) -> void:
 	var stars := DizzyStars.spin(head, time, above)
 	if chicks:
 		stars.add_chicks()
-	Particles.flash(self, head.global_position + Vector3.UP * above * 0.6, 0.5, Color("fff2b0"))
+	Particles.flash(self, head.global_position + Vector3.UP * above * 0.6 * head.global_basis.get_scale().y, 0.5, FLASH)
 
 func _on_obstacle_state(obstacle_id: int, tag: StringName, state: int) -> void:
 	if tag == &"glass" and state == GLASS_BROKEN:

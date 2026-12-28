@@ -212,21 +212,54 @@ func test_giants_shake_only_those_nearby() -> void:
 
 func test_only_flying_loot_leaves_a_trail() -> void:
 	var loot: Loot = _in_group(Loot.new(), LootGlints.GROUP)
-	var trails: ThrowTrails = effects.find_children("*", "ThrowTrails", true, false)[0]
 	EventBus.item_dropped.emit(loot.item_id, Vector3.ZERO)
 	await frames(2)
-	var trail: GPUParticles3D = trails.get_child(0)
+	var trail: GPUParticles3D = effects.trails.get_child(0)
 	check("yere konan eşya iz bırakıyor", not trail.emitting)
-	for i in 4:
+	for i in 8:
 		loot.position.x += 0.2
 		await frames(1)
 	check("uçan eşyanın izi yok", trail.emitting)
-	await frames(2)
+	await get_tree().create_timer(0.3).timeout
 	check("duran eşya iz bırakıyor", not trail.emitting)
 	EventBus.item_picked_up.emit(loot.item_id, 3)
 	await get_tree().create_timer(trail.lifetime + 0.1).timeout
 	await process_frames()
-	equal("eline alınanın izi kaldı", trails.get_child_count(), 0)
+	equal("eline alınanın izi kaldı", effects.trails.get_child_count(), 0)
+
+func _rings(who: Node3D) -> Array[Node]:
+	return who.find_children("*", "DizzyStars", true, false)
+
+func test_a_stunned_thief_sees_double() -> void:
+	var other: Player = _in_group(Player.new(), &"players", Vector3(3, 0, 0))
+	var own: Player = _in_group(Player.new(), &"players")
+	own.peer_id = Net.my_id()
+	EventBus.player_stunned.emit(other.peer_id, 0, 0.4)
+	equal("arkadaşının başında yıldız", _rings(other).size(), 1)
+	await process_frames()
+	check("başkası sersemleyince kendi ekranın bulanmaz", not effects.dizzy.visible)
+	EventBus.player_stunned.emit(own.peer_id, other.peer_id, 0.4)
+	await process_frames()
+	check("sersemleyenin ekranı bulanmadı", effects.dizzy.visible)
+	equal("kendi başındaki yıldız önünü kapatır", _rings(own).size(), 0)
+	await get_tree().create_timer(0.5).timeout
+	await process_frames()
+	check("ayılanın ekranı bulanık kaldı", not effects.dizzy.visible)
+
+func test_a_shove_draws_lines_along_the_push() -> void:
+	var friend := _in_group(Player.new(), &"players", Vector3(0, 0, 4))
+	EventBus.player_shoved.emit(3, 0, Vector3.ZERO)
+	equal("kımıldamayanın çizgisi", _bursts().size(), 0)
+	EventBus.player_shoved.emit(3, 0, Vector3(0, 0, -5))
+	equal("itilenin çizgileri", _bursts().size(), 1)
+	check("çizgiler itildiği yöne uzanmıyor", _bursts()[0].global_basis.y.is_equal_approx(Vector3.FORWARD))
+	var trail: GPUParticles3D = effects.trails.get_child(0)
+	await frames(2)
+	check("yerinden kımıldamayan iz bırakıyor", not trail.emitting)
+	for i in 8:
+		friend.position.z -= 0.2
+		await frames(1)
+	check("savrulanın izi yok", trail.emitting)
 
 func test_dirty_shoes_leave_prints_indoors() -> void:
 	var castle: Level = (load(CastleList.scene_for_day(7)) as PackedScene).instantiate()
