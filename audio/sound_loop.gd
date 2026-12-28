@@ -4,9 +4,6 @@ extends AudioStreamPlayer3D
 
 const FADE := 3.0               # /sn
 const WALL_CHECK := 0.25        # sn
-const FLAT_BUSES: Dictionary[StringName, StringName] = {
-	&"ambience/night": &"Ambience", &"ambience/crickets": &"Ambience", &"hide/heartbeat": &"Effects",
-}
 
 var cue: StringName
 ## İzlenen düğüm; yönsüz seslerde null.
@@ -37,12 +34,13 @@ func _ready() -> void:
 	if is_flat():
 		attenuation_model = ATTENUATION_DISABLED
 		panning_strength = 0.0
-		bus = FLAT_BUSES[cue]
+		bus = &"Ambience" if cue.begins_with("ambience/") else &"Effects"
 	else:
 		Sfx.set_reach(self, SoundBank.reach(cue))
 		bus = &"World"
 		global_position = target.global_position + offset
-	play(randf() * stream.get_length())
+	# Şato saatine bağlı sesler olayla birlikte başından başlar, ortam sesleri rastgele yerinden.
+	play(randf() * stream.get_length() if cue.begins_with("ambience/") else 0.0)
 
 func is_flat() -> bool:
 	return SoundBank.LOOPS[cue] <= 0.0

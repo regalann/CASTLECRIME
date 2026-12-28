@@ -13,6 +13,7 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | glass-shattering_02.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203374/> |
 | glass-shattering_03.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203373/> |
 | glass-shattering_05.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203377/> |
+| duck-1 | DrMaysta | <https://freesound.org/s/418509/> |
 | Cough 2.wav | ecfike | <https://freesound.org/people/ecfike/sounds/154443/> |
 | owl-1 | howebzar | <https://freesound.org/s/415153/> |
 | drip-1 | Iamgiorgio | <https://freesound.org/s/371830/> |
@@ -111,10 +112,14 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | metalClick | Kenney | <https://kenney.nl/assets/rpg-audio> |
 | metalLatch | Kenney | <https://kenney.nl/assets/rpg-audio> |
 | tick_001 | Kenney | <https://kenney.nl/assets/interface-sounds> |
+| roaring wind.aiff | klangfabrik | <https://freesound.org/people/klangfabrik/sounds/117773/> |
 | door hinge squeak creak o,c.aiff | kyles | <https://freesound.org/people/kyles/sounds/51805/> |
 | Breath | mcroce | <https://freesound.org/people/mcroce/sounds/234335/> |
 | Dog Snores | mingusassin | <https://freesound.org/people/mingusassin/sounds/234145/> |
+| Creaking pier | morosopher | <https://freesound.org/people/morosopher/sounds/191497/> |
 | owl-3 | nigelcoop | <https://freesound.org/s/72718/> |
+| bubbles-1 | OpenGameArt | <https://opengameart.org/content/40-cc0-water-splash-slime-sfx> |
+| bubbles-4 | OpenGameArt | <https://opengameart.org/content/bubble-sound-effects> |
 | bubbles-5 | OpenGameArt | <https://opengameart.org/content/bubble-sound-effects> |
 | campfire-1 | OpenGameArt | <https://opengameart.org/content/fireplace-sound-loop> |
 | chain-1 | OpenGameArt | <https://opengameart.org/content/58-random-sound-effects> |
@@ -123,14 +128,29 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | clock_tick-4 | OpenGameArt | <https://opengameart.org/content/ticking-clock> |
 | crickets-2 | OpenGameArt | <https://opengameart.org/content/cricket-sounds> |
 | heartbeat-2 | OpenGameArt | <https://opengameart.org/content/heartbeat-sounds> |
+| ocean_wave-1 | OpenGameArt | <https://opengameart.org/content/beach-ocean-waves> |
 | pop-1 | OpenGameArt | <https://opengameart.org/content/3-pop-sounds> |
 | pour-1 | OpenGameArt | <https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx> |
+| roar-1 | OpenGameArt | <https://opengameart.org/content/monster-or-beast-sounds> |
+| roar-2 | OpenGameArt | <https://opengameart.org/content/monster-or-beast-sounds> |
+| roar-3 | OpenGameArt | <https://opengameart.org/content/monster-or-beast-sounds> |
+| roar-4 | OpenGameArt | <https://opengameart.org/content/80-cc0-creture-sfx-2> |
+| roar-5 | OpenGameArt | <https://opengameart.org/content/80-cc0-rpg-sfx> |
+| seagull-5 | OpenGameArt | <https://opengameart.org/content/solo-seagull-sound-effects> |
+| splash-1 | OpenGameArt | <https://opengameart.org/content/6-short-water-splashes> |
+| splash-3 | OpenGameArt | <https://opengameart.org/content/tiny-naval-battle-sounds-set> |
 | spring-5 | OpenGameArt | <https://opengameart.org/content/18-random-video-game-sound-effects> |
+| squish-1 | OpenGameArt | <https://opengameart.org/content/squish-sounds-effects> |
 | squish-2 | OpenGameArt | <https://opengameart.org/content/80-cc0-rpg-sfx> |
+| swim-1 | OpenGameArt | <https://opengameart.org/content/various-sound-effects-0> |
 | unlock-1 | OpenGameArt | <https://opengameart.org/content/100-cc0-sfx-2> |
 | unlock-3 | OpenGameArt | <https://opengameart.org/content/fantasy-accessory-sfx-library> |
+| water_flow-1 | OpenGameArt | <https://opengameart.org/content/40-cc0-water-splash-slime-sfx> |
+| whoosh-1 | OpenGameArt | <https://opengameart.org/content/100-cc0-sfx-2> |
 | wind-2 | OpenGameArt | <https://opengameart.org/content/wind> |
 | wind-4 | OpenGameArt | <https://opengameart.org/content/wind1> |
+| wing_flap-2 | OpenGameArt | <https://opengameart.org/content/various-sound-effects-0> |
+| wrench-1 | OpenGameArt | <https://opengameart.org/content/68-workshop-sounds> |
 | mantelclock.wav | photog123 | <https://freesound.org/people/photog123/sounds/198965/> |
 | Cough | poorenglishjuggler | <https://freesound.org/people/poorenglishjuggler/sounds/155650/> |
 | Footsteps Wooden Stairs Squeaking 1.wav | RutgerMuller | <https://freesound.org/people/RutgerMuller/sounds/51149/> |

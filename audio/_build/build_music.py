@@ -5,6 +5,8 @@ birlikte başlatır, duruma göre açıp kısar (bkz. ../music_director.gd).
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -59,31 +61,63 @@ def heist():
     return Track(BPM, BARS * 4, SWING)
 
 
-@piece("cat_castle_calm", -21)
-def calm():
+@dataclass(frozen=True)
+class Style:
+    """Bir şatonun çalgıları. Ezgi ve akorlar her şatoda aynıdır; böylece ortak `tense` ve `chase`
+    katmanları hepsine uyar. Çalgı: (ad, oktav farkı, dB)."""
+    lead: tuple = ("bassoon", 0, 0)
+    second: tuple = ("clarinet", 0, -3)
+    high: tuple = ("flute", 0, -4)
+    long: tuple = ("clarinet_long", 0, -4)
+    bass: tuple = ("bass_pizz", 0, 2)
+    body: tuple = ("cello_pizz", 0, -1)     # bası bir oktav üstten destekler
+    comp: tuple = (("cello_pizz", 0, 1), ("viola_pizz", 0, 1), ("viola_pizz", 0, 1))
+    pluck: tuple = ("violin_pizz", 0, -8)
+    tap: tuple = ("xylophone", 0, -9)
+    #: (davul, ölçü içindeki vuruşlar, vurgu, dB, yön)
+    drums: tuple = (("woodblock_low", (1,), 0.3, -16, -0.4), ("woodblock", (3,), 0.3, -17, 0.4), ("shaker", tuple(i / 2 for i in range(8)), 0.4, -21, 0.15))
+    #: Sekiz ölçüde bir çalan süs: (davul, vuruş, vurgu, dB)
+    accent: tuple = ()
+
+
+def voice(t, part, key, beat, length, velocity=0.7, db=0.0, **options):
+    name, octave, own = part
+    t.note(name, (midi(key) if isinstance(key, str) else key) + 12 * octave, beat, length, velocity, db=own + db, **options)
+
+
+def line(t, part, bar, notes, velocity=0.7, by=0, **options):
+    """notes: (vuruş, nota, süre[, vurgu]) listesi."""
+    for beat, key, length, *accent in notes:
+        voice(t, part, midi(key) + by, bar * 4 + beat, length, accent[0] if accent else velocity, **options)
+
+
+def calm(style):
     """Bas pizzicato parmak ucunda yürür; gerisi boşluk."""
     t = heist()
     for bar, (root, fifth, chord) in enumerate(HARMONY):
+        at = bar * 4
         after = midi(HARMONY[(bar + 1) % BARS][0])
         step = after - 1 if bar % 2 else after + 1
-        t.note("bass_pizz", root, bar * 4, 0.8, 0.8, db=2)
-        t.note("bass_pizz", fifth, bar * 4 + 2, 0.8, 0.6, db=1)
-        # Çello bir oktav üstten katılır; bas tek başına küçük hoparlörde kaybolur.
-        t.note("cello_pizz", midi(root) + 12, bar * 4, 0.6, 0.6, db=-1, pan=0.1)
-        t.note("cello_pizz", midi(fifth) + 12, bar * 4 + 2, 0.6, 0.5, db=-2, pan=0.1)
+        voice(t, style.bass, root, at, 0.8, 0.8)
+        voice(t, style.bass, fifth, at + 2, 0.8, 0.6, -1)
+        # Bas tek başına küçük hoparlörde kaybolur.
+        voice(t, style.body, midi(root) + 12, at, 0.6, 0.6, pan=0.1)
+        voice(t, style.body, midi(fifth) + 12, at + 2, 0.6, 0.5, -1, pan=0.1)
         if bar % 4 == 3:
-            t.note("bass_pizz", midi(root) + 12, bar * 4 + 2.5, 0.4, 0.45)
-        t.note("bass_pizz", step if step >= 28 else step + 12, bar * 4 + 3.5 if bar % 4 == 1 else bar * 4 + 3, 0.5, 0.5)
+            voice(t, style.bass, midi(root) + 12, at + 2.5, 0.4, 0.45, -2)
+        voice(t, style.bass, step if step >= 28 else step + 12, at + (3.5 if bar % 4 == 1 else 3), 0.5, 0.5, -2)
         if bar % 8 != 7:
             for beat, soft in ((1, 0.4), (3, 0.3)):
                 if beat == 3 and bar % 2 == 0:
                     continue
-                for i, key in enumerate(chord):
-                    t.note(["cello_pizz", "viola_pizz", "viola_pizz"][i], key, bar * 4 + beat, 0.4, soft, db=1, pan=[0.3, -0.25, -0.35][i])
-        t.drum("woodblock_low", bar * 4 + 1, 0.3, -16, pan=-0.4)
-        t.drum("woodblock", bar * 4 + 3, 0.3, -17, pan=0.4)
-        for i in range(8):
-            t.drum("shaker", bar * 4 + i / 2, 0.45 if i % 2 else 0.2, -21, pan=0.15, length=0.12)
+                for part, key, pan in zip(style.comp, chord, (0.3, -0.25, -0.35)):
+                    voice(t, part, key, at + beat, 0.4, soft, pan=pan)
+        for name, beats, velocity, db, pan in style.drums:
+            for beat in beats:
+                t.drum(name, at + beat, velocity if beat % 1 or velocity > 0.45 else velocity * 0.75, db, pan=pan, length=0.12 if name == "shaker" else None)
+        if style.accent and bar % 8 == 0:
+            name, beat, velocity, db = style.accent
+            t.drum(name, at + beat, velocity, db, pan=-0.3, room=0.5)
     return t.render(True)
 
 
@@ -105,50 +139,89 @@ _DROP = [(0, "A3", 0.4), (0.5, "G3", 0.4), (1, "E3", 0.4), (2, "C#3", 0.4), (3, 
 TUNE_2 = {8: TUNE[0], 9: TUNE[1], 10: TUNE[2], 11: TUNE[3], 12: _TURN, 13: _DROP, 14: [(0, "D3", 0.6, 0.8)]}
 
 
-@piece("cat_castle_sneak", -21)
-def sneak():
-    """Ezgi: fagot sinsice yürür, klarnet ve flüt arkasından dalga geçer."""
+def sneak(style):
+    """Ezgi sinsice yürür, ikinci ses ve tiz çalgı arkasından dalga geçer."""
     t = heist()
-    up = lambda notes, by: [(b, midi(k) + by, *rest) for b, k, *rest in notes]
     for bar, notes in TUNE.items():
-        play(t, "bassoon", bar, notes, velocity=0.65, pan=-0.2)
+        line(t, style.lead, bar, notes, velocity=0.65, pan=-0.2)
     # Cevaplar
-    play(t, "clarinet", 1, [(1, "D5", 0.2, 0.5), (1.5, "C#5", 0.2, 0.5)], db=-3, pan=0.35)
-    play(t, "clarinet", 3, [(2, "A4", 0.2, 0.5), (2.5, "G#4", 0.2, 0.5), (3, "A4", 0.3, 0.6)], db=-3, pan=0.35)
-    play(t, "flute", 6, [(3, "D5", 0.2, 0.5), (3.5, "F5", 0.2, 0.55)], db=-4, pan=0.45)
-    play(t, "flute", 7, [(0, "E5", 0.3, 0.6), (1, "C#5", 0.3, 0.5)], db=-4, pan=0.45)
-    play(t, "bassoon", 7, [(2, "E3", 0.3), (2.5, "F3", 0.3), (3, "G#3", 0.3), (3.5, "A3", 0.3)], velocity=0.6, pan=-0.2)
-    # A': klarnet bir oktav üstten katılır
+    line(t, style.second, 1, [(1, "D5", 0.2, 0.5), (1.5, "C#5", 0.2, 0.5)], pan=0.35)
+    line(t, style.second, 3, [(2, "A4", 0.2, 0.5), (2.5, "G#4", 0.2, 0.5), (3, "A4", 0.3, 0.6)], pan=0.35)
+    line(t, style.high, 6, [(3, "D5", 0.2, 0.5), (3.5, "F5", 0.2, 0.55)], pan=0.45)
+    line(t, style.high, 7, [(0, "E5", 0.3, 0.6), (1, "C#5", 0.3, 0.5)], pan=0.45)
+    line(t, style.lead, 7, [(2, "E3", 0.3), (2.5, "F3", 0.3), (3, "G#3", 0.3), (3.5, "A3", 0.3)], velocity=0.6, pan=-0.2)
+    # A': ikinci ses bir oktav üstten katılır
     for bar, notes in TUNE_2.items():
-        play(t, "bassoon", bar, notes, velocity=0.65, pan=-0.2)
+        line(t, style.lead, bar, notes, velocity=0.65, pan=-0.2)
         if bar < 14:
-            play(t, "clarinet", bar, up(notes, 12), velocity=0.55, db=-3, pan=0.3)
+            line(t, style.second, bar, notes, velocity=0.55, by=12, pan=0.3)
     play(t, "glock", 14, [(1, "D6", 0.5, 0.4), (1.5, "F6", 0.5, 0.4), (2, "A6", 1, 0.5)], db=-9, pan=0.5, room=0.6)
-    play(t, "flute", 15, [(0, "A5", 0.2, 0.5), (0.5, "G#5", 0.2, 0.5), (1, "F5", 0.2, 0.5), (1.5, "D5", 0.3, 0.5)], db=-5, pan=0.45)
-    # B: klarnet uzun nefesle şarkı söyler, yaylılar tıngırdar
+    line(t, style.high, 15, [(0, "A5", 0.2, 0.5), (0.5, "G#5", 0.2, 0.5), (1, "F5", 0.2, 0.5), (1.5, "D5", 0.3, 0.5)], db=-1, pan=0.45)
+    # B: uzun nefesli bir şarkı, arkada tıngırtı
     song = [(16, 0, "A#4", 1.4), (16, 1.5, "A4", 0.5), (16, 2, "G4", 1), (16, 3, "D4", 1), (17, 0, "G4", 0.5), (17, 0.5, "A4", 0.5),
             (17, 1, "A#4", 1), (17, 2, "D5", 1.8), (18, 0, "A4", 1.4), (18, 1.5, "G#4", 0.5), (18, 2, "A4", 1), (18, 3, "F4", 1), (19, 0, "D4", 2.5),
             (20, 0, "F4", 1.4), (20, 1.5, "G4", 0.5), (20, 2, "G#4", 1), (20, 3, "A#4", 1), (21, 0, "D5", 1.5), (21, 1.5, "C5", 0.5), (21, 2, "G#4", 1.8),
             (22, 0, "A4", 1.4), (22, 1.5, "A#4", 0.5), (22, 2, "A4", 0.9), (22, 3, "G4", 0.9), (23, 0, "E4", 1.8)]
     for bar, beat, key, length in song:
-        t.note("clarinet_long", key, bar * 4 + beat, length * 0.95, 0.55, db=-4, pan=0.25, room=0.45)
+        voice(t, style.long, key, bar * 4 + beat, length * 0.95, 0.55, pan=0.25, room=0.45)
     for bar in range(16, 24):
         _, _, chord = HARMONY[bar]
         for beat in (0.5, 1.5, 2.5, 3.5):
-            t.note("violin_pizz", midi(chord[int(beat) % 3]) + 12, bar * 4 + beat, 0.3, 0.4, db=-8, pan=-0.45)
-    play(t, "bassoon", 19, [(2.5, "A3", 0.2, 0.5), (3, "F3", 0.2, 0.5), (3.5, "D3", 0.2, 0.5)], pan=-0.2)
-    play(t, "bassoon", 23, [(2, "A2", 0.3, 0.6), (2.5, "C#3", 0.3, 0.6), (3, "E3", 0.3, 0.65), (3.5, "G3", 0.3, 0.7)], pan=-0.2)
+            voice(t, style.pluck, midi(chord[int(beat) % 3]) + 12, bar * 4 + beat, 0.3, 0.4, pan=-0.45)
+    line(t, style.lead, 19, [(2.5, "A3", 0.2, 0.5), (3, "F3", 0.2, 0.5), (3.5, "D3", 0.2, 0.5)], pan=-0.2)
+    line(t, style.lead, 23, [(2, "A2", 0.3, 0.6), (2.5, "C#3", 0.3, 0.6), (3, "E3", 0.3, 0.65), (3.5, "G3", 0.3, 0.7)], pan=-0.2)
     # C: herkes susar, tahta sesleri sayar
     for bar in range(24, 30):
         _, _, chord = HARMONY[bar]
-        t.note("bassoon", chord[0], bar * 4, 0.4, 0.55, pan=-0.2)
-        t.note("xylophone", midi(chord[2]) + 12, bar * 4 + 2, 0.3, 0.4, db=-9, pan=0.4)
+        voice(t, style.lead, chord[0], bar * 4, 0.4, 0.55, pan=-0.2)
+        voice(t, style.tap, midi(chord[2]) + 12, bar * 4 + 2, 0.3, 0.4, pan=0.4)
         if bar % 2:
-            t.note("xylophone", midi(chord[1]) + 12, bar * 4 + 2.5, 0.3, 0.3, db=-11, pan=0.4)
-            t.note("flute", midi(chord[2]) + 12, bar * 4 + 3.5, 0.2, 0.4, db=-8, pan=0.45)
-    play(t, "bassoon", 30, [(0, "D3", 0.5, 0.8), (2, "D2", 0.5, 0.65)], pan=-0.2)
-    play(t, "clarinet", 31, [(2, "E4", 0.3, 0.5), (2.5, "F4", 0.3, 0.55), (3, "G#4", 0.3, 0.6), (3.5, "A4", 0.3, 0.6)], db=-3, pan=0.3)
+            voice(t, style.tap, midi(chord[1]) + 12, bar * 4 + 2.5, 0.3, 0.3, -2, pan=0.4)
+            voice(t, style.high, midi(chord[2]) + 12, bar * 4 + 3.5, 0.2, 0.4, -4, pan=0.45)
+    line(t, style.lead, 30, [(0, "D3", 0.5, 0.8), (2, "D2", 0.5, 0.65)], pan=-0.2)
+    line(t, style.second, 31, [(2, "E4", 0.3, 0.5), (2.5, "F4", 0.3, 0.55), (3, "G#4", 0.3, 0.6), (3.5, "A4", 0.3, 0.6)], pan=0.3)
     return t.render(True)
+
+
+def _comp(name, octave=0, db=0):
+    return ((name, octave, db),) * 3
+
+
+EIGHTHS = tuple(i / 2 for i in range(8))
+QUARTERS = (0, 1, 2, 3)
+STYLES = {
+    "cat_castle": Style(),
+    # Çiftlik: obua kaz gibi öter, tuba bahçede yürür, inek çanı.
+    "goose_manor": Style(lead=("oboe", 1, -2), second=("bassoon", -1, 0), high=("piccolo", 0, -7), long=("oboe_long", 0, -4), bass=("tuba", 0, -2), body=("bassoon", 0, -4),
+                         drums=(("cowbell", (1.5,), 0.4, -20, 0.4), ("woodblock_low", (1, 3), 0.35, -16, -0.4), ("shaker", EIGHTHS, 0.4, -22, 0.15))),
+    # Dişliler: klavsen ve ksilofon tıkır tıkır, sekiz ölçüde bir çan.
+    "clock_tower": Style(lead=("marimba", 0, 3), second=("xylophone", 0, -4), high=("glock", 0, -10), long=("bassoon_long", 0, -2), comp=_comp("harpsichord", 0, -7), pluck=("xylophone", 0, -11), tap=("xylophone", 0, -9),
+                         drums=(("claves", QUARTERS, 0.35, -19, 0.4), ("woodblock_low", (0.5, 1.5, 2.5, 3.5), 0.25, -19, -0.4)), accent=("chime_low", 0, 0.5, -17)),
+    # Tozlu salon: klavsen, arp ve titrek keman.
+    "portrait_house": Style(lead=("harpsichord", 1, -5), second=("violin_spic", 0, -5), high=("chimes", 0, -11), long=("violin", 0, -8), comp=_comp("harp", 0, -3), pluck=("harp", 0, -7), tap=("chimes", 0, -10),
+                            drums=(("triangle", (2,), 0.2, -26, 0.4), ("woodblock_low", (1, 3), 0.25, -20, -0.4)), accent=("marktree", 0, 0.4, -24)),
+    # Sahne: sürdinli trompet kasılır, yaylılar kıkırdar.
+    "opera_castle": Style(lead=("cello_spic", 0, 2), second=("violin_spic", 0, -4), high=("piccolo", 0, -7), long=("trumpet_mute", 0, -4), pluck=("harp", 0, -6), tap=("glock", 0, -13),
+                          drums=(("triangle", (1, 3), 0.25, -25, 0.4), ("tambourine", (1.5, 3.5), 0.25, -24, -0.3), ("snare_tap", (0, 2), 0.2, -25, 0.1)), accent=("cymbal_swell", 0, 0.3, -24)),
+    # Güverte: trombon ve tuba sallanır, pikolo ıslık çalar.
+    "pirate_fort": Style(lead=("trombone", 0, -2), second=("clarinet", 0, -3), high=("piccolo", 0, -7), long=("horn_long", -1, 0), bass=("tuba", 0, -1), body=("cello_pizz", 0, -1), tap=("marimba", 0, -3),
+                         drums=(("snare_tap", (1, 1.5, 3), 0.35, -20, 0.2), ("bassdrum", (0,), 0.35, -18, 0), ("tambourine", (3,), 0.3, -21, -0.4))),
+    # Buz: metal çubuklar, arp ve kızak çanları.
+    "ice_castle": Style(lead=("chimes", 0, -1), second=("glock", 0, -10), high=("glock", 0, -12), long=("flute_long", 0, -3), bass=("bass_pizz", 0, 1), body=("harp", 0, -1), comp=_comp("harp", 0, -3), pluck=("glock", 0, -14), tap=("glock", 0, -13),
+                        drums=(("sleigh", QUARTERS, 0.3, -23, 0.35), ("triangle", (2.5,), 0.2, -27, -0.4)), accent=("marktree", 0, 0.4, -23)),
+    # Oyuncak kutusu: trampet, pikolo, ksilofon.
+    "toy_castle": Style(lead=("clarinet", 0, 0), second=("piccolo", 0, -7), high=("piccolo", 0, -8), long=("trumpet_mute", 0, -4), comp=_comp("xylophone", 1, -9), body=("bassoon", 0, -3), pluck=("glock", 0, -14), tap=("glock", 0, -13),
+                        drums=(("snare_tap", (0, 1, 1.5, 2, 3, 3.5), 0.35, -20, 0.2), ("woodblock", (1, 3), 0.35, -18, -0.4))),
+    # Kazanlar: marimba fokurdar, titreşen çubuk hırlar.
+    "alchemist_castle": Style(lead=("clarinet", 0, 0), second=("marimba", 0, 0), high=("oboe", 0, -6), long=("oboe_long", 0, -4), comp=_comp("marimba", 0, 0), body=("marimba", 0, 0), pluck=("marimba", 0, -5), tap=("marimba", 0, -2),
+                              drums=(("guiro", (1,), 0.3, -23, 0.4), ("log", (0, 2.5), 0.35, -18, -0.3), ("shaker", EIGHTHS, 0.35, -23, 0.15)), accent=("vibraslap", 3, 0.5, -20)),
+    # Final: korno, tuba, kısık timpani ve gong.
+    "dragon_castle": Style(lead=("horn", 0, 0), second=("bassoon", -1, 0), high=("oboe", 0, -7), long=("trombone_long", -1, -2), bass=("tuba", 0, 0), body=("cello_spic", 0, 0), comp=(("cello_spic", 0, 0), ("viola_spic", 0, 0), ("viola_spic", 0, 0)),
+                           drums=(("timpani_low", (0,), 0.3, -15, 0.1), ("log", (1, 3), 0.3, -19, -0.3)), accent=("gong", 0, 0.3, -17)),
+}
+for _castle, _style in STYLES.items():
+    piece(f"{_castle}_calm", -21)(partial(calm, _style))
+    piece(f"{_castle}_sneak", -21)(partial(sneak, _style))
 
 
 @piece("cat_castle_tense", -20)

@@ -13,11 +13,14 @@ const NOISE_AWAY := [7.0, 18.0]       # m
 const INDOOR_NIGHT := 0.35
 ## Işık noktasının etiketi -> ses düzeyi (dB). Şömine meşaleden gürdür.
 const FIRES: Dictionary[StringName, float] = { &"fireplace": 3.0, &"torch": -8.0 }
+## Şatoya özel, her yerde duyulan uğultu.
+const BEDS: Dictionary[StringName, StringName] = { &"clock_tower": &"ambience/gears", &"alchemist_castle": &"ambience/cauldron" }
 const CLOCKS: Dictionary[String, StringName] = { "grandfather_clock": &"ambience/clock_big", "clock": &"ambience/clock_small" }
 
 var _loops: Dictionary[int, SoundLoop] = {}      # kaynağın düğüm kimliği -> sesi
 var _night: SoundLoop
 var _crickets: SoundLoop
+var _bed: SoundLoop
 var _reverb: AudioEffectReverb
 var _goal := AudioRules.reverb(100.0, false)
 var _open_sky := false
@@ -51,17 +54,24 @@ func _process(delta: float) -> void:
 func _refresh() -> void:
 	var castle := GameAudio.find_castle(get_tree())
 	if castle == null:
-		for loop: Variant in [_night, _crickets] + _loops.values():
+		for loop: Variant in [_night, _crickets, _bed] + _loops.values():
 			if is_instance_valid(loop):
 				loop.finish()
 		_loops.clear()
 		_night = null
 		_crickets = null
+		_bed = null
 		return
 	_listen_to_room(castle)
 	if not is_instance_valid(_night):
 		_night = _sfx.loop(&"ambience/night", null)
 		_crickets = _sfx.loop(&"ambience/crickets", null)
+	var bed: StringName = BEDS.get(Castles.for_day(castle.day).id, &"")
+	if bed and not is_instance_valid(_bed):
+		_bed = _sfx.loop(bed, null)
+	elif not bed and is_instance_valid(_bed):
+		_bed.finish()
+		_bed = null
 	_night.level = 1.0 if _open_sky else INDOOR_NIGHT
 	_crickets.level = 1.0 if _open_sky else 0.0
 	_choose_near()
