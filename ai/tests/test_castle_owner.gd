@@ -70,7 +70,10 @@ func test_catches_who_stands_still() -> void:
 func test_struck_in_his_sleep() -> void:
 	var from := Vector3(20, 0, 19)
 	EventBus.owner_struck.emit(1, from)
-	equal("kafasına eşya gelince", lord.state, S.SEARCHING)
+	run(CreatureTuning.OWNER_ROUSE_TIME - 0.1)
+	equal("önce homurdanır", lord.state, S.SLEEPING)
+	run(0.2)
+	equal("sonra uyanır", lord.state, S.SEARCHING)
 	EventBus.owner_struck.emit(1, from)
 	run(CreatureTuning.OWNER_WAKE_TIME + 30.0, func() -> bool: return lord.flat_distance(from) < 1.0)
 	check("fırlatanın yerine gitmedi, %.1f m uzakta" % lord.flat_distance(from), lord.flat_distance(from) < 1.0)

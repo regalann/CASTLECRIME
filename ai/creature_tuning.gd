@@ -91,6 +91,7 @@ const OWNER_CURTAIN_TIME := 1.5    # sn
 const OWNER_LOST_LIMIT := 60.0     # sn, yatağına bu sürede dönemezse yatağında belirir
 
 # Şato sahibi: kafasına gelen eşya
+const OWNER_ROUSE_TIME := 0.5      # sn, uyurken çarpınca önce homurdanır, sonra uyanır
 const OWNER_DAZE_TIME := 1.2       # sn, uyanıkken sersemler, kimseyi görmez
 const OWNER_DAZE_REST := 6.0       # sn, bu sürede ikinci eşya onu durdurmaz
 const OWNER_STRUCK_CLUE := 3.0     # eşyanın geldiği yer, bundan hafif seslerden önemlidir

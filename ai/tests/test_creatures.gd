@@ -57,6 +57,8 @@ func test_full_heist_loop() -> void:
 	# Gürültü değil, kafasına gelen eşya uyandırırsa da sayaç dolar.
 	toasts.clear()
 	EventBus.owner_struck.emit(1, Vector3(20, 0, 19))
+	for i in ceili(CreatureTuning.OWNER_ROUSE_TIME / DT) + 1:
+		creatures.tick(DT)
 	check("eşya uyandırınca sayaç dolu", director.meter.is_full())
 	equal("eşya uyandırınca uyarı", toasts, [&"TOAST_OWNER_AWAKE"] as Array[StringName])
 	# Ertesi gün: şato baştan kurulur, eskisinden kimse kalmaz.

@@ -28,7 +28,7 @@ Test: `tests/run.sh ai/`
 ## Şato sahibi
 
 - Sayaç dolunca uyanır, 4 saniyede kalkar (kalkarken kimseyi görmez) ve onu uyandıran sesin yerine gider. Kapısının önündekini 4, uzak odadakini 8-15 saniyede bulur; saklanma zamanı budur.
-- **Üstüne eşya atılınca** da uyanır ve eşyanın atıldığı yere gider. Uyanıkken kafasına eşya yiyen 1,2 saniye durup başını tutar, sonra atanın yanına yürür; açmak üzere olduğu dolabı bırakır. 6 saniye geçmeden yeniden sersemlemez. Gövdesi (`LAYER_CREATURE`) yalnızca atılan eşyayı durdurur, oyuncular içinden geçer.
+- **Üstüne eşya atılınca** homurdanır, yarım saniye sonra uyanır ve eşyanın atıldığı yere gider. Uyanıkken kafasına eşya yiyen 1,2 saniye durup başını tutar, sonra atanın yanına yürür; açmak üzere olduğu dolabı bırakır. 6 saniye geçmeden yeniden sersemlemez. Gövdesi (`LAYER_CREATURE`) yalnızca atılan eşyayı durdurur, oyuncular içinden geçer.
 - 90 saniye oda oda arar; yolda duyduğu sese sapar. Fısıltıyı ve çömelerek yürümeyi ancak dibinde duyar.
 - 2,70'i 16 m'den, 1,85'i 12 m'den, 1,00'i ve çömelen 1,85'i 9 m'den görür. Uzaktakini fark etmesi bir saniye sürer.
 - Kovalarken 4,4 m/sn koşar. Boyu 2,22 m ve üstü olan kaçamaz, boyunu geri vermesi gerekir.

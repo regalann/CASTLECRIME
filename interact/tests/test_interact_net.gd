@@ -19,7 +19,7 @@ func test_two_machines_agree() -> void:
 	equal("istemci aldı", [item.state, item.holder], [GameItem.State.HELD, a])
 	await _same("alınca", a)
 	var seen: Dictionary = await link.ask(a, &"report")
-	equal("istemcinin envanteri", seen.inventory, [a, [item.tag, &"", &"", &""] as Array[StringName], 0])
+	equal("istemcinin envanteri", seen.inventory, [a, [item.tag, &"", &"", &"", &"", &""] as Array[StringName], 0])
 	await _wait(0.7)  # el uzanır, eşya avucuna gelir
 	await _in_hand("istemcinin eşyası", a, a)
 

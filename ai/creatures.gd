@@ -355,6 +355,8 @@ func _play(creature: Creature, what: StringName, args: Array) -> void:
 		args = [body]
 	elif what == &"soothed":
 		EventBus.sound_requested.emit(&"dragon/soothed", creature.global_position)
+	elif what == &"struck":
+		EventBus.sound_requested.emit(&"owner/bonk", creature.global_position)
 	creature.play(what, args)
 
 ## İstemci canlılarını kurdu; daha önce gönderilen yer, sahnesi olmayan makinede hata verirdi.

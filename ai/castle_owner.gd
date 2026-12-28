@@ -37,6 +37,7 @@ var _returning_for := 0.0
 var _cornered := 0.0            # yanına gidemediği hırsıza bu kadar süredir bakıyor
 var _dazed := 0.0               # kafasına eşya geldi, bu kadar daha sersem
 var _daze_rest := 0.0
+var _rousing := 0.0             # uyurken kafasına eşya geldi, bu kadar sonra uyanır
 var _solid := StaticBody3D.new()  # fırlatılan eşyanın çarptığı gövde; yatarken yatağın üstündedir
 var _lying: Transform3D
 var _random := RandomNumberGenerator.new()
@@ -83,6 +84,7 @@ func wake() -> void:
 	_spot = -1
 	_spot_known = false
 	_dazed = 0.0
+	_rousing = 0.0
 	_begin(Step.RISE, CreatureTuning.OWNER_WAKE_TIME)
 	_set_state(State.SEARCHING)
 
@@ -92,6 +94,10 @@ func think(delta: float) -> void:
 	_solid.global_transform = _lying if state == State.SLEEPING else _standing()
 	if state == State.SLEEPING:
 		halt(delta)
+		if _rousing > 0.0:
+			_rousing -= delta
+			if _rousing <= 0.0:
+				wake()
 		return
 	_daze_rest = maxf(_daze_rest - delta, 0.0)
 	if _dazed > 0.0:
@@ -171,7 +177,8 @@ func on_struck(from: Vector3) -> void:
 	world.gesture(self, &"struck")
 	if state == State.SLEEPING:
 		_loudest_at = from
-		wake()
+		_loudest = CreatureTuning.OWNER_STRUCK_CLUE
+		_rousing = CreatureTuning.OWNER_ROUSE_TIME
 		return
 	if state == State.SEARCHING and _step == Step.RISE:
 		_goal = from
