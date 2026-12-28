@@ -41,6 +41,9 @@ signal drop_forced(peer_id: int)
 ## Host: yem yere kondu (kind: milk, corn, fish, biscuit). Yiyen canlı bitirince bait_finished yayar.
 signal bait_placed(item_id: int, kind: StringName, position: Vector3)
 signal bait_finished(item_id: int)
+## Host: engel (hayalet) oyuncunun elindekini kaptı; bıraktığında snatch_ended gelir.
+signal item_snatched(peer_id: int, obstacle_id: int)
+signal snatch_ended(obstacle_id: int, position: Vector3)
 # Ağ (net/)
 signal session_started()  # odaya girildi; Net.players dolu
 signal session_ended(reason_key: StringName)

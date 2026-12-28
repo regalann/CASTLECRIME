@@ -4,7 +4,8 @@ extends Node3D
 ## ve yolu her makinede aynıdır, çünkü yerler RPC ile gelir. Kullanımı: ai/README.md
 
 const CHANNEL := 4  # 0-3 net/ ve voice/ içindir
-const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"catch_player", &"honk", &"peck"]
+const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"catch_player", &"honk", &"peck",
+		&"shout", &"snatch"]
 
 ## Boşsa yanındaki "Castles" düğümü kullanılır. O da yoksa setup() elle çağrılır.
 @export var castles: CastleLoader
@@ -40,7 +41,11 @@ func _ready() -> void:
 	EventBus.noise_made.connect(_on_noise_made)
 	EventBus.noise_meter_changed.connect(_on_noise_meter_changed)
 	EventBus.bait_placed.connect(func(id: int, kind: StringName, at: Vector3) -> void: baits[id] = { "kind": kind, "position": at })
-	EventBus.item_picked_up.connect(func(id: int, _peer: int) -> void: baits.erase(id))
+	EventBus.item_picked_up.connect(func(id: int, peer: int) -> void:
+		baits.erase(id)
+		thieves.loot[id] = peer)
+	EventBus.item_dropped.connect(func(id: int, _at: Vector3) -> void: thieves.loot.erase(id))
+	EventBus.item_secured.connect(func(id: int, _value: int) -> void: thieves.loot.erase(id))
 	EventBus.hide_entered.connect(func(spot: int, id: int) -> void: thieves.hidden[id] = spot)
 	EventBus.hide_exited.connect(func(_spot: int, id: int) -> void: thieves.hidden.erase(id))
 	EventBus.player_caught.connect(func(id: int) -> void: thieves.jailed[id] = true)
@@ -78,6 +83,10 @@ func setup(castle: Level) -> void:
 			_spawn(goose, marker)
 		flock.line_up()
 		flocks.append(flock)
+	for marker in marked(level, Portrait.TAG):
+		_spawn(Portrait.new(), marker)
+	for marker in marked(level, Ghost.TAG):
+		_spawn(Ghost.new(), marker)
 	for creature in _all:
 		_targets.append(_place_of(creature))
 	if _is_host():
@@ -158,6 +167,10 @@ func _announce_states() -> void:
 	for flock in flocks:
 		flock.apply(_obstacle_states.get(flock.obstacle_id, GooseFlock.State.GUARD))
 		EventBus.obstacle_state_changed.emit(flock.obstacle_id, GooseFlock.TAG, flock.state)
+	for creature in _all:
+		if creature is ObstacleCreature and creature is not Goose:
+			creature.state = _obstacle_states.get(creature.obstacle_id, 0)
+			EventBus.obstacle_state_changed.emit(creature.obstacle_id, creature.tag, creature.state)
 	if castle_owner:
 		castle_owner.state = _owner_state
 		EventBus.owner_state_changed.emit(_owner_state)
@@ -207,16 +220,28 @@ func _on_owner_state_changed(state: EventBus.OwnerState) -> void:
 
 func _on_obstacle_state_changed(id: int, _tag: StringName, state: int) -> void:
 	_obstacle_states[id] = state
-	if not _is_host():
-		for flock in flocks:
-			if flock.obstacle_id == id:
-				flock.apply(state)
-
-func _on_switch_changed(hazard_id: int, _tag: StringName, on: bool, _switch_id: int) -> void:
 	if _is_host():
-		for flock in flocks:
-			if flock.obstacle_id == hazard_id:
-				flock.set_latch(on)
+		return
+	for flock in flocks:
+		if flock.obstacle_id == id:
+			flock.state = state as GooseFlock.State
+	for creature in obstacle(id):
+		creature.state = state
+
+func _on_switch_changed(hazard_id: int, _tag: StringName, on: bool, switch_id: int) -> void:
+	if not _is_host():
+		return
+	for flock in flocks:
+		if flock.obstacle_id == hazard_id:
+			flock.set_latch(on)
+	for creature in obstacle(hazard_id):
+		creature.on_switch(on, switch_id)
+
+## O engelin gövdeleri: sürüde hepsi, ötekilerde bir tane.
+func obstacle(id: int) -> Array[ObstacleCreature]:
+	var found: Array[ObstacleCreature] = []
+	found.assign(_all.filter(func(c: Creature) -> bool: return c is ObstacleCreature and c.obstacle_id == id))
+	return found
 
 # --- Yürütme ve eşitleme ---
 

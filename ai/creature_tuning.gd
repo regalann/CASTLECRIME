@@ -107,3 +107,23 @@ const GOOSE_NEAR_COOP := 4.0       # m, kümese bu kadar yakınken sürülen iç
 const GOOSE_COOP_TIME := 12.0      # sn, sürgü kapanmazsa kümesten bu kadar sonra çıkarlar
 const GOOSE_SMELL_RANGE := 14.0    # m
 const GOOSE_EAT_TIME := 30.0       # sn
+
+# Gözlü tablo. Göz hizası ve bağırışı core/castle_tuning.gd içindedir.
+const PORTRAIT_NOTICE_TIME := 0.8  # sn, şüphelendikten sonra bağırır
+const PORTRAIT_SHOUT_TIME := 2.5   # sn, bu kadar bağırır; sonra yeniden bakar
+const PORTRAIT_LOOK_TIME := 0.25   # sn, gözlerinin yönünü yenileme aralığı
+
+# Hayalet. Yaklaşma hızı core/castle_tuning.gd içindedir; yürüyen (3,2) ondan uzaklaşır.
+const GHOST_ROAM_SPEED := 1.5      # m/sn
+const GHOST_CARRY_SPEED := 3.6     # m/sn, yürüyerek yetişilmez, koşarak yetişilir
+const GHOST_FLEE_SPEED := 5.0      # m/sn, ışıktan
+const GHOST_RANGE := 22.0          # m, eşya taşıyanı bu yol uzunluğundan sezer
+const GHOST_TOUCH_RANGE := 0.9     # m
+const GHOST_CARRY_DISTANCE := 18.0 # m, kaptığını aşağı yukarı bu kadar uzağa bırakır
+const GHOST_REST := 20.0           # sn, bıraktıktan sonra kimseye yaklaşmaz
+const GHOST_THINK_TIME := 0.5      # sn
+const GHOST_SEEN_RANGE := 14.0     # m
+const GHOST_SEEN_HALF_FOV := 40.0  # derece
+const GHOST_THAW_TIME := 0.4       # sn, bakış kesilince bu kadar daha donuk kalır
+const GHOST_DASH_TIME := 2.5       # sn, kapınca bu kadar süre donmaz; dönüp bakmak hemen geri vermez
+const GHOST_SHAME_TIME := 1.5      # sn, kaptığıyla bu kadar bakılınca utanıp bırakır
