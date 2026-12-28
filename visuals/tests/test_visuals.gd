@@ -347,7 +347,7 @@ func test_moods_follow_the_cat_and_the_owner() -> void:
 	for state: EventBus.OwnerState in EventBus.OwnerState.values():
 		EventBus.owner_state_changed.emit(state)
 		await frames(1)
-	equal("sahibin işaret sayısı", castle_owner.get_child_count(), 1)
+	equal("sahibin işaret sayısı", castle_owner.find_children("*", "MoodSign", false, false).size(), 1)
 	cat.free()
 	EventBus.cat_state_changed.emit(3, EventBus.CatState.CHASING)
 	check("silinen kedi hata vermedi", true)

@@ -35,6 +35,7 @@ func _ready() -> void:
 	add_child(mouths)
 	add_child(LootGlints.new())
 	add_child(LidEffects.new())
+	add_child(HiddenFriends.new())
 	add_child(peek)
 	add_child(shake)
 	add_child(trails)
@@ -183,6 +184,8 @@ func _on_owner_state(state: EventBus.OwnerState) -> void:
 	if castle_owner:
 		if state == EventBus.OwnerState.SLEEPING and _view(castle_owner):
 			SleepBubble.on_owner(_view(castle_owner))
+		if state == EventBus.OwnerState.CHASING:
+			ChaseDust.behind(castle_owner)
 		set_mood(castle_owner, {
 			EventBus.OwnerState.SLEEPING: MoodSign.Mood.SLEEP,
 			EventBus.OwnerState.SEARCHING: MoodSign.Mood.CURIOUS,
