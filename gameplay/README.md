@@ -76,11 +76,13 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 - **ses, seviye:** mırıldanma `humming_changed` ile başlar ve biter; host saniyede dört kez `noise_made` (VOICE, `VOICE_NORMAL`) yayar. Sesle açılan engel konuşmayla mırıldanmayı ayırmaz.
 - **hud:** `height_target_changed` boy verme ipucunu açıp kapatır; `height_flow_stopped` nedeni söyler. Menü açılınca `PlayerRig.controls_enabled = false`; fareyi yakalayıp bırakmak da menünün işidir. Ayar ekranı `Controls` içindeki değişkenleri yazar.
 
-**Kural [E]:** kimse kendi kendine uzayıp kısalamaz; boy yalnızca bir oyuncu diğerine verince değişir.
+**Kural [E]:** kimse kendi kendine uzayıp kısalamaz; boy yalnızca bir oyuncu diğerine verince değişir. Alanın üst sınırı yoktur: herkes cüceye, biri deve dönüşebilir. Veren `HEIGHT_MIN` boyunda durur.
 
 ## Varsayımlar [V]
 
-- Oyundan çıkanın boyu kimseye dağıtılmaz. Aynı gün dönerse kaldığı boydan sürer.
+- Oyundan çıkan, arkadaşlarından aldığı boyu geride bırakır: fazlası, normal boyunun altında kalanlara eksikleri oranında döner. Böylece kalanlar yüksek eşyalara yine yetişir ve kimse bununla normal boyunu aşamaz.
+- Boy verip kısalmışken çıkan, aynı gün dönerse kaldığı boydan sürer; çıkıp girerek kimse uzayamaz.
+- Aktarım saniyede 25 cm'dir; normal boydan uzun veren, boyu oranında hızlı verir (`TransferRules.rate`). Dev 5,80 m'den 1,85 m'ye 8,5 sn'de iner, sahip onu çoğu odada 7-11 sn'de görür.
 - İki kişi birbirine aynı anda boy veremez, ama birkaç kişi aynı kişiye verebilir.
 - Saklanan oyuncu boy alıp veremez.
 - Boylar `LOBBY` evresinde, yani yeni günün başında sıfırlanır.

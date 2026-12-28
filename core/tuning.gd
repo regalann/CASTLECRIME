@@ -12,7 +12,7 @@ const HEIGHT_SMALL := 1.00       # etki eğrilerinin ara noktası
 const HEIGHT_TALL := 2.70        # etki eğrilerinin ara noktası
 ## Sınır değil, sonuç: beş kişilik ekipte dört arkadaşın verebildiği bütün boy (7,25 m).
 const HEIGHT_MAX := HEIGHT_BASE + (MAX_PLAYERS - 1) * (HEIGHT_BASE - HEIGHT_MIN)
-const TRANSFER_RATE := 0.25      # m/sn, tuş basılıyken
+const TRANSFER_RATE := 0.25      # m/sn, tuş basılıyken; normal boydan uzun veren boyu oranında hızlı verir
 const TRANSFER_RANGE := 2.0      # m
 const TRANSFER_KEEP_RANGE := 2.6 # m, aktarım bu mesafede kopar; aradaki pay ağ gecikmesi için
 const TRANSFER_AIM_RADIUS := 0.5 # m, bakış çizgisi arkadaşa bu kadar yakın geçmeli

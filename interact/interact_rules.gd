@@ -54,6 +54,10 @@ static func aim_miss(eye: Vector3, look: Vector3, point: Vector3) -> float:
 		return INF
 	return (to - look.normalized() * along).length()
 
+## Nişanın ıskalayabileceği uzaklık. Yerdeki eşyaya tepeden bakan dev, aynı açıyla daha çok ıskalar.
+static func aim_allowance(eye: Vector3, o: InteractOffer) -> float:
+	return o.aim_radius + maxf(eye.distance_to(o.aim_at) - InteractTuning.AIM_FAR, 0.0) * InteractTuning.AIM_FAR_GROWTH
+
 ## Eşyanın bırakılacağı yer: gövdenin önü, araya duvar girerse duvarın berisi. Yükseklik `from_y`.
 static func in_front(body: PlayerBody, from_y: float, half_width: float) -> Vector3:
 	var start := Vector3(body.global_position.x, from_y, body.global_position.z)

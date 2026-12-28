@@ -85,6 +85,9 @@ func _check_noise(label: String, tag: StringName, marker: LevelMarker) -> void:
 	var spots: Array[Vector3] = [marker.global_position]
 	if marker.zone.has_volume():
 		spots = [marker.zone.position, marker.zone.end]
+	# Art arda duyuran engelin ikinci sesi aralık dolmadan çalmaz.
+	if ObstacleSounds.NOISE_GAP.has(tag):
+		spots.resize(1)
 	for at in spots:
 		heard.clear()
 		EventBus.noise_made.emit(at, 1.0, EventBus.NoiseKind.OBSTACLE, 0)

@@ -55,8 +55,8 @@ func _bodies() -> Dictionary[int, Node3D]:
 			found[node.peer_id] = node
 	return found
 
-## Boy yalnızca başkası verince değişir. Ayrılanın boyu kimseye dağıtılmaz, gün sonuna kadar saklanır:
-## dönen oyuncu (player_rejoined) kaldığı boydan sürer, çıkıp girerek uzayamaz.
+## Boy yalnızca başkası verince değişir. Ayrılanın boyu gün sonuna kadar saklanır: dönen oyuncu
+## (player_rejoined) kaldığı boydan sürer, çıkıp girerek uzayamaz.
 func _track_players(bodies: Dictionary[int, Node3D]) -> void:
 	for id in bodies:
 		if not _heights.has(id):
@@ -67,9 +67,26 @@ func _track_players(bodies: Dictionary[int, Node3D]) -> void:
 	for id: int in _present.keys():
 		if not bodies.has(id):
 			_hidden.erase(id)
+			_return_borrowed(id, bodies)
 	_present.clear()
 	for id in bodies:
 		_present[id] = true
+
+## Ayrılan, arkadaşlarından aldığı boyu geride bırakır; yoksa kalanlar yüksek eşyalara bir daha yetişemez.
+## Fazlası yalnızca eksik kalanlara, eksiği oranında döner: kimse normal boyunu bununla aşamaz.
+func _return_borrowed(leaver: int, bodies: Dictionary[int, Node3D]) -> void:
+	var missing := 0.0
+	for id in bodies:
+		missing += maxf(Tuning.HEIGHT_BASE - _heights[id], 0.0)
+	var returned := minf(_heights.get(leaver, Tuning.HEIGHT_BASE) - Tuning.HEIGHT_BASE, missing)
+	if returned <= 0.0:
+		return
+	_heights[leaver] -= returned
+	for id in bodies:
+		var short := maxf(Tuning.HEIGHT_BASE - _heights[id], 0.0)
+		if short > 0.0:
+			_heights[id] += returned * short / missing
+			_dirty[id] = true
 
 func _flow(giver: int, receiver: int, bodies: Dictionary[int, Node3D], delta: float) -> void:
 	if not _available(giver, bodies) or not _available(receiver, bodies):
@@ -83,7 +100,7 @@ func _flow(giver: int, receiver: int, bodies: Dictionary[int, Node3D], delta: fl
 	if _heights[giver] <= Tuning.HEIGHT_MIN + 0.0001:
 		_stop(giver, EventBus.HeightStop.GIVER_AT_MIN)
 		return
-	var result := HeightRules.transfer(_heights[giver], _heights[receiver], Tuning.TRANSFER_RATE * delta)
+	var result := HeightRules.transfer(_heights[giver], _heights[receiver], TransferRules.rate(_heights[giver]) * delta)
 	_heights[giver] = result[0]
 	_heights[receiver] = result[1]
 	_dirty[giver] = true

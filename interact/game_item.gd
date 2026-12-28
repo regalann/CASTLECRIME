@@ -28,19 +28,22 @@ var large := false
 var fragile := false
 var size := Vector3.ONE * 0.2
 var home := Transform3D.IDENTITY
+var marker: LevelMarker   # rafı; kişi sayısı değişince yükselip alçalabilir
 
 var _model: Node3D
 var _net := NetItemBody.new()
 
-## Sahneye girmeden önce çağrılır. home_at: tabanın ortası.
-func setup(id: int, p_tag: StringName, p_value: int, p_large: bool, p_fragile: bool, home_at: Transform3D) -> void:
+## Sahneye girmeden önce çağrılır.
+func setup(id: int, from: LevelMarker) -> void:
 	item_id = id
-	tag = p_tag
-	value = p_value
-	first_value = p_value
-	large = p_large
-	fragile = p_fragile
-	home = home_at
+	marker = from
+	tag = from.tag
+	value = from.value
+	first_value = from.value
+	large = from.large
+	fragile = from.fragile
+	home = _home_at_marker()
+	transform = home
 	mass = ItemCatalog.mass(tag, large)
 	_show_model(ItemCatalog.make_model(tag, large))
 	size = ItemCatalog.bounds(_model).size.max(Vector3.ONE * 0.06)
@@ -65,6 +68,18 @@ func is_bait() -> bool:
 ## Yerde veya rafta mı, alınabilir mi?
 func is_free() -> bool:
 	return state == State.RESTING or state == State.LOOSE
+
+## Tabanın ortası; nokta tutulan yerdir.
+func _home_at_marker() -> Transform3D:
+	var at := marker.global_transform.orthonormalized()
+	at.origin.y -= InteractTuning.GRAB_HEIGHT
+	return at
+
+## Rafı yer değiştirdi: kimse dokunmadıysa eşya da onunla gider.
+func follow_marker() -> void:
+	home = _home_at_marker()
+	if state == State.RESTING:
+		global_transform = home
 
 ## Elin tuttuğu nokta. Rafta duran eşyada seviye planındaki noktanın kendisidir; devrilmiş büyük eşyada da
 ## tabandan yukarı aynı payla ölçülür ki yere düşen eşya uzanmayı zorlaştırmasın.

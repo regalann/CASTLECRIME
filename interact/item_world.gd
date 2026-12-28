@@ -21,6 +21,9 @@ func _ready() -> void:
 	EventBus.bait_finished.connect(_on_bait_finished)
 	EventBus.item_snatched.connect(_on_item_snatched)
 	EventBus.snatch_ended.connect(_on_snatch_ended)
+	EventBus.castle_heights_changed.connect(func() -> void:
+		for i: GameItem in _items.values():
+			i.follow_marker())
 	EventBus.player_left.connect(func(id: int) -> void:
 		if hub.is_host():
 			drop_all(id)
@@ -48,11 +51,8 @@ func build() -> void:
 
 func _add(id: int, marker: LevelMarker) -> void:
 	var item := GameItem.new()
-	var at := marker.global_transform.orthonormalized()
-	at.origin.y -= InteractTuning.GRAB_HEIGHT
 	item.name = "Item%d" % id
-	item.setup(id, marker.tag, marker.value, marker.large, marker.fragile, at)
-	item.transform = at
+	item.setup(id, marker)
 	add_child(item)
 	_items[id] = item
 	item.impacted.connect(_on_impact.bind(item))
@@ -132,7 +132,7 @@ func put_down(peer_id: int, i := active_item(peer_id)) -> void:
 	var hand := body.global_position.y + body.body_height * InteractTuning.HAND_RATIO
 	var from := InteractRules.in_front(body, hand, i.half_width())
 	var mask := BodyTuning.LAYER_WORLD | BodyTuning.LAYER_ITEM
-	var ground := InteractRules.surface_below(get_world_3d(), from, 4.0, mask)
+	var ground := InteractRules.surface_below(get_world_3d(), from, hand - body.global_position.y + InteractTuning.PUT_DOWN_DEPTH, mask)
 	if ground != Vector3.INF:
 		from.y = ground.y + 0.01
 	_let_go(i, body, from, Vector3.ZERO)
@@ -142,7 +142,8 @@ func throw(peer_id: int, look: Vector3) -> void:
 	var body := hub.body_of(peer_id)
 	if i == null or body == null or not look.is_finite() or look.is_zero_approx():
 		return
-	var hand := body.global_position.y + body.eye_height() - 0.2 - i.size.y * 0.5
+	# Cücenin elindeki büyük eşya yerin altından çıkmasın.
+	var hand := body.global_position.y + maxf(body.eye_height() - 0.2 - i.size.y * 0.5, 0.05)
 	var from := InteractRules.in_front(body, hand, i.half_width())
 	_let_go(i, body, from, InteractRules.throw_velocity(look, i.mass) + Vector3(body.velocity.x, 0.0, body.velocity.z))
 
