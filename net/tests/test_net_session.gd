@@ -124,8 +124,7 @@ func test_steam_room() -> void:
 	var steam := FakeSteam.new("Ev Sahibi", port)
 	Net.steam.start(steam, FakeSteamPeer.new)
 	equal("Steam odası açılır", Net.steam.host(), OK)
-	await frames(3)
-	check("davet edilebilir", Net.steam.can_invite())
+	check("davet edilebilir", await _until(Net.steam.can_invite))
 	_bot("Ada", port, ["--steam"])
 	check("arkadaş lobiden girdi", await _until(func() -> bool: return Net.players.size() == 2))
 	if Net.players.size() != 2:
