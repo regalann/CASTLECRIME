@@ -242,6 +242,40 @@ func _flail(turn: float, k: float) -> Dictionary:
 		FACE: Vector3(0, 0.95 * k, 0.4),
 	}
 
+## Arkadaşının saklandığı kapağa yaslanır, içeriden açılmasın diye bastırır. Ellerin yerini ThiefView verir.
+func hold_shut() -> PoseClip:
+	return PoseClip.new(1.6, true).with_fade(0.18) \
+		.key(0.0, _lean_on(0.0, 0.0)).key(0.5, _lean_on(0.25, 8.0)).key(1.0, _lean_on(0.0, 0.0)).key(1.3, _lean_on(0.2, -8.0))
+
+## İçeriden zorlanınca: kapağın her sarsılışında geri itilir, yeniden yüklenir. Darbeler kapakla birlikte büyür.
+func hold_shut_hard() -> PoseClip:
+	return _jolts(_lean_on)
+
+## İçeride kapağa omuz atan: kapak, o yüklenince sarsılır.
+func hide_push() -> PoseClip:
+	return _jolts(_heave)
+
+## pose_at: darbenin gücü (0-1) ve başın yatması (derece) -> duruş.
+func _jolts(pose_at: Callable) -> PoseClip:
+	const COUNT := 14
+	const FULL := 5.0   # bu kadar darbede en büyüğüne varır
+	var clip := PoseClip.new(HideSpot.RATTLE * COUNT, true).with_fade(0.06)
+	for i in COUNT:
+		var hard := lerpf(0.25, 1.0, minf(i / FULL, 1.0))
+		var way := 1.0 if i % 2 == 0 else -1.0
+		var at := HideSpot.RATTLE * i
+		clip.key(at, pose_at.call(0.0, 5.0 * way * hard)).key(at + HideSpot.RATTLE * 0.3, pose_at.call(hard, 0.0)) \
+			.key(at + HideSpot.RATTLE * 0.7, pose_at.call(0.15 * hard, -4.0 * way * hard))
+	return clip
+
+func _lean_on(back: float, roll: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0, -0.13 + 0.05 * back, -0.16 - 0.06 * back), HIPS_TURN: Vector3(16.0 - 9.0 * back, 0, 0),
+		SPINE: Vector3(8.0 - 8.0 * back, 0, 0), CHEST: Vector3(8.0 - 14.0 * back, 0, roll * 0.4), HEAD: Vector3(4.0 - 12.0 * back, roll, roll),
+		HANDS: Vector3(0.06, 0.02, 0.74 - 0.10 * back), ELBOWS: Vector3(0.9, -0.8, 0), WRISTS: Vector3(0, 0, 65), SHOULDERS: Vector3(0, -16, 8),
+		FACE: Vector3(0.35 + 0.4 * back, 0.35 + 0.3 * back, 0.2),
+	}
+
 ## Şakayı yapan önce parmağıyla gösterir, sonra karnını tutup güler.
 func laugh() -> PoseClip:
 	var clip := PoseClip.new(1.6).with_fade(0.12) \
@@ -300,6 +334,14 @@ func _squeezed(breath: float, lids: float) -> Dictionary:
 		L_HAND: Vector3(-0.12, 0.32, 0.42), L_ELBOW: Vector3(0.8, -0.8, 0), L_WRIST: Vector3(0, 0, -45),
 		R_HAND: Vector3(-0.34, -0.24, 0.42 + 0.03 * breath), R_ELBOW: Vector3(0.7, -1, 0), R_WRIST: Vector3(0, 0, -45),
 		FACE: Vector3(lids, 0.0, 0.3),
+	}
+
+func _heave(hard: float, roll: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0, -0.05, -0.05 - 0.05 * hard), HIPS_TURN: Vector3(4.0 * hard, 0, 0), SPINE: Vector3(4.0 + 4.0 * hard, 0, 0),
+		CHEST: Vector3(2.0 + 8.0 * hard, 0, roll * 0.4), HEAD: Vector3(4.0 * hard, 0, roll), SHOULDERS: Vector3(0, -12, 10),
+		HANDS: Vector3(0.04, 0.05, 0.38 + 0.06 * hard), ELBOWS: Vector3(0.9, -0.8, 0), WRISTS: Vector3(0, 0, 65),
+		FACE: Vector3(0.3 + 0.5 * hard, 0.2 + 0.4 * hard, 0.3),
 	}
 
 ## Kapağı araladı: öne eğilip aralıktan bakar, bir eli kapakta.

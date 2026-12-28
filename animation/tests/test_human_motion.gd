@@ -469,6 +469,80 @@ func test_own_hands_are_seen_shoving() -> void:
 		_animate(view, 1.0)
 		body.free()
 
+## Kapağı tutan kısa oyuncu ellerini kendi gözünden de görür.
+func test_own_hands_are_seen_on_held_door() -> void:
+	for height: float in [0.5, 0.9, 1.85]:
+		var body := _thief(height)
+		var view := _view(body)
+		var camera := Camera3D.new()
+		camera.position.y = body.eye_height()
+		body.add_child(camera)
+		camera.make_current()
+		await frames(5)
+		EventBus.hide_held.emit(4, 1, Vector3(0.0, height * 0.68, -0.35 - height * 0.12))
+		await frames(60)
+		for bone: int in [HumanRig.L_HAND, HumanRig.R_HAND]:
+			var seen := camera.global_transform.affine_inverse() * _bone(view, bone)
+			var down := rad_to_deg(atan2(-seen.y, -seen.z))
+			check("%.2f m: el gözün %.0f derece altında" % [height, down], seen.z < 0.0 and down < (45.0 if height < 1.0 else 56.0))
+		body.free()
+
+## Kapağı tutanın elleri, içeriden zorlanınca da kapağın üstünde kalır.
+func test_hands_stay_on_held_door() -> void:
+	for height: float in [0.5, 1.85, 4.4]:
+		var body := _thief(height)
+		var view := _view(body)
+		var grip := Vector3(0.0, minf(height * 0.68, 1.5), -0.10 - height * 0.2)
+		await frames(5)
+		EventBus.hide_held.emit(4, 1, grip)
+		await frames(75)
+		for state: int in [0, HideSpot.PUSHING, 0]:
+			EventBus.hide_state_changed.emit(4, state)
+			equal("%.2f m: zorlanınca sarsılır" % height, view.clips.is_playing(&"hold_shut_hard"), state != 0)
+			var farthest := 0.0
+			for i in 40:
+				await get_tree().process_frame
+				var middle := (_bone(view, HumanRig.L_HAND) + _bone(view, HumanRig.R_HAND)) * 0.5
+				farthest = maxf(farthest, middle.distance_to(grip))
+			check("%.2f m: eller kapaktan en çok %.2f m uzakta" % [height, farthest], farthest < 0.10 + 0.08 * view.girth)
+		EventBus.hide_held.emit(4, 0, Vector3.ZERO)
+		await frames(40)
+		check("%.2f m: bıraktı" % height, view.clips.is_idle() and _bone(view, HumanRig.L_HAND).y < height * 0.6)
+		body.free()
+
+## Dolabın kanadı içeriden itilip aralanınca üstündeki el de onunla gelir, öbürü yerinde kalır.
+func test_hands_ride_on_moving_door() -> void:
+	var body := _thief(1.85)
+	var view := _view(body)
+	var marker := LevelMarker.new()
+	marker.kind = LevelMarker.Kind.HIDE
+	marker.id = 4
+	marker.position = Vector3(0, 0, -0.9)
+	marker.add_to_group(LevelMarker.GROUPS[LevelMarker.Kind.HIDE])
+	var leaves: Array[Node3D] = []
+	for part: String in ["wardrobe_door_left", "wardrobe_door_right"]:
+		var leaf := Node3D.new()
+		leaf.name = part
+		leaf.position = Vector3(-0.55 if leaves.is_empty() else 0.55, 0.1, 0.42)
+		marker.add_child(leaf)
+		leaves.append(leaf)
+	add_child(marker)
+	await frames(5)
+	view.set_process(false)
+	EventBus.hide_held.emit(4, 1, Vector3(0, 1.3, -0.48))
+	_animate(view, 1.0)
+	var before := [_bone(view, HumanRig.L_HAND), _bone(view, HumanRig.R_HAND)]
+	leaves[0].rotation.y = -0.3
+	view.animate(0.001)
+	var moved := [_bone(view, HumanRig.L_HAND).z - before[0].z, _bone(view, HumanRig.R_HAND).z - before[1].z]
+	near("sol el kapakla gelir", moved[0], 0.38 * sin(0.3), 0.04)
+	near("sağ el yerinde", moved[1], 0.0, 0.01)
+	marker.free()
+	EventBus.hide_held.emit(4, 1, Vector3(0, 1.3, -0.48))
+	view.animate(0.03)
+	check("kapağı olmayan yerde de tutar", view.clips.is_playing(&"hold_shut"))
+	body.free()
+
 ## Dolabın kapağı gövdenin ortasından 0,42 m ileride. Çömelerek giren de içeride doğrulur, kapaktan taşmaz.
 func test_hides_upright_in_wardrobe() -> void:
 	const DOOR := 0.42
@@ -484,7 +558,7 @@ func test_hides_upright_in_wardrobe() -> void:
 		EventBus.hide_entered.emit(4, 1)
 		_animate(view, 1.0)
 		check("%.2f m: başı yukarıda, %.2f" % [height, _head_top(body)], _head_top(body) > height * 0.93)
-		for state: int in [0, HideSpot.AJAR, HideSpot.HOLDING, HideSpot.WINDED]:
+		for state: int in [0, HideSpot.AJAR, HideSpot.HOLDING, HideSpot.WINDED, HideSpot.PUSHING]:
 			EventBus.hide_state_changed.emit(4, state)
 			_animate(view, 1.0)
 			for bone: int in [HumanRig.HEAD, HumanRig.L_HAND, HumanRig.R_HAND]:
