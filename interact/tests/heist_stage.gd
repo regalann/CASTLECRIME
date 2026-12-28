@@ -157,6 +157,11 @@ func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3, floor_y
 				return true
 	return false
 
+## Vitrinleri kırılmış sayar; engelleri denemeyen testler içindekileri alabilsin.
+func open_glass_cases() -> void:
+	for marker in level.tagged(LevelMarker.Kind.HAZARD, &"glass"):
+		interaction.set_state(StringName("glass:%d" % marker.id), GlassCase.BROKEN)
+
 func offer_for(body: PlayerBody, key: StringName) -> InteractOffer:
 	return interaction.thing(key).offer(body)
 

@@ -73,8 +73,10 @@ func _steal_until_quota(director: GameDirector) -> void:
 	stage = HeistStage.new()
 	stage.adopt(main.world)
 	add_child(stage)
+	stage.open_glass_cases()
 	var me := main.world.players.local_body()
-	var loot := stage.interaction.items.all().filter(func(i: GameItem) -> bool: return not i.is_bait())
+	# Yem, örtü, anahtar gibi araçların değeri yoktur; cepte yer tutmasınlar.
+	var loot := stage.interaction.items.all().filter(func(i: GameItem) -> bool: return i.value > 0)
 	# Önce boy istemeyenler: arkadaştan ancak gerektiği kadar istenir.
 	loot.sort_custom(func(a: GameItem, b: GameItem) -> bool:
 		return stage.marker_of(a).needed_height() < stage.marker_of(b).needed_height())
