@@ -1,7 +1,10 @@
-# gameplay: kontroller, kamera, boy aktarımı, denge
+# gameplay: ana sahne, kontroller, kamera, boy aktarımı, denge
 
 | Dosya | İçindeki |
 |---|---|
+| `main/main.tscn` | Oyunun açılış sahnesi (F5): menü, ses, gök. Odaya girilince `world.tscn`'i ekler, çıkılınca siler. |
+| `main/world.tscn` | Oda açıkken yaşayan her şey. Diğer masaların parçaları buraya takılır, bkz. "Ana sahneye parça takma". |
+| `main/plain_menu.tscn` | Geçici menü. Arayüz masasının `UiRoot`'u gelince silinir. |
 | `player_rig.tscn` | Yerel oyuncunun kamerası, girdisi ve boy verme isteği. Yalnızca bu makinedeki oyuncunun gövdesine eklenir. |
 | `height_transfer.gd` | Boy defteri. Oyun sahnesine bir tane konur, yalnızca host'ta çalışır. |
 | `transfer_rules.gd`, `look_rules.gd` | Mesafe, nişan ve dönüş hesapları |
@@ -9,6 +12,36 @@
 | `demo/gameplay_demo.tscn` | Tek kişilik deneme odası (F6). Tab ile oyuncular arasında geçilir. |
 
 Test: `tests/run.sh gameplay`
+
+## Ana sahne
+
+Menüyü atlayarak iki pencerede denemek için:
+
+```
+godot --path . -- --host --name=Ada
+godot --path . -- --join=127.0.0.1 --name=Bora
+```
+
+Lobide Enter "hazırım" demektir; herkes hazırken host'un Enter'ı soygunu başlatır. `--port=` ile başka port seçilir.
+
+```
+Main                 GameMain
+├─ Voice             VoiceChat
+├─ Ui                menü ve göstergeler
+└─ World             yalnızca odadayken
+   ├─ Castles        CastleLoader: günün şatosu (Castles.castle)
+   ├─ Director       GameDirector: gün, para, gürültü, kayıt
+   ├─ HeightTransfer boy defteri
+   └─ Players        NetPlayerSpawner: oyuncu gövdeleri
+```
+
+### Ana sahneye parça takma
+
+1. Parçan tek bir sahne ya da betikse `world.tscn`'e `World`'ün altına tek düğüm olarak eklenir. Adı her makinede aynı olur; RPC'ler ona yoluyla ulaşır.
+2. Şatoya bağlı işe `EventBus.castle_ready(day)` gelince başla; şato `../Castles`.castle. Her yeni günde şato baştan kurulur: önceki günden kalanı `phase_changed(LOBBY, ...)` gelince sil.
+3. Odadan çıkılınca `World` ağaçtan çıkar ve silinir. Autoload'da ya da statik değişkende iz bırakma.
+4. Kararı yalnızca host verir (`Net.is_host()`), sonucu `EventBus` ya da kendi RPC'n ile duyurur. Soygun sürerken katılan oyuncu da son durumu almalıdır.
+5. Oyuncu gövdesini `Players.local_body()` ya da `players` grubuyla bul; gövdeyi yalnızca host, `Net.movement.teleport(peer_id, yer)` ile taşır.
 
 ## Tuşlar
 
