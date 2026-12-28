@@ -16,6 +16,12 @@ var spawner: NetPlayerSpawner
 var chat: VoiceChat
 var _worst_frame := 0.0   # ms; son sorulduğundan beri en uzun kare
 var _last_frame := 0
+var _speaker: VoiceSpeaker
+var _camera: Camera3D
+var _capture: AudioEffectCapture   # yalnızca kayıt sürerken dolu
+var _samples: PackedFloat32Array
+var _levels: PackedFloat32Array   # 10 ms'lik dilimlerin şiddeti
+var _began := 0.0
 var _answers: Dictionary[int, Variant] = {}
 var _next := 0
 
@@ -117,24 +123,21 @@ func _run_host() -> void:
 func _check_heard(what: String, heard: Dictionary, height: float) -> void:
 	var want := TALK_HZ * HeightRules.voice_pitch(height)
 	check(what + ": perde", absf(heard.hz / want - 1.0) < 0.06, [heard, want])
-	check(what + ": kesinti az", heard.gaps < 0.12, heard)
+	# Takılan süreç o sırada sesi de kaçırır; o kadarı kesinti sayılmaz.
+	check(what + ": kesinti az", heard.gaps - heard.stall / (SECONDS * 1000.0) < 0.12, heard)
 
 ## `from` konuşur, `to` dinler. Süreçler aynı bilgisayarda olduğu için saatleri ortaktır.
 func _conversation(from: int, to: int) -> Dictionary:
-	var heard: Array = [null]
 	var parties: Array[int] = [1]
 	for peer_id: int in [from, to]:
 		if not parties.has(peer_id):
 			parties.append(peer_id)
+	# Konuşma, dinleyen cevap verince başlar: kötü ağda istek kaybolursa sesin değil isteğin gecikmesi ölçülürdü.
+	await _call(to, &"listen", [from])
 	for peer_id in parties:
 		await _call(peer_id, &"stall", [])   # sayacı sıfırla
-	var listening := func() -> void: heard[0] = await _call(to, &"listen", [from, SECONDS + 1.0])
-	listening.call()
-	await get_tree().create_timer(0.3).timeout
 	var began: float = await _call(from, &"talk", [SECONDS])
-	while heard[0] == null:
-		await get_tree().process_frame
-	var result: Dictionary = heard[0]
+	var result: Dictionary = await _call(to, &"heard", [])
 	result.delay = (result.began - began) * 1000.0
 	result.stall = 0.0
 	for peer_id in parties:
@@ -164,6 +167,8 @@ func _process(_delta: float) -> void:
 	if _last_frame:
 		_worst_frame = maxf(_worst_frame, (now - _last_frame) / 1000.0)
 	_last_frame = now
+	if _capture:
+		_record()
 
 ## Son sorulduğundan beri en uzun kare (ms). Yüklü makinede süreç takılırsa ses de o kadar bekler.
 func stall() -> float:
@@ -192,38 +197,45 @@ func talk(seconds: float) -> float:
 		sent = due
 	return began
 
-## Bu süreçte `from`'un sesini dinler: perde, kesinti oranı ve ilk duyulduğu an.
-func listen(from: int, seconds: float) -> Dictionary:
-	var camera := Camera3D.new()
-	camera.position.y = 1.7
-	spawner.local_body().add_child(camera)
-	camera.make_current()
-	var speaker := chat.get_speaker(from)
-	var bus := AudioServer.get_bus_index(speaker._bus)
-	var capture := AudioEffectCapture.new()
-	capture.buffer_length = 1.0
-	AudioServer.add_bus_effect(bus, capture)
-	var rate := AudioServer.get_mix_rate()
-	var window := int(rate / 100.0)
-	var samples := PackedFloat32Array()
-	var levels := PackedFloat32Array()
-	var began := 0.0
-	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < end:
-		await get_tree().process_frame
-		for f in capture.get_buffer(capture.get_frames_available()):
-			samples.append(f.x + f.y)
-		while samples.size() >= (levels.size() + 1) * window:
-			var sum := 0.0
-			for i in range(levels.size() * window, (levels.size() + 1) * window):
-				sum += samples[i] * samples[i]
-			levels.append(sqrt(sum / window))
-			if began == 0.0 and levels[-1] > 0.002:
-				began = Time.get_unix_time_from_system()
+## Bu süreçte `from`'un sesini kaydetmeye başlar; kayıt heard() sorulana kadar sürer.
+func listen(from: int) -> void:
+	_camera = Camera3D.new()
+	_camera.position.y = 1.7
+	spawner.local_body().add_child(_camera)
+	_camera.make_current()
+	_samples.clear()
+	_levels.clear()
+	_began = 0.0
+	_speaker = chat.get_speaker(from)
+	_capture = AudioEffectCapture.new()
+	_capture.buffer_length = 1.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(_speaker._bus), _capture)
+
+func _record() -> void:
+	var window := _window()
+	for f in _capture.get_buffer(_capture.get_frames_available()):
+		_samples.append(f.x + f.y)
+	while _samples.size() >= (_levels.size() + 1) * window:
+		var sum := 0.0
+		for i in range(_levels.size() * window, (_levels.size() + 1) * window):
+			sum += _samples[i] * _samples[i]
+		_levels.append(sqrt(sum / window))
+		if _began == 0.0 and _levels[-1] > 0.002:
+			_began = Time.get_unix_time_from_system()
+
+func _window() -> int:
+	return int(AudioServer.get_mix_rate() / 100.0)
+
+## Kaydı bitirir: perde, kesinti oranı ve sesin ilk duyulduğu an.
+func heard() -> Dictionary:
+	var bus := AudioServer.get_bus_index(_speaker._bus)
 	AudioServer.remove_bus_effect(bus, AudioServer.get_bus_effect_count(bus) - 1)
-	camera.queue_free()
-	return {"hz": _pitch(samples, levels, window, rate), "gaps": _gaps(levels), "began": began,
-			"lost": speaker.lost_blocks, "dropped": speaker.dropped_blocks}
+	_capture = null
+	_camera.queue_free()
+	var hz := _pitch(_samples, _levels, _window(), AudioServer.get_mix_rate())
+	_last_frame = 0   # perde hesabı kareyi 200 ms uzatır; bu, takılma sayılmaz
+	return {"hz": hz, "gaps": _gaps(_levels), "began": _began,
+			"lost": _speaker.lost_blocks, "dropped": _speaker.dropped_blocks}
 
 ## Konuşma sırasında sesin kesildiği 10 ms'lik dilimlerin oranı.
 func _gaps(levels: PackedFloat32Array) -> float:

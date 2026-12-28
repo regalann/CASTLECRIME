@@ -100,7 +100,7 @@ Kulakla deneme: örnek dev sesini bir kişi dinledi ve sözü anladı. Daha geni
 
 Linux'ta sanal mikrofon ve gerçek ses sürücüsüyle, ağ olmadan: ağızdan kulağa yaklaşık 120 ms, kayıp blok yok. Bunun 60 ms'i ağ dalgalanmasına karşı tampondur. Windows'ta ve gerçek mikrofonla henüz ölçülmedi.
 
-`session_tests.tscn` ağ dahil ölçer (ses sürücüsünün gecikmesi hariç): düz ağda 70-130 ms, kötü ağda 160-270 ms, kesinti %3'ün altında.
+`session_tests.tscn` ağ dahil ölçer (ses sürücüsünün gecikmesi hariç): düz ağda 60-130 ms, kötü ağda 150-250 ms, kesinti en çok %4. Konuşma, dinleyen hazır olunca başlar. Makinenin takıldığı süre gecikmeden ve kesintiden düşülür.
 
 ## Bilinen sınırlar
 
