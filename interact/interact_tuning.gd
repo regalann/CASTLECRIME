@@ -16,6 +16,8 @@ const AIM_ITEM := 0.45
 const AIM_SPOT := 0.7
 const AIM_DOOR := 0.8
 const AIM_SWITCH := 0.5
+const AIM_FAR := 2.0             # m, göz hedefe bundan uzaksa (dev) nişan payı büyür
+const AIM_FAR_GROWTH := 0.08     # m, her fazladan metre için
 
 # Envanter
 const POCKETS := 3
@@ -24,6 +26,7 @@ const HANDS := 3                 # büyük eşyanın yeri, ceplerden sonraki sı
 const VIEW_SIZE := 0.3           # m, kendi elindeki küçük eşya ekranda en çok bu kadar
 
 # Bırakma ve fırlatma
+const PUT_DOWN_DEPTH := 3.0      # m, usulca bırakılan eşya ayağın bu kadar altındaki yüzeye de konur
 const THROW_SPEED := 7.0         # m/sn, 1 kg ve altı
 const THROW_SPEED_MIN := 2.5
 const THROW_LIFT := 1.2          # m/sn, düz bakarken de biraz havalansın
@@ -45,6 +48,7 @@ const DOOR_ANGLE := 1.65         # radyan
 const DOOR_SPEED := 5.0          # radyan/sn
 const CREATURE_DOOR_RANGE := 1.3 # m, kedi veya sahip bu kadar yaklaşınca kapı açılır
 const RESCUE_ARM := 1.6          # m, tutulan arkadaşa uzaklık
+const CELL_GAP := 0.8             # m, hücrede tutsakların arası
 const FREE_TIME := 1.5           # sn, zindan kapısı bu kadar basılı tutularak açılır
 
 # Guguk kuşu

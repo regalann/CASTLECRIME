@@ -10,11 +10,14 @@ Test: `tests/run.sh interact/`
 ## Kurallar
 
 - **Uzanma yerden ölçülür.** Oyuncu şatonun zeminine basmalı. Zıplamak, arkadaşının ya da bir eşyanın üstüne çıkmak uzanmayı artırmaz; yüksek eşya için boy istemek gerekir.
+- **Raflar kişi sayısına göre yükselir.** `castle_heights_changed` gelince hiç dokunulmamış eşya ve araçlar noktalarına oturur; alınmış, bırakılmış ya da arabadaki eşya yerinde kalır.
+- **Dev (7,25 m'ye kadar)** yerdeki eşyayı ve alçak rafı alır: göz hedeften uzaklaştıkça nişan payı büyür. G ile bıraktığı eşya ayağının dibine usulca konur ve kırılmaz; elinden düşen ya da fırlattığı kırılgan eşya o yükseklikten kırılır.
+- **Cüce (0,50 m)** kapıları ve zindanı açar, her saklanma yerine girer; uzanması 0,85 m'dir.
 - **Envanter:** 3 cep, bir de eller. Büyük eşya iki eli de doldurur, ağırlığı kadar yavaşlatır; elindeyken başka bir şey alınmaz, yüzmeye başlayınca düşer.
 - **Bırakmak ve fırlatmak:** G sessizce önüne koyar. Sol tık fırlatır: ses çıkarır, kırılgan eşyanın değerini yarıya indirir (en az beşte biri kalır). Arabanın alanına düşen eşya sayılır, üstündekiler orada E ile yüklenir.
 - **Süt:** sol tık önüne koyar. Konan süt geri alınmaz.
 - **Saklanma:** bir yere bir kişi. Boyu sığmayan giremez. Büyük eşya dışarıda kalır. Perdenin altından ayakkabılar görünür.
-- **Zindan:** yakalananın bütün eşyaları olduğu yere düşer. Kapıyı dışarıdan bir arkadaşı 1,5 saniye basılı tutarak açar. Oyundan çıkıp girmek kurtarmaz.
+- **Zindan:** yakalananın bütün eşyaları olduğu yere düşer. Tutsaklar hücrenin içinde, birbirine ve duvara değmeyen yerlere konur. Kapıyı dışarıdan bir arkadaşı 1,5 saniye basılı tutarak açar. Oyundan çıkıp girmek kurtarmaz.
 - **Yüksek kollar** 2,55 m'dedir, 2,20 m boy yetişir. Kümesin sürgüsü çekilince avluya bakan kapısı kapanır; o kapı elle oynatılmaz ve açık başlar.
 - **Guguklu saat:** önüne biri girince kapağı 1,5 saniye titrer, sonra kuş öter (gürültü 15). Uzun biri E'yi basılı tuttukça ötmez. İçeride bekleyen için yeniden ötmez, çıkıp girene öter.
 - **Mısır, balık, bisküvi** süt gibi önüne konur.

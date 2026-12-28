@@ -52,9 +52,10 @@ func best_offer(body: PlayerBody, eye: Vector3, look: Vector3) -> Array:
 			fallback = [thing.key, o]
 			continue
 		var miss := InteractRules.aim_miss(eye, look, o.aim_at)
+		var allowed := InteractRules.aim_allowance(eye, o)
 		# Geniş hedefler (kapı) küçük eşyanın önüne geçmesin: ıskalama payına göre karşılaştırılır.
-		if miss <= o.aim_radius and miss / o.aim_radius < best_miss:
-			best_miss = miss / o.aim_radius
+		if miss <= allowed and miss / allowed < best_miss:
+			best_miss = miss / allowed
 			best = [thing.key, o]
 	if hub.hiding.is_hidden(body.peer_id) or best[1] == null or (fallback[1] and best[1].blocker):
 		return fallback if fallback[1] or hub.hiding.is_hidden(body.peer_id) else best
