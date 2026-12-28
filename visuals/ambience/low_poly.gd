@@ -16,6 +16,15 @@ func _init() -> void:
 func commit() -> ArrayMesh:
 	return _tool.commit()
 
+## Köşelerin rengini gösteren, ışık alan ortak boya.
+static func paint() -> StandardMaterial3D:
+	return Particles.keep([&"low poly"], func() -> Resource:
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 0.9
+		return m)
+
 func triangle(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 	var p := place * a
 	var q := place * b

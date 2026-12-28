@@ -5,6 +5,7 @@ const VISUALS := preload("res://visuals/visuals.tscn")
 const MOON := CastleAir.MOON_ANGLES
 
 class Thief extends Node3D:
+	var peer_id := 6
 	var height := 0.5
 	var body_height: float:
 		get:
@@ -246,6 +247,13 @@ func test_hanging_walls_have_a_ledge() -> void:
 		castle.free()
 	check("hiç kiriş yok", beams > 50)
 
+## Rafa konan eşya tozda, duvara asılan duvarda iz bırakır; listede unutulanın kartı havada kalırdı.
+func test_every_hung_thing_marks_its_wall() -> void:
+	for day in range(1, Castles.count() + 1):
+		for p in _layout(day).points:
+			if p.kind == LevelMarker.Kind.LOOT:
+				equal("%d. şatoda %s duvarda asılı mı" % [day, p.tag], StolenSpot.WALLED.has(p.tag), p.base > 0.0 and p.piece == null)
+
 func test_furniture_takes_the_castles_fabric() -> void:
 	var seen: Array[String] = []
 	for day: int in [1, 4]:
@@ -320,6 +328,94 @@ func test_pieces_come_alive() -> void:
 	await frames(180)
 	near("yelkovan soygunun kalanını göstermiyor", (clock.find_child("minute_hand", true, false) as Node3D).rotation.z, TAU * 5.0 / 60.0, 0.01)
 	equal("süre bitince yelkovan", LivingPieces.minute_angle(0.0), 0.0)
+
+## Kamyonet modelinin üstüne kurulan, kapıları açılmış gövde.
+func _van() -> VanBody:
+	var van := VanBody.new()
+	add_child(van)
+	van.set_process(false)
+	van.setup(_model("vehicles/getaway_van", Vector3(4, 0, 7), self))
+	return van
+
+func _live(node: Node, seconds: float) -> void:
+	for i in int(seconds * 30.0):
+		node.call(&"_process", 1.0 / 30.0)
+
+## Bütün şatoların ganimeti: hepsi kasaya, duvarlarına, yanına veya tavanına sığar, iç içe geçmez.
+func test_the_van_holds_everything_a_castle_has() -> void:
+	for day in range(1, Castles.count() + 1):
+		var haul := VanHaul.new()
+		add_child(haul)
+		haul.set_process(false)
+		var tags: Array[StringName] = []
+		for p in _layout(day).points:
+			if p.kind == LevelMarker.Kind.LOOT:
+				tags.append(p.tag)
+		var models: Array[Node3D] = []
+		for tag in tags:
+			models.append(ItemCatalog.make_model(tag, false))
+			haul.put(models[-1], Vector3(0.5, 1.0, -4.0))
+		_live(haul, tags.size() * VanHaul.EVERY + 2.0)
+		equal("%d. şatoda yüklenen" % day, haul.count(), tags.size())
+		var laid: Array[AABB] = []
+		for i in models.size():
+			var where := "%d. şatoda %s" % [day, tags[i]]
+			var box := ItemCatalog.bounds(models[i])
+			var middle := box.get_center()
+			var inside := VanHaul.HOLD.grow(0.12).encloses(box)
+			check("%s kamyonetten taşıyor: %s" % [where, box], inside or box.position.y > VanHaul.ROOF.position.y - 0.05 and absf(middle.x) < 1.0 or middle.x < -1.0 and middle.y > 1.0)
+			for other in laid:
+				var shared := box.intersection(other).get_volume()
+				check("%s başkasının içinde" % where, shared < 0.45 * minf(box.get_volume(), other.get_volume()))
+			laid.append(box)
+		haul.free()
+
+func test_the_van_opens_up_and_sinks_under_its_load() -> void:
+	var van := _van()
+	_live(van, VanBody.OPENS_AFTER * 0.5)
+	check("kapılar gün başlamadan açık", not van.is_open())
+	_live(van, 4.0)
+	check("kapılar açılmadı", van.is_open())
+	var rest := van.rig.basis.y.length()
+	near("yüksüz kamyonet çökük", rest, 1.0, 0.001)
+	van.haul.put(ItemCatalog.make_model(&"globe", false), van.to_global(Vector3(0, 1, -4)))
+	_live(van.haul, VanHaul.FLIGHT + 0.1)
+	_live(van, 0.1)
+	check("eşya konunca yaylanmıyor", van.rig.basis.y.length() < rest - 0.01)
+	_live(van, 3.0)
+	check("yaylanması bitmiyor", absf(van.rig.basis.y.length() - rest) < 0.005)
+
+## Eşya taşıyanın elinden çıkar; sonradan katılanın şatosu kurulmadan gelen haber de unutulmaz.
+func test_stolen_things_fly_into_the_van() -> void:
+	var haul := _van().haul
+	haul.set_process(false)
+	EventBus.item_secured.emit(41, 200)
+	equal("şatoda olmayan eşya", haul.count(), 0)
+	for i: int in [41, 42]:
+		var shelf := LevelMarker.new()
+		shelf.tag = &"crown"
+		shelf.value = 200
+		add_child(shelf)
+		var item := GameItem.new()
+		item.name = "Item%d" % i
+		item.setup(i, shelf)
+		add_child(item)
+		item.global_position = Vector3(-60, 0, 0)
+	_live(haul, VanHaul.RETRY + 0.1)
+	equal("şatosu sonradan kurulan eşya", haul.count(), 1)
+	var thief := Thief.new()
+	thief.add_to_group(&"players")
+	add_child(thief)
+	thief.global_position = haul.to_global(Vector3(0.6, 0, -4.4))
+	EventBus.item_picked_up.emit(42, thief.peer_id)
+	EventBus.item_secured.emit(42, 200)
+	equal("cepten yüklenen", haul.count(), 2)
+	var model: Node3D = haul.get_child(-1)
+	_live(haul, VanHaul.EVERY + 0.04)
+	check("eşya taşıyanın elinden çıkmıyor: %s" % model.global_position, model.visible and model.global_position.distance_to(thief.global_position) < 1.3)
+	_live(haul, 2.0)
+	check("eşya kasaya varmadı: %s" % model.position, VanHaul.HOLD.has_point(model.position + Vector3.UP * 0.05))
+	check("tacın parası fışkırmadı", haul.get_children().any(func(n: Node) -> bool: return n is GPUParticles3D and n.amount == 200 / VanHaul.COIN_VALUE))
 
 func test_van_starts_when_the_quota_is_met() -> void:
 	var van := VanLights.new()

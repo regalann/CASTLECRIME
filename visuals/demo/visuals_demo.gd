@@ -1,11 +1,12 @@
 extends Node3D
 ## Işık ve efekt denemesi: godot --path . res://visuals/demo/visuals_demo.tscn
-## 1-0 şatonun teması, Q kalite, O sahibin durumu, K kedinin durumu, C su/rüzgâr/çan, T boy aktarımı, G gürültü, P para,
-## N kalan süre (gün ağarması), H saklanma görüntüsü.
+## 1-0 şatonun teması, Q kalite, O sahibin durumu, K kedinin durumu, C su/rüzgâr/çan, T boy aktarımı, G gürültü,
+## P avludaki kamyonete ganimet, N kalan süre (gün ağarması), H saklanma görüntüsü.
 ## Fareyle bak, WASD ile uç. Buradaki yazılar geliştirici içindir, oyuna girmez.
 
 const S := "res://assets/structure/"
 const SPEED := 5.0
+const LOOT: Array[StringName] = [&"crown", &"globe", &"mantel_clock", &"bust_marble", &"painting_portrait", &"painting_landscape", &"painting_cat", &"vase_porcelain", &"goblet_gold", &"sword_jeweled", &"coin_stack_medium", &"candelabra_silver", &"helmet_knight", &"statue_golden_cat", &"chest_gold", &"grandfather_clock", &"sword_shield_gold"]
 
 class DemoLight extends Marker3D:
 	var tag: StringName
@@ -78,6 +79,12 @@ func pass_time() -> void:
 	_minutes = 1.5 if _minutes > 2.0 else _minutes - 0.5 if _minutes > 0.0 else 10.0
 	EventBus.heist_time_changed.emit(roundi(_minutes * 60.0))
 
+## Kameranın elinden rastgele bir ganimet kamyonete uçar.
+func load_van() -> void:
+	var tag: StringName = LOOT.pick_random()
+	for haul: VanHaul in atmosphere.find_children("*", "VanHaul", true, false):
+		haul.put(ItemCatalog.make_model(tag, false), camera.global_position - camera.global_basis.z, VanHaul.POCKET, 10)
+
 ## Sırayla sandık, yatak, dolap, perde, sonra dışarısı.
 func peek_next() -> void:
 	EventBus.hide_exited.emit(_hidden_in, Net.my_id())
@@ -97,7 +104,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_C: toggle_cycle()
 		KEY_T: set_flow(not _flowing)
 		KEY_G: EventBus.noise_made.emit(Vector3(randf_range(-3, 3), 0.05, randf_range(-2, 3)), randf_range(0.2, 3.0), EventBus.NoiseKind.ITEM, 0)
-		KEY_P: EventBus.item_secured.emit(0, 250)
+		KEY_P: load_van()
 		KEY_N: pass_time()
 		KEY_H: peek_next()
 		KEY_K:
@@ -135,6 +142,7 @@ func _build() -> void:
 	_put("res://assets/loot/crown.glb", Vector3(2.5, 0.8, 0.2)).add_to_group(LootGlints.GROUP)
 	_put("res://assets/loot/goblet_gold.glb", Vector3(2.6, 0.8, 1.2)).add_to_group(LootGlints.GROUP)
 	_put("res://assets/loot/candelabra_silver.glb", Vector3(2.4, 0.8, -0.6)).add_to_group(LootGlints.GROUP)
+	_put("res://assets/vehicles/getaway_van.glb", Vector3(3.0, 0, 14.5))
 	_put("res://assets/hide_spots/hide_wardrobe.glb", Vector3(-5.6, 0, 1.0), PI / 2)
 	_put("res://assets/props/chandelier.glb", Vector3(0, 4.05, 0))
 	_put("res://assets/props/torch_mounted.glb", Vector3(5.85, 2.2, -3.5), -PI / 2)

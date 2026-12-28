@@ -4,8 +4,6 @@ extends Node3D
 ## Oyun sahnesine bir tane konur, her makinede çalışır.
 
 const BUMP := 1.2        # bu şiddetten gürültülü düşen eşya yıldız da çıkarır
-const COIN_VALUE := 25   # arabaya konan eşyanın bu kadarlık değerine bir para
-const COINS_MAX := 24
 const HEAD_GAP := 0.25   # işaret başın bu kadar üstünde
 const DUST := Color(0.80, 0.74, 0.66, 0.42)
 const HEAVY := 2.8       # m, bu boy ve üstünün adımı yerden toz kaldırır
@@ -49,12 +47,12 @@ func _ready() -> void:
 	EventBus.item_picked_up.connect(_on_item_picked_up)
 	EventBus.item_dropped.connect(_on_item_dropped)
 	EventBus.item_broken.connect(_on_item_broken)
-	EventBus.item_secured.connect(_on_item_secured)
 	EventBus.cat_state_changed.connect(_on_cat_state)
 	EventBus.owner_state_changed.connect(_on_owner_state)
 	EventBus.obstacle_state_changed.connect(_on_obstacle_state)
 	EventBus.owner_dazed.connect(_on_owner_dazed)
 	EventBus.humming_changed.connect(_on_humming)
+	EventBus.talking_changed.connect(_on_talking)
 	EventBus.player_caught.connect(_on_player_caught)
 	EventBus.player_freed.connect(_on_player_freed)
 	EventBus.player_stunned.connect(_on_player_stunned)
@@ -137,8 +135,12 @@ func _on_flow_stopped(giver_id: int, receiver_id: int, _reason: EventBus.HeightS
 		hoses[key].stop()
 		hoses.erase(key)
 
-func _on_item_picked_up(_item_id: int, peer_id: int) -> void:
+func _on_item_picked_up(item_id: int, peer_id: int) -> void:
 	var who := body(peer_id)
+	for marker: LevelMarker in get_tree().get_nodes_in_group(LevelMarker.GROUPS[LevelMarker.Kind.LOOT]):
+		if who and marker.id + ItemWorld.SOURCES[&"level_loot"] == item_id:
+			var thief := _view(who) as ThiefView
+			StolenSpot.leave(marker, thief.color if thief else ThiefView.COLORS[0])
 	if who:
 		Particles.burst(self, who.global_position + Vector3.UP * _height(who) * 0.6, 6, 0.5, Particles.star_mesh(0.07), Color("ffe27a"), 1.6, 1.0)
 
@@ -151,20 +153,16 @@ func _on_item_broken(item_id: int, _value: int) -> void:
 		if item.get(&"item_id") == item_id:
 			Breakage.item(self, item)
 
+## Kendi ağzından çıkan önünü kapatırdı; yalnızca arkadaşlarınki görünür.
+func _on_talking(peer_id: int, on: bool) -> void:
+	var who := body(peer_id)
+	if who and _view(who) and peer_id != Net.my_id():
+		VoiceLines.of(_head(who), who).talking = on
+
 func _on_humming(peer_id: int, on: bool) -> void:
 	var who := body(peer_id)
 	if who:
 		mouths.hum(who, on)
-
-## Arabaya konan eşyanın değeri para olarak fışkırır.
-func _on_item_secured(_item_id: int, value: int) -> void:
-	var area := get_tree().get_first_node_in_group(&"level_extraction") as Node3D
-	if area == null:
-		return
-	var at := area.global_position
-	for shape: CollisionShape3D in area.find_children("*", "CollisionShape3D", true, false):
-		at = shape.global_position
-	Particles.burst(self, at + Vector3.UP * 0.8, clampi(value / COIN_VALUE, 3, COINS_MAX), 1.3, Particles.coin_mesh(), Color("ffc928"), 5.5, 9.0)
 
 func _on_cat_state(cat_id: int, state: EventBus.CatState) -> void:
 	for cat in get_tree().get_nodes_in_group(&"cats"):

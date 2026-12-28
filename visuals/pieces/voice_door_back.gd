@@ -20,12 +20,7 @@ static func fit(leaf: MeshInstance3D, wood: Color) -> VoiceDoorBack:
 	var back := VoiceDoorBack.new()
 	var outline := _outline(leaf.mesh)
 	back.mesh = _planks(outline, Color("8a5a3a") * wood)
-	back.material_override = Particles.keep([&"plank"], func() -> Resource:
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.roughness = 0.9
-		return m)
+	back.material_override = LowPoly.paint()
 	leaf.add_child(back)
 	var box := Rect2(outline[0], Vector2.ZERO)
 	for point in outline:

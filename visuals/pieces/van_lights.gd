@@ -7,7 +7,7 @@ extends Node3D
 const HEADLIGHT := Vector3(0.76, 0.87, 2.30)
 const TAIL := Vector3(0.90, 0.87, -2.50)
 const CARGO_LAMP := Vector3(0.0, 2.35, -2.75)
-const EXHAUST := Vector3(-0.62, 0.28, -2.40)
+const EXHAUST := Vector3(-1.02, 0.26, -1.75)    # yandan tüter, kasanın önünü kapatmaz
 
 var _engine := Node3D.new()
 
@@ -18,12 +18,12 @@ func _ready() -> void:
 	for side: float in [-1.0, 1.0]:
 		_lamp(self, TAIL * Vector3(side, 1, 1), Color("ff3a26"), 1.8, 0.9)
 		_beam(HEADLIGHT * Vector3(side, 1, 1))
-	var smoke := Particles.smoke(12, 1.6, 0.8, Color(0.82, 0.84, 0.90, 0.35))
+	var smoke := Particles.smoke(8, 1.7, 0.75, Color(0.82, 0.84, 0.90, 0.20))
 	var m: ParticleProcessMaterial = smoke.process_material
-	m.direction = Vector3(0, 0.3, -1)
+	m.direction = Vector3(-1, 0.25, -0.35)
 	m.spread = 12.0
-	m.initial_velocity_min = 0.6
-	m.initial_velocity_max = 1.0
+	m.initial_velocity_min = 0.7
+	m.initial_velocity_max = 1.1
 	m.gravity = Vector3(0, 0.5, 0)
 	smoke.position = EXHAUST
 	smoke.visibility_range_end = 40.0
