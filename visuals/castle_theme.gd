@@ -47,3 +47,11 @@ enum Outside { FOREST, SEA }
 @export var grass := Color("4f8a4a")
 @export_range(0.5, 1.5) var saturation := 1.08
 @export_range(0.5, 1.5) var contrast := 1.05
+
+@export_group("Flama")
+## Duvarlara asılan bezin modeli (`assets/props/`), rengi ve üstündeki arma (`materials/emblems/`).
+## Saklanılan perdeler kırmızıdır; karışmasın diye flamalar başka renktedir.
+@export var banner := &"banner_red"
+@export var cloth := Color("2f5fa8")
+@export var thread := Color("f2e0b8")
+@export var emblem := &"paw"

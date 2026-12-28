@@ -1,0 +1,150 @@
+extends TestCase
+## Şatonun süslerini denetler: flamalar boş duvarda, ay huzmeleri doğru pencerede, kımıldayan parçalar birbiriyle uyumlu.
+
+const VISUALS := preload("res://visuals/visuals.tscn")
+const MOON := CastleAtmosphere.MOON_ANGLES
+
+var atmosphere: CastleAtmosphere
+
+func before_each() -> void:
+	var visuals: Node3D = VISUALS.instantiate()
+	add_child(visuals)
+	atmosphere = visuals.get_node(^"Atmosphere")
+
+func _castle(day: int) -> Level:
+	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+	castle.day = day
+	add_child(castle)
+	return castle
+
+func _moon_way() -> Vector3:
+	return -Basis.from_euler(MOON * (PI / 180.0)).z
+
+func _dressed(type: String) -> Node:
+	return atmosphere.find_children("*", type, true, false)[0]
+
+func _model(path: String, at: Vector3, parent: Node) -> Node3D:
+	var model: Node3D = (load("res://assets/%s.glb" % path) as PackedScene).instantiate()
+	parent.add_child(model)
+	model.position = at
+	return model
+
+func test_every_theme_has_its_banner() -> void:
+	var emblems: Dictionary[StringName, bool] = {}
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		check("%d. şatonun flama modeli yok" % day, ResourceLoader.exists("res://assets/props/%s.glb" % theme.banner))
+		check("%d. şatonun arması yok" % day, ResourceLoader.exists("res://visuals/materials/emblems/%s.svg" % theme.emblem))
+		check("%d. şatonun arması başkasınınki" % day, not emblems.has(theme.emblem))
+		check("%d. şatoda arma kumaştan seçilmiyor" % day, absf(theme.cloth.get_luminance() - theme.thread.get_luminance()) > 0.15)
+		emblems[theme.emblem] = true
+
+## Bütün şatolarda: flama mobilyanın, rafın veya kapının önüne asılmaz; huzme yalnızca açık pencereden içeri girer.
+func test_dressing_fits_every_castle() -> void:
+	for day in range(1, Castles.count() + 1):
+		var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+		var layout: LevelLayout = castle.layout_script.new()
+		var size := LevelKit.bounds(StringName("props/%s" % CastleThemes.for_day(day).banner))
+		var banners := WallHangings.banner_spots(layout, size)
+		check("%d. şatoda flama yok" % day, not banners.is_empty())
+		for spot in banners:
+			var cloth := spot * size
+			check("%d. şatoda flama eşyayla iç içe: %s" % [day, spot.origin], not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return cloth.intersects(p.box())))
+			var front := spot * Vector3(0, 1, 1)
+			var room := layout.room_at(front)
+			check("%d. şatoda flama duvarın içine bakıyor: %s" % [day, front], room != &"" or layout.occupant(0, floori(front.x / LevelLayout.CELL), floori(front.z / LevelLayout.CELL)) != null)
+		for shaft in MoonShafts.beams(layout, _moon_way()):
+			var start := shaft * Vector3(0, 0, -0.5) + _moon_way() * 0.1
+			var room := layout.room_by_id(layout.room_at(start))
+			check("%d. şatoda huzme odada başlamıyor" % day, room != null and not room.open_sky)
+			check("%d. şatoda huzme aşağı inmiyor" % day, shaft.basis.z.normalized().is_equal_approx(_moon_way()))
+			check("%d. şatoda huzme zeminin altına iniyor" % day, (shaft * Vector3(0, 0, 0.5)).y > room.floor_y() - 0.3)
+		for face in CastleWalls.faces(layout):
+			check("%d. şatoda korkuluk duvar sayılıyor" % day, layout.edges[face.key] != LevelLayout.Edge.RAIL)
+		castle.free()
+
+## Duvar modelinin altı açıktır: boşluğun üstünde duran her duvarın altında onu kapatan bir kiriş olmalı.
+func test_hanging_walls_have_a_ledge() -> void:
+	var beams := 0
+	for day in range(1, Castles.count() + 1):
+		var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+		var layout: LevelLayout = castle.layout_script.new()
+		var spots := CastleLedges.spots(layout)
+		beams += spots.size()
+		for face in CastleWalls.faces(layout):
+			if layout.edges.get(face.key - Vector4i(1, 0, 0, 0), LevelLayout.Edge.OPEN) not in CastleWalls.SEE_THROUGH:
+				continue
+			if not CastleWalls.is_over_void(layout, face.key.x, face.cell):
+				continue
+			var foot := face.at * Vector3(1.9, -0.05, 0.45)
+			check("%d. şatoda duvarın altı açık: %s" % [day, foot], spots.any(func(t: Transform3D) -> bool: return AABB(-Vector3.ONE * 0.5, Vector3.ONE).has_point(t.affine_inverse() * foot)))
+		castle.free()
+	check("hiç kiriş yok", beams > 50)
+
+func test_grey_castle_wears_its_dressing() -> void:
+	var castle := _castle(1)
+	atmosphere.dress(castle, 1)
+	check("ay huzmesi yok", (_dressed("MoonShafts") as MoonShafts).multimesh.instance_count > 0)
+	equal("buz şatosu dışında buz sarkıyor", _dressed("WallHangings").get_child_count(), 1)
+	check("tavan ayı görüyor", atmosphere.moon.light_cull_mask & CastlePaint.CEILING_LAYER == 0)
+	var ceilings := castle.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
+		return m.mesh.resource_path.begins_with(CastlePaint.FOLDER + "ceiling"))
+	check("tavan yok", not ceilings.is_empty())
+	check("tavan kendi katmanında değil", ceilings.all(func(m: MeshInstance3D) -> bool: return m.layers == CastlePaint.CEILING_LAYER))
+	var torches := castle.markers(LevelMarker.Kind.LIGHT).filter(func(m: LevelMarker) -> bool: return m.tag == &"torch" and m.model != null)
+	check("meşale yok", not torches.is_empty())
+	for torch: LevelMarker in torches:
+		for mesh: MeshInstance3D in torch.model.find_children("*", "MeshInstance3D", true, false):
+			equal("meşalenin kolu gölge düşürüyor", mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	castle.free()
+	check("şato kalkınca süsleri kaldı", atmosphere.lights == null)
+
+func test_snow_castle_has_icicles() -> void:
+	var castle := _castle(7)
+	atmosphere.dress(castle, 7)
+	equal("buz sarkmıyor", _dressed("WallHangings").get_child_count(), 2)
+	castle.free()
+
+## Değen dişliler ters yöne döner; birinin dişi ötekinin boşluğuna girer.
+func test_touching_gears_mesh() -> void:
+	var gears: Array[LivingPieces.Gear] = []
+	var spots: Array[Array] = [[&"gear_large", Vector3.ZERO], [&"gear_medium", Vector3(1.0, 1.412, 0)], [&"gear_small", Vector3(-1.471, 0, 0)], [&"gear_small", Vector3(0, 9, 0)]]
+	for spot in spots:
+		gears.append(LivingPieces.Gear.new(_model("decor/%s" % spot[0], spot[1], self), spot[0]))
+	LivingPieces.mesh(gears)
+	equal("dönüş yönleri", gears.map(func(g: LivingPieces.Gear) -> float: return g.way), [1.0, -1.0, -1.0, 1.0])
+	for i: int in [1, 2]:
+		var phases := gears[0].phase_toward(gears[i].node.global_position) + gears[i].phase_toward(gears[0].node.global_position)
+		near("%d. dişli çakışıyor" % i, fposmod(phases, 1.0), 0.5, 0.01)
+
+func test_pieces_come_alive() -> void:
+	var castle := Node3D.new()
+	add_child(castle)
+	var gear := _model("decor/gear_large", Vector3.ZERO, castle)
+	var clock := _model("decor/clock_face_large", Vector3(4, 2, 0), castle)
+	_model("decor/candelabra_floor", Vector3(8, 0, 0), castle)
+	_model("decor/cauldron", Vector3(12, 0, 0), castle)
+	atmosphere.dress_with(castle, 3, [], [])
+	var pieces := LivingPieces.new()
+	add_child(pieces)
+	pieces.setup(castle, atmosphere.lights)
+	equal("şamdan yanmıyor", atmosphere.lights.lamps().size(), 1)
+	check("kazan tütmüyor", pieces.find_children("*", "GPUParticles3D", true, false).size() >= 2)
+	var before := gear.rotation.z
+	await frames(5)
+	check("dişli dönmüyor", not is_equal_approx(gear.rotation.z, before))
+	EventBus.heist_time_changed.emit(300)
+	await frames(180)
+	near("yelkovan soygunun kalanını göstermiyor", (clock.find_child("minute_hand", true, false) as Node3D).rotation.z, TAU * 5.0 / 60.0, 0.01)
+	equal("süre bitince yelkovan", LivingPieces.minute_angle(0.0), 0.0)
+
+func test_van_starts_when_the_quota_is_met() -> void:
+	var van := VanLights.new()
+	add_child(van)
+	var lit := func() -> int: return van.find_children("*", "SpotLight3D", true, false).filter(func(l: SpotLight3D) -> bool: return l.is_visible_in_tree()).size()
+	EventBus.loot_total_changed.emit(100, 200)
+	equal("hedef dolmadan far yandı", lit.call(), 0)
+	EventBus.loot_total_changed.emit(200, 200)
+	equal("hedef dolunca far yanmadı", lit.call(), 2)
+	EventBus.loot_total_changed.emit(0, 300)
+	equal("yeni günde far açık kaldı", lit.call(), 0)

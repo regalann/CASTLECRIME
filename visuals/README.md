@@ -11,9 +11,12 @@ Test: `tests/run.sh visuals`
 | `castle_theme.gd` | Bir temanın alanları ve varsayılanları |
 | `castle_atmosphere.gd` | Şato kurulunca gökyüzü, ay, sis, alevler, hava ve malzemeyi kurar |
 | `lights/` | Alev ve titreyen ışıklar |
-| `ambience/` | Yağmur, kar, deniz sisi, kor; havada süzülen toz, tüy, konfeti; duvarların dışındaki orman ve deniz |
+| `castle_walls.gd` | Plandaki duvarların yüzleri ve ışığın önünün açık olup olmadığı |
+| `castle_ledges.gd` | Boşluğun üstünde duran üst kat duvarlarının altındaki taş kiriş; duvar modellerinin altı açıktır |
+| `ambience/` | Yağmur, kar, deniz sisi, kor; havada süzülen toz, tüy, konfeti; duvarların dışındaki orman ve deniz; pencerelerden süzülen ay ışığı; duvar flamaları ve saçaklardan sarkan buz |
+| `pieces/` | Modellere can veren kod: dönen dişliler, sarkaç, kule saati, kazan, şamdan, altın yığını, kamyonetin ışıkları |
 | `zones/` | Alanı veya zamanı olan engeller: su baskını, yer sisi, rüzgâr, altın zemin (serpili paralarla), çan ve horultu halkaları |
-| `materials/` | Duvar ve zemin modellerinin temaya göre boyanması |
+| `materials/` | Duvar ve zemin modellerinin temaya göre boyanması, flama kumaşı ve on şatonun arması (`emblems/`) |
 | `effects/` | Boy hortumu, gürültü halkası, canlıların baş üstü işaretleri, eşya parıltısı, para |
 
 ## Kalite
@@ -29,6 +32,10 @@ Kalite ekran kartına göre kendisi seçilir (tümleşik kartta düşük), oyun 
 ## Diğer masalarla anlaşma
 
 - **seviye:** `level_light` grubundaki noktalara alev ve ışık konur. `tag`: `torch`, `chandelier`, `fireplace`, `candle`, `lantern`; konum alevin yeri, +Z odaya bakan yön. Hiç nokta yoksa her odaya bir avize ışığı konur. `assets/structure/` modelleri boyanır, mobilya kendi renginde kalır. Hava yalnızca `open_sky` odalara yağar.
+- **Flamalar ve buz** burada asılır, plana konmaz: flama her odada boş duvarlara birer atlayarak, buz yalnızca kar yağan şatoda. Önünde mobilya, raf, tablo, kol veya merdiven olan duvar boş kalır. Rengi, modeli ve arması temadadır. Koridor sonu gibi çıkmaz odalar ve mahzenler flama almaz.
+- **Canlanan modeller** dosya adından tanınır, plana koymak yeter: `gear_*`, `clockwork_box`, `pendulum_great`, `ship_wheel`, `clock_face_large`, `cauldron`, `alembic`, `cooking_pot`, `kitchen_stove`, `toy_train`, `candelabra_floor`, `gold_pile_*`, `getaway_van`. Birbirine değen dişliler kendiliğinden ters yöne döner. Yer şamdanı ışığını kendi getirir, ayrıca `candle` noktası istemez.
+- **Kule saati** soygunun kalan süresini gösterir (`heist_time_changed`): süre bitince akrep ve yelkovan 12'dedir.
+- **Kaçış kamyoneti:** kasasındaki lamba hep yanar; günün hedefi dolunca (`loot_total_changed`) farları yanar, egzozu tüter.
 - **yapayzeka:** kedi `cats` grubunda ve `cat_id` alanlı, sahip `castle_owner` grubunda olunca işaretler kendiliğinden gelir. İsteğe bağlı `sign_height` işaretin yüksekliğidir. Öteki canlılar `obstacles` grubunda; hangi durumda hangi işaretin çıktığı `effects/obstacle_moods.gd` içindedir.
 - **etkilesim:** `loot_items` grubundaki gövdeler uzaktan parıldar; gizlenen eşya susar. Bakanın gözünden 2 m'den yukarıda duran eşya sürekli bir hale taşır; hale eşyanın o anki yerine bağlıdır, raf taşınınca onunla gider.
 - **Yüksek odalar ve boy:** iki kat yüksek odaların (5 m ve üstü) tavanına yakın, gölgesiz dolgu ışığı konur; yeri `Room.height` ile hesaplanır. Boy hortumu ve ok halkası `body_height` ile ölçeklenir (0,5 m cüceden 7 m deve). Hava 14 m'den yağar.
@@ -38,7 +45,8 @@ Kalite ekran kartına göre kendisi seçilir (tümleşik kartta düşük), oyun 
 
 ## Varsayımlar [V]
 
-- Ay her şatoda güneydoğudadır; avluyu, güney ve doğu pencerelerini aydınlatır.
+- Ay her şatoda güneydoğudadır; avluyu, güney ve doğu pencerelerini aydınlatır. Tavanları aydınlatmaz: gölgesinin payı kirişlere sızardı.
+- Dönen parçalar ve meşale kolları gölge düşürmez.
 - Su 4 saniyede kabarır ve çekilir; sis 2,5 saniyede dağılır.
 - Gürültü halkası duyulma mesafesini bire bir göstermez, yalnızca şiddeti anlatır.
 - Yalnızca dinleyen, karar vermeyen kod: ağdan hiçbir şey geçmez.

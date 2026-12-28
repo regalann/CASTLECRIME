@@ -3,6 +3,11 @@ extends RefCounted
 ## Parçacıkların ortak kurulumu. Hepsi köşeli küçük mesh'lerdir, doku kullanmaz.
 
 static var _materials: Dictionary[Color, StandardMaterial3D] = {}
+static var _smokes: Dictionary[Color, StandardMaterial3D] = {}
+static var _shrinks: CurveTexture
+static var _grows: CurveTexture
+static var _fades: GradientTexture1D
+static var _dot: GradientTexture2D
 
 static func make(amount: int, lifetime: float, mesh: Mesh, color: Color) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
@@ -12,8 +17,30 @@ static func make(amount: int, lifetime: float, mesh: Mesh, color: Color) -> GPUP
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.material_override = glow(color)
 	var m := ParticleProcessMaterial.new()
-	m.scale_curve = _pop()
+	if _shrinks == null:
+		_shrinks = _curve([Vector2(0.0, 0.2), Vector2(0.12, 1.0), Vector2(0.6, 0.85), Vector2(1.0, 0.0)])
+	m.scale_curve = _shrinks
 	p.process_material = m
+	return p
+
+## Kenarları yumuşak, yükseldikçe büyüyüp dağılan duman veya buğu. `size` en büyük hâlinin çapıdır (m).
+static func smoke(amount: int, lifetime: float, size: float, color: Color) -> GPUParticles3D:
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * size
+	var p := make(amount, lifetime, quad, color)
+	p.material_override = _smoke_paint(color)
+	var m: ParticleProcessMaterial = p.process_material
+	if _grows == null:
+		_grows = _curve([Vector2(0.0, 0.25), Vector2(1.0, 1.0)])
+		_fades = ramp([0.0, 0.15, 0.5, 1.0], [Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)])
+	m.scale_curve = _grows
+	m.color_ramp = _fades
+	m.scale_min = 0.6
+	m.scale_max = 1.0
+	m.angle_min = -180.0
+	m.angle_max = 180.0
+	m.direction = Vector3.UP
+	m.gravity = Vector3.ZERO
 	return p
 
 ## Bir kez patlayıp kendini siler.
@@ -47,6 +74,41 @@ static func glow(color: Color) -> StandardMaterial3D:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_materials[color] = m
 	return _materials[color]
+
+static func _smoke_paint(color: Color) -> StandardMaterial3D:
+	if not _smokes.has(color):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = color
+		m.albedo_texture = soft_dot()
+		m.vertex_color_use_as_albedo = true
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		# Kameraya yapışan duman ekranı kaplamasın, duvara girince kenarı kesilmesin.
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		m.distance_fade_min_distance = 0.3
+		m.distance_fade_max_distance = 1.2
+		m.proximity_fade_enabled = true
+		m.proximity_fade_distance = 0.25
+		_smokes[color] = m
+	return _smokes[color]
+
+## Ortası dolu, kenarı eriyen beyaz benek.
+static func soft_dot() -> GradientTexture2D:
+	if _dot == null:
+		_dot = GradientTexture2D.new()
+		_dot.gradient = ramp([0.0, 0.45, 1.0], [Color.WHITE, Color(1, 1, 1, 0.65), Color(1, 1, 1, 0)]).gradient
+		_dot.fill = GradientTexture2D.FILL_RADIAL
+		_dot.fill_from = Vector2(0.5, 0.5)
+		_dot.fill_to = Vector2(1.0, 0.5)
+	return _dot
+
+static func ramp(offsets: PackedFloat32Array, colors: PackedColorArray) -> GradientTexture1D:
+	var texture := GradientTexture1D.new()
+	texture.gradient = Gradient.new()
+	texture.gradient.offsets = offsets
+	texture.gradient.colors = colors
+	return texture
 
 static func box_mesh(size: float) -> Mesh:
 	var mesh := BoxMesh.new()
@@ -108,13 +170,10 @@ static func flat_mesh(outline: PackedVector2Array, crossed := false) -> Mesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
-static func _pop() -> CurveTexture:
-	var curve := Curve.new()
-	curve.add_point(Vector2(0.0, 0.2))
-	curve.add_point(Vector2(0.12, 1.0))
-	curve.add_point(Vector2(0.6, 0.85))
-	curve.add_point(Vector2(1.0, 0.0))
+static func _curve(points: Array[Vector2]) -> CurveTexture:
 	var texture := CurveTexture.new()
-	texture.curve = curve
+	texture.curve = Curve.new()
+	for point in points:
+		texture.curve.add_point(point)
 	texture.width = 32
 	return texture
