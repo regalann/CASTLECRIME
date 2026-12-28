@@ -39,6 +39,8 @@ enum Outside { FOREST, SEA }
 @export var fog_density := 0.006
 @export var weather := Weather.CLEAR
 @export var motes := Motes.DUST
+## Hava o kadar soğuk ki nefesler buharlaşır.
+@export var cold := false
 
 @export_group("Malzeme")
 ## Duvar, zemin ve merdiven modellerinin rengini çarpar.

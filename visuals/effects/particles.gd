@@ -2,60 +2,90 @@ class_name Particles
 extends RefCounted
 ## Parçacıkların ortak kurulumu. Hepsi köşeli küçük mesh'lerdir, doku kullanmaz.
 
-static var _materials: Dictionary[Color, StandardMaterial3D] = {}
-static var _smokes: Dictionary[Color, StandardMaterial3D] = {}
-static var _shrinks: CurveTexture
-static var _grows: CurveTexture
-static var _fades: GradientTexture1D
-static var _dot: GradientTexture2D
+static var _kept: Dictionary[Array, Resource] = {}
 
+## Aynı anahtarla istenen mesh, boya veya hareket bir kez kurulur ve elde tutulur. Her efekt kendininkini kurup
+## silseydi, efekt her çıktığında gölgelendiricisi yeniden derlenir, oyun bir an takılırdı.
+static func keep(key: Array, build: Callable) -> Resource:
+	if not _kept.has(key):
+		_kept[key] = build.call()
+	return _kept[key]
+
+## Hareketi (`process_material`) yalnızca bu düğümündür, sonradan değiştirilebilir.
 static func make(amount: int, lifetime: float, mesh: Mesh, color: Color) -> GPUParticles3D:
+	return _node(amount, lifetime, mesh, glow(color), _motion())
+
+static func _node(amount: int, lifetime: float, mesh: Mesh, paint: Material, motion: ParticleProcessMaterial) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = lifetime
 	p.draw_pass_1 = mesh
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.material_override = glow(color)
-	var m := ParticleProcessMaterial.new()
-	if _shrinks == null:
-		_shrinks = _curve([Vector2(0.0, 0.2), Vector2(0.12, 1.0), Vector2(0.6, 0.85), Vector2(1.0, 0.0)])
-	m.scale_curve = _shrinks
-	p.process_material = m
+	p.material_override = paint
+	p.process_material = motion
 	return p
 
+## Belirip küçülerek söner.
+static func _motion() -> ParticleProcessMaterial:
+	var m := ParticleProcessMaterial.new()
+	m.scale_curve = _curve([Vector2(0.0, 0.2), Vector2(0.12, 1.0), Vector2(0.6, 0.85), Vector2(1.0, 0.0)])
+	return m
+
 ## Kenarları yumuşak, yükseldikçe büyüyüp dağılan duman veya buğu. `size` en büyük hâlinin çapıdır (m).
-static func smoke(amount: int, lifetime: float, size: float, color: Color) -> GPUParticles3D:
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * size
-	var p := make(amount, lifetime, quad, color)
-	p.material_override = _smoke_paint(color)
-	var m: ParticleProcessMaterial = p.process_material
-	if _grows == null:
-		_grows = _curve([Vector2(0.0, 0.25), Vector2(1.0, 1.0)])
-		_fades = ramp([0.0, 0.15, 0.5, 1.0], [Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)])
-	m.scale_curve = _grows
-	m.color_ramp = _fades
+## Kameraya `near` metreden yakın olan soluklaşır, burnunun dibindeki duman oyuncunun önünü kapatmaz.
+static func smoke(amount: int, lifetime: float, size: float, color: Color, near := 1.2) -> GPUParticles3D:
+	return _node(amount, lifetime, _quad(size), _smoke_paint(color, near), _drift())
+
+static func _quad(size: float) -> Mesh:
+	return keep([&"quad", size], func() -> Mesh:
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE * size
+		return quad)
+
+static func _drift() -> ParticleProcessMaterial:
+	var m := ParticleProcessMaterial.new()
+	m.scale_curve = _curve([Vector2(0.0, 0.25), Vector2(1.0, 1.0)])
+	m.color_ramp = ramp([0.0, 0.15, 0.5, 1.0], [Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)])
 	m.scale_min = 0.6
 	m.scale_max = 1.0
 	m.angle_min = -180.0
 	m.angle_max = 180.0
 	m.direction = Vector3.UP
 	m.gravity = Vector3.ZERO
-	return p
+	return m
 
 ## Bir kez patlayıp kendini siler.
 static func burst(parent: Node, at: Vector3, amount: int, lifetime: float, mesh: Mesh, color: Color, speed: float, gravity := 6.0) -> GPUParticles3D:
-	var p := make(amount, lifetime, mesh, color)
-	var m: ParticleProcessMaterial = p.process_material
-	m.direction = Vector3.UP
-	m.spread = 65.0
-	m.initial_velocity_min = speed * 0.5
-	m.initial_velocity_max = speed
-	m.gravity = Vector3.DOWN * gravity
-	m.angular_velocity_min = -360.0
-	m.angular_velocity_max = 360.0
-	m.angle_min = -180.0
-	m.angle_max = 180.0
+	return _once(parent, at, _node(amount, lifetime, mesh, glow(color), keep([&"burst", speed, gravity], func() -> Resource:
+		var m := _motion()
+		m.direction = Vector3.UP
+		m.spread = 65.0
+		m.initial_velocity_min = speed * 0.5
+		m.initial_velocity_max = speed
+		m.gravity = Vector3.DOWN * gravity
+		m.angular_velocity_min = -360.0
+		m.angular_velocity_max = 360.0
+		m.angle_min = -180.0
+		m.angle_max = 180.0
+		return m)))
+
+## Bir kez çıkıp dağılan yumuşak toz veya buğu; kendini siler. `size` en büyük hâlinin çapıdır (m), `way` düğümün
+## kendi eksenindedir.
+static func puff(parent: Node, at: Vector3, amount: int, size: float, color: Color, speed: float, way := Vector3.UP, spread := 85.0, near := 1.2) -> GPUParticles3D:
+	return _once(parent, at, _node(amount, 0.9, _quad(size), _smoke_paint(color, near), keep([&"puff", size, speed, way, spread], func() -> Resource:
+		var m := _drift()
+		# Üst üste binip tek bir top gibi durmasınlar.
+		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		m.emission_sphere_radius = size * 0.35
+		m.direction = way
+		m.spread = spread
+		m.initial_velocity_min = speed * 0.4
+		m.initial_velocity_max = speed
+		m.damping_min = speed
+		m.damping_max = speed * 1.5
+		return m)))
+
+static func _once(parent: Node, at: Vector3, p: GPUParticles3D) -> GPUParticles3D:
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.top_level = true
@@ -65,18 +95,54 @@ static func burst(parent: Node, at: Vector3, amount: int, lifetime: float, mesh:
 	p.finished.connect(p.queue_free)
 	return p
 
+## Köşeli alev topları: sarı doğar, kızararak söner. `size` en büyük hâlinin yarıçapıdır (m).
+static func fire(amount: int, lifetime: float, size: float) -> GPUParticles3D:
+	var m := ParticleProcessMaterial.new()
+	m.color_ramp = ramp([0.0, 0.16, 0.5, 1.0], [Color("fff0a0"), Color("ffb42e"), Color("f2601a"), Color("a3200c")])
+	m.scale_curve = _curve([Vector2(0.0, 0.25), Vector2(0.55, 1.0), Vector2(1.0, 0.0)])
+	m.scale_min = 0.5
+	m.scale_max = 1.0
+	m.angle_min = -180.0
+	m.angle_max = 180.0
+	return _node(amount, lifetime, puff_mesh(size), _inked(Color.WHITE), m)
+
 static func glow(color: Color) -> StandardMaterial3D:
-	if not _materials.has(color):
+	return keep([&"glow", color], func() -> Material:
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.albedo_color = color
 		if color.a < 1.0:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_materials[color] = m
-	return _materials[color]
+		return m)
 
-static func _smoke_paint(color: Color) -> StandardMaterial3D:
-	if not _smokes.has(color):
+## Işık alan düz renk; kırık parçaları karanlık odada parlamasın.
+static func matte(color: Color) -> StandardMaterial3D:
+	return keep([&"matte", color], func() -> Material:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color
+		m.roughness = 0.35
+		return m)
+
+## Işık almayan boya; `color` ile parçacığın veya mesh'in kendi rengi çarpılır.
+static func _inked(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	return m
+
+## Kendi renkleri olan mesh'in (nota) boyası; kameranın dibinde soluklaşır.
+static func ink(color: Color, near: float) -> StandardMaterial3D:
+	return keep([&"ink", color, near], func() -> Material:
+		var m := _inked(color)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		_fade_near(m, near)
+		return m)
+
+static func _smoke_paint(color: Color, near: float) -> StandardMaterial3D:
+	return keep([&"smoke", color, near], func() -> Material:
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -84,74 +150,120 @@ static func _smoke_paint(color: Color) -> StandardMaterial3D:
 		m.albedo_texture = soft_dot()
 		m.vertex_color_use_as_albedo = true
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		# Kameraya yapışan duman ekranı kaplamasın, duvara girince kenarı kesilmesin.
-		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-		m.distance_fade_min_distance = 0.3
-		m.distance_fade_max_distance = 1.2
+		_fade_near(m, near)
+		# Duvara girince kenarı kesilmesin.
 		m.proximity_fade_enabled = true
 		m.proximity_fade_distance = 0.25
-		_smokes[color] = m
-	return _smokes[color]
+		return m)
+
+static func _fade_near(m: StandardMaterial3D, near: float) -> void:
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = near * 0.25
+	m.distance_fade_max_distance = near
 
 ## Ortası dolu, kenarı eriyen beyaz benek.
 static func soft_dot() -> GradientTexture2D:
-	if _dot == null:
-		_dot = GradientTexture2D.new()
-		_dot.gradient = ramp([0.0, 0.45, 1.0], [Color.WHITE, Color(1, 1, 1, 0.65), Color(1, 1, 1, 0)]).gradient
-		_dot.fill = GradientTexture2D.FILL_RADIAL
-		_dot.fill_from = Vector2(0.5, 0.5)
-		_dot.fill_to = Vector2(1.0, 0.5)
-	return _dot
+	return keep([&"dot"], func() -> Resource:
+		var dot := GradientTexture2D.new()
+		dot.gradient = ramp([0.0, 0.45, 1.0], [Color.WHITE, Color(1, 1, 1, 0.65), Color(1, 1, 1, 0)]).gradient
+		dot.fill = GradientTexture2D.FILL_RADIAL
+		dot.fill_from = Vector2(0.5, 0.5)
+		dot.fill_to = Vector2(1.0, 0.5)
+		return dot)
 
 static func ramp(offsets: PackedFloat32Array, colors: PackedColorArray) -> GradientTexture1D:
-	var texture := GradientTexture1D.new()
-	texture.gradient = Gradient.new()
-	texture.gradient.offsets = offsets
-	texture.gradient.colors = colors
-	return texture
+	return keep([&"ramp", offsets, colors], func() -> Resource:
+		var texture := GradientTexture1D.new()
+		texture.gradient = Gradient.new()
+		texture.gradient.offsets = offsets
+		texture.gradient.colors = colors
+		return texture)
+
+static func _curve(points: PackedVector2Array) -> CurveTexture:
+	return keep([&"curve", points], func() -> Resource:
+		var texture := CurveTexture.new()
+		texture.curve = Curve.new()
+		for point in points:
+			texture.curve.add_point(point)
+		texture.width = 32
+		return texture)
 
 static func box_mesh(size: float) -> Mesh:
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3.ONE * size
-	return mesh
+	return keep([&"box", size], func() -> Mesh:
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3.ONE * size
+		return mesh)
 
 static func puff_mesh(size: float) -> Mesh:
-	var mesh := SphereMesh.new()
-	mesh.radius = size
-	mesh.height = size * 2.0
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	return mesh
+	return keep([&"ball", size], func() -> Mesh:
+		var mesh := SphereMesh.new()
+		mesh.radius = size
+		mesh.height = size * 2.0
+		mesh.radial_segments = 8
+		mesh.rings = 4
+		return mesh)
 
 static func coin_mesh() -> Mesh:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.07
-	mesh.bottom_radius = 0.07
-	mesh.height = 0.02
-	mesh.radial_segments = 10
-	mesh.rings = 0
-	return mesh
+	return keep([&"coin"], func() -> Mesh:
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.07
+		mesh.bottom_radius = 0.07
+		mesh.height = 0.02
+		mesh.radial_segments = 10
+		mesh.rings = 0
+		return mesh)
+
+## Kırılan camın veya porselenin sivri parçası.
+static func shard_mesh(size: float) -> Mesh:
+	return keep([&"shard", size], func() -> Mesh:
+		var mesh := PrismMesh.new()
+		mesh.size = Vector3(size * 0.8, size, size * 0.18)
+		mesh.left_to_right = 0.25
+		return mesh)
+
+## 1 m boyunda sekizlik nota. Her zeminde okunsun diye koyu kenarlıdır; ortası boyasının rengini alır.
+static func note_mesh() -> Mesh:
+	return keep([&"note"], func() -> Mesh:
+		var head := PackedVector2Array()
+		for i in 12:
+			head.append(Vector2(-0.12, -0.31) + (Vector2.RIGHT.rotated(TAU * i / 12.0) * Vector2(0.18, 0.125)).rotated(0.35))
+		var stem := PackedVector2Array([
+			Vector2(-0.015, -0.3), Vector2(0.055, -0.3), Vector2(0.055, 0.25), Vector2(0.17, 0.14), Vector2(0.22, -0.04),
+			Vector2(0.28, 0.12), Vector2(0.20, 0.31), Vector2(0.055, 0.475), Vector2(-0.015, 0.475),
+		])
+		var note := Geometry2D.merge_polygons(head, stem)[0]
+		var edge := Geometry2D.offset_polygon(note, 0.05, Geometry2D.JOIN_ROUND)[0]
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for layer: Array in [[edge, Color("1a1428"), 0.0], [note, Color.WHITE, 0.015]]:
+			var outline: PackedVector2Array = layer[0]
+			tool.set_color(layer[1])
+			for i in Geometry2D.triangulate_polygon(outline):
+				tool.add_vertex(Vector3(outline[i].x, outline[i].y, layer[2]))
+		return tool.commit())
 
 ## Dört köşeli yıldız; iki yüzünden de görünür.
 static func star_mesh(size: float, points := 4, inner := 0.32) -> Mesh:
-	var outline := PackedVector2Array()
-	for i in points * 2:
-		var r := size * (1.0 if i % 2 == 0 else inner)
-		outline.append(Vector2.UP.rotated(i * PI / points) * r)
-	return flat_mesh(outline)
+	return keep([&"star", size, points, inner], func() -> Mesh:
+		var outline := PackedVector2Array()
+		for i in points * 2:
+			var r := size * (1.0 if i % 2 == 0 else inner)
+			outline.append(Vector2.UP.rotated(i * PI / points) * r)
+		return flat_mesh(outline))
 
 static func arrow_mesh(direction := 1.0, size := 0.07) -> Mesh:
-	return flat_mesh(PackedVector2Array([
+	return keep([&"arrow", direction, size], func() -> Mesh: return flat_mesh(PackedVector2Array([
 		Vector2(0, size * direction), Vector2(size, 0), Vector2(size * 0.35, 0), Vector2(size * 0.35, -size * direction),
 		Vector2(-size * 0.35, -size * direction), Vector2(-size * 0.35, 0), Vector2(-size, 0),
-	]), true)
+	]), true))
 
 static func heart_mesh(size: float) -> Mesh:
-	var outline := PackedVector2Array()
-	for i in 18:
-		var t := TAU * i / 18.0
-		outline.append(Vector2(sin(t) ** 3 * 16.0, 13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t)) * size / 16.0)
-	return flat_mesh(outline, true)
+	return keep([&"heart", size], func() -> Mesh:
+		var outline := PackedVector2Array()
+		for i in 18:
+			var t := TAU * i / 18.0
+			outline.append(Vector2(sin(t) ** 3 * 16.0, 13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t)) * size / 16.0)
+		return flat_mesh(outline, true))
 
 ## Düz çizimi ince bir plakaya çevirir. `crossed` ise dik ikinci kopya da eklenir, her yandan görünür.
 static func flat_mesh(outline: PackedVector2Array, crossed := false) -> Mesh:
@@ -169,11 +281,3 @@ static func flat_mesh(outline: PackedVector2Array, crossed := false) -> Mesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
-
-static func _curve(points: Array[Vector2]) -> CurveTexture:
-	var texture := CurveTexture.new()
-	texture.curve = Curve.new()
-	for point in points:
-		texture.curve.add_point(point)
-	texture.width = 32
-	return texture

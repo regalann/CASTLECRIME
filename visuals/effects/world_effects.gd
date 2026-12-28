@@ -7,25 +7,35 @@ const BUMP := 1.2        # bu şiddetten gürültülü düşen eşya yıldız da
 const COIN_VALUE := 25   # arabaya konan eşyanın bu kadarlık değerine bir para
 const COINS_MAX := 24
 const HEAD_GAP := 0.25   # işaret başın bu kadar üstünde
+const DUST := Color(0.80, 0.74, 0.66, 0.42)
+const HEAVY := 2.8       # m, bu boy ve üstünün adımı yerden toz kaldırır
+const GLASS_BROKEN := 2  # interact/glass_case.gd
 
 ## Boy hortumları: [veren, alan] -> hortum.
 var hoses: Dictionary[Vector2i, HeightHose] = {}
 var rings := NoiseRings.new()
+var mouths := MouthEffects.new()
 
 var _signs: Dictionary[Node3D, MoodSign] = {}
+## Kendine özgü görüntüsü takılmış canlılar.
+var _dressed: Dictionary[Node3D, bool] = {}
 
 func _ready() -> void:
 	add_child(rings)
+	add_child(mouths)
 	add_child(LootGlints.new())
+	add_child(EffectRehearsal.new())
 	EventBus.noise_made.connect(_on_noise)
 	EventBus.height_flow_started.connect(_on_flow_started)
 	EventBus.height_flow_stopped.connect(_on_flow_stopped)
 	EventBus.item_picked_up.connect(_on_item_picked_up)
 	EventBus.item_dropped.connect(_on_item_dropped)
+	EventBus.item_broken.connect(_on_item_broken)
 	EventBus.item_secured.connect(_on_item_secured)
 	EventBus.cat_state_changed.connect(_on_cat_state)
 	EventBus.owner_state_changed.connect(_on_owner_state)
 	EventBus.obstacle_state_changed.connect(_on_obstacle_state)
+	EventBus.humming_changed.connect(_on_humming)
 	EventBus.player_caught.connect(_on_player_caught)
 	EventBus.player_freed.connect(_on_player_freed)
 	EventBus.player_left.connect(_on_player_left)
@@ -38,17 +48,39 @@ func body(peer_id: int) -> Node3D:
 			return node
 	return null
 
-func _on_noise(at: Vector3, loudness: float, kind: EventBus.NoiseKind, _peer_id: int) -> void:
+func _on_noise(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
+	if kind == EventBus.NoiseKind.VOICE:
+		return
+	var surface := _surface_over(at)
+	var wet := surface > -INF
+	if wet:
+		at.y = surface
+	rings.show_noise(at, loudness)
 	match kind:
 		EventBus.NoiseKind.STEP:
-			rings.show_noise(at, loudness)
+			var who := body(peer_id)
+			if wet:
+				WaterSplash.burst(self, at, loudness)
+			elif who and _height(who) >= HEAVY:
+				var tall := roundf(_height(who))
+				Particles.puff(self, at + Vector3.UP * 0.05, 10, tall * 0.28, DUST, tall * 0.45)
 		EventBus.NoiseKind.ITEM:
-			rings.show_noise(at, loudness)
+			if wet:
+				WaterSplash.burst(self, at, loudness)
+				return
 			if loudness >= BUMP:
 				Particles.burst(self, at, 7, 0.6, Particles.star_mesh(0.11), Color("ffe27a"), 2.6, 3.0)
-			Particles.burst(self, at, 8, 0.7, Particles.puff_mesh(0.09), Color(0.86, 0.80, 0.72, 0.55), 1.1, 0.4)
-		EventBus.NoiseKind.CAT, EventBus.NoiseKind.OBSTACLE:
-			rings.show_noise(at, loudness)
+			Particles.puff(self, at, 7, 0.45, DUST, 1.0)
+		EventBus.NoiseKind.OBSTACLE:
+			# Oyuncunun kimliğiyle gelen engel gürültüsü siste öksürmektir.
+			var who := body(peer_id) if peer_id else null
+			if who:
+				mouths.cough(who)
+
+## Noktanın üstündeki suyun yüzeyi; orada su yoksa -INF.
+func _surface_over(at: Vector3) -> float:
+	var air := get_tree().get_first_node_in_group(CastleAtmosphere.GROUP) as CastleAtmosphere
+	return air.zones.surface_over(at) if air and air.zones else -INF
 
 func _on_flow_started(giver_id: int, receiver_id: int) -> void:
 	_on_flow_stopped(giver_id, receiver_id, EventBus.HeightStop.RELEASED)
@@ -72,7 +104,18 @@ func _on_item_picked_up(_item_id: int, peer_id: int) -> void:
 		Particles.burst(self, who.global_position + Vector3.UP * _height(who) * 0.6, 6, 0.5, Particles.star_mesh(0.07), Color("ffe27a"), 1.6, 1.0)
 
 func _on_item_dropped(_item_id: int, at: Vector3) -> void:
-	Particles.burst(self, at, 5, 0.5, Particles.puff_mesh(0.07), Color(0.86, 0.80, 0.72, 0.55), 0.8, 0.4)
+	if _surface_over(at) == -INF:
+		Particles.puff(self, at, 5, 0.35, DUST, 0.8)
+
+func _on_item_broken(item_id: int, _value: int) -> void:
+	for item: Node3D in get_tree().get_nodes_in_group(LootGlints.GROUP):
+		if item.get(&"item_id") == item_id:
+			Breakage.item(self, item)
+
+func _on_humming(peer_id: int, on: bool) -> void:
+	var who := body(peer_id)
+	if who:
+		mouths.hum(who, on)
 
 ## Arabaya konan eşyanın değeri para olarak fışkırır.
 func _on_item_secured(_item_id: int, value: int) -> void:
@@ -106,13 +149,27 @@ func _on_owner_state(state: EventBus.OwnerState) -> void:
 		}[state], 0.5)
 
 func _on_obstacle_state(obstacle_id: int, tag: StringName, state: int) -> void:
+	if tag == &"glass" and state == GLASS_BROKEN:
+		for marker: Node3D in get_tree().get_nodes_in_group(HazardZones.GROUP):
+			if marker.get(&"id") == obstacle_id:
+				Breakage.glass(self, marker)
 	if not ObstacleMoods.MOODS.has(tag):
 		return
-	for creature in get_tree().get_nodes_in_group(&"obstacles"):
+	for creature: Node3D in get_tree().get_nodes_in_group(&"obstacles"):
+		_dress(creature)
 		# Anahtarı çekilen asker kendi üye kimliğiyle bildirilir ve sürüsünden ayrılır.
 		var alone: bool = creature.get(&"member_id") == obstacle_id
 		if creature.get(&"tag") == tag and (alone or creature.get(&"obstacle_id") == obstacle_id and not creature.get(&"unwound")):
 			set_mood(creature, ObstacleMoods.mood_of(tag, state), ObstacleMoods.size_of(tag))
+
+func _dress(creature: Node3D) -> void:
+	if _dressed.has(creature):
+		return
+	_dressed[creature] = true
+	creature.tree_exiting.connect(func() -> void: _dressed.erase(creature))
+	match creature.get(&"tag"):
+		&"dragon": DragonBreath.attach(creature)
+		&"ghost": GhostGlow.attach(creature)
 
 ## Canlının başının üstüne işaret koyar. Yüksekliği `sign_height` alanından, yoksa görünen boyundan alır.
 func set_mood(who: Node3D, mood: MoodSign.Mood, size := 0.38) -> void:

@@ -17,7 +17,7 @@ Test: `tests/run.sh visuals`
 | `pieces/` | Modellere can veren kod: dönen dişliler, sarkaç, kule saati, kazan, şamdan, altın yığını, kamyonetin ışıkları |
 | `zones/` | Alanı veya zamanı olan engeller: su baskını, yer sisi, rüzgâr, altın zemin (serpili paralarla), çan ve horultu halkaları |
 | `materials/` | Duvar ve zemin modellerinin temaya göre boyanması, flama kumaşı ve on şatonun arması (`emblems/`) |
-| `effects/` | Boy hortumu, gürültü halkası, canlıların baş üstü işaretleri, eşya parıltısı, para |
+| `effects/` | Boy hortumu, gürültü halkası, canlıların baş üstü işaretleri, eşya parıltısı, para; ejderhanın alevi, hayaletin ışıltısı, su sıçraması, uçuşan kırıklar, nefes, öksürük ve notalar |
 
 ## Kalite
 
@@ -29,6 +29,8 @@ Kalite ekran kartına göre kendisi seçilir (tümleşik kartta düşük), oyun 
 | `MEDIUM` (varsayılan) | 5 | var | 2x | yok |
 | `HIGH` | 9 | var | 4x | var |
 
+Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles.keep`), oyun açılırken hepsi bir kez menünün arkasında oynar (`effects/rehearsal.gd`). İlk çizilişte derlenen gölgelendirici oyunu böylece soygunun ortasında takmaz. Yeni bir efekt eklersen provaya da ekle.
+
 ## Diğer masalarla anlaşma
 
 - **seviye:** `level_light` grubundaki noktalara alev ve ışık konur. `tag`: `torch`, `chandelier`, `fireplace`, `candle`, `lantern`; konum alevin yeri, +Z odaya bakan yön. Hiç nokta yoksa her odaya bir avize ışığı konur. `assets/structure/` modelleri boyanır, mobilya kendi renginde kalır. Hava yalnızca `open_sky` odalara yağar.
@@ -37,6 +39,9 @@ Kalite ekran kartına göre kendisi seçilir (tümleşik kartta düşük), oyun 
 - **Kule saati** soygunun kalan süresini gösterir (`heist_time_changed`): süre bitince akrep ve yelkovan 12'dedir.
 - **Kaçış kamyoneti:** kasasındaki lamba hep yanar; günün hedefi dolunca (`loot_total_changed`) farları yanar, egzozu tüter.
 - **yapayzeka:** kedi `cats` grubunda ve `cat_id` alanlı, sahip `castle_owner` grubunda olunca işaretler kendiliğinden gelir. İsteğe bağlı `sign_height` işaretin yüksekliğidir. Öteki canlılar `obstacles` grubunda; hangi durumda hangi işaretin çıktığı `effects/obstacle_moods.gd` içindedir.
+- **Ejderha ve hayalet** görüntülerini `obstacle_state_changed` ilk geldiğinde bir kez takınır. Ejderhanın dumanı ve alevi `animation/creatures/dragon_clips.gd` içindeki nefes ve kükreme anlarına bağlıdır, süreler `effects/dragon_breath.gd` başındadır; `state` alanından okunur. Hayaletin gövdesi modeldeki `ghost` adlı boyadan tanınır.
+- **Ağızdan çıkanlar:** `humming_changed` notaları açıp kapar. Notanın rengi `ObstacleRules` sınırlarını izler: ince ses sarı, kalın ses mavi, arası beyaz; boy değişince renk de değişir. Oyuncunun kimliğiyle gelen `OBSTACLE` gürültüsü öksürüktür. Nefes yalnızca temasında `cold` olan şatoda görünür, saklananınki görünmez.
+- **Kırılanlar:** `item_broken` gelince eşyanın durduğu yerden, `obstacle_state_changed(id, &"glass", 2)` gelince vitrinin camından parçalar uçar. Eşyanın renkleri `effects/breakage.gd` içindedir, yazılmayan eşya mermer beyazı kırılır.
 - **etkilesim:** `loot_items` grubundaki gövdeler uzaktan parıldar; gizlenen eşya susar. Bakanın gözünden 2 m'den yukarıda duran eşya sürekli bir hale taşır; hale eşyanın o anki yerine bağlıdır, raf taşınınca onunla gider.
 - **Yüksek odalar ve boy:** iki kat yüksek odaların (5 m ve üstü) tavanına yakın, gölgesiz dolgu ışığı konur; yeri `Room.height` ile hesaplanır. Boy hortumu ve ok halkası `body_height` ile ölçeklenir (0,5 m cüceden 7 m deve). Hava 14 m'den yağar.
 - **Kollu avizeler:** bir `SWITCH` noktasının `settings.light` ile gösterdiği ışık burada yakılmaz, `interact/` açar.
@@ -48,5 +53,9 @@ Kalite ekran kartına göre kendisi seçilir (tümleşik kartta düşük), oyun 
 - Ay her şatoda güneydoğudadır; avluyu, güney ve doğu pencerelerini aydınlatır. Tavanları aydınlatmaz: gölgesinin payı kirişlere sızardı.
 - Dönen parçalar ve meşale kolları gölge düşürmez.
 - Su 4 saniyede kabarır ve çekilir; sis 2,5 saniyede dağılır.
+- Suda atılan adımın ve suya düşen eşyanın halkası ile sıçraması su yüzeyindedir; damlanın çokluğu gürültünün şiddetinden gelir.
+- 2,8 m ve üstündekilerin adımı yerden toz kaldırır.
+- Kameranın dibindeki duman, nefes ve nota soluklaşır: oyuncunun kendi ağzından çıkan önünü kapatmaz.
+- Ejderhanın alevi kimseyi yakmaz; hayaletin 3,5 m'lik soluk ışığı oyunu etkilemez.
 - Gürültü halkası duyulma mesafesini bire bir göstermez, yalnızca şiddeti anlatır.
 - Yalnızca dinleyen, karar vermeyen kod: ağdan hiçbir şey geçmez.
