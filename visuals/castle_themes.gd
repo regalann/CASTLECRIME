@@ -8,7 +8,7 @@ const M := CastleTheme.Motes
 
 const LIST: Array[Dictionary] = [
 	# Sıcak, uykulu, turuncu mum ışığı; kedinin rengi.
-	{ "id": &"cat_castle", "stone": Color("fff0dc"), "grass": Color("5b9150") },
+	{ "id": &"cat_castle", "ambient_energy": 0.6, "flame_energy": 1.25, "stone": Color("fff0dc"), "grass": Color("5b9150") },
 	# Yağmurdan yeni çıkmış çiftlik; yeşil ve toprak.
 	{ "id": &"goose_manor", "sky_top": Color("13203a"), "sky_horizon": Color("4f6c7c"), "hills": Color("16261f"),
 		"clouds": 0.75, "stars": 0.35, "moonlight": Color("b4cfd8"), "moonlight_energy": 0.75, "ambient": Color("7f9a94"),
@@ -31,7 +31,7 @@ const LIST: Array[Dictionary] = [
 		"flame": Color("ffb45c"), "flame_energy": 1.2, "alarm": Color("ff3d5e"), "fog": Color("5a2a48"), "motes": M.PETALS,
 		"stone": Color("ffe4dc"), "wood": Color("e8b4a0"), "grass": Color("5c7a4c") },
 	# Deniz yeşili, nemli mahzen, fener ışığı.
-	{ "id": &"pirate_fort", "sky_top": Color("061a26"), "sky_horizon": Color("2f7a7a"), "hills": Color("08202a"),
+	{ "id": &"pirate_fort", "outside": CastleTheme.Outside.SEA, "sky_top": Color("061a26"), "sky_horizon": Color("2f7a7a"), "hills": Color("08202a"),
 		"moon": Color("e2fff0"), "clouds": 0.55, "moonlight": Color("8fe6d8"), "ambient": Color("4f9a98"),
 		"flame": Color("ffb04a"), "fog": Color("2a6466"), "fog_density": 0.016, "weather": T.SEA_MIST, "motes": M.SALT,
 		"stone": Color("c4e0d4"), "wood": Color("d8c4a0"), "grass": Color("7a8c58") },

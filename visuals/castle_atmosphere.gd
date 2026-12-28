@@ -8,6 +8,9 @@ enum Quality { LOW, MEDIUM, HIGH }
 ## Ay güneydoğudadır: avluyu, cepheyi ve doğu ile güney pencerelerini aydınlatır.
 const MOON_ANGLES := Vector3(-38, 40, 0)
 const SHADOWS: Dictionary[Quality, int] = { Quality.LOW: 1, Quality.MEDIUM: 5, Quality.HIGH: 9 }
+const MSAA: Dictionary[Quality, Viewport.MSAA] = {
+	Quality.LOW: Viewport.MSAA_DISABLED, Quality.MEDIUM: Viewport.MSAA_2X, Quality.HIGH: Viewport.MSAA_4X,
+}
 ## Sahibin durumuna göre evin telaşı.
 const ALARM: Dictionary[EventBus.OwnerState, float] = {
 	EventBus.OwnerState.SLEEPING: 0.0,
@@ -16,6 +19,8 @@ const ALARM: Dictionary[EventBus.OwnerState, float] = {
 	EventBus.OwnerState.CHASING: 1.0,
 }
 const ALARM_SPEED := 0.6   # /sn
+const UNDERWATER_FOG := 0.22
+const UNDERWATER_COLOR := Color("1c6a70")
 ## Seviye masasının ışık noktaları (LevelMarker, `tag`: torch, chandelier, fireplace).
 const LIGHT_GROUP := &"level_light"
 
@@ -28,7 +33,9 @@ var theme: CastleTheme
 var environment := Environment.new()
 var moon := DirectionalLight3D.new()
 var lights: CastleLights
+var zones: HazardZones
 
+var _under_water := false
 var _alarm := 0.0
 var _alarm_target := 0.0
 ## Şatoya bağlı olan her şey; şato değişince birlikte silinir.
@@ -69,6 +76,7 @@ func undress() -> void:
 		_dressing.queue_free()
 	_dressing = null
 	lights = null
+	zones = null
 	_alarm = 0.0
 	_alarm_target = 0.0
 
@@ -82,6 +90,14 @@ func dress(castle: Level, day: int) -> void:
 	var lamps: Array[Marker3D] = []
 	lamps.assign(get_tree().get_nodes_in_group(LIGHT_GROUP).filter(castle.is_ancestor_of))
 	dress_with(castle, day, lamps, open_areas)
+	var bounds := AABB()
+	for r in castle.layout.rooms:
+		var room := AABB(Vector3(r.rect.position.x, 0, r.rect.position.y), Vector3(r.rect.size.x, 4, r.rect.size.y))
+		bounds = room if bounds.size == Vector3.ZERO else bounds.merge(room)
+	add_surroundings(castle.global_transform * bounds)
+	var hazards: Array[Marker3D] = []
+	hazards.assign(get_tree().get_nodes_in_group(HazardZones.GROUP).filter(castle.is_ancestor_of))
+	add_hazards(hazards, castle.global_transform)
 	# Işık noktası olmayan şato karanlık kalmasın.
 	if lamps.is_empty():
 		for r in castle.layout.rooms:
@@ -102,6 +118,9 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 	for m in lamps:
 		lights.add_lamp(m.get(&"tag"), m.global_transform)
 	CastlePaint.apply(castle, theme)
+	var roof := CastlePaint.roof(castle)
+	if roof:
+		_dressing.add_child(roof)
 	var motes := CastleMotes.new()
 	motes.setup(theme)
 	_dressing.add_child(motes)
@@ -111,6 +130,16 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 			_dressing.add_child(weather)
 			weather.setup(theme, area)
 	_apply_quality()
+
+func add_surroundings(bounds: AABB) -> void:
+	var outside := CastleSurroundings.new()
+	_dressing.add_child(outside)
+	outside.setup(theme, bounds)
+
+func add_hazards(hazards: Array[Marker3D], castle_transform := Transform3D.IDENTITY) -> void:
+	zones = HazardZones.new()
+	_dressing.add_child(zones)
+	zones.build(hazards, theme, castle_transform)
 
 func use_theme(value: CastleTheme) -> void:
 	theme = value
@@ -151,6 +180,7 @@ func _paint_air() -> void:
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_white = 4.0
 	environment.tonemap_exposure = 1.15
+	_under_water = false
 	environment.fog_enabled = true
 	environment.fog_light_color = theme.fog
 	environment.fog_density = theme.fog_density
@@ -173,10 +203,23 @@ func _apply_quality() -> void:
 	environment.glow_enabled = quality != Quality.LOW
 	environment.ssao_enabled = quality != Quality.LOW
 	environment.volumetric_fog_enabled = quality == Quality.HIGH
+	if is_inside_tree():
+		get_viewport().msaa_3d = MSAA[quality]
 	if lights:
 		lights.shadow_count = SHADOWS[quality]
 
+## Başı suyun altında kalan oyuncu bulanık görür.
+func _update_water_view() -> void:
+	var camera := get_viewport().get_camera_3d()
+	var under := zones != null and camera != null and zones.is_submerged(camera.global_position)
+	if under == _under_water:
+		return
+	_under_water = under
+	environment.fog_density = UNDERWATER_FOG if under else theme.fog_density
+	environment.fog_light_color = UNDERWATER_COLOR if under else theme.fog
+
 func _process(delta: float) -> void:
+	_update_water_view()
 	if _alarm == _alarm_target:
 		return
 	_alarm = move_toward(_alarm, _alarm_target, delta * ALARM_SPEED)

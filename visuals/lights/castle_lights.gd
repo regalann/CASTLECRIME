@@ -3,11 +3,12 @@ extends Node3D
 ## Şatodaki LIGHT noktalarına alev ve ışık koyar. Hepsini tek yerden titretir;
 ## yalnızca kameraya en yakın birkaç ışık gölge düşürür.
 
-## Işığın biçimi. `offset` alevden odaya doğru (+Z) ve yukarıdır.
+## Işığın biçimi. `offset` ışığın, `flame_at` alevin dibinin noktaya göre yeri: +Z odaya, +Y yukarı.
+## Seviye masası noktayı duvardaki modelin önüne koyar; alev modelin içine geri çekilir.
 const KINDS: Dictionary[StringName, Dictionary] = {
-	&"torch": { "range": 9.0, "energy": 2.0, "offset": Vector3(0, 0.25, 0.30), "flame": 0.55, "embers": 4 },
-	&"chandelier": { "range": 13.0, "energy": 3.0, "offset": Vector3(0, -0.35, 0), "flame": 0.0, "embers": 0 },
-	&"fireplace": { "range": 10.0, "energy": 3.2, "offset": Vector3(0, 0.45, 0.65), "flame": 1.0, "embers": 10 },
+	&"torch": { "range": 9.0, "energy": 2.0, "offset": Vector3(0, 0.25, 0.25), "flame": 0.50, "flame_at": Vector3(0, -0.04, -0.08), "embers": 4 },
+	&"chandelier": { "range": 16.0, "energy": 5.0, "offset": Vector3(0, -0.35, 0), "flame": 0.0, "embers": 0 },
+	&"fireplace": { "range": 10.0, "energy": 3.2, "offset": Vector3(0, 0.0, 0.35), "flame": 0.75, "flame_at": Vector3(0, -0.40, -0.42), "embers": 10 },
 	&"candle": { "range": 5.0, "energy": 0.9, "offset": Vector3(0, 0.15, 0), "flame": 0.0, "embers": 0 },
 	&"lantern": { "range": 6.5, "energy": 1.3, "offset": Vector3(0, 0.1, 0.1), "flame": 0.0, "embers": 0 },
 }
@@ -70,12 +71,15 @@ func add_lamp(tag: StringName, place: Transform3D) -> void:
 	if kind.flame > 0.0:
 		var flame := MeshInstance3D.new()
 		flame.mesh = _quad
+		flame.position = kind.flame_at
 		flame.scale = Vector3.ONE * float(kind.flame)
 		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flame.set_instance_shader_parameter(&"phase", phase)
 		root.add_child(flame)
 	if kind.embers > 0:
-		root.add_child(_embers(kind.embers, kind.flame))
+		var sparks := _embers(kind.embers, kind.flame)
+		sparks.position += kind.flame_at
+		root.add_child(sparks)
 	_sort_in = 0.0
 
 func _process(delta: float) -> void:

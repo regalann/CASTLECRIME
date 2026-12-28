@@ -6,12 +6,12 @@ extends GPUParticles3D
 const W := CastleTheme.Weather
 const TOP := 9.0
 const AMOUNT_MAX := 2000
-## [m² başına adet, hız (m/sn), renk, en x boy (m), savrulma, ışıldar mı]
+## [m² başına adet, hız (m/sn), renk, en x boy (m), savrulma (derece)]
 const KINDS: Dictionary[W, Array] = {
-	W.DRIZZLE: [0.9, 11.0, Color(0.72, 0.84, 1.0, 0.34), Vector2(0.010, 0.30), 0.0, true],
-	W.SNOW: [4.0, 1.1, Color(1, 1, 1, 0.95), Vector2(0.060, 0.060), 0.35, true],
-	W.SEA_MIST: [0.05, 0.25, Color(0.75, 1.0, 0.95, 0.045), Vector2(3.2, 1.6), 0.2, true],
-	W.EMBERS: [0.25, -0.9, Color(1.0, 0.48, 0.16, 1.0), Vector2(0.030, 0.030), 0.6, true],
+	W.DRIZZLE: [0.9, 11.0, Color(0.72, 0.84, 1.0, 0.34), Vector2(0.010, 0.30), 3.0],
+	W.SNOW: [4.0, 1.1, Color(1, 1, 1, 0.95), Vector2(0.085, 0.085), 22.0],
+	W.SEA_MIST: [0.05, 0.25, Color(0.75, 1.0, 0.95, 0.045), Vector2(3.2, 1.6), 14.0],
+	W.EMBERS: [0.8, -0.9, Color(1.0, 0.48, 0.16, 1.0), Vector2(0.050, 0.050), 28.0],
 }
 
 func setup(theme: CastleTheme, area: AABB) -> void:
@@ -35,6 +35,10 @@ func setup(theme: CastleTheme, area: AABB) -> void:
 		paint.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	else:
 		paint.albedo_texture = _soft_dot()
+	# Kameraya yapışan tane ekranı kaplamasın.
+	paint.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	paint.distance_fade_min_distance = 0.4
+	paint.distance_fade_max_distance = 1.6
 	if theme.weather == W.SEA_MIST:
 		paint.proximity_fade_enabled = true
 		paint.proximity_fade_distance = 1.2
@@ -45,17 +49,11 @@ func setup(theme: CastleTheme, area: AABB) -> void:
 	m.emission_box_extents = Vector3(area.size.x / 2.0, thickness, area.size.z / 2.0)
 	m.gravity = Vector3.ZERO
 	m.direction = Vector3.UP if rising else Vector3.DOWN
-	m.spread = 3.0 if theme.weather == W.DRIZZLE else 14.0
+	m.spread = kind[4]
 	m.initial_velocity_min = absf(speed) * 0.85
 	m.initial_velocity_max = absf(speed)
 	m.scale_min = 0.6
 	m.scale_max = 1.3
-	if kind[4] > 0.0:
-		m.turbulence_enabled = true
-		m.turbulence_noise_strength = kind[4]
-		m.turbulence_noise_scale = 5.0
-		m.turbulence_influence_min = 0.02
-		m.turbulence_influence_max = 0.08
 	if theme.weather == W.SEA_MIST:
 		m.direction = Vector3.RIGHT
 		m.color_ramp = _breathe()
