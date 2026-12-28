@@ -62,11 +62,14 @@ Hazır efekt 512'de hızlıdır ama kalın seslerde pürüzlenir. Ayrıca perde 
 ## Deneme
 
 - `voice/demo/voice_demo.tscn`: kulaklıkla kendi sesini dinle; boy, uzaklık ve duvarı değiştir.
-- `godot --headless --path . res://voice/tests/voice_tests.tscn`: testler; ENet üzerinden bir host ve iki istemci dahil.
+- `godot --headless --path . res://voice/tests/voice_tests.tscn`: hesaplar, perde ve papağan; tek süreçte bir host ve iki istemci.
+- `godot --headless --path . res://voice/tests/session_tests.tscn`: gerçek oda (`Net`), iki ayrı istemci süreci. Biri kötü ağdan bağlanır (80-110 ms gecikme, %5 kayıp).
 
 ## Canlı ölçüm
 
 Linux'ta sanal mikrofon ve gerçek ses sürücüsüyle, ağ olmadan: ağızdan kulağa yaklaşık 120 ms, kayıp blok yok. Bunun 60 ms'i ağ dalgalanmasına karşı tampondur. Windows'ta ve gerçek mikrofonla henüz ölçülmedi.
+
+`session_tests.tscn` ağ dahil ölçer (ses sürücüsünün gecikmesi hariç): düz ağda 70-130 ms, kötü ağda 160-270 ms, kesinti %3'ün altında.
 
 ## Bilinen sınırlar
 
