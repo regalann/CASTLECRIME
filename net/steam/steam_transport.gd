@@ -1,0 +1,27 @@
+class_name SteamTransport
+extends NetTransport
+## Steam üzerinden bağlantı. Modem ayarı gerekmez; adres, lobinin kimliğidir. Her oturuma yenisi açılır.
+
+var _link: SteamLink
+
+func _init(link: SteamLink) -> void:
+	_link = link
+
+func create_host() -> MultiplayerPeer:
+	var peer: Variant = _link.new_peer()
+	if peer.create_host(0) != OK:
+		return null
+	_link.open_lobby()
+	return peer
+
+func create_client(address: String) -> MultiplayerPeer:
+	var host_id := await _link.enter_lobby(address.to_int())
+	if host_id == 0:
+		if _link.last_answer == SteamLink.ENTER_FULL:
+			failure = &"net_full"
+		return null
+	var peer: Variant = _link.new_peer()
+	return peer if peer.create_client(host_id, 0) == OK else null
+
+func close() -> void:
+	_link.leave_lobby()
