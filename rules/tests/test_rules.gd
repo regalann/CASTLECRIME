@@ -54,6 +54,58 @@ func test_day_flow() -> void:
 	check("hedefe ulaşınca erken bitirilir", s.advance() and s.phase == Phase.RESULTS)
 
 
+func _win(s: RunState) -> void:
+	s.advance()
+	s.secure_item(1, s.quota())
+	s.advance()
+
+
+func test_all_days_to_victory() -> void:
+	var s := RunState.new()
+	var expected := 0
+	for day in range(1, Castles.count() + 1):
+		equal("sıradaki gün", s.day, day)
+		expected += s.quota()
+		_win(s)
+		if day < Castles.count():
+			check("%d. gün kazanılır" % day, s.phase == Phase.RESULTS)
+			s.advance()
+	check("son şatodan sonra zafer", s.phase == Phase.VICTORY and s.run_total == expected)
+	equal("zafer kaydı baştan başlar, rekor kalır", s.to_save(), { "day": 1, "run_total": 0, "best_day": Castles.count() })
+	s.advance()
+	check("zaferden sonra 1. gün", s.phase == Phase.LOBBY and s.day == 1 and s.run_total == 0)
+
+
+func test_losing_returns_to_chapter_start() -> void:
+	for day in range(1, Castles.count() + 1):
+		var s := RunState.from_save({ "day": day, "run_total": 9000, "best_day": day })
+		s.advance()
+		s.tick(Tuning.HEIST_TIME)
+		var start := Castles.chapter_start(day)
+		check("%d. gün kaybedilir" % day, s.phase == Phase.GAME_OVER)
+		equal("%d. günde kaybedip çıkan" % day, s.to_save().day, start)
+		s.advance()
+		equal("%d. günde kaybeden" % day, s.day, start)
+		equal("%d. günde kaybedenin toplamı" % day, s.run_total, 0 if start == 1 else 9000)
+		equal("%d. gün rekoru kalır" % day, s.best_day, day)
+	equal("kayıttaki gün son şatoyu aşmaz", RunState.from_save({ "day": 40 }).day, Castles.count())
+
+
+func test_quota_follows_player_count() -> void:
+	var s := RunState.new()
+	check("lobide kişi sayısıyla değişir", s.set_player_count(3) and s.quota() == DayRules.quota(1, 3))
+	check("aynı sayı değişiklik değildir", not s.set_player_count(3))
+	s.advance()
+	check("soygunda katılan artırmaz", not s.set_player_count(4) and s.quota() == DayRules.quota(1, 3))
+	check("ayrılan düşürür", s.set_player_count(2) and s.quota() == DayRules.quota(1, 2))
+	check("dönen eski hedefi getirir", s.set_player_count(3) and s.quota() == DayRules.quota(1, 3))
+	s.secure_item(1, s.quota())
+	s.advance()
+	check("sonuç ekranında değişmez", not s.set_player_count(5) and s.quota_met())
+	s.advance()
+	equal("ertesi gün yeni sayıyla başlar", s.quota(), DayRules.quota(2, 5))
+
+
 func test_jail() -> void:
 	var s := RunState.new()
 	s.advance()
@@ -62,7 +114,11 @@ func test_jail() -> void:
 	s.free_player(1)
 	s.jail(2)
 	check("kurtarılan sayılmaz", not s.end_if_all_jailed([1, 2]))
+	s.move_player(2, 9)
+	s.move_player(5, 6)
 	s.jail(1)
+	check("dönen oyuncu zindanda kalır, serbest olan serbest döner", s._jailed.has_all([1, 9]) and s._jailed.size() == 2)
+	s.move_player(9, 2)
 	check("oyuncu listesi boşken bitmez", not s.end_if_all_jailed([]))
 	check("herkes zindanda, gün biter", s.end_if_all_jailed([1, 2]) and s.phase == Phase.GAME_OVER)
 	s.advance()
@@ -150,6 +206,7 @@ func _noise(loudness: float) -> void:
 
 
 func test_director() -> void:
+	quota = DayRules.quota(1, 1)  # tek kişi
 	var d := _director(self)
 	d._physics_process(0.1)
 	check("açılışta lobi ve hedef duyurulur", log == ["LOBBY 1"] and loot == [[0, quota]])
@@ -210,12 +267,15 @@ func test_two_players() -> void:
 	host._physics_process(0.1)
 	client._physics_process(0.1)
 	check("yalnızca host duyurur", log == ["LOBBY 1"])
+	equal("hedef iki kişiye göre", loot.back(), [0, DayRules.quota(1, 2)])
 	EventBus.phase_advance_requested.emit()
 	check("yalnızca host başlatır", log == ["LOBBY 1", "HEIST 1"] and client.state.phase == Phase.LOBBY)
 	EventBus.player_caught.emit(1)
 	check("istemci dışarıdayken sürer", host.state.phase == Phase.HEIST)
+	EventBus.item_secured.emit(1, 10)
 	peers[1].close()
 	check("dışarıdaki tek oyuncu ayrılınca gün biter", await _until(func() -> bool: return host.state.phase == Phase.GAME_OVER))
+	check("ayrılınca hedef düşer", [10, DayRules.quota(1, 1)] in loot)
 	for node in sides:
 		node.multiplayer.multiplayer_peer = null
 		node.queue_free()

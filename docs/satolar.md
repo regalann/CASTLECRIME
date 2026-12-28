@@ -22,7 +22,7 @@ Sıra ve etiketler `core/castles.gd`, sayılar `core/castle_tuning.gd`, boy hesa
 | 10 | Ejderha Şatosu | `dragon_castle` | 7.450 | 14.900 |
 
 - **Ganimet payı:** şatodaki toplam, 1. gün hedefin 3 katı, 10. gün 2 katıdır; sonlara doğru hata payı azalır. Normal boyla alınabilenler hedefin en çok 0,9'udur, boy aktarmadan gün kazanılmaz.
-- **Az kişiyle:** hedef 5, 4, 3, 2, 1 kişi için %100, 85, 70, 55 ve 35'tir. Soygun başlarken belirlenir. Biri ayrılırsa düşer, biri katılırsa artmaz.
+- **Az kişiyle:** hedef 5, 4, 3, 2, 1 kişi için %100, 85, 70, 55 ve 35'tir. Soygun başlarken belirlenir. Biri ayrılırsa düşer, geri dönerse eski hâline gelir; hiçbir zaman soygun başındaki sayının hedefini aşmaz, yeni katılan artırmaz.
 - **Kaybedince** ekip bölümünün ilk şatosuna döner: 1-3, 4-6, 7-10. Her seferinde 1. şatoya dönülseydi son şatoları neredeyse kimse görmezdi.
 - **10. gün kazanılınca** oyun biter (`Phase.VICTORY`), sonra 1. günden yeniden başlanabilir. Sonsuz mod sonraki iş.
 - Hiçbir engel hedefi veya süreyi değiştirmez. Engeller yalnızca gürültü çıkarır, eşya düşürtür, yolu kapatır ya da gürültüyü örter.
@@ -108,6 +108,7 @@ Ortak anlaşma:
 
 - **Yerleşim:** `seviye` her engeli aynı biçimde koyar: etiket, konum, yön, isteğe bağlı yol, alan ve ayar. Ayar örnekleri: boy ölçer kapının istediği boy, sesli kapının kalın mı ince mi istediği.
 - **Karar host'undur.** Sonuç `EventBus.obstacle_state_changed(id, tag, state)` ile yayılır; istemci yalnızca gösterir. Kedi kendi sinyalini (`cat_state_changed`) kullanır.
+- **Şato saati** dönemli engeli `castle_cycle_changed(tag, on)` ile duyurur; engelin kendi durumu ayrıca `obstacle_state_changed` ile gelir. `castle_cycle_hold_requested(tag, held)` tutulduğu sürece dönemi kapalı tutar: müzik kutusunun kolu müziği böyle uzatır, uyanan ejderha horlamayı böyle keser. `soldiers` için "açık", müziğin sustuğu andır. Ayrıntı: `rules/README.md`.
 - **Gürültü** `noise_made` ile, `NoiseKind.OBSTACLE` olarak çıkar. `noise_mask_changed(true)` iken sayaç ve canlılar hiçbir şey duymaz.
 - **Kalın veya ince ses**, konuşan oyuncunun boyudur; ses tanıma yoktur. `noise_made` (VOICE) ve o oyuncunun son `height_changed` değeri yeter.
 - **Mırıldanma:** `gameplay` tuşu verir, host `humming_changed` ile birlikte normal konuşma şiddetinde VOICE gürültüsü yayar, `ses` perdesi boya göre değişen mırıltıyı çalar.
