@@ -1,6 +1,6 @@
 # animation/: karakter hareketleri
 
-Hepsini görmek için `animation/demo/animation_demo.tscn` sahnesini aç (sağ/sol ok: bölüm, yukarı/aşağı ok: ortadaki hırsızın boyu, boşluk: durdur).
+Hepsini görmek için `animation/demo/animation_demo.tscn` sahnesini aç (sağ/sol ok: bölüm, yukarı/aşağı ok: ortadaki hırsızın boyu, boşluk: durdur). Öteki şatoların canlıları: `creature_demo.tscn`.
 Test: `tests/run.sh animation`
 
 Hareketler dosyada kayıtlı animasyon değildir; her karede boydan ve hızdan hesaplanır. Basılı ayak dünyada sabit durur, gövde üstünden geçer. Böylece 1,00 m ile 2,70 m arasındaki her boyda ayak kaymaz: kısa oyuncu sık ve küçük, uzun oyuncu ağır ve geniş adım atar.
@@ -12,6 +12,9 @@ Hareketler dosyada kayıtlı animasyon değildir; her karede boydan ve hızdan h
 | `thief_player.tscn` | Oyuncu sahnesi olarak `player/player.tscn` yerine | Hiçbir şey. İçinde `PlayerBody` ve `ThiefView` vardır; rengi ve şapkayı lobi sırasından alır. |
 | `owner_view.tscn` | Şato sahibinin gövdesinin altına | İsteğe bağlı `bed`: yatak düğümü, başucu -Z |
 | `cat_view.tscn` | Kedinin gövdesinin altına | `cat_id` |
+| Öteki canlılar | Aşağıda | Gövdenin `state` alanı veya `set_state(sayı)` |
+
+Sahibin kıyafeti ve kara kedi günün şatosundan (`Level.day`) kendiliğinden seçilir. Denemede `OwnerView.castle` ile elle verilebilir.
 
 Gövdenin önü -Z, başlangıcı ayak altıdır. Yürüyüş ve koşu yalnızca gövdenin yer değişiminden çıkar; uzaktaki kopyada ve istemcide de çalışır, ağdan ek bir şey gitmez. Kamera oyuncu gövdesinin altındaysa birinci şahıs görünüme kendiliğinden geçilir: baş gizlenir, gölgesi kalır, aşağı bakınca gövde ve eller görünür.
 
@@ -26,6 +29,22 @@ Gövdenin önü -Z, başlangıcı ayak altıdır. Yürüyüş ve koşu yalnızca
 | etkileşim | `ThiefView.reach_to(nokta)`: sağ eliyle uzanır (0,55 sn, en uzak anı 0,27 sn). `start_carry(ölçü)` / `stop_carry()`: büyük eşya, model `carry_anchor` altına. `hand_socket()`: küçük eşya. `hide_kind`: `hide_entered`'dan önce `chest`, `bed`, `wardrobe` veya `curtain`. `clips.play(&"throw")`, `clips.play(&"put")` |
 | yapay zekâ | `OwnerView`: `look_at_point`, `peek(tür)`, `catch_player(gövde)`; `WAKE_TIME`, `LIE_DOWN_TIME`, `PEEK_TIME`. `CatView`: `look_at_point`, `pounce()`, `WAKE_TIME` |
 | ses | `foot_down(ayak, konum)`: ayağın gerçekten yere değdiği an. Adım sesi bununla çalınırsa görüntüyle tam denk gelir. Gürültü sayacı buna bağlı değildir, `PlayerBody.stepped` ile sürer. |
+
+## Öteki şatoların canlıları
+
+Hepsi durumunu üstündeki gövdenin `state` (int) alanından her karede okur; alan yoksa `set_state()` çağrılır. `look_at_point(nokta)` hepsinde vardır. Sayılar 0'dan başlar.
+
+| Sahne | Durumlar | Ek çağrı |
+|---|---|---|
+| `goose_view.tscn` | `CALM, ALERT, CHASING, FLEEING, EATING, PENNED` | `honk()`, `peck()`; eklemeden önce `captain = true` lideri getirir |
+| `cuckoo_view.tscn` | `HIDDEN, WARNING, CALLING, HELD` | `cuckoo_clock` modelinin altına konur; kapağı, yayı ve sarkacı da o oynatır |
+| `portrait_view.tscn` | `WATCHING, SUSPICIOUS, SHOUTING, COVERED` | `shout()`. Gövdenin altına konur, tabloyu kendisi getirir; `portrait_watcher` modelinin altına da konabilir |
+| `ghost_view.tscn` | `ROAMING, APPROACHING, FROZEN, CARRYING, FLEEING` | `snatch()`; eşya `hand_socket` altına |
+| `parrot_view.tscn` | `IDLE, LISTENING, REPEATING, EATING, COVERED` | Başlangıcı tüneğin üstüdür |
+| `penguin_view.tscn` | `CALM, FOLLOWING, CONFUSED, EATING` | `honk()` |
+| `soldier_view.tscn` | `MARCHING, WATCHING, ALARM, UNWOUND` | `trumpet()`; borusu yalnızca öttürürken görünür |
+| `mimic_view.tscn` | `HIDDEN, GIGGLING, BITING, OPENED` | `HIDDEN` iken gerçek sandıktan ayırt edilemez |
+| `dragon_view.tscn` | `BREATHING, SNORING, STIRRING, AWAKE` | `roar()`; uyanınca kendiliğinden bir kez kükrer (2,6 sn) |
 
 ## Hareket listesi
 
@@ -42,6 +61,8 @@ Gövdenin önü -Z, başlangıcı ayak altıdır. Yürüyüş ve koşu yalnızca
 | `human_clips.gd`, `cat_clips.gd` | Kısa hareketler, duruş anahtarları olarak. Yeni hareket: bir fonksiyon ekle, adıyla çağır |
 | `stepper.gd`, `stride_rules.gd` | Ayakların yere basması, adım uzunluğu ve sıklığı |
 | `pose_rig.gd`, `human_rig.gd`, `quad_rig.gd` | Duruştan kemiklere |
+| `castle_look.gd` | Şatoya göre model: sahip kıyafeti, kara kedi |
+| `creatures/` | Öteki canlılar. `creature_view.gd` ortak bölüm; `bird_*` dört kuşun iskeleti, duruşu ve hareketleri |
 | `body_motion.gd`, `spring.gd`, `clip_player.gd`, `face_parts.gd` | Gövdeyi izleme, yaylanma, hareket karıştırma, göz kapağı ve ağız |
 
 Karakter başına yaklaşık 0,07 ms işlemci süresi (ekransız sunucuda ölçüldü).
