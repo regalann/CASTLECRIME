@@ -66,11 +66,12 @@ func _passages() -> void:
 	wide(&"cellar", &"rum", 3)
 	wide(&"cave", &"rum", 0)
 	locked_door(&"voice_door", &"mess", &"treasury", 0, { "voice": &"deep" })
-	door(&"mess", &"bedroom", 0)
+	# Kaptan yarıktan sığmaz, sofraya kambuzdan ve avludan dolaşır.
+	gap(&"mess", &"bedroom", 0)
 	wide(&"mess", &"ward", 1)
 	door(&"bedroom", &"kitchen", 0)
 	door(&"armory", &"ward", 0)
-	door(&"kitchen", &"ward", 0)
+	door(&"kitchen", &"ward", 1)
 	door(&"kitchen", &"pantry", 1)
 	door(&"armory", &"guard", 0)
 	cell_door(&"guard", &"dungeon", 1)
@@ -121,14 +122,15 @@ func _north() -> void:
 	on(table, &"props/plate_food_a", 0.0, 0.8)
 	for z: float in [3.8, 5.4]:
 		place(&"furniture/chair_rustic", &"mess", 18.4, z, 90)
-	wall_loot(&"painting_portrait", &"mess", Wall.N, 12.0, 2.40)
+	wall_loot(&"painting_portrait", &"mess", Wall.S, 18.0, 2.40)
 	wall_loot(&"sword_shield_gold", &"mess", Wall.N, 16.0, 2.30)
 	hide(&"curtain", &"mess", Wall.N, 21.6)
 	torch(&"mess", Wall.N, 5.6)
 	# Papağan kafesi duvarda asılı; örtüsü kafesin üstünde.
 	var parrot := wall_hazard(&"parrot", &"mess", Wall.N, 3.4, 1.9)
 	switch(parrot, &"mess", Wall.N, 3.4)
-	shelf_loot(&"chest_gold", &"mess", Wall.S, 18.0, 2.85)
+	shelf_loot(&"chest_gold", &"mess", Wall.N, 12.0, 2.85)
+	hide(&"wardrobe", &"mess", Wall.N, 14.0)
 
 	owner_bed(against(&"furniture/bed_double_b", &"bedroom", Wall.E, 3.0))
 	tool(&"cloth", against(&"furniture/trunk_medium_a", &"bedroom", Wall.E, 5.4))
@@ -159,7 +161,7 @@ func _sides() -> void:
 	tool(&"biscuit", counter)
 	on(counter, &"props/frying_pan", 0.6)
 	loot(&"tray_silver", against(&"furniture/kitchen_counter", &"kitchen", Wall.E, 6.2))
-	shelf_loot(&"teapot_silver", &"kitchen", Wall.W, 5.4, 2.20)
+	shelf_loot(&"teapot_silver", &"kitchen", Wall.W, 2.2, 2.20)
 	hide(&"wardrobe", &"kitchen", Wall.N, 5.4)
 	torch(&"kitchen", Wall.W, 3.6)
 

@@ -224,6 +224,7 @@
 <rect x="997.4" y="103.0" width="8.4" height="8.4" fill="#b08968"/>
 <rect x="997.4" y="125.4" width="8.4" height="8.4" fill="#b08968"/>
 <rect x="1027.8" y="61.0" width="37.1" height="5.5" fill="#b08968"/>
+<rect x="931.2" y="61.0" width="17.6" height="12.5" fill="#b08968"/>
 <rect x="1151.4" y="78.6" width="33.6" height="34.7" fill="#b08968"/>
 <rect x="1175.2" y="124.3" width="9.8" height="10.7" fill="#b08968"/>
 <rect x="1130.4" y="61.0" width="11.2" height="11.2" fill="#b08968"/>
@@ -346,11 +347,11 @@
 <line x1="856.0" y1="278.0" x2="856.0" y2="334.0" stroke="#495057" stroke-width="2.0"/>
 <line x1="968.0" y1="278.0" x2="968.0" y2="334.0" stroke="#495057" stroke-width="2.0"/>
 <line x1="1080.0" y1="54.0" x2="1080.0" y2="110.0" stroke="#868e96" stroke-width="10.0"/>
-<line x1="1080.0" y1="68.7" x2="1080.0" y2="95.3" stroke="#a5673f" stroke-width="11.0"/>
+<line x1="1080.0" y1="78.5" x2="1080.0" y2="85.5" stroke="#66d9e8" stroke-width="11.0"/>
 <line x1="1080.0" y1="110.0" x2="1080.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="1080.0" y1="166.0" x2="1080.0" y2="222.0" stroke="#868e96" stroke-width="10.0"/>
-<line x1="1080.0" y1="180.7" x2="1080.0" y2="207.3" stroke="#a5673f" stroke-width="11.0"/>
 <line x1="1080.0" y1="222.0" x2="1080.0" y2="278.0" stroke="#868e96" stroke-width="10.0"/>
+<line x1="1080.0" y1="236.7" x2="1080.0" y2="263.3" stroke="#a5673f" stroke-width="11.0"/>
 <line x1="1080.0" y1="334.0" x2="1080.0" y2="390.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="1080.0" y1="348.7" x2="1080.0" y2="375.3" stroke="#a5673f" stroke-width="11.0"/>
 <line x1="1080.0" y1="390.0" x2="1080.0" y2="446.0" stroke="#868e96" stroke-width="10.0"/>
@@ -376,8 +377,8 @@
 <circle cx="660.0" cy="156.2" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="660.0" y="150.2" font-size="8" text-anchor="middle" fill="#212529">2.45 m</text>
 <circle cx="1024.0" cy="107.2" r="4" fill="#e0a800" stroke="#fff"/>
-<circle cx="912.0" cy="61.6" r="4" fill="#e0a800" stroke="#fff"/>
-<text x="912.0" y="55.6" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
+<circle cx="996.0" cy="158.4" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="996.0" y="152.4" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
 <circle cx="968.0" cy="61.9" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="968.0" y="55.9" font-size="8" text-anchor="middle" fill="#212529">2.10 m</text>
 <circle cx="1046.4" cy="65.5" r="4" fill="#2f9e44" stroke="#fff"/>
@@ -385,8 +386,9 @@
 <text x="791.6" y="55.0" font-size="8" text-anchor="middle" fill="#212529">parrot</text>
 <circle cx="791.6" cy="61.0" r="4" fill="#9c36b5" stroke="#fff"/>
 <text x="791.6" y="55.0" font-size="8" text-anchor="middle" fill="#212529">parrot</text>
-<circle cx="996.0" cy="156.2" r="4" fill="#e0a800" stroke="#fff"/>
-<text x="996.0" y="150.2" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
+<circle cx="912.0" cy="63.8" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="912.0" y="57.8" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
+<circle cx="940.0" cy="67.2" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="1141.6" cy="96.0" r="4" fill="#862e9c" stroke="#fff"/>
 <text x="1141.6" y="90.0" font-size="8" text-anchor="middle" fill="#212529">owner</text>
 <circle cx="1180.1" cy="129.6" r="4" fill="#1c7ed6" stroke="#fff"/>
@@ -405,8 +407,8 @@
 <circle cx="1180.0" cy="224.8" r="4" fill="#1c7ed6" stroke="#fff"/>
 <text x="1180.0" y="218.8" font-size="8" text-anchor="middle" fill="#212529">biscuit</text>
 <circle cx="1180.0" cy="252.8" r="4" fill="#e0a800" stroke="#fff"/>
-<circle cx="1089.8" cy="241.6" r="4" fill="#e0a800" stroke="#fff"/>
-<text x="1089.8" y="235.6" font-size="8" text-anchor="middle" fill="#212529">2.00 m</text>
+<circle cx="1089.8" cy="196.8" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="1089.8" y="190.8" font-size="8" text-anchor="middle" fill="#212529">2.00 m</text>
 <circle cx="1155.6" cy="179.2" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="643.5" cy="390.0" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="721.6" cy="406.8" r="4" fill="#212529" stroke="#fff"/>

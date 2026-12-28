@@ -71,7 +71,8 @@ func _passages() -> void:
 	stairs_up(&"kitchen", Vector2i(11, 6), Vector2i.UP)
 	locked_door(&"voice_door", &"back", &"treasury", 0, { "voice": &"deep" })
 	locked_door(&"height_gate", &"banquet", &"treasury", 0, { "height": 1.60 })
-	door(&"bedroom", &"back", 0)
+	# Sahip yarıktan sığmaz, arka galeriye kütüphaneden ve salondan dolaşır.
+	gap(&"bedroom", &"back", 0)
 	door(&"bedroom", &"library", 1)
 	wide(&"back", &"hoard", 1)
 	wide(&"back", &"hoard", 4)
@@ -135,13 +136,13 @@ func _north() -> void:
 
 	fireplace(&"back", Wall.N, 12.0)
 	wall_loot(&"painting_landscape", &"back", Wall.N, 7.0, 2.25)
-	wall_loot(&"painting_portrait", &"back", Wall.N, 17.0, 2.40)
+	wall_loot(&"painting_portrait", &"back", Wall.N, 3.0, 2.40)
 	floor_loot(&"grandfather_clock", &"back", 14.6, 0.8)
-	hide(&"curtain", &"back", Wall.S, 12.0)
+	hide(&"wardrobe", &"back", Wall.S, 12.0)
 	torch(&"back", Wall.S, 9.6)
 	torch(&"back", Wall.S, 14.4)
 	shelf_loot(&"crown", &"back", Wall.N, 9.6, 2.65)
-	shelf_loot(&"statue_golden_cat", &"back", Wall.N, 3.0, 2.85)
+	shelf_loot(&"statue_golden_cat", &"back", Wall.N, 17.0, 2.85)
 	shelf_loot(&"bust_marble", &"back", Wall.N, 21.0, 2.65)
 
 	shelf_loot(&"gem_ruby", &"treasury", Wall.N, 3.6, 2.40)

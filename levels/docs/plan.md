@@ -9,6 +9,7 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 - **Yüksek odalar:** Her şatoda iki kat yüksek odalar vardır (planda bir üst katta küçük harf). En değerli eşyalar orada asılıdır; kalabalık ekipte birkaç arkadaşın boyunu ister. Alçak odada raf tavana kadar yükselir.
 - **Çıkmaz yok:** Zindan ve bilerek seçilenler dışında her odanın en az iki çıkışı, içeride en az bir saklanma yeri vardır.
 - **Boysuz yol var:** Kilitli kapıların arkasına daha uzun bir yoldan ya da anahtarla da varılır.
+- **Dev kurtulabilir:** En yüksek rafların altındaki 5,80 m'lik oyuncu, sahip uyanınca boyunu geri verip yakındaki bir dolaba yetişir (`tests/test_giant_escape.gd`). Yetişemiyorsa odaya dolap konur ya da sahibin yolu uzatılır: 1, 4, 6 ve 10. şatoda yatak odasının bir çıkışı dar yarıktır, kısalar geçer, sahip geçemez.
 - **Uzun oyuncu sığar:** Boyu 4,5 m'ye kadar olan oyuncu, çömelerek, sahibin gezdiği her odaya girer. Alçak geçitlere yalnızca 1,60 m ve altı, çömelerek girer; arkadaşına 35 cm veren oyuncu 1,50 m kalır ve geçidi açmış olur.
 
 ## Şatolar
