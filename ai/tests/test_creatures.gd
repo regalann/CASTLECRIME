@@ -101,14 +101,15 @@ func test_client_follows_host() -> void:
 		peers.append(peer)
 		var part: Creatures = load("res://ai/creatures.tscn").instantiate()
 		root.add_child(part)
-		part.setup(level)
-		part.active = true
 		sides.append(part)
 	creatures = sides[0]
 	for i in 300:
-		if not sides[0].multiplayer.get_peers().is_empty():
+		if sides.all(func(part: Creatures) -> bool: return not part.multiplayer.get_peers().is_empty()):
 			break
 		await frames(1)
+	for part in sides:
+		part.setup(level)
+		part.active = true
 	var spy := GestureSpy.new()
 	sides[1].castle_owner.view.add_sibling(spy)
 	sides[1].castle_owner.view = spy

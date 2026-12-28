@@ -25,6 +25,7 @@ var _cat_map := RID()
 var _nav_ready := false
 var _masked := false
 var _since_send := 0.0
+var _watchers: Dictionary[int, bool] = {}  # host: canlıları kurulmuş istemciler
 var _cat_states: Dictionary[int, EventBus.CatState] = {}
 var _owner_state := EventBus.OwnerState.SLEEPING
 
@@ -47,6 +48,7 @@ func _ready() -> void:
 	EventBus.cat_state_changed.connect(_on_cat_state_changed)
 	EventBus.owner_state_changed.connect(_on_owner_state_changed)
 	EventBus.noise_mask_changed.connect(func(on: bool) -> void: _masked = on)
+	multiplayer.peer_disconnected.connect(func(id: int) -> void: _watchers.erase(id))
 	if castles and castles.castle and castles.is_loaded(castles.day):
 		_on_castle_ready(castles.day)
 
@@ -70,6 +72,8 @@ func setup(castle: Level) -> void:
 		_prepare_navigation()
 		_cat_states.clear()
 		_owner_state = EventBus.OwnerState.SLEEPING
+	elif multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		_watch.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER)
 	_announce_states()
 
 func clear() -> void:
@@ -188,8 +192,10 @@ func _physics_process(delta: float) -> void:
 	_since_send += delta
 	if _since_send >= 1.0 / CreatureTuning.SEND_RATE - 0.001:
 		_since_send = 0.0
-		if _has_clients():
-			_places.rpc(_day, _pack_places())
+		if _watchers:
+			var places := _pack_places()
+			for id in _watchers:
+				_places.rpc_id(id, _day, places)
 
 ## Bir adım. Testler zamanı beklemeden bununla ilerletir.
 func tick(delta: float) -> void:
@@ -202,8 +208,8 @@ func tick(delta: float) -> void:
 ## Host: görüntüdeki anlık hareketi her makinede oynatır.
 func gesture(creature: Creature, what: StringName, args: Array = []) -> void:
 	_play(creature, what, args)
-	if _has_clients():
-		_gesture.rpc(_all.find(creature), what, args)
+	for id in _watchers:
+		_gesture.rpc_id(id, _all.find(creature), what, args)
 
 func _play(creature: Creature, what: StringName, args: Array) -> void:
 	if what == &"catch_player":
@@ -212,6 +218,12 @@ func _play(creature: Creature, what: StringName, args: Array) -> void:
 			return
 		args = [body]
 	creature.play(what, args)
+
+## İstemci canlılarını kurdu; daha önce gönderilen yer, sahnesi olmayan makinede hata verirdi.
+@rpc("any_peer", "call_remote", "reliable")
+func _watch() -> void:
+	if _is_host():
+		_watchers[multiplayer.get_remote_sender_id()] = true
 
 @rpc("authority", "call_remote", "reliable")
 func _gesture(index: int, what: StringName, args: Array) -> void:
@@ -244,6 +256,3 @@ func _follow_host(delta: float) -> void:
 
 func _is_host() -> bool:
 	return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
-
-func _has_clients() -> bool:
-	return multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty()

@@ -45,7 +45,7 @@ Test: `tests/run.sh ai/`
 - **Gruplar:** hepsi `creatures`, kediler ayrıca `cats`, sahip `castle_owner`. `state` alanı her makinede doğrudur.
 - **Görüntü:** `animation/cat_view.tscn` ve `owner_view.tscn` varsa kendiliğinden eklenir, yoksa düz model. `look_at_point`, `pounce`, `peek`, `catch_player` çağrıları her makinede oynar.
 - **Kapılar:** canlılar gezinme ağıyla yürür, hiçbir gövdeye çarpmaz. Kapalı kanat katman 8'de ise görüşü keser.
-- **Ağ:** yerler 4. kanaldan saniyede 20 kez gider.
+- **Ağ:** yerler 4. kanaldan saniyede 20 kez, yalnızca şatosunu kurmuş istemcilere gider. İki süreçli deneme: `tests/test_two_machines.gd`.
 
 ## Durumların anlamı
 
