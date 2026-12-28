@@ -1,0 +1,291 @@
+extends TestCase
+## Ses dosyaları, saf hesaplar ve olayların doğru sesi çıkarması.
+
+const PEER := 1
+
+## Sahte gövde: sesin baktığı alanlar.
+class FakePlayer extends Node3D:
+	var peer_id := PEER
+	var height := Tuning.HEIGHT_BASE
+
+class FakeCat extends Node3D:
+	var cat_id := 0
+
+class FakeItem extends Node3D:
+	var item_id := 0
+	var tag := &""
+
+var audio: GameAudio
+var sfx: Sfx
+var heard: Array[Array] = []         # [ses, düzey, perde]
+
+func before_each() -> void:
+	heard.clear()
+	audio = preload("res://audio/game_audio.tscn").instantiate()
+	add_child(audio)
+	sfx = audio.get_node("%Sfx")
+	sfx.played.connect(func(cue: StringName, _at: Vector3, volume: float, pitch: float) -> void: heard.append([cue, volume, pitch]))
+
+func after_each() -> void:
+	audio.queue_free()
+	for child in get_children():
+		child.queue_free()
+	await frames(2)
+
+func _heard(cue: StringName) -> bool:
+	return heard.any(func(h: Array) -> bool: return h[0] == cue)
+
+func _count(cue: StringName) -> int:
+	return heard.filter(func(h: Array) -> bool: return h[0] == cue).size()
+
+func _loops() -> Array:
+	return sfx.get_children().filter(func(n: Node) -> bool: return n is SoundLoop and not n.is_ending()) \
+			.map(func(n: SoundLoop) -> StringName: return n.cue)
+
+func _put(node: Node3D, group: StringName, at := Vector3.ZERO) -> Node3D:
+	node.add_to_group(group)
+	add_child(node)
+	node.global_position = at
+	return node
+
+func _step_at(height: float) -> Array:
+	heard.clear()
+	var body: FakePlayer = _put(FakePlayer.new(), &"players")
+	body.height = height
+	var loudness := Tuning.STEP_WALK * HeightRules.step_noise_mult(height)
+	EventBus.noise_made.emit(Vector3.ZERO, loudness, EventBus.NoiseKind.STEP, PEER)
+	body.free()
+	return heard[0]
+
+# --- Dosyalar ---
+
+func test_every_cue_has_a_file_and_every_file_a_cue() -> void:
+	var known: Array[String] = []
+	for cue: StringName in SoundBank.CUES.keys() + SoundBank.LOOPS.keys():
+		var files := SoundBank.files(cue)
+		check("%s sesinin dosyası var" % cue, not files.is_empty())
+		known.append_array(files)
+	for folder in DirAccess.get_directories_at("res://audio/sfx"):
+		for file in DirAccess.get_files_at("res://audio/sfx/%s" % folder):
+			if file.ends_with(".ogg"):
+				check("%s/%s kullanılıyor" % [folder, file], "res://audio/sfx/%s/%s" % [folder, file] in known)
+
+func test_variants_do_not_repeat() -> void:
+	var bank := SoundBank.new()
+	var last: AudioStream = null
+	for i in 30:
+		var next := bank.pick(&"step/stone")
+		check("aynı adım sesi art arda gelmedi", next != last)
+		last = next
+
+func test_music_layers_have_the_same_length() -> void:
+	var lengths: Array = MusicDirector.LAYERS.map(func(layer: String) -> float:
+		return (load(MusicDirector.PATH % ("cat_castle_%s" % layer)) as AudioStream).get_length())
+	for length: float in lengths:
+		near("katman uzunluğu", length, lengths[0], 0.001)
+
+func test_every_castle_shares_the_tempo() -> void:
+	var expected := (load(MusicDirector.PATH % "cat_castle_calm") as AudioStream).get_length()
+	for castle in Castles.LIST:
+		for layer in MusicDirector.LAYERS:
+			var path := MusicDirector.PATH % ("%s_%s" % [castle.id, layer])
+			if ResourceLoader.exists(path):
+				near("%s %s uzunluğu" % [castle.id, layer], (load(path) as AudioStream).get_length(), expected, 0.001)
+
+func test_every_loot_and_hiding_place_has_a_sound() -> void:
+	for cue: StringName in Tuning.HIDE_MAX:
+		check("%s saklanma sesi var" % cue, SoundBank.CUES.has("hide/%s" % cue))
+	for material: StringName in EventSounds.MATERIALS.values() + [&"metal"]:
+		check("%s çarpma sesi var" % material, SoundBank.CUES.has("item/hit_%s" % material))
+
+func test_buses_exist() -> void:
+	for bus: StringName in [&"Music", &"Effects", &"World", &"Muffled", &"Ambience", &"Interface", &"Voice"]:
+		check("%s ses yolu var" % bus, AudioServer.get_bus_index(bus) > 0)
+
+# --- Ayak sesi ---
+
+func test_taller_steps_are_louder_and_deeper() -> void:
+	var short := _step_at(Tuning.HEIGHT_MIN)
+	var normal := _step_at(Tuning.HEIGHT_BASE)
+	var tall := _step_at(Tuning.HEIGHT_MAX)
+	near("normal boyda yürüyüş düzeyi", normal[1], AudioRules.STEP_DB, 0.01)
+	check("kısa en az 5 dB daha sessiz", short[1] < normal[1] - 5.0)
+	check("uzun en az 4 dB daha gür", tall[1] > normal[1] + 4.0)
+	check("kısa daha ince", short[2] > normal[2] + 0.2)
+	check("uzun daha kalın", tall[2] < normal[2] - 0.2)
+
+func test_only_tall_steps_thump() -> void:
+	_step_at(Tuning.HEIGHT_BASE)
+	check("normal boyda gümleme yok", not _heard(&"step/heavy"))
+	_step_at(Tuning.HEIGHT_MAX)
+	check("en uzun boyda gümler", _heard(&"step/heavy"))
+
+func test_surface_changes_the_step() -> void:
+	var ground := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	ground.add_child(shape)
+	ground.set_meta(&"surface", "floor_wood_large")
+	add_child(ground)
+	ground.position = Vector3(0, -0.5, 0)
+	await frames(2)
+	equal("ahşapta ahşap sesi", _step_at(Tuning.HEIGHT_BASE)[0], &"step/wood")
+
+func test_mask_softens_steps() -> void:
+	EventBus.noise_mask_changed.emit(true)
+	near("örtülü adım kısık", _step_at(Tuning.HEIGHT_BASE)[1], AudioRules.STEP_DB + AudioRules.MASKED_DB, 0.01)
+	EventBus.noise_mask_changed.emit(false)
+	near("örtü kalkınca eski düzey", _step_at(Tuning.HEIGHT_BASE)[1], AudioRules.STEP_DB, 0.01)
+
+# --- Kedi ve sahip ---
+
+func test_cat_follows_its_state() -> void:
+	var cat := _put(FakeCat.new(), &"cats")
+	EventBus.castle_ready.emit(1)
+	await frames(2)
+	check("uyuyan kedi mırlar", &"cat/sleep" in _loops())
+	EventBus.cat_state_changed.emit(0, EventBus.CatState.STIRRING)
+	check("kıpırdanır", _heard(&"cat/stir"))
+	EventBus.cat_state_changed.emit(0, EventBus.CatState.CHASING)
+	check("uyanır", _heard(&"cat/wake"))
+	check("artık mırlamaz", &"cat/sleep" not in _loops())
+	for i in 10:
+		cat.position.x += 0.2
+		await get_tree().physics_frame
+	check("koşarken patileri duyulur", _heard(&"step/cat"))
+	EventBus.cat_state_changed.emit(0, EventBus.CatState.DRINKING)
+	check("süt içer", &"cat/drink" in _loops())
+
+func test_owner_follows_his_state() -> void:
+	_put(Node3D.new(), &"castle_owner")
+	EventBus.castle_ready.emit(1)
+	await frames(2)
+	check("uyurken horlar", &"owner/snore" in _loops())
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	await frames(2)
+	check("uyanınca bağırır", _heard(&"owner/wake"))
+	check("horlama biter", &"owner/snore" not in _loops())
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.CHASING)
+	check("görünce seslenir", _heard(&"owner/spot"))
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.RETURNING)
+	check("vazgeçer", _heard(&"owner/give_up"))
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	check("yatağına girer", _heard(&"owner/bed"))
+
+# --- Olaylar ---
+
+func test_items_sound_like_their_material() -> void:
+	equal("vazo camdır", EventSounds.material_of(&"vase_porcelain"), &"glass")
+	equal("sandık ağır metaldir", EventSounds.material_of(&"chest_gold"), &"metal_big")
+	equal("tanınmayan metaldir", EventSounds.material_of(&"crown"), &"metal")
+	var vase: FakeItem = _put(FakeItem.new(), &"loot_items", Vector3(3, 0, 0))
+	vase.tag = &"vase_porcelain"
+	EventBus.noise_made.emit(Vector3(3, 0, 0), 5.0, EventBus.NoiseKind.ITEM, 0)
+	check("vazo düşünce cam sesi", _heard(&"item/hit_glass"))
+
+func test_height_flow_sounds_on_both_sides() -> void:
+	var giver: FakePlayer = _put(FakePlayer.new(), &"players")
+	var receiver: FakePlayer = _put(FakePlayer.new(), &"players")
+	receiver.peer_id = 2
+	receiver.height = Tuning.HEIGHT_MAX
+	giver.height = Tuning.HEIGHT_MIN
+	EventBus.height_flow_started.emit(1, 2)
+	await frames(2)
+	var loops := _loops()
+	check("veren küçülme sesi çıkarır", &"height/shrink" in loops)
+	check("alan büyüme sesi çıkarır", &"height/grow" in loops)
+	EventBus.height_flow_stopped.emit(1, 2, EventBus.HeightStop.RECEIVER_AT_MAX)
+	check("sınıra gelince ayrı ses", _heard(&"height/limit"))
+	equal("döngüler biter", _loops(), [])
+
+func test_humming_pitch_follows_height() -> void:
+	var body: FakePlayer = _put(FakePlayer.new(), &"players")
+	body.height = Tuning.HEIGHT_MAX
+	EventBus.humming_changed.emit(PEER, true)
+	await frames(3)
+	var hum: SoundLoop = sfx.get_children().filter(func(n: Node) -> bool: return n is SoundLoop)[0]
+	near("uzunun mırıltısı kalın", hum.pitch_scale, HeightRules.voice_pitch(Tuning.HEIGHT_MAX), 0.01)
+	EventBus.humming_changed.emit(PEER, false)
+	equal("mırıltı biter", _loops(), [])
+
+func test_loop_ends_with_its_node() -> void:
+	var body := _put(FakePlayer.new(), &"players")
+	EventBus.humming_changed.emit(PEER, true)
+	await frames(2)
+	body.queue_free()
+	await get_tree().create_timer(0.6).timeout
+	equal("oyuncu gidince ses kalmaz", _loops(), [])
+
+func test_other_desks_can_request_a_sound() -> void:
+	EventBus.sound_requested.emit(&"door/open", Vector3.ZERO)
+	check("kapı sesi çaldı", _heard(&"door/open"))
+
+func test_clock_warns_only_during_the_heist() -> void:
+	EventBus.heist_time_changed.emit(60)
+	equal("lobide saat sesi yok", heard, [])
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	EventBus.heist_time_changed.emit(60)
+	EventBus.heist_time_changed.emit(45)
+	equal("son dakikada bir çan", _count(&"time/bell"), 1)
+	EventBus.heist_time_changed.emit(10)
+	check("son saniyelerde tik tak", _heard(&"time/tick"))
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+
+func test_buttons_click() -> void:
+	var button := Button.new()
+	add_child(button)
+	button.pressed.emit()
+	button.set_meta(&"sound", &"ui/back")
+	button.pressed.emit()
+	button.set_meta(&"sound", &"")
+	button.pressed.emit()
+	equal("üç basışta iki ses", heard.map(func(h: Array) -> StringName: return h[0]), [&"ui/click", &"ui/back"])
+
+# --- Müzik ---
+
+func test_music_mix_follows_danger() -> void:
+	var quiet := AudioRules.music_mix(EventBus.OwnerState.SLEEPING, false, 0.0)
+	check("sakinken yalnız sakin katmanlar", quiet[0] > 0.0 and quiet[2] == 0.0 and quiet[3] == 0.0)
+	check("sayaç dolarken gerilir", AudioRules.music_mix(EventBus.OwnerState.SLEEPING, false, 90.0)[2] > 0.0)
+	equal("ararken gergin", AudioRules.music_mix(EventBus.OwnerState.SEARCHING, false, 0.0)[2], 1.0)
+	equal("kedi kovalarken kovalamaca", AudioRules.music_mix(EventBus.OwnerState.SLEEPING, true, 0.0)[3], 1.0)
+
+func test_music_follows_the_game() -> void:
+	var music: MusicDirector = audio.get_node("Music")
+	await frames(3)
+	check("menüde lobi müziği", music.is_lobby_playing())
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	await frames(3)
+	check("soygun müziği başladı", music.is_heist_playing())
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	equal("uyanınca vurgu", music.current_sting(), "sting_owner_awake")
+	await get_tree().create_timer(1.2).timeout
+	check("gergin katman açıldı", music.levels[AudioRules.Layer.TENSE] > 0.8)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	equal("uyuyunca haber verir", music.current_sting(), "sting_owner_asleep")
+	EventBus.phase_changed.emit(EventBus.Phase.GAME_OVER, 1)
+	equal("kaybedince", music.current_sting(), "jingle_lose")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+
+func test_every_castle_has_music() -> void:
+	var music: MusicDirector = audio.get_node("Music")
+	for day in range(1, Castles.count() + 1):
+		EventBus.phase_changed.emit(EventBus.Phase.HEIST, day)
+		check("%d. gün müziği çalıyor" % day, music.is_heist_playing())
+		EventBus.phase_changed.emit(EventBus.Phase.LOBBY, day)
+
+# --- Gerçek şatoda ---
+
+func test_ambience_in_the_first_castle() -> void:
+	var castle: Level = load(CastleList.scene_for_day(1)).instantiate()
+	add_child(castle)
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	camera.global_position = castle.markers(LevelMarker.Kind.PLAYER_SPAWN)[0].global_position + Vector3.UP * 1.6
+	await get_tree().create_timer(0.6).timeout
+	check("avluda gece sesi", &"ambience/night" in _loops())
+	check("avlu açık havadır", (audio.get_node("Ambience") as Ambience).is_outdoors())
+	castle.queue_free()
+	await get_tree().create_timer(0.6).timeout
+	equal("şato gidince ortam susar", _loops(), [])

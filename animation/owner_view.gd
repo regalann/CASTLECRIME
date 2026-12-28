@@ -1,0 +1,134 @@
+class_name OwnerView
+extends HumanView
+## Şato sahibinin görüntüsü. Gövdesinin altına konur; durumu EventBus.owner_state_changed'den alır,
+## yürüyüş ve koşu gövdenin yer değişiminden çıkar.
+
+const MODEL := preload("res://assets/characters/owner.glb")
+const LANTERN := preload("res://assets/props/lantern.glb")
+## Uyanıp ayağa kalkması ve yeniden yatması (sn). Bu sürede gövde yerinde durmalı.
+const WAKE_TIME := 2.2
+const LIE_DOWN_TIME := 2.0
+const PEEK_TIME := 1.6
+const LOOK_TIME := 2.5
+const LANTERN_HANG := 0.34   # m, fenerin tabanı elin bu kadar altında
+
+## Yatak düğümü (başucu -Z). Verilirse uyurken onun üstünde yatar, uyanınca gövdesinin yanına iner.
+@export var bed: Node3D
+## Yatağın, üstüne yatılan yüzünün yüksekliği (m).
+@export var bed_top := 0.6
+
+var state := EventBus.OwnerState.SLEEPING
+
+var _in_bed := 1.0          # 1 yatakta, 0 gövdenin yerinde
+var _lantern: Node3D
+var _look_left := 0.0
+var _lie_left := 0.0
+
+func _ready() -> void:
+	super()
+	foot_spread = 0.12
+	bulk = 0.35
+	walk_speed = 2.4
+	_set_model(MODEL)
+	face = FaceParts.attach(_skeleton, Vector3(0.075, 0.24, 0.177), Vector3(0.062, 0.072, 0.052),
+			Color("c98a63"), Vector3(0.0, 0.062, 0.176), Vector3(0.06, 0.05, 0.012))
+	_make_lantern()
+	EventBus.owner_state_changed.connect(set_state)
+	# Soygun ortasında katılan oyuncu sinyali kaçırmış olabilir.
+	var now: Variant = _body.get(&"state") if _body != self else null
+	state = now if now is int else EventBus.OwnerState.SLEEPING
+	_in_bed = 0.0
+	match state:
+		EventBus.OwnerState.SLEEPING:
+			_in_bed = 1.0
+			clips.hold(&"sleep", 1.0, true)
+		EventBus.OwnerState.SEARCHING:
+			clips.hold(&"search")
+		EventBus.OwnerState.CHASING:
+			clips.hold(&"chase")
+		EventBus.OwnerState.RETURNING:
+			clips.hold(&"tired")
+
+func set_state(value: EventBus.OwnerState) -> void:
+	if value == state:
+		return
+	var before := state
+	state = value
+	for clip_name: StringName in [&"sleep", &"search", &"chase", &"tired"]:
+		clips.release(clip_name)
+	_lie_left = 0.0
+	match state:
+		EventBus.OwnerState.SLEEPING:
+			clips.play(&"lie_down")
+			_lie_left = LIE_DOWN_TIME - 0.3
+		EventBus.OwnerState.SEARCHING:
+			clips.hold(&"search")
+			# Uyanma, aramanın üstünde oynar.
+			if before == EventBus.OwnerState.SLEEPING:
+				clips.play(&"wake")
+		EventBus.OwnerState.CHASING:
+			clips.hold(&"chase")
+			clips.play(&"spot")
+		EventBus.OwnerState.RETURNING:
+			clips.hold(&"tired")
+
+# --- Yapay zekânın çağırdıkları ---
+
+func look_at_point(point: Vector3) -> void:
+	super(point)
+	_look_left = LOOK_TIME
+
+## Saklanma yerine bakar. kind: chest, bed, wardrobe, curtain.
+func peek(kind: StringName) -> void:
+	clips.play(&"peek_low" if kind == &"chest" or kind == &"bed" else &"peek_high")
+
+func catch_player(player: Node3D) -> void:
+	look_at_point(player.global_position + Vector3.UP)
+	clips.play(&"catch")
+
+# --- Kare kare ---
+
+func _shape_pose(delta: float) -> void:
+	_look_left -= delta
+	if _look_left <= 0.0:
+		look_ahead()
+	if _lie_left > 0.0:
+		_lie_left -= delta
+		if _lie_left <= 0.0:
+			clips.hold(&"sleep")
+	var waking := clips.time_of(&"wake") < 0.95
+	var lying := state == EventBus.OwnerState.SLEEPING and _lie_left < 0.9
+	_in_bed = move_toward(_in_bed, 1.0 if waking or lying else 0.0, delta / 0.6)
+
+func _place_root(root: Transform3D) -> Transform3D:
+	if not is_instance_valid(bed) or _in_bed <= 0.0:
+		return root
+	var on_bed := bed.global_transform.orthonormalized().translated_local(Vector3(0.0, bed_top, 0.05))
+	var k := smoothstep(0.0, 1.0, _in_bed)
+	var between := root.interpolate_with(on_bed, k)
+	between.origin.y += sin(PI * k) * 0.15
+	return between
+
+# --- Fener ---
+
+func _make_lantern() -> void:
+	_lantern = LANTERN.instantiate()
+	add_child(_lantern)
+	var light := OmniLight3D.new()
+	light.light_color = Color("ffbf73")
+	light.omni_range = 6.0
+	light.light_energy = 1.6
+	light.position.y = 0.15
+	_lantern.add_child(light)
+
+## Fener elden sarkar; el nasıl dönerse dönsün dik durur, yürürken sallanır.
+func _after_solve() -> void:
+	var up := state != EventBus.OwnerState.SLEEPING and not (clips.time_of(&"wake") < 1.5)
+	_lantern.visible = up
+	if not up:
+		return
+	var hand := rig.bone_transform(HumanRig.R_HAND)
+	var grip := hand * Vector3(-0.10, -0.03, 0.0)
+	var swing := Vector3(_sway.value.z * 2.0 + sin(_clock * 5.0) * 0.12 * _moving, 0.0, -_sway.value.x * 2.0)
+	_lantern.transform = Transform3D(Basis.from_euler(swing), grip) * Transform3D(Basis.IDENTITY, Vector3.DOWN * LANTERN_HANG)
+
