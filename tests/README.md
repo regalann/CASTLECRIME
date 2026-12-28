@@ -35,4 +35,6 @@ Kendi sürecini isteyen testler (örneğin ağ) sahne olabilir. Adı `_tests.tsc
 
 `test_project.gd` yeni dosyaları kendiliğinden kapsar: her betik derlenir, her sahne tek başına hatasız açılır, 20 MB üstü dosya ve e-posta/gizli anahtar yoktur. `addons/` bunların dışındadır.
 
+`test_language.gd` oyunun iki dilini korur: bir masanın gönderdiği her anahtarın, şatolardaki her eşya, saklanma yeri ve engelin Türkçe ve İngilizce adı olmalı; oyuncunun gördüğü yazı koda ya da sahneye gömülmemeli. Eksik kalırsa hangi anahtarın hangi dilde olmadığını söyler; metni `ui/lang/tr.po` ve `ui/lang/en.po` içine ekle.
+
 Bulunan sorunlar: [HATALAR.md](HATALAR.md).

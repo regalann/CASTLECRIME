@@ -37,6 +37,7 @@ Test: `tests/run.sh rules`
 | Sinyal | Anlamı |
 |---|---|
 | `phase_changed` | `LOBBY` yeni günün başıdır: boylar, eşyalar, kedi, sahip ve zindan burada başa alınır. Şatoya bağlı işler bunu değil `castle_ready`'yi bekler, çünkü bu anda eski şato hâlâ sahnede olabilir. |
+| `crew_size_changed` | Rafların yüksekliğini belirleyen kişi sayısı. Lobide iki yöne değişir, soygunda yalnızca düşer: ayrılan dönünce hedef eski hâline gelir ama raflar yükselmez. Yeni günde `phase_changed`'den önce gelir; sonradan katılana da önce bu anlatılmalı. |
 | `castle_ready` | Günün şatosu bu makinede kuruldu. Oyuncular doğma yerine, kedi ve sahip yatağına şimdi konur. Ağdan geçmez, her makine kendisi yayar. |
 | `loot_total_changed` | Bugünkü toplam ve hedef; her evre değişiminden sonra da gelir. |
 | `heist_time_changed` | Kalan saniye, saniyede bir. |

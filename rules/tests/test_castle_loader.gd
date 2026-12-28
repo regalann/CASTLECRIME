@@ -82,8 +82,25 @@ func test_every_day_can_be_won() -> void:
 			if not m.needs_transfer():
 				easy += m.value
 		check("%d. gün ganimet yetersiz: %d" % [day, total], total >= Castles.loot_total(day) * 0.95)
-		check("%d. gün boy aktarmadan kazanılıyor: %d" % [day, easy], easy < DayRules.quota(day))
+		check("%d. gün boy aktarmadan kazanılıyor: %d" % [day, easy], easy <= DayRules.quota(day) * CastleTuning.LOOT_EASY_MAX)
 		castle.free()
+
+
+## Raflar kişi sayısına göre: yeni şato doğru yükseklikle kurulur, kurulu şato sayı değişince uyar.
+func test_castle_fits_crew() -> void:
+	var l := CastleLoader.new()
+	add_child(l)
+	var highest := func() -> float:
+		return l.castle.markers(LevelMarker.Kind.LOOT).map(func(m: LevelMarker) -> float: return m.position.y).max()
+	EventBus.crew_size_changed.emit(5)
+	EventBus.phase_changed.emit(Phase.LOBBY, 1)
+	var five: float = highest.call()
+	equal("beş kişilik şato", l.castle.players, 5)
+	EventBus.crew_size_changed.emit(2)
+	var two: float = highest.call()
+	check("sayı düşünce raflar iner", l.castle.players == 2 and two < five - 1.0)
+	EventBus.phase_changed.emit(Phase.LOBBY, 2)
+	equal("ertesi günün şatosu son sayıyla kurulur", l.castle.players, 2)
 
 
 func test_late_joiner_loads_during_heist() -> void:

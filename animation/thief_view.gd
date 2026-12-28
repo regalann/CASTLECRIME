@@ -242,7 +242,7 @@ func _standing_height() -> float:
 	return _shown_height
 
 func _head_height() -> float:
-	return BodyStretch.HEAD
+	return BodyStretch.head_height(_shown_height)
 
 func animate(delta: float) -> void:
 	if _player:

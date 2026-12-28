@@ -70,7 +70,7 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 
 ## 3. Görünüm
 
-Sade, köşeli, abartılı oranlı karakterler; mum ışığı ve ay ışığıyla aydınlanan sıcak bir şato. Korkunç değil, komik. Düşük poligon seçimi hem performans hem depo boyutu içindir. [V] Arayüz dili Türkçe ve İngilizce; metinler koda gömülmez, anahtarla çağrılır. [V]
+Sade, köşeli, abartılı oranlı karakterler; mum ışığı ve ay ışığıyla aydınlanan sıcak bir şato. Korkunç değil, komik. Düşük poligon seçimi hem performans hem depo boyutu içindir. [V] Oyun Türkçe ve İngilizcedir; oyuncu dili ana menünün köşesinden ya da ayarlardan seçer. [E] Metinler koda gömülmez, anahtarla çağrılır.
 
 ## 4. Mimari
 
@@ -106,7 +106,7 @@ Hazır dosyalar:
 5. Ağ sınıfına bağlı her özellik en az iki oyuncuyla denenir.
 6. Testler: `godot --headless --path . --import`, sonra `godot --headless --path . --script res://tests/run_tests.gd`. Godot'yu GitHub'daki `godotengine/godot` 4.8-stable sürümünden indir. `/mnt/project-files` ağ diskidir; projeyi kendi diskine kopyalayıp orada çalıştır.
 7. Her ajan kendi dalında çalışır, `main` dalına doğrudan yazmaz. Depo herkese açıktır: isim, e-posta, anahtar koyma.
-8. Dosya ve sınıf adları İngilizce, açıklamalar ve oyuncunun gördüğü Türkçe.
+8. Dosya ve sınıf adları İngilizce, açıklamalar Türkçe. Oyun iki dillidir (Türkçe ve İngilizce) [E]: oyuncunun gördüğü yazı koda ya da sahneye yazılmaz, anahtarla çağrılır; anahtar aynı PR'da hem `ui/lang/tr.po` hem `ui/lang/en.po` içine eklenir (adlandırma: `ui/README.md`). Seslerde söz yoktur; sözlü bir ses eklenirse iki dilde kaydedilir. `tests/test_language.gd` bütün klasörleri denetler.
 
 ## 6. Depo ve dosya boyutu
 
