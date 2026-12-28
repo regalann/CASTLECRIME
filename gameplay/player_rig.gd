@@ -1,0 +1,176 @@
+class_name PlayerRig
+extends Node3D
+## Yerel oyuncunun gözü ve elleri: girdiyi okur, birinci şahıs kamerayı taşır, boy verme isteğini gönderir.
+## Yalnızca bu makinedeki oyuncunun gövdesine çocuk olarak eklenir (player_rig.tscn).
+## Gövdeye yazdıkları: move_input, wants_run, wants_crouch, wants_jump, rotation.y.
+## Gövdeden okudukları: peer_id, height, body_height, velocity, is_on_floor(), eye_height().
+
+@onready var camera: Camera3D = $Camera
+
+## Menü açılınca kapatılır: gövde durur, bakış kilitlenir, aktarım biter.
+## Saklanırken kapatma; orada gövdenin movement_enabled alanı yeter, oyuncu etrafına bakabilsin.
+var controls_enabled := true:
+	set(value):
+		controls_enabled = value
+		if not value and _body:
+			_release_all()
+
+var _body: PlayerBody
+var _turn_left := 0.0   # farenin istediği, gövdenin henüz yapmadığı dönüş (radyan)
+var _pitch := 0.0
+var _eye_from := Vector3.ZERO  # gözün son iki fizik karesindeki yeri
+var _eye_to := Vector3.ZERO
+var _bob_phase := 0.0
+var _bob_weight := 0.0
+var _jump_left := 0.0
+var _crouch_on := false
+var _run_on := false
+var _target := 0        # bakılan, boy verilebilecek arkadaş
+var _wants_give := false  # tuşa basıldı, henüz kimseye bağlanmadı
+var _giving_to := 0
+var _hidden: Dictionary[int, bool] = {}
+
+func _ready() -> void:
+	Controls.ensure_actions()
+	_body = get_parent() as PlayerBody
+	if _body == null:  # sahne tek başına açıldı
+		process_mode = PROCESS_MODE_DISABLED
+		return
+	_eye_to = _eye()
+	_eye_from = _eye_to
+	EventBus.hide_entered.connect(func(_spot: int, id: int) -> void: _hidden[id] = true)
+	EventBus.hide_exited.connect(func(_spot: int, id: int) -> void: _hidden.erase(id))
+	EventBus.phase_changed.connect(func(phase: EventBus.Phase, _day: int) -> void:
+		if phase == EventBus.Phase.LOBBY:
+			_hidden.clear())
+	camera.make_current()
+
+func _exit_tree() -> void:
+	_stop_giving()
+
+func _notification(what: int) -> void:
+	# Pencere arka plana geçince bırakma olayı gelmez; tuş basılı kalmasın.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _body:
+		_release_all()
+
+func look_direction() -> Vector3:
+	return -camera.global_basis.z
+
+# --- Bakış ve kamera ---
+
+## _input: fare yakalanmışken hareketi hep bakıştır. _unhandled_input olsaydı ekranın ortasındaki
+## bir arayüz öğesi (nişan noktası gibi) hareketi yutabilirdi.
+func _input(event: InputEvent) -> void:
+	if controls_enabled and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_add_look(event.screen_relative * deg_to_rad(Controls.mouse_sensitivity))
+
+func _add_look(turn: Vector2) -> void:
+	var backlog := deg_to_rad(Tuning.TURN_BACKLOG_MAX)
+	_turn_left = clampf(_turn_left - turn.x, -backlog, backlog)
+	var limit := deg_to_rad(Tuning.PITCH_LIMIT)
+	_pitch = clampf(_pitch + (turn.y if Controls.invert_y else -turn.y), -limit, limit)
+
+func _process(delta: float) -> void:
+	if controls_enabled:
+		var stick := Input.get_vector(Controls.LOOK_LEFT, Controls.LOOK_RIGHT, Controls.LOOK_UP, Controls.LOOK_DOWN)
+		if stick != Vector2.ZERO:
+			_add_look(stick * stick.length() * deg_to_rad(Tuning.GAMEPAD_LOOK_SPEED) * delta)
+	var step := LookRules.turn_step(_turn_left, _body.height, delta)
+	_turn_left -= step
+	_body.rotation.y = wrapf(_body.rotation.y + step, -PI, PI)
+	# Gövde saniyede 60 kez yer değiştirir. Göz iki kare arasında kaydırılır ki hızlı ekranlarda titremesin.
+	var eye := _eye_from.lerp(_eye_to, Engine.get_physics_interpolation_fraction())
+	eye.y += _head_bob(delta)
+	camera.fov = Controls.fov
+	camera.global_transform = Transform3D(_body.global_basis * Basis(Vector3.RIGHT, _pitch), eye)
+
+func _head_bob(delta: float) -> float:
+	var speed := Vector2(_body.velocity.x, _body.velocity.z).length() if _body.is_on_floor() else 0.0
+	_bob_phase = fmod(_bob_phase + speed * delta / LookRules.stride(_body.height), 1.0)
+	_bob_weight = move_toward(_bob_weight, clampf(speed / Tuning.SPEED_WALK, 0.0, 1.0), delta * 5.0)
+	return sin(_bob_phase * TAU) * LookRules.head_bob(_body.height) * _bob_weight * Controls.head_bob_scale
+
+func _eye() -> Vector3:
+	return _body.global_position + Vector3.UP * _body.eye_height()
+
+# --- Girdi ---
+
+func _physics_process(delta: float) -> void:
+	_eye_from = _eye_to
+	_eye_to = _eye()
+	if _eye_from.distance_to(_eye_to) > Tuning.CAMERA_SNAP_DISTANCE:  # ışınlandı
+		_eye_from = _eye_to
+	if not controls_enabled:
+		return
+	_body.move_input = Input.get_vector(Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.MOVE_FORWARD, Controls.MOVE_BACK)
+	_crouch_on = Controls.crouch_toggles and _crouch_on != Input.is_action_just_pressed(Controls.CROUCH)
+	_run_on = Controls.run_toggles and _body.move_input != Vector2.ZERO \
+			and _run_on != Input.is_action_just_pressed(Controls.RUN)
+	_body.wants_run = _run_on if Controls.run_toggles else Input.is_action_pressed(Controls.RUN)
+	_body.wants_crouch = _crouch_on if Controls.crouch_toggles else Input.is_action_pressed(Controls.CROUCH)
+	# Yere değmeden az önce basılan zıplama da sayılır; basılı tutmak yeniden zıplatmaz.
+	_jump_left = Tuning.JUMP_BUFFER if Input.is_action_just_pressed(Controls.JUMP) else maxf(_jump_left - delta, 0.0)
+	_body.wants_jump = _jump_left > 0.0
+	_update_target()
+	_update_giving()
+
+func _release_all() -> void:
+	_stop_giving()
+	_wants_give = false
+	_turn_left = 0.0
+	_jump_left = 0.0
+	_run_on = false
+	_body.move_input = Vector2.ZERO
+	_body.wants_run = false
+	_body.wants_jump = false
+	_set_target(0)
+
+# --- Boy verme ---
+
+func _update_target() -> void:
+	var best := 0
+	var best_miss := Tuning.TRANSFER_AIM_RADIUS
+	if not _hidden.has(_body.peer_id):
+		for other in get_tree().get_nodes_in_group(HeightTransfer.PLAYERS):
+			if other == _body or _hidden.has(other.peer_id):
+				continue
+			var miss := _miss(other)
+			if miss <= best_miss and TransferRules.connected(_body, other, Tuning.TRANSFER_RANGE):
+				best = other.peer_id
+				best_miss = miss
+	_set_target(best)
+
+func _set_target(id: int) -> void:
+	if id != _target:
+		_target = id
+		EventBus.height_target_changed.emit(id)
+
+## Bir basış tek aktarım başlatır. Host sınırda ya da uzaklıkta keserse yeniden vermek için yeniden basılır.
+## Bırakma isteği, host daha önce kesmiş olsa da gönderilir: gecikmeli bir "durdu" haberi yeni basışa
+## denk gelirse tuş bırakıldığı hâlde boy akmaya devam etmesin.
+func _update_giving() -> void:
+	if Input.is_action_just_pressed(Controls.GIVE_HEIGHT):
+		_wants_give = true
+	if not Input.is_action_pressed(Controls.GIVE_HEIGHT):
+		_wants_give = false
+		_stop_giving()
+	elif _giving_to != 0 and not _still_aiming():
+		_stop_giving()
+	elif _wants_give and _target != 0:
+		_wants_give = false
+		_giving_to = _target
+		EventBus.height_give_requested.emit(_body.peer_id, _giving_to)
+
+func _stop_giving() -> void:
+	if _giving_to != 0:
+		_giving_to = 0
+		EventBus.height_give_requested.emit(_body.peer_id, 0)
+
+func _still_aiming() -> bool:
+	for other in get_tree().get_nodes_in_group(HeightTransfer.PLAYERS):
+		if other.peer_id == _giving_to:
+			return _miss(other) <= Tuning.TRANSFER_KEEP_AIM_RADIUS
+	return false
+
+func _miss(other: Node3D) -> float:
+	return TransferRules.aim_miss(_eye_to, look_direction(), other.global_position, other.body_height)
