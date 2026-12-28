@@ -11,7 +11,7 @@ func _init(p_port: int = NetConfig.DEFAULT_PORT) -> void:
 	port = p_port
 
 func create_host() -> MultiplayerPeer:
-	var peer := ENetMultiplayerPeer.new()
+	var peer := EnetPeer.new()
 	if peer.create_server(port, Tuning.MAX_PLAYERS - 1 + SPARE_CONNECTIONS) != OK:
 		return null
 	return peer
@@ -27,13 +27,13 @@ func create_client(address: String) -> MultiplayerPeer:
 		target_port = port_text.to_int()
 	if host.is_empty() or target_port < 1 or target_port > 65535:
 		return null
-	var peer := ENetMultiplayerPeer.new()
+	var peer := EnetPeer.new()
 	if peer.create_client(host, target_port) != OK:
 		return null
 	return peer
 
 func configure_peer(peer: MultiplayerPeer, peer_id: int) -> void:
-	var enet_peer := (peer as ENetMultiplayerPeer).get_peer(peer_id)
+	var enet_peer := (peer as EnetPeer).get_peer(peer_id)
 	if enet_peer:
 		enet_peer.set_timeout(NetConfig.PEER_TIMEOUT_TRIES, NetConfig.PEER_TIMEOUT_MIN_MS, NetConfig.PEER_TIMEOUT_MAX_MS)
 		# ENet gecikme oynayınca hareket ve ses paketlerini kendiliğinden atar, sonra 5 saniyede bir azar azar açılır.

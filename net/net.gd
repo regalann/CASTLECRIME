@@ -28,6 +28,8 @@ var steam: SteamLink
 
 var _api: SceneMultiplayer
 var _link: NetTransport  # bu oturumun yolu
+## Oturum bir paketin ya da sinyalin içinde kapatılabilir; motor bu nesneyi o sırada hâlâ kullanıyor, silinmesin.
+var _closed_peer: MultiplayerPeer
 var _my_name := ""
 var _admitted: Dictionary[int, Array] = {}  # kabul edilmiş, bağlantısı tamamlanmamış: id -> [ad, kimlik]
 var _seats: Dictionary[String, int] = {}    # host: kimlik -> o kişinin son peer_id'si
@@ -144,7 +146,7 @@ func _on_peer_authenticating(peer_id: int) -> void:
 
 func _on_auth_data(peer_id: int, data: PackedByteArray) -> void:
 	if _api.is_server():
-		_host_check(peer_id, bytes_to_var(data))
+		_host_check(peer_id, bytes_to_var(data) if data.size() <= NetConfig.MAX_HELLO_BYTES else null)
 		return
 	var answer := data.get_string_from_utf8()
 	if answer.is_empty():
@@ -241,7 +243,8 @@ func _end(reason: StringName) -> void:
 	var was_host := _hosting
 	_hosting = false
 	state = State.OFFLINE
-	_api.multiplayer_peer.close()
+	_closed_peer = _api.multiplayer_peer
+	_closed_peer.close()
 	_api.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_link.close()
 	_admitted.clear()

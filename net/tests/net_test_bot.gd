@@ -186,5 +186,9 @@ func set_ready(ready: bool) -> void:
 func leave() -> void:
 	Net.leave.call_deferred()
 
+## leave'den farkı: gelen paketin içinde, beklemeden çıkar.
+func leave_now() -> void:
+	Net.leave()
+
 func crash() -> void:
 	OS.kill(OS.get_process_id())

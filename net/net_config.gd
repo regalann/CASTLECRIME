@@ -6,6 +6,7 @@ extends RefCounted
 const PROTOCOL_VERSION := 1
 const DEFAULT_PORT := 24565
 const MAX_NAME_LENGTH := 16
+const MAX_HELLO_BYTES := 1024        # odaya girerken tanıtılan ad ve kimlik bundan uzun olamaz
 ## Valve'ın herkese açık deneme numarası (Spacewar). Oyun Steam'e kaydedilince kendi numarası yazılır.
 const STEAM_APP_ID := 480
 
