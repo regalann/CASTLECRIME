@@ -25,6 +25,10 @@ func test_player_falls() -> void:
 - Her `test_` fonksiyonu temiz bir örnekle çalışır. Hazırlık için `before_each`, temizlik için `after_each`.
 - Test sırasında motorun yazdığı her hata testi düşürür. Hiç kontrol yapmayan test de düşer.
 
+### Test sahnesi
+
+Kendi sürecini isteyen testler (örneğin ağ) sahne olabilir. Adı `_tests.tscn` ile biter; iş bitince `get_tree().quit(0)`, hata varsa `quit(1)` çağırır. Motor hatası yazarsa da kalır. Sahneler aynı anda çalışır, bu yüzden her biri kendi ağ portunu kullanır.
+
 ## Herkes için çalışan kontroller
 
 `test_project.gd` yeni dosyaları kendiliğinden kapsar: her betik derlenir, her sahne tek başına hatasız açılır, 20 MB üstü dosya ve e-posta/gizli anahtar yoktur. `addons/` bunların dışındadır.

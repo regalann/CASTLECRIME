@@ -47,12 +47,54 @@ if ! limited "$godot" --headless --path "$root" --import >"$log" 2>&1; then
 	exit 1
 fi
 
+# Bir testi çalıştırır, çıktısını $1'e yazar. Kalan: Godot'nun argümanları.
+run() {
+	local out=$1 code=0
+	shift
+	limited "$godot" --headless --path "$root" "$@" >"$out" 2>&1 || code=$?
+	if [[ $code == 124 ]]; then echo "HATA: $TIMEOUT saniyede bitmedi" >>"$out"; fi
+	return "$code"
+}
+
+# Test sahneleri (*_tests.tscn) kendi süreçlerinde, birim testleriyle aynı anda çalışır.
+filter=${1:-}
+scenes=()
+while IFS= read -r scene; do
+	if [[ "$scene" == *"$filter"* ]]; then scenes+=("$scene"); fi
+done < <(cd "$root" && find . -name '*_tests.tscn' -not -path './addons/*' -not -path './.godot/*' -not -path './build/*' | sed 's|^\./||' | sort)
+
+pids=()
+for i in "${!scenes[@]}"; do
+	run "$root/.godot/test_scene_$i.log" "res://${scenes[$i]}" &
+	pids+=($!)
+done
+
+failed=0
+# Süzgeç yalnızca sahneye uyuyorsa "hiç test bulunamadı" hata sayılmaz.
 code=0
-limited "$godot" --headless --path "$root" --script res://tests/run_tests.gd -- "$@" 2>&1 | tee "$log" || code=$?
-if [[ $code == 124 ]]; then
-	echo "HATA: testler $TIMEOUT saniyede bitmedi" >&2
-elif ! grep -q '^SONUÇ:' "$log"; then
-	echo "HATA: testler sonuna kadar çalışmadı" >&2
-	code=1
+run "$log" --script res://tests/run_tests.gd -- "$@" || code=$?
+if [[ ${#scenes[@]} -gt 0 ]] && grep -q '^SONUÇ: 0 test, 0 kontrol, 1 hata' "$log" && grep -q '^HATA: Hiç test bulunamadı' "$log"; then
+	code=0
+else
+	cat "$log"
+	if ! grep -q '^SONUÇ:' "$log"; then
+		echo "HATA: testler sonuna kadar çalışmadı" >&2
+		code=1
+	fi
 fi
-exit "$code"
+if [[ $code != 0 ]]; then failed=1; fi
+
+for i in "${!scenes[@]}"; do
+	out="$root/.godot/test_scene_$i.log"
+	code=0
+	wait "${pids[$i]}" || code=$?
+	# GDScript hatası çıkış kodunu değiştirmez, bu yüzden çıktıya da bakılır.
+	if [[ $code != 0 ]] || grep -qE '^(SCRIPT )?ERROR:' "$out"; then
+		cat "$out"
+		echo "KALDI ${scenes[$i]}"
+		failed=1
+	else
+		echo "geçti ${scenes[$i]}"
+	fi
+done
+exit "$failed"

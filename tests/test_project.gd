@@ -10,7 +10,8 @@ func test_every_script_compiles() -> void:
 
 ## Kural 4: her sahne tek başına açılır ve hata vermeden çalışır.
 func test_every_scene_opens_alone() -> void:
-	var scenes := ProjectFiles.find(["tscn"])
+	# Test sahneleri kendini kapatır; onları tests/run.sh ayrı süreçte çalıştırır.
+	var scenes := ProjectFiles.find(["tscn"]).filter(func(p: String): return not p.ends_with("_tests.tscn"))
 	print("  %d sahne bulundu" % scenes.size())
 	check("sahne listesi okundu", true)
 	for path in scenes:
