@@ -35,6 +35,16 @@ func _define() -> void:
 		"YYYYYYYYYYYY",
 		"YYYYYYYYYYYY",
 	])
+	floor_plan(1, [
+		"...llll.....",
+		"...llll.....",
+		"..........tt",
+		"..........tt",
+		"............",
+		"............",
+		"..ssssssss..",
+		"..ssssssss..",
+	])
 	_passages()
 	_galleries()
 	_rooms()
@@ -86,7 +96,6 @@ func _galleries() -> void:
 	wall_loot(&"painting_portrait", &"north", Wall.S, 6.0, 2.40)
 	wall_loot(&"painting_landscape", &"north", Wall.S, 12.0, 2.25)
 	wall_loot(&"painting_cat", &"north", Wall.S, 24.0, 2.20)
-	loot(&"bust_marble", against(&"furniture/pedestal", &"north", Wall.N, 6.0))
 	hide(&"curtain", &"north", Wall.S, 9.2)
 	torch(&"north", Wall.N, 7.6)
 	torch(&"north", Wall.N, 17.6)
@@ -115,6 +124,7 @@ func _galleries() -> void:
 	hide(&"wardrobe", &"hall", Wall.S, 28.0)
 	torch(&"hall", Wall.S, 17.2)
 	torch(&"hall", Wall.N, 6.0)
+	shelf_loot(&"bust_marble", &"hall", Wall.N, 22.0, 2.85)
 
 	place(&"structure/well", &"garden", 12.0, 6.0)
 	for at: Vector2 in [Vector2(5, 4), Vector2(19.4, 8.6)]:
@@ -138,12 +148,12 @@ func _rooms() -> void:
 	for x: float in [3.0, 4.9]:
 		against(&"furniture/bookcase_tall", &"library", Wall.N, x)
 	var tall := against(&"furniture/bookcase_tall", &"library", Wall.N, 6.8)
-	loot(&"ring_box", tall, 0.3, 0.0, 1)
 	loot(&"globe", tall)
 	loot(&"coin_stack_medium", place(&"furniture/table_medium", &"library", 8.0, 4.4))
 	place(&"furniture/armchair", &"library", 11.6, 4.4, -90)
 	hide(&"wardrobe", &"library", Wall.S, 11.4)
 	torch(&"library", Wall.S, 9.0)
+	shelf_loot(&"ring_box", &"library", Wall.N, 10.0, 2.85)
 
 	var table := place(&"furniture/table_long_tablecloth", &"dining", 6.0, 3.6, 90)
 	loot(&"tray_silver", table, -0.4, 0.8)
@@ -159,12 +169,12 @@ func _rooms() -> void:
 	against(&"furniture/bed_floor", &"dungeon", Wall.S, 2.6)
 	jail(&"dungeon", 2.4, 4.0, -90)
 
-	floor_loot(&"statue_golden_cat", &"treasury", 6.6, 1.6, -45)
 	shelf_loot(&"scepter", &"treasury", Wall.E, 4.2, 2.65)
 	shelf_loot(&"gem_emerald", &"treasury", Wall.E, 6.2, 2.40)
 	shelf_loot(&"jewel_egg", &"treasury", Wall.S, 3.2, 2.85)
 	hide(&"chest", &"treasury", Wall.W, 3.6)
 	torch(&"treasury", Wall.N, 4.4)
+	shelf_loot(&"statue_golden_cat", &"treasury", Wall.N, 6.2, 2.65)
 
 	# Ressamın atölyesi: yarım tablolar ve tabloya asılacak örtü.
 	tool(&"cloth", against(&"furniture/table_small", &"studio", Wall.W, 2.6))
@@ -179,7 +189,7 @@ func _rooms() -> void:
 	shelf_loot(&"mantel_clock", &"guest", Wall.N, 3.6, 2.40)
 	torch(&"guest", Wall.E, 3.6)
 
-	loot(&"vase_porcelain", against(&"furniture/pedestal", &"music", Wall.W, 2.0))
+	loot(&"vase_porcelain", against(&"furniture/pedestal", &"music", Wall.W, 2.6))
 	shelf_loot(&"sword_jeweled", &"music", Wall.W, 4.8, 2.65)
 	place(&"furniture/couch", &"music", 4.2, 5.0, 0)
 	hide(&"curtain", &"music", Wall.S, 5.6)

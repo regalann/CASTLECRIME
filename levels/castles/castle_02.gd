@@ -32,9 +32,9 @@ func _define() -> void:
 		"FFFFFFFFFFF",
 	])
 	floor_plan(1, [
-		"...........",
-		"...........",
-		"aa.........",
+		".......lltt",
+		".......lltt",
+		"aa.......tt",
 		"aa.........",
 		"aa.........",
 		"BB.........",
@@ -88,7 +88,7 @@ func _west() -> void:
 	hide(&"chest", &"loft", Wall.S, 2.0)
 	shelf_loot(&"statue_golden_cat", &"loft", Wall.E, 4.0, 2.20)
 	shelf_loot(&"goblet_gold", &"loft", Wall.W, 3.6, 2.40)
-	loot(&"candelabra_silver", against(&"furniture/barrel_small", &"loft", Wall.S, 6.6))
+	against(&"furniture/barrel_small", &"loft", Wall.S, 6.6)
 	torch(&"loft", Wall.S, 4.6)
 
 func _north() -> void:
@@ -120,12 +120,12 @@ func _north() -> void:
 
 	var tall := against(&"furniture/bookcase_tall", &"library", Wall.N, 3.6)
 	loot(&"globe", tall)
-	loot(&"ring_box", tall, 0.3, 0.0, 1)
 	against(&"furniture/bookcase_tall", &"library", Wall.N, 5.6)
 	loot(&"coin_stack_medium", place(&"furniture/table_medium", &"library", 4.4, 4.4))
 	hide(&"wardrobe", &"library", Wall.W, 4.7)
 	wall_loot(&"painting_portrait", &"library", Wall.S, 5.6, 2.40)
 	torch(&"library", Wall.S, 4.0)
+	shelf_loot(&"necklace", &"library", Wall.E, 2.0, 2.65)
 
 	hide(&"curtain", &"corridor", Wall.N, 17.0)
 	shelf_loot(&"goblet_gold", &"corridor", Wall.S, 6.6, 2.20)
@@ -137,16 +137,18 @@ func _north() -> void:
 	hazard_area(&"creaky_floor", &"loft", Rect2(3.4, 0.6, 3.4, 5.4))
 
 func _east() -> void:
-	floor_loot(&"chest_gold", &"treasury", 6.4, 1.7, -45)
 	shelf_loot(&"crown", &"treasury", Wall.E, 6.0, 2.85)
 	shelf_loot(&"gem_emerald", &"treasury", Wall.E, 8.6, 2.40)
 	shelf_loot(&"scepter", &"treasury", Wall.N, 3.0, 2.65)
 	loot(&"coin_stack_small", against(&"furniture/pedestal", &"treasury", Wall.W, 2.4))
 	hide(&"chest", &"treasury", Wall.S, 3.0)
 	torch(&"treasury", Wall.E, 4.2)
+	shelf_loot(&"candelabra_silver", &"treasury", Wall.E, 2.0, 2.85)
+	shelf_loot(&"ring_box", &"treasury", Wall.E, 10.4, 2.65)
+	shelf_loot(&"chest_gold", &"treasury", Wall.N, 6.2, 2.85)
 
 	owner_bed(against(&"furniture/bed_double_a", &"bedroom", Wall.E, 4.4))
-	loot(&"necklace", against(&"furniture/cabinet_small", &"bedroom", Wall.E, 2.4))
+	against(&"furniture/cabinet_small", &"bedroom", Wall.E, 2.4)
 	shelf_loot(&"sword_jeweled", &"bedroom", Wall.S, 3.0, 2.65)
 	hide(&"wardrobe", &"bedroom", Wall.W, 6.0)
 	place(&"furniture/rug_oval_a", &"bedroom", 3.6, 4.4)

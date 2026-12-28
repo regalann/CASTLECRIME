@@ -42,6 +42,10 @@ func _define() -> void:
 		"...yyyyy...",
 		"...yyyyy...",
 	])
+	floor_plan(2, [
+		"........ttt",
+		"........ttt",
+	])
 	_passages()
 	_west_wing()
 	_east_wing()
@@ -113,8 +117,8 @@ func _west_wing() -> void:
 	place(&"furniture/rug_oval_a", &"bedroom", 6.4, 4.0)
 	torch(&"bedroom", Wall.N, 9.4)
 
-	loot(&"globe", against(&"furniture/bookcase_tall", &"west", Wall.W, 8.4))
-	vitrine(&"west", 5.0, 8.4, 0, [&"gem_sapphire", &"ring_box"])
+	against(&"furniture/bookcase_tall", &"west", Wall.W, 8.4)
+	vitrine(&"west", 5.0, 8.4, 0, [&"ring_box"])
 	hide(&"curtain", &"west", Wall.W, 5.8)
 	torch(&"west", Wall.S, 6.0)
 	torch(&"west", Wall.E, 10.6)
@@ -151,12 +155,13 @@ func _east_wing() -> void:
 	hide(&"curtain", &"east", Wall.E, 6.0)
 	torch(&"east", Wall.S, 6.0)
 
-	floor_loot(&"chest_gold", &"treasury", 10.2, 1.8, -45)
-	vitrine(&"treasury", 6.4, 3.6, 0, [&"jewel_egg", &"gem_ruby"])
+	vitrine(&"treasury", 6.4, 3.6, 0, [&"jewel_egg"])
 	shelf_loot(&"scepter", &"treasury", Wall.N, 4.6, 2.65)
 	shelf_loot(&"crown", &"treasury", Wall.E, 5.6, 2.85)
 	hide(&"chest", &"treasury", Wall.S, 6.4)
 	torch(&"treasury", Wall.S, 9.0)
+	shelf_loot(&"chest_gold", &"treasury", Wall.N, 10.0, 2.65)
+	shelf_loot(&"gem_ruby", &"treasury", Wall.W, 6.0, 2.85)
 
 	vitrine(&"vault", 4.6, 0.9, 0, [&"gem_emerald"])
 	shelf_loot(&"gem_sapphire", &"vault", Wall.N, 8.4, 2.40)
@@ -184,3 +189,5 @@ func _outside() -> void:
 	torch(&"courtyard", Wall.E, 17.0)
 	torch(&"courtyard", Wall.N, 13.6)
 	getaway(&"courtyard", 10.0, 32.6)
+	shelf_loot(&"globe", &"courtyard", Wall.N, 17.0, 2.65)
+	shelf_loot(&"gem_sapphire", &"courtyard", Wall.W, 30.0, 2.85)

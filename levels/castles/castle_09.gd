@@ -47,8 +47,8 @@ func _define() -> void:
 	floor_plan(1, [
 		"...........",
 		"...........",
-		"..NNNNN....",
-		"..ccNNN....",
+		"..NNNNNttt.",
+		"..ccNNNttt.",
 		".....xxxxSS",
 		".....xxxxSS",
 		".....xxxxSS",
@@ -108,7 +108,6 @@ func _below() -> void:
 	for z: float in [3.0, 5.0]:
 		against(&"furniture/keg", &"cellar", Wall.W, z)
 	against(&"furniture/crates_stacked", &"cellar", Wall.W, 13.6)
-	floor_loot(&"statue_golden_cat", &"cellar", 5.0, 14.8, 180)
 	shelf_loot(&"sword_jeweled", &"cellar", Wall.W, 9.6, 2.65)
 	hide(&"chest", &"cellar", Wall.E, 4.0)
 	torch(&"cellar", Wall.W, 7.6)
@@ -123,7 +122,6 @@ func _north() -> void:
 
 	var tall := against(&"furniture/bookcase_tall", &"library", Wall.N, 5.0)
 	loot(&"globe", tall)
-	loot(&"necklace", tall, 0.3, 0.0, 1)
 	against(&"furniture/bookcase_tall", &"library", Wall.N, 6.9)
 	loot(&"coin_stack_medium", place(&"furniture/table_medium", &"library", 12.0, 3.6), -0.4)
 	hide(&"curtain", &"library", Wall.N, 10.4)
@@ -138,7 +136,6 @@ func _north() -> void:
 	var portrait := wall_hazard(&"portrait", &"gallery", Wall.N, 5.2, 1.75)
 	portrait.zone = area(&"gallery", 2.0, 0.5, 6.4, 3.4)
 	wall_loot(&"painting_portrait", &"gallery", Wall.N, 14.0, 2.40)
-	loot(&"bust_marble", against(&"furniture/pedestal", &"gallery", Wall.E, 4.6))
 	hide(&"curtain", &"gallery", Wall.S, 14.6)
 	torch(&"gallery", Wall.N, 12.0)
 	torch(&"gallery", Wall.N, 15.6)
@@ -151,6 +148,7 @@ func _north() -> void:
 	shelf_loot(&"gem_ruby", &"treasury", Wall.S, 7.4, 2.40)
 	hide(&"chest", &"treasury", Wall.S, 9.8)
 	torch(&"treasury", Wall.N, 8.1)
+	shelf_loot(&"necklace", &"treasury", Wall.N, 6.0, 2.65)
 
 	shelf_loot(&"jewel_egg", &"mezzanine", Wall.N, 6.0, 2.65)
 	wall_loot(&"sword_shield_gold", &"mezzanine", Wall.N, 14.0, 2.30)
@@ -173,10 +171,12 @@ func _laboratory() -> void:
 	var parrot := wall_hazard(&"parrot", &"laboratory", Wall.S, 1.6, 1.9)
 	switch(parrot, &"laboratory", Wall.S, 1.6)
 	hide(&"curtain", &"laboratory", Wall.W, 7.6)
-	shelf_loot(&"goblet_gold", &"laboratory", Wall.N, 9.6, 2.40)
 	shelf_loot(&"gem_sapphire", &"laboratory", Wall.E, 9.6, 2.85)
 	torch(&"laboratory", Wall.W, 5.2)
 	torch(&"laboratory", Wall.E, 3.4)
+	shelf_loot(&"statue_golden_cat", &"laboratory", Wall.S, 2.0, 2.65)
+	shelf_loot(&"bust_marble", &"laboratory", Wall.W, 14.0, 2.85)
+	shelf_loot(&"goblet_gold", &"laboratory", Wall.N, 13.6, 2.40)
 
 	hide(&"wardrobe", &"observatory", Wall.E, 2.4)
 	floor_loot(&"grandfather_clock", &"observatory", 7.1, 8.0, -90)

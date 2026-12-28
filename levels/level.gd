@@ -19,6 +19,8 @@ const DOOR_LEAVES: Array[String] = ["wall_doorway_door", "cell_door"]
 @export var show_ceilings := true
 ## Kaçıncı gün. Eşya değerleri o günün ganimetine göre ölçeklenir; sahneyi ağaca eklemeden önce yazılır.
 @export_range(1, 100) var day := 1
+## Rafların ve tabloların yüksekliği bu kadar kişiye göredir; sahneyi ağaca eklemeden önce yazılır.
+@export_range(1, 5) var players := 2
 
 var layout: LevelLayout
 var nav_region: NavigationRegion3D
@@ -30,6 +32,8 @@ var _roots: Dictionary[StringName, Node3D] = {}
 
 func _ready() -> void:
 	build()
+	if not Engine.is_editor_hint():
+		EventBus.crew_size_changed.connect(fit_players)
 	if not Engine.is_editor_hint() and get_tree().current_scene == self:
 		add_child(preload("res://levels/dev/preview.gd").new())
 
@@ -55,6 +59,7 @@ func build() -> void:
 	for d: Dictionary in [_markers, _models, _doors, _roots]:
 		d.clear()
 	layout = layout_script.new()
+	layout.fit(players)
 	for group: StringName in [&"Floors", &"Ceilings", &"Walls", &"Stairs", &"Furniture", &"Markers"]:
 		_roots[group] = Node3D.new()
 		_add(_roots[group], group)
@@ -72,6 +77,22 @@ func build() -> void:
 	_navigation_is_ready = false
 	if not Engine.is_editor_hint():
 		_watch_navigation()
+
+## Rafları ve noktalarını yeni oyuncu sayısına göre taşır. Alınmamış eşyaları `etkilesim` noktalarına oturtur.
+func fit_players(count: int) -> void:
+	count = clampi(count, 1, Tuning.MAX_PLAYERS)
+	if count == players:
+		return
+	players = count
+	layout.fit(players)
+	var next := 0
+	for p in layout.points:
+		if p.kind == LevelMarker.Kind.LOOT:
+			markers(p.kind)[next].position = p.pos
+			next += 1
+			if p.piece and p.base > 0.0:
+				_models[p.piece].position = p.piece.pos
+	EventBus.castle_heights_changed.emit()
 
 ## Zindan kapısı, gezinme ağının karelerine göre dar kalır; iki yanını bir bağlantı birleştirir.
 func _link_cell_doors() -> void:
