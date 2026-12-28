@@ -25,7 +25,8 @@ func test_five_players_move_and_items() -> void:
 	for i in 3:
 		var watched: Dictionary = await link.ask(b, &"watch", [a, Tuning.SPEED_RUN, 1.0])
 		jumps.append(watched.worst)
-		check("koşan arkadaş ilerliyor: %.1f m" % watched.distance, absf(watched.distance - Tuning.SPEED_RUN) < 1.5)
+		check("koşan arkadaş %.1f sn'de ilerliyor: %.1f m" % [watched.seconds, watched.distance],
+				absf(watched.distance - Tuning.SPEED_RUN * watched.seconds) < 1.5)
 	jumps.sort()
 	check("koşan arkadaş akıcı görünür, saniyelerin en büyük sıçraması: %s m" % [jumps], jumps[1] < 0.4)
 	await _wait(2.5)
@@ -113,11 +114,16 @@ func test_slow_computer() -> void:
 	if slow == 0 or other == 0:
 		return
 	await link.ask(slow, &"set_fps", [10])
-	link.ask(slow, &"run", [Vector2(0, 1), 3.0])
+	link.ask(slow, &"run", [Vector2(0, 1), 6.0])
 	await _wait(1.0)
-	var seen: Dictionary = await link.ask(other, &"watch", [slow, Tuning.SPEED_RUN, 1.5])
-	check("yavaş bilgisayardaki arkadaş ileri zıplamaz: %.2f m" % seen.worst, seen.worst < 0.6)
-	check("ilerlemesi doğru: %.1f m" % seen.distance, absf(seen.distance - Tuning.SPEED_RUN * 1.5) < 1.5)
+	for frozen: bool in [false, true]:
+		var how := "izleyen bir an donunca" if frozen else "izlerken"
+		if frozen:
+			get_tree().create_timer(0.3).timeout.connect(func() -> void: link.ask(other, &"freeze", [1100]))
+		var seen: Dictionary = await link.ask(other, &"watch", [slow, Tuning.SPEED_RUN, 1.0])
+		check("%s yavaş bilgisayardaki arkadaş ileri zıplamaz: %.2f m" % [how, seen.worst], seen.worst < 0.6)
+		check("%s ilerlemesi doğru, %.1f sn'de %.1f m" % [how, seen.seconds, seen.distance],
+				absf(seen.distance - Tuning.SPEED_RUN * seen.seconds) < 1.5)
 
 ## Şato yüklerken donan veya gecikmesi oynayan arkadaşa hareket ve ses yine de tam gitmeli.
 func test_packets_after_freeze() -> void:
