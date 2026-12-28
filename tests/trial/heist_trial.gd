@@ -1,0 +1,269 @@
+extends Node
+## Beş oyunculu soygun denemesi; tests/trial.sh çalıştırır, seçenek verilmezse hiçbir şey yapmaz.
+## Bu süreç odayı kurar, dört arkadaşını ayrı süreçlerde açar; beşi de oynar, sonunda gördükleri karşılaştırılır.
+
+const HOST_NAME := "Ada"
+const FRIENDS: Array[String] = ["Bora", "Cem", "Deniz", "Ece"]
+const OPEN_LIMIT := 60.0      # sn, beş oyunun açılıp şatoyu kurması
+const REST := 4.0             # sn, atılan eşyalar yere otursun
+const TRIES := 20             # paketler yoldayken fark görülebilir; bu kadar sorulduktan sonra da sürüyorsa hatadır
+const SAME_PLACE := 0.5       # m
+const OUT_OF_REACH := 2.0     # m, yürünebilen yerden bu kadar uzaktaki şeye ulaşılamaz
+const NAMES: Dictionary[StringName, String] = {
+	&"item_picked_up": "eşya alma", &"item_secured": "arabaya koyma", &"hide_entered": "saklanma",
+	&"height_flow_started": "boy verme", &"player_caught": "yakalanma", &"player_freed": "kurtarma",
+	&"player_grabbed": "taklit sandığa kapılma", &"obstacle_state_changed": "engel hareketi",
+}
+
+var _options: Dictionary[String, String] = {}
+var _player: HeistPlayer
+var _link: NetTestLink
+var _network: BadNetwork
+var _errors := ErrorCatcher.new()
+var _friends: Dictionary[int, String] = {}   # kimlik -> ad
+var _pids: Array[int] = []
+var _save := ""
+var _problems: Array[String] = []
+
+func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		_options[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
+	if not (_options.has("--join") or _options.has("--day")):
+		return
+	OS.add_logger(_errors)
+	_link = NetTestLink.open(get_tree(), self)
+	await get_tree().process_frame
+	_player = HeistPlayer.open(get_tree())
+	if _options.has("--join"):
+		_be_a_friend()
+	else:
+		_hold_trial()
+
+func _exit_tree() -> void:
+	if _link:
+		OS.remove_logger(_errors)
+
+func _until(condition: Callable, seconds: float) -> bool:
+	var end := Time.get_ticks_msec() + seconds * 1000.0
+	while Time.get_ticks_msec() < end and not condition.call():
+		await get_tree().process_frame
+	return condition.call()
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+# --- Arkadaş: host'un sorularını cevaplar ---
+
+func _be_a_friend() -> void:
+	EventBus.session_ended.connect(func(_reason: StringName) -> void: get_tree().quit())
+	Net.transport = EnetTransport.new(_options["--join"].to_int())
+	Net.identity = "%s-%s" % [_options["--name"], _options["--join"]]
+	Net.join("127.0.0.1", _options["--name"])
+
+func is_in_castle() -> bool:
+	return _player.is_in_castle()
+
+func is_heist_open() -> bool:
+	return _player.is_heist_open()
+
+func is_resting() -> bool:
+	return not _player.playing
+
+func forget_events() -> void:
+	_player.forget_events()
+
+## Beklemeden döner; bitip bitmediği is_resting ile sorulur.
+func play(seconds: float, giant: int) -> void:
+	_player.play(seconds, giant)
+
+func report() -> Dictionary:
+	return _player.report()
+
+func summary() -> Dictionary:
+	var out := _player.summary()
+	out["errors"] = _errors.take()
+	return out
+
+# --- Host ---
+
+func _hold_trial() -> void:
+	var day := _options["--day"].to_int()
+	var summaries: Array[Dictionary] = []
+	if await _open_room(day) and await _play(_options.get("--time", "40").to_float()):
+		await _compare()
+		summaries = await _summaries()
+	await _close_room()
+	_tell(day, summaries)
+	get_tree().quit(1 if _problems else 0)
+
+func _open_room(day: int) -> bool:
+	var port := randi_range(20000, 40000)
+	_save = "user://heist_trial_%d.json" % port
+	SaveStore.new(_save).write({ "day": day, "run_total": 0, "best_day": day })
+	_player.main.save_path = _save
+	Net.transport = EnetTransport.new(port)
+	if Net.host(HOST_NAME) != OK:
+		return _fail("oda açılamadı")
+	if _options.has("--bad-net") or _options.has("--outage"):
+		_network = BadNetwork.new()
+		if not _options.has("--bad-net"):
+			_network.delay_ms = 5.0
+			_network.jitter_ms = 5.0
+			_network.loss = 0.0
+		add_child(_network)
+		_network.start(port + 1, port)
+	for friend in FRIENDS:
+		_pids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--max-fps", "60", "--path",
+				ProjectSettings.globalize_path("res://"), scene_file_path, "--",
+				"--join=%d" % (port + 1 if _network else port), "--name=" + friend]))
+	if not await _until(func() -> bool: return Net.players.size() == FRIENDS.size() + 1, OPEN_LIMIT):
+		return _fail("odaya beş kişiden yalnızca %d kişi girebildi" % Net.players.size())
+	for id: int in Net.players:
+		if id != Net.my_id():
+			_friends[id] = Net.players[id].name
+	return await _everyone(&"is_in_castle", OPEN_LIMIT) or _fail("şato herkeste kurulmadı")
+
+func _fail(what: String) -> bool:
+	_problems.append(what)
+	return false
+
+## Sorunun cevabı beş makinede de doğru olana kadar bekler.
+func _everyone(question: StringName, seconds: float) -> bool:
+	var end := Time.get_ticks_msec() + seconds * 1000.0
+	while Time.get_ticks_msec() < end:
+		var yes: bool = call(question)
+		for id in _friends:
+			yes = yes and await _link.ask(id, question) == true
+		if yes:
+			return true
+		await _wait(0.2)
+	return false
+
+func _play(seconds: float) -> bool:
+	for id in _friends:
+		await _link.ask(id, &"forget_events")
+	forget_events()
+	EventBus.phase_advance_requested.emit()
+	if not await _everyone(&"is_heist_open", 15.0):
+		return _fail("soygun herkeste başlamadı")
+	var giant := Net.my_id() if _options.has("--giant") else 0
+	for id in _friends:
+		_link.ask(id, &"play", [seconds, giant])
+	play(seconds, giant)
+	if _options.has("--outage"):
+		await _wait(seconds / 3.0)
+		_network.loss = 1.0
+		await _wait(_options["--outage"].to_float())
+		_network.loss = 0.0
+	if not await _everyone(&"is_resting", seconds + 60.0):
+		_problems.append("oyuncular durmadı")
+	await _wait(REST)
+	for id: int in _friends.keys():
+		if not Net.players.has(id):
+			_problems.append("%s oyundan düştü" % _friends[id])
+			_friends.erase(id)
+	return true
+
+func _compare() -> void:
+	# Yürüyen canlı iki makinede ancak durunca aynı yerde görünür.
+	(_player.main.world.get_node(^"Creatures") as Creatures).active = false
+	for id in _friends:
+		var found: Array[String] = []
+		for i in TRIES:
+			found = _differences(report(), await _link.ask(id, &"report"))
+			if found.is_empty():
+				break
+			await _wait(0.25)
+		for difference in found:
+			_problems.append("%s farklı görüyor, %s" % [_friends[id], difference])
+	_check_rules(report())
+
+## Host'ta da olmaması gerekenler: kaybolan boy, duvarın içinde kalan oyuncu, kimsenin gidemeyeceği yere düşen eşya.
+func _check_rules(here: Dictionary) -> void:
+	var total := 0.0
+	for id: int in here["oyuncu"]:
+		var body: PlayerBody = _player.main.world.players.bodies[id]
+		total += here["oyuncu"][id]["boy"]
+		if not here["oyuncu"][id]["saklı"] and _is_inside_wall(body):
+			_problems.append("%s duvarın içinde kaldı: %s" % [Net.players[id].name, body.global_position])
+		if _way_out(body.global_position) > OUT_OF_REACH:
+			_problems.append("%s şatonun dışına çıktı: %s" % [Net.players[id].name, body.global_position])
+	if absf(total - Net.players.size() * Tuning.HEIGHT_BASE) > 0.01:
+		_problems.append("toplam boy değişti: %.3f" % total)
+	for id: int in here["eşya"]:
+		if here["eşya"][id].has("yer") and _way_out(here["eşya"][id]["yer"]) > OUT_OF_REACH:
+			_problems.append("%d numaralı eşya gidilemeyen yere düştü: %s" % [id, here["eşya"][id]["yer"]])
+
+## Gövdenin ortası boş olmalı; çevresi duvara değebilir.
+func _is_inside_wall(body: PlayerBody) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var core := CylinderShape3D.new()
+	core.radius = InteractRules.radius_of(body) * 0.5
+	core.height = body.body_height * 0.5
+	query.shape = core
+	query.transform.origin = body.global_position + Vector3.UP * body.body_height * 0.5
+	query.collision_mask = BodyTuning.LAYER_WORLD | BodyTuning.LAYER_DOOR
+	return not body.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+## Yürünebilen en yakın noktaya yatay uzaklık (m); şatonun altına düşen için sonsuz.
+func _way_out(at: Vector3) -> float:
+	var map := _player.main.world.get_world_3d().navigation_map
+	var nearest := NavigationServer3D.map_get_closest_point(map, at)
+	return INF if at.y < nearest.y - OUT_OF_REACH else InteractRules.flat_distance(at, nearest)
+
+func _differences(here: Variant, there: Variant, what := "") -> Array[String]:
+	var out: Array[String] = []
+	if here is Dictionary and there is Dictionary:
+		var keys: Array = here.keys()
+		keys.append_array(there.keys().filter(func(key: Variant) -> bool: return not here.has(key)))
+		for key: Variant in keys:
+			out.append_array(_differences(here.get(key), there.get(key), ("%s %s" % [what, key]).strip_edges()))
+	elif here is Vector3 and there is Vector3:
+		if here.distance_to(there) > SAME_PLACE:
+			out.append("%s: host'ta %s, onda %s" % [what, here.snappedf(0.01), there.snappedf(0.01)])
+	elif here is float and there is float:
+		if absf(here - there) > 0.01:
+			out.append("%s: host'ta %.2f, onda %.2f" % [what, here, there])
+	elif typeof(here) != typeof(there) or here != there:
+		out.append("%s: host'ta %s, onda %s" % [what, here, there])
+	return out
+
+func _summaries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = [summary()]
+	for id in _friends:
+		var theirs: Variant = await _link.ask(id, &"summary")
+		if theirs is Dictionary:
+			out.append(theirs)
+	for one in out:
+		for error: String in one.errors:
+			_problems.append("motor hatası: " + error)
+	return out
+
+func _close_room() -> void:
+	Net.leave()
+	await _until(func() -> bool: return not _pids.any(OS.is_process_running), 5.0)
+	for pid in _pids:
+		if OS.is_process_running(pid):
+			OS.kill(pid)
+	DirAccess.remove_absolute(_save)
+
+func _tell(day: int, summaries: Array[Dictionary]) -> void:
+	for problem in _problems:
+		print("HATA: %d. gün: %s" % [day, problem])
+	if summaries.is_empty():
+		return
+	var used := {}
+	var frames := [0.0, 0.0]
+	for one in summaries:
+		for thing: StringName in one.used:
+			used[thing] = used.get(thing, 0) + one.used[thing]
+		for i in 2:
+			frames[i] = maxf(frames[i], one.frames[i])
+	var events: Array[String] = []
+	for event in NAMES:
+		if _player.seen(event):
+			events.append("%s %d" % [NAMES[event], _player.seen(event)])
+	print("DENEME %d. gün (%s): %s. En uzun kare %.0f ms, %%99'u %.0f ms'nin altında." % [day,
+			Castles.for_day(day).id, ", ".join(events), frames[0], frames[1]])
+	print("  Kullanılanlar: ", ", ".join(used.keys().map(func(thing: StringName) -> String:
+		return "%s %d" % [thing, used[thing]])))

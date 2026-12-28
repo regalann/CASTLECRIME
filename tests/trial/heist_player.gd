@@ -1,0 +1,321 @@
+class_name HeistPlayer
+extends Node
+## Oyunu kendi başına oynayan hırsız: eşya toplar, arabaya taşır, boy verir, saklanır, yanındaki her şeyi kullanır.
+## Tuşa basan oyuncunun yaptığı istekleri yapar, hiçbir kuralı atlamaz. heist_trial.gd her süreçte bir tane açar.
+
+const STUCK_AFTER := 0.8      # sn
+const WALK_LIMIT := 15.0      # sn, tek bir hedefe en çok bu kadar yürür
+const CORNER := 0.5           # m, yolun köşesine varmış sayılır
+const GIVE_RANGE := 2.0       # m
+## Host'un kararıyla olan şeyler. Her makine hepsini aynı sayıda görmeli.
+const SHARED_EVENTS: Array[StringName] = [
+	&"item_picked_up", &"item_dropped", &"item_secured", &"hide_entered", &"hide_exited", &"height_flow_started",
+	&"player_caught", &"player_freed", &"player_grabbed", &"player_released",
+	&"cat_state_changed", &"owner_state_changed", &"owner_sleep_changed", &"obstacle_state_changed", &"castle_cycle_changed",
+]
+
+var main: GameMain
+var playing := false
+var _seen: Dictionary[StringName, int] = {}
+## Neyi kaç kez kullandı: hangi şeylerin hiç denenmediğini gösterir.
+var _used: Dictionary[StringName, int] = {}
+var _visited: Dictionary[StringName, bool] = {}
+var _frame_ms: Array[float] = []
+var _random := RandomNumberGenerator.new()
+var _end := 0
+
+## Asıl oyunu açar; çağırmadan önce bir kare beklenmiş olmalı.
+static func open(tree: SceneTree) -> HeistPlayer:
+	var player := HeistPlayer.new()
+	player.main = MainBot.open_main(tree)
+	tree.root.add_child(player)
+	return player
+
+func _ready() -> void:
+	for event in SHARED_EVENTS:
+		EventBus.connect(event, _on_shared_event.bind(event))
+
+func _process(delta: float) -> void:
+	if playing:
+		_frame_ms.append(delta * 1000.0)
+
+func _on_shared_event(...args: Array) -> void:
+	var event: StringName = args.back()
+	_seen[event] = _seen.get(event, 0) + 1
+
+func forget_events() -> void:
+	_seen.clear()
+
+func seen(event: StringName) -> int:
+	return _seen.get(event, 0)
+
+func is_in_castle() -> bool:
+	return main.world != null and not main.world.is_waiting() and _hub().day > 0
+
+func is_heist_open() -> bool:
+	return is_in_castle() and _hub().is_open
+
+# --- Oynamak ---
+
+## `giant` verilirse önce herkes boyunu ona aktarır; süre ondan sonra başlar.
+func play(seconds: float, giant := 0) -> void:
+	playing = true
+	_frame_ms.clear()
+	main.world.set_controls_enabled(false)
+	if giant:
+		await _pour_into(giant)
+	_end = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while _is_on():
+		await _do_something()
+	if is_in_castle():
+		_stand_still()
+	playing = false
+
+func _hub() -> Interaction:
+	return main.world.get_node(^"Interaction")
+
+func _body() -> PlayerBody:
+	return main.world.players.local_body()
+
+func _is_on() -> bool:
+	return Time.get_ticks_msec() < _end and is_heist_open()
+
+func _is_free() -> bool:
+	return not _hub().hiding.is_hidden(Net.my_id()) and not _hub().jail.has(Net.my_id())
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+func _stand_still() -> void:
+	var body := _body()
+	body.move_input = Vector2.ZERO
+	body.wants_run = false
+	body.wants_crouch = false
+	body.wants_jump = false
+	EventBus.height_give_requested.emit(Net.my_id(), 0)
+
+func _pour_into(giant: int) -> void:
+	var me := Net.my_id()
+	var most := Net.players.size() * Tuning.HEIGHT_BASE - (Net.players.size() - 1) * Tuning.HEIGHT_MIN
+	var limit := Time.get_ticks_msec() + 25000
+	while Time.get_ticks_msec() < limit and is_heist_open() and Net.height_of(giant) < most - 0.01:
+		var before := Net.height_of(me)
+		if me != giant and before > Tuning.HEIGHT_MIN + 0.001:
+			var way: Vector3 = main.world.players.bodies[giant].global_position - _body().global_position
+			_face(way)
+			var far := Vector2(way.x, way.z).length() > 1.3
+			_body().move_input = Vector2(0, -1) if far else Vector2.ZERO
+			if not far:
+				EventBus.height_give_requested.emit(me, giant)
+				await _wait(1.0)
+				while is_heist_open() and Net.height_of(me) < before:  # akış sürüyor
+					before = Net.height_of(me)
+					await _wait(0.3)
+		await _wait(0.1)
+	if is_heist_open():
+		_stand_still()
+
+func _do_something() -> void:
+	var me := Net.my_id()
+	if _hub().hiding.is_hidden(me):
+		await _wait(_random.randf_range(1.0, 4.0))
+		if is_heist_open():
+			for thing: Interactable in _hub()._things.values():
+				if thing is HideSpot and (thing as HideSpot).occupant == me:
+					_hub().request_interact(me, thing.key)
+		await _wait(0.5)
+		return
+	if not _is_free():
+		await _wait(0.5)
+		return
+	var goal := _pick_goal()
+	await _walk_to(_place_of(goal))
+	if not (_is_on() and _is_free() and is_instance_valid(goal)):
+		return
+	if goal is PlayerBody:
+		await _give_to((goal as PlayerBody).peer_id)
+	elif not (goal is Interactable and await _use(goal)):
+		await _use_nearby()
+	if _is_on() and _is_free():
+		await _fool_around()
+
+## Tutsak arkadaş, yüklü cep, boy vereceği arkadaş, bir canlı; çoğu zaman da şatodaki şeylerden biri. Az bulunan
+## türler de denensin diye önce tür seçilir, sonra daha önce gitmediği yakınlardakilerden biri.
+func _pick_goal() -> Node3D:
+	var hub := _hub()
+	if hub.jail.door and not hub.jail.is_empty() and _chance(0.4):
+		return hub.jail.door
+	if hub.items.loot_value(Net.my_id()) > 0 and _chance(0.5):
+		return hub.thing(&"van:0")
+	if _nearest_friend(INF) and _chance(0.12):
+		return main.world.players.bodies[_nearest_friend(INF)]
+	var creatures := get_tree().get_nodes_in_group(&"obstacles")
+	if creatures and _chance(0.1):
+		return creatures[_random.randi() % creatures.size()]
+	var kinds: Dictionary[StringName, Array] = {}
+	for thing: Interactable in hub._things.values():
+		# "everywhere" olanların kendi yeri yoktur, yanından geçerken kullanılırlar.
+		if thing.everywhere or _visited.has(thing.key) or (thing is ItemHandle and not _can_take((thing as ItemHandle).item)):
+			continue
+		kinds.get_or_add(thing.get_script().get_global_name(), []).append(thing)
+	if kinds.is_empty():
+		_visited.clear()
+		return _body()
+	var kind := &"ItemHandle"
+	if not kinds.has(kind) or _chance(0.4):
+		kind = kinds.keys()[_random.randi() % kinds.size()]
+	var here := _body().global_position
+	kinds[kind].sort_custom(func(a: Interactable, b: Interactable) -> bool:
+		return _place_of(a).distance_squared_to(here) < _place_of(b).distance_squared_to(here))
+	var goal: Interactable = kinds[kind][_random.randi() % mini(kinds[kind].size(), 4)]
+	_visited[goal.key] = true
+	return goal
+
+func _chance(part: float) -> bool:
+	return _random.randf() < part
+
+## Boyunun yettiği eşya. Arada bir yetmeyene de gider: "boyun yetmiyor" ipucu da denensin.
+func _can_take(item: GameItem) -> bool:
+	if item.state == GameItem.State.RESTING and item.grab_point().y > item.marker.floor_y + _body().reach():
+		return _chance(0.05)
+	return item.is_free()
+
+func _place_of(goal: Node3D) -> Vector3:
+	if goal is VanLoad:
+		return (get_tree().get_first_node_in_group(&"level_extraction") as Node3D).global_position
+	return (goal as ItemHandle).item.global_position if goal is ItemHandle else goal.global_position
+
+func _face(way: Vector3) -> void:
+	_body().rotation.y = atan2(-way.x, -way.z)
+
+func _walk_to(goal: Vector3) -> void:
+	var body := _body()
+	var path := NavigationServer3D.map_get_path(body.get_world_3d().navigation_map, body.global_position, goal, true)
+	body.wants_run = _chance(0.4)
+	body.wants_crouch = not body.wants_run and _chance(0.3)
+	var limit := Time.get_ticks_msec() + WALK_LIMIT * 1000.0
+	var corner := 1
+	var stuck := 0
+	var last := body.global_position
+	var since := 0.0
+	while corner < path.size() and stuck < 4 and Time.get_ticks_msec() < limit and _is_on() and _is_free():
+		var way := path[corner] - body.global_position
+		way.y = 0.0
+		if way.length() < CORNER:
+			corner += 1
+			continue
+		_face(way)
+		body.move_input = Vector2(0, -1)
+		await get_tree().physics_frame
+		since += get_physics_process_delta_time()
+		if since > STUCK_AFTER and _is_on():
+			if body.global_position.distance_to(last) < CORNER:
+				stuck += 1
+				await _get_past()
+			last = body.global_position
+			since = 0.0
+	if is_in_castle():
+		_body().move_input = Vector2.ZERO
+
+## Önünü kapatan kapıyı açar; kapı yoksa zıplar.
+func _get_past() -> void:
+	for thing in _hub().things_near(_body().global_position):
+		if thing is Door and thing.state == Door.CLOSED and await _use(thing):
+			return
+	_body().wants_jump = true
+	await _wait(0.3)
+	if is_in_castle():
+		_body().wants_jump = false
+
+func _use_nearby() -> void:
+	var things := _hub().things_near(_body().global_position)
+	while things and _is_on():
+		if await _use(things.pop_at(_random.randi() % things.size())):
+			return
+
+## Şu an kullanılamıyorsa false.
+func _use(thing: Interactable) -> bool:
+	var offer := thing.offer(_body())
+	if offer == null or offer.blocker or offer.passive or offer.action == InteractOffer.END_DAY:
+		return false
+	var hub := _hub()
+	var key := thing.key
+	_used[thing.get_script().get_global_name()] = _used.get(thing.get_script().get_global_name(), 0) + 1
+	if offer.hold_time > 0.0:
+		await _wait(offer.hold_time)
+	if not _is_on():
+		return true
+	hub.request_interact(Net.my_id(), key)
+	await _wait(_random.randf_range(1.0, 3.0) if offer.sustained else 0.3)
+	if offer.sustained and is_heist_open():
+		hub.request_release(Net.my_id(), key)
+	return true
+
+func _give_to(friend: int) -> void:
+	EventBus.height_give_requested.emit(Net.my_id(), friend)
+	await _wait(_random.randf_range(0.5, 2.5))
+	EventBus.height_give_requested.emit(Net.my_id(), 0)
+
+## Yemi bırakmak, eşya fırlatmak, yandaki arkadaşa boy vermek, mırıldanmak.
+func _fool_around() -> void:
+	var me := Net.my_id()
+	var hub := _hub()
+	match _random.randi() % 10:
+		0:
+			var friend := _nearest_friend(GIVE_RANGE)
+			if friend:
+				await _give_to(friend)
+		1:
+			hub.request_use(me, InteractRules.forward(_body()) + Vector3.UP * 0.2)
+		2:
+			hub.request_drop(me)
+		3:
+			hub.request_select(me, _random.randi() % (InteractTuning.POCKETS + 1))
+		4:
+			EventBus.humming_changed.emit(me, true)
+			await _wait(_random.randf_range(0.5, 2.0))
+			EventBus.humming_changed.emit(me, false)
+
+func _nearest_friend(within: float) -> int:
+	var best := 0
+	for id: int in main.world.players.bodies:
+		var away: float = main.world.players.bodies[id].global_position.distance_to(_body().global_position)
+		if id != Net.my_id() and away < within:
+			within = away
+			best = id
+	return best
+
+# --- Gördüğünü anlatmak ---
+
+## Bu makinede görünen durum.
+func report() -> Dictionary:
+	if main.world == null:
+		return {}
+	var hub := _hub()
+	var players := {}
+	# Herkes yakalanınca soygun hemen biter; host sonuncuyu hücreye koymaz, ama artık bir önemi yoktur.
+	for id: int in main.world.players.bodies:
+		players[id] = { "boy": Net.height_of(id), "yer": main.world.players.bodies[id].global_position,
+				"saklı": hub.hiding.is_hidden(id), "tutsak": hub.is_open and hub.jail.has(id) }
+	var items := {}
+	for item in hub.items.all():
+		if item.state != GameItem.State.RESTING:
+			items[item.item_id] = { "durum": item.state, "tutan": item.holder, "sıra": item.slot, "değer": item.value }
+			if item.state == GameItem.State.LOOSE:
+				items[item.item_id]["yer"] = item.global_position
+	var things := {}
+	for thing: Interactable in hub._things.values():
+		if thing.state != thing.first_state:
+			things[String(thing.key)] = thing.state
+	var creatures := {}
+	for creature: Creature in (main.world.get_node(^"Creatures") as Creatures)._all:
+		var kind := String(creature.get_script().get_global_name())
+		creatures["%s %d" % [kind, creatures.size()]] = { "durum": creature.get(&"state"), "yer": creature.global_position }
+	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "oyuncu": players, "eşya": items, "kapı ve kol": things,
+			"canlı": creatures, "olay sayısı": _seen }
+
+## Kullandıkları ve kare süreleri: [en uzun, yüzde 99'u bundan kısa] (ms).
+func summary() -> Dictionary:
+	_frame_ms.sort()
+	var count := _frame_ms.size()
+	return { "used": _used, "frames": [_frame_ms.back(), _frame_ms[int(count * 0.99)]] if count else [0.0, 0.0] }
