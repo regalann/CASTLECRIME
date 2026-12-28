@@ -26,6 +26,10 @@ const MOON_REACH: Dictionary[Quality, float] = { Quality.LOW: 28.0, Quality.MEDI
 ## Üç boyutlu görüntünün ekrana oranı; arayüz hep tam çözünürlüktedir.
 const SHARPNESS: Dictionary[Quality, float] = { Quality.LOW: 0.75, Quality.MEDIUM: 1.0, Quality.HIGH: 1.0 }
 const GROUP := &"castle_atmosphere"
+## Bundan yüksek oda iki katlıdır: meşaleler üst yarısına yetmez, tavana yakın dolgu ışığı konur.
+const TALL_ROOM := 5.0     # m
+const FILL_EVERY := 8.0    # m, dolgu ışıklarının aralığı
+const FILL_BELOW_CEILING := 1.7
 const ALARM_SPEED := 0.6   # /sn
 const UNDERWATER_FOG := 0.22
 const UNDERWATER_COLOR := Color("1c6a70")
@@ -133,12 +137,37 @@ func dress(castle: Level, day: int) -> void:
 	var hazards: Array[Marker3D] = []
 	hazards.assign(get_tree().get_nodes_in_group(HazardZones.GROUP).filter(castle.is_ancestor_of))
 	add_hazards(hazards, castle.global_transform)
+	var lamp_spots: Array[Vector3] = []
+	for m in lamps:
+		lamp_spots.append(castle.to_local(m.global_position))
+	for spot in fill_spots(castle.layout.rooms, lamp_spots):
+		lights.add_lamp(&"fill", castle.global_transform * Transform3D(Basis.IDENTITY, spot))
 	# Işık noktası olmayan şato karanlık kalmasın.
 	if lamps.is_empty():
 		for r in castle.layout.rooms:
 			if not r.open_sky:
 				var center := r.rect.get_center()
 				lights.add_lamp(&"chandelier", castle.global_transform * Transform3D(Basis.IDENTITY, Vector3(center.x, r.floor_y() + minf(r.height - 0.6, 4.4), center.y)))
+
+## Yüksek odaların üst yarısını aydınlatacak noktalar. `lamps`: ışık noktalarının yerleri; hepsi şatonun
+## kendi konumundadır. Tepesinde zaten avize olan yer atlanır.
+static func fill_spots(rooms: Array[LevelLayout.Room], lamps: Array[Vector3]) -> Array[Vector3]:
+	var spots: Array[Vector3] = []
+	for r in rooms:
+		if r.open_sky or r.height < TALL_ROOM:
+			continue
+		var count := Vector2i((r.rect.size / FILL_EVERY).ceil())
+		for x in count.x:
+			for z in count.y:
+				var at := r.rect.position + r.rect.size * Vector2(x + 0.5, z + 0.5) / Vector2(count)
+				var spot := Vector3(at.x, r.floor_y() + r.height - FILL_BELOW_CEILING, at.y)
+				var lit := false
+				for lamp in lamps:
+					if lamp.y > r.floor_y() + TALL_ROOM - 1.0 and Vector2(lamp.x - spot.x, lamp.z - spot.z).length() < FILL_EVERY / 2.0:
+						lit = true
+				if not lit:
+					spots.append(spot)
+	return spots
 
 ## Kolla yakılan avizelerin numaraları. Onlar sönük başlar, ışıklarını etkileşim masası açar.
 func _switched_lights(castle: Level) -> Array[int]:

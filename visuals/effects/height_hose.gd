@@ -3,6 +3,8 @@ extends MeshInstance3D
 ## Boy veren ile alan arasındaki hortum. `stop()` deyince alana doğru toplanıp silinir.
 
 const CHEST := 0.62  # gövde boyunun oranı
+const TUBE := 0.035  # m, normal boyda hortumun yarıçapı
+const RING := 0.48   # m, normal boyda ok halkasının yarıçapı
 
 var giver: Node3D
 var receiver: Node3D
@@ -67,10 +69,27 @@ func _follow() -> void:
 	_material.set_shader_parameter(&"to_point", to)
 	_sparks_down.global_position = giver.global_position + Vector3.UP * 0.1
 	_sparks_up.global_position = receiver.global_position + Vector3.UP * 0.1
+	_material.set_shader_parameter(&"radius", TUBE * ring_scale(maxf(_height(giver), _height(receiver))))
+	_fit(_sparks_down, _height(giver), 0.85)
+	_fit(_sparks_up, _height(receiver), 0.2)
+
+## Ok halkası gövdeyi sarar: cücede dar ve alçak, devde geniş ve yüksek.
+func _fit(sparks: GPUParticles3D, height: float, along: float) -> void:
+	var m: ParticleProcessMaterial = sparks.process_material
+	var scale_by := ring_scale(height)
+	m.emission_ring_radius = RING * scale_by
+	m.emission_ring_inner_radius = RING * 0.88 * scale_by
+	m.emission_shape_offset = Vector3.UP * height * along
+	m.emission_ring_height = height * 0.3
+
+static func ring_scale(height: float) -> float:
+	return clampf(height / Tuning.HEIGHT_BASE, 0.5, 2.6)
 
 func _chest(body: Node3D) -> Vector3:
-	var height: float = body.get(&"body_height") if &"body_height" in body else Tuning.HEIGHT_BASE
-	return body.global_position + Vector3.UP * height * CHEST
+	return body.global_position + Vector3.UP * _height(body) * CHEST
+
+func _height(body: Node3D) -> float:
+	return body.get(&"body_height") if &"body_height" in body else Tuning.HEIGHT_BASE
 
 ## Alanın çevresinde yukarı, verenin çevresinde aşağı akan oklar.
 func _sparks(color: Color, direction: float) -> GPUParticles3D:
@@ -78,10 +97,6 @@ func _sparks(color: Color, direction: float) -> GPUParticles3D:
 	var m: ParticleProcessMaterial = p.process_material
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	m.emission_ring_axis = Vector3.UP
-	m.emission_ring_radius = 0.48
-	m.emission_ring_inner_radius = 0.42
-	m.emission_ring_height = 0.6
-	m.emission_shape_offset = Vector3.UP * (0.4 if direction > 0.0 else 1.6)
 	m.gravity = Vector3.ZERO
 	m.direction = Vector3.UP * direction
 	m.spread = 0.0

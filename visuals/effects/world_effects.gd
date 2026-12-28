@@ -25,6 +25,7 @@ func _ready() -> void:
 	EventBus.item_secured.connect(_on_item_secured)
 	EventBus.cat_state_changed.connect(_on_cat_state)
 	EventBus.owner_state_changed.connect(_on_owner_state)
+	EventBus.obstacle_state_changed.connect(_on_obstacle_state)
 	EventBus.player_caught.connect(_on_player_caught)
 	EventBus.player_freed.connect(_on_player_freed)
 	EventBus.player_left.connect(_on_player_left)
@@ -103,6 +104,15 @@ func _on_owner_state(state: EventBus.OwnerState) -> void:
 			EventBus.OwnerState.CHASING: MoodSign.Mood.ANGRY,
 			EventBus.OwnerState.RETURNING: MoodSign.Mood.NONE,
 		}[state], 0.5)
+
+func _on_obstacle_state(obstacle_id: int, tag: StringName, state: int) -> void:
+	if not ObstacleMoods.MOODS.has(tag):
+		return
+	for creature in get_tree().get_nodes_in_group(&"obstacles"):
+		# Anahtarı çekilen asker kendi üye kimliğiyle bildirilir ve sürüsünden ayrılır.
+		var alone: bool = creature.get(&"member_id") == obstacle_id
+		if creature.get(&"tag") == tag and (alone or creature.get(&"obstacle_id") == obstacle_id and not creature.get(&"unwound")):
+			set_mood(creature, ObstacleMoods.mood_of(tag, state), ObstacleMoods.size_of(tag))
 
 ## Canlının başının üstüne işaret koyar. Yüksekliği `sign_height` alanından, yoksa görünen boyundan alır.
 func set_mood(who: Node3D, mood: MoodSign.Mood, size := 0.38) -> void:

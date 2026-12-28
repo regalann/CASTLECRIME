@@ -9,6 +9,9 @@ class Lamp extends Marker3D:
 class Cat extends Node3D:
 	var cat_id := 3
 
+class Body extends Node3D:
+	var body_height := 1.85
+
 var visuals: Node3D
 var atmosphere: CastleAtmosphere
 var effects: WorldEffects
@@ -186,8 +189,41 @@ func test_levered_chandeliers_start_dark() -> void:
 	atmosphere.dress(castle, 4)
 	var levers := castle.markers(LevelMarker.Kind.SWITCH).filter(func(m: LevelMarker) -> bool: return m.settings.has("light"))
 	check("4. şatoda avize kolu yok", not levers.is_empty())
-	equal("yanan ışık", atmosphere.lights.lamps().size(), castle.markers(LevelMarker.Kind.LIGHT).size() - levers.size())
+	# Yüksek odaların dolgu ışığı bir ışık noktasından gelmez, sayıya girmez.
+	var lit := atmosphere.lights.lamps().filter(func(l: OmniLight3D) -> bool: return not l.get_parent().name.begins_with("Fill"))
+	equal("yanan ışık", lit.size(), castle.markers(LevelMarker.Kind.LIGHT).size() - levers.size())
+	var tall := castle.layout.rooms.filter(func(r: LevelLayout.Room) -> bool: return r.height >= CastleAtmosphere.TALL_ROOM and not r.open_sky)
+	check("yüksek odası olan şatoda dolgu ışığı yok", tall.is_empty() or lit.size() < atmosphere.lights.lamps().size())
 	castle.free()
+
+class Obstacle extends Node3D:
+	var obstacle_id := 5
+	var tag := &"soldiers"
+	var member_id := 0
+	var unwound := false
+	var sign_height := 1.0
+
+func test_obstacles_wear_their_mood() -> void:
+	var squad: Array[Obstacle] = []
+	for i in 2:
+		var soldier := Obstacle.new()
+		soldier.member_id = 1050 + i
+		soldier.add_to_group(&"obstacles")
+		add_child(soldier)
+		squad.append(soldier)
+	EventBus.obstacle_state_changed.emit(5, &"soldiers", 1)
+	for soldier in squad:
+		equal("asker bakıyor", (soldier.get_child(0) as MoodSign).mood, MoodSign.Mood.CURIOUS)
+	squad[0].unwound = true
+	EventBus.obstacle_state_changed.emit(1050, &"soldiers", 3)
+	EventBus.obstacle_state_changed.emit(5, &"soldiers", 2)
+	equal("kurması biten", (squad[0].get_child(0) as MoodSign).mood, MoodSign.Mood.NONE)
+	equal("öteki", (squad[1].get_child(0) as MoodSign).mood, MoodSign.Mood.ANGRY)
+	EventBus.obstacle_state_changed.emit(5, &"geese", 0)
+	equal("başka canlının durumu karıştı", (squad[1].get_child(0) as MoodSign).mood, MoodSign.Mood.ANGRY)
+	equal("bilinmeyen durum", ObstacleMoods.mood_of(&"dragon", 9), MoodSign.Mood.NONE)
+	for soldier in squad:
+		soldier.free()
 
 func test_ground_leaves_cellars_open() -> void:
 	var cellar := Rect2(4, 4, 8, 8)
@@ -204,6 +240,57 @@ func test_ground_leaves_cellars_open() -> void:
 			area += piece.get_area()
 		near("delik mahzen kadar değil", area, (24.0 + 2.0 * CastleSurroundings.REACH) * (20.0 + 2.0 * CastleSurroundings.REACH) - cellar.get_area())
 		outside.free()
+
+## İki kat yüksek odanın üst yarısı meşalelere uzaktır; tavana yakın dolgu ışığı alır.
+func test_tall_rooms_are_lit_up_high() -> void:
+	var low := LevelLayout.Room.new()
+	low.rect = Rect2(0, 0, 8, 8)
+	var tall := LevelLayout.Room.new()
+	tall.rect = Rect2(8, 0, 16, 8)
+	tall.voids = [Vector3i(1, 1, 0)]
+	var yard := LevelLayout.Room.new()
+	yard.rect = Rect2(24, 0, 8, 8)
+	yard.voids = [Vector3i(1, 3, 0)]
+	yard.open_sky = true
+	var rooms: Array[LevelLayout.Room] = [low, tall, yard]
+	var spots := CastleAtmosphere.fill_spots(rooms, [])
+	equal("dolgu ışığı sayısı", spots.size(), 2)
+	for spot in spots:
+		check("dolgu ışığı yüksek odanın dışında", tall.rect.has_point(Vector2(spot.x, spot.z)))
+		check("dolgu ışığı üst yarıda değil", spot.y > tall.height * 0.5 and spot.y < tall.height)
+	var chandelier: Array[Vector3] = [Vector3(12, 5.7, 4), Vector3(20, 2.5, 4)]
+	equal("avizenin yanında dolgu ışığı", CastleAtmosphere.fill_spots(rooms, chandelier).size(), 1)
+
+func test_fill_lights_cast_no_shadow() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	atmosphere.dress_with(visuals, 1, [], [])
+	atmosphere.lights.add_lamp(&"fill", Transform3D(Basis.IDENTITY, Vector3(0, 6, 0)))
+	await frames(2)
+	equal("ışık sayısı", atmosphere.lights.lamps().size(), 1)
+	check("dolgu ışığı gölge düşürüyor", not atmosphere.lights.lamps()[0].shadow_enabled)
+
+## Boy sınırı yok: hortum ve ok halkası yarım metrelik cüceye de 7 metrelik deve de uyar.
+func test_hose_fits_dwarves_and_giants() -> void:
+	near("normal boyda halka", HeightHose.ring_scale(Tuning.HEIGHT_BASE), 1.0)
+	check("cücenin halkası daralmadı", HeightHose.ring_scale(0.5) < 1.0)
+	check("devin halkası genişlemedi", HeightHose.ring_scale(7.25) > 2.0)
+	var giant := Body.new()
+	giant.body_height = 7.25
+	add_child(giant)
+	var dwarf := Body.new()
+	dwarf.body_height = 0.5
+	add_child(dwarf)
+	dwarf.position = Vector3(2, 0, 0)
+	var hose := HeightHose.between(dwarf, giant)
+	add_child(hose)
+	await frames(3)
+	var rings := hose.find_children("*", "GPUParticles3D", true, false)
+	equal("ok halkası sayısı", rings.size(), 2)
+	var offsets: Array = rings.map(func(p: GPUParticles3D) -> float: return (p.process_material as ParticleProcessMaterial).emission_shape_offset.y)
+	check("cücenin okları başının üstünde", offsets.min() < 0.5)
+	check("devin okları ayak dibinde kaldı", offsets.max() > 1.0)
 
 func test_height_hose_lives_with_the_flow() -> void:
 	for id in [1, 2]:
@@ -264,6 +351,26 @@ func test_moods_follow_the_cat_and_the_owner() -> void:
 	cat.free()
 	EventBus.cat_state_changed.emit(3, EventBus.CatState.CHASING)
 	check("silinen kedi hata vermedi", true)
+
+## Yüksek raftaki eşya aşağıdan bakana sürekli parlar; rafın yeri değişince parıltı eşyayla gider.
+func test_high_loot_glows_from_below() -> void:
+	equal("göz hizasındaki eşyanın halesi", LootGlints.halo_strength(0.5), 0.0)
+	equal("tepedeki eşyanın halesi", LootGlints.halo_strength(4.5), 1.0)
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	camera.position = Vector3(0, 1.7, 0)
+	var item := Node3D.new()
+	item.add_to_group(LootGlints.GROUP)
+	add_child(item)
+	item.position = Vector3(0, 6.2, -4)
+	var glints := effects.find_children("*", "LootGlints", true, false)[0] as LootGlints
+	await frames(2)
+	check("tepedeki eşya parlamıyor", glints.multimesh.visible_instance_count >= 1)
+	item.position = Vector3(3, 5.0, -4)
+	await frames(2)
+	check("rafı değişen eşya parlamıyor", glints.multimesh.visible_instance_count >= 1)
+	item.free()
 
 func test_glints_only_on_visible_loot() -> void:
 	var camera := Camera3D.new()
