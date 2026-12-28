@@ -6,43 +6,18 @@
 # Godot'yu sırayla $GODOT, PATH ve önbellekte arar; Linux'ta bulamazsa indirir.
 set -euo pipefail
 
-VERSION=4.8
-SHA512=3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
 TIMEOUT=${TEST_TIMEOUT:-300}
 CORES=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
 # Ağ testleri kendi istemcilerini de açar; bütün çekirdekleri doldurmak zamanlamayı bozar.
 JOBS=${TEST_JOBS:-$((CORES > 3 ? CORES / 2 : 1))}
 root=$(cd "$(dirname "$0")/.." && pwd)
-name="Godot_v$VERSION-stable_linux.x86_64"
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/castlecrime"
-
-find_godot() {
-	if [[ -n "${GODOT:-}" ]]; then echo "$GODOT"; return; fi
-	if command -v godot >/dev/null; then command -v godot; return; fi
-	if [[ ! -x "$cache/$name" ]]; then
-		if [[ "$(uname -sm)" != "Linux x86_64" ]]; then
-			echo "Godot $VERSION bulunamadı. Yolunu GODOT değişkenine yaz." >&2
-			return 1
-		fi
-		echo "Godot $VERSION indiriliyor..." >&2
-		mkdir -p "$cache"
-		curl -fsSL -o "$cache/$name.zip" "https://github.com/godotengine/godot/releases/download/$VERSION-stable/$name.zip"
-		echo "$SHA512  $cache/$name.zip" | sha512sum -c --quiet >&2 || return 1
-		unzip -qo "$cache/$name.zip" -d "$cache"
-	fi
-	echo "$cache/$name"
-}
+source "$root/tests/godot.sh"
 
 # timeout macOS'ta hazır gelmez.
 export TIMEOUT
 limited() { if command -v timeout >/dev/null; then timeout "$TIMEOUT" "$@"; else "$@"; fi; }
 
 godot=$(find_godot)
-found=$("$godot" --version)
-if [[ "$found" != "$VERSION.stable"* ]]; then
-	echo "Godot $VERSION-stable gerekli, bulunan: $found" >&2
-	exit 1
-fi
 
 # .godot/ depoya girmez; kayıtlar da orada kalır.
 # Her koşunun klasörü ayrı; aynı klasörde iki koşu birbirini bozmaz. Bir günden eskiler silinir.

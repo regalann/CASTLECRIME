@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Beş oyunculu soygun: beş ayrı oyun aynı odada kendi başına oynar, sonunda gördükleri karşılaştırılır.
+#   tests/trial.sh                 on şatonun hepsi, şato başına yaklaşık 55 saniye
+#   tests/trial.sh 3 7             3. ve 7. gün
+#   tests/trial.sh 3 --time=90     90 saniye oynarlar (yazılmazsa 40)
+#   tests/trial.sh 3 --giant       önce dört cüce ve bir dev olurlar
+#   tests/trial.sh 3 --bad-net     kötü internet: 80-110 ms gecikme, %5 kayıp
+#   tests/trial.sh 3 --outage=8    ortasında bağlantı 8 saniye kesilir
+set -euo pipefail
+
+CORES=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
+# Bir deneme beş oyun açar; makine yetişemezse oyuncular yavaşlar ve kare süresi yanıltır.
+JOBS=${TEST_JOBS:-$((CORES > 7 ? CORES / 4 : 1))}
+root=$(cd "$(dirname "$0")/.." && pwd)
+source "$root/tests/godot.sh"
+days=()
+options=()
+for arg in "$@"; do
+	if [[ "$arg" == --* ]]; then options+=("$arg"); else days+=("$arg"); fi
+done
+[[ ${#days[@]} -gt 0 ]] || days=(1 2 3 4 5 6 7 8 9 10)
+
+godot=$(find_godot)
+mkdir -p "$root/.godot/tests"
+logs=$(mktemp -d "$root/.godot/tests/$(date +%H%M%S)-deneme-XXXX")
+"$godot" --headless --path "$root" --import >"$logs/import.log" 2>&1
+
+run_one() {
+	local day=$1 log="$logs/$1.log"
+	shift
+	if ! "$godot" --headless --max-fps 60 --path "$root" res://tests/trial/heist_trial.tscn -- "--day=$day" "$@" >"$log" 2>&1; then
+		echo "BOZUK" >>"$log"
+	fi
+	if ! grep '^DENEME\|^HATA\|^  Kullan' "$log"; then
+		echo "HATA: $day. gün sonuna kadar çalışmadı, kaydı: $log"
+	fi
+}
+export -f run_one
+export godot root logs
+printf '%s\0' "${days[@]}" | xargs -0 -n 1 -P "$JOBS" bash -c 'run_one "${@: -1}" "${@:1:$#-1}"' _ ${options[@]+"${options[@]}"}
+
+broken=$( (grep -l '^BOZUK' "$logs"/*.log || true) | wc -l | tr -d ' ')
+echo
+echo "TOPLAM: ${#days[@]} şato, $broken bozuk. Kayıtlar: $logs"
+[[ $broken == 0 ]]
