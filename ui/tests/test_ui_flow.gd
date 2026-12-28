@@ -371,6 +371,20 @@ func test_shortest_player_is_not_asked_to_give() -> void:
 	check("arkadaşı boy verince yine verebilir", ui.hud.give.can_give())
 
 
+func test_empty_hand_can_shove() -> void:
+	_heist()
+	var me := session.local_id()
+	check("yanında kimse yok", not ui.hud.give.can_shove())
+	EventBus.shove_target_changed.emit(FRIEND)
+	check("arkadaşı itebilir", ui.hud.give.can_shove())
+	EventBus.height_flow_started.emit(me, FRIEND)
+	check("boy akarken ipucu çekilir", not ui.hud.give.can_shove())
+	EventBus.height_flow_stopped.emit(me, FRIEND, EventBus.HeightStop.RELEASED)
+	check("akış bitince döner", ui.hud.give.can_shove())
+	EventBus.shove_target_changed.emit(0)
+	check("arkadaşı gidince kalkar", not ui.hud.give.can_shove())
+
+
 func test_giant_and_dwarfs() -> void:
 	_heist()
 	var me := session.local_id()

@@ -74,3 +74,6 @@ func place_of(item_id: int) -> Vector3:
 
 func where() -> Vector3:
 	return stage.spawner.local_body().global_position
+
+func is_stunned(peer_id: int) -> bool:
+	return stage.spawner.bodies[peer_id].is_stunned()

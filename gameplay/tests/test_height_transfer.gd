@@ -102,6 +102,19 @@ func test_giant_and_dwarf_around_a_shelf() -> void:
 	await frames(3)
 	equal("duvar keser", stops, [Stop.OUT_OF_RANGE] as Array[EventBus.HeightStop])
 
+## Sersemleyen veremez ama arkadaşı ona verebilir.
+func test_stunned_cannot_give() -> void:
+	give(1, 2)
+	await frames(5)
+	EventBus.player_stunned.emit(1, 3, 1.0)
+	equal("sersemleyince kesilir", stops, [Stop.UNAVAILABLE] as Array[EventBus.HeightStop])
+	give(1, 2)
+	equal("sersemken başlamaz", stops, [Stop.UNAVAILABLE, Stop.UNAVAILABLE] as Array[EventBus.HeightStop])
+	stops.clear()
+	give(3, 1)
+	await frames(5)
+	check("sersem arkadaşa verilir", stops.is_empty() and host.height_of(1) > host.height_of(3))
+
 func test_mutual_giving_refused() -> void:
 	give(1, 2)
 	give(2, 1)

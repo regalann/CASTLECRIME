@@ -75,6 +75,11 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 - Envanter: 5 küçük eşya. [E] Büyük eşya elde taşınır ve yavaşlatır; bazıları iki kişi ister. [V]
 - Kırılgan eşya düşünce değerinin bir kısmını kaybeder ve gürültü yapar. [V]
 
+### Arkadaşlar arası şakalar
+- Arkadaşına attığın eşya kafasına gelirse sersemler. [E] Küçük eşya 1,7, en ağırı 3 saniye: yürüyemez, eli tutmaz, elindekini düşürür, ekranı döner. Ayıldıktan sonra 3 saniye yeniden sersemlemez, kimse kilitli kalmaz. Yukarı atan, eşyayı kendi kafasına yer. [V]
+- Eli boşken sol tık, yanındaki arkadaşı iter. [E: "gibi şeyler", ayrıntı V] Ne kadar uzağa savrulacağı ikisinin boyundan çıkar: eşit boyda yaklaşık 1,7 m, cüce devi ancak dürter, dev cüceyi 6 m uçurur ve sersemletir.
+- İtilen, zıplamaktan yükseğe çıkmaz: şaka boy istemenin yerine geçmez. Şakanın bedeli gürültüdür; çarpan eşya ve itiş sayacı doldurur. [V]
+
 ## 3. Görünüm
 
 Sade, köşeli, abartılı oranlı karakterler; mum ışığı ve ay ışığıyla aydınlanan sıcak bir şato. Korkunç değil, komik. Düşük poligon seçimi hem performans hem depo boyutu içindir. [V] Oyun Türkçe ve İngilizcedir; oyuncu dili ana menünün köşesinden ya da ayarlardan seçer. [E] Metinler koda gömülmez, anahtarla çağrılır.

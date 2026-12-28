@@ -1,6 +1,7 @@
 class_name GiveView
 extends Control
-## Boy verme: ipucu, akış ve durma nedeni. Akışta iki ad yan yana durur; biri kısalırken diğeri uzar.
+## Arkadaşına bakınca: boy verme ipucu, akış ve durma nedeni; eli boşsa itme ipucu.
+## Akışta iki ad yan yana durur; biri kısalırken diğeri uzar.
 
 const _STOP_KEYS := {
 	EventBus.HeightStop.OUT_OF_RANGE: &"GIVE_TOO_FAR",
@@ -11,10 +12,12 @@ const _NOTE_TIME := 2.2
 var book: CrewBook
 
 var _target := 0
+var _shovable := 0   # boş elle itebileceği arkadaş
 var _flows: Array[Vector2i] = []   # veren, alan
 var _note := &""
 var _note_left := 0.0
 var _hint_grow := Springs.new(1, 0.0)
+var _shove_grow := Springs.new(1, 0.0)
 var _time := 0.0
 var _hint := StretchStyle.small()
 var _giver := StretchStyle.big()
@@ -29,6 +32,9 @@ func _ready() -> void:
 	EventBus.height_target_changed.connect(func(id: int) -> void:
 		_target = id
 		_refresh())
+	EventBus.shove_target_changed.connect(func(id: int) -> void:
+		_shovable = id
+		_refresh())
 	EventBus.height_flow_started.connect(func(giver: int, receiver: int) -> void:
 		_flows.append(Vector2i(giver, receiver))
 		_note_left = 0.0
@@ -37,6 +43,7 @@ func _ready() -> void:
 	EventBus.phase_changed.connect(func(_phase: EventBus.Phase, _day: int) -> void:
 		_flows.clear()
 		_target = 0
+		_shovable = 0
 		_refresh())
 
 
@@ -58,6 +65,11 @@ func can_give() -> bool:
 	return book.local() != null and book.local().height >= Tuning.HEIGHT_MIN + 0.005
 
 
+## Boy akarken itme ipucu görünmez; akışın adları onun yerindedir.
+func can_shove() -> bool:
+	return _shovable != 0 and my_flow() == Vector2i.ZERO
+
+
 func note() -> StringName:
 	return _note if _note_left > 0.0 else &""
 
@@ -77,6 +89,7 @@ func _refresh() -> void:
 	if book == null:
 		return
 	_hint_grow.goal[0] = 100.0 if _target != 0 and my_flow() == Vector2i.ZERO else 0.0
+	_shove_grow.goal[0] = 100.0 if can_shove() else 0.0
 	queue_redraw()
 
 
@@ -84,7 +97,8 @@ func _process(delta: float) -> void:
 	if book == null or not is_visible_in_tree():
 		return
 	_time += delta
-	var busy := _hint_grow.step(delta) or my_flow() != Vector2i.ZERO
+	var busy := _hint_grow.step(delta)
+	busy = _shove_grow.step(delta) or busy or my_flow() != Vector2i.ZERO
 	if _note_left > 0.0:
 		_note_left -= delta
 		busy = true
@@ -106,6 +120,8 @@ func _draw() -> void:
 		StretchType.draw_centered(self, StretchType.upper(tr(_note)), Vector2(center.x, size.y * 0.71), 34.0, _hint, [grow])
 	elif _hint_grow.value[0] > 1.0:
 		_draw_hint(Vector2(center.x, size.y * 0.71))
+	if _shove_grow.value[0] > 1.0:
+		KeyHint.draw(self, Controls.USE_ITEM, tr(&"SHOVE_HINT"), Vector2(center.x, size.y * 0.71 + 60.0), [_shove_grow.value[0]])
 
 
 ## Nişan: boy verilebilecek arkadaş bulununca iki yandan uzar.

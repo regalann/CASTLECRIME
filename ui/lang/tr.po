@@ -28,6 +28,9 @@ msgstr "Sen"
 msgid "GIVE_HINT"
 msgstr "Boy ver"
 
+msgid "SHOVE_HINT"
+msgstr "İtekle"
+
 msgid "GIVE_NOTHING_LEFT"
 msgstr "Verecek boyun kalmadı"
 
@@ -359,7 +362,7 @@ msgid "ACT_INTERACT"
 msgstr "Al, aç, saklan"
 
 msgid "ACT_USE_ITEM"
-msgstr "Eşyayı kullan"
+msgstr "Eşyayı at, itekle"
 
 msgid "ACT_DROP_ITEM"
 msgstr "Usulca bırak"

@@ -33,11 +33,14 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 
 - **Yüzen** yerde sayılmaz (`is_grounded()` false), bu yüzden eşya alamaz; yoksa su yüksek rafa boy yerine geçerdi. Büyük eşyayı `swimming_changed(true)` gelince `interact/` düşürür. Sudan merdiven veya rampayla çıkılır, kenara tırmanılmaz.
 - **Rüzgâr ve ağ:** host'un hız sınırına `outside_push.length()` eklenmeli, yoksa savrulan oyuncu geri çekilir.
+- **Sersemlemek:** `EventBus.player_stunned` gelince o kadar saniye yürüyemez ve zıplayamaz; rüzgâr ve arkadaşları yine sürükler, bakabilir ve konuşabilir. Her makinede `is_stunned()`.
+- **İtilmek:** `EventBus.player_shoved` hızı gövdenin hızına eklenir (en çok `SHOVE_TOP`). Yere basana kadar havada yavaşlamaz ve yerdeki eşyanın üstünden uçar. Host hız denetimine `SHOVE_TOP` kadar pay verir.
+- **İçine giren eşya:** istemcide eşyalar donuktur, host onları gövdenin geriden gelen kopyasıyla iter. Gövdenin içine girmiş donuk eşyaya çarpılmaz; yoksa ikisi birbirini sürükleyip sonsuza kadar kayar.
 - **Tutulmak:** `EventBus.player_grabbed` gelince gövde o anda durur, duruşu değişmez, rüzgâr itmez; `player_released` ile çözülür. Tutulan oyuncu bakabilir, konuşabilir, boy alıp verebilir.
 
 ## LootBody (`loot_body.gd`)
 
-`RigidBody3D`; altına bir `CollisionShape3D` ve model eklenir, `mass` verilir. Çarpınca `impacted(speed)` ve ITEM gürültüsü yayar; maskesinde `LAYER_CREATURE` varsa canlıya değince `struck_creature` yayar. Bırakmak veya fırlatmak için `release(konum, hız)`. Yalnızca host'ta serbesttir, istemcide `freeze = true` olur ve itilince yerinden oynamaz, `push_requested` ile host'tan istenir; ITEM gürültüsünü istemcilere ağ katmanı taşır.
+`RigidBody3D`; altına bir `CollisionShape3D` ve model eklenir, `mass` verilir. Çarpınca `impacted(speed)` ve ITEM gürültüsü yayar; oyuncuya ya da, maskesinde `LAYER_CREATURE` varsa, canlıya çarpınca `struck(gövde, hız)` yayar. Bırakmak veya fırlatmak için `release(konum, hız)`. Yalnızca host'ta serbesttir, istemcide `freeze = true` olur ve itilince yerinden oynamaz, `push_requested` ile host'tan istenir; ITEM gürültüsünü istemcilere ağ katmanı taşır.
 
 ## Seviye için ölçüler
 

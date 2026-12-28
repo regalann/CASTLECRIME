@@ -5,8 +5,8 @@ extends RigidBody3D
 ## Değer, kırılma ve envanter `interact/` işidir; kırılma için `impacted` dinlenir.
 
 signal impacted(speed: float)
-## Fırlatılan eşya bir canlının gövdesine (LAYER_CREATURE) çarptı.
-signal struck_creature()
+## Eşya bir oyuncuya ya da, maskesinde varsa, bir canlıya (LAYER_CREATURE) çarptı. speed: kaybettiği hız.
+signal struck(body: CollisionObject3D, speed: float)
 
 var _last_velocity := Vector3.ZERO
 var _cooldown := 0.0
@@ -26,8 +26,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		return
 	for i in state.get_contact_count():
 		var other := state.get_contact_collider_object(i) as CollisionObject3D
-		if other and other.collision_layer & BodyTuning.LAYER_CREATURE:
-			struck_creature.emit()
+		if other and other.collision_layer & (BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_CREATURE):
+			struck.emit(other, change)
 			break
 	if _cooldown > 0.0:
 		return
