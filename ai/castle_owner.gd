@@ -41,6 +41,7 @@ func setup(p_world: Creatures, marker: LevelMarker) -> void:
 	_bed = marker.global_position
 	_bed_yaw = rotation.y
 	_loudest_at = _bed
+	add_to_group(&"castle_owner")
 	_add_view(VIEW, MODEL)
 	add_child(view)
 

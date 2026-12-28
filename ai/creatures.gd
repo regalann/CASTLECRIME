@@ -46,8 +46,7 @@ func _ready() -> void:
 	EventBus.player_left.connect(thieves.remove)
 	EventBus.cat_state_changed.connect(_on_cat_state_changed)
 	EventBus.owner_state_changed.connect(_on_owner_state_changed)
-	if EventBus.has_signal(&"noise_mask_changed"):
-		EventBus.connect(&"noise_mask_changed", func(on: bool) -> void: _masked = on)
+	EventBus.noise_mask_changed.connect(func(on: bool) -> void: _masked = on)
 	if castles and castles.castle and castles.is_loaded(castles.day):
 		_on_castle_ready(castles.day)
 
@@ -69,9 +68,9 @@ func setup(castle: Level) -> void:
 		_spawn(castle_owner, marker)
 	if _is_host():
 		_prepare_navigation()
-		_announce_reset()
-	else:
-		_apply_known_states()
+		_cat_states.clear()
+		_owner_state = EventBus.OwnerState.SLEEPING
+	_announce_states()
 
 func clear() -> void:
 	for creature in _all:
@@ -124,19 +123,15 @@ func _prepare_navigation() -> void:
 	for cat in cats:
 		cat.use_navigation(_cat_map)
 
-## Dün uyanık kalan varsa bugün uyuyor olarak bildirilir.
-func _announce_reset() -> void:
-	for cat in cats:
-		if _cat_states.get(cat.cat_id, EventBus.CatState.SLEEPING) != EventBus.CatState.SLEEPING:
-			EventBus.cat_state_changed.emit(cat.cat_id, EventBus.CatState.SLEEPING)
-	if _owner_state != EventBus.OwnerState.SLEEPING:
-		EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
-
-func _apply_known_states() -> void:
+## Host günü uyuyarak başlatır. İstemcide son bilinen durum yeniden yayılır: soygun sürerken katılana
+## sinyal, gövdeler kurulmadan önce gelmiştir ve görüntüler onu kaçırmıştır.
+func _announce_states() -> void:
 	for cat in cats:
 		cat.state = _cat_states.get(cat.cat_id, EventBus.CatState.SLEEPING)
+		EventBus.cat_state_changed.emit(cat.cat_id, cat.state)
 	if castle_owner:
 		castle_owner.state = _owner_state
+		EventBus.owner_state_changed.emit(_owner_state)
 
 # --- Olaylar ---
 

@@ -1,0 +1,69 @@
+# ai/: kedi, şato sahibi ve öteki canlılar
+
+Oyun sahnesine tek düğüm konur: `ai/creatures.tscn`. Adı ve yolu her makinede aynı olmalıdır. Yanında `Castles` (CastleLoader) varsa onu kendisi bulur; `castle_ready` gelince canlıları doğurur, soygun başlayınca uyandırır. Kararı yalnızca host verir.
+
+| Dosya | İçindeki |
+|---|---|
+| `creatures.gd` | Doğurma, gürültüyü dağıtma, yemler, istemcilere yer ve hareket gönderme |
+| `creature.gd` | Ortak gövde: yol bulma, zemine basma, görüş çizgisi. Yeni canlı bunu genişletir. |
+| `cat.gd`, `castle_owner.gd` | Kedi ve şato sahibi |
+| `creature_ear.gd` | Duyduklarını biriktiren kulak |
+| `thief_watch.gd` | Kim ortada, kim saklı, kim zindanda |
+| `creature_tuning.gd` | Davranış sayıları [V]. Ortak olanlar `core/tuning.gd` içindedir. |
+| `demo/ai_demo.tscn` | Denemek için (F6): üç hırsız, süt, saklanma, bağırma |
+
+Test: `tests/run.sh ai/`
+
+## Kedi
+
+- Yanındaki adımı ve konuşmayı biriktirir. Tek yürüyen geçer; beş yürüyen, bir koşan veya bir iki saniye konuşan uyandırır.
+- En yakın hırsızı kovalar: yürüyeni yakalar, koşan kurtulur. Yakalayınca elindekini düşürtür ve miyavlar (gürültü 14). 22 saniyede yorulur, yatağına döner.
+- 2,20 m ve üstü, ayakta duran biri 4 m'ye girince uyurken bile kaçar, 20 saniye saklanır, döner. Çömelen uzun onu korkutmaz.
+- 6 m yakınına konan süte gider, 45 saniye hiçbir şeye aldırmaz. Uzağa konan süt yerde bekler.
+
+## Şato sahibi
+
+- Sayaç dolunca uyanır, 2,2 saniyede kalkar ve onu uyandıran sesin yerine gider. Merdivenden inmesi 7 saniye kadar sürer; saklanma zamanı budur.
+- 90 saniye oda oda arar; yolda duyduğu sese sapar. Fısıltıyı ve çömelerek yürümeyi ancak dibinde duyar.
+- 2,70'i 16 m'den, 1,85'i 12 m'den, 1,00'i ve çömelen 1,85'i 9 m'den görür. Uzaktakini fark etmesi bir saniye sürer.
+- Kovalarken 4,4 m/sn koşar. Boyu 2,22 m ve üstü olan kaçamaz, boyunu geri vermesi gerekir.
+- **Saklanan ve susan bulunmaz.** Bulunma yolları: girerken görülmek, içeride konuşmak, perde (ayakları 3,5 m'den görünür), kovalanırken onu kaybettiği yerin 2,5 m yakınındaki dolaba girmek.
+- Boş dolaplara da eğilip bakar. Dolu ama şüphelenmediği dolabı açmaz.
+- Süre bitince yatağına yürür. Yatınca `owner_state_changed(SLEEPING)` yayar, sayacı `rules/` sıfırlar. Dönerken gördüğünü yine kovalar.
+
+## Öteki masalarla anlaşma
+
+| Yön | Sinyal |
+|---|---|
+| Dinleriz | `castle_ready`, `phase_changed`, `noise_made`, `noise_meter_changed` (dolunca uyanır), `noise_mask_changed` (açıkken sağırdırlar), `hide_entered`/`hide_exited` (`spot_id`, `LevelMarker` HIDE kimliğidir), `player_freed`, `player_rejoined` |
+| `bait_placed(id, kind, konum)` | `interact/` yayar. Kedi yalnızca `&"milk"` ile ilgilenir. Biri geri alınırsa `item_picked_up` yeter. |
+| `bait_finished(id)` | Biz yayarız; kabı `interact/` boşaltır. |
+| `drop_forced(peer_id)` | Biz yayarız; elindekini `interact/` düşürür. |
+| `player_caught(peer_id)` | Biz yayarız; saklandığı yerden çıkarmak ve zindana taşımak `interact/` işidir. |
+| `cat_state_changed`, `owner_state_changed` | Değiştiği anda. Şato kurulunca başlangıç durumu da yayılır, soygun sürerken katılan istemcide son bilinen durum. |
+
+- **Gruplar:** hepsi `creatures`, kediler ayrıca `cats`, sahip `castle_owner`. `state` alanı her makinede doğrudur.
+- **Görüntü:** `animation/cat_view.tscn` ve `owner_view.tscn` varsa kendiliğinden eklenir, yoksa düz model. `look_at_point`, `pounce`, `peek`, `catch_player` çağrıları her makinede oynar.
+- **Kapılar:** canlılar gezinme ağıyla yürür, hiçbir gövdeye çarpmaz. Kapalı kanat katman 8'de ise görüşü keser.
+- **Ağ:** yerler 4. kanaldan saniyede 20 kez gider.
+
+## Durumların anlamı
+
+| Kedi | |
+|---|---|
+| `SLEEPING` | Yatağında uyur |
+| `STIRRING` | Yatağında kulak kabartır ya da uykulu uykulu yatağına yürür (hızından ayrılır) |
+| `CHASING` | 0,7 sn gerinir, sonra koşar. Yakalayınca 4 sn oturur; `pounce` o an çağrılır. |
+| `SCARED` | Önce kaçar, varınca 20 sn büzülür |
+| `DRINKING` | Süte yürümeye başlayınca başlar; içme, durunca |
+
+| Sahip | |
+|---|---|
+| `SLEEPING` | Yatağında uyur |
+| `SEARCHING` | 2,2 sn kalkar, sonra arar. Saklanma yerine bakarken `peek`, yakalayınca `catch_player` çağrılır. |
+| `CHASING` | Koşar |
+| `RETURNING` | Yatağına yürür |
+
+## Yeni canlı eklemek
+
+`Creature`'ı genişlet; `setup` içinde görüntüyü ekle, `think(delta)` içinde karar ver, `on_noise` ile dinle. `travel`, `face`, `clear_line`, `path_length` hazırdır. Ardından `Creatures.setup` içinde kendi noktasından doğur.

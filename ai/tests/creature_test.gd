@@ -57,6 +57,7 @@ func before_each() -> void:
 	level = load("res://levels/castles/castle_01.tscn").instantiate()
 	add_child(level)
 	await level.wait_navigation()
+	await frames(1)
 	creatures = Creatures.new()
 	add_child(creatures)
 	creatures.set_physics_process(false)

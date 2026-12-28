@@ -11,6 +11,7 @@ const EYE := 0.35
 const MILK := &"milk"
 const THINK_INTERVAL := 0.25       # sn, yol soran kararların aralığı
 
+## `cat_state_changed` ile aynı kimlik.
 var cat_id := 0
 var state := State.SLEEPING
 var ear := CreatureEar.new()
@@ -29,6 +30,7 @@ var _hiding := false    # kaçtığı yere vardı
 func setup(p_world: Creatures, marker: LevelMarker) -> void:
 	super(p_world, marker)
 	cat_id = marker.id
+	add_to_group(&"cats")
 	_bed = marker.global_position
 	_bed_yaw = rotation.y
 	_add_view(VIEW, MODEL)
