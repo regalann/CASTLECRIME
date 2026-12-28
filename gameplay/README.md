@@ -80,7 +80,8 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 
 ## Varsayımlar [V]
 
-- Oyundan çıkanın boyu kimseye dağıtılmaz. Aynı gün dönerse kaldığı boydan sürer.
+- Oyundan çıkan, arkadaşlarından aldığı boyu geride bırakır: fazlası, normal boyunun altında kalanlara eksikleri oranında döner. Böylece kalanlar yüksek eşyalara yine yetişir ve kimse bununla normal boyunu aşamaz.
+- Boy verip kısalmışken çıkan, aynı gün dönerse kaldığı boydan sürer; çıkıp girerek kimse uzayamaz.
 - İki kişi birbirine aynı anda boy veremez, ama birkaç kişi aynı kişiye verebilir.
 - Saklanan oyuncu boy alıp veremez.
 - Boylar `LOBBY` evresinde, yani yeni günün başında sıfırlanır.

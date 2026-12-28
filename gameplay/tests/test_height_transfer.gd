@@ -122,21 +122,37 @@ func test_nobody_changes_height_alone() -> void:
 	for id: int in [1, 2, 3]:
 		equal("kimse vermeden boy değişmez", host.height_of(id), Tuning.HEIGHT_BASE)
 
-func test_leaving_does_not_change_others() -> void:
+func test_leaver_returns_what_was_given() -> void:
+	give(1, 2)
+	await frames(60)
+	give(3, 2)
+	await frames(60)
+	b.free()
+	await frames(5)
+	equal("iki aktarım da biter", stops, [Stop.UNAVAILABLE, Stop.UNAVAILABLE] as Array[EventBus.HeightStop])
+	near("veren normal boyuna döner", host.height_of(1), Tuning.HEIGHT_BASE)
+	near("az veren de normal boyunda kalır", host.height_of(3), Tuning.HEIGHT_BASE)
+	near("gövdeye de bildirilir", a.height, Tuning.HEIGHT_BASE)
+	host._on_player_rejoined(2, 7)
+	b = spawn(7, Vector3(1.5, 0, 0))
+	await frames(3)
+	near("dönen, bıraktığı boyu geri alamaz", b.height, Tuning.HEIGHT_BASE)
+	near("toplam korunur", host.total_height(), Tuning.HEIGHT_BASE * 3)
+
+func test_leaving_giver_stays_short() -> void:
 	give(1, 2)
 	await frames(60)
 	var giver := host.height_of(1)
 	var receiver := host.height_of(2)
-	b.free()
+	a.free()
 	await frames(5)
-	equal("aktarım biter", stops, [Stop.UNAVAILABLE] as Array[EventBus.HeightStop])
-	near("ayrılanın boyu dağıtılmaz", host.height_of(1), giver, 0.01)
-	equal("diğeri de değişmez", host.height_of(3), Tuning.HEIGHT_BASE)
-	host._on_player_rejoined(2, 7)
-	b = spawn(7, Vector3(1.5, 0, 0))
+	near("alan, aldığı boyla kalır", host.height_of(2), receiver, 0.01)
+	equal("vermeyenin boyu değişmez", host.height_of(3), Tuning.HEIGHT_BASE)
+	host._on_player_rejoined(1, 7)
+	a = spawn(7, Vector3.ZERO)
 	await frames(3)
+	near("dönen kaldığı boydan sürer", a.height, giver, 0.01)
 	near("toplam korunur", host.total_height(), Tuning.HEIGHT_BASE * 3)
-	near("dönen kaldığı boydan sürer", b.height, receiver, 0.01)
 
 func test_new_day_resets() -> void:
 	give(1, 2)
