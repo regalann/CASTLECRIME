@@ -39,3 +39,10 @@ func configure_peer(peer: MultiplayerPeer, peer_id: int) -> void:
 		# ENet gecikme oynayınca hareket ve ses paketlerini kendiliğinden atar, sonra 5 saniyede bir azar azar açılır.
 		# Gönderdiğimiz az ve sabit olduğu için kısmanın yararı yok: yavaşlama 0.
 		enet_peer.throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0)
+
+func quality(peer: MultiplayerPeer, peer_id: int) -> String:
+	var enet_peer := (peer as EnetPeer).get_peer(peer_id)
+	if enet_peer == null:
+		return ""
+	var loss := enet_peer.get_statistic(ENetPacketPeer.PEER_PACKET_LOSS) / ENetPacketPeer.PACKET_LOSS_SCALE
+	return "%d ms, kayıp %%%.1f" % [enet_peer.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME), loss * 100.0]

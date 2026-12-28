@@ -36,6 +36,7 @@ var _seats: Dictionary[String, int] = {}    # host: kimlik -> o kişinin son pee
 var _attempt := 0
 var _hosting := false
 var _in_join := false
+var _since_note := 0.0
 
 func _ready() -> void:
 	_api = multiplayer as SceneMultiplayer
@@ -63,7 +64,9 @@ func host(player_name: String, via: NetTransport = transport) -> Error:
 		return ERR_ALREADY_IN_USE
 	var peer := via.create_host()
 	if peer == null:
+		NetLog.write("Oda kurulamadı, bağlantı noktası dolu olabilir")
 		return ERR_CANT_CREATE
+	NetLog.write("Oda kuruldu. " + _about_me())
 	_link = via
 	_api.multiplayer_peer = peer
 	_hosting = true
@@ -76,6 +79,7 @@ func host(player_name: String, via: NetTransport = transport) -> Error:
 func join(address: String, player_name: String, via: NetTransport = transport) -> Error:
 	if state != State.OFFLINE:
 		return ERR_ALREADY_IN_USE
+	NetLog.write("Bağlanılıyor: %s. %s" % [address, _about_me()])
 	_link = via
 	_my_name = player_name
 	state = State.CONNECTING
@@ -145,8 +149,14 @@ func kick(peer_id: int) -> void:
 static func _version() -> String:
 	return ProjectSettings.get_setting("application/config/version", "")
 
+static func _about_me() -> String:
+	return "Sürüm: %s, adresler: %s" % [_version() if _version() else "kaynaktan", ", ".join(NetAddress.all())]
+
 func _on_peer_authenticating(peer_id: int) -> void:
-	if not _api.is_server():
+	if _api.is_server():
+		NetLog.write("%d kapıda" % peer_id)
+	else:
+		NetLog.write("Odayı kuran cevap verdi")
 		_api.send_auth(peer_id, var_to_bytes([_version(), _my_name, identity]))
 
 func _on_auth_data(peer_id: int, data: PackedByteArray) -> void:
@@ -174,7 +184,10 @@ func _host_check(peer_id: int, hello: Variant) -> void:
 	if not reason and players.size() + _admitted.size() >= Tuning.MAX_PLAYERS:
 		reason = REASON_FULL
 	_api.send_auth(peer_id, String(reason).to_utf8_buffer() if reason else PackedByteArray([0]))
-	if not reason:
+	if reason:
+		var theirs := str(hello[0]) if hello is Array and hello else "?"
+		NetLog.write("%d alınmadı: %s, sürümü: %s" % [peer_id, reason, theirs.c_escape().left(40)])
+	else:
 		_admitted[peer_id] = [hello[1], hello[2]]
 		_api.complete_auth(peer_id)
 
@@ -183,6 +196,7 @@ func _drop_ghosts(token: String) -> void:
 	for key: String in _seats:
 		var old := _seats[key]
 		if key.get_slice("#", 0) == token and players.has(old) and movement.is_ghost(old):
+			NetLog.write("%s kopmuştu, geri geldi" % players[old].name)
 			_drop(old)
 
 ## Aynı bilgisayarda açılan ikinci oyun aynı kimliği taşır; ona "#2" diye ayrı yer verilir.
@@ -228,16 +242,33 @@ func _drop(peer_id: int) -> void:
 	_api.peer_disconnected.emit(peer_id)
 
 ## Çökeni ve interneti kesileni ENet'in cevapsız paketlerinden değil, kesilen hareketinden anlarız.
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if state != State.ONLINE:
 		return
+	_note_quality(delta)
 	if not _hosting:
 		if movement.silent_for(HOST_ID) > NetConfig.SILENCE_LIMIT:
+			NetLog.write("Odayı kurandan haber gelmiyor")
 			_end(REASON_HOST_LOST)
 		return
 	for id: int in players.keys():
 		if movement.silent_for(id) > NetConfig.SILENCE_LIMIT:
+			NetLog.write("%s adlı oyuncudan haber gelmiyor" % players[id].name)
 			_drop(id)
+
+## "Oyun takılıyor" diyenin sorunu ağda mı, bilgisayarında mı, günlükteki bu satırlardan anlaşılır.
+func _note_quality(delta: float) -> void:
+	_since_note += delta
+	if _since_note < NetConfig.NOTE_INTERVAL:
+		return
+	_since_note = 0.0
+	var parts: Array[String] = ["%d kare/sn" % Engine.get_frames_per_second()]
+	for id: int in players:
+		var quality := _link.quality(_api.multiplayer_peer, id)
+		if quality:
+			parts.append("%s: %s" % [players[id].name, quality])
+	if parts.size() > 1:
+		NetLog.write(", ".join(parts))
 
 func _on_join_timeout(attempt: int) -> void:
 	if state == State.CONNECTING and attempt == _attempt:
@@ -246,6 +277,7 @@ func _on_join_timeout(attempt: int) -> void:
 func _end(reason: StringName) -> void:
 	if state == State.OFFLINE:
 		return
+	NetLog.write("Oturum bitti: %s" % reason)
 	var was_host := _hosting
 	_hosting = false
 	state = State.OFFLINE
@@ -275,9 +307,12 @@ func _add_player(peer_id: int, wanted_name: String) -> void:
 
 func _insert_player(player: NetPlayer) -> void:
 	players[player.peer_id] = player
+	NetLog.write("%s girdi (%d)" % [player.name, player.peer_id])
 	EventBus.player_joined.emit(player.peer_id)
 
 func _remove_player(peer_id: int) -> void:
+	if state == State.ONLINE:
+		NetLog.write("%s çıktı" % players[peer_id].name)
 	players.erase(peer_id)
 	movement.remove_player(peer_id)
 	events.remove_player(peer_id)

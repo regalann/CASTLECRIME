@@ -114,6 +114,35 @@ func test_five_players_lobby_and_events() -> void:
 	check("host tarafı temizlendi", Net.players.is_empty() and spawner.bodies.is_empty() and not Net.is_online())
 	equal("aynı kapıda yeniden açılır", Net.host("Host"), OK)
 
+## Uzakta giremeyen arkadaşın sorunu yalnızca günlükten okunabilir.
+func test_log_tells_what_happened() -> void:
+	var log := LogCatcher.new()
+	OS.add_logger(log)
+	NetLog.enabled = true
+	Net.host("Ev")
+	await _exit_of(_bot("Eski", port, ["--version=2026.12.27-eski"]))
+	var a := await _join("Ada", port)
+	Net._since_note = NetConfig.NOTE_INTERVAL
+	await frames(5)
+	Net.kick(a)
+	await _until(func() -> bool: return Net.players.size() == 1)
+	Net.leave()
+	equal("adres bozuksa", Net.join("127.0.0.1:abc", "Ev"), ERR_CANT_CONNECT)
+	NetLog.enabled = false
+	OS.remove_logger(log)
+	var lines := log.lines
+	for expected: String in ["Oda kuruldu. Sürüm: ", "alınmadı: net_version_mismatch, sürümü: 2026.12.27-eski", "Ada girdi (%d)" % a,
+			"kare/sn, Ada: ", "Ada çıktı", "Oturum bitti: net_left", "Bağlanılıyor: 127.0.0.1:abc"]:
+		var at := lines.find_custom(func(line: String) -> bool: return expected in line)
+		check("sırasıyla yazar: %s (%s)" % [expected, log.lines], at >= 0)
+		lines = lines.slice(at + 1)
+
+class LogCatcher extends Logger:
+	var lines: Array[String] = []
+
+	func _log_message(message: String, _error: bool) -> void:
+		lines.append(message)
+
 func test_nobody_there() -> void:
 	var pid := _bot("Ada", port)
 	equal("oda yoksa vazgeçer", await _exit_of(pid), NetTestBot.exit_code(&"net_connect_failed"))
