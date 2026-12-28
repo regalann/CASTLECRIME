@@ -1,0 +1,6 @@
+# Betikler Windows'ta da çalışsın diye satır sonu her yerde aynıdır.
+* text=auto eol=lf
+*.glb binary
+*.png binary
+*.ogg binary
+*.wav binary
