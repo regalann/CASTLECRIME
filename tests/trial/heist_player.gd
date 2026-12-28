@@ -30,6 +30,8 @@ const SHARED_EVENTS: Array[StringName] = [
 ]
 
 var main: GameMain
+var phase := EventBus.Phase.LOBBY
+var day := 0
 var playing := false
 var _mischief := 0.0          # sıradaki hedefin bir arkadaş olma olasılığı
 var _seen: Dictionary[StringName, int] = {}
@@ -52,10 +54,15 @@ func _ready() -> void:
 	for event in SHARED_EVENTS:
 		EventBus.connect(event, _on_shared_event.bind(event))
 	EventBus.loot_total_changed.connect(func(total: int, quota: int) -> void: _money = Vector2i(total, quota))
+	EventBus.phase_changed.connect(_on_phase_changed)
 
 func _process(delta: float) -> void:
 	if playing:
 		_frame_ms.append(delta * 1000.0)
+
+func _on_phase_changed(new_phase: EventBus.Phase, new_day: int) -> void:
+	phase = new_phase
+	day = new_day
 
 func _on_shared_event(...args: Array) -> void:
 	var event: StringName = args.back()
@@ -82,6 +89,8 @@ func play(seconds: float, giant: int, tall: int, mischief: float) -> void:
 	playing = true
 	_mischief = mischief
 	_frame_ms.clear()
+	_used.clear()
+	_visited.clear()
 	main.world.set_controls_enabled(false)
 	_end = Time.get_ticks_msec() + int((seconds + POUR_LIMIT) * 1000.0)
 	if giant:
