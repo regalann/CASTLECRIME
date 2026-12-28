@@ -49,6 +49,7 @@ func build(hazards: Array[Marker3D], theme: CastleTheme, castle_transform := Tra
 				fogs[m.get(&"id")] = _fog(zone)
 			&"gold_floor":
 				add_child(_glitter(zone))
+				add_child(GoldFloor.spread(zone, theme))
 
 func is_submerged(point: Vector3) -> bool:
 	return waters.any(func(w: TideWater) -> bool: return w.covers(point))

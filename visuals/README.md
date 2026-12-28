@@ -12,7 +12,7 @@ Test: `tests/run.sh visuals`
 | `castle_atmosphere.gd` | Şato kurulunca gökyüzü, ay, sis, alevler, hava ve malzemeyi kurar |
 | `lights/` | Alev ve titreyen ışıklar |
 | `ambience/` | Yağmur, kar, deniz sisi, kor; havada süzülen toz, tüy, konfeti; duvarların dışındaki orman ve deniz |
-| `zones/` | Alanı veya zamanı olan engeller: su baskını, yer sisi, rüzgâr, altın zemin, çan ve horultu halkaları |
+| `zones/` | Alanı veya zamanı olan engeller: su baskını, yer sisi, rüzgâr, altın zemin (serpili paralarla), çan ve horultu halkaları |
 | `materials/` | Duvar ve zemin modellerinin temaya göre boyanması |
 | `effects/` | Boy hortumu, gürültü halkası, canlıların baş üstü işaretleri, eşya parıltısı, para |
 
