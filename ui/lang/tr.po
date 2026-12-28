@@ -1,0 +1,536 @@
+msgid ""
+msgstr ""
+"Language: tr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "OWNER_SNORE"
+msgstr "Horrr…"
+
+msgid "OWNER_STIR"
+msgstr "Hmm?"
+
+msgid "OWNER_WHO"
+msgstr "Kim o?!"
+
+msgid "HUD_TARGET"
+msgstr "Hedef"
+
+msgid "HUD_ME"
+msgstr "Sen"
+
+msgid "GIVE_HINT"
+msgstr "Boy ver"
+
+msgid "GIVE_TOO_FAR"
+msgstr "Çok uzaklaştın"
+
+msgid "GIVE_GIVER_MIN"
+msgstr "Daha fazla kısalamazsın"
+
+msgid "GIVE_RECEIVER_MAX"
+msgstr "Arkadaşın tavana değdi"
+
+msgid "KEY_MOUSE_LEFT"
+msgstr "Sol tık"
+
+msgid "KEY_MOUSE_RIGHT"
+msgstr "Sağ tık"
+
+msgid "KEY_MOUSE_MIDDLE"
+msgstr "Orta tık"
+
+msgid "TOAST_OWNER_AWAKE"
+msgstr "Şato sahibi uyandı!"
+
+msgid "TOAST_STILL_LOADING"
+msgstr "Şato daha hazır değil"
+
+msgid "TOAST_OWNER_ASLEEP"
+msgstr "Ev sahibi uyumaya gitti"
+
+msgid "TOAST_QUOTA_REACHED"
+msgstr "Hedef tamam!"
+
+msgid "TOAST_GRABBED"
+msgstr "Tutuldun! Yardım çağır!"
+
+msgid "OWNER_DEAF"
+msgstr "Hiçbir şey duymuyor"
+
+msgid "MENU_HOST"
+msgstr "Oyun kur"
+
+msgid "MENU_JOIN"
+msgstr "Katıl"
+
+msgid "MENU_SETTINGS"
+msgstr "Ayarlar"
+
+msgid "MENU_QUIT"
+msgstr "Çıkış"
+
+msgid "MENU_CONNECT"
+msgstr "Bağlan"
+
+msgid "MENU_BACK"
+msgstr "Geri"
+
+msgid "MENU_CANCEL"
+msgstr "Vazgeç"
+
+msgid "MENU_DONE"
+msgstr "Tamam"
+
+msgid "MENU_CONNECTING"
+msgstr "Kapı çalınıyor…"
+
+msgid "MENU_BAD_ADDRESS"
+msgstr "Bu adres olmadı, bir daha bak"
+
+msgid "MENU_HOST_FAILED"
+msgstr "Oda kurulamadı; oyun zaten açık olabilir"
+
+msgid "MENU_START"
+msgstr "Soyguna başla"
+
+msgid "MENU_READY"
+msgstr "Hazırım"
+
+msgid "MENU_NOT_READY"
+msgstr "Vazgeçtim"
+
+msgid "MENU_LEAVE"
+msgstr "Ayrıl"
+
+msgid "MENU_RESUME"
+msgstr "Devam"
+
+msgid "MENU_FINISH_DAY"
+msgstr "Kaçalım"
+
+msgid "MENU_NEXT_DAY"
+msgstr "Sıradaki şato"
+
+msgid "MENU_RETRY"
+msgstr "Bir daha"
+
+msgid "MENU_NEW_RUN"
+msgstr "Baştan"
+
+msgid "LABEL_NAME"
+msgstr "Adın"
+
+msgid "LABEL_ADDRESS"
+msgstr "Arkadaşının adresi"
+
+msgid "NAME_DEFAULT"
+msgstr "Hırsız"
+
+msgid "DAY"
+msgstr "%d. gün"
+
+msgid "LOBBY_EMPTY"
+msgstr "Boş"
+
+msgid "LOBBY_BEWARE"
+msgstr "Bu gece dikkat"
+
+msgid "LOBBY_WAIT_HOST"
+msgstr "Odayı kuranın başlatması bekleniyor"
+
+msgid "LOBBY_NOT_READY"
+msgstr "%d kişi daha hazır değil"
+
+msgid "LOBBY_ALL_READY"
+msgstr "Herkes hazır"
+
+msgid "LOBBY_ADDRESS"
+msgstr "Aynı evdekiler için adres"
+
+msgid "RESULT_WON"
+msgstr "Hedef tuttu!"
+
+msgid "RESULT_LOST"
+msgstr "Yetmedi…"
+
+msgid "RESULT_VICTORY"
+msgstr "On şato da boş!"
+
+msgid "RESULT_NEXT"
+msgstr "Sırada"
+
+msgid "RESULT_BACK_TO"
+msgstr "Dönüş"
+
+msgid "PAUSE_TITLE"
+msgstr "Mola"
+
+msgid "PAUSE_NOTE"
+msgstr "Oyun durmadı, sessiz bekle"
+
+msgid "SET_LANGUAGE"
+msgstr "Dil"
+
+msgid "SET_TURKISH"
+msgstr "TÜRKÇE"
+
+msgid "SET_ENGLISH"
+msgstr "ENGLISH"
+
+msgid "SET_BUS_MASTER"
+msgstr "Genel ses"
+
+msgid "SET_BUS_MUSIC"
+msgstr "Müzik"
+
+msgid "SET_BUS_EFFECTS"
+msgstr "Efektler"
+
+msgid "SET_BUS_VOICE"
+msgstr "Arkadaş sesi"
+
+msgid "SET_MIC"
+msgstr "Mikrofon"
+
+msgid "SET_MIC_OPEN"
+msgstr "Hep açık"
+
+msgid "SET_MIC_PUSH"
+msgstr "Bas-konuş"
+
+msgid "SET_MIC_LEVEL"
+msgstr "Mikrofon seviyesi"
+
+msgid "SET_CALIBRATE"
+msgstr "Ayarla"
+
+msgid "SET_CALIBRATING"
+msgstr "Şimdi konuş…"
+
+msgid "SET_SCREEN"
+msgstr "Ekran"
+
+msgid "SET_WINDOW"
+msgstr "Pencere"
+
+msgid "SET_FULLSCREEN"
+msgstr "Tam ekran"
+
+msgid "SET_HUD_SIZE"
+msgstr "Gösterge boyu"
+
+msgid "SET_SMALL"
+msgstr "Kısa"
+
+msgid "SET_NORMAL"
+msgstr "Normal"
+
+msgid "SET_LARGE"
+msgstr "Uzun"
+
+msgid "SET_MOTION"
+msgstr "Harfler"
+
+msgid "SET_BOUNCY"
+msgstr "Zıplasın"
+
+msgid "SET_QUIET"
+msgstr "Sakin"
+
+msgid "SET_MOUSE"
+msgstr "Fare hızı"
+
+msgid "SET_FOV"
+msgstr "Görüş açısı"
+
+msgid "SET_INVERT"
+msgstr "Ters bakış"
+
+msgid "SET_CROUCH"
+msgstr "Çömelme"
+
+msgid "SET_RUN"
+msgstr "Koşma"
+
+msgid "SET_HOLD"
+msgstr "Basılı tut"
+
+msgid "SET_TOGGLE"
+msgstr "Aç-kapa"
+
+msgid "SET_HEAD_BOB"
+msgstr "Baş sallanması"
+
+msgid "SET_ON"
+msgstr "Açık"
+
+msgid "SET_OFF"
+msgstr "Kapalı"
+
+msgid "net_full"
+msgstr "Oda dolu"
+
+msgid "net_version_mismatch"
+msgstr "Oyun sürümleriniz farklı"
+
+msgid "net_connect_failed"
+msgstr "Kapıyı açan olmadı"
+
+msgid "net_host_lost"
+msgstr "Odayı kuran gitti"
+
+msgid "net_kicked"
+msgstr "Odadan çıkarıldın"
+
+msgid "CASTLE_CAT_CASTLE"
+msgstr "Miskin Kedi Şatosu"
+
+msgid "CASTLE_GOOSE_MANOR"
+msgstr "Kaz Malikânesi"
+
+msgid "CASTLE_CLOCK_TOWER"
+msgstr "Saat Kulesi"
+
+msgid "CASTLE_PORTRAIT_HOUSE"
+msgstr "Portreler Köşkü"
+
+msgid "CASTLE_OPERA_CASTLE"
+msgstr "Opera Şatosu"
+
+msgid "CASTLE_PIRATE_FORT"
+msgstr "Korsan Kalesi"
+
+msgid "CASTLE_ICE_CASTLE"
+msgstr "Buz Şatosu"
+
+msgid "CASTLE_TOY_CASTLE"
+msgstr "Oyuncak Şatosu"
+
+msgid "CASTLE_ALCHEMIST_CASTLE"
+msgstr "Simyacı Şatosu"
+
+msgid "CASTLE_DRAGON_CASTLE"
+msgstr "Ejderha Şatosu"
+
+msgid "ACTION_TAKE"
+msgstr "Al"
+
+msgid "ACTION_HIDE"
+msgstr "Saklan"
+
+msgid "ACTION_LEAVE_HIDE"
+msgstr "Çık"
+
+msgid "ACTION_OPEN"
+msgstr "Aç"
+
+msgid "ACTION_CLOSE"
+msgstr "Kapat"
+
+msgid "ACTION_FREE"
+msgstr "Kurtar"
+
+msgid "ACTION_LOAD"
+msgstr "Arabaya koy"
+
+msgid "BLOCK_TOO_HIGH"
+msgstr "çok yüksekte"
+
+msgid "BLOCK_TOO_TALL"
+msgstr "sığmıyorsun"
+
+msgid "BLOCK_NEED_CM"
+msgstr "%d cm daha lazım"
+
+msgid "BLOCK_SPARE_CM"
+msgstr "%d cm fazlasın"
+
+msgid "BLOCK_JUMPING"
+msgstr "önce yere in"
+
+msgid "BLOCK_POCKETS_FULL"
+msgstr "ceplerin dolu"
+
+msgid "BLOCK_HANDS_FULL"
+msgstr "ellerin dolu"
+
+msgid "BLOCK_OCCUPIED"
+msgstr "içeride biri var"
+
+msgid "BLOCK_LOCKED_IN"
+msgstr "içeriden açılmıyor"
+
+msgid "HIDE_CHEST"
+msgstr "sandık"
+
+msgid "HIDE_BED"
+msgstr "yatak altı"
+
+msgid "HIDE_WARDROBE"
+msgstr "dolap"
+
+msgid "HIDE_CURTAIN"
+msgstr "perde"
+
+msgid "DOOR"
+msgstr "kapı"
+
+msgid "CELL"
+msgstr "zindan"
+
+msgid "ITEM_MILK"
+msgstr "süt"
+
+msgid "ITEM_CHEESE"
+msgstr "peynir"
+
+msgid "ITEM_WINE"
+msgstr "şarap"
+
+msgid "ITEM_SPICE_BOX"
+msgstr "baharat kutusu"
+
+msgid "ITEM_COPPER_POT"
+msgstr "bakır tencere"
+
+msgid "ITEM_SILVER_CUTLERY"
+msgstr "gümüş çatal bıçak"
+
+msgid "ITEM_GOLDEN_LADLE"
+msgstr "altın kepçe"
+
+msgid "ITEM_CANDLESTICK"
+msgstr "şamdan"
+
+msgid "ITEM_PORCELAIN"
+msgstr "porselen"
+
+msgid "ITEM_SILVER_JUG"
+msgstr "gümüş sürahi"
+
+msgid "ITEM_GOLDEN_GOBLET"
+msgstr "altın kadeh"
+
+msgid "ITEM_COIN_POUCH"
+msgstr "para kesesi"
+
+msgid "ITEM_SMALL_VASE"
+msgstr "küçük vazo"
+
+msgid "ITEM_MARBLE_BUST"
+msgstr "mermer büst"
+
+msgid "ITEM_SUIT_OF_ARMOR"
+msgstr "şövalye zırhı"
+
+msgid "ITEM_DAGGER"
+msgstr "hançer"
+
+msgid "ITEM_ORNATE_SWORD"
+msgstr "süslü kılıç"
+
+msgid "ITEM_NECKLACE"
+msgstr "kolye"
+
+msgid "ITEM_MANTEL_CLOCK"
+msgstr "masa saati"
+
+msgid "ITEM_GRAMOPHONE"
+msgstr "gramofon"
+
+msgid "ITEM_FIGURINE"
+msgstr "biblo"
+
+msgid "ITEM_GOLDEN_CLOCK"
+msgstr "altın saat"
+
+msgid "ITEM_GOLDEN_MASK"
+msgstr "altın maske"
+
+msgid "ITEM_SILVER_SHIELD"
+msgstr "gümüş kalkan"
+
+msgid "ITEM_OLD_BOOK"
+msgstr "eski kitap"
+
+msgid "ITEM_FIRST_EDITION"
+msgstr "ilk baskı kitap"
+
+msgid "ITEM_GLOBE"
+msgstr "yerküre"
+
+msgid "ITEM_LARGE_VASE"
+msgstr "büyük vazo"
+
+msgid "ITEM_PORTRAIT"
+msgstr "portre"
+
+msgid "ITEM_LANDSCAPE"
+msgstr "manzara tablosu"
+
+msgid "ITEM_GOLD_BAR"
+msgstr "altın külçe"
+
+msgid "ITEM_CROWN"
+msgstr "taç"
+
+msgid "ITEM_JEWELRY_BOX"
+msgstr "mücevher kutusu"
+
+msgid "OBSTACLE_CAT"
+msgstr "kedi"
+
+msgid "OBSTACLE_GEESE"
+msgstr "kaz sürüsü"
+
+msgid "OBSTACLE_CREAKY_FLOOR"
+msgstr "gıcırdayan tahta"
+
+msgid "OBSTACLE_CLOCK_GONG"
+msgstr "büyük çan"
+
+msgid "OBSTACLE_CUCKOO"
+msgstr "guguk kuşu"
+
+msgid "OBSTACLE_PORTRAIT"
+msgstr "gözleri oynayan tablo"
+
+msgid "OBSTACLE_GHOST"
+msgstr "utangaç hayalet"
+
+msgid "OBSTACLE_GLASS"
+msgstr "kristal vitrin"
+
+msgid "OBSTACLE_VOICE_DOOR"
+msgstr "sesli kapı"
+
+msgid "OBSTACLE_TIDE"
+msgstr "gelgit"
+
+msgid "OBSTACLE_PARROT"
+msgstr "papağan"
+
+msgid "OBSTACLE_WIND"
+msgstr "rüzgârlı köprü"
+
+msgid "OBSTACLE_PENGUINS"
+msgstr "penguenler"
+
+msgid "OBSTACLE_SOLDIERS"
+msgstr "kurmalı askerler"
+
+msgid "OBSTACLE_HEIGHT_GATE"
+msgstr "boy ölçer kapı"
+
+msgid "OBSTACLE_FOG"
+msgstr "yer sisi"
+
+msgid "OBSTACLE_MIMIC"
+msgstr "taklit sandık"
+
+msgid "OBSTACLE_DRAGON"
+msgstr "ejderha"
+
+msgid "OBSTACLE_GOLD_FLOOR"
+msgstr "altın zemin"

@@ -33,6 +33,14 @@ signal owner_state_changed(state: OwnerState)
 signal item_picked_up(item_id: int, peer_id: int)
 signal item_dropped(item_id: int, position: Vector3)
 signal item_secured(item_id: int, value: int)
+## Kırılgan eşya değer kaybetti; value yeni değeridir.
+signal item_broken(item_id: int, value: int)
+# Etkileşim (interact/), hepsi her makinede yereldir
+## Nişandaki şey. action boşsa ipucu gizlenir; blocker doluysa yapılamıyor, nedeni odur.
+## needed_height: BLOCK_TOO_HIGH için gereken en az, BLOCK_TOO_TALL için sığan en çok boy.
+signal interact_target_changed(action: StringName, subject: StringName, value: int, blocker: StringName, needed_height: float)
+signal interact_progress_changed(ratio: float)  # basılı tutulan iş, 0-1; 0 gizler
+signal inventory_changed(peer_id: int, items: Array[StringName], active: int)  # 0-2 cepler, 3 eldeki büyük eşya; boşsa &""
 # Ağ (net/)
 signal session_started()  # odaya girildi; Net.players dolu
 signal session_ended(reason_key: StringName)

@@ -1,0 +1,119 @@
+class_name MainMenu
+extends MenuScreen
+## Açılış: raftaki başlık, ipte sallanan ad levhası, altta seçenekler.
+
+signal settings_requested
+signal quit_requested
+
+const SHELF := 546.0
+
+var title := TitleSign.new()
+var name_edit := StretchEdit.new()
+var address_edit := StretchEdit.new()
+
+var _session: UiSession
+var _joining := false
+var _message := &""
+
+
+func _init() -> void:
+	super()
+	backdrop.shelf_height = SHELF
+	title.anchor_right = 1.0
+	title.anchor_top = 1.0
+	title.anchor_bottom = 1.0
+	title.offset_top = -SHELF - 370.0
+	title.offset_bottom = -SHELF
+	add_child(title)
+	for edit: StretchEdit in [name_edit, address_edit]:
+		add_child(edit)
+		edit.anchor_left = 0.5
+		edit.anchor_right = 0.5
+		edit.anchor_top = 1.0
+		edit.anchor_bottom = 1.0
+		edit.offset_top = -SHELF + 92.0
+		edit.offset_bottom = -SHELF + 154.0
+		edit.text_submitted.connect(func(_text: String) -> void: menu.grab_focus())
+	name_edit.title = &"LABEL_NAME"
+	name_edit.max_length = NetConfig.MAX_NAME_LENGTH
+	address_edit.title = &"LABEL_ADDRESS"
+	name_edit.hint = &"NAME_DEFAULT"
+	address_edit.max_length = 64
+	address_edit.offset_left = 40
+	address_edit.offset_right = 540
+	menu.chosen.connect(_on_chosen)
+
+
+func setup(session: UiSession) -> void:
+	_session = session
+	name_edit.text = UiSettings.player_name
+	address_edit.text = UiSettings.last_address
+	menu.focus_neighbor_top = menu.get_path_to(name_edit)
+	name_edit.focus_neighbor_bottom = name_edit.get_path_to(menu)
+	address_edit.focus_neighbor_bottom = address_edit.get_path_to(menu)
+
+
+## Bağlantı koptuysa nedeni burada görünür.
+func show_message(key: StringName) -> void:
+	_message = key
+	_joining = false
+	_refresh()
+
+
+func _refresh() -> void:
+	address_edit.visible = _joining
+	name_edit.offset_left = -480.0 if _joining else -210.0
+	name_edit.offset_right = -40.0 if _joining else 210.0
+	if _message == &"MENU_CONNECTING":
+		menu.set_items([&"MENU_CANCEL"])
+	elif _joining:
+		menu.set_items([&"MENU_CONNECT", &"MENU_BACK"])
+	else:
+		menu.set_items([&"MENU_HOST", &"MENU_JOIN", &"MENU_SETTINGS", &"MENU_QUIT"])
+	queue_redraw()
+
+
+func _on_chosen(key: StringName) -> void:
+	_message = &""
+	match key:
+		&"MENU_HOST":
+			if _session.host(_player_name()) != OK:
+				_message = &"MENU_HOST_FAILED"
+		&"MENU_JOIN":
+			_joining = true
+			address_edit.grab_focus.call_deferred()
+		&"MENU_CONNECT":
+			var address := address_edit.text.strip_edges()
+			UiSettings.last_address = address
+			if address == "" or _session.join(address, _player_name()) != OK:
+				_message = &"MENU_BAD_ADDRESS"
+			else:
+				_message = &"MENU_CONNECTING"
+		&"MENU_CANCEL":
+			_session.leave()
+		&"MENU_BACK":
+			_joining = false
+		&"MENU_SETTINGS":
+			settings_requested.emit()
+		&"MENU_QUIT":
+			quit_requested.emit()
+	_refresh()
+
+
+func _player_name() -> String:
+	var typed := name_edit.text.strip_edges()
+	UiSettings.player_name = typed
+	UiSettings.write()
+	return typed if typed != "" else tr(&"NAME_DEFAULT")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and _joining and event.is_action_pressed(&"ui_cancel"):
+		_on_chosen(&"MENU_BACK")
+		menu.grab_focus()
+		get_viewport().set_input_as_handled()
+
+
+func _draw() -> void:
+	if _message != &"":
+		_write(tr(_message), Vector2(size.x * 0.5, size.y - SHELF + 208.0), 27.0, _note)

@@ -1,0 +1,55 @@
+class_name UiSession
+extends Node
+## Menülerin ağdan istediği her şey. Gerçeği net_session.gd, sahtesi demo/fake_session.gd.
+
+@warning_ignore_start("unused_signal", "unused_parameter")
+signal started
+signal ended(reason_key: StringName)
+signal roster_changed
+
+
+func host(player_name: String) -> Error:
+	return ERR_UNAVAILABLE
+
+
+func join(address: String, player_name: String) -> Error:
+	return ERR_UNAVAILABLE
+
+
+func leave() -> void:
+	pass
+
+
+func is_host() -> bool:
+	return true
+
+
+func is_active() -> bool:
+	return false
+
+
+func local_id() -> int:
+	return 1
+
+
+## peer_id -> { name, slot, ready }
+func roster() -> Dictionary:
+	return {}
+
+
+func set_ready(ready: bool) -> void:
+	pass
+
+
+func everyone_ready() -> bool:
+	return true
+
+
+## Arkadaşların yazacağı adres; yalnızca host'ta dolu.
+func address() -> String:
+	return ""
+
+
+## Oyundan çıkışın nedeni oyuncunun kendisiyse uyarı gösterilmez.
+func is_own_choice(reason_key: StringName) -> bool:
+	return reason_key == &"net_left"

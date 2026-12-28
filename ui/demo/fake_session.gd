@@ -1,0 +1,65 @@
+class_name FakeSession
+extends UiSession
+## Ağ olmadan menüleri denemek için: dört sahte arkadaş, birkaç saniyelik sahte bağlantı.
+
+const NAMES: Array[String] = ["Mert", "Ayşe", "Can", "Zeynep", "Deniz"]
+
+var _active := false
+var _host := true
+var _name := NAMES[0]
+var _ready_ids: Dictionary[int, bool] = {}
+
+
+func host(player_name: String) -> Error:
+	_name = player_name
+	_host = true
+	_start()
+	return OK
+
+
+func join(address: String, player_name: String) -> Error:
+	if address.contains(" "):
+		return ERR_CANT_CONNECT
+	_name = player_name
+	_host = false
+	get_tree().create_timer(1.5).timeout.connect(_start)
+	return OK
+
+
+func leave() -> void:
+	_active = false
+	ended.emit(&"net_left")
+
+
+func is_host() -> bool:
+	return _host
+
+
+func is_active() -> bool:
+	return _active
+
+
+func roster() -> Dictionary:
+	var out := {}
+	if _active:
+		for i in NAMES.size():
+			out[i + 1] = { "name": _name if i == 0 else NAMES[i], "slot": i, "ready": _ready_ids.get(i + 1, i % 2 == 0) }
+	return out
+
+
+func set_ready(ready: bool) -> void:
+	_ready_ids[1] = ready
+	roster_changed.emit()
+
+
+func everyone_ready() -> bool:
+	return false
+
+
+func address() -> String:
+	return "192.168.1.20"
+
+
+func _start() -> void:
+	_active = true
+	started.emit()
