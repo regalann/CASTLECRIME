@@ -10,6 +10,8 @@ const SHELF := 546.0
 var title := TitleSign.new()
 var name_edit := StretchEdit.new()
 var address_edit := StretchEdit.new()
+## Sol üst köşede; dil ayarlara girmeden değişsin.
+var language := LanguagePick.new()
 
 var _session: UiSession
 var _joining := false
@@ -34,6 +36,11 @@ func _init() -> void:
 		edit.offset_top = -SHELF + 92.0
 		edit.offset_bottom = -SHELF + 154.0
 		edit.text_submitted.connect(func(_text: String) -> void: menu.grab_focus())
+	add_child(language)
+	language.offset_left = 60.0
+	language.offset_top = 12.0
+	language.offset_right = 60.0 + language.custom_minimum_size.x
+	language.offset_bottom = 12.0 + language.custom_minimum_size.y
 	name_edit.title = &"LABEL_NAME"
 	name_edit.max_length = NetConfig.MAX_NAME_LENGTH
 	address_edit.title = &"LABEL_ADDRESS"
@@ -50,6 +57,9 @@ func setup(session: UiSession) -> void:
 	address_edit.text = UiSettings.last_address
 	menu.focus_neighbor_top = menu.get_path_to(name_edit)
 	name_edit.focus_neighbor_bottom = name_edit.get_path_to(menu)
+	name_edit.focus_neighbor_top = name_edit.get_path_to(language)
+	address_edit.focus_neighbor_top = address_edit.get_path_to(language)
+	language.focus_neighbor_bottom = language.get_path_to(name_edit)
 	address_edit.focus_neighbor_bottom = address_edit.get_path_to(menu)
 
 

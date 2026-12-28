@@ -109,7 +109,8 @@ if ! grep -q "^Godot Engine v$VERSION" "$work/run.log"; then
 	exit 1
 fi
 
-cp "$root/tools/OKUBENI.txt" "$out/CASTLECRIME/"
+# Oyuncunun okuyacağı not iki dilde.
+cp "$root/tools/OKUBENI.txt" "$root/tools/README.txt" "$out/CASTLECRIME/"
 zip="CASTLECRIME-windows-$version.zip"
 cd "$out"
 if command -v zip >/dev/null; then
