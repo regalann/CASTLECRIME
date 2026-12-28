@@ -4,6 +4,7 @@ extends RefCounted
 ## Gövdeleri "players" grubundan okur; saklanma ve zindan EventBus'tan gelir.
 
 var hidden: Dictionary[int, int] = {}   # oyuncu -> saklanma yerinin LevelMarker kimliği
+var spot_state: Dictionary[int, int] = {}  # saklanma yeri -> HideSpot.AJAR, HOLDING...
 var jailed: Dictionary[int, bool] = {}
 var loot: Dictionary[int, int] = {}     # taşınan eşya -> taşıyan
 
@@ -14,6 +15,7 @@ func _init(tree: SceneTree) -> void:
 
 func reset() -> void:
 	hidden.clear()
+	spot_state.clear()
 	jailed.clear()
 	loot.clear()
 

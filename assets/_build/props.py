@@ -335,10 +335,15 @@ def hide_wardrobe():
     parts = [p]
     for s, side in ((1, "right"), (-1, "left")):  # bakana göre sağ kapak +X'tedir
         d = Part(f"wardrobe_door_{side}", (s * 0.505, -0.385, 0.10))
-        d.add(box((0.495, 0.04, 2.03), (s * 0.254, -0.385, 1.125), 0.01), "wood")
-        for z, h in ((0.60, 0.80), (1.62, 0.90)):
-            d.add(box((0.35, 0.02, h), (s * 0.254, -0.408, z), 0.009), "wood_light")
-        d.add(ball(0.026, (s * 0.05, -0.43, 1.12), 8, 5), "gold", "metal")
+        for x in (0.035, 0.473):
+            d.add(box((0.06, 0.04, 2.03), (s * x, -0.385, 1.125), 0.008), "wood")
+        for z, h in ((0.19, 0.16), (1.12, 0.05), (2.08, 0.12)):
+            d.add(box((0.40, 0.036, h), (s * 0.254, -0.385, z), 0.008), "wood")
+        # Panjur: içerideki aralıklardan dışarıyı görür. Aralıkların ortası HideSpot.GAP'tedir.
+        for i in range(17):
+            if i != 8:  # orta kayıt
+                d.add(box((0.39, 0.05, 0.014), (s * 0.254, -0.385, 0.32 + 0.10 * i), 0, (0.5, 0, 0)), "wood_light")
+        d.add(ball(0.026, (s * 0.035, -0.42, 1.12), 8, 5), "gold", "metal")
         parts.append(d)
     return parts
 

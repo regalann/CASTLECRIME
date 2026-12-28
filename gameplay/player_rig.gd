@@ -5,6 +5,10 @@ extends Node3D
 ## Gövdeye yazdıkları: move_input, wants_run, wants_crouch, wants_jump, rotation.y.
 ## Gövdeden okudukları: peer_id, height, body_height, velocity, is_on_floor(), eye_height().
 
+const GLIDE_TIME := 0.5     # sn, saklanma yerine girerken ve çıkarken kameranın yolu
+const GLIDE_FAR := 3.5      # m, bundan uzağa (zindana) kayarak gidilmez
+const NOOK_PITCH := 40.0    # derece, saklanırken başın yukarı ve aşağı dönüşü
+
 @onready var camera: Camera3D = $Camera
 
 ## Menü açılınca kapatılır: gövde durur, bakış kilitlenir, aktarım biter.
@@ -15,7 +19,15 @@ var controls_enabled := true:
 		if not value and _body:
 			_release_all()
 
+## Saklanırken gözün gövdenin gözünden uzaklığı (dünya, m). Hiding yazar.
+var lean := Vector3.ZERO
+
 var _body: PlayerBody
+var _nook := NAN        # saklanma yerinin baktığı yön; baş bunun iki yanına _nook_turn kadar döner
+var _nook_turn := 0.0
+var _glide_left := 0.0
+var _glide_eye := Vector3.ZERO
+var _glide_look := Vector2.ZERO  # kaymaya başlarken bakış: yukarı-aşağı, sağ-sol
 var _turn_left := 0.0   # farenin istediği, gövdenin henüz yapmadığı dönüş (radyan)
 var _pitch := 0.0
 var _eye_from := Vector3.ZERO  # gözün son iki fizik karesindeki yeri
@@ -58,6 +70,34 @@ func _notification(what: int) -> void:
 func look_direction() -> Vector3:
 	return -camera.global_basis.z
 
+# --- Saklanma yerinin içi ---
+
+## Kamera içeri kayar, dışarı döner; bakış o yönün iki yanına turn kadar (radyan) açılır. Her karede çağrılabilir.
+## Kendi gövdemiz içerideyken ve kamera kayarken gizlidir: göz onun dışındadır, sırtımızı görürdük.
+func tuck_in(facing: float, turn: float) -> void:
+	if not is_nan(_nook):
+		return
+	_nook = facing
+	_nook_turn = turn
+	_start_glide()
+	_body.rotation.y = facing
+	_body.hide()
+
+func step_out() -> void:
+	if is_nan(_nook):
+		return
+	_nook = NAN
+	lean = Vector3.ZERO
+	_start_glide()
+	_body.hide()
+
+func _start_glide() -> void:
+	_glide_left = GLIDE_TIME
+	_glide_eye = camera.global_position
+	_glide_look = Vector2(_pitch, camera.global_rotation.y)
+	_turn_left = 0.0
+	_pitch = 0.0
+
 # --- Bakış ve kamera ---
 
 ## _input: fare yakalanmışken hareketi hep bakıştır. _unhandled_input olsaydı ekranın ortasındaki
@@ -80,11 +120,23 @@ func _process(delta: float) -> void:
 	var step := LookRules.turn_step(_turn_left, _body.height, delta)
 	_turn_left -= step
 	_body.rotation.y = wrapf(_body.rotation.y + step, -PI, PI)
+	if not is_nan(_nook):
+		_body.rotation.y = _nook + clampf(angle_difference(_nook, _body.rotation.y), -_nook_turn, _nook_turn)
+		_pitch = clampf(_pitch, -deg_to_rad(NOOK_PITCH), deg_to_rad(NOOK_PITCH))
 	# Gövde saniyede 60 kez yer değiştirir. Göz iki kare arasında kaydırılır ki hızlı ekranlarda titremesin.
 	var eye := _eye_from.lerp(_eye_to, Engine.get_physics_interpolation_fraction())
+	eye += lean
 	eye.y += _head_bob(delta)
+	var look := Vector2(_pitch, _body.global_rotation.y)
+	if _glide_left > 0.0:
+		_glide_left = maxf(_glide_left - delta, 0.0) if eye.distance_to(_glide_eye) < GLIDE_FAR else 0.0
+		var k := smoothstep(0.0, 1.0, _glide_left / GLIDE_TIME)
+		eye = eye.lerp(_glide_eye, k)
+		look = Vector2(lerpf(look.x, _glide_look.x, k), lerp_angle(look.y, _glide_look.y, k))
+		if _glide_left <= 0.0 and is_nan(_nook):
+			_body.show()
 	camera.fov = Controls.fov
-	camera.global_transform = Transform3D(_body.global_basis * Basis(Vector3.RIGHT, _pitch), eye)
+	camera.global_transform = Transform3D(Basis.from_euler(Vector3(look.x, look.y, 0.0)), eye)
 
 func _head_bob(delta: float) -> float:
 	var speed := Vector2(_body.velocity.x, _body.velocity.z).length() if _body.is_on_floor() else 0.0

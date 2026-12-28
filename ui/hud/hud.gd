@@ -8,16 +8,18 @@ var candle := CandleClock.new()
 var loot := LootReach.new()
 var give := GiveView.new()
 var interact := InteractView.new()
+var hiding := HideView.new()
 var pockets := Pockets.new()
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for part: Control in [give, interact, crew, pockets, loot, candle, owner_face]:
+	for part: Control in [give, interact, hiding, crew, pockets, loot, candle, owner_face]:
 		add_child(part)
 	give.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	interact.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	hiding.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	pockets.size = Vector2(Pockets.LEFT + Pockets.RIGHT, 200)
 	_place(crew, Vector2(0, 1), Rect2(20, -330, 480, 330))
 	_place(candle, Vector2(1, 1), Rect2(-260, -330, 240, 330))
@@ -32,6 +34,7 @@ func setup(book: CrewBook) -> void:
 	crew.setup(book)
 	give.setup(book)
 	interact.setup(book)
+	hiding.setup(book)
 	pockets.setup(book)
 	book.changed.connect(_make_room)
 	_make_room()
@@ -42,7 +45,7 @@ func setup(book: CrewBook) -> void:
 
 ## Duraklatmada yalnızca şato sahibi görünür: oyun sürüyor, uyanıp uyanmadığı bilinsin.
 func set_paused(on: bool) -> void:
-	for part: Control in [crew, loot, candle, give, interact, pockets]:
+	for part: Control in [crew, loot, candle, give, interact, hiding, pockets]:
 		part.visible = not on
 
 

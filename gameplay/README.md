@@ -58,6 +58,8 @@ Main                 GameMain
 | Çömel | Ctrl | B |
 | Zıpla | Boşluk | A |
 | Boy ver (basılı tut) | Sağ tık | LT |
+| Saklanırken nefesini tut (basılı tut) | Boşluk | A |
+| Saklanırken kapağı arala (basılı tut) | W | Sol çubuk ileri |
 | Etkileşim | E | X |
 | Eşyayı kullan | Sol tık | RT |
 | Eşyayı bırak | G | Y |
@@ -72,7 +74,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 
 - **ag:** `height_give_requested` istemciden host'a gider; host `giver_id` gönderenle aynı mı bakar ve sinyali kendinde yeniden yayar. `height_changed`, `height_flow_started`, `height_flow_stopped` host'tan herkese gider. Akış sürerken `height_changed` saniyede en çok 20 kez gelir. Sonradan katılana bütün boylar bir kez gönderilir. Kopup dönen oyuncu için host, gövde sahneye girmeden önce `player_rejoined(old_peer_id, new_peer_id)` yayar; saklanan boy yeni kimliğe geçer.
 - **fizik:** gövde `players` grubundadır; `peer_id`, `height`, `body_height`, `eye_height()` verir, `move_input`, `wants_run`, `wants_crouch`, `wants_jump` alır. `rotation.y` bu klasörden yazılır.
-- **etkilesim:** eşya almak için oyuncu yerde olmalı (`PlayerBody.is_grounded()`; `is_on_floor()` uzak oyuncuların kopyasında hep `false` döner). Yoksa zıplamak, boy istemenin yerini tutar. Saklanınca gövdenin `movement_enabled` alanı kapatılır, `controls_enabled` açık kalır ki oyuncu etrafına bakabilsin.
+- **etkilesim:** eşya almak için oyuncu yerde olmalı (`PlayerBody.is_grounded()`; `is_on_floor()` uzak oyuncuların kopyasında hep `false` döner). Yoksa zıplamak, boy istemenin yerini tutar. Saklanınca gövdenin `movement_enabled` alanı kapatılır, `controls_enabled` açık kalır ki oyuncu etrafına bakabilsin; `PlayerRig.tuck_in()` kamerayı içeri alır ve bakışı sınırlar, `step_out()` bırakır.
 - **ses, seviye:** mırıldanma `humming_changed` ile başlar ve biter; host saniyede dört kez `noise_made` (VOICE, `VOICE_NORMAL`) yayar. Sesle açılan engel konuşmayla mırıldanmayı ayırmaz.
 - **hud:** `height_target_changed` boy verme ipucunu açıp kapatır; `height_flow_stopped` nedeni söyler. Menü açılınca `PlayerRig.controls_enabled = false`; fareyi yakalayıp bırakmak da menünün işidir. Ayar ekranı `Controls` içindeki değişkenleri yazar.
 

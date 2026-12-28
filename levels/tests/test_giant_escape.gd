@@ -63,6 +63,7 @@ func _survives(thief: Thief, from: Vector3, spot: LevelMarker) -> bool:
 	lord = creatures.castle_owner
 	lord.use_random_seed(7)
 	log.clear()
+	thief.spot = -1
 	thief.set_height(GIANT)
 	thief.at(from)
 	noise(from, Tuning.VOICE_SHOUT)
@@ -75,7 +76,6 @@ func _survives(thief: Thief, from: Vector3, spot: LevelMarker) -> bool:
 	walk(thief, _front(spot), MovementRules.Gait.RUN)
 	run(20.0, func() -> bool: return thief.arrived() or not log.is_empty())
 	if log.is_empty():
-		EventBus.hide_entered.emit(spot.id, thief.body.peer_id)
-		thief.at(spot.global_position)
+		hide_in(thief, spot)
 		run(SEARCH, func() -> bool: return not log.is_empty() or lord.state == S.RETURNING)
 	return log.is_empty()

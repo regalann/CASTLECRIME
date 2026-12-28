@@ -63,7 +63,8 @@ func test_hidden_player_is_out_of_the_way() -> void:
 	var before := me.global_position
 	await _hide(me, s)
 	equal("girme haberi", stage.seen(&"hide_entered"), [[s.spot_id, 1]])
-	check("görünmez", not me.visible)
+	equal("kimseye çarpmaz", me.collision_layer, 0)
+	check("panjurun ardında görünür", me.visible)
 	me.move_input = Vector2(0, -1)
 	await frames(30)
 	me.move_input = Vector2.ZERO
@@ -81,6 +82,98 @@ func test_hidden_player_is_out_of_the_way() -> void:
 	await frames(30)
 	check("yeniden yürür", me.global_position.distance_to(before) > 0.3)
 	equal("yer boşaldı", s.occupant, 0)
+
+## Panjurlu dolapta gövde görünür; yatağın altındaki, sandıktaki ve perdedeki görünmez.
+func test_who_can_be_seen_inside() -> void:
+	stage.set_height(me, 1.0)
+	for tag: StringName in HideSpot.STYLES:
+		var s := stage.spot(tag)
+		await _go(me, s)
+		await _hide(me, s)
+		equal("%s" % tag, me.visible, tag == &"wardrobe")
+		await _hide(me, s)
+		check("%s: çıkınca görünür" % tag, me.visible)
+
+## Göz, içerideki boya göre panjurun bir aralığına denk gelir ve dolabın içinde kalır.
+func test_eye_looks_through_the_louvres() -> void:
+	var s := stage.spot(&"wardrobe")
+	for height: float in [0.5, 0.9, 1.2, 1.5, 1.85, 2.0]:
+		var eye := s.to_local(s.eye_position(height - BodyTuning.EYE_BELOW_TOP))
+		var gap := (eye.y - HideSpot.GAP.x) / HideSpot.GAP.y
+		near("%.2f m: aralığın ortasında" % height, gap, roundf(gap), 0.01)
+		check("%.2f m: %.2f m yükseklikte" % [height, eye.y], absf(eye.y - (height - BodyTuning.EYE_BELOW_TOP + 0.10)) < 0.1 or eye.y >= 1.86)
+		check("%.2f m: kapağın gerisinde" % height, eye.z < s.style().depth - 0.1)
+
+func test_breath_runs_out_and_comes_back() -> void:
+	var b := Breath.new()
+	var held := 0.0
+	while not b.tick(0.1, true) and held < 60.0:
+		held += 0.1
+	near("dolu ciğerle", held, InteractTuning.BREATH_HOLD, 0.2)
+	check("soluk soluğa", b.winded and not b.holding)
+	check("hemen yeniden tutamaz", not b.tick(0.1, true) and not b.holding)
+	var rest := 0.0
+	while not b.holding and rest < 60.0:
+		b.tick(0.1, true)
+		rest += 0.1
+	near("biraz dinlenince tutar", rest, InteractTuning.BREATH_RECOVERED * InteractTuning.BREATH_REFILL, 0.4)
+	check("bırakınca dolar", not b.tick(InteractTuning.BREATH_REFILL, false) and b.air == 1.0)
+
+## Nefes tutmak ve kapağı aralamak yerin durumunda görünür; nefesi yetmeyenin soluğu duyulur.
+func test_holding_breath_and_opening_the_door_a_crack() -> void:
+	var s := stage.spot(&"wardrobe")
+	var door := s.marker.find_child("wardrobe_door_right", true, false) as Node3D
+	stage.interaction.request_hide_pose(1, HideSpot.HOLDING)
+	await _go(me, s)
+	await _hide(me, s)
+	equal("dışarıdayken istenen sayılmaz", s.state, 0)
+	stage.interaction.request_hide_pose(1, HideSpot.AJAR)
+	await frames(30)
+	equal("kapak aralık", s.state, HideSpot.AJAR)
+	near("kapağın açısı", door.rotation.y, HideSpot.PARTS["wardrobe_door_right"][2], 0.02)
+	stage.interaction.request_hide_pose(1, HideSpot.HOLDING)
+	await frames(30)
+	equal("nefesini tutuyor", s.state, HideSpot.HOLDING)
+	near("kapak örtük", door.rotation.y, 0.0, 0.02)
+	stage.log.clear()
+	stage.interaction.hiding._breaths[1].air = 0.05
+	await frames(ceili(0.05 * InteractTuning.BREATH_HOLD * 60.0) + 5)
+	equal("nefesi yetmedi", s.state, HideSpot.WINDED)
+	var gasps := stage.seen(&"noise_made").filter(func(e: Array) -> bool: return e[2] == EventBus.NoiseKind.VOICE)
+	equal("soluğu bir kez duyulur", gasps.map(func(e: Array) -> float: return e[1]), [InteractTuning.GASP_LOUDNESS])
+	await _hide(me, s)
+	await frames(2)
+	equal("çıkınca biter", [s.state, stage.interaction.hiding.is_hidden(1)], [0, false])
+
+## Sahip kapağı tutunca çarpılabilir, açınca iş işten geçer; uzaktaki oyuncuya küçük bir pay verilir.
+func test_slamming_the_door_on_the_owner() -> void:
+	var slams: Array = []
+	var note := func(spot_id: int, id: int) -> void: slams.append([spot_id, id])
+	EventBus.hide_slammed.connect(note)
+	stage.set_height(me, 1.0)
+	for tag: StringName in HideSpot.STYLES:
+		var s := stage.spot(tag)
+		await _go(me, s)
+		await _hide(me, s)
+		equal("%s: rahatken" % tag, s.offer(me).action, InteractOffer.LEAVE_HIDE)
+		EventBus.hide_spot_checked.emit(s.spot_id, HideSpot.HANDLE)
+		await frames(2)
+		equal("%s: sahip tutunca" % tag, s.offer(me).action, InteractOffer.SLAM if s.has_door() else InteractOffer.LEAP)
+		EventBus.hide_spot_checked.emit(s.spot_id, HideSpot.OPENED)
+		await frames(2)
+		equal("%s: açınca geç" % tag, s.offer(me), null)
+		check("%s: uzaktakinin tuşu yolda olabilir" % tag, s.offer(me, InteractTuning.HOST_SLACK) != null)
+		EventBus.hide_spot_checked.emit(s.spot_id, HideSpot.HANDLE)
+		await frames(2)
+		slams.clear()
+		await _hide(me, s)
+		equal("%s: çarptı" % tag, slams, [[s.spot_id, 1]])
+		check("%s: dışarıda" % tag, not stage.interaction.hiding.is_hidden(1) and me.visible)
+		await frames(2)
+		equal("%s: kapak açık kalır" % tag, s.state, HideSpot.SLAMMED)
+		await frames(ceili(InteractTuning.SLAM_TIME * 60.0) + 2)
+		equal("%s: sonra kapanır" % tag, s.state, 0)
+	EventBus.hide_slammed.disconnect(note)
 
 func test_large_item_stays_outside() -> void:
 	var big := stage.large_item()

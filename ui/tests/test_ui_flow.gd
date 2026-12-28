@@ -396,6 +396,35 @@ func test_crew_marks_follow_events() -> void:
 	check("kurtuldu", not ui.book.by_id(FRIEND).caught)
 
 
+## Saklanırken nefes ve kapak tuşları yazar; sahip kapağı tutunca yalnızca çarpma tuşu kalır.
+func test_hiding_shows_breath_and_door_keys() -> void:
+	_heist()
+	var view: HideView = ui.hud.hiding
+	check("dışarıda kapalı", not view.is_open())
+	EventBus.hide_entered.emit(3, FRIEND)
+	EventBus.interact_target_changed.emit(&"ACTION_HIDE", &"HIDE_WARDROBE", 0, &"", 0.0)
+	check("arkadaşın saklanması açmaz", not view.is_open())
+	EventBus.hide_entered.emit(4, ui.book.local_id)
+	EventBus.interact_target_changed.emit(&"ACTION_LEAVE_HIDE", &"HIDE_WARDROBE", 0, &"", 0.0)
+	check("saklanınca açılır", view.is_open())
+	EventBus.breath_changed.emit(1.0, false, 0.3)
+	equal("ciğer dolu", view.bubbles(), 8)
+	check("sahip uzakta", not view.is_heard())
+	EventBus.breath_changed.emit(1.0, false, 1.0)
+	check("sahip dibinde, nefesi duyulur", view.is_heard())
+	EventBus.breath_changed.emit(0.5, true, 1.0)
+	equal("yarısı kaldı", view.bubbles(), 4)
+	check("tutunca duyulmaz", not view.is_heard())
+	EventBus.interact_target_changed.emit(&"ACTION_SLAM", &"HIDE_WARDROBE", 0, &"", 0.0)
+	check("sahip tutunca yalnızca çarpmak kalır", not view.is_open())
+	equal("acele ettirir", ui.hud.interact.note(), &"HIDE_NOW")
+	EventBus.interact_target_changed.emit(&"", &"", 0, &"", 0.0)
+	check("kapak açılınca tuş kalmaz", not view.is_open())
+	EventBus.hide_exited.emit(4, ui.book.local_id)
+	EventBus.interact_target_changed.emit(&"ACTION_LEAVE_HIDE", &"HIDE_WARDROBE", 0, &"", 0.0)
+	check("çıkınca kapanır", not view.is_open())
+
+
 func test_joining_friend_shows_up() -> void:
 	session.host("Mert")
 	equal("beş kişi", ui.book.members.size(), 5)

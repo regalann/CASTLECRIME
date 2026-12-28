@@ -100,9 +100,45 @@ func test_quiet_thief_in_the_wardrobe_is_not_found() -> void:
 	await frames(2)
 	check("saklandı", stage.interaction.hiding.is_hidden(1))
 	lord.wake()
-	check("sahip yatağına döndü", await _run(170.0, func() -> bool: return lord.state == EventBus.OwnerState.SLEEPING))
+	check("sahip yatağına döndü", await _run(170.0, func() -> bool:
+		var near := lord.global_position.distance_to(me.global_position) < 3.5
+		stage.interaction.request_hide_pose(1, HideSpot.HOLDING if near else 0)
+		return lord.state == EventBus.OwnerState.SLEEPING))
 	equal("bulunmadı", _caught.size(), 0)
 	check("hâlâ dolapta", stage.interaction.hiding.is_hidden(1))
+
+## Kulpu tutan sahibe kapağı çarpan kurtulur: sahip sersemken yakalayamaz.
+func test_thief_slams_the_door_and_escapes() -> void:
+	var spot := stage.spot(&"wardrobe")
+	check("dolabın önünde yer var", await stage.stand_by(me, spot.global_transform * Vector3(0, 0.5, 0.52), 0.4, 1.0))
+	stage.interaction.request_interact(1, spot.key)
+	await frames(2)
+	lord.wake()
+	lord.global_position = spot.global_transform * Vector3(0, 0, 3.0)
+	lord._go_to_spot(spot.spot_id, true)
+	check("kapağı tuttu", await _run(10.0, func() -> bool: return spot.state & HideSpot.HANDLE != 0))
+	stage.interaction.request_interact(1, spot.key)
+	await frames(2)
+	check("fırladı", not stage.interaction.hiding.is_hidden(1) and spot.state == HideSpot.SLAMMED)
+	var before := lord.global_position
+	await _run(1.0)
+	check("sahip geri sendeledi: %.1f m" % before.distance_to(lord.global_position), before.distance_to(lord.global_position) > 0.6)
+	equal("yakalanmadı", _caught.size(), 0)
+
+## Hiçbir şey yapmayanı sahip çekip çıkarır.
+func test_thief_who_does_nothing_is_dragged_out() -> void:
+	var spot := stage.spot(&"wardrobe")
+	check("dolabın önünde yer var", await stage.stand_by(me, spot.global_transform * Vector3(0, 0.5, 0.52), 0.4, 1.0))
+	stage.interaction.request_interact(1, spot.key)
+	await frames(2)
+	lord.wake()
+	lord.global_position = spot.global_transform * Vector3(0, 0, 3.0)
+	lord._go_to_spot(spot.spot_id, true)
+	check("kapağı açtı", await _run(10.0, func() -> bool: return spot.state & HideSpot.OPENED != 0))
+	check("yakaladı", await _run(5.0, func() -> bool: return not _caught.is_empty()))
+	await frames(5)
+	check("zindanda", not stage.interaction.hiding.is_hidden(1) and _in_cell())
+	equal("dolap boş", [spot.occupant, spot.state], [0, 0])
 
 func test_owner_drags_the_thief_out_of_the_curtain() -> void:
 	var loot := stage.low_item()

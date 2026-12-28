@@ -54,7 +54,9 @@ const OWNER_RETURN_SPEED := 2.2    # m/sn
 const OWNER_WAKE_TIME := 4.0       # sn, yatağından kalkar; uyku sersemidir, kimseyi görmez
 const OWNER_LOOK_TIME := 2.4       # sn, vardığı yerde sağa sola bakar
 const OWNER_LOOK_SWING := 75.0     # derece
-const OWNER_PEEK_TIME := 1.6       # sn, saklanma yerine eğilip bakar
+const OWNER_LOOKED_AROUND := 2.0   # m, bu yakınlıktaki devriye noktasına da bakmış sayılır
+const OWNER_PEEK_TIME := 2.0       # sn, saklanma yerinin kapağını tutar, açar, bakar
+const OWNER_HANDLE_TIME: Array[float] = [1.0, 0.7, 0.45]  # sn, kapağı açmadan önce tutar; yüzüne her çarpılışta acele eder
 const OWNER_PEEK_CHANCE := 0.6     # odadaki boş bir dolaba bakma olasılığı
 const OWNER_GRAB_TIME := 1.6       # sn, yakaladıktan sonra durur
 
@@ -88,12 +90,19 @@ const OWNER_NEAR_SPOT := 2.5       # m, kaybettiği yere bu kadar yakın dolabı
 const OWNER_LAST_MINUTE := 10.0    # sn, kovalama bitince aramaya en az bu kadar devam eder
 const OWNER_CURTAIN_RANGE := 3.5   # m, perdenin altından ayakları görür
 const OWNER_CURTAIN_TIME := 1.5    # sn
+const OWNER_AJAR_RANGE := 8.0      # m, aralık kapağın ardındakini görür
+const OWNER_AJAR_TIME: Array[float] = [0.5, 1.6]  # sn, dibindeyken ve uzaktan
+const OWNER_BREATH_RANGE := 2.6    # m, nefesini tutmayanı duyar
+const OWNER_BREATH_TIME: Array[float] = [2.8, 1.2]  # sn, sakin nefes ve soluk soluğa
 const OWNER_LOST_LIMIT := 60.0     # sn, yatağına bu sürede dönemezse yatağında belirir
 
 # Şato sahibi: kafasına gelen eşya
 const OWNER_ROUSE_TIME := 0.5      # sn, uyurken çarpınca önce homurdanır, sonra uyanır
 const OWNER_DAZE_TIME := 1.2       # sn, uyanıkken sersemler, kimseyi görmez
 const OWNER_DAZE_REST := 6.0       # sn, bu sürede ikinci eşya onu durdurmaz
+const OWNER_SLAM_DAZE := 2.4       # sn, kapağı yüzüne yiyince
+const OWNER_SLAM_PUSH := 1.4       # m, o sırada geri sendeler; kaçana yer açılır
+const OWNER_SLAM_GLIMPSE := 0.8    # sn, sersemlemeden önce kaçanı bu kadar görür
 const OWNER_STRUCK_CLUE := 3.0     # eşyanın geldiği yer, bundan hafif seslerden önemlidir
 const OWNER_GIRTH := 0.38          # m, eşyanın çarptığı gövdenin yarıçapı
 const OWNER_TALL := 1.95           # m

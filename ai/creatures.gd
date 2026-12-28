@@ -16,7 +16,7 @@ const STATE_SOUNDS: Dictionary[StringName, Dictionary] = {
 	&"dragon": { Dragon.State.STIRRING: &"dragon/stir" },
 }
 const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"catch_player", &"honk", &"peck",
-		&"shout", &"snatch", &"trumpet", &"roar", &"soothed", &"struck"]
+		&"shout", &"snatch", &"trumpet", &"roar", &"soothed", &"struck", &"slammed"]
 
 ## Boşsa yanındaki "Castles" düğümü kullanılır. O da yoksa setup() elle çağrılır.
 @export var castles: CastleLoader
@@ -60,6 +60,8 @@ func _ready() -> void:
 	EventBus.item_secured.connect(func(id: int, _value: int) -> void: thieves.loot.erase(id))
 	EventBus.hide_entered.connect(func(spot: int, id: int) -> void: thieves.hidden[id] = spot)
 	EventBus.hide_exited.connect(func(_spot: int, id: int) -> void: thieves.hidden.erase(id))
+	EventBus.hide_state_changed.connect(func(spot: int, state: int) -> void: thieves.spot_state[spot] = state)
+	EventBus.hide_slammed.connect(_on_hide_slammed)
 	EventBus.player_caught.connect(func(id: int) -> void: thieves.jailed[id] = true)
 	EventBus.player_freed.connect(func(id: int) -> void: thieves.jailed.erase(id))
 	EventBus.player_rejoined.connect(thieves.rename)
@@ -239,6 +241,10 @@ func _on_owner_struck(_peer_id: int, from: Vector3) -> void:
 	if castle_owner and is_deciding():
 		castle_owner.on_struck(from)
 
+func _on_hide_slammed(spot_id: int, peer_id: int) -> void:
+	if castle_owner and is_deciding():
+		castle_owner.on_slammed(spot_id, peer_id)
+
 func _on_cat_state_changed(cat_id: int, state: EventBus.CatState) -> void:
 	_cat_states[cat_id] = state
 	if not _is_host():
@@ -355,7 +361,7 @@ func _play(creature: Creature, what: StringName, args: Array) -> void:
 		args = [body]
 	elif what == &"soothed":
 		EventBus.sound_requested.emit(&"dragon/soothed", creature.global_position)
-	elif what == &"struck":
+	elif what == &"struck" or what == &"slammed":
 		EventBus.sound_requested.emit(&"owner/bonk", creature.global_position)
 	creature.play(what, args)
 

@@ -13,10 +13,6 @@ func hide_marker(tag: StringName, room: StringName) -> LevelMarker:
 			return marker
 	return null
 
-func hide_in(thief: Thief, marker: LevelMarker) -> void:
-	thief.at(marker.global_position)
-	EventBus.hide_entered.emit(marker.id, thief.body.peer_id)
-
 func test_wakes_only_when_meter_is_full() -> void:
 	noise(Vector3(27, 0, 14), 60.0)
 	EventBus.noise_meter_changed.emit(99.0)
@@ -130,6 +126,7 @@ func test_tall_runner_is_caught_normal_escapes() -> void:
 	equal("1,20 koşarken yakalandı", _chase_at(1.2), 0)
 	equal("2,60 koşarken", _chase_at(2.6), 1)
 
+## Sahip yaklaşınca nefesini tutan, bütün arama boyunca bulunmaz.
 func test_silent_hider_is_safe() -> void:
 	add_thief(FAR)
 	var wardrobe := hide_marker(&"wardrobe", &"kitchen")
@@ -138,6 +135,73 @@ func test_silent_hider_is_safe() -> void:
 	run(200.0, func() -> bool: return lord.state == S.SLEEPING)
 	equal("sahip uyudu", lord.state, S.SLEEPING)
 	equal("susan bulundu", seen_in_log(&"player_caught"), 0)
+
+## Nefesini tutmayan, sahip dibine gelince bulunur; uzaktayken bulunmaz.
+func test_breathing_hider_is_found() -> void:
+	var wardrobe := hide_marker(&"wardrobe", &"kitchen")
+	add_thief(FAR).careful = false
+	hide_in(thieves[0], wardrobe)
+	lord.wake()
+	run(CreatureTuning.OWNER_WAKE_TIME + 0.1)
+	for case: Array in [[4.0, 0], [2.0, 1]]:
+		lord.global_position = wardrobe.global_position + wardrobe.global_basis.z * case[0]
+		lord.face(wardrobe.global_position, 10.0)
+		lord._begin(CastleOwner.Step.LOOK, 6.0)
+		run(CreatureTuning.OWNER_BREATH_TIME[0] + CreatureTuning.OWNER_PEEK_TIME + 1.0, func() -> bool: return seen_in_log(&"player_caught") > 0)
+		equal("%.0f m'deyken" % case[0], seen_in_log(&"player_caught"), case[1])
+
+## Kapağını aralayan, nefesini tutsa bile önündeki sahibe görünür; arkası dönükken görünmez.
+func test_ajar_door_gives_the_hider_away() -> void:
+	var wardrobe := hide_marker(&"wardrobe", &"kitchen")
+	add_thief(FAR).pose = HideSpot.AJAR
+	hide_in(thieves[0], wardrobe)
+	lord.wake()
+	run(CreatureTuning.OWNER_WAKE_TIME + 0.1)
+	var out := wardrobe.global_basis.z
+	lord.global_position = wardrobe.global_position + out * 4.0
+	for case: Array in [["arkası dönükken", out, false], ["yüzü dönükken", -out, true]]:
+		lord.face(lord.global_position + case[1], 10.0)
+		lord._begin(CastleOwner.Step.LOOK, 6.0)
+		lord._suspect_at = Vector3.INF
+		for i in 90:
+			lord.face(lord.global_position + case[1], 10.0)
+			lord._watch_hidden(DT)
+		equal(case[0], lord._spot_known, case[2])
+
+## Kapağı yüzüne yiyen sahip sendeler; kaçan o sırada uzaklaşır. Her seferinde kapağı daha çabuk açar.
+func test_slam_gives_time_to_run() -> void:
+	var wardrobe := hide_marker(&"wardrobe", &"kitchen")
+	var out := wardrobe.global_basis.z
+	var checks: Array[Array] = []
+	var note := func(id: int, state: int) -> void: checks.append([id, state])
+	EventBus.hide_spot_checked.connect(note)
+	add_thief(FAR)
+	lord.wake()
+	run(CreatureTuning.OWNER_WAKE_TIME + 0.1)
+	var waits: Array[float] = []
+	for time in 2:
+		hide_in(thieves[0], wardrobe)
+		lord.global_position = wardrobe.global_position + out * 2.0
+		lord._go_to_spot(wardrobe.id, true)
+		checks.clear()
+		run(5.0, func() -> bool: return not checks.is_empty())
+		equal("önce kapağı tuttu", checks, [[wardrobe.id, HideSpot.HANDLE]] as Array[Array])
+		waits.append(run(3.0, func() -> bool: return checks.size() > 1))
+		equal("sonra açtı", checks.back(), [wardrobe.id, HideSpot.OPENED])
+		var before := lord.global_position
+		come_out(thieves[0], wardrobe.global_position + out)
+		EventBus.hide_slammed.emit(wardrobe.id, 1)
+		equal("kapağı bıraktı", checks.back(), [wardrobe.id, 0])
+		walk(thieves[0], Vector3(20, 0, 19), MovementRules.Gait.RUN)
+		run(CreatureTuning.OWNER_SLAM_DAZE - 0.1)
+		near("geri sendeledi", lord.flat_distance(before), CreatureTuning.OWNER_SLAM_PUSH, 0.25)
+		equal("sersemken yakalayamaz", seen_in_log(&"player_caught"), 0)
+		run(0.3)
+		equal("ayılınca peşine düşer", lord.state, S.CHASING)
+		var lead := lord.flat_distance(thieves[0].body.global_position)
+		check("kaçan %.1f m önde" % lead, lead > 7.0)
+	check("ikincisinde kapağı daha çabuk açtı: %.1f, %.1f sn" % [waits[0], waits[1]], waits[1] < waits[0] - 0.1)
+	EventBus.hide_spot_checked.disconnect(note)
 
 func test_talking_hider_is_found() -> void:
 	add_thief(FAR)

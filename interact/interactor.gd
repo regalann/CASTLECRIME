@@ -11,6 +11,8 @@ var _hold_time := 0.0
 var _progress := 0.0
 var _kept_key: StringName   # basılı tuttuğu şey
 var _pocket := 0            # son seçilen cep; tekerlek, host'un yanıtını beklemeden bundan devam eder
+var _pose := 0              # saklanırken yaptığı: HideSpot.AJAR, HOLDING
+var _held_since_entry := 0  # saklanmadan önce basılmış tuşlar; bırakılana kadar sayılmaz
 
 func _ready() -> void:
 	EventBus.inventory_changed.connect(func(peer_id: int, _items: Array[StringName], active: int) -> void:
@@ -20,6 +22,9 @@ func _ready() -> void:
 
 func local_body() -> PlayerBody:
 	return _rig.get_parent() as PlayerBody if is_instance_valid(_rig) and _rig.is_inside_tree() else null
+
+func rig() -> PlayerRig:
+	return _rig
 
 ## Gövde yerel oyuncununsa kamerası, değilse null.
 func camera_of(body: PlayerBody) -> Camera3D:
@@ -33,7 +38,9 @@ func _physics_process(delta: float) -> void:
 		_show(null)
 		_set_progress(0.0)
 		_let_go(body)
+		_set_pose(body, 0)
 		return
+	_read_pose(body)
 	var best := best_offer(body, _rig.camera.global_position, _rig.look_direction())
 	_show(best[1])
 	_read_keys(body, best[0], best[1], delta)
@@ -106,6 +113,22 @@ func _read_keys(body: PlayerBody, key: StringName, o: InteractOffer, delta: floa
 func _select(body: PlayerBody, slot: int) -> void:
 	_pocket = posmod(slot, InteractTuning.POCKETS)
 	hub.request_select(body.peer_id, _pocket)
+
+## Saklanırken ileri tuşu kapağı aralar, zıplama tuşu nefesini tutar.
+func _read_pose(body: PlayerBody) -> void:
+	var wanted := (HideSpot.AJAR if Input.is_action_pressed(Controls.MOVE_FORWARD) else 0) \
+			| (HideSpot.HOLDING if Input.is_action_pressed(Controls.JUMP) else 0)
+	if not hub.hiding.is_hidden(body.peer_id):
+		_held_since_entry = wanted
+		_pose = 0
+		return
+	_held_since_entry &= wanted
+	_set_pose(body, wanted & ~_held_since_entry)
+
+func _set_pose(body: PlayerBody, pose: int) -> void:
+	if body and pose != _pose:
+		_pose = pose
+		hub.request_hide_pose(body.peer_id, pose)
 
 func _let_go(body: PlayerBody) -> void:
 	if _kept_key and body:

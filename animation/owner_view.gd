@@ -7,7 +7,7 @@ const LANTERN := preload("res://assets/props/lantern.glb")
 ## Uyanıp ayağa kalkması ve yeniden yatması (sn). Bu sürede gövde yerinde durmalı.
 const WAKE_TIME := 2.2
 const LIE_DOWN_TIME := 2.0
-const PEEK_TIME := 1.6
+const PEEK_TIME := 2.0
 const LOOK_TIME := 2.5
 const LANTERN_HANG := 0.34   # m, fenerin tabanı elin bu kadar altında
 ## Kaç kez uyandırıldıysa sol gözü uyurken o kadar aralık kalır.
@@ -97,6 +97,10 @@ func catch_player(player: Node3D) -> void:
 func struck() -> void:
 	if state != EventBus.OwnerState.SLEEPING and clips.time_of(&"wake") > WAKE_TIME:
 		clips.play(&"struck")
+
+## Açtığı dolabın kapağı yüzüne çarptı.
+func slammed() -> void:
+	clips.play(&"slammed")
 
 # --- Kare kare ---
 

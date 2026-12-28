@@ -19,6 +19,14 @@ const AIM_SWITCH := 0.5
 const AIM_FAR := 2.0             # m, göz hedefe bundan uzaksa (dev) nişan payı büyür
 const AIM_FAR_GROWTH := 0.08     # m, her fazladan metre için
 
+# Saklanma
+const BREATH_HOLD := 12.0        # sn, dolu ciğerle nefesini bu kadar tutar; on şatoda sahip dolabın dibinde en çok 9 sn durdu
+const BREATH_REFILL := 6.0       # sn, boş ciğer bu kadar sürede dolar
+const BREATH_RECOVERED := 0.35   # nefesi yetmeyen, ciğeri bu kadar dolmadan yeniden tutamaz
+const GASP_LOUDNESS := 1.5       # nefesi yetmeyince; sahip 10 m'den gelir, 5 m'den hangi dolap olduğunu bilir
+const SLAM_TIME := 0.8           # sn, yüze çarpılan kapak bu kadar açık kalır
+const SLAM_LATE := 250           # ms, uzaktaki oyuncu kapak açıldıktan sonra bu kadar gecikebilir
+
 # Envanter
 const POCKETS := 5
 const HANDS := POCKETS           # büyük eşyanın yeri, ceplerden sonraki sıra

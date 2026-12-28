@@ -17,7 +17,10 @@ Test: `tests/run.sh interact/`
 - **Bırakmak ve fırlatmak:** G sessizce önüne koyar. Sol tık fırlatır: ses çıkarır, kırılgan eşyanın değerini yarıya indirir (en az beşte biri kalır). Arabanın alanına düşen eşya sayılır, üstündekiler orada E ile yüklenir. Şato sahibine çarpan eşya onu uyandırır, uyanıksa sersemletir; bırakılan ya da elden düşen eşya bunu yapmaz.
 - **Günü bitirmek:** hedef dolunca arabanın şoför kapısında (sürücünün solu) E 1,5 saniye basılı tutulur; host olmayan da bitirebilir. Hedef dolunca kapının önündeki lamba yanar, dolmadıysa kapı nedenini söyler. Kapıya ganimetle gelen önce onu yükler.
 - **Süt:** sol tık önüne koyar. Konan süt geri alınmaz.
-- **Saklanma:** bir yere bir kişi. Boyu sığmayan giremez. Büyük eşya dışarıda kalır. Perdenin altından ayakkabılar görünür.
+- **Saklanma:** bir yere bir kişi. Boyu sığmayan giremez. Büyük eşya dışarıda kalır. Perdenin altından ayakkabılar görünür, dolabın panjurundan içerideki görünür.
+  - **Boşluk** nefesini tutar (`BREATH_HOLD`, 12 sn). Tutmayanı dibindeki uyanık sahip duyar; ciğeri biten soluğunu tutamaz, sesi gürültü sayılır (`GASP_LOUDNESS`).
+  - **W** dolabın ve sandığın kapağını aralar: göz öne gelir, sahip de içeriyi görür.
+  - **E** çıkarır. Sahip kapağı tuttuysa onu yüzüne çarpar (yatakta ve perdede üstüne atlar), açtıysa geçtir; uzaktaki oyuncuya `SLAM_LATE` kadar pay verilir.
 - **Zindan:** yakalananın bütün eşyaları olduğu yere düşer. Tutsaklar hücrenin içinde, birbirine ve duvara değmeyen yerlere konur. Kapıyı dışarıdan bir arkadaşı 1,5 saniye basılı tutarak açar. Oyundan çıkıp girmek kurtarmaz.
 - **Yüksek kollar** 2,55 m'dedir, 2,20 m boy yetişir. Kümesin sürgüsü çekilince avluya bakan kapısı kapanır; o kapı elle oynatılmaz ve açık başlar.
 - **Guguklu saat:** önüne biri girince kapağı 1,5 saniye titrer, sonra kuş öter (gürültü 15). Uzun biri E'yi basılı tuttukça ötmez. İçeride bekleyen için yeniden ötmez, çıkıp girene öter.
@@ -45,7 +48,7 @@ Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler
 | `item_world.gd`, `game_item.gd`, `item_handle.gd`, `van_load.gd` | Eşyalar, envanter, araba |
 | `van_door.gd` | Şoför kapısı: günü bitirmek |
 | `item_catalog.gd` | Etiketten model ve ağırlık. `assets/loot/<etiket>.glb` varsa satır gerekmez |
-| `hiding.gd`, `hide_spot.gd` | Saklanma |
+| `hiding.gd`, `hide_spot.gd`, `breath.gd` | Saklanma: kim nerede ve gözü; yerin ölçüleri, kapakları ve durumu; nefes hesabı |
 | `door.gd`, `cell_door.gd`, `jail.gd` | Kapılar ve zindan |
 | `obstacles.gd` | Kolları, saatleri ve gıcırdayan zemini seviye noktalarından kurar |
 | `high_switch.gd`, `coop_latch.gd`, `cover.gd` | Yüksek kol ve türleri |
@@ -64,6 +67,10 @@ Yeni bir şey eklemek (kol, kapak, vitrin): `Interactable`'ı genişlet, `offer(
 | `interact_target_changed`, `interact_progress_changed`, `inventory_changed`, `item_broken` | Her makinede yerel yayılır, ağ taşımaz. Anahtarlar `interact_offer.gd` içinde; konular `ITEM_<ETİKET>`, `HIDE_<ETİKET>`, `DOOR`, `CELL_DOOR`, `VAN`, `VAN_DOOR`. |
 | `phase_advance_requested` | Şoför kapısından gün bitirilince host'ta bir kez yayılır; hedefi `loot_total_changed` söyler. |
 | `item_picked_up`, `item_dropped`, `item_secured`, `hide_entered`, `hide_exited`, `player_freed` | Host'ta bir kez yayılır, istemcilere `EventRelay` götürür. |
+| `hide_state_changed(spot_id, state)` | Her makinede yerel: `HideSpot.AJAR`, `HOLDING`, `WINDED`, `HANDLE`, `OPENED`, `SLAMMED` bitleri. Host belirler, `set_state` taşır. |
+| `hide_spot_checked(spot_id, state)` | `ai/` yayar, yalnızca host'ta: sahip kapağı tuttu (`HANDLE`), açtı (`OPENED`), bıraktı (0). |
+| `hide_slammed(spot_id, peer_id)` | Yalnızca host'ta: içerideki kapağı sahibin yüzüne çarpıp çıktı. `hide_exited`'dan hemen sonra gelir. |
+| `breath_changed(air, holding, threat)` | Yalnızca saklananın makinesinde, her fizik karesinde. `threat` 1 olunca sahip nefesi duyacak kadar yakındır. |
 | `owner_struck(peer_id, from)` | Yalnızca host'ta: fırlatılan eşya, yere varmadan şato sahibine çarptı. Eşya başına bir kez. |
 | `bait_placed` | Yalnızca host'ta. Yiyen canlı bitirince `bait_finished` yayar, kap boşalır. |
 | `switch_changed(hazard_id, tag, on, switch_id)` | Host'ta. Sürgü için `on`, kapı kapalı demektir; saat için kapak tutuluyor, tablo ve papağan için örtülü, hayalet için avize yanıyor. |
@@ -77,7 +84,7 @@ Yeni bir şey eklemek (kol, kapak, vitrin): `Interactable`'ı genişlet, `offer(
 
 - **Eşya numarası:** ganimette nokta kimliği + 1, araçlarda (süt) nokta kimliği + 1000.
 - **Eldeki eşyanın görüntüsü** `ThiefView`'dan gelir: `item_world.gd` eşya eldeyken her karede `hold_item`, alınınca `take_from`, koyunca ve fırlatınca `let_go` çağırır. Durum host'ta hemen değişir; rafta bekleyen yalnızca görüntüdür. Kapı ve kol için `perform()`'dan önce el önerinin `aim_at` noktasına uzanır, `aimed()` kullanmayan öneri bu noktayı kendisi yazar.
-- **Saklanan gövde** noktanın ön yüzündedir, görünmez ve çarpmaz; fizik işlemi durur, `body_height` o yerin göz hizasına iner.
+- **Saklanan gövde** noktanın içindedir (`HideSpot.STYLES`) ve çarpmaz; fizik işlemi durur, `body_height` o yerin göz hizasına iner. Yalnızca dolapta, başkalarına görünür. Kamera gövdeden bağımsızdır: `PlayerRig.tuck_in()` onu yarım saniyede içeri kaydırır, `lean` gözü panjurun aralığına getirir, `step_out()` geri verir.
 - **Kapı kanadı** çarpışma katmanı 8'dedir (bit değeri), noktanın +Z tarafına açılır. `creatures` grubundaki canlı 1,3 m yaklaşınca açılır.
-- **Dolap ve sandık kapakları:** `LevelMarker` altındaki `wardrobe_door_left/right` ve `chest_lid` düğümleri bulunursa oynatılır.
+- **Dolap ve sandık kapakları:** `LevelMarker` altındaki `wardrobe_door_left/right` ve `chest_lid` düğümleri bulunursa oynatılır. Göz, panjurun en yakın aralığından bakar; modelde aralıkların yeri değişirse `HideSpot.GAP` de değişmeli.
 - **Eşya gövdeleri** alınabilir oldukları sürece `loot_items` grubundadır; `item_id` ve `tag` taşır.

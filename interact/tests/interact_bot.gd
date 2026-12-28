@@ -45,6 +45,10 @@ func select(slot: int) -> void:
 func report() -> Dictionary:
 	return snapshot(stage)
 
+## Saklanırken kapağı aralar, nefesini tutar.
+func hide_pose(pose: int) -> void:
+	stage.interaction.request_hide_pose(Net.my_id(), pose)
+
 static func snapshot(from: HeistStage) -> Dictionary:
 	var hub := from.interaction
 	var out := {"items": {}, "doors": {}, "hidden": {}, "jailed": {}, "active": {}, "inventory": from.seen(&"inventory_changed").back()}
@@ -52,7 +56,7 @@ static func snapshot(from: HeistStage) -> Dictionary:
 		if i.state != GameItem.State.RESTING:
 			out.items[i.item_id] = [i.state, i.holder, i.slot, i.value]
 	for id: int in Net.players:
-		out.hidden[id] = hub.hiding.is_hidden(id) and not from.spawner.bodies[id].visible
+		out.hidden[id] = hub.hiding.is_hidden(id) and from.spawner.bodies[id].collision_layer == 0
 		out.jailed[id] = hub.jail.has(id)
 		out.active[id] = hub.items.active_slot(id)
 	for m in from.level.markers(LevelMarker.Kind.DOOR):

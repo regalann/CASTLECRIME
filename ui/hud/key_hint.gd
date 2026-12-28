@@ -8,13 +8,23 @@ static var _key := StretchStyle.small(UiPalette.INK)
 static var _text := StretchStyle.small()
 
 
+static func width(action: StringName, text: String) -> float:
+	return _key_width(StretchType.upper(KeyBinds.label(action))) + 16.0 + StretchType.width(StretchType.upper(text), LETTER, _text)
+
+
+static func _key_width(key: String) -> float:
+	return StretchType.width(key, LETTER * 0.8, _key) + 24.0
+
+
 ## at: satırın orta alt noktası. heights: yazının harf boyları (StretchType.draw gibi). Satırın sağ ucunu döndürür.
-static func draw(item: CanvasItem, action: StringName, text: String, at: Vector2, heights: PackedFloat32Array) -> float:
+static func draw(item: CanvasItem, action: StringName, text: String, at: Vector2, heights: PackedFloat32Array,
+		fill := UiPalette.CREAM) -> float:
 	_key.edge_width = 0.0
+	_text.fill = fill
+	var wide := width(action, text)
 	text = StretchType.upper(text)
 	var key := StretchType.upper(KeyBinds.label(action))
-	var key_wide := StretchType.width(key, LETTER * 0.8, _key) + 24.0
-	var wide := key_wide + 16.0 + StretchType.width(text, LETTER, _text)
+	var key_wide := _key_width(key)
 	var x := at.x - wide * 0.5
 	var ink := Ink.new(4.0)
 	var grow := minf(heights[0], 125.0)

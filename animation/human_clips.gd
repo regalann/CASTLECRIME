@@ -396,6 +396,18 @@ func struck() -> PoseClip:
 				L_HAND: Vector3(-0.06, 0.76, 0.08), L_ELBOW: arm, FACE: Vector3(0.75, 0.35, 0)})
 	return clip.key(1.3, {HIPS: Vector3.ZERO, CHEST: Vector3.ZERO, HEAD: Vector3.ZERO, L_HAND: Vector3(0.1, -0.7, 0.2), L_ELBOW: arm, FACE: Vector3.ZERO})
 
+## Açtığı kapak yüzüne çarptı: başı arkaya savrulur, burnunu tutup sallanır.
+func slammed() -> PoseClip:
+	var arm := Vector3(1, -0.5, 0)
+	var clip := PoseClip.new(2.4).with_fade(0.04) \
+		.key(0.0, {HIPS: Vector3.ZERO, CHEST: Vector3.ZERO, HEAD: Vector3.ZERO, L_HAND: Vector3(-0.1, 0.1, 0.7), L_ELBOW: arm, FACE: Vector3(0, 1, 0)}) \
+		.key(0.10, {HIPS: Vector3(0, -0.06, -0.12), CHEST: Vector3(-22, 0, 0), HEAD: Vector3(-30, 0, 0), L_HAND: Vector3(0.5, 0.15, 0.2), L_ELBOW: arm, FACE: Vector3(1, 1, 0)})
+	for i in 6:
+		var side := 1.0 - 2.0 * (i % 2)
+		clip.key(0.42 + i * 0.3, {HIPS: Vector3(0.05 * side, -0.06, -0.03), CHEST: Vector3(-3, 0, 7.0 * side), HEAD: Vector3(-8, 0, 13.0 * side),
+				L_HAND: Vector3(-0.36, 0.34, 0.40), L_ELBOW: arm, FACE: Vector3(0.8, 0.3, 0)})
+	return clip.key(2.4, {HIPS: Vector3.ZERO, CHEST: Vector3.ZERO, HEAD: Vector3.ZERO, L_HAND: Vector3(0.1, -0.7, 0.2), L_ELBOW: arm, FACE: Vector3.ZERO})
+
 ## Vazgeçti: omuzları düşük, esneyerek döner.
 func tired() -> PoseClip:
 	var arm := Vector3(0.10, -0.95, 0.14)
@@ -414,9 +426,9 @@ func _weary(left: Vector3, yawn: float) -> Dictionary:
 
 ## Yatağın altına, sandığın içine: eğilip bakar.
 func peek_low() -> PoseClip:
-	return PoseClip.new(1.6).with_fade(0.2) \
-		.key(0.0, _bend_down(0.0, 0.0)).key(0.45, _bend_down(1.0, 22.0)) \
-		.key(1.05, _bend_down(1.0, -24.0)).key(1.6, _bend_down(0.0, 0.0))
+	return PoseClip.new(2.0).with_fade(0.2) \
+		.key(0.0, _bend_down(0.0, 0.0)).key(0.4, _bend_down(0.55, 0.0)).key(0.95, _bend_down(0.6, 8.0)) \
+		.key(1.2, _bend_down(1.0, 18.0)).key(1.6, _bend_down(1.0, -20.0)).key(2.0, _bend_down(0.0, 0.0))
 
 func _bend_down(k: float, yaw: float) -> Dictionary:
 	return {
@@ -426,11 +438,12 @@ func _bend_down(k: float, yaw: float) -> Dictionary:
 		R_ELBOW: Vector3(0.8, 0, -0.6), FACE: Vector3(0.35 * k, 0, 0.5),
 	}
 
-## Dolap ve perde: eliyle aralayıp içine uzanır.
+## Dolap ve perde: kulpu tutup yoklar, sonra açıp içine uzanır.
 func peek_high() -> PoseClip:
-	return PoseClip.new(1.6).with_fade(0.2) \
-		.key(0.0, _pull_aside(0.0, 0.0, 0.0)).key(0.4, _pull_aside(1.0, -0.15, 0.0)) \
-		.key(0.75, _pull_aside(1.0, 0.55, 20.0)).key(1.2, _pull_aside(1.0, 0.55, -18.0)).key(1.6, _pull_aside(0.0, 0.0, 0.0))
+	return PoseClip.new(2.0).with_fade(0.2) \
+		.key(0.0, _pull_aside(0.0, 0.0, 0.0)).key(0.35, _pull_aside(1.0, -0.15, 0.0)) \
+		.key(0.5, _pull_aside(1.0, -0.08, 6.0)).key(0.65, _pull_aside(1.0, -0.17, -6.0)).key(0.95, _pull_aside(1.0, -0.12, 0.0)) \
+		.key(1.2, _pull_aside(1.0, 0.55, 16.0)).key(1.6, _pull_aside(1.0, 0.55, -14.0)).key(2.0, _pull_aside(0.0, 0.0, 0.0))
 
 func _pull_aside(k: float, out: float, yaw: float) -> Dictionary:
 	return {

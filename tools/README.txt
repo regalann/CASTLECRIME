@@ -29,6 +29,12 @@ ENDING THE DAY
 - When you reach the target, go to the driver's door and hold E. The host
   or any friend can end the day.
 
+HIDING
+- Press E to get in and out of wardrobes, chests, beds and curtains.
+- When the owner comes near, hold Space to hold your breath, or he hears you.
+- Hold W to open the door a crack and see better. He can see you too.
+- If he grabs the door, press E right away: slam it in his face and run.
+
 SOUND
 - Wear headphones. With speakers on, your friends hear themselves.
 - If your voice doesn't get through, check Windows Settings > Privacy &
