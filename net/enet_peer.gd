@@ -13,7 +13,7 @@ const MAX_EVENTS := 4096
 ## Yollama hatasından sonra bu kadar ms fazladan yollama denenmez, yalnızca karede bir.
 const SEND_PAUSE_MS := 100
 const NO_ID := 0
-const ID_KEY := &"net_id"
+const ID_KEY := &"enet_id"
 
 var _socket: ENetConnection
 var _peers: Dictionary[int, ENetPacketPeer] = {}
