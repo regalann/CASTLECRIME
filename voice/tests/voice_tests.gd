@@ -370,6 +370,9 @@ func _test_echo(chats: Array[VoiceChat], ids: Array[int]) -> void:
 	var talker := chats[1]
 	var height := 1.4
 	EventBus.height_changed.emit(ids[1], height)
+	# Oyunda mikrofon hep aktığı için perde boyu sessizlikte de izler. Burada ses yalnızca konuşurken
+	# verildiğinden, önceki testin boyundan (7,25 m) kayma sözün başına denk gelmesin diye beklenir.
+	await _talk(talker, 0.5, -100.0, null)
 	check("dinleyen yokken konuşma hatırlanmaz", chats[0].memory.last_time(ids[1]) == -1)
 	var echoes: Array[VoiceEcho] = []
 	for chat in chats:
