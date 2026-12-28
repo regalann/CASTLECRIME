@@ -365,6 +365,42 @@ func test_layout_fits_every_window() -> void:
 				ui.hud.pockets.position.x + 330.0 - Pockets.STEP - 46.0 >= ui.hud.crew.position.x + ui.hud.crew.size.x)
 
 
+func test_settings_rows_stay_in_their_column() -> void:
+	for language: String in UiSettings.LANGUAGES:
+		UiSettings.language = language
+		UiSettings.apply_language()
+		for wide: float in [4.0 / 3.0, 16.0 / 9.0]:
+			ui.settings.size = UiRoot.stage_size(Vector2(1080.0 * wide, 1080.0))
+			ui.settings.open()
+			var second := 0.0
+			for row in ui.settings.rows():
+				if row.column == 1:
+					second = ui.settings._origin(row).x
+			for row in ui.settings.rows():
+				if row.options.is_empty():
+					continue
+				var limit := second - 16.0 if row.column == 0 else ui.settings.size.x - 40.0
+				check("%s sığar (%s, %.2f)" % [row.key, language, wide], ui.settings._option_rects(row)[-1].end.x <= limit)
+	UiSettings.language = ""
+	UiSettings.apply_language()
+
+
+func test_quality_choice_reaches_the_castle() -> void:
+	var air := CastleAtmosphere.new()
+	add_child(air)
+	UiSettings.quality = 1 + CastleAtmosphere.Quality.LOW
+	UiSettings.apply_quality(get_tree())
+	check("seçim sabitlenir", not air.auto_quality)
+	equal("düşük", air.quality, CastleAtmosphere.Quality.LOW)
+	UiSettings.quality = 1 + CastleAtmosphere.Quality.HIGH
+	EventBus.castle_ready.emit(2)
+	equal("yeni şatoda da yüksek", air.quality, CastleAtmosphere.Quality.HIGH)
+	UiSettings.quality = 0
+	UiSettings.apply_quality(get_tree())
+	check("otomatik yeniden açılır", air.auto_quality)
+	air.free()
+
+
 func test_steam_buttons_appear_only_with_steam() -> void:
 	check("Steam yokken düğme yok", not ui.main_menu.menu._keys.has(&"MENU_HOST_STEAM"))
 	session.steam = true

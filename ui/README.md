@@ -24,6 +24,7 @@ Ana sahneye bir `res://ui/ui_root.tscn` koymak yeter. Hangi ekranın açılacağ
 - `menu_open` ve `menu_open_changed(open)`: menü açıkken oyuncunun kontrollerini kapat. Duraklatma oyunu durdurmaz.
 - Steam açıksa menüde "Steam'de kur", oda hazır olunca lobide "Davet et" kendiliğinden çıkar.
 - `voice`: oyuncunun `VoiceChat` düğümünü ver; vermezsen mikrofon ayarları görünmez.
+- Görüntü kalitesi: `castle_atmosphere` grubundaki düğüme uygulanır (`UiSettings.apply_quality`). "Otomatik" varsayılandır ve seçimi görsel masasına bırakır.
 - Lobideki ve sonuç ekranındaki "başla" düğmesi `EventBus.phase_advance_requested` yayar.
 
 Göstergelerin gerisi `core/event_bus.gd` sinyallerini dinler. Arayüz oyunun durumunu hiçbir zaman değiştirmez.

@@ -256,6 +256,21 @@ msgstr "Normal"
 msgid "SET_LARGE"
 msgstr "Uzun"
 
+msgid "SET_QUALITY"
+msgstr "Görüntü kalitesi"
+
+msgid "SET_AUTO"
+msgstr "Oto"
+
+msgid "SET_LOW"
+msgstr "Düşük"
+
+msgid "SET_MEDIUM"
+msgstr "Orta"
+
+msgid "SET_HIGH"
+msgstr "Yüksek"
+
 msgid "SET_MOTION"
 msgstr "Harfler"
 
