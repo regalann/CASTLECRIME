@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://audio/game_audio.gd" id="1"]
 [ext_resource type="Script" path="res://audio/sfx.gd" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://audio/ambience.gd" id="6"]
 [ext_resource type="Script" path="res://audio/ui_sounds.gd" id="7"]
 [ext_resource type="Script" path="res://audio/music_director.gd" id="8"]
+[ext_resource type="Script" path="res://audio/obstacle_sounds.gd" id="9"]
 
 [node name="GameAudio" type="Node3D"]
 script = ExtResource("1")
@@ -25,6 +26,9 @@ script = ExtResource("4")
 
 [node name="Events" type="Node" parent="."]
 script = ExtResource("5")
+
+[node name="Obstacles" type="Node" parent="."]
+script = ExtResource("9")
 
 [node name="Ambience" type="Node" parent="."]
 script = ExtResource("6")

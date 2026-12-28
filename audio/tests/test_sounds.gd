@@ -84,6 +84,14 @@ func test_music_layers_have_the_same_length() -> void:
 	for length: float in lengths:
 		near("katman uzunluğu", length, lengths[0], 0.001)
 
+func test_every_castle_shares_the_tempo() -> void:
+	var expected := (load(MusicDirector.PATH % "cat_castle_calm") as AudioStream).get_length()
+	for castle in Castles.LIST:
+		for layer in MusicDirector.LAYERS:
+			var path := MusicDirector.PATH % ("%s_%s" % [castle.id, layer])
+			if ResourceLoader.exists(path):
+				near("%s %s uzunluğu" % [castle.id, layer], (load(path) as AudioStream).get_length(), expected, 0.001)
+
 func test_every_loot_and_hiding_place_has_a_sound() -> void:
 	for cue: StringName in Tuning.HIDE_MAX:
 		check("%s saklanma sesi var" % cue, SoundBank.CUES.has("hide/%s" % cue))

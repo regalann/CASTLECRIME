@@ -31,11 +31,14 @@ func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer
 	var volume := AudioRules.step_db(loudness) + (AudioRules.MASKED_DB if _masked else 0.0)
 	var pitch := AudioRules.step_pitch(height)
 	var reach := AudioRules.step_reach(loudness)
-	_sfx.play(surface_at(at), at, volume, pitch, reach)
+	var floor_tag: StringName = body.floor_tag() if body and body.has_method(&"floor_tag") else &""
+	var swims: bool = body and body.has_method(&"is_swimming") and body.is_swimming()
+	var cue := &"step/swim" if swims else &"step/gold" if floor_tag == &"gold_floor" else surface_at(at)
+	_sfx.play(cue, at, volume, pitch, reach)
 	var heavy := AudioRules.heavy_db(height)
-	if heavy > AudioRules.SILENT_DB:
+	if heavy > AudioRules.SILENT_DB and not swims:
 		_sfx.play(&"step/heavy", at, volume + heavy, 1.0, reach)
-	if body and body.has_method(&"floor_tag") and body.floor_tag() == &"creaky_floor":
+	if floor_tag == &"creaky_floor":
 		_sfx.play(&"step/creak", at, volume, pitch, reach)
 
 ## Ayağın altındaki zeminin sesi. Zemini tanıtmak için düğüme `surface` meta'sı da yazılabilir ("carpet").

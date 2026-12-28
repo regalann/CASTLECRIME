@@ -2,7 +2,7 @@ class_name MusicDirector
 extends Node
 ## Müzik. Soygun parçası aynı uzunlukta dört katmandır; hepsi birlikte çalar, olaya göre açılıp kısılır.
 ## Böylece kovalamaca, ezginin tam ortasından ölçü kaçırmadan girer.
-## Şatonun kendi parçası yoksa ilk şatonunki çalar.
+## Şatolar ezgiyi ve akorları paylaşır, çalgıları değişir. Kendi dosyası olmayan katman ilk şatonunkidir.
 
 const LAYERS: Array[String] = ["calm", "sneak", "tense", "chase"]   # AudioRules.Layer sırası
 const PATH := "res://audio/music/%s.ogg"
@@ -125,11 +125,11 @@ func _prepare(id: StringName) -> void:
 	if id == castle_id:
 		return
 	castle_id = id
-	var prefix := id if ResourceLoader.exists(PATH % ("%s_calm" % id)) else FIRST_CASTLE
 	_heist.stop()
 	_layers.stream_count = LAYERS.size()
 	for i in LAYERS.size():
-		_layers.set_sync_stream(i, _load("%s_%s" % [prefix, LAYERS[i]], true))
+		var own := "%s_%s" % [id, LAYERS[i]]
+		_layers.set_sync_stream(i, _load(own if ResourceLoader.exists(PATH % own) else "%s_%s" % [FIRST_CASTLE, LAYERS[i]], true))
 		_layers.set_sync_stream_volume(i, AudioRules.SILENT_DB)
 
 func _play_sting(piece: String) -> void:

@@ -70,6 +70,12 @@ DRUMS = {
     "timpani_roll": ("vcsl", "Membranophones/Struck Membranophones/Timpani 1/Roll", "Timpani1_Roll*.wav"),
     "slapstick": ("vcsl", "Idiophones/Struck Idiophones/Slapstick", "slapstick_rr*.wav"),
     "ratchet": ("vcsl", "Idiophones/Struck Idiophones/Ratchet", "Ratchet1_Fast*.wav"),
+    "cowbell": ("vcsl", "Idiophones/Struck Idiophones/Cowbells", "*.wav"),
+    "sleigh": ("vcsl", "Idiophones/Struck Idiophones/Sleigh Bells", "*.wav"),
+    "guiro": ("vcsl", "Idiophones/Struck Idiophones/Guiro", "*.wav"),
+    "vibraslap": ("vcsl", "Idiophones/Struck Idiophones/Vibraslap/Legacy", "*.wav"),
+    "gong": ("vcsl", "Idiophones/Struck Idiophones/Gong 1", "*.wav"),
+    "chime_low": ("vcsl", "Idiophones/Struck Idiophones/Tubular Bells 1", "*D4*.wav"),
     "marktree": ("vcsl", "Idiophones/Struck Idiophones/Mark Trees/Legacy", "windchimes_asc*.wav"),
 }
 

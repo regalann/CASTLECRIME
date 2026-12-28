@@ -11,7 +11,6 @@ const OWNER_MOUTH := Vector3(0, 1.6, 0)
 const BED_MOUTH := Vector3(0, 0.8, 0)
 const CAT_STRIDE := 0.45              # m
 const OWNER_STRIDE := 0.8
-const JUMP := 1.0                     # m, tek karede bundan büyük yer değişimi ışınlanmadır
 const MUTTER_WAIT := [5.0, 10.0]      # sn, ararken iki homurtu arası
 const COUGH_CHANCE := 0.2
 const SNORE_DELAY := 4.0              # sn, yatağa girdikten sonra
@@ -23,9 +22,7 @@ var _cat_loops: Dictionary[int, SoundLoop] = {}
 var _snore: SoundLoop
 var _snore_wait := 0.0
 var _mutter_wait := 0.0
-# Düğüm kimliği -> son adımdan beri yürüdüğü yol, son yeri.
-var _walked: Dictionary[int, float] = {}
-var _last: Dictionary[int, Vector3] = {}
+var _strides := Strides.new()
 var _active := false
 
 @onready var _sfx: Sfx = %Sfx
@@ -47,8 +44,7 @@ func _reset(active: bool) -> void:
 	_snore_wait = 0.0
 	cat_states.clear()
 	owner_state = EventBus.OwnerState.SLEEPING
-	_walked.clear()
-	_last.clear()
+	_strides.clear()
 	_active = active
 
 func _process(delta: float) -> void:
@@ -69,10 +65,10 @@ func _physics_process(_delta: float) -> void:
 	if not _active:
 		return
 	for cat: Node3D in get_tree().get_nodes_in_group(CATS):
-		if _stepped(cat, CAT_STRIDE):
+		if _strides.stepped(cat, CAT_STRIDE):
 			_sfx.play(&"step/cat", cat.global_position)
 	var owner_body := get_tree().get_first_node_in_group(OWNER) as Node3D
-	if owner_body and _stepped(owner_body, OWNER_STRIDE):
+	if owner_body and _strides.stepped(owner_body, OWNER_STRIDE):
 		_sfx.play(&"step/owner", owner_body.global_position)
 
 func cat_node(cat_id: int) -> Node3D:
@@ -169,17 +165,3 @@ func _keep(loop: Variant, cue: StringName, target: Node3D, offset: Vector3) -> S
 	if current:
 		current.finish()
 	return _sfx.loop(cue, target, offset) if cue and target else null
-
-## Düğüm son adımından beri bir adım boyu yürüdü mü?
-func _stepped(node: Node3D, stride: float) -> bool:
-	var id := node.get_instance_id()
-	var moved: Vector3 = node.global_position - _last.get(id, node.global_position)
-	_last[id] = node.global_position
-	moved.y = 0.0
-	if moved.length() > JUMP:
-		return false
-	_walked[id] = _walked.get(id, 0.0) + moved.length()
-	if _walked[id] < stride:
-		return false
-	_walked[id] = 0.0
-	return true
