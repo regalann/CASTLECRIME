@@ -34,6 +34,10 @@ SAKLANMAK
 - W'yi basılı tutunca kapağı aralar, daha iyi görürsün. O da seni görür.
 - Kapağı tutarsa hemen E'ye bas: kapağı yüzüne çarpıp kaçarsın.
 
+ARKADAŞINA ŞAKA
+- Kafasına eşya at (sol tık): sersemler, elindekini düşürür.
+- Elin boşken yanında sol tıkla: iteklersin. Devsen cüceyi uçurursun.
+
 SES
 - Kulaklık tak. Hoparlör açıkken arkadaşların kendi sesini duyar.
 - Sesin gitmiyorsa Windows'ta Ayarlar > Gizlilik ve güvenlik > Mikrofon
@@ -45,7 +49,7 @@ TUŞLAR
   Fare           bak               Ctrl     çömel
   Sağ tık        arkadaşına bakıp basılı tut: boyunu ona ver
   E              al, aç, saklan    G        eşyayı usulca bırak
-  Sol tık        eşyayı kullan     1-5      cepler (tekerlek)
+  Sol tık        eşya at, itekle   1-5      cepler (tekerlek)
   Boşluk         zıpla             H        mırıldan
   V              bas-konuş         Esc      menü
 Tuşlar oyunun "Ayarlar" ekranından değişir.

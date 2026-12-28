@@ -46,6 +46,8 @@ var _stride_phase := 0.5
 var _still_time := 0.0
 var _eye_lag := 0.0
 var _held := false     # bir engel tutuyor
+var _stun_left := 0.0  # sn, sersemliğin geçmesine kalan
+var _flung := false    # arkadaşı itti, henüz yere basmadı
 var _crouched := false
 var _was_swimming := false
 
@@ -69,8 +71,13 @@ func _ready() -> void:
 	EventBus.height_changed.connect(_on_height_changed)
 	EventBus.player_grabbed.connect(func(id: int, _obstacle: int) -> void: _set_held(id, true))
 	EventBus.player_released.connect(func(id: int) -> void: _set_held(id, false))
+	EventBus.player_stunned.connect(func(id: int, _by: int, seconds: float) -> void:
+		if id == peer_id:
+			_stun_left = maxf(_stun_left, seconds))
+	EventBus.player_shoved.connect(_on_shoved)
 
 func _physics_process(delta: float) -> void:
+	_stun_left = maxf(_stun_left - delta, 0.0)
 	outside_push = _zone_push()
 	_crouched = _should_crouch()
 	_resize(delta)
@@ -100,6 +107,10 @@ func is_grounded() -> bool:
 
 func is_swimming() -> bool:
 	return gait == MovementRules.Gait.SWIM
+
+## Kafasına eşya geldi: yürüyemez, zıplayamaz, eli tutmaz. Her makinede doğrudur.
+func is_stunned() -> bool:
+	return _stun_left > 0.0
 
 ## Ayağın su yüzeyinden derinliği (m); su yoksa 0.
 func water_depth() -> float:
@@ -138,8 +149,20 @@ func _set_held(id: int, held: bool) -> void:
 	if id == peer_id:
 		_held = held
 
-func _can_move() -> bool:
+## Arkadaşı itti. Savrulma kendi hızına eklenir; uzaktaki kopyanın hareketi zaten ağdan gelir.
+func _on_shoved(id: int, _by: int, push: Vector3) -> void:
+	if id != peer_id or not is_multiplayer_authority() or not _is_loose():
+		return
+	var flat := Vector3(velocity.x + push.x, 0.0, velocity.z + push.z).limit_length(BodyTuning.SHOVE_TOP)
+	velocity = Vector3(flat.x, maxf(velocity.y, push.y), flat.z)
+	_flung = true
+
+## Rüzgâr ve arkadaşları onu yerinden oynatabilir mi? Saklananı ve tutulanı oynatamaz.
+func _is_loose() -> bool:
 	return movement_enabled and not _held
+
+func _can_move() -> bool:
+	return _is_loose() and not is_stunned()
 
 func _choose_gait() -> MovementRules.Gait:
 	if _must_swim():
@@ -160,7 +183,7 @@ func _should_crouch() -> bool:
 
 func _zone_push() -> Vector3:
 	var push := Vector3.ZERO
-	if _can_move():
+	if _is_loose():
 		for zone in zones:
 			if zone is WindZone and zone.covers(self):
 				push += (zone as WindZone).push_on(self)
@@ -298,7 +321,7 @@ func _move(delta: float) -> void:
 		wish *= MovementRules.top_speed(gait, height, carried_mass)
 		if not is_swimming():
 			wish *= MovementRules.wade_mult(water_depth() / _shown_height)
-		wish += outside_push
+	wish += outside_push
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var speeding_up := wish.length() > flat.length()
 	var rate := MovementRules.by_height(height, BodyTuning.ACCEL if speeding_up else BodyTuning.BRAKE)
@@ -311,6 +334,11 @@ func _move(delta: float) -> void:
 		velocity += get_gravity() * delta
 	elif wants_jump and _can_move() and gait != MovementRules.Gait.CROUCH:
 		velocity.y = sqrt(2.0 * get_gravity().length() * MovementRules.jump_height(height))
+	if _flung and (is_swimming() or (is_on_floor() and velocity.y <= 0.0)):
+		_flung = false
+	if _flung:
+		rate = 0.0  # havada tutunacak yer yok, yere basana kadar savrulur
+	collision_mask = BodyTuning.SOLID | BodyTuning.LAYER_PLAYER | (0 if _passes_items() else BodyTuning.LAYER_ITEM)
 	flat = Vector3.ZERO if _held else flat.move_toward(wish, rate * delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
@@ -319,6 +347,16 @@ func _move(delta: float) -> void:
 	var before := velocity
 	move_and_slide()
 	_push_items(before, delta)
+
+## Savrulan yerdeki eşyaya takılmaz, üstünden uçar. İçine giren donuk eşya da gövdeyi itmez: istemcide eşyayı
+## host, bu gövdenin geriden gelen kopyasıyla iter; ikisi birbirini sonsuza kadar sürüklerdi.
+func _passes_items() -> bool:
+	if _flung:
+		return true
+	var query := _world_query(_shape.radius - 0.03, body_height - 0.1, body_height * 0.5)
+	query.collision_mask = BodyTuning.LAYER_ITEM
+	return get_world_3d().direct_space_state.intersect_shape(query, 4).any(func(hit: Dictionary) -> bool:
+		return hit.collider is RigidBody3D and hit.collider.freeze)
 
 ## Önü alçak bir basamakla kesildiyse gövdeyi basamağın üstüne koyar ve true döndürür.
 ## Yüzen de çıkabilir; yoksa sudan merdivene geçemezdi.

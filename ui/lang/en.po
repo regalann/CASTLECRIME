@@ -28,6 +28,9 @@ msgstr "You"
 msgid "GIVE_HINT"
 msgstr "Give height"
 
+msgid "SHOVE_HINT"
+msgstr "Shove"
+
 msgid "GIVE_NOTHING_LEFT"
 msgstr "You have no height left to give"
 
@@ -359,7 +362,7 @@ msgid "ACT_INTERACT"
 msgstr "Take, open, hide"
 
 msgid "ACT_USE_ITEM"
-msgstr "Use item"
+msgstr "Throw item, shove"
 
 msgid "ACT_DROP_ITEM"
 msgstr "Put down gently"

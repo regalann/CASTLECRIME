@@ -92,7 +92,7 @@ func test_head_is_at_body_height() -> void:
 
 ## Şato sahibine özel olanlar test_castle_dwellers.gd içinde onun ölçüleriyle denenir.
 func test_every_clip_stays_above_floor() -> void:
-	const OWNERS: Array[String] = ["sleep", "wake", "lie_down", "search", "chase", "spot", "tired", "peek_low", "peek_high", "catch", "struck", "slammed"]
+	const OWNERS: Array[String] = ["sleep", "wake", "lie_down", "search", "chase", "spot", "tired", "peek_low", "peek_high", "catch", "struck", "slammed", "knocked", "dazed", "get_up"]
 	const BONES: Array[int] = [HumanRig.L_HAND, HumanRig.R_HAND, HumanRig.L_FOOT, HumanRig.R_FOOT, HumanRig.HEAD, HumanRig.HIPS]
 	var methods := HumanClips.new().get_script().get_script_method_list() as Array
 	for height: float in [0.5, 1.0, 1.85, 2.7, 7.25]:
@@ -360,6 +360,114 @@ func test_caught_then_freed() -> void:
 	EventBus.player_freed.emit(1)
 	await frames(2)
 	check("seviniyor", _view(body).clips.is_playing(&"cheer") and not _view(body).clips.is_playing(&"jailed"))
+
+func _friends(mine: float, theirs: float) -> Array[PlayerBody]:
+	var out: Array[PlayerBody] = [_thief(mine), _thief(theirs, Vector3(0, 0, -0.9), PI)]
+	out[0].peer_id = 1
+	out[1].peer_id = 2
+	return out
+
+func test_stun_lasts_as_long_as_told() -> void:
+	var pair := _friends(1.85, 1.3)
+	var view := _view(pair[0])
+	await frames(5)
+	for body in pair:
+		_view(body).set_process(false)
+	EventBus.player_stunned.emit(1, 2, 1.0)
+	_animate(view, 0.7)
+	EventBus.player_stunned.emit(1, 2, 1.0)
+	_animate(view, 0.8)
+	check("ikinci eşya süreyi uzattı", view.clips.is_playing(&"stunned"))
+	_animate(view, 0.3)
+	check("süre dolunca kendine gelir", not view.clips.is_playing(&"stunned") and view.clips.is_playing(&"come_round"))
+	_animate(view, 1.2)
+	check("hareket bitti", view.clips.is_idle())
+
+func test_prankster_laughs_a_moment_later() -> void:
+	var pair := _friends(1.85, 1.3)
+	var mine := _view(pair[0])
+	var theirs := _view(pair[1])
+	await frames(5)
+	for view: ThiefView in [mine, theirs]:
+		view.set_process(false)
+	EventBus.player_stunned.emit(2, 1, 1.5)
+	_animate(mine, 0.2)
+	check("hemen gülmez", not mine.clips.is_playing(&"laugh"))
+	_animate(mine, 0.4)
+	_animate(theirs, 0.6)
+	check("şakayı yapan güler", mine.clips.is_playing(&"laugh"))
+	check("eşyayı yiyen gülmez", not theirs.clips.is_playing(&"laugh"))
+	EventBus.player_stunned.emit(1, 2, 1.0)
+	_animate(mine, 0.6)
+	_animate(theirs, 0.6)
+	check("gülerken eşya yiyenin gülmesi kesilir", not mine.clips.is_playing(&"laugh"))
+	check("kendisi sersemken gülmez", not theirs.clips.is_playing(&"laugh"))
+	EventBus.player_stunned.emit(1, 1, 1.0)
+	_animate(mine, 2.0)
+	check("kendi eşyası başına düşen gülmez", not mine.clips.is_playing(&"laugh"))
+
+## Üst gövde itildiği yana savrulur, sonra yine dikleşir.
+func test_shoved_body_leans_with_push() -> void:
+	for height: float in [0.5, 1.85, 7.25]:
+		var body := _thief(height)
+		var view := _view(body)
+		await frames(5)
+		view.set_process(false)
+		for way: Vector3 in [Vector3.BACK, Vector3.FORWARD, Vector3.LEFT, Vector3.RIGHT]:
+			_animate(view, 2.5)
+			EventBus.player_shoved.emit(1, 2, way * 4.0)
+			var farthest := 0.0
+			for i in 12:
+				view.animate(1.0 / 30.0)
+				farthest = maxf(farthest, _tilt(view, way))
+			check("%.2f m, %s: gövde %.0f derece yattı" % [height, way, farthest], farthest > 12.0)
+		_animate(view, 2.5)
+		for way: Vector3 in [Vector3.FORWARD, Vector3.LEFT]:
+			var left := _tilt(view, way)
+			check("%.2f m, %s: dengesini buldu, %.0f derece" % [height, way, left], absf(left) < 9.0)
+		body.free()
+
+## Kalçadan başa giden doğrunun o yana yatması (derece).
+func _tilt(view: HumanView, way: Vector3) -> float:
+	var spine := _bone(view, HumanRig.HEAD) - _bone(view, HumanRig.HIPS)
+	return rad_to_deg(atan2(spine.dot(way), spine.y))
+
+## Cüce devi bacağından, dev cüceyi başından iter; eller arkadaşının gövdesine doğru gider.
+func test_shove_aims_at_friend() -> void:
+	var heights: Array[float] = []
+	for theirs: float in [0.5, 1.85, 4.4]:
+		var pair := _friends(1.85, theirs)
+		var view := _view(pair[0])
+		await frames(5)
+		view.set_process(false)
+		EventBus.player_shoved.emit(2, 1, Vector3(0, 0, -4))
+		_animate(view, 0.13)
+		heights.append((_bone(view, HumanRig.L_HAND).y + _bone(view, HumanRig.R_HAND).y) * 0.5)
+		check("%.2f m arkadaşa uzandı" % theirs, -_bone(view, HumanRig.L_HAND).z > 0.35)
+		for body in pair:
+			body.free()
+	check("cüceye aşağı uzanır: %.2f < %.2f" % [heights[0], heights[1]], heights[0] < heights[1] - 0.2)
+	check("deve yukarı uzanır: %.2f > %.2f" % [heights[2], heights[1]], heights[2] > heights[1] + 0.2)
+
+## Kendi gözünden: iten, kollarını kadrajda görür; cücenin kısa kolu da yetişir.
+func test_own_hands_are_seen_shoving() -> void:
+	for height: float in [0.5, 1.0, 1.85, 7.25]:
+		var body := _thief(height)
+		var view := _view(body)
+		var camera := Camera3D.new()
+		camera.position.y = body.eye_height()
+		body.add_child(camera)
+		camera.make_current()
+		await frames(5)
+		view.set_process(false)
+		EventBus.player_shoved.emit(2, 1, Vector3(0, 0, -4))
+		_animate(view, 0.17)
+		for bone: int in [HumanRig.L_HAND, HumanRig.R_HAND]:
+			var seen := camera.global_transform.affine_inverse() * _bone(view, bone)
+			var down := rad_to_deg(atan2(-seen.y, -seen.z))
+			check("%.2f m: el gözün %.0f derece altında" % [height, down], seen.z < 0.0 and down < 45.0)
+		_animate(view, 1.0)
+		body.free()
 
 ## Dolabın kapağı gövdenin ortasından 0,42 m ileride. Çömelerek giren de içeride doğrulur, kapaktan taşmaz.
 func test_hides_upright_in_wardrobe() -> void:

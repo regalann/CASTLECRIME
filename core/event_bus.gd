@@ -53,6 +53,14 @@ signal item_snatched(peer_id: int, obstacle_id: int)
 signal snatch_ended(obstacle_id: int, position: Vector3)
 ## Host: fırlatılan eşya şato sahibine çarptı. from, fırlatanın durduğu yerdir.
 signal owner_struck(peer_id: int, from: Vector3)
+# Arkadaşlar arası şakalar (interact/pranks.gd); host karar verir, her makinede yayılır
+## Kafasına eşya geldi ya da dev itti: seconds kadar sersem, yürüyemez, eli tutmaz. by_peer_id yapandır, kendi
+## attığı kendine düştüyse 0.
+signal player_stunned(peer_id: int, by_peer_id: int, seconds: float)
+## Arkadaşı onu boş elle itti; gövdesi bu hızla savrulur (dünya, m/sn).
+signal player_shoved(peer_id: int, by_peer_id: int, velocity: Vector3)
+## Yalnızca bu makine için: yerel oyuncunun boş elle itebileceği arkadaş değişti (0: kimse).
+signal shove_target_changed(target_id: int)
 # Ağ (net/)
 signal session_started()  # odaya girildi; Net.players dolu
 signal session_ended(reason_key: StringName)

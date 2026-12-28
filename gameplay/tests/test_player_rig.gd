@@ -146,6 +146,32 @@ func test_hidden_friend_is_no_target() -> void:
 	await frames(3)
 	equal("çıkınca hedef olur", target, 2)
 
+func test_stunned_drops_the_hose_and_sees_the_world_spin() -> void:
+	press(Controls.GIVE_HEIGHT, true)
+	await seen()
+	equal("aktarım başlar", starts, 1)
+	EventBus.player_stunned.emit(1, 2, 1.0)
+	await seen()
+	equal("sersemken hedef yok", target, 0)
+	var roll := 0.0
+	for i in 40:
+		await get_tree().process_frame
+		roll = maxf(roll, absf(rig.camera.global_rotation.z))
+	check("ufku yatar", roll > 0.02)
+	press(Controls.GIVE_HEIGHT, false)
+	await frames(70)
+	await process_frames()
+	near("ayılınca düzelir", rig.camera.global_rotation.z, 0.0, 0.0001)
+	equal("yine hedefi var", target, 2)
+	Controls.head_bob_scale = 0.0
+	EventBus.player_stunned.emit(1, 2, 0.5)
+	roll = 0.0
+	for i in 20:
+		await get_tree().process_frame
+		roll = maxf(roll, absf(rig.camera.global_rotation.z))
+	Controls.head_bob_scale = 1.0
+	near("baş sallanması kapalıysa dünya dönmez", roll, 0.0, 0.0001)
+
 func test_one_press_one_jump() -> void:
 	await frames(20)
 	press(Controls.JUMP, true)

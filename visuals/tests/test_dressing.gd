@@ -17,6 +17,12 @@ func _castle(day: int) -> Level:
 	add_child(castle)
 	return castle
 
+func _layout(day: int) -> LevelLayout:
+	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+	var layout: LevelLayout = castle.layout_script.new()
+	castle.free()
+	return layout
+
 func _moon_way() -> Vector3:
 	return -Basis.from_euler(MOON * (PI / 180.0)).z
 
@@ -91,6 +97,32 @@ func test_rugs_lie_on_free_floor() -> void:
 		castle.free()
 
 ## Duvar modelinin altı açıktır: boşluğun üstünde duran her duvarın altında onu kapatan bir kiriş olmalı.
+func test_litter_lies_on_free_floor() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var spots := FloorLitter.places(layout, RandomNumberGenerator.new())
+		check("%d. şatoda yere dökülen az: %d" % [day, spots.size()], spots.size() >= 25)
+		for spot in spots:
+			var room := layout.room_by_id(layout.room_at(spot.origin + Vector3.UP * 0.3))
+			check("%d. şatoda döküntü oda dışında: %s" % [day, spot.origin], room != null and not room.open_sky)
+			near("%d. şatoda döküntü yerde değil" % day, spot.origin.y, room.floor_y() + LevelLayout.FLOOR_TOP, 0.001)
+			check("%d. şatoda döküntü merdivende: %s" % [day, spot.origin], not layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return s.box().has_point(spot.origin + Vector3.UP * 0.1)))
+			check("%d. şatoda döküntü kapı ağzında: %s" % [day, spot.origin], not layout.openings.any(func(o: LevelLayout.Opening) -> bool: return o.pos.distance_to(spot.origin) < 1.0))
+
+## Ağ iki duvarla tavanın birleştiği köşeye gerilir: köşenin iki yanı duvar, içi odadır.
+func test_webs_hang_in_ceiling_corners() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var webs := Cobwebs.corners(layout)
+		check("%d. şatoda boş köşe az: %d" % [day, webs.size()], webs.size() >= 10)
+		for web in webs:
+			var room := layout.room_by_id(layout.room_at(web * Vector3(1, -1, 1)))
+			check("%d. şatoda ağ oda dışında: %s" % [day, web.origin], room != null and not room.open_sky)
+			near("%d. şatoda ağ tavandan uzak" % day, web.origin.y, room.floor_y() + room.height, 0.6)
+			for way: Vector3 in [web.basis.x, web.basis.z]:
+				var wall := web.origin - way.normalized() * Cobwebs.CAP
+				check("%d. şatoda ağın tutunduğu duvar yok: %s" % [day, wall], CastleWalls.faces(layout).any(func(f: CastleWalls.Face) -> bool: return AABB(Vector3(-2.1, 0, -0.1), Vector3(4.2, 4, 0.2)).has_point(f.at.affine_inverse() * wall)))
+
 func test_hanging_walls_have_a_ledge() -> void:
 	var beams := 0
 	for day in range(1, Castles.count() + 1):
@@ -113,6 +145,7 @@ func test_grey_castle_wears_its_dressing() -> void:
 	atmosphere.dress(castle, 1)
 	check("ay huzmesi yok", (_dressed("MoonShafts") as MoonShafts).multimesh.instance_count > 0)
 	equal("buz şatosu dışında buz sarkıyor", _dressed("WallHangings").get_child_count(), 1)
+	equal("tavan köşelerinde ağ ve örümcek yok", _dressed("Cobwebs").get_child_count(), 2)
 	check("tavan ayı görüyor", atmosphere.air.moon.light_cull_mask & CastlePaint.CEILING_LAYER == 0)
 	var ceilings := castle.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
 		return m.mesh.resource_path.begins_with(CastlePaint.FOLDER + "ceiling"))
@@ -130,6 +163,7 @@ func test_snow_castle_has_icicles() -> void:
 	var castle := _castle(7)
 	atmosphere.dress(castle, 7)
 	equal("buz sarkmıyor", _dressed("WallHangings").get_child_count(), 2)
+	equal("buz şatosunda örümcek var", _dressed("Cobwebs").get_child_count(), 0)
 	castle.free()
 
 ## Değen dişliler ters yöne döner; birinin dişi ötekinin boşluğuna girer.

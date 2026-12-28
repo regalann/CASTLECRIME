@@ -39,3 +39,17 @@ func test_controls_added_once() -> void:
 	var before := InputMap.action_get_events(Controls.JUMP).size()
 	Controls.ensure_actions()
 	equal("tuşlar iki kez eklenmez", InputMap.action_get_events(Controls.JUMP).size(), before)
+
+## Baş öne düşer, dünya döner, ayılırken durulur; sıçramadan başlar ve biter.
+func test_dizziness() -> void:
+	near("yerinden başlar", LookRules.dizziness(0.0, 1.7).length(), 0.0)
+	check("önce başı öne düşer", LookRules.dizziness(0.06, 1.64).x < -deg_to_rad(Tuning.DIZZY_NOD) * 0.5)
+	var most := 0.0
+	var before := LookRules.dizziness(0.0, 1.7)
+	for i in 102:
+		var now := LookRules.dizziness((i + 1) / 60.0, 1.7 - (i + 1) / 60.0)
+		most = maxf(most, absf(now.z))
+		check("%d. karede sıçramaz" % i, now.distance_to(before) < deg_to_rad(6.0))
+		before = now
+	check("ufuk yatar: %.1f derece" % rad_to_deg(most), most > deg_to_rad(Tuning.DIZZY_ROLL) * 0.6 and most <= deg_to_rad(Tuning.DIZZY_ROLL))
+	near("durulur", before.length(), 0.0, 0.002)

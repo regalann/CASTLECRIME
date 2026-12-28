@@ -44,5 +44,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 28 Aralık | `94fb3ac` | 1, 5, 8 ve 10. şatolar: dört cüce bir dev, ortasında 8 saniyelik kesinti | Hata yok, beş makine aynı. |
 | 28 Aralık | `b54c991` | 6-10. şatolar kötü internette: 80-110 ms gecikme, %5 kayıp | Hata yok, beş makine aynı. |
 | 28 Aralık | `d5ade39` | 1, 2, 5, 6, 7 ve 9. şatolar: dolapta nefes tutmak, kapağı aralamak, sahibin yüzüne çarpmak | Hata yok, beş makine aynı. 2 ve 5'te oyuncular 90 saniyede 43 kez saklandı. |
+| 28 Aralık | `7a4f7d0` | On şatonun hepsi, Windows paketinden önce | Hata yok, beş makine aynı. |
+| 28 Aralık | `5df50e4` | 1, 4 ve 7. şatolar; 2. şatoda beşi hep birbirine sataştı (`--pranks`) | Hata yok, beş makine aynı. 2. şatoda bir dakikada 31 itme oldu, kimse duvara girmedi. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.

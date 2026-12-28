@@ -1,6 +1,6 @@
 # interact/: eşya, envanter, saklanma, kapı, zindan
 
-Deneme: `interact/demo/interact_demo.tscn` (E al, sol tık fırlat veya sütü koy, G yavaşça bırak, 1-5 cep, sağ tık boy ver, Tab öbür hırsız, K kedi çarptı, Y sahip yakaladı). Başka şato: `-- --day=5`.
+Deneme: `interact/demo/interact_demo.tscn` (E al, sol tık fırlat, sütü koy ya da boş elle it, G yavaşça bırak, 1-5 cep, sağ tık boy ver, Tab öbür hırsız, K kedi çarptı, Y sahip yakaladı). Başka şato: `-- --day=5`.
 Test: `tests/run.sh interact/`
 
 ## Oyun sahnesine takmak
@@ -15,6 +15,7 @@ Test: `tests/run.sh interact/`
 - **Cüce (0,50 m)** kapıları ve zindanı açar, her saklanma yerine girer; uzanması 0,85 m'dir.
 - **Envanter:** 5 cep, bir de eller. Rakam tuşu cebi, tekerlek sıradakini seçer; tekerlek boş cebi atlamaz. Büyük eşya iki eli de doldurur, ağırlığı kadar yavaşlatır; elindeyken başka bir şey alınmaz, yüzmeye başlayınca düşer.
 - **Bırakmak ve fırlatmak:** G sessizce önüne koyar. Sol tık fırlatır: ses çıkarır, kırılgan eşyanın değerini yarıya indirir (en az beşte biri kalır). Arabanın alanına düşen eşya sayılır, üstündekiler orada E ile yüklenir. Şato sahibine çarpan eşya onu uyandırır, uyanıksa sersemletir; bırakılan ya da elden düşen eşya bunu yapmaz.
+- **Şakalar (`pranks.gd`):** atılan eşya arkadaşa en az 2 m/sn ile çarparsa onu ağırlığına göre 1,7-3 saniye sersemletir ve elindekini düşürtür; ayılan 3 saniye yeniden sersemlemez. Eli boşken sol tık, 1,5 m içinde bakılan arkadaşı iter: hız iki boyun oranıyla artar, iten 1,8 kat uzunsa itilen 1,2 saniye sersemler de. Saklanan ne itilir ne sersemler. Sersemleyenin isteklerini host da geri çevirir. Havadaki eşyayı E ile yakalayan sersemlemez.
 - **Günü bitirmek:** hedef dolunca arabanın şoför kapısında (sürücünün solu) E 1,5 saniye basılı tutulur; host olmayan da bitirebilir. Hedef dolunca kapının önündeki lamba yanar, dolmadıysa kapı nedenini söyler. Kapıya ganimetle gelen önce onu yükler.
 - **Süt:** sol tık önüne koyar. Konan süt geri alınmaz.
 - **Saklanma:** bir yere bir kişi. Boyu sığmayan giremez. Büyük eşya dışarıda kalır. Perdenin altından ayakkabılar görünür, dolabın panjurundan içerideki görünür.
@@ -47,6 +48,7 @@ Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler
 | `interact_rules.gd` | Uzanma, nişan, yere bırakma, kırılma hesapları |
 | `item_world.gd`, `game_item.gd`, `item_handle.gd`, `van_load.gd` | Eşyalar, envanter, araba |
 | `van_door.gd` | Şoför kapısı: günü bitirmek |
+| `pranks.gd` | Arkadaşı eşyayla sersemletmek, boş elle itmek |
 | `item_catalog.gd` | Etiketten model ve ağırlık. `assets/loot/<etiket>.glb` varsa satır gerekmez |
 | `hiding.gd`, `hide_spot.gd`, `breath.gd` | Saklanma: kim nerede ve gözü; yerin ölçüleri, kapakları ve durumu; nefes hesabı |
 | `door.gd`, `cell_door.gd`, `jail.gd` | Kapılar ve zindan |
@@ -72,6 +74,9 @@ Yeni bir şey eklemek (kol, kapak, vitrin): `Interactable`'ı genişlet, `offer(
 | `hide_slammed(spot_id, peer_id)` | Yalnızca host'ta: içerideki kapağı sahibin yüzüne çarpıp çıktı. `hide_exited`'dan hemen sonra gelir. |
 | `breath_changed(air, holding, threat)` | Yalnızca saklananın makinesinde, her fizik karesinde. `threat` 1 olunca sahip nefesi duyacak kadar yakındır. |
 | `owner_struck(peer_id, from)` | Yalnızca host'ta: fırlatılan eşya, yere varmadan şato sahibine çarptı. Eşya başına bir kez. |
+| `player_stunned(peer_id, by_peer_id, seconds)` | Host yayar, her makineye gider: sersemledi. `by_peer_id` yapandır, kendi attığı kendine düştüyse 0. Başka bir şey de oyuncuyu sersemletecekse host'ta `Pranks.stun()` çağırır. |
+| `player_shoved(peer_id, by_peer_id, velocity)` | Host yayar, her makineye gider: arkadaşı itti. Hareketi itilenin kendi gövdesi yapar. |
+| `shove_target_changed(peer_id)` | Yalnızca bu makinede: boş elle itilebilecek arkadaş, yoksa 0. İpucu için. |
 | `bait_placed` | Yalnızca host'ta. Yiyen canlı bitirince `bait_finished` yayar, kap boşalır. |
 | `switch_changed(hazard_id, tag, on, switch_id)` | Host'ta. Sürgü için `on`, kapı kapalı demektir; saat için kapak tutuluyor, tablo ve papağan için örtülü, hayalet için avize yanıyor. |
 | `obstacle_state_changed` | `cuckoo` için 0 sakin, 1 uyarı, 2 ötüyor, 3 tutuluyor. `fog` için 1 dağıldı, 0 geri geldi. |

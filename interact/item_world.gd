@@ -56,7 +56,7 @@ func _add(id: int, marker: LevelMarker) -> void:
 	add_child(item)
 	_items[id] = item
 	item.impacted.connect(_on_impact.bind(item))
-	item.struck_creature.connect(_on_struck_creature.bind(item))
+	item.struck.connect(_on_struck.bind(item))
 	var handle := ItemHandle.new()
 	handle.item = item
 	hub.add_thing(StringName("item:%d" % id), handle)
@@ -250,11 +250,16 @@ func _on_impact(speed: float, i: GameItem) -> void:
 	EventBus.noise_made.emit(i.global_position, InteractTuning.BREAK_LOUDNESS, EventBus.NoiseKind.ITEM, 0)
 	_change(i, i.state, 0, -1, left, i.global_transform)
 
-## Fizik adımının ortasında gelir; sahibi yatağından kaldırmak ve maskeyi değiştirmek adımın sonuna kalır.
-func _on_struck_creature(i: GameItem) -> void:
-	if i.thrower == 0:
+## Fizik adımının ortasında gelir; sahibi yatağından kaldırmak, elindekini düşürtmek ve maskeyi değiştirmek
+## adımın sonuna kalır.
+func _on_struck(what: CollisionObject3D, speed: float, i: GameItem) -> void:
+	var friend := what as PlayerBody
+	if i.thrower == 0 or (friend and speed < InteractTuning.STUN_SPEED):
 		return
-	EventBus.owner_struck.emit.call_deferred(i.thrower, i.thrown_from)
+	if friend:
+		hub.pranks.stun.call_deferred(friend.peer_id, i.thrower, InteractRules.stun_time(i.mass))
+	else:
+		EventBus.owner_struck.emit.call_deferred(i.thrower, i.thrown_from)
 	i.thrower = 0
 	i.forget_thrower.call_deferred()
 

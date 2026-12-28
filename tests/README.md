@@ -45,6 +45,7 @@ Kendi sürecini isteyen testler (örneğin ağ) sahne olabilir. Adı `_tests.tsc
 tests/trial.sh            # on şatonun hepsi, yaklaşık 13 dakika
 tests/trial.sh 3 7        # 3. ve 7. gün
 tests/trial.sh 3 --giant  # önce dört cüce ve bir dev olurlar
+tests/trial.sh 3 --pranks # hep birbirlerini iter, kafalarına eşya atarlar
 ```
 
 Beş ayrı oyun aynı odaya girer ve kendi başına oynar: eşya toplar, arabaya taşır, boy verir, yakalanır, kapıları ve kolları kullanır. Sahip uyanınca saklanır, nefesini tutar, dolabın kapağını yüzüne çarpar. Sonunda beş makinenin gördüğü karşılaştırılır: boylar, eşyalar, arabadaki para, kapılar, canlılar ve olayların sayısı. Fark, motor hatası, oyundan düşen veya duvarın içinde kalan oyuncu varsa deneme bozuktur. Kötü internet (`--bad-net`) ve kesinti (`--outage=8`) da denenir.

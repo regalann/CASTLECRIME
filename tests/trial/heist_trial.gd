@@ -12,7 +12,8 @@ const OUT_OF_REACH := 2.0     # m, yürünebilen yerden bu kadar uzaktaki şeye 
 const NAMES: Dictionary[StringName, String] = {
 	&"item_picked_up": "eşya alma", &"item_secured": "arabaya koyma", &"hide_entered": "saklanma",
 	&"height_flow_started": "boy verme", &"player_caught": "yakalanma", &"player_freed": "kurtarma",
-	&"player_grabbed": "taklit sandığa kapılma", &"obstacle_state_changed": "engel hareketi",
+	&"player_grabbed": "taklit sandığa kapılma", &"player_stunned": "sersemleme", &"player_shoved": "itilme",
+	&"obstacle_state_changed": "engel hareketi",
 }
 
 var _options: Dictionary[String, String] = {}
@@ -73,8 +74,8 @@ func forget_events() -> void:
 	_player.forget_events()
 
 ## Beklemeden döner; bitip bitmediği is_resting ile sorulur.
-func play(seconds: float, giant: int) -> void:
-	_player.play(seconds, giant)
+func play(seconds: float, giant: int, mischief: float) -> void:
+	_player.play(seconds, giant, mischief)
 
 func report() -> Dictionary:
 	return _player.report()
@@ -147,9 +148,10 @@ func _play(seconds: float) -> bool:
 	if not await _everyone(&"is_heist_open", 15.0):
 		return _fail("soygun herkeste başlamadı")
 	var giant := Net.my_id() if _options.has("--giant") else 0
+	var mischief := 0.8 if _options.has("--pranks") else 0.15
 	for id in _friends:
-		_link.ask(id, &"play", [seconds, giant])
-	play(seconds, giant)
+		_link.ask(id, &"play", [seconds, giant, mischief])
+	play(seconds, giant, mischief)
 	if _options.has("--outage"):
 		await _wait(seconds / 3.0)
 		_network.loss = 1.0

@@ -74,6 +74,46 @@ func test_owner_stays_down_after_lying_down() -> void:
 			highest = maxf(highest, head)
 	check("yattıktan sonra başı %.2f m kalktı" % (highest - lowest), highest - lowest < 0.04)
 
+## Eşya yiyen sahip yere oturur, süre dolduğunda ayaktadır.
+func test_dazed_owner_sits_until_time_is_up() -> void:
+	const TIME := 5.0
+	var view: OwnerView = _dweller(OWNER, EventBus.OwnerState.CHASING)
+	await frames(5)
+	view.set_process(false)
+	_animate(view, 0.5)
+	view.struck()
+	view.dazed(TIME)
+	_animate(view, 0.7)
+	for i in 34:
+		_animate(view, 0.1)
+		if i == 10:
+			view.struck()
+		if i == 20:
+			view.set_state(EventBus.OwnerState.SEARCHING)
+		var top := view.rig.head_top(0.42).y
+		check("%.1f. saniye: yerde oturuyor, başı %.2f m" % [0.8 + i * 0.1, top], view.rig.at[HumanRig.HIPS].y < 0.3 and top < 1.4)
+		check("%.1f. saniye: fener yere batmıyor" % [0.8 + i * 0.1], view._lantern.position.y > -0.06)
+	_animate(view, 0.9)
+	check("süre dolunca ayakta, kalçası %.2f m" % view.rig.at[HumanRig.HIPS].y, view.rig.at[HumanRig.HIPS].y > 0.75)
+	_animate(view, 0.4)
+	check("aramaya dönüyor", view.clips.is_playing(&"search") and not view.clips.is_playing(&"get_up"))
+
+## Gün biterse sersemliği de biter, yatağında uyur.
+func test_dazed_owner_can_be_put_to_bed() -> void:
+	var view: OwnerView = _dweller(OWNER, EventBus.OwnerState.SEARCHING)
+	await frames(5)
+	view.set_process(false)
+	view.dazed(8.0)
+	_animate(view, 2.0)
+	view.set_state(EventBus.OwnerState.SLEEPING)
+	_animate(view, 8.0)
+	check("uyuyor", view.clips.is_playing(&"sleep") and view.rig.at[HumanRig.HIPS].y < 0.4)
+	check("sersem değil", not view.clips.is_playing(&"dazed") and not view.clips.is_playing(&"get_up"))
+
+func _animate(view: HumanView, seconds: float) -> void:
+	for i in roundi(seconds * 30.0):
+		view.animate(1.0 / 30.0)
+
 func test_owner_sleeps_on_bed() -> void:
 	var view: OwnerView = _dweller(OWNER)
 	var bed := Node3D.new()
@@ -169,7 +209,7 @@ func test_owner_clips_stay_above_floor() -> void:
 	var view: OwnerView = _dweller(OWNER, EventBus.OwnerState.RETURNING)
 	await frames(5)
 	view.set_process(false)
-	for clip_name: StringName in [&"sleep", &"wake", &"lie_down", &"search", &"chase", &"spot", &"tired", &"peek_low", &"peek_high", &"catch", &"struck", &"slammed"]:
+	for clip_name: StringName in [&"sleep", &"wake", &"lie_down", &"search", &"chase", &"spot", &"tired", &"peek_low", &"peek_high", &"catch", &"struck", &"slammed", &"knocked", &"dazed", &"get_up"]:
 		view.clips.hold(clip_name)
 		var lowest := INF
 		for i in 100:
