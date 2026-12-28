@@ -1,10 +1,10 @@
 extends Node
 ## Beş oyunculu soygun denemesi; tests/trial.sh çalıştırır, seçenek verilmezse hiçbir şey yapmaz.
-## Bu süreç odayı kurar, dört arkadaşını ayrı süreçlerde açar; beşi de oynar, sonunda gördükleri karşılaştırılır.
+## Bu süreç odayı kurar, arkadaşlarını ayrı süreçlerde açar; hepsi oynar, sonunda gördükleri karşılaştırılır.
 
 const HOST_NAME := "Ada"
 const FRIENDS: Array[String] = ["Bora", "Cem", "Deniz", "Ece"]
-const OPEN_LIMIT := 60.0      # sn, beş oyunun açılıp şatoyu kurması
+const OPEN_LIMIT := 60.0      # sn, oyunların açılıp şatoyu kurması
 const REST := 4.0             # sn, atılan eşyalar yere otursun
 const TRIES := 20             # paketler yoldayken fark görülebilir; bu kadar sorulduktan sonra da sürüyorsa hatadır
 const SAME_PLACE := 0.5       # m
@@ -129,12 +129,13 @@ func _open_room(day: int) -> bool:
 			_network.loss = 0.0
 		add_child(_network)
 		_network.start(port + 1, port)
-	for friend in FRIENDS:
+	var crew := FRIENDS.slice(0, _options.get("--players", "5").to_int() - 1)
+	for friend: String in crew:
 		_pids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--max-fps", "60", "--path",
 				ProjectSettings.globalize_path("res://"), scene_file_path, "--",
 				"--join=%d" % (port + 1 if _network else port), "--name=" + friend]))
-	if not await _until(func() -> bool: return Net.players.size() == FRIENDS.size() + 1, OPEN_LIMIT):
-		return _fail("odaya beş kişiden yalnızca %d kişi girebildi" % Net.players.size())
+	if not await _until(func() -> bool: return Net.players.size() == crew.size() + 1, OPEN_LIMIT):
+		return _fail("odaya %d kişiden yalnızca %d kişi girebildi" % [crew.size() + 1, Net.players.size()])
 	for id: int in Net.players:
 		if id != Net.my_id():
 			_friends[id] = Net.players[id].name
@@ -183,7 +184,7 @@ func _fail(what: String) -> bool:
 	_problems.append("%d. gün: %s" % [_player.day, what])
 	return false
 
-## Sorunun cevabı beş makinede de doğru olana kadar bekler.
+## Sorunun cevabı her makinede doğru olana kadar bekler.
 func _everyone(question: StringName, seconds: float) -> bool:
 	var end := Time.get_ticks_msec() + seconds * 1000.0
 	while Time.get_ticks_msec() < end:
