@@ -43,6 +43,11 @@ func tick(delta: float) -> bool:
 	return is_full()
 
 
+## Sahip gürültüden başka bir şeyle uyandı.
+func fill() -> void:
+	value = Tuning.METER_MAX
+
+
 func reset() -> void:
 	value = 0.0
 	_pending = 0.0

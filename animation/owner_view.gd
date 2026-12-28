@@ -88,6 +88,11 @@ func catch_player(player: Node3D) -> void:
 	look_at_point(player.global_position + Vector3.UP)
 	clips.play(&"catch")
 
+## Kafasına eşya geldi. Uyurken ve kalkarken uyanma hareketi zaten oynar.
+func struck() -> void:
+	if state != EventBus.OwnerState.SLEEPING and clips.time_of(&"wake") > WAKE_TIME:
+		clips.play(&"struck")
+
 # --- Kare kare ---
 
 func _shape_pose(delta: float) -> void:

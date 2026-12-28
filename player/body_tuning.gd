@@ -8,6 +8,7 @@ const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 const LAYER_ITEM := 4
 const LAYER_DOOR := 8             # oyuncuyu ve eşyayı durdurur, kediyi ve şato sahibini durdurmaz
+const LAYER_CREATURE := 16        # şato sahibinin gövdesi; yalnızca fırlatılan eşyaya çarpar
 const SOLID := LAYER_WORLD | LAYER_DOOR
 
 # Boyla değişenler; dizinin anlamı HeightRules.curve'dedir

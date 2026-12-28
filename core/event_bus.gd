@@ -46,6 +46,8 @@ signal bait_finished(item_id: int)
 ## Host: engel (hayalet) oyuncunun elindekini kaptı; bıraktığında snatch_ended gelir.
 signal item_snatched(peer_id: int, obstacle_id: int)
 signal snatch_ended(obstacle_id: int, position: Vector3)
+## Host: fırlatılan eşya şato sahibine çarptı. from, fırlatanın durduğu yerdir.
+signal owner_struck(peer_id: int, from: Vector3)
 # Ağ (net/)
 signal session_started()  # odaya girildi; Net.players dolu
 signal session_ended(reason_key: StringName)
@@ -63,7 +65,7 @@ signal player_freed(peer_id: int)
 signal interact_target_changed(action: StringName, subject: StringName, value: int, blocker: StringName, needed_height: float)
 ## Yalnızca bu makine için: basılı tutulan işin ilerlemesi, 0-1.
 signal interact_progress_changed(ratio: float)
-## Dört eleman: 0-2 cepler, 3 eldeki büyük eşya. Boş yer &"". active, eldekinin sırasıdır.
+## Önce cepler (InteractTuning.POCKETS tane), son eleman eldeki büyük eşya. Boş yer &"". active, eldekinin sırasıdır.
 signal inventory_changed(peer_id: int, items: Array[StringName], active: int)
 ## Kırılgan eşya çarpınca değer kaybetti; value yeni değeridir.
 signal item_broken(item_id: int, value: int)

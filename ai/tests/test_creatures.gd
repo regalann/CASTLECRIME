@@ -47,6 +47,18 @@ func test_full_heist_loop() -> void:
 	equal("sayaç sıfırlandı", director.meter.value, 0.0)
 	equal("uyarılar", toasts, [&"TOAST_OWNER_AWAKE", &"TOAST_OWNER_ASLEEP"] as Array[StringName])
 	print("  uyanıp yeniden uyuması: %.0f sn" % passed)
+	# Uyuyan sahibe yaklaştıkça aynı ses sayacı daha çok doldurur.
+	var bed := creatures.castle_owner.global_position
+	for row: Array in [[1.0, Tuning.METER_CLOSE_MAX], [5.0, 4.0], [10.0, 2.0], [40.0, 1.0]]:
+		noise(bed + Vector3(row[0], 0, 0), 5.0)
+		director._physics_process(0.0)
+		near("yatağından %.0f m uzakta" % row[0], director.meter.value, 5.0 * row[1], 0.01)
+		director.meter.reset()
+	# Gürültü değil, kafasına gelen eşya uyandırırsa da sayaç dolar.
+	toasts.clear()
+	EventBus.owner_struck.emit(1, Vector3(20, 0, 19))
+	check("eşya uyandırınca sayaç dolu", director.meter.is_full())
+	equal("eşya uyandırınca uyarı", toasts, [&"TOAST_OWNER_AWAKE"] as Array[StringName])
 	# Ertesi gün: şato baştan kurulur, eskisinden kimse kalmaz.
 	var old := creatures.castle_owner
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)

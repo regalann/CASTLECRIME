@@ -56,6 +56,7 @@ func _add(id: int, marker: LevelMarker) -> void:
 	add_child(item)
 	_items[id] = item
 	item.impacted.connect(_on_impact.bind(item))
+	item.struck_creature.connect(_on_struck_creature.bind(item))
 	var handle := ItemHandle.new()
 	handle.item = item
 	hub.add_thing(StringName("item:%d" % id), handle)
@@ -146,6 +147,7 @@ func throw(peer_id: int, look: Vector3) -> void:
 	var hand := body.global_position.y + maxf(body.eye_height() - 0.2 - i.size.y * 0.5, 0.05)
 	var from := InteractRules.in_front(body, hand, i.half_width())
 	_let_go(i, body, from, InteractRules.throw_velocity(look, i.mass) + Vector3(body.velocity.x, 0.0, body.velocity.z), &"throw")
+	i.aim_at_creatures(peer_id, body.global_position)
 
 ## Kedi çarptı, sahip yakaladı: eşya elden düşer. Kırılgansa kırılır.
 func drop_forced(peer_id: int, i := active_item(peer_id)) -> void:
@@ -156,7 +158,8 @@ func drop_forced(peer_id: int, i := active_item(peer_id)) -> void:
 		_let_go(i, null, i.global_position, Vector3.ZERO)
 		return
 	var hand := body.global_position.y + body.body_height * InteractTuning.HAND_RATIO
-	var push := InteractRules.forward(body).rotated(Vector3.UP, (i.slot - 1) * 0.6) * InteractTuning.FORCED_SPEED
+	var spread := (i.slot - InteractTuning.HANDS * 0.5) * 0.5
+	var push := InteractRules.forward(body).rotated(Vector3.UP, spread) * InteractTuning.FORCED_SPEED
 	_let_go(i, body, InteractRules.in_front(body, hand + i.slot * 0.05, i.half_width()), push)
 
 func drop_all(peer_id: int) -> void:
@@ -247,6 +250,14 @@ func _on_impact(speed: float, i: GameItem) -> void:
 	EventBus.noise_made.emit(i.global_position, InteractTuning.BREAK_LOUDNESS, EventBus.NoiseKind.ITEM, 0)
 	_change(i, i.state, 0, -1, left, i.global_transform)
 
+## Fizik adımının ortasında gelir; sahibi yatağından kaldırmak ve maskeyi değiştirmek adımın sonuna kalır.
+func _on_struck_creature(i: GameItem) -> void:
+	if i.thrower == 0:
+		return
+	EventBus.owner_struck.emit.call_deferred(i.thrower, i.thrown_from)
+	i.thrower = 0
+	i.forget_thrower.call_deferred()
+
 func _physics_process(_delta: float) -> void:
 	for body in hub.bodies():
 		var big := held(body.peer_id, InteractTuning.HANDS)
@@ -258,6 +269,8 @@ func _physics_process(_delta: float) -> void:
 	for i: GameItem in _items.values():
 		if i.state != GameItem.State.LOOSE:
 			continue
+		if i.thrower and i.get_contact_count() > 0 and i.linear_velocity.length() < BodyTuning.IMPACT_MIN_SPEED:
+			i.forget_thrower()
 		if i.value > 0 and _zones.any(func(z: VanLoad) -> bool: return z.contains(i.global_position + Vector3.UP * 0.1)):
 			secure(i)
 		elif i.global_position.y < InteractTuning.FALL_LIMIT:

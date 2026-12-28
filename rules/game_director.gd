@@ -182,18 +182,30 @@ func _report_castle_loaded(day: int) -> void:
 		_loaded_day[multiplayer.get_remote_sender_id()] = day
 
 
-func _on_noise_made(_position: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
+func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
 	if _is_host() and state.phase == EventBus.Phase.HEIST and not clock.masks_noise():
-		meter.add(loudness, kind, peer_id)
+		meter.add(loudness * _closeness(at), kind, peer_id)
 
 
-## Sahip yatağına dönünce sayaç sıfırlanır. Sayaç dolu değilse sahip zaten uyuyordu.
+## Uyuyan sahibe yakın gürültü daha çok sayılır. Sahibi olmayan sahnede 1.
+func _closeness(at: Vector3) -> float:
+	var sleeper := get_tree().get_first_node_in_group(&"castle_owner") as Node3D
+	return NoiseRules.closeness(sleeper.global_position.distance_to(at)) if sleeper else 1.0
+
+
+## Yatağına dönünce sayaç sıfırlanır. Gürültüden başka bir şeyle (kafasına gelen eşyayla) uyandıysa dolar.
 func _on_owner_state_changed(owner_state: EventBus.OwnerState) -> void:
-	if not _is_host() or owner_state != EventBus.OwnerState.SLEEPING or not meter.is_full():
+	if not _is_host() or state.phase != EventBus.Phase.HEIST:
 		return
-	meter.reset()
-	_emit_meter()
-	EventBus.toast_requested.emit(TOAST_OWNER_ASLEEP)
+	if owner_state == EventBus.OwnerState.SLEEPING:
+		if meter.is_full():
+			meter.reset()
+			_emit_meter()
+			EventBus.toast_requested.emit(TOAST_OWNER_ASLEEP)
+	elif not meter.is_full():
+		meter.fill()
+		_emit_meter()
+		EventBus.toast_requested.emit(TOAST_OWNER_AWAKE)
 
 
 func _on_item_secured(item_id: int, value: int) -> void:

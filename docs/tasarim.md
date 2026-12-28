@@ -46,8 +46,9 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 ### Gürültü sayacı
 - 0-100 arası tek sayaç, herkesin ekranında görünür. Adım, konuşma şiddeti ve düşen eşya doldurur; sessizlikte yavaşça azalır (`METER_DECAY`).
 - 100 olunca şato sahibi uyanır. [E]
+- Uyuyan sahibe yaklaştıkça aynı ses sayacı daha hızlı doldurur. [E] 20 m ve ötesinde olduğu gibi, 10 m'de 2 kat, 5 m'de 4 kat, başucunda 8 kat sayılır; çömelerek yürümek her yerde sessizdir. [V]
 - Konuşma şiddeti, perde değişmeden önceki mikrofon sesinden ölçülür. Boy konuşmanın gürültüsünü değiştirmez, yalnızca perdesini değiştirir. [V]
-- Denge hedefi [V]: yalnızca yürümek sahibi uyandırmaz, beş kişi birden koşarsa birkaç saniyede, tek kişi aralıksız bağırırsa yaklaşık 20 saniyede uyanır. Kesin sayılar `core/tuning.gd` içindedir.
+- Denge hedefi [V]: yalnızca yürümek sahibi uyandırmaz, beş kişi birden koşarsa birkaç saniyede, tek kişi uzakta aralıksız bağırırsa yaklaşık 20, başucunda bağırırsa 1-2 saniyede uyanır. Kesin sayılar `core/tuning.gd` içindedir.
 
 ### Kedi
 - Uyur. Yakınındaki adım veya konuşma onu önce kıpırdatır, sonra uyandırır. [E] Kedi sayacı değil, kendi duyduğunu dinler.
@@ -57,6 +58,7 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 
 ### Şato sahibi
 - Sayaç dolunca uyanır ve hırsızları aramaya çıkar. [E] Arama 90 saniye sürer. [V]
+- Uyurken üstüne eşya atılırsa sayaca bakmadan uyanır [E] ve eşyanın atıldığı yere gider. Uyanıkken kafasına eşya yiyen 1,2 saniye sersemler, sonra 6 saniye sersemlemez. [V]
 - Oyuncular dolap, yatak altı, sandık, perde arkası gibi yerlerin içine girip saklanır. [E]
 - Her saklanma yerinin en fazla boyu vardır: sandık 1,30 m, yatak altı 1,60 m, dolap 2,00 m, perde sınırsız ama ayakları görünür. [V] Böylece uzun arkadaş saklanmak için boyunu geri vermek zorunda kalır.
 - Saklanırken konuşan oyuncu duyulur. [V]
@@ -65,7 +67,7 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 
 ### Eşyalar
 - Her eşyanın değeri, ağırlığı ve durduğu yükseklik vardır. Yüksekteki değerli eşya boy ister. [E]
-- Envanter: 3 küçük eşya. Büyük eşya elde taşınır ve yavaşlatır; bazıları iki kişi ister. [V]
+- Envanter: 5 küçük eşya. [E] Büyük eşya elde taşınır ve yavaşlatır; bazıları iki kişi ister. [V]
 - Kırılgan eşya düşünce değerinin bir kısmını kaybeder ve gürültü yapar. [V]
 
 ## 3. Görünüm

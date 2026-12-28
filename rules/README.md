@@ -25,9 +25,9 @@ Test: `tests/run.sh rules`
 | Sinyal | Kim yayar, nasıl |
 |---|---|
 | `phase_advance_requested` | `hud`: host'un başla/devam düğmesi; soygunda `etkilesim`: arabanın şoför kapısı. İstemciden gelirse yok sayılır. |
-| `noise_made` | Şiddet boy çarpanı uygulanmış gelir. `VOICE` için şiddet "bir saniyelik konuşma"dır, kare süresine bölünmez; daha sık gelirse saniyenin en yükseği sayılır. |
+| `noise_made` | Şiddet boy çarpanı uygulanmış gelir. `VOICE` için şiddet "bir saniyelik konuşma"dır, kare süresine bölünmez; daha sık gelirse saniyenin en yükseği sayılır. Sayaca, sesin uyuyan sahibe yakınlığıyla (`NoiseRules.closeness`) çarpılıp eklenir. |
 | `item_secured` | `etkilesim`: eşya arabaya konunca. Değer, kırılma payı düşülmüş son değerdir. Aynı `item_id` bir günde bir kez sayılır. |
-| `owner_state_changed` | `yapayzeka`: sahip yatağına varınca `SLEEPING`. Sayaç o an sıfırlanır. |
+| `owner_state_changed` | `yapayzeka`: sahip yatağına varınca `SLEEPING`. Sayaç o an sıfırlanır. Sayaç dolmadan uyanırsa (üstüne eşya atıldı) sayacı doldurur ve uyarıyı gösteririz. |
 | `player_caught`, `player_freed` | Zindana giren ve çıkan oyuncu. |
 | `player_rejoined` | `ag`: zindandayken çıkıp dönen oyuncu zindanda kalır. |
 | `castle_cycle_hold_requested` | `yapayzeka`, `etkilesim`: `true` geldiği sürece engel kapalı kalır, `false` gelince dönemi baştan başlar. Müzik kutusunun kolu müziği böyle uzatır, uyanan ejderha horlamayı böyle keser. |

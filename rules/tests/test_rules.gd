@@ -178,6 +178,21 @@ func test_meter() -> void:
 	check("iki konuşan ayrı sayılır", is_equal_approx(m.value, 2.0))
 
 
+## Uyuyan sahibe yaklaştıkça artar, uzakta olduğu gibi kalır.
+func test_closeness() -> void:
+	var last := INF
+	for distance: float in [0.0, 1.0, 3.0, 5.0, 10.0, Tuning.METER_FAR, 60.0]:
+		var now := NoiseRules.closeness(distance)
+		check("%.0f m: %.2f kat" % [distance, now], now <= last and now >= 1.0 and now <= Tuning.METER_CLOSE_MAX)
+		last = now
+	equal("başucunda", NoiseRules.closeness(0.0), Tuning.METER_CLOSE_MAX)
+	equal("uzakta", NoiseRules.closeness(Tuning.METER_FAR), 1.0)
+	var shout := Tuning.METER_MAX / (Tuning.VOICE_SHOUT * Tuning.METER_CLOSE_MAX)
+	check("başucunda bağıran %.1f sn'de uyandırır" % shout, shout < 2.0)
+	var sneak := Tuning.STEP_CROUCH * Tuning.METER_CLOSE_MAX * Tuning.SPEED_CROUCH / BodyTuning.STRIDE_CROUCH
+	check("çömelip yanına sokulan uyandırmaz", sneak < Tuning.METER_DECAY)
+
+
 func _write_raw(text: String) -> void:
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	f.store_string(text)
@@ -241,6 +256,9 @@ func test_director() -> void:
 	var before := log.size()
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
 	check("ikinci uyku bildirimi uyarı üretmez", log.size() == before)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	check("gürültüsüz uyanınca da dolar", meters.back() == Tuning.METER_MAX and log.back() == "TOAST_OWNER_AWAKE")
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
 	EventBus.item_secured.emit(1, quota)
 	EventBus.item_secured.emit(2, 100)
 	check("hedef uyarısı bir kez", log.count("TOAST_QUOTA_REACHED") == 1 and loot.back() == [quota + 100, quota])

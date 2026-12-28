@@ -6,7 +6,7 @@ extends LootBody
 enum State {
 	RESTING,   ## yerinde duruyor, kimse dokunmadı
 	LOOSE,     ## bırakıldı, fiziğe tabi
-	HELD,      ## bir oyuncuda; slot 0-2 cep, 3 eller
+	HELD,      ## bir oyuncuda; slot InteractTuning.HANDS'ten küçükse cep, eşitse eller
 	SECURED,   ## arabada, sayıldı
 	PLACED,    ## yem, kabıyla yerde
 	EMPTY,     ## yemin kabı boşaldı
@@ -29,6 +29,9 @@ var fragile := false
 var size := Vector3.ONE * 0.2
 var home := Transform3D.IDENTITY
 var marker: LevelMarker   # rafı; kişi sayısı değişince yükselip alçalabilir
+## Host'ta: havadayken fırlatan ve fırlattığı yer. Durunca veya birine çarpınca unutulur (0).
+var thrower := 0
+var thrown_from := Vector3.ZERO
 
 var _model: Node3D
 var _net := NetItemBody.new()
@@ -123,12 +126,23 @@ func apply(p_state: State, p_holder: int, p_slot: int, p_value: int, at: Transfo
 	shrink_to(0.0)
 	if state != State.LOOSE:
 		freeze = true
+		thrower = 0
 	if state != State.HELD and state != State.SNATCHED:
 		global_transform = at
 	if state == State.PLACED:
 		_show_model(ItemCatalog.make_bowl(tag, true))
 	elif state == State.EMPTY:
 		_show_model(ItemCatalog.make_bowl(tag, false))
+
+## Fırlatılan eşya, düşen ve yerde duran eşyadan farklı olarak şato sahibine de çarpar.
+func aim_at_creatures(p_thrower: int, from: Vector3) -> void:
+	thrower = p_thrower
+	thrown_from = from
+	collision_mask |= BodyTuning.LAYER_CREATURE
+
+func forget_thrower() -> void:
+	thrower = 0
+	collision_mask &= ~BodyTuning.LAYER_CREATURE
 
 func _set_solid(on: bool) -> void:
 	collision_layer = BodyTuning.LAYER_ITEM if on else 0

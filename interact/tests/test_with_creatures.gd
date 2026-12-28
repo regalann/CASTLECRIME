@@ -73,6 +73,26 @@ func test_cat_makes_the_thief_drop_the_loot() -> void:
 	check("elindeki düştü", await _run(20.0, func() -> bool: return loot.state == GameItem.State.LOOSE))
 	equal("yakalanmış sayılmaz", _caught.size(), 0)
 
+## Usulca bırakılan ve yanından geçen eşya uyandırmaz, üstüne atılan uyandırır.
+func test_thrown_item_wakes_the_owner() -> void:
+	var loot := stage.low_item()
+	equal("eşya alınır", await stage.grab(me, loot), &"")
+	var bed := stage.level.markers(LevelMarker.Kind.OWNER_BED)[0].model
+	var on_bed := bed.global_transform * Vector3(0.0, 0.7, 0.3)
+	me.teleport(bed.global_transform * Vector3(0.0, 0.05, 2.6))
+	me.rotation.y = atan2(me.global_position.x - on_bed.x, me.global_position.z - on_bed.z)
+	await frames(5)
+	stage.interaction.request_drop(1)
+	await _run(1.0)
+	equal("yanına bırakınca", lord.state, EventBus.OwnerState.SLEEPING)
+	var eye := me.global_position + Vector3.UP * me.eye_height()
+	for row: Array in [["duvara atınca", bed.global_transform * Vector3(-4.0, 1.6, 1.0), EventBus.OwnerState.SLEEPING],
+			["üstüne atınca", on_bed, EventBus.OwnerState.SEARCHING]]:
+		stage.interaction.items.take(1, loot)
+		stage.interaction.request_use(1, row[1] - eye)
+		await _run(2.0, func() -> bool: return lord.state == EventBus.OwnerState.SEARCHING)
+		equal(row[0], lord.state, row[2])
+
 func test_quiet_thief_in_the_wardrobe_is_not_found() -> void:
 	var spot := stage.spot(&"wardrobe")
 	check("dolabın önünde yer var", await stage.stand_by(me, spot.global_transform * Vector3(0, 0.5, 0.52), 0.4, 1.0))

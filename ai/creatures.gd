@@ -16,7 +16,7 @@ const STATE_SOUNDS: Dictionary[StringName, Dictionary] = {
 	&"dragon": { Dragon.State.STIRRING: &"dragon/stir" },
 }
 const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"catch_player", &"honk", &"peck",
-		&"shout", &"snatch", &"trumpet", &"roar", &"soothed"]
+		&"shout", &"snatch", &"trumpet", &"roar", &"soothed", &"struck"]
 
 ## Boşsa yanındaki "Castles" düğümü kullanılır. O da yoksa setup() elle çağrılır.
 @export var castles: CastleLoader
@@ -71,6 +71,7 @@ func _ready() -> void:
 	EventBus.key_pulled.connect(_on_key_pulled)
 	EventBus.castle_cycle_changed.connect(_on_castle_cycle_changed)
 	EventBus.noise_mask_changed.connect(func(on: bool) -> void: _masked = on)
+	EventBus.owner_struck.connect(_on_owner_struck)
 	multiplayer.peer_disconnected.connect(func(id: int) -> void: _watchers.erase(id))
 	if castles and castles.castle and castles.is_loaded(castles.day):
 		_on_castle_ready(castles.day)
@@ -232,6 +233,11 @@ func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer
 func _on_noise_meter_changed(value: float) -> void:
 	if active and castle_owner and value >= Tuning.METER_MAX and _is_host():
 		castle_owner.wake()
+
+## Gürültüsü çanla örtülse de kafasına gelen eşyayı hisseder.
+func _on_owner_struck(_peer_id: int, from: Vector3) -> void:
+	if castle_owner and is_deciding():
+		castle_owner.on_struck(from)
 
 func _on_cat_state_changed(cat_id: int, state: EventBus.CatState) -> void:
 	_cat_states[cat_id] = state

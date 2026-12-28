@@ -58,6 +58,9 @@ const VOICE_SHOUT := 9.0
 const HEAR_RADIUS_PER_LOUDNESS := 10.0  # m
 const METER_MAX := 100.0         # dolunca şato sahibi uyanır
 const METER_DECAY := 4.0         # /sn
+# Uyuyan sahibe yakın gürültü sayacı daha hızlı doldurur: METER_FAR / uzaklık kat. Okuyan: NoiseRules.closeness
+const METER_FAR := 20.0          # m, bu kadar uzakta ve ötesinde gürültü olduğu gibi sayılır
+const METER_CLOSE_MAX := 8.0     # başucunda (2,5 m ve yakını) en çok bu kat
 
 # Kedi
 const CAT_WAKE_AT := 2.0

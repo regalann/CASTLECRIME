@@ -35,6 +35,10 @@ var _target := 0
 var _last_known: Vector3
 var _returning_for := 0.0
 var _cornered := 0.0            # yanına gidemediği hırsıza bu kadar süredir bakıyor
+var _dazed := 0.0               # kafasına eşya geldi, bu kadar daha sersem
+var _daze_rest := 0.0
+var _solid := StaticBody3D.new()  # fırlatılan eşyanın çarptığı gövde; yatarken yatağın üstündedir
+var _lying: Transform3D
 var _random := RandomNumberGenerator.new()
 
 func setup(p_world: Creatures, marker: LevelMarker) -> void:
@@ -45,6 +49,23 @@ func setup(p_world: Creatures, marker: LevelMarker) -> void:
 	add_to_group(&"castle_owner")
 	_add_view(VIEW, MODEL)
 	add_child(view)
+	_add_solid(marker.model)
+
+func _add_solid(bed: Node3D) -> void:
+	var shape := CollisionShape3D.new()
+	shape.shape = CapsuleShape3D.new()
+	shape.shape.radius = CreatureTuning.OWNER_GIRTH
+	shape.shape.height = CreatureTuning.OWNER_TALL
+	_solid.collision_layer = BodyTuning.LAYER_CREATURE
+	_solid.collision_mask = 0
+	_solid.add_child(shape)
+	add_child(_solid)
+	var along_bed := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), CreatureTuning.OWNER_LIES_AT)
+	_lying = bed.global_transform.orthonormalized() * along_bed if bed else _standing()
+	_solid.global_transform = _lying
+
+func _standing() -> Transform3D:
+	return Transform3D(Basis.IDENTITY, global_position + Vector3.UP * CreatureTuning.OWNER_TALL * 0.5)
 
 func use_random_seed(value: int) -> void:
 	_random.seed = value
@@ -61,13 +82,20 @@ func wake() -> void:
 	_hurry = true
 	_spot = -1
 	_spot_known = false
+	_dazed = 0.0
 	_begin(Step.RISE, CreatureTuning.OWNER_WAKE_TIME)
 	_set_state(State.SEARCHING)
 
 func think(delta: float) -> void:
 	_clue = maxf(_clue - CreatureTuning.OWNER_CLUE_FADE * delta, 0.0)
 	_loudest = maxf(_loudest - CreatureTuning.OWNER_CLUE_FADE * delta, 0.0)
+	_solid.global_transform = _lying if state == State.SLEEPING else _standing()
 	if state == State.SLEEPING:
+		halt(delta)
+		return
+	_daze_rest = maxf(_daze_rest - delta, 0.0)
+	if _dazed > 0.0:
+		_dazed -= delta
 		halt(delta)
 		return
 	var busy := state == State.SEARCHING and _step in [Step.RISE, Step.GRAB]
@@ -136,6 +164,33 @@ func _follow_hidden_voice(heard: float, peer_id: int) -> bool:
 		return false
 	_go_to_spot(world.thieves.hidden[peer_id], true)
 	return true
+
+## Fırlatılan eşya çarptı. Uyuyorsa uyanır; uyanıksa sersemler ve eşyanın geldiği yere gider.
+## Kovalıyorsa kovalamayı sürdürür: arkadaşı ona yalnızca zaman kazandırır.
+func on_struck(from: Vector3) -> void:
+	world.gesture(self, &"struck")
+	if state == State.SLEEPING:
+		_loudest_at = from
+		wake()
+		return
+	if state == State.SEARCHING and _step == Step.RISE:
+		_goal = from
+		return
+	if state == State.SEARCHING and _step == Step.GRAB:
+		return
+	if _daze_rest <= 0.0:
+		_dazed = CreatureTuning.OWNER_DAZE_TIME
+		_daze_rest = CreatureTuning.OWNER_DAZE_REST
+	if state == State.CHASING:
+		return
+	_time_left = maxf(_time_left, CreatureTuning.OWNER_LAST_MINUTE)
+	_clue = CreatureTuning.OWNER_STRUCK_CLUE
+	_goal = from
+	_hurry = true
+	_spot = -1
+	_spot_known = false
+	_begin(Step.GO)
+	_set_state(State.SEARCHING)
 
 # --- Görme ---
 

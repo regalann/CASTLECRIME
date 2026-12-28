@@ -28,6 +28,7 @@ Test: `tests/run.sh ai/`
 ## Şato sahibi
 
 - Sayaç dolunca uyanır, 4 saniyede kalkar (kalkarken kimseyi görmez) ve onu uyandıran sesin yerine gider. Kapısının önündekini 4, uzak odadakini 8-15 saniyede bulur; saklanma zamanı budur.
+- **Üstüne eşya atılınca** da uyanır ve eşyanın atıldığı yere gider. Uyanıkken kafasına eşya yiyen 1,2 saniye durup başını tutar, sonra atanın yanına yürür; açmak üzere olduğu dolabı bırakır. 6 saniye geçmeden yeniden sersemlemez. Gövdesi (`LAYER_CREATURE`) yalnızca atılan eşyayı durdurur, oyuncular içinden geçer.
 - 90 saniye oda oda arar; yolda duyduğu sese sapar. Fısıltıyı ve çömelerek yürümeyi ancak dibinde duyar.
 - 2,70'i 16 m'den, 1,85'i 12 m'den, 1,00'i ve çömelen 1,85'i 9 m'den görür. Uzaktakini fark etmesi bir saniye sürer.
 - Kovalarken 4,4 m/sn koşar. Boyu 2,22 m ve üstü olan kaçamaz, boyunu geri vermesi gerekir.
@@ -73,6 +74,7 @@ Horlarken duymaz. Nefes alırken salondaki sesleri biriktirir: önce tek gözün
 | Yön | Sinyal |
 |---|---|
 | Dinleriz | `castle_ready`, `phase_changed`, `noise_made`, `noise_meter_changed` (dolunca uyanır), `noise_mask_changed` (açıkken sağırdırlar), `hide_entered`/`hide_exited` (`spot_id`, `LevelMarker` HIDE kimliğidir), `player_freed`, `player_rejoined` |
+| `owner_struck(peer_id, from)` | `interact/` yayar: atılan eşya sahibe çarptı. `from`, atıldığı yerdir. |
 | `bait_placed(id, kind, konum)` | `interact/` yayar. Kedi `&"milk"`, kazlar `&"corn"`, papağan `&"biscuit"`, penguenler `&"fish"` ile ilgilenir. Biri geri alınırsa `item_picked_up` yeter. |
 | `switch_changed(hazard_id, tag, on, switch_id)` | `interact/` yayar: `geese` için `on` sürgü kapalı, `portrait` ve `parrot` için örtülü, `ghost` için avize yanık (oda, `switch_id` noktasının `settings.room` alanı). |
 | `key_pulled(obstacle_id, member_id)` | `interact/` yayar: askerin anahtarı çekildi. Çekilebilir mi: `ToySoldier.can_pull_key(oyuncunun yeri)`. |
@@ -86,8 +88,8 @@ Horlarken duymaz. Nefes alırken salondaki sesleri biriktirir: önce tek gözün
 | `cat_state_changed`, `owner_state_changed`, `obstacle_state_changed` | Değiştiği anda. Şato kurulunca başlangıç durumu da yayılır, soygun sürerken katılan istemcide son bilinen durum. |
 
 - **Gruplar:** hepsi `creatures`, kediler ayrıca `cats`, sahip `castle_owner`, ötekiler `obstacles` (sürünün üyeleri aynı `obstacle_id` ve `state` değerini taşır). `state` alanı her makinede doğrudur.
-- **Görüntü:** `animation/<ad>_view.tscn` (`cat`, `owner`, `goose`, `portrait`, `ghost`, `parrot`, `penguin`, `soldier`, `mimic`, `dragon`) varsa kendiliğinden eklenir, yoksa düz model. `look_at_point`, `pounce`, `peek`, `catch_player`, `honk`, `peck`, `shout`, `snatch`, `trumpet`, `roar` çağrıları her makinede oynar.
-- **Kapılar:** canlılar gezinme ağıyla yürür, hiçbir gövdeye çarpmaz. Kapalı kanat katman 8'de ise görüşü keser.
+- **Görüntü:** `animation/<ad>_view.tscn` (`cat`, `owner`, `goose`, `portrait`, `ghost`, `parrot`, `penguin`, `soldier`, `mimic`, `dragon`) varsa kendiliğinden eklenir, yoksa düz model. `look_at_point`, `pounce`, `peek`, `catch_player`, `struck`, `honk`, `peck`, `shout`, `snatch`, `trumpet`, `roar` çağrıları her makinede oynar.
+- **Kapılar:** canlılar gezinme ağıyla yürür, hiçbir gövdeye çarpmaz; yalnızca sahibin atılan eşyayı durduran bir gövdesi vardır. Kapalı kanat katman 8'de ise görüşü keser.
 - **Ağ:** yerler 4. kanaldan saniyede 20 kez, yalnızca şatosunu kurmuş istemcilere gider. İki süreçli deneme: `tests/test_two_machines.gd`.
 
 ## Durumların anlamı

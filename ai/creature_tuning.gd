@@ -90,6 +90,14 @@ const OWNER_CURTAIN_RANGE := 3.5   # m, perdenin altından ayakları görür
 const OWNER_CURTAIN_TIME := 1.5    # sn
 const OWNER_LOST_LIMIT := 60.0     # sn, yatağına bu sürede dönemezse yatağında belirir
 
+# Şato sahibi: kafasına gelen eşya
+const OWNER_DAZE_TIME := 1.2       # sn, uyanıkken sersemler, kimseyi görmez
+const OWNER_DAZE_REST := 6.0       # sn, bu sürede ikinci eşya onu durdurmaz
+const OWNER_STRUCK_CLUE := 3.0     # eşyanın geldiği yer, bundan hafif seslerden önemlidir
+const OWNER_GIRTH := 0.38          # m, eşyanın çarptığı gövdenin yarıçapı
+const OWNER_TALL := 1.95           # m
+const OWNER_LIES_AT := Vector3(0.0, 0.68, 0.1)  # yatağın ortasından, yatan gövdenin ortası
+
 # Kazlar. Boyun sınırı, sayıları ve bağırışları core/castle_tuning.gd içindedir.
 const GOOSE_WALK_SPEED := 1.1      # m/sn, elebaşının devriyesi
 const GOOSE_FOLLOW_SPEED := 1.7    # m/sn
