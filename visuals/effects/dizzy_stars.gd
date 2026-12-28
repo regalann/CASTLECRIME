@@ -21,7 +21,7 @@ var _age := 0.0
 static func spin(head: Node3D, time: float, above := ABOVE) -> DizzyStars:
 	var ring: DizzyStars
 	for child in head.get_children():
-		if child is DizzyStars:
+		if child is DizzyStars and not child.is_queued_for_deletion():
 			ring = child
 	if ring:
 		ring._left = maxf(ring._left, time)

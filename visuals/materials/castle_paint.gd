@@ -1,9 +1,12 @@
 class_name CastlePaint
 extends RefCounted
 ## Şatonun yapı parçalarını temanın rengine boyar. Mesh'lere dokunmaz, üstlerine tek ortak malzeme verir;
-## böylece farklı parçalar tek seferde çizilir. Mobilya ve ganimet kendi renginde kalır.
+## böylece farklı parçalar tek seferde çizilir. Mobilyanın yalnızca kumaşı boyanır, ganimet kendi renginde kalır.
 
 const FOLDER := "res://assets/structure/"
+const FURNITURE := "res://assets/furniture/"
+## Kumaşı mavi olan mobilyalar; hepsi aynı dokuyu kullanır.
+const SOFT: Array[String] = ["couch", "armchair", "bed_double"]
 const TILE := 4.0          # m, bir duvar ya da döşeme parçasının kenarı
 ## Tavanların çizim katmanı. Ay bu katmanı aydınlatmaz: gölgesinin payı yüzünden kirişlere testere dişi gibi sızıyordu.
 const CEILING_LAYER := 1 << 9
@@ -42,6 +45,30 @@ static func roof(castle: Node) -> MultiMeshInstance3D:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	node.layers = OUTER_LAYER
 	return node
+
+## Mobilyanın kumaşını şatonun renginde dokur: hazır kilimler, koltuklar, yatak örtüleri. Saklanılan yatak ve perde
+## uzaktan tanınsın diye her şatoda aynı kırmızıda kalır.
+static func upholster(castle: Node, theme: CastleTheme) -> void:
+	var cloth := theme.rug if theme.rug.a > 0.0 else theme.cloth
+	var braid := ShaderMaterial.new()
+	braid.shader = preload("braid.gdshader")
+	braid.set_shader_parameter(&"cloth", cloth)
+	braid.set_shader_parameter(&"thread", theme.thread)
+	braid.set_shader_parameter(&"accent", theme.petals[0])
+	var fabric := ShaderMaterial.new()
+	fabric.shader = preload("upholstery.gdshader")
+	fabric.set_shader_parameter(&"cloth", theme.fabric if theme.fabric.a > 0.0 else cloth)
+	for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null or not mesh.mesh.resource_path.begins_with(FURNITURE):
+			continue
+		var model := mesh.mesh.resource_path.trim_prefix(FURNITURE)
+		if model.begins_with("rug_"):
+			var half := mesh.mesh.get_aabb().size / 2.0
+			mesh.material_override = braid
+			mesh.set_instance_shader_parameter(&"shape", Vector3(half.x, half.z, half.z * 0.62 if "oval" in model else 0.02))
+		elif SOFT.any(model.begins_with):
+			fabric.set_shader_parameter(&"atlas", (mesh.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture)
+			mesh.material_override = fabric
 
 ## Boyanan yüzey sayısını döndürür.
 static func apply(castle: Node, theme: CastleTheme) -> int:

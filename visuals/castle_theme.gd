@@ -67,6 +67,8 @@ enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS
 @export var emblem := &"paw"
 ## Halının rengi; saydamsa flamanınki.
 @export var rug := Color.TRANSPARENT
+## Koltukların ve yatak örtülerinin rengi; saydamsa halınınki.
+@export var fabric := Color.TRANSPARENT
 
 @export_group("Avlu")
 @export var bloom := Bloom.DAISY
