@@ -2,7 +2,7 @@ extends Node3D
 ## Bütün arayüzü oyunun gerisi olmadan dener. F6 ile aç; tuşlar ekranda yazar.
 ## Diğer masaların yayacağı sinyalleri burası taklit eder.
 
-const HELP := """1/2 gürültü -/+   3 sahip uyanır   4 sahip kovalar   5 uyumaya döner   6 çan (gürültü örtülür)
+const HELP := """1/2 gürültü -/+   3 sahip uyanır   4 sahip kovalar   5 uyumaya döner   B sersemler   6 çan (gürültü örtülür)
 7 para   8 süreyi atla   9 zindan   0 saklan   H arkadaş bul   J boy ver/bırak   T konuş   G tutul   E nişan   R basılı tut   I eşya   D dev ve cüceler   N sonraki evre"""
 
 ## E tuşunun sırayla gösterdiği nişanlar: eylem, konu, değer, engel, gereken boy.
@@ -155,6 +155,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_set_noise(0.0)
 			EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
 			EventBus.toast_requested.emit(&"TOAST_OWNER_ASLEEP")
+		KEY_B:
+			EventBus.owner_dazed.emit(CreatureTuning.OWNER_DAZE_TIME)
+			EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
 		KEY_6:
 			EventBus.noise_mask_changed.emit(_flip(&"mask"))
 		KEY_7:

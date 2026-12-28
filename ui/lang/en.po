@@ -91,6 +91,9 @@ msgstr "You're stuck! Call for help!"
 msgid "OWNER_LIGHT_SLEEP"
 msgstr "Sleeping lightly"
 
+msgid "OWNER_DAZED"
+msgstr "Dazed: %d s"
+
 msgid "OWNER_DEAF"
 msgstr "Can't hear a thing"
 

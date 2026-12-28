@@ -295,6 +295,26 @@ func test_light_sleeper_keeps_one_eye_open() -> void:
 	equal("yeni gün derin uyur", face.peek(), 0.0)
 
 
+## Sersemken yüz arıyormuş gibi bakmaz; süre bitince ya da kovalamaya başlayınca eski hâline döner.
+func test_dazed_owner_counts_down() -> void:
+	_heist()
+	var face: OwnerFace = ui.hud.owner_face
+	EventBus.owner_dazed.emit(10.0)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	near("arama durumu sersemliği bozmaz", face.daze_left(), 10.0, 0.2)
+	face._process(4.0)
+	near("duran ekranda da sayar", face.daze_left(), 6.0, 0.3)
+	face._process(7.0)
+	equal("ayıldı", face.daze_left(), 0.0)
+	check("gözleri açıldı", face.openness() > 0.9)
+	EventBus.owner_dazed.emit(2.4)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.CHASING)
+	equal("kovalıyorsa sersem değildir", face.daze_left(), 0.0)
+	EventBus.owner_dazed.emit(10.0)
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	equal("yeni güne taşınmaz", face.daze_left(), 0.0)
+
+
 func test_keys_to_hold_are_told() -> void:
 	_heist()
 	EventBus.interact_target_changed.emit(&"ACTION_END_DAY", &"VAN_DOOR", 0, &"", 0.0)
