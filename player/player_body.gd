@@ -84,11 +84,13 @@ func _physics_process(delta: float) -> void:
 	_eye_lag = move_toward(_eye_lag, 0.0, BodyTuning.STEP_SMOOTH * delta)
 
 ## Oyuncuyu bir yere koyar: doğma, zindan, saklanma yeri. Adım sesi çıkarmaz.
+## Oranın tavanına sığmayan gövde sığdığı kadar kısalır; yer açılınca kendiliğinden doğrulur.
 func teleport(to: Vector3) -> void:
 	global_position = to
 	velocity = Vector3.ZERO
 	_last_position = to
 	_airborne = false
+	_fit_under_ceiling()
 
 ## Yetkili makinede de uzaktaki kopyada da doğrudur; `is_on_floor()` kopyada hep false döner.
 func is_grounded() -> bool:
@@ -237,6 +239,35 @@ func _free_height_above(wanted: float) -> float:
 	query.motion = Vector3.UP * (wanted + GAP)
 	var safe := get_world_3d().direct_space_state.cast_motion(query)[0]
 	return clampf(safe * (wanted + GAP) - GAP, 0.0, wanted)
+
+## Gövdeyi bulunduğu yerin tavanına sığdırır. Büyümeyi `_resize` zaten tavanla sınırlar;
+## bu, uzun gövdenin alçak bir yere bir anda konduğu durum içindir.
+func _fit_under_ceiling() -> void:
+	const GAP := 0.02
+	const THICK := 0.1
+	var space := get_world_3d().direct_space_state
+	# Duvarın dibine konan gövdenin kenarı duvara değer; o zaman yalnızca ortasına bakılır.
+	for radius: float in [_shape.radius - 0.02, 0.03]:
+		# Yatağın, sandığın içine konan gövde üstüne itilir: ölçüm onun üstünden başlar.
+		for start: float in [0.25, 0.75, 1.5, 2.5]:
+			var reach := body_height - start + GAP
+			if reach < THICK:
+				break
+			var query := _world_query(radius, THICK, start - THICK * 0.5)
+			if not space.intersect_shape(query, 1).is_empty():
+				continue
+			query.motion = Vector3.UP * reach
+			var safe := space.cast_motion(query)[0]
+			if safe >= 1.0:
+				return
+			# Altındaki engelin üstüne çıkınca da sığsın diye engel kadar eksik bırakılır;
+			# fazlasını `_resize` birkaç karede geri verir.
+			var room := start + safe * reach - GAP - (start - 0.25)
+			body_height = clampf(room, minf(body_height, 0.3), body_height)
+			_shape.height = body_height
+			_shape.radius = minf(_shape.radius, body_height * 0.5)
+			_sync_nodes()
+			return
 
 ## Genişleyen gövde iki duvar arasında kalmıyorsa true. Tek duvar sorun değil: gövde kayar.
 func _fits(radius: float, tall: float) -> bool:
