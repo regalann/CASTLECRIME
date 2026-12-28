@@ -13,6 +13,9 @@ var pids: Array[int] = []
 var friends: Array[int] = []
 
 func before_each() -> void:
+	# Yarıda kesilen bir denemeden kalan kayıt, oyunu başka günden başlatır.
+	if FileAccess.file_exists(SAVE):
+		DirAccess.remove_absolute(SAVE)
 	link = NetTestLink.open(get_tree())
 	main = MainBot.open_main(get_tree())
 	main.save_path = SAVE
@@ -102,7 +105,7 @@ func _steal_until_quota(director: GameDirector) -> void:
 
 ## Alamadıysa engelin adını döndürür.
 func _steal(me: PlayerBody, i: GameItem) -> StringName:
-	await _grow_to(me, minf(stage.marker_of(i).needed_height() + 0.03, Tuning.HEIGHT_MAX))
+	await _grow_to(me, minf(stage.marker_of(i).needed_height() + 0.03, HeightRules.tallest_possible(Net.players.size()) - 0.001))
 	var blocker := await stage.grab(me, i)
 	if blocker == &"":
 		_go_to_van()

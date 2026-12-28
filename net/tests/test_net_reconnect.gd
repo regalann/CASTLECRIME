@@ -64,7 +64,10 @@ func test_five_players_heights_and_reconnect() -> void:
 	check("ayrılan hemen düştü", await _until(func() -> bool: return not Net.players.has(c), 3.0))
 	var c_again := await _join("Can", port)
 	await _wait(0.6)
-	near("ayrılıp dönen boyunu değiştiremedi", Net.height_of(c_again), others[c], 0.001)
+	# Ayrılan, arkadaşlarından aldığı boyu geride bırakır; dönünce normal boyundadır, verenler eksiklerini geri alır.
+	check("ayrılan boy almıştı: %.2f" % others[c], others[c] > Tuning.HEIGHT_BASE + 0.1)
+	near("ayrılıp dönen, aldığı boyu geride bıraktı", Net.height_of(c_again), Tuning.HEIGHT_BASE, 0.001)
+	near("toplam boy değişmedi", spawner.get_node("HeightTransfer").total_height(), Tuning.HEIGHT_BASE * 5, 0.001)
 
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 4)
 	check("yeni günde herkes normal boyda", _heights().values().all(func(h: float) -> bool: return h == Tuning.HEIGHT_BASE))
