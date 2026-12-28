@@ -370,6 +370,9 @@ func _test_echo(chats: Array[VoiceChat], ids: Array[int]) -> void:
 	var talker := chats[1]
 	var height := 1.4
 	EventBus.height_changed.emit(ids[1], height)
+	# Oyunda mikrofon hep aktığı için perde boyu sessizlikte de izler. Burada ses yalnızca konuşurken
+	# verildiğinden, önceki testin boyundan (7,25 m) kayma sözün başına denk gelmesin diye beklenir.
+	await _talk(talker, 0.5, -100.0, null)
 	check("dinleyen yokken konuşma hatırlanmaz", chats[0].memory.last_time(ids[1]) == -1)
 	var echoes: Array[VoiceEcho] = []
 	for chat in chats:
@@ -397,15 +400,27 @@ func _test_echo(chats: Array[VoiceChat], ids: Array[int]) -> void:
 	noises.clear()
 	capture.clear_buffer()
 	await get_tree().create_timer(0.8).timeout
+	# Yüklü makinede tekrar geç başlayabilir: ölçmeden önce çeyrek saniyelik ses birikmesini bekle.
+	var quarter := int(AudioServer.get_mix_rate() * 0.25)
+	var heard := PackedFloat32Array()
+	var give_up := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < give_up:
+		for f in capture.get_buffer(capture.get_frames_available()):
+			heard.append(f.x + f.y)
+		if heard.size() >= quarter and _loud(heard.slice(-quarter)):
+			break
+		await get_tree().process_frame
 	check("sözü tekrarlar", started.size() == 1 and started[0][0] == ids[1] and absf(started[0][1] - 1.3) < 0.35, started)
 	check("papağan uzaktan duyulur", echoes[2].speaker._range > VoiceRules.MAX_RANGE * 0.9, echoes[2].speaker._range)
-	var mono := PackedFloat32Array()
-	for f in capture.get_buffer(capture.get_frames_available()):
-		mono.append(f.x + f.y)
 	var want := TALK_HZ * HeightRules.voice_pitch(height) * VoiceEcho.PITCH
-	mono = mono.slice(-int(AudioServer.get_mix_rate() * 0.25))   # sözün ortası; öncesi sessizlik
-	var hz := pitch_of(mono, AudioServer.get_mix_rate())
+	var hz := pitch_of(heard.slice(-quarter), AudioServer.get_mix_rate())
 	check("papağan sesi konuşanın boyuna göre", absf(hz / want - 1.0) < 0.06, [hz, want])
+	# Tekrarın başı da aynı perdededir; eskiden ilk 0,2 saniye konuşanın perdesinden yukarı kayardı.
+	var first := 0
+	while first < heard.size() - quarter and not _loud(heard.slice(first, first + quarter / 5)):
+		first += quarter / 5
+	hz = pitch_of(heard.slice(first, first + quarter * 2 / 5), AudioServer.get_mix_rate())   # ilk 0,1 saniye
+	check("papağan ilk hecede de aynı perdede", absf(hz / want - 1.0) < 0.06, [hz, want])
 	check("tekrar oyuncu gürültüsü sayılmaz", noises.is_empty(), noises)
 	await get_tree().create_timer(1.2).timeout
 	check("bitince susar", finished.size() == 1 and echoes[0].state == VoiceEcho.State.IDLE
@@ -429,6 +444,17 @@ func _test_echo(chats: Array[VoiceChat], ids: Array[int]) -> void:
 	await get_tree().process_frame
 	check("papağan gidince hafıza silinir", chats[0].memory.last_time(ids[1]) == -1)
 	_test_memory()
+
+## Parçanın tamamı duyulur düzeyde mi (sessizlik ya da yarım dolu değil).
+func _loud(x: PackedFloat32Array) -> bool:
+	var parts := 5
+	for part in parts:
+		var sum := 0.0
+		for i in range(x.size() * part / parts, x.size() * (part + 1) / parts):
+			sum += x[i] * x[i]
+		if sqrt(sum * parts / maxi(x.size(), 1)) < 0.003:
+			return false
+	return true
 
 func _test_memory() -> void:
 	var memory := VoiceMemory.new()
