@@ -120,6 +120,67 @@ func test_settings_change_and_survive() -> void:
 	UiSettings.player_name = ""
 
 
+## Dil ayarlara girmeden, ana menünün köşesinden değişir ve saklanır.
+func test_language_changes_from_the_main_menu() -> void:
+	var before := UiSettings.language
+	var pick := ui.main_menu.language
+	UiSettings.language = "tr"
+	UiSettings.apply_language()
+	equal("Türkçe seçili", pick.current(), 0)
+	equal("menü Türkçe", ui.main_menu.menu._word(0), "OYUN KUR")
+	pick.grab_focus()
+	pick._gui_input(_action(&"ui_right"))
+	equal("sağ ok İngilizceye geçer", TranslationServer.get_locale(), "en")
+	equal("menü İngilizce", ui.main_menu.menu._word(0), "HOST")
+	UiSettings.language = ""
+	UiSettings.read()
+	equal("seçim saklandı", UiSettings.language, "en")
+	pick._gui_input(_action(&"ui_accept"))
+	equal("onay öteki dile geçer", UiSettings.language, "tr")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = pick.rects()[1].get_center()
+	pick._gui_input(click)
+	equal("tıklanan dil seçilir", UiSettings.language, "en")
+	ui.settings.open()
+	equal("ayarlardaki satır aynı dili gösterir", ui.settings.rows()[0].read.call(), 1)
+	ui.settings.close()
+	equal("addan yukarı çıkınca dile gelinir", ui.main_menu.name_edit.get_node(ui.main_menu.name_edit.focus_neighbor_top), pick)
+	equal("dilden aşağı inince ada gelinir", pick.get_node(pick.focus_neighbor_bottom), ui.main_menu.name_edit)
+	UiSettings.language = before
+	UiSettings.apply_language()
+
+
+## Köşedeki dil seçimi her pencerede başlığın üstünde ve ekranın içinde kalır.
+func test_language_pick_fits_every_window() -> void:
+	var pick := ui.main_menu.language
+	var before := TranslationServer.get_locale()
+	for code: String in UiSettings.LANGUAGES:
+		TranslationServer.set_locale(code)
+		for wide: float in [4.0 / 3.0, 1.6, 16.0 / 9.0, 21.0 / 9.0]:
+			var stage := UiRoot.stage_size(Vector2(1080.0 * wide, 1080.0))
+			ui.main_menu.size = stage
+			var spots := pick.rects()
+			var right := pick.position.x + spots[-1].end.x
+			check("yazı kutusuna sığar (%s)" % code, spots[-1].end.x <= pick.size.x)
+			check("ekranın içinde (%s, %.2f)" % [code, wide], pick.position.x >= 0.0 and right <= stage.x)
+			check("başlığın üstünde (%s, %.2f)" % [code, wide], pick.position.y + pick.size.y <= ui.main_menu.title.position.y + 60.0)
+			for watcher: Vector2 in Backdrop.WATCHERS:
+				var eye := stage * watcher
+				check("gözlerin üstüne binmez (%s, %.2f)" % [code, wide],
+					not Rect2(pick.position, Vector2(spots[-1].end.x, pick.size.y)).grow(8.0).intersects(Rect2(eye - Vector2(26, 12), Vector2(52, 24))))
+	check("en az 24 piksel", LanguagePick.LETTER >= 24.0)
+	TranslationServer.set_locale(before)
+
+
+func _action(action: StringName) -> InputEventAction:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	return event
+
+
 func _press(code: Key) -> InputEventKey:
 	var event := InputEventKey.new()
 	event.physical_keycode = code

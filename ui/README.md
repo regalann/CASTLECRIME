@@ -34,7 +34,8 @@ Göstergelerin gerisi `core/event_bus.gd` sinyallerini dinler. Arayüz oyunun du
 - **Yeni eşya:** anahtarı `ITEM_` + model adının büyük hâlidir. Cepteki resmi `assets/loot/` ya da `assets/props/` içindeki modelden kendiliğinden çıkar; yalnızca adını `lang/` içine ekle.
 - **Yeni engel ya da şato:** `OBSTACLE_` + etiket, `CASTLE_` + kimlik.
 - **Yeni tuş:** `Controls` içinde tanımla, `key_binds.gd` listesine ve `lang/` içine `ACT_` + eylem adıyla ekle; tuş ayarlarında çıkar.
-- **Metin:** `lang/tr.po` ve `lang/en.po` birlikte değişir. Eksik kalan anahtarı ve alfabede olmayan harfi testler söyler.
+- **Metin:** `lang/tr.po` ve `lang/en.po` birlikte değişir. Eksik kalan anahtarı ve alfabede olmayan harfi testler söyler; başka masaların anahtarlarını, şatolardaki adları ve koda gömülü yazıyı `tests/test_language.gd` denetler.
+- **Dil:** oyuncu dili ana menünün sol üst köşesinden (`menu/language_pick.gd`) ya da ayarlardan seçer; ikisi de `UiSettings.language` değerini değiştirir. Seçilmemişse Türkçe bilgisayarda Türkçe, ötekilerde İngilizce açılır.
 
 ## Klasörler
 

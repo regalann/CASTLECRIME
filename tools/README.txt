@@ -1,0 +1,45 @@
+CASTLECRIME
+
+(Türkçesi: OKUBENI.txt)
+
+HOW TO OPEN
+1. Right-click the zip file and choose "Extract All".
+2. In the new folder, double-click CASTLECRIME.exe. Nothing to install.
+3. If you see "Windows protected your PC", click "More info" and then
+   "Run anyway". It shows up because the game is not signed.
+4. If the firewall asks, allow access. Otherwise friends can't join you.
+
+LANGUAGE
+The game starts in Turkish on a Turkish computer and in English everywhere
+else. Change it in the top left corner of the main menu, or in "Settings".
+
+PLAYING TOGETHER
+- Everyone needs the same zip. If the version in the file name differs,
+  the games won't match.
+- One player clicks "Host". The others click "Join" and type the host's
+  address.
+- In the same house, the address is on the host's screen under
+  "Address for friends on your network".
+- In different houses, the host's router must forward UDP port 24565 to
+  the host's computer. Friends type the host's internet (IP) address.
+- The others click "Ready", then the host clicks "Start heist".
+
+SOUND
+- Wear headphones. With speakers on, your friends hear themselves.
+- If your voice doesn't get through, check Windows Settings > Privacy &
+  security > Microphone: "Let desktop apps access your microphone" must
+  be on.
+
+KEYS
+  W A S D        walk              Shift    run
+  Mouse          look              Ctrl     crouch
+  Right click    look at a friend and hold: give them your height
+  E              take, open, hide  G        put an item down gently
+  Left click     use item          1 2 3    pockets
+  Space          jump              H        hum
+  V              push to talk      Esc      menu
+Change the keys in the game's "Settings" screen.
+
+IF SOMETHING GOES WRONG
+Send this file (paste the path into the folder's address bar):
+%APPDATA%\Godot\app_userdata\CASTLECRIME\logs\godot.log
