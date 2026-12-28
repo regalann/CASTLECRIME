@@ -8,7 +8,7 @@ const M := CastleTheme.Motes
 
 const LIST: Array[Dictionary] = [
 	# Sıcak, uykulu, turuncu mum ışığı; kedinin rengi.
-	{ "id": &"cat_castle", "stone": Color("fff0dc"), "grass": Color("5b9150") },
+	{ "id": &"cat_castle", "ambient_energy": 0.6, "flame_energy": 1.25, "stone": Color("fff0dc"), "grass": Color("5b9150") },
 	# Yağmurdan yeni çıkmış çiftlik; yeşil ve toprak.
 	{ "id": &"goose_manor", "sky_top": Color("13203a"), "sky_horizon": Color("4f6c7c"), "hills": Color("16261f"),
 		"clouds": 0.75, "stars": 0.35, "moonlight": Color("b4cfd8"), "moonlight_energy": 0.75, "ambient": Color("7f9a94"),
@@ -29,17 +29,17 @@ const LIST: Array[Dictionary] = [
 	{ "id": &"opera_castle", "sky_top": Color("1c0b26"), "sky_horizon": Color("8a3b62"), "hills": Color("260f26"),
 		"moon": Color("ffd9e2"), "stars": 1.0, "moonlight": Color("ffb3d0"), "ambient": Color("a8688c"),
 		"flame": Color("ffb45c"), "flame_energy": 1.2, "alarm": Color("ff3d5e"), "fog": Color("5a2a48"), "motes": M.PETALS,
-		"stone": Color("ffe4dc"), "wood": Color("e8b4a0"), "grass": Color("5c7a4c") },
+		"stone": Color("ffe4dc"), "wood": Color("c8bca8"), "grass": Color("5c7a4c") },
 	# Deniz yeşili, nemli mahzen, fener ışığı.
-	{ "id": &"pirate_fort", "sky_top": Color("061a26"), "sky_horizon": Color("2f7a7a"), "hills": Color("08202a"),
+	{ "id": &"pirate_fort", "outside": CastleTheme.Outside.SEA, "sky_top": Color("061a26"), "sky_horizon": Color("2f7a7a"), "hills": Color("08202a"),
 		"moon": Color("e2fff0"), "clouds": 0.55, "moonlight": Color("8fe6d8"), "ambient": Color("4f9a98"),
 		"flame": Color("ffb04a"), "fog": Color("2a6466"), "fog_density": 0.016, "weather": T.SEA_MIST, "motes": M.SALT,
 		"stone": Color("c4e0d4"), "wood": Color("d8c4a0"), "grass": Color("7a8c58") },
 	# Buz mavisi, kuzey ışıkları, kar.
 	{ "id": &"ice_castle", "sky_top": Color("071a38"), "sky_horizon": Color("5fa8d8"), "hills": Color("a8cdea"),
 		"moon": Color("f4fbff"), "clouds": 0.2, "stars": 1.0, "aurora": 1.0, "moonlight": Color("b8e2ff"),
-		"moonlight_energy": 1.2, "ambient": Color("86bcec"), "ambient_energy": 0.6, "flame": Color("ffc27a"),
-		"fog": Color("8abce0"), "fog_density": 0.012, "weather": T.SNOW, "motes": M.FROST,
+		"moonlight_energy": 1.2, "ambient": Color("86bcec"), "ambient_energy": 0.5, "flame": Color("ffb765"), "flame_energy": 1.45,
+		"fog": Color("8abce0"), "fog_density": 0.007, "weather": T.SNOW, "motes": M.FROST,
 		"stone": Color("c8e6ff"), "wood": Color("b8cce0"), "grass": Color("e8f4ff"), "saturation": 1.0 },
 	# Şeker renkleri, en aydınlık şato.
 	{ "id": &"toy_castle", "sky_top": Color("1c1a5e"), "sky_horizon": Color("b46ad0"), "hills": Color("2c2470"),
@@ -55,8 +55,8 @@ const LIST: Array[Dictionary] = [
 	# Kor kızılı ve altın; büyük final.
 	{ "id": &"dragon_castle", "sky_top": Color("1c0a10"), "sky_horizon": Color("b0482a"), "hills": Color("2a0e10"),
 		"moon": Color("ffc07a"), "clouds": 0.7, "stars": 0.4, "moonlight": Color("ff9a70"), "moonlight_energy": 0.85,
-		"ambient": Color("8c5a88"), "ambient_energy": 0.65, "flame": Color("ff9c50"), "flame_energy": 1.2, "alarm": Color("ff2e1a"),
-		"fog": Color("6a2a1e"), "fog_density": 0.012, "weather": T.EMBERS, "motes": M.EMBERS, "stone": Color("f0d6cc"),
+		"ambient": Color("a47298"), "ambient_energy": 0.95, "flame": Color("ffa65c"), "flame_energy": 1.7, "alarm": Color("ff2e1a"),
+		"fog": Color("6a2a1e"), "fog_density": 0.007, "weather": T.EMBERS, "motes": M.EMBERS, "stone": Color("f0d6cc"),
 		"wood": Color("dcae96"), "grass": Color("7a5a3a"), "contrast": 1.1 },
 ]
 

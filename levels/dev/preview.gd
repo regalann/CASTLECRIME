@@ -24,23 +24,33 @@ func _ready() -> void:
 	add_child(moon)
 	for r in level.layout.rooms:
 		var center := r.rect.get_center()
-		if not r.open_sky:
-			var lamp := OmniLight3D.new()
-			lamp.position = Vector3(center.x, minf(r.height - 0.8, 4.5), center.y)
-			lamp.omni_range = maxf(r.rect.size.x, r.rect.size.y)
-			lamp.light_color = Color(1.0, 0.86, 0.66)
-			lamp.light_energy = 1.4
-			add_child(lamp)
-		_label(r.title, Vector3(center.x, 3.6, center.y), 96)
+		_label(r.title, Vector3(center.x, r.floor_y() + 3.2, center.y), 72)
+	for m in level.markers(LevelMarker.Kind.LIGHT):
+		var lamp := OmniLight3D.new()
+		lamp.position = m.position
+		lamp.omni_range = 13.0 if m.tag == &"chandelier" else 8.0
+		lamp.light_color = Color(1.0, 0.76, 0.48)
+		lamp.light_energy = 3.0 if m.tag == &"chandelier" else 2.0
+		add_child(lamp)
 	for m in level.markers(LevelMarker.Kind.LOOT):
-		_ball(m.position, 0.12, Color(1.0, 0.8, 0.1))
-		_label("%s\n%.2f m boy" % [m.tag, m.needed_height()], m.position + Vector3.UP * 0.35, 28)
-	for m in level.markers(LevelMarker.Kind.MILK):
-		_ball(m.position, 0.1, Color.WHITE)
-	for m in level.markers(LevelMarker.Kind.CAT_BED):
-		_ball(m.position + Vector3.UP * 0.2, 0.3, Color(1.0, 0.45, 0.1))
-	for m in level.markers(LevelMarker.Kind.OWNER_BED):
-		_ball(m.position + Vector3.UP * 0.9, 0.4, Color(0.8, 0.1, 0.1))
+		var item := LevelKit.create(StringName("loot/%s" % m.tag))
+		item.transform = m.transform.translated(Vector3.DOWN * LevelMarker.GRIP)
+		add_child(item)
+		if m.needs_transfer():
+			_label("%.2f m boy" % m.needed_height(), m.position + Vector3.UP * 0.6, 24)
+	for m in level.markers(LevelMarker.Kind.TOOL) + level.markers(LevelMarker.Kind.SWITCH):
+		_ball(m.position, 0.12, Color(0.4, 0.8, 1.0))
+		_label(m.tag, m.position + Vector3.UP * 0.35, 24)
+	for m in level.markers(LevelMarker.Kind.HAZARD):
+		if m.tag == &"cat":
+			var cat := LevelKit.create(&"characters/cat_sleeping")
+			cat.transform = m.transform
+			add_child(cat)
+		else:
+			_ball(m.position + Vector3.UP * 0.3, 0.3, Color(1.0, 0.3, 0.2))
+			_label(m.tag, m.position + Vector3.UP * 0.9, 32)
+		if m.zone.has_volume():
+			_zone(m.zone)
 	var spawn := level.markers(LevelMarker.Kind.PLAYER_SPAWN)[0]
 	var friend := DevWalker.new()
 	friend.position = spawn.position + Vector3(1.2, 0.1, 0)
@@ -74,6 +84,19 @@ func _ball(pos: Vector3, radius: float, color: Color) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = pos
+	add_child(node)
+
+func _zone(box: AABB) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = box.size
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(1.0, 0.3, 0.2, 0.18)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.material = material
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = box.get_center()
 	add_child(node)
 
 func _label(text: String, pos: Vector3, size: int) -> void:

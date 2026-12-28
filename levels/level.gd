@@ -1,42 +1,32 @@
 @tool
 class_name Level
 extends Node3D
-## Bir `LevelLayout` planından gri kutu bölümü kurar. Sonuç her makinede aynıdır:
-## rastgelelik yoktur, düğüm adları ve nokta kimlikleri plan sırasından gelir.
+## Bir `LevelLayout` planından şatoyu kurar. Sonuç her makinede aynıdır: rastgelelik yoktur,
+## düğüm adları ve nokta kimlikleri plan sırasından gelir.
 ## Gezinme haritası arka planda hazırlanır; soygun başlamadan `await level.wait_navigation()` beklenir.
 ## Sahne tek başına (F6) açılınca deneme oyuncusu, ışık ve etiketler eklenir.
 
 ## Yürünebilir alan haritaya girdi; bundan önce sorulan yollar boş veya yanlıştır.
 signal navigation_ready
 
-const SKIN := 0.15              # her oda ortak duvarın kendi yarısını kurar
-const SLAB := 0.3
-const STEP_RISE := 0.2
-const BAR_GAP := 0.3
 const NAV_RADIUS := 0.5
 const NAV_HEIGHT := 2.0         # sahip; alçak geçitlere giremez
-const COLORS: Dictionary[LevelLayout.Look, Color] = {
-	LevelLayout.Look.FLOOR: Color(0.50, 0.44, 0.38),
-	LevelLayout.Look.WALL: Color(0.68, 0.66, 0.62),
-	LevelLayout.Look.WOOD: Color(0.52, 0.35, 0.22),
-	LevelLayout.Look.STONE: Color(0.46, 0.48, 0.52),
-	LevelLayout.Look.STAND: Color(0.80, 0.62, 0.25),
-	LevelLayout.Look.HIDE: Color(0.25, 0.55, 0.45),
-	LevelLayout.Look.FABRIC: Color(0.62, 0.25, 0.25),
-	LevelLayout.Look.GRASS: Color(0.34, 0.45, 0.30),
-}
+const SLOPE_STEP := 0.25
+## Kapı kanatlarını `etkilesim` takar; modellerdeki kanat silinir, açıklık boş kalır.
+const DOOR_LEAVES: Array[String] = ["wall_doorway_door", "cell_door"]
 
 @export var layout_script: GDScript
 @export var show_ceilings := true
-## Kaçıncı gün. Eşya değerleri o günün hedefiyle birlikte artar; sahneyi ağaca eklemeden önce yazılır.
+## Kaçıncı gün. Eşya değerleri o günün ganimetine göre ölçeklenir; sahneyi ağaca eklemeden önce yazılır.
 @export_range(1, 100) var day := 1
 
 var layout: LevelLayout
 var nav_region: NavigationRegion3D
 var _navigation_is_ready := false
 var _markers: Dictionary[LevelMarker.Kind, Array] = {}
-var _tools: Dictionary[StringName, Dictionary] = {}
-var _bodies: Dictionary[StringName, StaticBody3D] = {}
+var _models: Dictionary[LevelLayout.Piece, Node3D] = {}
+var _doors: Dictionary[LevelLayout.Opening, Node3D] = {}
+var _roots: Dictionary[StringName, Node3D] = {}
 
 func _ready() -> void:
 	build()
@@ -49,38 +39,49 @@ func markers(kind: LevelMarker.Kind) -> Array[LevelMarker]:
 	out.assign(_markers.get(kind, []))
 	return out
 
+## Etiketi `tag` olan engeller, kollar veya çareler.
+func tagged(kind: LevelMarker.Kind, tag: StringName) -> Array[LevelMarker]:
+	return markers(kind).filter(func(m: LevelMarker) -> bool: return m.tag == tag)
+
 ## Noktanın içinde olduğu oda; dışarıdaysa boş.
 func room_at(pos: Vector3) -> StringName:
-	var p := to_local(pos)
-	for r in layout.rooms:
-		if r.rect.has_point(Vector2(p.x, p.z)):
-			return r.id
-	return &""
+	return layout.room_at(to_local(pos))
 
 func build() -> void:
 	for child in get_children():
 		if child.has_meta(&"built"):
 			remove_child(child)
 			child.queue_free()
-	_markers.clear()
-	_tools.clear()
-	_bodies.clear()
+	for d: Dictionary in [_markers, _models, _doors, _roots]:
+		d.clear()
 	layout = layout_script.new()
-	for r in layout.rooms:
-		_build_room(r)
-	for b in layout.blocks:
-		_box(b.room, b.box, b.look)
-	for s in layout.stairs:
-		_build_stairs(s)
-	_commit_meshes()
+	for group: StringName in [&"Floors", &"Ceilings", &"Walls", &"Stairs", &"Furniture", &"Markers"]:
+		_roots[group] = Node3D.new()
+		_add(_roots[group], group)
+	_build_floors()
+	_build_walls()
+	_build_stairs()
+	for p in layout.pieces:
+		_models[p] = _model(&"Furniture", p.model, p.transform())
 	_build_markers()
 	_build_extraction()
 	nav_region = NavigationRegion3D.new()
 	nav_region.navigation_mesh = bake_navigation(NAV_RADIUS, NAV_HEIGHT)
-	_add(nav_region, "Navigation")
+	_add(nav_region, &"Navigation")
+	_link_cell_doors()
 	_navigation_is_ready = false
 	if not Engine.is_editor_hint():
 		_watch_navigation()
+
+## Zindan kapısı, gezinme ağının karelerine göre dar kalır; iki yanını bir bağlantı birleştirir.
+func _link_cell_doors() -> void:
+	for o in layout.openings:
+		if o.edge == LevelLayout.Edge.CELL:
+			var across := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(o.yaw)) * 1.2
+			var link := NavigationLink3D.new()
+			link.start_position = o.pos + across
+			link.end_position = o.pos - across
+			nav_region.add_child(link)
 
 ## Harita hazırsa hemen, değilse hazır olunca döner.
 func wait_navigation() -> void:
@@ -103,13 +104,13 @@ func _watch_navigation() -> void:
 			return
 		await get_tree().physics_frame
 
-## Verilen ölçüde biri için yürünebilir alan. Kedi için küçük ölçüyle çağırıp ayrı haritada kullan.
+## Verilen ölçüde biri için yürünebilir alan. Kedi gibi küçükler için küçük ölçüyle çağırıp ayrı haritada kullan.
 func bake_navigation(radius: float, height: float) -> NavigationMesh:
 	var mesh := NavigationMesh.new()
-	mesh.agent_radius = radius
-	mesh.agent_height = height
-	mesh.agent_max_climb = 0.25
-	mesh.agent_max_slope = 45.0
+	mesh.agent_radius = ceilf(radius / mesh.cell_size) * mesh.cell_size
+	mesh.agent_height = ceilf(height / mesh.cell_height) * mesh.cell_height
+	mesh.agent_max_climb = SLOPE_STEP
+	mesh.agent_max_slope = 50.0
 	mesh.edge_max_error = 0.5      # köşeler sadeleşip dolaplara yaslanmasın
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	var source := NavigationMeshSourceGeometryData3D.new()
@@ -117,184 +118,139 @@ func bake_navigation(radius: float, height: float) -> NavigationMesh:
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
 	return mesh
 
-func _build_room(r: LevelLayout.Room) -> void:
-	var body := StaticBody3D.new()
-	_add(body, String(r.id).to_pascal_case())
-	_bodies[r.id] = body
-	_tools[r.id] = {}
-	var a := r.rect.position
-	var e := r.rect.end
-	_box(r.id, AABB(Vector3(a.x, -SLAB, a.y), Vector3(r.rect.size.x, SLAB, r.rect.size.y)), r.floor_look)
-	if show_ceilings and not r.open_sky:
-		_box(r.id, AABB(Vector3(a.x, r.height, a.y), Vector3(r.rect.size.x, SLAB, r.rect.size.y)), LevelLayout.Look.WALL)
-	_wall(r, false, a.y, a.y, a.x, e.x)
-	_wall(r, false, e.y, e.y - SKIN, a.x, e.x)
-	_wall(r, true, a.x, a.x, a.y + SKIN, e.y - SKIN)
-	_wall(r, true, e.x, e.x - SKIN, a.y + SKIN, e.y - SKIN)
+# ---- Yapı -----------------------------------------------------------------------------
 
-## Bir odanın tek kenarı. `line` ortak sınır, `inner` odanın kendi yarısının başladığı yerdir.
-func _wall(r: LevelLayout.Room, on_x: bool, line: float, inner: float, from: float, to: float) -> void:
-	var height := r.height
-	var cuts: Array[LevelLayout.Opening] = []
-	for o in layout.openings:
-		if (o.a == r.id or o.b == r.id) and o.on_x == on_x and is_equal_approx(o.line, line):
-			var pair := StringName("%s|%s" % [o.a, o.b])
-			if pair in layout.bars:
-				if o.a == r.id:
-					_bars(r, o, from, to)
-				return
-			cuts.append(o)
-	# Avlunun şatoya bakan yüzü cephedir, komşu odalar kadar yükselir.
-	if r.open_sky:
-		for other in layout.rooms:
-			if not on_x and is_equal_approx(other.rect.end.y, line):
-				height = maxf(height, other.height + SLAB)
-	cuts.sort_custom(func(p: LevelLayout.Opening, q: LevelLayout.Opening) -> bool: return p.center < q.center)
-	var at := from
-	for o in cuts:
-		var left := o.center - o.size.x / 2.0
-		_panel(r, on_x, inner, at, left, 0.0, height)
-		_panel(r, on_x, inner, left, left + o.size.x, o.size.y, height)
-		at = left + o.size.x
-	_panel(r, on_x, inner, at, to, 0.0, height)
+func _build_floors() -> void:
+	var half := LevelLayout.CELL / 2.0
+	for r in layout.rooms:
+		for c in r.cells:
+			var at := Vector3(c.x * LevelLayout.CELL + half, r.floor_y(), c.y * LevelLayout.CELL + half)
+			_model(&"Floors", r.floor_model, Transform3D(Basis.IDENTITY, at))
+			if not r.voids.has(Vector3i(r.level + 1, c.x, c.y)):
+				_ceiling(r, at)
+		for v in r.voids:
+			if not r.voids.has(v + Vector3i(1, 0, 0)) and not layout.opens_to_sky(v):
+				_ceiling(r, Vector3(v.y * LevelLayout.CELL + half, v.x * LevelLayout.STOREY, v.z * LevelLayout.CELL + half))
 
-func _panel(r: LevelLayout.Room, on_x: bool, inner: float, from: float, to: float, y0: float, y1: float) -> void:
-	if to - from < 0.001 or y1 - y0 < 0.001:
+func _ceiling(r: LevelLayout.Room, floor_at: Vector3) -> void:
+	if r.open_sky or not show_ceilings:
 		return
-	var box := AABB(Vector3(from, y0, inner), Vector3(to - from, y1 - y0, SKIN))
-	if on_x:
-		box = AABB(Vector3(inner, y0, from), Vector3(SKIN, y1 - y0, to - from))
-	_box(r.id, box, LevelLayout.Look.WALL)
+	_model(&"Ceilings", &"structure/ceiling_wood_large", Transform3D(Basis.IDENTITY, floor_at + Vector3.UP * LevelLayout.CEILING))
 
-func _bars(r: LevelLayout.Room, o: LevelLayout.Opening, from: float, to: float) -> void:
-	var half := o.size.x / 2.0
-	var at := from
-	while at <= to:
-		if absf(at - o.center) >= half:
-			_panel_bar(r, o, at, 0.0)
-		at += BAR_GAP
-	_panel_bar(r, o, o.center - half, 0.0)
-	_panel_bar(r, o, o.center + half, 0.0)
-	var top := AABB(Vector3(o.line - 0.05, o.size.y, from), Vector3(0.1, r.height - o.size.y, to - from))
-	if not o.on_x:
-		top = AABB(Vector3(from, o.size.y, o.line - 0.05), Vector3(to - from, r.height - o.size.y, 0.1))
-	_box(r.id, top, LevelLayout.Look.STONE)
+func _build_walls() -> void:
+	var opening_at: Dictionary[Vector4i, LevelLayout.Opening] = {}
+	for o in layout.openings:
+		opening_at[o.key] = o
+	for key in layout.edges:
+		var model := layout.edge_model(key)
+		if model.is_empty():
+			continue
+		var yaw := 90.0 * key.y
+		if opening_at.has(key):
+			yaw = opening_at[key].yaw
+		var node := _model(&"Walls", model, Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), layout.edge_position(key)))
+		if opening_at.has(key):
+			_doors[opening_at[key]] = node
+			for leaf in DOOR_LEAVES:
+				for found in node.find_children(leaf, "", true, false):
+					found.free()
+	for corner: Vector3i in _corners():
+		var at := Vector3(corner.y, corner.x, corner.z) * Vector3(LevelLayout.CELL, LevelLayout.STOREY, LevelLayout.CELL)
+		_model(&"Walls", &"structure/pillar", Transform3D(Basis.IDENTITY, at))
 
-func _panel_bar(r: LevelLayout.Room, o: LevelLayout.Opening, at: float, y0: float) -> void:
-	var center := Vector2(o.line, at) if o.on_x else Vector2(at, o.line)
-	_box(r.id, AABB(Vector3(center.x - 0.03, y0, center.y - 0.03), Vector3(0.06, o.size.y, 0.06)), LevelLayout.Look.STONE)
+## Duvarların köşe yaptığı veya bittiği yerler: (kat, x, z). Oradaki boşluğu sütun kapatır.
+func _corners() -> Array[Vector3i]:
+	var ends: Dictionary[Vector3i, Array] = {}
+	for key in layout.edges:
+		if layout.edges[key] in [LevelLayout.Edge.OPEN, LevelLayout.Edge.RAIL]:
+			continue
+		var from := Vector3i(key.x, key.w, key.z) if key.y == 0 else Vector3i(key.x, key.z, key.w)
+		var step := Vector3i(0, 1, 0) if key.y == 0 else Vector3i(0, 0, 1)
+		ends.get_or_add(from, []).append(step)
+		ends.get_or_add(from + step, []).append(-step)
+	var out: Array[Vector3i] = []
+	for at in ends:
+		var sides: Array = ends[at]
+		if sides.size() == 1 or (sides.size() == 2 and sides[0] != -sides[1]):
+			out.append(at)
+	return out
 
-## Görünen basamak, çarpışması eğik düzlem: oyuncu ve sahip takılmadan çıkar.
-func _build_stairs(s: LevelLayout.Stairs) -> void:
-	var rise := s.to.y - s.from.y
-	var run := Vector3(s.to.x - s.from.x, 0, s.to.z - s.from.z)
-	var side := run.normalized().cross(Vector3.UP) * s.width / 2.0
-	var steps := roundi(rise / STEP_RISE)
-	for i in steps:
-		var p := s.from + run * (float(i) / steps) - side
-		var q := s.from + run * (float(i + 1) / steps) + side
-		p.y = 0.0
-		q.y = s.from.y + rise * (i + 1) / steps
-		var box := AABB(p, Vector3.ZERO).expand(q)
-		_mesh(s.room, box, LevelLayout.Look.STONE)
-	var points := PackedVector3Array()
-	for edge: Vector3 in [side, -side]:
-		points.append_array([
-			Vector3(s.from.x, 0, s.from.z) + edge, s.from + edge,
-			Vector3(s.to.x, 0, s.to.z) + edge, s.to + edge,
-		])
-	var shape := ConvexPolygonShape3D.new()
-	shape.points = points
-	var node := CollisionShape3D.new()
-	node.shape = shape
-	_bodies[s.room].add_child(node)
+func _build_stairs() -> void:
+	for s in layout.stairs:
+		var t := Transform3D(Basis(Vector3.UP, deg_to_rad(s.yaw)), s.pos)
+		_model(&"Stairs", &"structure/stairs_4m", t)
+		for side in s.rails:
+			_model(&"Stairs", &"structure/stairs_rail_4m", t * Transform3D(Basis.IDENTITY, Vector3(1.43 * side, 0, 0)))
 
-func _box(room: StringName, box: AABB, look: LevelLayout.Look) -> void:
-	_mesh(room, box, look)
-	var shape := BoxShape3D.new()
-	shape.size = box.size
-	var node := CollisionShape3D.new()
-	node.shape = shape
-	node.position = box.get_center()
-	_bodies[room].add_child(node)
+func _model(group: StringName, key: StringName, at: Transform3D) -> Node3D:
+	var node := LevelKit.create(key)
+	node.transform = at
+	node.name = "%s_%03d" % [String(key).get_file(), _roots[group].get_child_count()]
+	_roots[group].add_child(node)
+	return node
 
-func _mesh(room: StringName, box: AABB, look: LevelLayout.Look) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = box.size
-	if not _tools[room].has(look):
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_tools[room][look] = tool
-	_tools[room][look].append_from(mesh, 0, Transform3D(Basis.IDENTITY, box.get_center()))
-
-## Oda başına tek mesh; her görünüm tek yüzey, çizim sayısı düşük kalır.
-func _commit_meshes() -> void:
-	var materials: Dictionary[LevelLayout.Look, StandardMaterial3D] = {}
-	for look in COLORS:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = COLORS[look]
-		m.roughness = 0.9
-		materials[look] = m
-	for room in _tools:
-		var mesh := ArrayMesh.new()
-		for look: LevelLayout.Look in _tools[room]:
-			_tools[room][look].commit(mesh)
-			mesh.surface_set_material(mesh.get_surface_count() - 1, materials[look])
-		var instance := MeshInstance3D.new()
-		instance.name = "Mesh"
-		instance.mesh = mesh
-		_bodies[room].add_child(instance)
-	_tools.clear()
+# ---- Noktalar ---------------------------------------------------------------------------
 
 func _build_markers() -> void:
-	var root := Node3D.new()
-	_add(root, "Markers")
+	var weight := 0
 	for p in layout.points:
-		var m := _marker(root, p.kind, p.tag, p.room, p.pos)
-		m.rotation_degrees.y = p.yaw
-		m.value = _value_today(p.value)
-		m.large = p.large
-		m.fragile = p.fragile
-		if p.kind == LevelMarker.Kind.HIDE:
-			m.max_height = LevelLayout.HIDE_MAX[p.tag]
+		if p.kind == LevelMarker.Kind.LOOT:
+			weight += LevelLayout.LOOT_VALUES[p.tag]
+	for p in layout.points:
+		var m := _marker(p.kind, p.tag, p.room, p.pos, p.yaw)
+		m.floor_y = p.floor_y
+		m.path = p.path
+		m.zone = p.zone
+		m.settings = p.settings
+		m.model = _models.get(p.piece)
+		match p.kind:
+			LevelMarker.Kind.LOOT:
+				# Toplam hep günün ganimeti kadardır; plandaki değerler yalnızca paydır.
+				m.value = roundi(LevelLayout.LOOT_VALUES[p.tag] * float(Castles.loot_total(day)) / weight / 5.0) * 5
+				m.large = p.tag in LevelLayout.LARGE
+				m.fragile = p.tag in LevelLayout.FRAGILE
+			LevelMarker.Kind.HIDE:
+				m.max_height = Tuning.HIDE_MAX[p.tag]
+				# Kapağını, perdesini açan betik modeli noktanın altında arar.
+				m.model.reparent(m)
 	for o in layout.openings:
-		var pos := Vector3(o.line, 0, o.center) if o.on_x else Vector3(o.center, 0, o.line)
-		var m := _marker(root, LevelMarker.Kind.DOOR, o.tag, StringName("%s|%s" % [o.a, o.b]), pos)
-		m.rotation_degrees.y = 90.0 if o.on_x else 0.0
-		m.opening = o.size
+		var at := o.pos + Vector3.UP * LevelLayout.FLOOR_TOP
+		var m := _marker(LevelMarker.Kind.DOOR, o.tag(), StringName("%s|%s" % [o.a, o.b]), at, o.yaw)
+		m.floor_y = at.y
+		m.opening = o.size()
+		m.model = _doors[o]
+		if o.lock:
+			m.settings = { "lock": o.lock }
 
-## Planda yazan değer 1. gün içindir.
-func _value_today(base: int) -> int:
-	return roundi(base * float(DayRules.quota(day)) / DayRules.quota(1))
-
-func _marker(root: Node3D, kind: LevelMarker.Kind, tag: StringName, room: StringName, pos: Vector3) -> LevelMarker:
+func _marker(kind: LevelMarker.Kind, tag: StringName, room: StringName, at: Vector3, yaw: float) -> LevelMarker:
 	var m := LevelMarker.new()
 	var list: Array = _markers.get_or_add(kind, [])
 	m.kind = kind
 	m.id = list.size()
 	m.tag = tag
 	m.room = room
-	m.position = pos
+	m.position = at
+	m.rotation_degrees.y = yaw
 	m.name = "%s%02d" % [String(LevelMarker.Kind.find_key(kind)).to_pascal_case(), m.id]
 	m.add_to_group(LevelMarker.GROUPS[kind])
 	list.append(m)
-	root.add_child(m)
+	_roots[&"Markers"].add_child(m)
 	return m
 
 func _build_extraction() -> void:
 	if not layout.extraction.has_volume():
 		return
-	var area := Area3D.new()
-	area.add_to_group(&"level_extraction")
+	var zone := Area3D.new()
+	zone.add_to_group(&"level_extraction")
 	var shape := BoxShape3D.new()
 	shape.size = layout.extraction.size
 	var node := CollisionShape3D.new()
 	node.shape = shape
 	node.position = layout.extraction.get_center()
-	area.add_child(node)
-	_add(area, "Extraction")
+	zone.add_child(node)
+	_add(zone, &"Extraction")
 
-func _add(node: Node, node_name: String) -> void:
+func _add(node: Node, node_name: StringName) -> void:
 	node.name = node_name
 	node.set_meta(&"built", true)
 	add_child(node)

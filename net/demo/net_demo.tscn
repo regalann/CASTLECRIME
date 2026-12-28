@@ -78,6 +78,10 @@ max_length = 16
 [node name="Host" type="Button" parent="Ui/Menu/Box"]
 text = "Oda kur"
 
+[node name="SteamHost" type="Button" parent="Ui/Menu/Box"]
+visible = false
+text = "Steam'de oda kur"
+
 [node name="Address" type="LineEdit" parent="Ui/Menu/Box"]
 text = "127.0.0.1"
 placeholder_text = "Oda sahibinin adresi"

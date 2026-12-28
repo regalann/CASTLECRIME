@@ -1,6 +1,6 @@
 extends Node3D
 ## Işık ve efekt denemesi: godot --path . res://visuals/demo/visuals_demo.tscn
-## 1-0 şatonun teması, Q kalite, O sahibin durumu, K kedinin durumu, T boy aktarımı, G gürültü, P para.
+## 1-0 şatonun teması, Q kalite, O sahibin durumu, K kedinin durumu, C su/rüzgâr/çan, T boy aktarımı, G gürültü, P para.
 ## Fareyle bak, WASD ile uç. Buradaki yazılar geliştirici içindir, oyuna girmez.
 
 const S := "res://assets/structure/"
@@ -8,6 +8,10 @@ const SPEED := 5.0
 
 class DemoLight extends Marker3D:
 	var tag: StringName
+
+class DemoHazard extends DemoLight:
+	var id := 0
+	var zone: AABB
 
 class DemoCat extends Node3D:
 	var cat_id := 0
@@ -22,6 +26,7 @@ var _lamps: Array[Marker3D] = []
 var _cat_state := EventBus.CatState.SLEEPING
 var _owner_state := EventBus.OwnerState.SLEEPING
 var _flowing := false
+var _cycling := false
 
 @onready var camera: Camera3D = $Camera
 
@@ -36,6 +41,27 @@ func _ready() -> void:
 func show_day(value: int) -> void:
 	day = value
 	atmosphere.dress_with(room, day, _lamps, [AABB(Vector3(-6, 0, 6), Vector3(12, 4, 12))])
+	atmosphere.add_surroundings(AABB(Vector3(-7, 0, -7), Vector3(14, 4, 25)))
+	atmosphere.add_hazards(_hazards_of(day))
+
+## O şatonun alanlı engelleri salonda ya da avluda gösterilir.
+func _hazards_of(value: int) -> Array[Marker3D]:
+	var out: Array[Marker3D] = []
+	for tag: StringName in Castles.obstacles(value):
+		var hazard := DemoHazard.new()
+		hazard.tag = tag
+		hazard.zone = AABB(Vector3(-6, 0.05, 6.9), Vector3(12, 3, 11)) if tag == &"wind" else AABB(Vector3(-6, 0.05, -6), Vector3(12, 3, 12))
+		room.add_child(hazard)
+		hazard.position = Vector3(0, 2.6, -5.8)
+		hazard.rotation.y = PI / 2
+		out.append(hazard)
+	return out
+
+## Dönemli engeli açıp kapatır: su, rüzgâr, çan, horultu.
+func toggle_cycle() -> void:
+	_cycling = not _cycling
+	for tag: StringName in Castles.obstacles(day):
+		EventBus.castle_cycle_changed.emit(tag, _cycling)
 
 func set_flow(on: bool) -> void:
 	_flowing = on
@@ -53,6 +79,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	match (event as InputEventKey).keycode:
 		KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		KEY_Q: atmosphere.quality = wrapi(atmosphere.quality + 1, 0, 3) as CastleAtmosphere.Quality
+		KEY_C: toggle_cycle()
 		KEY_T: set_flow(not _flowing)
 		KEY_G: EventBus.noise_made.emit(Vector3(randf_range(-3, 3), 0.05, randf_range(-2, 3)), randf_range(0.2, 3.0), EventBus.NoiseKind.ITEM, 0)
 		KEY_P: EventBus.item_secured.emit(0, 250)
@@ -96,9 +123,9 @@ func _build() -> void:
 	_put("res://assets/props/torch_mounted.glb", Vector3(5.85, 2.2, -3.5), -PI / 2)
 	_put("res://assets/props/torch_mounted.glb", Vector3(-2.0, 2.2, 7.15))
 	_lamp(&"chandelier", Vector3(0, 3.1, 0))
-	_lamp(&"torch", Vector3(5.6, 2.55, -3.5), -PI / 2)
-	_lamp(&"torch", Vector3(-2.0, 2.55, 7.4))
-	_lamp(&"fireplace", Vector3(-3.5, 0.32, -5.45))
+	_lamp(&"torch", Vector3(5.5, 2.7, -3.5), -PI / 2)
+	_lamp(&"torch", Vector3(-2.0, 2.7, 7.5))
+	_lamp(&"fireplace", Vector3(-3.5, 0.6, -5.1))
 	var cat := DemoCat.new()
 	cat.add_to_group(&"cats")
 	cat.position = Vector3(-2.2, 0.06, -3.6)
