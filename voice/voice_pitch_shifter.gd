@@ -51,6 +51,10 @@ func reset() -> void:
 	_head = _write - _rest_delay
 	_fade_left = 0
 
+## Hedefe kayarak değil, doğrudan bu perdeyle başlar (papağan gibi perdesi baştan belli sesler).
+func start_at(ratio: float) -> void:
+	_ratio = ratio
+
 ## Şu anki gecikme (saniye).
 func latency() -> float:
 	return (_write - _head) / _rate

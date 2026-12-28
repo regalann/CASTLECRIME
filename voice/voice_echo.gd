@@ -88,6 +88,7 @@ func _remember() -> void:
 	_packets = _memory.since(_peer_id, _heard_at - PREROLL_MSEC)
 	_packets = _packets.slice(0, int(MAX_SECONDS * VoiceCodec.SAMPLE_RATE / VoiceCodec.BLOCK))
 	_shifter = VoicePitchShifter.new()
+	_shifter.start_at(PITCH)   # yoksa tekrarın ilk 0,2 saniyesi konuşanın perdesinden yukarı kayar
 	_blocks.clear()
 	_power = 0.0
 	_loud_blocks = 0
