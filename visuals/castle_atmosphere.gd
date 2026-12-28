@@ -66,6 +66,7 @@ func _ready() -> void:
 	world.environment = environment
 	add_child(world)
 	moon.rotation_degrees = MOON_ANGLES
+	moon.light_cull_mask &= ~CastlePaint.CEILING_LAYER
 	add_child(moon)
 	EventBus.castle_ready.connect(_on_castle_ready)
 	EventBus.phase_changed.connect(_on_phase_changed)
@@ -116,8 +117,10 @@ func undress() -> void:
 	_alarm = 0.0
 	_alarm_target = 0.0
 
-## Kurulmuş şatoyu giydirir. Yeniden çağrılınca eskisini siler.
+## Kurulmuş şatoyu giydirir. Yeniden çağrılınca eskisini siler; şato sahneden kalkınca süsleri de kalkar.
 func dress(castle: Level, day: int) -> void:
+	if not castle.tree_exiting.is_connected(undress):
+		castle.tree_exiting.connect(undress)
 	var open_areas: Array[AABB] = []
 	var pits: Array[Rect2] = []
 	var bounds := AABB()
@@ -137,6 +140,7 @@ func dress(castle: Level, day: int) -> void:
 	var hazards: Array[Marker3D] = []
 	hazards.assign(get_tree().get_nodes_in_group(HazardZones.GROUP).filter(castle.is_ancestor_of))
 	add_hazards(hazards, castle.global_transform)
+	_furnish(castle)
 	var lamp_spots: Array[Vector3] = []
 	for m in lamps:
 		lamp_spots.append(castle.to_local(m.global_position))
@@ -148,6 +152,25 @@ func dress(castle: Level, day: int) -> void:
 			if not r.open_sky:
 				var center := r.rect.get_center()
 				lights.add_lamp(&"chandelier", castle.global_transform * Transform3D(Basis.IDENTITY, Vector3(center.x, r.floor_y() + minf(r.height - 0.6, 4.4), center.y)))
+
+## Şatonun planına bakarak eklenenler: altı boş duvarların kirişi, pencerelerden süzülen ay, duvarlardaki flamalar,
+## kımıldayan süsler.
+func _furnish(castle: Level) -> void:
+	var ledges := CastleLedges.new()
+	_dressing.add_child(ledges)
+	ledges.global_transform = castle.global_transform
+	ledges.setup(castle.layout, theme)
+	var shafts := MoonShafts.new()
+	_dressing.add_child(shafts)
+	shafts.global_transform = castle.global_transform
+	shafts.setup(castle.layout, theme, -moon.global_basis.z * castle.global_basis)
+	var hangings := WallHangings.new()
+	_dressing.add_child(hangings)
+	hangings.global_transform = castle.global_transform
+	hangings.setup(castle.layout, theme)
+	var pieces := LivingPieces.new()
+	_dressing.add_child(pieces)
+	pieces.setup(castle, lights)
 
 ## Yüksek odaların üst yarısını aydınlatacak noktalar. `lamps`: ışık noktalarının yerleri; hepsi şatonun
 ## kendi konumundadır. Tepesinde zaten avize olan yer atlanır.
@@ -189,6 +212,8 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 	_dressing.add_child(lights)
 	for m in lamps:
 		lights.add_lamp(m.get(&"tag"), m.global_transform)
+		if m.get(&"tag") == &"torch":
+			_drop_shadow(m.get(&"model"))
 	CastlePaint.apply(castle, theme)
 	var roof := CastlePaint.roof(castle)
 	if roof:
@@ -205,6 +230,12 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 			_dressing.add_child(weather)
 			weather.setup(theme, area)
 	_apply_quality()
+
+## Alev meşalenin hemen önündedir: kendi kolunun gölgesi duvara dev bir pençe gibi düşerdi.
+func _drop_shadow(torch: Node3D) -> void:
+	if torch:
+		for mesh: MeshInstance3D in torch.find_children("*", "MeshInstance3D", true, false):
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func add_surroundings(bounds: AABB, pits: Array[Rect2] = []) -> void:
 	var outside := CastleSurroundings.new()

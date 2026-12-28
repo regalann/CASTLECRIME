@@ -1,0 +1,94 @@
+class_name WallHangings
+extends Node3D
+## Duvarlara asılan flamalar, kar yağan şatoda da saçaklardan sarkan buzlar. Çarpışmaları yoktur.
+## Yerlerini plandan bulur: önünde mobilya, raf, tablo, kol veya merdiven olan duvara asılmaz.
+
+const BANNER_WALLS: Array[StringName] = [&"wall", &"wall_arched"]
+const SPARE := 0.25           # m, flamanın çevresinde boş kalması gereken pay
+const OFF_WALL := 0.11        # m, duvardan çıkan taşlar kumaşı delmesin
+const HUNG_ABOVE := 1.2       # m, bundan yukarıdaki parça duvara asılıdır; oyuncu sayısına göre yükselip alçalabilir
+const EAVE := Vector3(0.0, 3.52, 0.38)     # duvarın dibinden
+const ICE_WIDTH := 2.0
+
+func setup(layout: LevelLayout, theme: CastleTheme) -> void:
+	var banner := StringName("props/%s" % theme.banner)
+	var flags := _many(LevelKit.create(banner), banner_spots(layout, LevelKit.bounds(banner)))
+	flags.material_override = _cloth(theme, flags.multimesh.mesh.surface_get_material(0))
+	add_child(flags)
+	if theme.weather == CastleTheme.Weather.SNOW:
+		add_child(_many(LevelKit.create(&"decor/icicles"), icicle_spots(layout)))
+
+## Flamaların yerleri: her odada boş duvarlara birer atlayarak, bir de avluya bakan cepheye.
+## `size` flamanın kutusudur; modelin başlangıcı duvarın ortasıdır.
+static func banner_spots(layout: LevelLayout, size: AABB) -> Array[Transform3D]:
+	var taken: Array[AABB] = []
+	for p in layout.pieces:
+		taken.append(_reach_of(p.box(), layout.room_by_id(p.room)))
+	for p in layout.points:
+		if p.kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.SWITCH, LevelMarker.Kind.HAZARD]:
+			taken.append(_reach_of(AABB(p.pos, Vector3.ZERO).grow(0.5), layout.room_by_id(p.room)))
+	for s in layout.stairs:
+		taken.append(s.box())
+	var out: Array[Transform3D] = []
+	var hung: Dictionary[Array, bool] = {}
+	for face in CastleWalls.faces(layout):
+		if face.model not in BANNER_WALLS or not _deserves_banner(layout, face):
+			continue
+		var place := [face.key, face.at.basis.z.round()]
+		var before := [face.key - Vector4i(0, 0, 0, 1), place[1]]
+		var room_needed := face.at * size.grow(SPARE)
+		if hung.has(before) or taken.any(func(box: AABB) -> bool: return box.intersects(room_needed)):
+			continue
+		hung[place] = true
+		out.append(face.at.translated_local(Vector3(0, 0, OFF_WALL)))
+	return out
+
+static func _deserves_banner(layout: LevelLayout, face: CastleWalls.Face) -> bool:
+	if CastleWalls.is_outdoors(face.front):
+		# Yalnızca avludan görünen cephe: önü bahçe, arkası şatonun içi.
+		var below := layout.occupant(0, face.cell.x, face.cell.y)
+		return below != null and below.open_sky and not CastleWalls.is_outdoors(face.back)
+	return not face.front.dead_end and face.front.floor_model != LevelLayout.DIRT
+
+## Parçanın kapladığı yer; asılı olan, rafı gezdiği için odanın bütün yüksekliğini tutar.
+static func _reach_of(box: AABB, room: LevelLayout.Room) -> AABB:
+	if box.position.y < room.floor_y() + HUNG_ABOVE:
+		return box
+	return AABB(Vector3(box.position.x, room.floor_y(), box.position.z), Vector3(box.size.x, room.height, box.size.z))
+
+## Buzların yerleri: gökyüzüne bakan her saçakta yan yana iki tane, boyları birbirini tutmaz.
+static func icicle_spots(layout: LevelLayout) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for face in CastleWalls.faces(layout):
+		var below := layout.occupant(0, face.cell.x, face.cell.y)
+		if not CastleWalls.is_outdoors(face.front) or below == null or not below.open_sky:
+			continue
+		for side: float in [-0.5, 0.5]:
+			var spot := face.at.translated_local(EAVE + Vector3(side * ICE_WIDTH, 0, 0))
+			var odd := absi(hash(spot.origin.round()))
+			spot.basis *= Basis.from_scale(Vector3(-1.0 if odd % 2 else 1.0, 0.55 + 0.15 * (odd / 2 % 5), 1.0))
+			out.append(spot)
+	return out
+
+## Modelin aynısından çok sayıda; hepsi tek seferde çizilir.
+func _many(model: Node3D, spots: Array[Transform3D]) -> MultiMeshInstance3D:
+	var source := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = MultiMesh.new()
+	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	node.multimesh.mesh = source.mesh
+	node.multimesh.instance_count = spots.size()
+	for i in spots.size():
+		node.multimesh.set_instance_transform(i, spots[i] * source.transform)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.free()
+	return node
+
+func _cloth(theme: CastleTheme, own: BaseMaterial3D) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("../materials/cloth.gdshader")
+	m.set_shader_parameter(&"atlas", own.albedo_texture)
+	m.set_shader_parameter(&"cloth", theme.cloth)
+	m.set_shader_parameter(&"thread", theme.thread)
+	m.set_shader_parameter(&"emblem", load("res://visuals/materials/emblems/%s.svg" % theme.emblem))
+	return m

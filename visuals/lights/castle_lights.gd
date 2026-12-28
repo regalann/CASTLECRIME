@@ -9,7 +9,7 @@ const KINDS: Dictionary[StringName, Dictionary] = {
 	&"torch": { "range": 9.0, "energy": 2.0, "offset": Vector3(0, 0.25, 0.25), "flame": 0.50, "flame_at": Vector3(0, -0.04, -0.08), "embers": 4 },
 	&"chandelier": { "range": 16.0, "energy": 5.0, "offset": Vector3(0, -0.35, 0), "flame": 0.0, "embers": 0 },
 	&"fireplace": { "range": 10.0, "energy": 3.2, "offset": Vector3(0, 0.0, 0.35), "flame": 0.75, "flame_at": Vector3(0, -0.40, -0.42), "embers": 10 },
-	&"candle": { "range": 5.0, "energy": 0.9, "offset": Vector3(0, 0.15, 0), "flame": 0.0, "embers": 0 },
+	&"candle": { "range": 5.0, "energy": 0.9, "offset": Vector3(0, 0.15, 0), "flame": 0.0, "embers": 0, "shadow": false },
 	# Kaynağı görünmez: yüksek odanın üst yarısına vuran ışık. Gölge düşürmez, gölge hakkı gerçek lambalara kalır.
 	&"fill": { "range": 7.0, "energy": 1.5, "offset": Vector3.ZERO, "flame": 0.0, "embers": 0, "shadow": false },
 	&"lantern": { "range": 6.5, "energy": 1.3, "offset": Vector3(0, 0.1, 0.1), "flame": 0.0, "embers": 0 },

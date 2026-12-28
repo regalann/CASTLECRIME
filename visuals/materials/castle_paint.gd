@@ -5,6 +5,8 @@ extends RefCounted
 
 const FOLDER := "res://assets/structure/"
 const TILE := 4.0          # m, bir duvar ya da döşeme parçasının kenarı
+## Tavanların çizim katmanı. Ay bu katmanı aydınlatmaz: gölgesinin payı yüzünden kirişlere testere dişi gibi sızıyordu.
+const CEILING_LAYER := 1 << 9
 ## Bunlar kendi parlaklığını korur.
 const KEEP: Array[String] = ["metal", "glow", "gem"]
 
@@ -46,6 +48,8 @@ static func apply(castle: Node, theme: CastleTheme) -> int:
 			continue
 		# Tek yüzlü parçalar da gölge düşürsün.
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		if mesh.mesh.resource_path.begins_with(FOLDER + "ceiling"):
+			mesh.layers = CEILING_LAYER
 		for surface in mesh.mesh.get_surface_count():
 			var own := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
 			if own == null or own.albedo_texture == null or own.resource_name in KEEP:

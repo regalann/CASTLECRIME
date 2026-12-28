@@ -1,0 +1,199 @@
+class_name LivingPieces
+extends Node3D
+## Şatodaki modellere can verir: dişliler döner, sarkaç sallanır, kule saati soygunun kalanını gösterir, kazan köpürür,
+## şamdan yanar. Modelleri dosya adından tanır; nereye konduklarını seviye planı bilir.
+## Dönen parçalar gölge düşürmez: kıpırdayan gölge, yakınındaki ışıkların gölgesini her karede baştan çizdirir.
+
+## Dişli modelleri ve dişli tezgâhının parçaları: [diş sayısı, dişlerin birbirine değdiği yarıçap (m)].
+const GEARS: Dictionary[StringName, Array] = {
+	&"gear_large": [24, 1.065], &"gear_medium": [15, 0.665], &"gear_small": [9, 0.405],
+	&"cog_1": [16, 0.3425], &"cog_2": [10, 0.2225], &"cog_3": [11, 0.2425],
+}
+const TEETH_PER_SECOND := 0.8
+const TOUCH := 0.04             # m, dişlilerin birbirine geçmiş sayıldığı pay
+const PENDULUM_TIME := 3.7      # sn, 3,4 m'lik sarkacın gidip gelmesi
+const PENDULUM_SWING := 0.20    # rad
+const WHEEL_TIME := 9.0
+const WHEEL_SWING := 0.5
+## Kazanların rengi, yerlerine göre sırayla.
+const BREWS: Array[Color] = [Color("7dff4a"), Color("c46bff"), Color("ff8a3c"), Color("4affd2")]
+const STEAM := Color(0.92, 0.95, 1.0, 0.30)
+const SMOKE := Color(0.80, 0.80, 0.84, 0.45)
+
+class Gear:
+	var node: Node3D
+	var teeth: int
+	var radius: float
+	var start: float     # rad
+	var way := 1.0       # 1 saat yönünün tersi, -1 saat yönü
+
+	func _init(p_node: Node3D, model: StringName) -> void:
+		node = p_node
+		teeth = GEARS[model][0]
+		radius = GEARS[model][1]
+		start = node.rotation.z
+
+	## `at` noktasının yönü, dişlinin kendi eksenlerinde: ilk dişten kaç diş ötede, 0-1.
+	func phase_toward(at: Vector3) -> float:
+		var local := node.to_local(at)
+		return fposmod((atan2(local.y, local.x) - PI / 2.0) * teeth / TAU, 1.0)
+
+var _gears: Array[Gear] = []
+## Düğüm -> [süre, genlik].
+var _swinging: Dictionary[Node3D, Array] = {}
+var _hour_hands: Array[Node3D] = []
+var _minute_hands: Array[Node3D] = []
+var _minutes_left := Tuning.HEIST_TIME / 60.0
+var _shown_minutes := _minutes_left
+var _time := 0.0
+var _brews := 0
+
+func _ready() -> void:
+	EventBus.heist_time_changed.connect(func(left: int) -> void: _minutes_left = left / 60.0)
+
+func setup(castle: Node3D, lights: CastleLights) -> void:
+	for piece: Node3D in castle.find_children("*", "Node3D", true, false):
+		var model := StringName(piece.scene_file_path.get_file().get_basename())
+		match model:
+			&"gear_large", &"gear_medium", &"gear_small":
+				_still_shadow(piece)
+				_gears.append(Gear.new(piece, model))
+			&"clockwork_box":
+				for cog: StringName in [&"cog_1", &"cog_2", &"cog_3"]:
+					_gears.append(Gear.new(_part(piece, cog), cog))
+			&"pendulum_great":
+				_still_shadow(piece)
+				_swinging[piece] = [PENDULUM_TIME, PENDULUM_SWING]
+			&"ship_wheel":
+				_swinging[_part(piece, &"wheel")] = [WHEEL_TIME, WHEEL_SWING]
+			&"clock_face_large":
+				_hour_hands.append(_part(piece, &"hour_hand"))
+				_minute_hands.append(_part(piece, &"minute_hand"))
+			&"cauldron":
+				_boil(piece)
+			&"alembic":
+				_rise(piece, Vector3(0.20, 0.28, 0.0), 4, 0.22, Color(BREWS[1], 0.45), 0.02)
+			&"cooking_pot":
+				_rise(piece, Vector3(0, 0.2, 0), 7, 0.42, STEAM, 0.08)
+			&"kitchen_stove":
+				_shine(piece, Vector3(-0.18, 0.5, 0.75), Color("ff8a3c"), 3.0, 0.8)
+			&"toy_train":
+				_rise(piece, Vector3(0, 0.92, 1.12), 6, 0.45, SMOKE, 0.02)
+			&"candelabra_floor":
+				lights.add_lamp(&"candle", piece.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.6, 0)))
+			&"gold_pile_large":
+				_glitter(piece, Vector3(1.5, 0.5, 1.5), 20)
+			&"gold_pile_small":
+				_glitter(piece, Vector3(0.6, 0.2, 0.6), 6)
+			&"getaway_van":
+				var van := VanLights.new()
+				add_child(van)
+				van.global_transform = piece.global_transform
+	mesh(_gears)
+
+func _process(delta: float) -> void:
+	_time += delta
+	for gear in _gears:
+		gear.node.rotation.z = gear.start + gear.way * TAU * fposmod(_time * TEETH_PER_SECOND / gear.teeth, 1.0)
+	for part in _swinging:
+		var swing := _swinging[part]
+		part.rotation.z = sin(_time * TAU / float(swing[0])) * float(swing[1])
+	_shown_minutes = lerpf(_shown_minutes, _minutes_left, minf(delta * 4.0, 1.0))
+	for hand in _minute_hands:
+		hand.rotation.z = minute_angle(_shown_minutes)
+	for hand in _hour_hands:
+		hand.rotation.z = minute_angle(_shown_minutes) / 12.0
+
+## Akrep ve yelkovan önden bakınca saat yönünde ilerler; süre bitince ikisi de tam yukarıyı gösterir.
+static func minute_angle(minutes_left: float) -> float:
+	return minutes_left / 60.0 * TAU
+
+## Birbirine değen dişliler ters yöne döner ve dişleri ötekinin boşluğuna denk gelerek başlar.
+static func mesh(gears: Array[Gear]) -> void:
+	var waiting := gears.duplicate()
+	while not waiting.is_empty():
+		var train: Array[Gear] = [waiting.pop_front()]
+		while not train.is_empty():
+			var gear: Gear = train.pop_back()
+			for other: Gear in waiting.duplicate():
+				var to := gear.node.to_local(other.node.global_position)
+				if absf(to.z) > TOUCH or absf(Vector2(to.x, to.y).length() - gear.radius - other.radius) > TOUCH:
+					continue
+				var gap := gear.phase_toward(other.node.global_position) + other.phase_toward(gear.node.global_position) - 0.5
+				other.node.rotate_object_local(Vector3.BACK, gap * TAU / other.teeth)
+				other.start = other.node.rotation.z
+				other.way = -gear.way
+				waiting.erase(other)
+				train.append(other)
+
+func _boil(cauldron: Node3D) -> void:
+	var color := BREWS[_brews % BREWS.size()]
+	_brews += 1
+	var brew := _part(cauldron, &"brew") as MeshInstance3D
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color.darkened(0.45)
+	paint.emission_enabled = true
+	paint.emission = color
+	paint.emission_energy_multiplier = 0.55
+	brew.material_override = paint
+	_shine(cauldron, Vector3(0, 1.5, 0), color, 5.0, 1.5)
+	_shine(cauldron, Vector3(0, 0.25, 0.75), Color("ff8a3c"), 2.5, 0.8)
+	_rise(cauldron, Vector3(0, 1.05, 0), 16, 1.1, Color(color, 0.22), 0.30)
+	var bubbles := Particles.make(10, 1.1, Particles.puff_mesh(0.07), color.lightened(0.25))
+	var m: ParticleProcessMaterial = bubbles.process_material
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	m.emission_ring_axis = Vector3.UP
+	m.emission_ring_radius = 0.40
+	m.emission_ring_height = 0.0
+	m.gravity = Vector3.ZERO
+	m.direction = Vector3.UP
+	m.initial_velocity_min = 0.02
+	m.initial_velocity_max = 0.06
+	m.scale_min = 0.5
+	_attach(bubbles, cauldron, Vector3(0, 0.98, 0))
+
+## Yükselip dağılan duman veya buğu. `spread` çıktığı ağzın yarıçapıdır.
+func _rise(piece: Node3D, at: Vector3, amount: int, size: float, color: Color, spread: float) -> void:
+	var puffs := Particles.smoke(amount, 2.8, size, color)
+	var m: ParticleProcessMaterial = puffs.process_material
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = spread
+	m.spread = 12.0
+	m.initial_velocity_min = 0.25
+	m.initial_velocity_max = 0.5
+	_attach(puffs, piece, at)
+
+func _glitter(piece: Node3D, half: Vector3, amount: int) -> void:
+	var stars := Particles.make(amount, 0.9, Particles.star_mesh(0.08), Color("ffe27a"))
+	var m: ParticleProcessMaterial = stars.process_material
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = 1.0
+	m.emission_shape_scale = half
+	m.gravity = Vector3.ZERO
+	stars.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD
+	_attach(stars, piece, Vector3(0, half.y * 0.6, 0))
+
+func _shine(piece: Node3D, at: Vector3, color: Color, reach: float, energy: float) -> void:
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.omni_range = reach
+	light.light_energy = energy
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 30.0
+	add_child(light)
+	light.global_position = piece.global_transform * at
+
+func _attach(p: GPUParticles3D, piece: Node3D, at: Vector3) -> void:
+	p.visibility_range_end = 30.0
+	add_child(p)
+	p.global_transform = piece.global_transform * Transform3D(Basis.IDENTITY, at)
+
+func _part(piece: Node3D, part_name: StringName) -> Node3D:
+	var part := piece.find_child(part_name, true, false) as Node3D
+	_still_shadow(part)
+	return part
+
+func _still_shadow(node: Node3D) -> void:
+	for mesh: Node in [node] + node.find_children("*", "MeshInstance3D", true, false):
+		if mesh is MeshInstance3D:
+			(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

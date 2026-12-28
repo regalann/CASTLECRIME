@@ -189,8 +189,8 @@ func test_levered_chandeliers_start_dark() -> void:
 	atmosphere.dress(castle, 4)
 	var levers := castle.markers(LevelMarker.Kind.SWITCH).filter(func(m: LevelMarker) -> bool: return m.settings.has("light"))
 	check("4. şatoda avize kolu yok", not levers.is_empty())
-	# Yüksek odaların dolgu ışığı bir ışık noktasından gelmez, sayıya girmez.
-	var lit := atmosphere.lights.lamps().filter(func(l: OmniLight3D) -> bool: return not l.get_parent().name.begins_with("Fill"))
+	# Yüksek odaların dolgu ışığı ve yer şamdanları bir ışık noktasından gelmez, sayıya girmez.
+	var lit := atmosphere.lights.lamps().filter(func(l: OmniLight3D) -> bool: return String(l.get_parent().name).left(4) not in ["Fill", "Cand"])
 	equal("yanan ışık", lit.size(), castle.markers(LevelMarker.Kind.LIGHT).size() - levers.size())
 	var tall := castle.layout.rooms.filter(func(r: LevelLayout.Room) -> bool: return r.height >= CastleAtmosphere.TALL_ROOM and not r.open_sky)
 	check("yüksek odası olan şatoda dolgu ışığı yok", tall.is_empty() or lit.size() < atmosphere.lights.lamps().size())
@@ -352,6 +352,11 @@ func test_moods_follow_the_cat_and_the_owner() -> void:
 	EventBus.cat_state_changed.emit(3, EventBus.CatState.CHASING)
 	check("silinen kedi hata vermedi", true)
 
+## Görüntü çizilen karede değişir; yavaş makinede fizik kareleri daha sık gelir.
+func _drawn(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
 ## Yüksek raftaki eşya aşağıdan bakana sürekli parlar; rafın yeri değişince parıltı eşyayla gider.
 func test_high_loot_glows_from_below() -> void:
 	equal("göz hizasındaki eşyanın halesi", LootGlints.halo_strength(0.5), 0.0)
@@ -365,10 +370,10 @@ func test_high_loot_glows_from_below() -> void:
 	add_child(item)
 	item.position = Vector3(0, 6.2, -4)
 	var glints := effects.find_children("*", "LootGlints", true, false)[0] as LootGlints
-	await frames(2)
+	await _drawn(2)
 	check("tepedeki eşya parlamıyor", glints.multimesh.visible_instance_count >= 1)
 	item.position = Vector3(3, 5.0, -4)
-	await frames(2)
+	await _drawn(2)
 	check("rafı değişen eşya parlamıyor", glints.multimesh.visible_instance_count >= 1)
 	item.free()
 
@@ -389,8 +394,8 @@ func test_glints_only_on_visible_loot() -> void:
 			break
 	check("eşya hiç çakmadı", seen)
 	item.hide()
-	await frames(2)
+	await _drawn(2)
 	equal("gizli eşya çakıyor", glints.multimesh.visible_instance_count, 0)
 	item.free()
-	await frames(2)
+	await _drawn(2)
 	equal("silinen eşya çakıyor", glints.multimesh.visible_instance_count, 0)
