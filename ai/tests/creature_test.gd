@@ -37,7 +37,7 @@ class Thief:
 		return path.is_empty()
 
 	func step(delta: float) -> void:
-		var left := MovementRules.top_speed(gait, body.height) * delta
+		var left := MovementRules.top_speed(gait, body.height, body.carried_mass) * delta
 		while left > 0.0 and not path.is_empty():
 			var to := Vector3(path[0].x, body.global_position.y, path[0].z)
 			var gap := body.global_position.distance_to(to)
@@ -64,7 +64,7 @@ var _links: Array = []
 
 func before_each() -> void:
 	await open_castle(castle_path)
-	for signal_name: StringName in [&"cat_state_changed", &"owner_state_changed", &"drop_forced", &"bait_finished", &"player_caught"]:
+	for signal_name: StringName in [&"cat_state_changed", &"owner_state_changed", &"owner_dazed", &"drop_forced", &"bait_finished", &"player_caught"]:
 		var record := func(...args: Array) -> void: log.append([signal_name] + args)
 		EventBus.connect(signal_name, record)
 		_links.append([signal_name, record])
