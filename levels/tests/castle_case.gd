@@ -6,7 +6,6 @@ const K := LevelMarker.Kind
 const ARM := 1.35               # eşyaya yatayda bu kadar yaklaşılabilmeli
 const CLIMBABLE := 1.3          # bundan alçak mobilyanın üstüne çıkılabilir sayılır
 const TALL_RADIUS := 0.38
-const EASY_SHARE_MIN := 0.4     # boy istemeyen eşyalar, beş kişilik hedefin en az bu kadarı: tek kişi (%35) kazanabilsin
 const HIGH := 4.55              # beş kişilik ekipte üç arkadaşın boyunu isteyen eşya
 const DOOR_HEIGHT := 4.5        # bu boya kadar her yere çömelerek girilir; daha uzunu boyunu geri vermeden odadan çıkamaz
 
@@ -118,7 +117,11 @@ func check_value(day: int) -> void:
 		else:
 			low += m.value
 	check("iki kişi boy aktarmadan kazanıyor: %d / %d" % [low, DayRules.quota(day)], low <= DayRules.quota(day) * CastleTuning.LOOT_EASY_MAX)
-	check("tek kişiye yetmiyor: %d / %d" % [low, DayRules.quota(day)], low >= DayRules.quota(day) * EASY_SHARE_MIN)
+	level.fit_players(1)
+	var alone := 0
+	for m in level.markers(K.LOOT):
+		alone += 0 if m.needs_transfer() else m.value
+	check("tek kişinin yetiştikleri hedefinin iki katı değil: %d / %d" % [alone, DayRules.quota(day, 1)], alone >= DayRules.quota(day, 1) * 2)
 	print("%2d. %-22s %2d eşya, boy istemeyen %5d (hedefin %%%d'i), toplam %d" % [day, level.layout.title,
 		level.markers(K.LOOT).size(), low, low * 100 / DayRules.quota(day), low + high])
 

@@ -78,5 +78,5 @@ const HIDE_MAX: Dictionary[StringName, float] = {
 
 # Gün
 const HEIST_TIME := 600.0        # sn
-const QUOTA_FIRST_DAY := 500
+const QUOTA_FIRST_DAY := 1000
 const QUOTA_GROWTH := 1.35
