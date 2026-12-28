@@ -1,0 +1,126 @@
+class_name CastleLights
+extends Node3D
+## Şatodaki LIGHT noktalarına alev ve ışık koyar. Hepsini tek yerden titretir;
+## yalnızca kameraya en yakın birkaç ışık gölge düşürür.
+
+## Işığın biçimi. `offset` alevden odaya doğru (+Z) ve yukarıdır.
+const KINDS: Dictionary[StringName, Dictionary] = {
+	&"torch": { "range": 9.0, "energy": 2.0, "offset": Vector3(0, 0.25, 0.30), "flame": 0.55, "embers": 4 },
+	&"chandelier": { "range": 13.0, "energy": 3.0, "offset": Vector3(0, -0.35, 0), "flame": 0.0, "embers": 0 },
+	&"fireplace": { "range": 10.0, "energy": 3.2, "offset": Vector3(0, 0.45, 0.65), "flame": 1.0, "embers": 10 },
+	&"candle": { "range": 5.0, "energy": 0.9, "offset": Vector3(0, 0.15, 0), "flame": 0.0, "embers": 0 },
+	&"lantern": { "range": 6.5, "energy": 1.3, "offset": Vector3(0, 0.1, 0.1), "flame": 0.0, "embers": 0 },
+}
+const SORT_INTERVAL := 0.25
+## Gölge listesindeki ışık, yerini almak isteyenden bu kadar (m) uzak olmadıkça yerinde kalır.
+const SHADOW_STICKINESS := 1.5
+## Şato sahibi ayaktayken evin ışıkları bu kat parlar.
+const ALARM_BOOST := 1.35
+
+var shadow_count := 6
+## 0 sakin, 1 kovalamaca. Ortam (CastleAtmosphere) yazar.
+var alarm := 0.0
+
+var _theme: CastleTheme
+var _lamps: Array[OmniLight3D] = []
+var _energies: PackedFloat32Array = []
+var _phases: PackedFloat32Array = []
+var _flame := ShaderMaterial.new()
+var _quad := QuadMesh.new()
+var _sort_in := 0.0
+var _time := 0.0
+
+func _init() -> void:
+	_flame.shader = preload("flame.gdshader")
+	_quad.size = Vector2.ONE
+	_quad.center_offset = Vector3(0, 0.5, 0)
+	_quad.material = _flame
+
+func use_theme(theme: CastleTheme) -> void:
+	_theme = theme
+	_flame.set_shader_parameter(&"tint", theme.flame)
+
+func lamps() -> Array[OmniLight3D]:
+	return _lamps
+
+## `place`: alevin yeri, +Z'si odaya bakar.
+func add_lamp(tag: StringName, place: Transform3D) -> void:
+	var kind: Dictionary = KINDS.get(tag, KINDS[&"torch"])
+	var phase := fposmod(place.origin.x * 1.7 + place.origin.z * 2.9, TAU)
+	var root := Node3D.new()
+	root.name = "%s%02d" % [String(tag).to_pascal_case(), _lamps.size()]
+	add_child(root)
+	root.global_transform = place.orthonormalized()
+	var lamp := OmniLight3D.new()
+	lamp.position = kind.offset
+	lamp.omni_range = kind.range
+	lamp.omni_attenuation = 1.1
+	lamp.light_size = 0.0
+	lamp.light_specular = 0.6
+	lamp.shadow_bias = 0.06
+	lamp.shadow_normal_bias = 1.5
+	lamp.shadow_blur = 1.6
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = 45.0
+	lamp.distance_fade_length = 10.0
+	root.add_child(lamp)
+	_lamps.append(lamp)
+	_energies.append(kind.energy)
+	_phases.append(phase)
+	if kind.flame > 0.0:
+		var flame := MeshInstance3D.new()
+		flame.mesh = _quad
+		flame.scale = Vector3.ONE * float(kind.flame)
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flame.set_instance_shader_parameter(&"phase", phase)
+		root.add_child(flame)
+	if kind.embers > 0:
+		root.add_child(_embers(kind.embers, kind.flame))
+	_sort_in = 0.0
+
+func _process(delta: float) -> void:
+	if _theme == null:
+		return
+	_time += delta
+	_flame.set_shader_parameter(&"alarm", alarm)
+	var color := _theme.flame.lerp(_theme.alarm, alarm * 0.55)
+	var base := _theme.flame_energy * lerpf(1.0, ALARM_BOOST, alarm)
+	for i in _lamps.size():
+		var t := _time * lerpf(1.0, 1.8, alarm)
+		var flicker := 1.0 + sin(t * 7.3 + _phases[i]) * 0.045 + sin(t * 13.1 + _phases[i] * 2.3) * 0.035 + sin(t * 2.1 + _phases[i]) * 0.04
+		_lamps[i].light_energy = _energies[i] * base * flicker
+		_lamps[i].light_color = color
+	_sort_in -= delta
+	if _sort_in <= 0.0:
+		_sort_in = SORT_INTERVAL
+		_choose_shadows()
+
+func _choose_shadows() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var eye := camera.global_position
+	var order: Array[OmniLight3D] = _lamps.duplicate()
+	order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return _shadow_rank(a, eye) < _shadow_rank(b, eye))
+	for i in order.size():
+		order[i].shadow_enabled = i < shadow_count
+
+func _shadow_rank(lamp: OmniLight3D, eye: Vector3) -> float:
+	return lamp.global_position.distance_to(eye) - (SHADOW_STICKINESS if lamp.shadow_enabled else 0.0)
+
+func _embers(amount: int, width: float) -> GPUParticles3D:
+	var p := Particles.make(amount, 1.4, Particles.box_mesh(0.018), Color(1.0, 0.62, 0.25))
+	var m: ParticleProcessMaterial = p.process_material
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = 0.12 * width
+	m.direction = Vector3.UP
+	m.spread = 22.0
+	m.initial_velocity_min = 0.35
+	m.initial_velocity_max = 0.8
+	m.gravity = Vector3(0, 0.35, 0)
+	m.turbulence_enabled = true
+	m.turbulence_noise_strength = 0.6
+	m.turbulence_noise_scale = 3.0
+	p.position.y = 0.25 * width
+	p.visibility_range_end = 18.0
+	return p
