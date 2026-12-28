@@ -8,7 +8,7 @@ const REFILL_BLOCKS := 2            # ses kesilirse yeniden başlamadan önce bi
 const MAX_QUEUE_BLOCKS := 9         # bundan çok biriktiyse gecikme büyümesin diye blok atılır
 const MAX_CONCEAL := 4              # kayıp paketlerin yerine en çok bu kadar blok uydurulur
 const WALL_CHECK_SECONDS := 0.1
-const RANGE_SMOOTH := 3.0           # /sn; hece araları menzili oynatmasın
+const RANGE_FALL := 1.0             # /sn; menzil hemen açılır, hece aralarında kapanmaz
 const SETTLE := 12.0                # /sn; ses düzeyi ve boğukluk yumuşak değişir
 
 var peer_id := 0
@@ -86,7 +86,7 @@ func receive(packet: PackedByteArray) -> void:
 	if block.size() != VoiceCodec.BLOCK:
 		return
 	if starting:
-		_range = VoiceRules.audible_range(loudness)
+		_range = VoiceRules.MIN_RANGE
 	else:
 		lost_blocks += gap
 		for i in mini(gap, MAX_CONCEAL):
@@ -99,7 +99,14 @@ func receive(packet: PackedByteArray) -> void:
 			for i in REFILL_BLOCKS:
 				_queue(silence)
 	_last_block = block
+	_range = maxf(_range, VoiceRules.audible_range(maxf(loudness, _block_loudness(block))))
 	_queue(block)
+
+func _block_loudness(block: PackedFloat32Array) -> float:
+	var sum := 0.0
+	for s in block:
+		sum += s * s
+	return VoiceRules.loudness_from_db(linear_to_db(sqrt(sum / block.size() + 1e-12)))
 
 func _queued_frames() -> int:
 	return _capacity - _playback.get_frames_available()
@@ -122,7 +129,7 @@ func _process(delta: float) -> void:
 		return
 	var distance := camera.global_position.distance_to(global_position)
 	if talking:
-		_range = lerpf(_range, VoiceRules.audible_range(loudness), 1.0 - exp(-RANGE_SMOOTH * delta))
+		_range = lerpf(_range, VoiceRules.audible_range(loudness), 1.0 - exp(-RANGE_FALL * delta))
 	var target_db := VoiceRules.volume_db(distance, _range, walls) + user_volume_db
 	if muted:
 		target_db = VoiceRules.SILENT_DB
