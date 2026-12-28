@@ -67,6 +67,22 @@ func push_to_talk(pressed: bool) -> void:
 	if sender:
 		sender.force_open = pressed and mode == Mode.PUSH_TO_TALK
 
+## Oyuncu birkaç saniye normal konuşur, mikrofon seviyesi ona göre ayarlanır.
+## Konuşma duyulmazsa false döner ve eski seviye kalır. Sonuç `sender.gain_db` içindedir.
+func calibrate_mic(seconds := 4.0) -> bool:
+	var target := sender
+	if target == null or target.log_levels:
+		return false
+	target.level_log.clear()
+	target.log_levels = true
+	await get_tree().create_timer(seconds).timeout
+	target.log_levels = false
+	var gain := VoiceRules.gain_from_levels(target.level_log)
+	if is_nan(gain):
+		return false
+	target.gain_db = gain
+	return true
+
 func set_mic_enabled(value: bool) -> void:
 	mic_enabled = value
 	if not is_inside_tree():
@@ -75,7 +91,9 @@ func set_mic_enabled(value: bool) -> void:
 		ProjectSettings.set_setting("audio/driver/enable_input", true)
 		var error := AudioServer.set_input_device_active(true)
 		mic_error = "" if error == OK else error_string(error)
+		var gain := sender.gain_db if sender else 0.0
 		sender = VoiceSender.new(AudioServer.get_input_mix_rate())
+		sender.gain_db = gain
 		sender.height = _heights.get(_my_id(), Tuning.HEIGHT_BASE)
 	else:
 		if sender:
@@ -98,6 +116,8 @@ func _process(delta: float) -> void:
 ## Mikrofon karelerini işler ve gönderir. Testler mikrofon yerine bunu çağırır.
 func feed(frames: PackedVector2Array) -> void:
 	sender.allow_auto = mode == Mode.OPEN
+	if mode == Mode.OPEN:
+		sender.force_open = false
 	_send(sender.push(frames))
 	_set_talking(_my_id(), sender.talking)
 
@@ -113,11 +133,11 @@ func _send(packets: Array[PackedByteArray]) -> void:
 
 ## Konuşma bitti paketi herkese gider; uzaklaşan kişide "konuşuyor" işareti kalmasın.
 func _in_range(from: int, to: int, packet: PackedByteArray) -> bool:
-	if not (_bodies.has(from) and _bodies.has(to)):
+	if not (is_instance_valid(_bodies.get(from)) and is_instance_valid(_bodies.get(to))):
 		return true
 	if packet.decode_u8(0) & VoicePacket.FLAG_END:
 		return true
-	var reach := VoiceRules.audible_range(sender.loudness) * CULL_MARGIN
+	var reach := VoiceRules.audible_range(sender.reach) * CULL_MARGIN
 	return _bodies[from].global_position.distance_to(_bodies[to].global_position) <= reach
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", CHANNEL)

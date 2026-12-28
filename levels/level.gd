@@ -28,6 +28,8 @@ const COLORS: Dictionary[LevelLayout.Look, Color] = {
 
 @export var layout_script: GDScript
 @export var show_ceilings := true
+## Kaçıncı gün. Eşya değerleri o günün hedefiyle birlikte artar; sahneyi ağaca eklemeden önce yazılır.
+@export_range(1, 100) var day := 1
 
 var layout: LevelLayout
 var nav_region: NavigationRegion3D
@@ -250,7 +252,7 @@ func _build_markers() -> void:
 	for p in layout.points:
 		var m := _marker(root, p.kind, p.tag, p.room, p.pos)
 		m.rotation_degrees.y = p.yaw
-		m.value = p.value
+		m.value = _value_today(p.value)
 		m.large = p.large
 		m.fragile = p.fragile
 		if p.kind == LevelMarker.Kind.HIDE:
@@ -260,6 +262,10 @@ func _build_markers() -> void:
 		var m := _marker(root, LevelMarker.Kind.DOOR, o.tag, StringName("%s|%s" % [o.a, o.b]), pos)
 		m.rotation_degrees.y = 90.0 if o.on_x else 0.0
 		m.opening = o.size
+
+## Planda yazan değer 1. gün içindir.
+func _value_today(base: int) -> int:
+	return roundi(base * float(DayRules.quota(day)) / DayRules.quota(1))
 
 func _marker(root: Node3D, kind: LevelMarker.Kind, tag: StringName, room: StringName, pos: Vector3) -> LevelMarker:
 	var m := LevelMarker.new()

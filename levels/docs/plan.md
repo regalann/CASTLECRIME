@@ -1,6 +1,6 @@
 # Şato planı
 
-Zemin kat gri kutu olarak hazır: `levels/castle.tscn`. Üst kat ve mahzen aşağıda planlı, henüz kurulmadı. Bu belgedeki bütün sayılar varsayımdır [V].
+Zemin kat gri kutu olarak hazır: `levels/castles/castle_01.tscn`. Üst kat ve mahzen aşağıda planlı, henüz kurulmadı. Bu belgedeki bütün sayılar varsayımdır [V].
 
 ![Zemin kat](plan.svg)
 
@@ -45,6 +45,7 @@ for m in level.markers(LevelMarker.Kind.LOOT):
 | `CELL`, `PLAYER_SPAWN` | mantık, ağ | konum ve yön (+Z) |
 | `CAT_BED`, `OWNER_BED`, `PATROL` | yapay zekâ | konum |
 
+- Eşya değerleri `Level.day` gününün hedefine göre ölçeklenir. Sahneyi ağaca eklemeden önce `day` alanını yaz.
 - `id` ve düğüm adları her makinede aynıdır. Plan sırası değişirse değişir; kayda `id` yazma.
 - Gezinme haritası arka planda hazırlanır. Soygunu başlatmadan ve yol sormadan önce `await level.wait_navigation()` bekle (`navigation_ready` sinyali de var).
 - Yürünebilir alan `level.nav_region` içindedir (sahip ölçüsü, alçak geçide girmez). Kedi için `level.bake_navigation(0.25, 0.75)` sonucunu **ayrı bir haritada** kullan.

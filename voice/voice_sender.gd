@@ -9,6 +9,7 @@ const FLOOR_PARTS := 4
 const FLOOR_MAX_DB := -42.0         # uzatılan bir bağırış ortam gürültüsü sayılmasın
 const HANG_BLOCKS := 15             # susunca 300 ms daha açık kalır, kelime sonu kesilmez
 const LEAD_BLOCKS := 3              # konuşmanın ilk hecesi; alıcının tamponunu da doldurur
+const REACH_FALL := 0.97            # her blokta; saniyede yaklaşık beşte birine iner
 const LOUDNESS_SMOOTH := 0.08       # tek bir tıkırtı bağırma sayılmasın
 
 var height := Tuning.HEIGHT_BASE
@@ -19,6 +20,11 @@ var allow_auto := true              # ses algılanınca kendiliğinden açılır
 var talking := false
 var loudness := 0.0                 # Tuning.VOICE_* ölçeğinde, perde değişmeden önce
 var level_db := -80.0
+var reach := 0.0                    # menzil için şiddet: ilk hecede hemen yükselir, yavaş iner
+
+## Ayar sırasında kazançsız blok düzeyleri buraya yazılır.
+var level_log := PackedFloat32Array()
+var log_levels := false
 
 var _resampler: VoiceResampler
 var _shifter := VoicePitchShifter.new()
@@ -89,11 +95,15 @@ func _measure(block: PackedFloat32Array) -> bool:
 		sum += s * s
 	var power := sum / block.size()
 	level_db = maxf(linear_to_db(sqrt(power)), -80.0)
+	if log_levels:
+		level_log.append(level_db - gain_db)
 	var threshold := maxf(_noise_floor() + GATE_ABOVE_FLOOR_DB, VoiceRules.DB_WHISPER - 6.0)
 	var above_floor := level_db > threshold
 	var open := force_open or (allow_auto and above_floor)
 	_power = lerpf(_power, power, LOUDNESS_SMOOTH)
 	loudness = VoiceRules.loudness_from_db(linear_to_db(sqrt(_power))) if open or talking else 0.0
+	# Yumuşatılan şiddet konuşmanın başında düşük kalır; menzili ona bağlamak ilk heceyi keserdi.
+	reach = maxf(reach * REACH_FALL, maxf(loudness, VoiceRules.loudness_from_db(level_db) if open else 0.0))
 	return open
 
 func _noise_floor() -> float:
