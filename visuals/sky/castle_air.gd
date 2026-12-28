@@ -1,0 +1,96 @@
+class_name CastleAir
+extends Node3D
+## Gökyüzü, ay ışığı ve sis. Rengi temadan gelir; üstüne günün ağarması, evin telaşı ve suyun altı biner.
+
+## Ay güneydoğudadır: avluyu, cepheyi ve doğu ile güney pencerelerini aydınlatır. Gün de oradan ağarır.
+const MOON_ANGLES := Vector3(-38, 40, 0)
+const UNDERWATER_FOG := 0.22
+const UNDERWATER_COLOR := Color("1c6a70")
+const DAWN_LIGHT := Color("ffb084")
+const DAWN_AIR := Color("c98ba0")
+const DAWN_FOG := Color("b97f86")
+
+var theme: CastleTheme
+var environment := Environment.new()
+var moon := DirectionalLight3D.new()
+## 0 gece, 1 güneş doğmak üzere.
+var dawn := 0.0:
+	set(value):
+		dawn = value
+		_mix()
+## Sahibin uyanıklığı, 0-1.
+var alarm := 0.0:
+	set(value):
+		alarm = value
+		_mix()
+## Bakanın gözü suyun ne kadar altında, 0-1.
+var sunk := 0.0:
+	set(value):
+		sunk = value
+		_mix()
+
+var _sky := ShaderMaterial.new()
+
+func _ready() -> void:
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	add_child(world)
+	moon.rotation_degrees = MOON_ANGLES
+	moon.light_cull_mask &= ~CastlePaint.CEILING_LAYER
+	moon.light_angular_distance = 0.0
+	moon.shadow_enabled = true
+	moon.shadow_blur = 1.4
+	add_child(moon)
+	_sky.shader = preload("night_sky.gdshader")
+	var sky := Sky.new()
+	sky.sky_material = _sky
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	# Gün ağarırken yansımalar birkaç kareye bölünerek yenilenir, oyun takılmaz.
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_white = 4.0
+	environment.tonemap_exposure = 1.15
+	environment.fog_enabled = true
+	environment.fog_sky_affect = 0.0
+	environment.adjustment_enabled = true
+	environment.glow_intensity = 0.6
+	environment.glow_bloom = 0.04
+	environment.glow_hdr_threshold = 1.0
+	environment.ssao_radius = 0.9
+	environment.ssao_intensity = 2.2
+	environment.ssao_light_affect = 0.15
+	environment.volumetric_fog_length = 40.0
+	environment.volumetric_fog_ambient_inject = 0.2
+
+## Yeni şatonun havası; gece baştan başlar.
+func use_theme(value: CastleTheme) -> void:
+	theme = value
+	_sky.set_shader_parameter(&"top_color", theme.sky_top)
+	_sky.set_shader_parameter(&"horizon_color", theme.sky_horizon)
+	_sky.set_shader_parameter(&"hills_color", theme.hills)
+	_sky.set_shader_parameter(&"moon_color", theme.moon)
+	_sky.set_shader_parameter(&"clouds", theme.clouds)
+	_sky.set_shader_parameter(&"stars", theme.stars)
+	_sky.set_shader_parameter(&"aurora", theme.aurora)
+	_sky.set_shader_parameter(&"aurora_color", theme.aurora_color)
+	environment.adjustment_saturation = theme.saturation
+	environment.adjustment_contrast = theme.contrast
+	environment.volumetric_fog_density = theme.fog_density * 1.6
+	environment.volumetric_fog_albedo = theme.fog.lerp(Color.WHITE, 0.6)
+	dawn = 0.0
+
+func _mix() -> void:
+	if theme == null:
+		return
+	if _sky.get_shader_parameter(&"dawn") != dawn:
+		_sky.set_shader_parameter(&"dawn", dawn)
+	moon.light_color = theme.moonlight.lerp(DAWN_LIGHT, dawn)
+	moon.light_energy = theme.moonlight_energy * lerpf(1.0, 1.5, dawn)
+	environment.ambient_light_color = theme.ambient.lerp(DAWN_AIR, dawn * 0.55)
+	environment.ambient_light_energy = theme.ambient_energy * lerpf(1.0, 1.25, alarm) * lerpf(1.0, 1.3, dawn)
+	environment.fog_light_color = theme.fog.lerp(DAWN_FOG, dawn * 0.6).lerp(UNDERWATER_COLOR, sunk)
+	environment.fog_density = lerpf(theme.fog_density, UNDERWATER_FOG, sunk)

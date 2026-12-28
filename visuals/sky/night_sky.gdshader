@@ -1,6 +1,7 @@
 shader_type sky;
 // Gece göğü: renk geçişi, yıldız, ay, bulut, uzak tepeler ve isteğe bağlı kuzey ışıkları.
-// TIME kullanılmaz; gök bir kez çizilir, yansıma dokusu her karede yenilenmez.
+// `dawn` arttıkça ayın altındaki ufuktan gün ağarır.
+// TIME kullanılmaz: yansıma dokusu yalnızca bir değer değişince yenilenir.
 
 uniform vec3 top_color : source_color = vec3(0.04, 0.07, 0.19);
 uniform vec3 horizon_color : source_color = vec3(0.23, 0.29, 0.53);
@@ -11,6 +12,11 @@ uniform float clouds : hint_range(0.0, 1.0) = 0.35;
 uniform float stars : hint_range(0.0, 1.0) = 0.8;
 uniform float aurora : hint_range(0.0, 1.0) = 0.0;
 uniform float moon_size = 0.055;
+uniform float dawn : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 dawn_low : source_color = vec3(1.0, 0.56, 0.30);
+uniform vec3 dawn_high : source_color = vec3(0.86, 0.45, 0.55);
+uniform vec3 dawn_top : source_color = vec3(0.24, 0.33, 0.62);
+uniform vec3 dawn_hills : source_color = vec3(0.47, 0.36, 0.50);
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
@@ -36,13 +42,22 @@ void sky() {
 	vec3 dir = EYEDIR;
 	float up = max(dir.y, 0.0);
 	vec3 color = mix(horizon_color, top_color, pow(up, 0.55));
+	// Güneşin doğacağı yöne yakınlık, 0-1.
+	vec2 flat_dir = dir.xz / max(length(dir.xz), 0.001);
+	vec2 east_dir = LIGHT0_ENABLED ? LIGHT0_DIRECTION.xz / max(length(LIGHT0_DIRECTION.xz), 0.001) : vec2(1.0, 0.0);
+	float east = smoothstep(-1.0, 1.0, dot(flat_dir, east_dir));
+	if (dawn > 0.0) {
+		color = mix(color, dawn_top, dawn * 0.75 * smoothstep(0.0, 0.5, up));
+		color = mix(color, dawn_high, dawn * (0.35 + 0.55 * east) * exp(-up * 4.5));
+		color = mix(color, dawn_low, dawn * east * east * exp(-up * 10.0));
+	}
 
 	// Yıldızlar: küçük hücrelerin bazılarında tek nokta, irili ufaklı.
 	vec3 cell = floor(dir * 95.0);
 	vec3 spot = fract(dir * 95.0) - 0.5;
 	float pick = hash(cell);
 	float size = 0.10 + 0.22 * fract(pick * 57.0);
-	float star = step(1.0 - 0.018 * stars, pick) * smoothstep(size, size * 0.3, length(spot));
+	float star = (1.0 - smoothstep(0.2, 0.9, dawn)) * step(1.0 - 0.018 * stars, pick) * smoothstep(size, size * 0.3, length(spot));
 	color += vec3(0.95, 0.97, 1.0) * star * smoothstep(0.03, 0.3, up) * (0.5 + fract(pick * 91.0));
 
 	if (aurora > 0.0) {
@@ -50,26 +65,28 @@ void sky() {
 		float band = smoothstep(0.22, 0.32, up + ribbon * 0.4) * smoothstep(0.85, 0.42, up + ribbon);
 		float rays = 0.45 + 0.55 * noise(vec3(atan(dir.x, dir.z) * 26.0, up * 1.5, 3.0));
 		vec3 tint = mix(aurora_color, vec3(0.62, 0.40, 1.0), smoothstep(0.35, 0.75, up));
-		color += tint * band * rays * aurora * 0.55;
+		color += tint * band * rays * aurora * 0.55 * (1.0 - dawn * 0.8);
 	}
 
 	// Ay, sahnedeki yönlü ışığın geldiği yerdedir.
 	float to_moon = LIGHT0_ENABLED ? acos(clamp(dot(dir, LIGHT0_DIRECTION), -1.0, 1.0)) : 3.0;
 	float disc = smoothstep(moon_size, moon_size * 0.94, to_moon);
 	float craters = 1.0 - 0.16 * smoothstep(0.52, 0.62, noise(dir * 62.0));
-	color += moon_color * exp(-to_moon * 7.0) * 0.38;
-	color = mix(color, moon_color * craters * 1.7, disc);
+	color += moon_color * exp(-to_moon * 7.0) * 0.38 * (1.0 - dawn * 0.6);
+	color = mix(color, moon_color * craters * 1.7, disc * (1.0 - dawn * 0.45));
 
 	vec3 drift = vec3(dir.x, dir.y * 2.6, dir.z) * 2.6;
 	float cloud = smoothstep(0.62 - clouds * 0.30, 0.86 - clouds * 0.18, fbm(drift)) * smoothstep(0.0, 0.16, dir.y);
 	vec3 cloud_color = mix(horizon_color * 0.75, moon_color, 0.10 + 0.55 * exp(-to_moon * 3.2));
+	cloud_color = mix(cloud_color, mix(dawn_high, dawn_low, east), dawn * (0.45 + 0.4 * east));
 	color = mix(color, cloud_color, cloud * (0.35 + 0.45 * clouds));
 
 	float around = atan(dir.x, dir.z);
 	vec3 ring = vec3(sin(around), 0.0, cos(around));
 	float far_hill = 0.035 + 0.085 * noise(ring * 4.0 + 7.0);
 	float near_hill = 0.005 + 0.055 * noise(ring * 9.0 + 3.0) + 0.006 * noise(ring * 90.0);
-	color = mix(color, mix(hills_color, horizon_color, 0.35), smoothstep(far_hill + 0.003, far_hill - 0.003, dir.y));
-	color = mix(color, hills_color * 0.7, smoothstep(near_hill + 0.003, near_hill - 0.003, dir.y));
+	vec3 far_color = mix(mix(hills_color, horizon_color, 0.35), dawn_hills, dawn * (0.4 + 0.4 * east));
+	color = mix(color, far_color, smoothstep(far_hill + 0.003, far_hill - 0.003, dir.y));
+	color = mix(color, mix(hills_color * 0.7, dawn_hills * 0.45, dawn * 0.5), smoothstep(near_hill + 0.003, near_hill - 0.003, dir.y));
 	COLOR = color;
 }

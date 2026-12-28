@@ -15,6 +15,7 @@ const GLASS_BROKEN := 2  # interact/glass_case.gd
 var hoses: Dictionary[Vector2i, HeightHose] = {}
 var rings := NoiseRings.new()
 var mouths := MouthEffects.new()
+var peek := PeekView.new()
 
 var _signs: Dictionary[Node3D, MoodSign] = {}
 ## Kendine özgü görüntüsü takılmış canlılar.
@@ -24,6 +25,7 @@ func _ready() -> void:
 	add_child(rings)
 	add_child(mouths)
 	add_child(LootGlints.new())
+	add_child(peek)
 	add_child(EffectRehearsal.new())
 	EventBus.noise_made.connect(_on_noise)
 	EventBus.height_flow_started.connect(_on_flow_started)
