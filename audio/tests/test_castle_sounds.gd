@@ -90,5 +90,5 @@ func _check_noise(label: String, tag: StringName, marker: LevelMarker) -> void:
 		spots.resize(1)
 	for at in spots:
 		heard.clear()
-		EventBus.noise_made.emit(at, 1.0, EventBus.NoiseKind.OBSTACLE, 0)
+		EventBus.noise_made.emit(at, 1.0, EventBus.NoiseKind.OBSTACLE, 1 if tag == &"fog" else 0)
 		equal("%s: gürültüsü" % label, heard.map(func(h: Array) -> StringName: return h[0]), [ObstacleSounds.NOISES[tag]])

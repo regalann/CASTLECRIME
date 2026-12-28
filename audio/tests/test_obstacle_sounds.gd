@@ -129,6 +129,13 @@ func test_noise_comes_from_the_nearest_obstacle() -> void:
 	check("tablo bağırır", _heard(&"portrait/scream"))
 	check("uzaktaki hayalet karışmaz", not _heard(&"ghost/boo"))
 
+## Gıcırdayan döşemenin kendi gürültüsü yoktur; üstündeki kazın bağırışını susturmamalı.
+func test_a_wide_zone_does_not_swallow_the_noise_inside_it() -> void:
+	await _start(&"creaky_floor")
+	_obstacle(&"geese", Vector3(3, 0, 0))
+	EventBus.noise_made.emit(Vector3(0.5, 0, 0), CastleTuning.GOOSE_HONK, EventBus.NoiseKind.OBSTACLE, 0)
+	check("kaz bağırır", _heard(&"geese/honk"))
+
 func test_short_players_cough_high() -> void:
 	await _start(&"fog")
 	add_child(_player())
