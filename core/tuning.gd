@@ -11,12 +11,26 @@ const HEIGHT_MIN := 1.00
 const HEIGHT_MAX := 2.70
 const TRANSFER_RATE := 0.25      # m/sn, tuş basılıyken
 const TRANSFER_RANGE := 2.0      # m
+const TRANSFER_KEEP_RANGE := 2.6 # m, başlamış aktarım bu mesafede kopar
+const TRANSFER_AIM_RADIUS := 0.5 # m, bakış çizgisi arkadaşa bu kadar yakın geçmeli
+const TRANSFER_KEEP_AIM_RADIUS := 1.2  # m, başlamış aktarımda daha hoşgörülü
+const TRANSFER_SYNC_INTERVAL := 0.05   # sn, akarken yeni boyların bildirilme aralığı
 const REACH_ABOVE_HEAD := 0.35   # uzanma yüksekliği = boy + bu
 
 # Boyun etkisi: [en kısa, normal, en uzun]
 const SPEED_MULT := [1.25, 1.0, 0.65]
 const STEP_NOISE_MULT := [0.5, 1.0, 1.8]
 const VOICE_PITCH := [1.45, 1.0, 0.70]
+
+# Bakışın hantallığı ve baş sallanması: [en kısa, normal, en uzun]
+const TURN_LAG := [0.0, 0.0, 0.16]            # sn, gövdenin fareyi izleme gecikmesi
+const TURN_RATE_MAX := [1440.0, 1440.0, 160.0]  # derece/sn
+const TURN_BACKLOG_MAX := 100.0               # derece, fare gövdeden en çok bu kadar önde
+const HEAD_BOB := [0.012, 0.025, 0.06]        # m
+const STRIDE_LENGTH := [1.0, 1.5, 2.2]        # m, iki sallanma arası
+const PITCH_LIMIT := 85.0                     # derece
+const CAMERA_FOV := 80.0                      # derece, dikey
+const GAMEPAD_LOOK_SPEED := 200.0             # derece/sn
 
 # Hareket (m/sn)
 const SPEED_CROUCH := 1.6
@@ -28,11 +42,11 @@ const STEP_CROUCH := 0.1
 const STEP_WALK := 0.4
 const STEP_RUN := 1.2
 const VOICE_WHISPER := 0.2
-const VOICE_NORMAL := 1.5
-const VOICE_SHOUT := 8.0
+const VOICE_NORMAL := 0.8
+const VOICE_SHOUT := 9.0
 const HEAR_RADIUS_PER_LOUDNESS := 10.0  # m
 const METER_MAX := 100.0         # dolunca şato sahibi uyanır
-const METER_DECAY := 3.0         # /sn
+const METER_DECAY := 4.0         # /sn
 
 # Kedi
 const CAT_WAKE_AT := 2.0
