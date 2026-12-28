@@ -189,7 +189,11 @@ func test_levered_chandeliers_start_dark() -> void:
 	atmosphere.dress(castle, 4)
 	var levers := castle.markers(LevelMarker.Kind.SWITCH).filter(func(m: LevelMarker) -> bool: return m.settings.has("light"))
 	check("4. şatoda avize kolu yok", not levers.is_empty())
-	equal("yanan ışık", atmosphere.lights.lamps().size(), castle.markers(LevelMarker.Kind.LIGHT).size() - levers.size())
+	# Yüksek odaların dolgu ışığı bir ışık noktasından gelmez, sayıya girmez.
+	var lit := atmosphere.lights.lamps().filter(func(l: OmniLight3D) -> bool: return not l.get_parent().name.begins_with("Fill"))
+	equal("yanan ışık", lit.size(), castle.markers(LevelMarker.Kind.LIGHT).size() - levers.size())
+	var tall := castle.layout.rooms.filter(func(r: LevelLayout.Room) -> bool: return r.height >= CastleAtmosphere.TALL_ROOM and not r.open_sky)
+	check("yüksek odası olan şatoda dolgu ışığı yok", tall.is_empty() or lit.size() < atmosphere.lights.lamps().size())
 	castle.free()
 
 class Obstacle extends Node3D:
