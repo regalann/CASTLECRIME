@@ -1,7 +1,7 @@
 class_name VanLights
 extends Node3D
 ## Kaçış kamyonetinin ışıkları. Kasasının ağzındaki lamba hep yanar: karanlık avluda eşyaların konacağı yer uzaktan seçilir.
-## Günün hedefi dolunca motoru çalışır; farları yanar, egzozu tüter.
+## Günün hedefi dolunca kasasından konfeti fışkırır, motoru çalışır; farları yanar, egzozu tüter.
 
 ## Modelin kendi eksenlerinde; +Z kamyonetin önü.
 const HEADLIGHT := Vector3(0.76, 0.87, 2.30)
@@ -28,7 +28,14 @@ func _ready() -> void:
 	smoke.position = EXHAUST
 	smoke.visibility_range_end = 40.0
 	_engine.add_child(smoke)
-	EventBus.loot_total_changed.connect(func(total: int, quota: int) -> void: _engine.visible = total >= quota)
+	EventBus.loot_total_changed.connect(_on_loot_total)
+
+func _on_loot_total(total: int, quota: int) -> void:
+	var enough := total >= quota
+	if enough and not _engine.visible:
+		for side: float in [-1.0, 1.0]:
+			Particles.confetti(self, to_global(CARGO_LAMP * Vector3(0, 1, 1) + Vector3(side * 0.7, 0, 0)), 70, (global_basis * Vector3(side * 0.45, 1.0, -0.55)).normalized(), 9.0)
+	_engine.visible = enough
 
 func _beam(at: Vector3) -> void:
 	var beam := SpotLight3D.new()

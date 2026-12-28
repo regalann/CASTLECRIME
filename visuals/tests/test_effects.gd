@@ -9,6 +9,27 @@ class Player extends Node3D:
 	var body_height := 1.8
 	var gait := MovementRules.Gait.WALK
 
+class Jumper extends Player:
+	var grounded := true
+	func is_grounded() -> bool:
+		return grounded
+
+class Walker extends Node3D:
+	signal foot_down(side: int, position: Vector3)
+
+## Ekransız makinede basılan izin rengi geri okunamaz; basarken yazılır.
+class Ledger extends Footprints:
+	var sizes: Array[float] = []
+	var coats: Array[Color] = []
+	func stamp(at: Vector3, yaw: float, side: int, size: float, coat: Color) -> void:
+		super(at, yaw, side, size, coat)
+		sizes.append(size)
+		coats.append(coat)
+
+class Pool extends HazardZones:
+	func is_submerged(_point: Vector3) -> bool:
+		return true
+
 class Beast extends Node3D:
 	var obstacle_id := 5
 	var tag: StringName
@@ -129,6 +150,87 @@ func test_only_giants_raise_dust() -> void:
 		player.body_height = height
 		EventBus.noise_made.emit(Vector3.ZERO, 1.0, EventBus.NoiseKind.STEP, 3)
 		equal("%.1f m boyunda adımın tozu" % height, _bursts().size(), int(height > 3.0))
+
+func test_landing_from_high_raises_dust() -> void:
+	var player: Jumper = _in_group(Jumper.new(), &"players")
+	for drop: float in [0.5, 2.0]:
+		_clear()
+		player.grounded = false
+		player.position.y = drop
+		await frames(2)
+		player.position.y = 0.0
+		player.grounded = true
+		await frames(2)
+		equal("%.1f m düşenin tozu" % drop, _bursts().size(), int(drop > 1.0))
+
+func test_a_bonk_spins_stars_until_the_daze_ends() -> void:
+	var castle_owner := _in_group(Beast.new(), &"castle_owner")
+	var rings := func() -> Array[Node]: return castle_owner.find_children("*", "DizzyStars", true, false)
+	EventBus.sound_requested.emit(&"owner/wake", Vector3.ZERO)
+	equal("başka seste yıldız", rings.call().size(), 0)
+	for i in 2:
+		EventBus.sound_requested.emit(&"owner/bonk", Vector3.ZERO)
+	equal("yıldız halkası", rings.call().size(), 1)
+	await process_frames()
+	var stars: DizzyStars = rings.call()[0]
+	check("yıldızlar başının üstünde değil", stars.global_position.y > castle_owner.global_position.y + 0.9)
+	equal("eşya gelince civciv olmaz", stars.get_child_count(), 1)
+	# Kapak yüzüne çarpınca aynı halkaya civcivler katılır, süresi uzar.
+	for state: int in [HideSpot.SLAMMED, HideSpot.SLAMMED | HideSpot.AJAR]:
+		EventBus.hide_state_changed.emit(4, state)
+	equal("kapak çarpınca halka", rings.call().size(), 1)
+	equal("civcivler", stars.get_child_count(), 2)
+	await get_tree().create_timer(CreatureTuning.OWNER_DAZE_TIME + 0.2).timeout
+	equal("kapağın sersemliği daha uzun sürer", rings.call().size(), 1)
+	await get_tree().create_timer(CreatureTuning.OWNER_SLAM_DAZE - CreatureTuning.OWNER_DAZE_TIME).timeout
+	await process_frames()
+	equal("ayılınca yıldız kalmaz", rings.call().size(), 0)
+
+func test_dirty_shoes_leave_prints_indoors() -> void:
+	var castle: Level = (load(CastleList.scene_for_day(7)) as PackedScene).instantiate()
+	var layout: LevelLayout = castle.layout_script.new()
+	castle.free()
+	var prints := Ledger.new()
+	add_child(prints)
+	prints.setup(layout, CastleThemes.for_day(7))
+	var player: Player = _in_group(Player.new(), &"players")
+	var walker := Walker.new()
+	player.add_child(walker)
+	await process_frames()
+	var yard: LevelLayout.Room
+	var hall: LevelLayout.Room
+	for room in layout.rooms:
+		if room.open_sky:
+			yard = room
+		elif room.floor_model == LevelLayout.WOOD:
+			hall = room
+	var center := yard.rect.get_center()
+	var snow := Vector3(center.x, yard.floor_y() + LevelLayout.FLOOR_TOP, center.y)
+	var inside := Vector3(hall.rect.position.x + 2.0, hall.floor_y() + LevelLayout.FLOOR_TOP, hall.rect.position.y + 2.0)
+	walker.foot_down.emit(0, inside)
+	equal("temiz ayakkabının izi", prints.coats.size(), 0)
+	walker.foot_down.emit(1, snow)
+	prints.coats.clear()
+	walker.foot_down.emit(0, inside + Vector3.UP)
+	equal("masanın üstünde iz", prints.coats.size(), 0)
+	for i in Footprints.STEPS * 2:
+		walker.foot_down.emit(i % 2, inside)
+	check("kar içeri taşınmadı: %d" % prints.coats.size(), prints.coats.size() in range(Footprints.STEPS - 2, Footprints.STEPS + 1))
+	check("iz adım adım solmuyor", prints.coats[0].a > prints.coats[-1].a + 0.5)
+	# İz, basanın boyundadır.
+	walker.foot_down.emit(1, snow)
+	player.height = Tuning.HEIGHT_BASE * 3.0
+	walker.foot_down.emit(0, inside)
+	near("devin izi üç katı", prints.sizes[-1], 3.0, 0.01)
+	# Sudan çıkanın izi ıslaktır, kar silinir.
+	prints.coats.clear()
+	prints.zones = Pool.new()
+	walker.foot_down.emit(1, inside)
+	equal("suyun içinde iz", prints.coats.size(), 0)
+	prints.zones.free()
+	prints.zones = null
+	walker.foot_down.emit(0, inside)
+	check("sudan çıkanın izi ıslak değil", prints.coats.size() == 1 and Footprints.is_wet(prints.coats[0]))
 
 func test_broken_loot_scatters_in_its_own_colors() -> void:
 	var loot := _in_group(Loot.new(), LootGlints.GROUP, Vector3(2, 0, 0))

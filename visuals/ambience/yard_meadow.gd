@@ -62,14 +62,18 @@ func _lay(roads: Array[PackedVector3Array], theme: CastleTheme, random: RandomNu
 
 ## Otlar yürüyenin ayağının altında yatar; dev daha genişini yatırır.
 func _process(_delta: float) -> void:
-	var feet := PackedVector4Array()
-	for who: Node3D in get_tree().get_nodes_in_group(&"players"):
+	_paint.set_shader_parameter(&"feet", feet(get_tree()))
+
+## Gölgelendiricilere verilen oyuncu yerleri: xyz ayağı, w yatırdığı çemberin yarıçapı (m). Boş yerler çok aşağıdadır.
+static func feet(tree: SceneTree) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	for who: Node3D in tree.get_nodes_in_group(&"players"):
 		var height: float = who.get(&"body_height") if &"body_height" in who else Tuning.HEIGHT_BASE
-		if feet.size() < FEET:
-			feet.append(Vector4(who.global_position.x, who.global_position.y, who.global_position.z, 0.35 + height * 0.16))
-	while feet.size() < FEET:
-		feet.append(Vector4(0.0, -100.0, 0.0, 0.1))
-	_paint.set_shader_parameter(&"feet", feet)
+		if out.size() < FEET:
+			out.append(Vector4(who.global_position.x, who.global_position.y, who.global_position.z, 0.35 + height * 0.16))
+	while out.size() < FEET:
+		out.append(Vector4(0.0, -100.0, 0.0, 0.1))
+	return out
 
 # ---- Plan -------------------------------------------------------------------------
 

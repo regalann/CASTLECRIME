@@ -10,6 +10,8 @@ enum Motes { DUST, FEATHERS, BRASS, WISPS, PETALS, SALT, FROST, CONFETTI, BUBBLE
 enum Outside { FOREST, SEA }
 ## Avluda öbek öbek biten.
 enum Bloom { DAISY, TULIP, MUSHROOM, CRYSTAL, COAL }
+## Kulelerin çevresinde uçan.
+enum Flyer { NONE, BAT, GULL, GOOSE, DRAKE, BALLOON }
 
 @export var id: StringName
 @export var outside := Outside.FOREST
@@ -73,3 +75,17 @@ enum Bloom { DAISY, TULIP, MUSHROOM, CRYSTAL, COAL }
 ## Külahların kiremit sıraları bu iki renkle birer atlar.
 @export var roof := Color("4d6fa8")
 @export var roof_band := Color("3f5d92")
+
+## Avluda ayağa bulaşıp içeride iz bırakan (kar, çamur, is); saydamlığı izin koyuluğu. Saydamsa iz kalmaz.
+@export var dirt := Color.TRANSPARENT
+
+@export_group("Gece canlıları")
+## Balonlar çiçeklerin renklerini (`petals`) alır.
+@export var flyer := Flyer.BAT
+@export var flyer_color := Color("1c1730")
+## Ateş böceklerinin ışığı; saydamsa yoktur.
+@export var fireflies := Color.TRANSPARENT
+## Pencereden ve çalıdan bakan hayvanın gözleri.
+@export var eyes := Color("ffd84a")
+## Kulağının ortadan uzaklığı, ucunun yüksekliği, tabanının yarı eni (başının yarı boyuna göre).
+@export var ears := Vector3(0.44, 0.86, 0.26)

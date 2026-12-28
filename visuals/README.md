@@ -15,11 +15,11 @@ Test: `tests/run.sh visuals`
 | `castle_walls.gd` | Plandaki duvarların yüzleri ve ışığın önünün açık olup olmadığı |
 | `castle_ledges.gd` | Boşluğun üstünde duran üst kat duvarlarının altındaki taş kiriş; duvar modellerinin altı açıktır |
 | `skyline/` | Şatonun göğe çizilen yüzü: mazgallar, külahlı kuleler, ışığı yanan pencereler, tüten bacalar, tepedeki flamalar |
-| `ambience/` | Yağmur, kar, deniz sisi, kor; havada süzülen toz, tüy, konfeti; duvarların dışındaki orman ve deniz; pencerelerden süzülen ay ışığı; duvar flamaları ve saçaklardan sarkan buz; armalı halılar; avlunun patikası, otu ve çiçeği |
+| `ambience/` | Yağmur, kar, deniz sisi, kor; havada süzülen toz, tüy, konfeti; duvarların dışındaki orman ve deniz; pencerelerden süzülen ay ışığı; duvar flamaları ve saçaklardan sarkan buz; armalı halılar; avlunun patikası, otu ve çiçeği; gecenin canlıları (`night_life.gd`): kulenin çevresinde uçanlar, ateş böcekleri, pervaneler, pencereden ve çalıdan bakan hayvanlar |
 | `pieces/` | Modellere can veren kod: dönen dişliler, sarkaç, kule saati, kazan, şamdan, altın yığını, kamyonetin ışıkları |
 | `zones/` | Alanı veya zamanı olan engeller: su baskını, yer sisi, rüzgâr, altın zemin (serpili paralarla), çan ve horultu halkaları |
 | `materials/` | Duvar ve zemin modellerinin temaya göre boyanması, flama kumaşı ve on şatonun arması (`emblems/`) |
-| `effects/` | Boy hortumu, gürültü halkası, canlıların baş üstü işaretleri, eşya parıltısı, para; ejderhanın alevi, hayaletin ışıltısı, su sıçraması, uçuşan kırıklar, nefes, öksürük ve notalar; saklananın ekranında saklandığı yerin içi (`peek_view.gd`) |
+| `effects/` | Boy hortumu, gürültü halkası, canlıların baş üstü işaretleri, eşya parıltısı, para; ejderhanın alevi, hayaletin ışıltısı, su sıçraması, uçuşan kırıklar, nefes, öksürük ve notalar; sersemleyenin başında dönen yıldızlar, kirli ve ıslak ayak izleri, konfeti; saklananın ekranında saklandığı yerin içi (`peek_view.gd`) |
 
 ## Kalite
 
@@ -40,12 +40,15 @@ Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles
 - **Halılar** da burada serilir, plana konmaz: ahşap zeminli odaların ortasına armalı halı, uzun oda ve koridorlara yolluk (`floor_rugs.gd`). Merdivenin, ağır mobilyanın, saklanma yerinin, gıcırdayan veya altınlı zeminin üstüne serilmez; mutfak, atölye ve hazine odası çıplak kalır. Rengi temadaki `rug`, boşsa flamanınkidir. Ses ve gürültü için zemin yine ahşaptır.
 - **Kuleler ve mazgallar** plandan çıkar (`castle_skyline.gd`), çarpışmaları yoktur, en üst katın tavanından yukarıda dururlar. Baca, şöminenin veya ocağın üstündeki çatıdadır. Sahip uyanınca kulelerin sönük pencereleri de yanar: avluda bekleyen bunu görür.
 - **Avlunun yeri:** her kapıdan kamyonetin yükleme alanına patika çizilir, alçak geçidinki dardır; duvar diplerinde ot, öbek öbek çiçek biter (`yard_meadow.gd`). Yürüyenin ayağının altında yatarlar, kimseyi gizlemezler. Çiçeğin türü ve rengi temadadır (`bloom`, `petals`).
+- **Gece canlıları** engel değildir, çarpışmaları ve sesleri yoktur. Kulenin çevresinde uçan (`flyer`), ateş böceği (`fireflies`) ve bakan hayvanın gözü ile kulağı (`eyes`, `ears`) temadadır. Bakanlar 4-5 m yaklaşınca aşağı siner.
 - **Canlanan modeller** dosya adından tanınır, plana koymak yeter: `gear_*`, `clockwork_box`, `pendulum_great`, `ship_wheel`, `clock_face_large`, `cauldron`, `alembic`, `cooking_pot`, `kitchen_stove`, `toy_train`, `candelabra_floor`, `gold_pile_*`, `getaway_van`. Birbirine değen dişliler kendiliğinden ters yöne döner. Yer şamdanı ışığını kendi getirir, ayrıca `candle` noktası istemez.
 - **Kule saati** soygunun kalan süresini gösterir (`heist_time_changed`): süre bitince akrep ve yelkovan 12'dedir.
 - **Gün ağarması:** aynı sinyalle, soygunun son 150 saniyesinde ayın altındaki ufuktan gün ağarır, ay ışığı ve pencere huzmeleri ısınır. Yeni günün şatosu yine geceyle başlar.
 - **Saklanan oyuncu** yalnızca kendi ekranında sandığın ağzını, yatağın altını, dolabı veya perdeyi görür (`hide_entered`, `hide_exited`). Tür, saklanma noktasının `tag` alanından gelir; yeni bir tür için `PeekView.PLACES` ve shader'a ekle.
-- **Kaçış kamyoneti:** kasasındaki lamba hep yanar; günün hedefi dolunca (`loot_total_changed`) farları yanar, egzozu tüter.
+- **Kaçış kamyoneti:** kasasındaki lamba hep yanar; günün hedefi dolunca (`loot_total_changed`) kasasından konfeti fışkırır, farları yanar, egzozu tüter.
+- **Ayak izleri:** temada `dirt` varsa (kar, çamur, is) avludan içeri girenin ilk 18 adımı iz bırakır, sudan çıkanınki her şatoda ıslaktır. Görüntünün `foot_down` sinyalinden ve gövdenin `height` alanından gelir: cücenin izi minik, devinki kocadır. İz 50 saniyede silinir; otun, merdivenin ve eşyanın üstünde kalmaz.
 - **yapayzeka:** kedi `cats` grubunda ve `cat_id` alanlı, sahip `castle_owner` grubunda olunca işaretler kendiliğinden gelir. İsteğe bağlı `sign_height` işaretin yüksekliğidir. Öteki canlılar `obstacles` grubunda; hangi durumda hangi işaretin çıktığı `effects/obstacle_moods.gd` içindedir.
+- **Sersemleyen sahip:** `owner/bonk` sesi gelince başında `CreatureTuning.OWNER_DAZE_TIME` kadar yıldızlar döner; kapak yüzüne çarpınca (`HideSpot.SLAMMED`) `OWNER_SLAM_DAZE` kadar, civcivlerle.
 - **Ejderha ve hayalet** görüntülerini `obstacle_state_changed` ilk geldiğinde bir kez takınır. Ejderhanın dumanı ve alevi `animation/creatures/dragon_clips.gd` içindeki nefes ve kükreme anlarına bağlıdır, süreler `effects/dragon_breath.gd` başındadır; `state` alanından okunur. Hayaletin gövdesi modeldeki `ghost` adlı boyadan tanınır.
 - **Ağızdan çıkanlar:** `humming_changed` notaları açıp kapar. Notanın rengi `ObstacleRules` sınırlarını izler: ince ses sarı, kalın ses mavi, arası beyaz; boy değişince renk de değişir. Oyuncunun kimliğiyle gelen `OBSTACLE` gürültüsü öksürüktür. Nefes yalnızca temasında `cold` olan şatoda görünür, saklananınki görünmez.
 - **Kırılanlar:** `item_broken` gelince eşyanın durduğu yerden, `obstacle_state_changed(id, &"glass", 2)` gelince vitrinin camından parçalar uçar. Eşyanın renkleri `effects/breakage.gd` içindedir, yazılmayan eşya mermer beyazı kırılır.
@@ -63,7 +66,8 @@ Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles
 - Gün ağarması yalnızca görüntüdür: şatoyu az aydınlatır, kimsenin görmesini kolaylaştırıp zorlaştırmaz.
 - Saklanma görüntüsü ekranın ortasını hep açık bırakır.
 - Suda atılan adımın ve suya düşen eşyanın halkası ile sıçraması su yüzeyindedir; damlanın çokluğu gürültünün şiddetinden gelir.
-- 2,8 m ve üstündekilerin adımı yerden toz kaldırır.
+- 2,8 m ve üstündekilerin adımı ve 0,9 m'den yüksekten iniş yerden toz kaldırır.
+- Ayak izleri kimseyi ele vermez: sahip ve engeller onlara bakmaz.
 - Kameranın dibindeki duman, nefes, nota ve boy okları soluklaşır: oyuncunun kendi çevresindekiler önünü kapatmaz.
 - Ejderhanın alevi kimseyi yakmaz; hayaletin 3,5 m'lik soluk ışığı oyunu etkilemez.
 - Gürültü halkası duyulma mesafesini bire bir göstermez, yalnızca şiddeti anlatır.
