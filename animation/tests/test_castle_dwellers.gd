@@ -52,7 +52,8 @@ func test_owner_finds_the_castle_bed() -> void:
 	check("şatonun yatağında değil", _lies_at(view, -1.9))
 	# Yeni gün: eski şato önce ağaçtan çıkar, sonra silinir.
 	remove_child(first)
-	await frames(2)
+	for i in 2:  # görüntü çizim karesinde yer değiştirir; yavaş makinede iki fizik karesine hiç çizim düşmeyebilir
+		await get_tree().process_frame
 	check("yatak yokken gövdesinin yerinde değil", absf(view.global_position.z) < 0.01)
 	var second := _bed_marker(2.5)
 	await frames(5)

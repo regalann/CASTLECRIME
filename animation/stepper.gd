@@ -31,8 +31,14 @@ var step_time := 0.24
 ## Kalçadan en çok bu kadar uzağa basılır (m).
 var reach := 0.8
 
+## Kare bundan uzunsa parçalara bölünür (sn). Yoksa yavaş bilgisayarda kısa bacaklı, bir karede bacağının
+## yettiğinden uzağa gider: ayağı havalanmadan yer değiştirir ve fazladan adım sesi çıkarır.
+const LONGEST_STEP := 1.0 / 60.0
+const MOST_PARTS := 8
+
 var feet: Array[Foot] = []
 var cycle := 0.0
+var _root := Transform3D.IDENTITY  # önceki karede modelin yeri
 
 func add_foot(home: Vector3, offset: float) -> void:
 	var foot := Foot.new()
@@ -42,6 +48,7 @@ func add_foot(home: Vector3, offset: float) -> void:
 
 ## Işınlanınca veya sahneye girince: ayaklar yeni yerine konur, adım atılmaz.
 func reset(root: Transform3D) -> void:
+	_root = root
 	for foot in feet:
 		foot.at = root * foot.home
 		foot.ground = _ground(foot.at)
@@ -53,6 +60,14 @@ func reset(root: Transform3D) -> void:
 
 ## root: modelin dünyadaki yeri. frequency 0 ise yürünmüyordur.
 func update(delta: float, root: Transform3D, velocity: Vector3, yaw_rate: float,
+		frequency: float, share: float) -> void:
+	var parts := clampi(ceili(delta / LONGEST_STEP - 0.1), 1, MOST_PARTS)
+	for i in range(1, parts):
+		_advance(delta / parts, _root.interpolate_with(root, float(i) / parts), velocity, yaw_rate, frequency, share)
+	_advance(delta / parts, root, velocity, yaw_rate, frequency, share)
+	_root = root
+
+func _advance(delta: float, root: Transform3D, velocity: Vector3, yaw_rate: float,
 		frequency: float, share: float) -> void:
 	var walking := frequency > 0.0
 	if walking:
@@ -114,6 +129,10 @@ func _start_cycle(root: Transform3D, velocity: Vector3, share: float) -> void:
 			least = ahead
 			first = foot
 	cycle = fposmod(share - first.offset, 1.0)
+	# Koşarak başlayınca öbür ayağın havada geçireceği süre bitmek üzeredir. Bir karede öne sıçramasın,
+	# bu adımı atlayıp yerde beklesin.
+	for foot in feet:
+		foot.done = foot != first and fposmod(cycle + foot.offset, 1.0) >= share
 
 func _should_lift(foot: Foot, root: Transform3D, root_yaw: float, walking: bool, phase: float, share: float) -> bool:
 	var home := root * foot.home

@@ -208,6 +208,34 @@ func test_dwarf_scurries_giant_plods() -> void:
 	check("normal boy %d kez basar" % counts[1], counts[1] < counts[0] and counts[1] > counts[2])
 	check("dev 4 saniyede %d kez basar" % counts[2], counts[2] >= 3 and counts[2] <= 5)
 
+## Yavaş bilgisayarda cüce fazladan adım atmaz, basılı ayağı da yer değiştirmez.
+func test_slow_frames_take_same_steps() -> void:
+	const LEG := 0.15
+	const SPEED := 2.4
+	var counts: Array[int] = []
+	for fps: int in [60, 30, 15, 10]:
+		var stepper := Stepper.new()
+		stepper.reach = LEG * 0.95
+		stepper.step_time = 0.16
+		stepper.add_foot(Vector3(0.04, 0.0, 0.0), 0.0)
+		stepper.add_foot(Vector3(-0.04, 0.0, 0.0), 0.5)
+		stepper.reset(Transform3D.IDENTITY)
+		var landed := [0]
+		stepper.foot_down.connect(func(_foot: int, _at: Vector3) -> void: landed[0] += 1)
+		var slide := 0.0
+		for i in range(1, fps * 4 + 1):
+			var before := stepper.feet.map(func(f: Stepper.Foot) -> Vector3: return f.at if f.is_down() else Vector3.INF)
+			var root := Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, SPEED * i / fps))
+			stepper.update(1.0 / fps, root, Vector3(0.0, 0.0, SPEED), 0.0,
+					StrideRules.frequency(SPEED, LEG), StrideRules.ground_share_at(SPEED, LEG))
+			for side in 2:
+				if before[side] != Vector3.INF and stepper.feet[side].is_down():
+					slide = maxf(slide, stepper.feet[side].at.distance_to(before[side]))
+		counts.append(landed[0])
+		check("%d kare/sn: basılı ayak %.2f m kaydı" % [fps, slide], slide < 0.001)
+	for i in range(1, counts.size()):
+		check("4 saniyede atılan adım kare hızına göre değişiyor: %s" % [counts], absi(counts[i] - counts[0]) <= 1)
+
 ## Kucaktaki kutu her boyda iki elin arasındadır. Cücenin kolları büyük kutuyu saramaz; ona boyuna göre kutu verilir.
 func test_carried_box_stays_between_hands() -> void:
 	for height: float in [0.5, 1.85, 7.25]:
