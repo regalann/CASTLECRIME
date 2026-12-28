@@ -1,0 +1,85 @@
+class_name CreatureTuning
+extends RefCounted
+## Canlıların davranış sayıları. Hepsi varsayım [V].
+## Kedinin uyanma eşiği, korktuğu boy, süt süresi ve arama süresi core/tuning.gd içindedir.
+## player/body_tuning.gd gibi burada duruyor; gameplay masası isterse core/ altına taşır.
+
+# Ortak
+const ACCEL := 12.0               # m/sn²
+const TURN_RATE := 480.0           # derece/sn
+const STEP_UP := 0.4               # m, zemin bu kadar yukarıdan aranır
+const FALL_SPEED := 6.0            # m/sn, basamakta ve rampada yüksekliğin değişmesi
+const SIGHT_MASK := 1 | 8          # görüşü kesen katmanlar: dünya ve kapalı kapı kanadı
+const REPATH_TIME := 0.3           # sn
+const REPATH_DISTANCE := 0.5       # m, hedef bu kadar kayınca yol yeniden sorulur
+const UNREACHABLE_GAP := 1.6       # m, yol hedefe bundan uzakta bitiyorsa oraya gidilemez
+
+# Ağ: istemcideki kopyanın yeri
+const SEND_RATE := 20.0            # /sn
+const SMOOTHING := 14.0            # büyükse kopya yerine daha çabuk gider
+const SNAP_DISTANCE := 3.0         # m, bundan uzağa süzülmez, atlar
+
+# Kedi: duyma
+const CAT_NAV_RADIUS := 0.25       # m
+const CAT_NAV_HEIGHT := 0.75       # m, alçak geçitlerden geçer
+const CAT_STIR_AT := 0.8           # Tuning.CAT_WAKE_AT'e giderken burada kulak kabartır
+const CAT_SETTLE_AT := 0.3         # bunun altına inince yeniden dalar
+const CAT_WAKE_TIME := 0.7         # sn, gerinme
+
+# Kedi: kovalama. Koşan 5,2; yürüyen 3,2. Koşan kurtulur ama gürültü eder.
+const CAT_CHASE_SPEED := 4.7       # m/sn
+const CAT_WALK_SPEED := 1.6        # m/sn, yatağına veya süte
+const CAT_CHASE_RANGE := 30.0      # m, yolun uzunluğu
+const CAT_CHASE_TIME := 22.0       # sn, sonra yorulur
+const CAT_SWITCH_GAIN := 1.5       # m, başka hırsız bu kadar yakınsa hedef değişir
+const CAT_POUNCE_RANGE := 0.9      # m
+const CAT_POUNCE_HEIGHT := 1.5     # m, masanın üstündekine de atlar
+const CAT_POUNCE_REST := 4.0       # sn, yakalayınca kasılarak oturur
+const CAT_MEOW := 14.0             # yakalayınca miyavlamanın şiddeti
+
+# Kedi: korku ve süt
+const CAT_SCARE_RANGE := 4.0       # m, uzun oyuncu bu kadar yaklaşınca kaçar
+const CAT_FLEE_SPEED := 6.5        # m/sn
+const CAT_FLEE_DISTANCE := 12.0    # m, kaçtığı yer korkutandan en az bu kadar uzak olsun
+const CAT_SCARED_TIME := 20.0      # sn, saklandığı yerde bekler
+const CAT_SMELL_RANGE := 6.0       # m, sütün kokusunu aldığı yol uzunluğu
+
+# Şato sahibi: hız. 2,22 m ve üstü koşsa da kurtulamaz, boyunu geri vermesi gerekir.
+const OWNER_WALK_SPEED := 2.4      # m/sn
+const OWNER_HURRY_SPEED := 3.2     # m/sn, duyduğu yere giderken
+const OWNER_CHASE_SPEED := 4.4     # m/sn
+const OWNER_RETURN_SPEED := 2.2    # m/sn
+const OWNER_WAKE_TIME := 2.2       # sn
+const OWNER_LOOK_TIME := 2.4       # sn, vardığı yerde sağa sola bakar
+const OWNER_LOOK_SWING := 75.0     # derece
+const OWNER_PEEK_TIME := 1.6       # sn, saklanma yerine eğilip bakar
+const OWNER_PEEK_CHANCE := 0.6     # odadaki boş bir dolaba bakma olasılığı
+const OWNER_GRAB_TIME := 1.6       # sn, yakaladıktan sonra durur
+
+# Şato sahibi: görme
+const OWNER_EYE := 1.65            # m
+const OWNER_HALF_FOV := 60.0       # derece
+const OWNER_CHASE_HALF_FOV := 100.0
+const OWNER_FEEL_RANGE := 1.4      # m, arkasındakini de fark eder
+const OWNER_SIGHT: Array[float] = [9.0, 16.0]  # m, gövdesi 1,00 ve 2,70 olanı gördüğü uzaklık
+const OWNER_SIGHT_MIN := 5.0       # m, kısa boylu çömelince
+const OWNER_NOTICE_TIME: Array[float] = [0.15, 1.0]  # sn, burnunun dibinde ve görüşün ucunda
+const OWNER_NOTICE_FADE := 0.6     # /sn
+const OWNER_SUSPECT_AT := 0.35     # fark etme bu orana gelince durup bakar
+
+# Şato sahibi: duyma
+const OWNER_HEAR_MIN := 0.25       # bundan hafif duyulanı önemsemez; fısıltı hep altındadır
+const OWNER_HEAR_SURE := 0.5       # saklananın hangi dolapta konuştuğunu anlar
+const OWNER_HEAR_CHASE := 0.75     # kovaladığının adımlarını bundan yüksek duyarsa izini sürer; koşanda 4,5 m
+const OWNER_CLUE_FADE := 0.3       # /sn, eski sesin önemi azalır
+
+# Şato sahibi: kovalama ve yakalama
+const OWNER_GRAB_RANGE := 1.15     # m
+const OWNER_GRAB_HEIGHT := 2.0     # m
+const OWNER_LOSE_TIME := 0.4       # sn, gözden kaybolanın yerini bu kadar daha bilir
+const OWNER_SAW_HIDING := 0.8      # sn, saklanmadan bu kadar önce gördüyse yerini bilir
+const OWNER_NEAR_SPOT := 2.5       # m, kaybettiği yere bu kadar yakın dolabı mutlaka açar
+const OWNER_LAST_MINUTE := 10.0    # sn, kovalama bitince aramaya en az bu kadar devam eder
+const OWNER_CURTAIN_RANGE := 3.5   # m, perdenin altından ayakları görür
+const OWNER_CURTAIN_TIME := 1.5    # sn
+const OWNER_LOST_LIMIT := 60.0     # sn, yatağına bu sürede dönemezse yatağında belirir

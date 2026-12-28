@@ -114,7 +114,92 @@ def thief():
     p.build(armature=rig)
 
 
-def owner():
+# Şato başına kıyafet: (gecelik, kenar, terlik). Adlar core/castles.gd kimlikleridir.
+OUTFITS = {
+    "": ("white", "blue", "blue_dark"), "goose_manor": ("cream", "green", "leather"),
+    "clock_tower": ("stone", "bronze", "wood_dark"), "portrait_house": ("teal", "red", "red_dark"),
+    "opera_castle": ("red_dark", "gold", "black"), "pirate_fort": ("cream", "red", "black"),
+    "ice_castle": ("blue", "white", "blue_dark"), "toy_castle": ("yellow", "pink", "green"),
+    "alchemist_castle": ("purple", "teal", "green_dark"), "dragon_castle": ("orange_dark", "charcoal", "iron"),
+}
+
+
+def owner_hat(p, castle):
+    """Başlık başın üstüne oturur; başın tepesi 1,98 m'dedir."""
+    def add(shape, color, kind="palette", **more):
+        p.add(shape, color, kind, weight="Head", **more)
+
+    if castle == "goose_manor":  # hasır şapka
+        add(lathe([(0.40, 1.90), (0.41, 1.915), (0.22, 1.945)], 16, squash=(1, 0.95)), "yellow")
+        add(lathe([(0.225, 1.93), (0.215, 2.05), (0.15, 2.11), (0, 2.12)], 14, squash=(1, 0.95)), "yellow")
+        add(lathe([(0.232, 1.945), (0.229, 1.99)], 14, squash=(1, 0.95)), "green")
+        add(tube([(0.13, -0.26, 1.96), (0.20, -0.30, 2.05), (0.22, -0.28, 2.17)], [0.012, 0.03, 0.004], 5), "white")
+    elif castle == "clock_tower":  # dişlili silindir şapka ve gözlük
+        add(lathe([(0.31, 1.915), (0.32, 1.93), (0.22, 1.945)], 16, squash=(1, 0.95)), "wood_dark")
+        add(lathe([(0.225, 1.93), (0.205, 2.12), (0.235, 2.27), (0.22, 2.28)], 16, squash=(1, 0.95)), "wood_dark")
+        add(lathe([(0.23, 1.945), (0.224, 2.0)], 16, squash=(1, 0.95)), "bronze", "metal")
+        teeth = [(sin(pi * i / 8) * (0.085 if i % 2 else 0.062), cos(pi * i / 8) * (0.085 if i % 2 else 0.062)) for i in range(16)]
+        add(slab(teeth, 0.03, (0.06, -0.235, 2.08)), "gold", "metal")
+        for s in (1, -1):
+            add(ring(0.048, 0.013, (s * 0.075, -0.232, 1.985), 10, (pi / 2, 0, 0)), "gold", "metal")
+            add(cylinder(0.045, 0.02, (s * 0.075, -0.215, 1.985), 10, (pi / 2, 0, 0)), "teal", "gem", flat=True)
+    elif castle == "portrait_house":  # ressam beresi, kulağın arkasında fırça
+        add(lathe([(0.205, 1.91), (0.21, 1.95)], 14, squash=(1, 0.95)), "red_dark")
+        add(ball((0.29, 0.26, 0.085), (0.05, 0.01, 2.00), 14, 6, (0, 0.18, 0)), "red")
+        add(tube([(0.05, 0.01, 2.07), (0.06, 0.01, 2.13)], 0.014, 5), "red_dark")
+        add(tube([(-0.225, 0.12, 1.86), (-0.235, -0.22, 1.90)], 0.010, 5), "wood_light")
+        add(lathe([(0.018, 0), (0, 0.07)], 6, (-0.236, -0.22, 1.90), (pi / 2, 0, 0)), "blue")
+    elif castle == "opera_castle":  # pudralı peruk
+        add(ball((0.235, 0.215, 0.19), (0, 0.03, 1.95), 13, 7), "white")
+        for k in range(5):
+            a = pi * (k / 4)
+            add(ball(0.085, (cos(a) * 0.17, -0.09, 1.99 + sin(a) * 0.12), 8, 6), "white")
+        for s in (1, -1):
+            for z in (1.88, 1.79, 1.70):
+                add(cylinder(0.052, 0.14, (s * 0.235, -0.03, z), 9, (pi / 2, 0, 0), 0.012), "white")
+        add(box((0.10, 0.05, 0.05), (0, 0.24, 1.76), 0.015), "black")
+    elif castle == "pirate_fort":  # üç köşeli şapka
+        add(lathe([(0.21, 1.92), (0.20, 2.03), (0.10, 2.10), (0, 2.11)], 12, squash=(1, 0.95)), "black")
+        brim = [(-0.37, 0.10), (-0.24, 0.0), (0, -0.045), (0.24, 0.0), (0.37, 0.10), (0.20, 0.17), (0.08, 0.25), (-0.08, 0.25), (-0.20, 0.17)]
+        for y, t in ((-0.215, 0.16), (0.20, -0.16)):
+            add(slab(brim, 0.045, (0, y, 1.945), (t, 0, 0)), "black")
+        add(tube([(-0.37, -0.20, 2.05), (-0.24, -0.225, 1.95), (0, -0.235, 1.90), (0.24, -0.225, 1.95), (0.37, -0.20, 2.05)], 0.018, 5), "gold", "metal")
+        add(ball((0.055, 0.02, 0.055), (0, -0.262, 2.075), 8, 5), "white", flat=True)
+        for t in (0.5, -0.5):
+            add(box((0.16, 0.015, 0.024), (0, -0.252, 2.0), 0.004, (0, t, 0)), "white", flat=True)
+    elif castle == "ice_castle":  # kürklü kalpak
+        add(lathe([(0.24, 1.89), (0.265, 1.93), (0.265, 2.02), (0.235, 2.05)], 14, squash=(1, 0.95)), "white")
+        add(lathe([(0.23, 2.03), (0.20, 2.13), (0, 2.16)], 14, squash=(1, 0.95)), "blue_dark")
+        add(ball(0.05, (0, 0, 2.17), 8, 5), "white")
+        for s in (1, -1):
+            add(box((0.055, 0.17, 0.22), (s * 0.225, 0.02, 1.83), 0.025), "white")
+    elif castle == "toy_castle":  # çıngıraklı soytarı şapkası
+        add(ring(0.205, 0.035, (0, 0, 1.94), 14, squash=(1, 0.95)), "yellow")
+        for x, y, c in ((0.33, 0.0, "pink"), (-0.33, 0.0, "green"), (0.0, 0.30, "blue")):
+            add(tube([(0, 0, 1.94), (x * 0.25, y * 0.25, 2.08), (x * 0.75, y * 0.75, 2.17), (x * 1.15, y * 1.15, 2.05)], [0.19, 0.15, 0.085, 0.025], 9), c)
+            add(ball(0.04, (x * 1.18, y * 1.18, 2.01), 8, 5), "gold", "metal")
+    elif castle == "alchemist_castle":  # yıldızlı büyücü külahı
+        add(lathe([(0.36, 1.90), (0.37, 1.915), (0.22, 1.95)], 16, squash=(1, 0.95)), "purple")
+        add(tube([(0, 0, 1.93), (0, 0.01, 2.12), (0.03, 0.04, 2.30), (0.12, 0.08, 2.44)], [0.225, 0.155, 0.085, 0.012], 11), "purple")
+        add(lathe([(0.23, 1.945), (0.215, 1.99)], 14, squash=(1, 0.95)), "gold")
+        for x, y, z, k in ((0.05, -0.185, 2.07, 0.05), (-0.09, -0.125, 2.17, 0.035), (0.05, -0.09, 2.27, 0.03)):
+            star = [(sin(pi * i / 5) * k * (1 if i % 2 == 0 else 0.45), cos(pi * i / 5) * k * (1 if i % 2 == 0 else 0.45)) for i in range(10)]
+            add(slab(star, 0.03, (x, y, z), (-0.35, 0, 0)), "yellow", flat=True)
+    elif castle == "dragon_castle":  # boynuzlu miğfer
+        add(lathe([(0.235, 1.90), (0.235, 1.95), (0.21, 2.04), (0.13, 2.12), (0, 2.15)], 14, squash=(1, 0.95)), "iron", "metal")
+        add(lathe([(0.245, 1.895), (0.245, 1.95)], 14, squash=(1, 0.95)), "gold", "metal")
+        add(box((0.045, 0.40, 0.03), (0, 0, 2.115), 0.01), "gold", "metal")
+        for s in (1, -1):
+            add(tube([(s * 0.20, 0, 1.99), (s * 0.31, 0, 2.03), (s * 0.37, -0.01, 2.14), (s * 0.34, -0.03, 2.26)], [0.055, 0.048, 0.033, 0.005], 8), "cream")
+    else:  # gece takkesi ve ponponu
+        add(ring(0.20, 0.045, (0, 0, 1.94), 12, squash=(1, 0.95)), "white")
+        add(tube([(0, 0, 1.93), (0, 0.01, 2.06), (0.06, 0.04, 2.17), (0.18, 0.08, 2.17), (0.28, 0.11, 2.06)],
+                 [0.195, 0.165, 0.115, 0.07, 0.03], 10), "blue")
+        add(ball(0.055, (0.295, 0.115, 2.01), 8, 6), "white")
+
+
+def owner(castle=""):
+    cloth, trim, slipper = OUTFITS[castle]
     d = dict(hips=0.86, spine=1.02, chest=1.20, neck=1.48, head=1.56, top=1.98, arm_z=1.37,
              arm_x=(0.06, 0.25, 0.53, 0.79, 0.98), leg_x=0.12, knee=0.46, ankle=0.10)
     rig = skeleton("Skeleton", human_bones(d))
@@ -131,18 +216,18 @@ def owner():
 
     squash = (1, 0.92)
     p.add(lathe([(0.36, 0.42), (0.34, 0.60), (0.335, 0.80), (0.345, 0.95), (0.33, 1.10), (0.29, 1.24),
-                 (0.265, 1.36), (0.20, 1.45), (0.09, 1.49)], 14, squash=squash), "white", weight=gown)
-    p.add(lathe([(0.37, 0.40), (0.368, 0.45)], 14, squash=squash), "blue", weight=gown, flat=True)
-    p.add(ring(0.10, 0.04, (0, 0, 1.485), 12), "blue", weight="Neck")
+                 (0.265, 1.36), (0.20, 1.45), (0.09, 1.49)], 14, squash=squash), cloth, weight=gown)
+    p.add(lathe([(0.37, 0.40), (0.368, 0.45)], 14, squash=squash), trim, weight=gown, flat=True)
+    p.add(ring(0.10, 0.04, (0, 0, 1.485), 12), trim, weight="Neck")
     for z in (1.36, 1.25, 1.14):
         r = {1.36: 0.245, 1.25: 0.266, 1.14: 0.297}[z]
         p.add(ball((0.02, 0.014, 0.02), (0, -r - 0.005, z), 8, 5), "gold", "metal", weight=upper)
-    limbs(p, d, "white", "skin", "skin", 0.078, 0.07)
+    limbs(p, d, cloth, "skin", "skin", 0.078, 0.07)
     for s, side in ((1, "Left"), (-1, "Right")):
         p.add(cylinder(0.092, 0.05, (s * d["arm_x"][3] - 0.025, 0, d["arm_z"]), 8, (0, pi / 2, 0)),
-              "blue", weight=side + "Hand", flat=True)
+              trim, weight=side + "Hand", flat=True)
         x = s * d["leg_x"] * 1.05
-        p.add(box((0.17, 0.33, 0.11), (x, -0.06, 0.075), 0.045), "blue_dark", weight=side + "Foot")
+        p.add(box((0.17, 0.33, 0.11), (x, -0.06, 0.075), 0.045), slipper, weight=side + "Foot")
         p.add(ball(0.045, (x, -0.22, 0.13), 8, 6), "white", weight=side + "Foot")
     p.add(lathe([(0.10, 1.44), (0.10, 1.60)], 10), "skin", weight="Neck")
     p.add(box((0.40, 0.37, 0.42), (0, 0, 1.77), 0.10), "skin", weight="Head")
@@ -153,15 +238,11 @@ def owner():
         p.add(tube([(s * 0.005, -0.225, 1.665), (s * 0.08, -0.225, 1.65), (s * 0.15, -0.21, 1.665),
                     (s * 0.19, -0.19, 1.71)], [0.035, 0.036, 0.025, 0.008], 8), "cream", weight="Head")
         p.add(box((0.06, 0.18, 0.13), (s * 0.19, 0.06, 1.80), 0.025), "cream", weight="Head")
-    # Gece takkesi ve ponponu
-    p.add(ring(0.20, 0.045, (0, 0, 1.94), 12, squash=(1, 0.95)), "white", weight="Head")
-    p.add(tube([(0, 0, 1.93), (0, 0.01, 2.06), (0.06, 0.04, 2.17), (0.18, 0.08, 2.17), (0.28, 0.11, 2.06)],
-               [0.195, 0.165, 0.115, 0.07, 0.03], 10), "blue", weight="Head")
-    p.add(ball(0.055, (0.295, 0.115, 2.01), 8, 6), "white", weight="Head")
+    owner_hat(p, castle)
     p.build(armature=rig)
 
 
-def cat():
+def cat(fur="orange", stripe="orange_dark"):
     bones = {
         "Hips": ((0, 0.17, 0.27), (0, 0.04, 0.28), None),
         "Spine": ((0, 0.04, 0.28), (0, -0.10, 0.28), "Hips"),
@@ -185,11 +266,11 @@ def cat():
     rs = [0.04, 0.10, 0.125, 0.118, 0.122, 0.105, 0.05]
     zs = [0.27, 0.27, 0.27, 0.275, 0.28, 0.30, 0.32]
     flip = spread(1, [(-0.24, "Neck"), (-0.12, "Chest"), (-0.02, "Spine"), (0.12, "Hips")])
-    p.add(tube([(0, y, z) for y, z in zip(ys, zs)], rs, 12), "orange", weight=flip)
+    p.add(tube([(0, y, z) for y, z in zip(ys, zs)], rs, 12), fur, weight=flip)
     for y, r in ((0.13, 0.128), (0.05, 0.124), (-0.03, 0.122)):  # sırt çizgileri
-        p.add(box((0.15, 0.035, 0.03), (0, y, 0.272 + r - 0.012), 0.008), "orange_dark", weight=flip)
+        p.add(box((0.15, 0.035, 0.03), (0, y, 0.272 + r - 0.012), 0.008), stripe, weight=flip)
     p.add(ball((0.085, 0.06, 0.09), (0, -0.225, 0.285), 10, 6), "white", weight="Chest")
-    p.add(tube([(0, 0.20, 0.28)] + tail, [0.03, 0.032, 0.032, 0.03, 0.028, 0.024], 8), "orange",
+    p.add(tube([(0, 0.20, 0.28)] + tail, [0.03, 0.032, 0.032, 0.03, 0.028, 0.024], 8), fur,
           weight=lambda v: _nearest_tail(v, tail))
     p.add(ball((0.032, 0.032, 0.035), tail[-1], 8, 6), "white", weight="Tail4")
     for side, s in (("Left", 1), ("Right", -1)):
@@ -197,9 +278,9 @@ def cat():
             n, x = side + part, s * 0.075
             w = chain(2, [(0, n + "Paw"), (0.05, n + "LowerLeg"), (0.13, n + "UpperLeg")], 0.02)
             p.add(tube([(x, y, z) for z in (0.03, 0.09, 0.13, 0.17, 0.26)],
-                       [0.033, 0.033, 0.036, 0.042, 0.055], 8), "orange", weight=w)
+                       [0.033, 0.033, 0.036, 0.042, 0.055], 8), fur, weight=w)
             p.add(box((0.075, 0.10, 0.045), (x, y - 0.015, 0.0225), 0.018), "white", weight=n + "Paw")
-    cat_head(p, (0, -0.33, 0.42), True, "Head")
+    cat_head(p, (0, -0.33, 0.42), True, "Head", fur, stripe)
     p.build(armature=rig)
 
 
@@ -210,12 +291,12 @@ def _nearest_tail(v, tail):
     return {f"Tail{i + 1}": b / total, f"Tail{j + 1}": a / total}
 
 
-def cat_head(p, at, awake, weight=None):
+def cat_head(p, at, awake, weight=None, fur="orange", stripe="orange_dark"):
     x, y, z = at
-    p.add(box((0.25, 0.20, 0.19), at, 0.055), "orange", weight=weight)
+    p.add(box((0.25, 0.20, 0.19), at, 0.055), fur, weight=weight)
     for s in (1, -1):
         p.add(lathe([(0.052, 0), (0.0, 0.10)], 4, (x + s * 0.082, y + 0.01, z + 0.08), (0, s * 0.18, 0), (1, 0.6)),
-              "orange", weight=weight)
+              fur, weight=weight)
         p.add(lathe([(0.03, 0), (0.0, 0.065)], 4, (x + s * 0.083, y - 0.012, z + 0.087), (0, s * 0.18, 0), (1, 0.6)),
               "pink", weight=weight)
         p.add(ball((0.038, 0.03, 0.028), (x + s * 0.028, y - 0.098, z - 0.04), 8, 6), "white", weight=weight)
@@ -233,7 +314,7 @@ def cat_head(p, at, awake, weight=None):
                       (0, s * (0.12 + 0.18 * k), 0)), "white", weight=weight)
     p.add(ball((0.016, 0.012, 0.011), (x, y - 0.127, z - 0.018), 6, 5), "pink", weight=weight)
     for k in (-1, 0, 1):
-        p.add(box((0.018, 0.09, 0.02), (x + k * 0.034, y - 0.02, z + 0.088), 0.005), "orange_dark", weight=weight)
+        p.add(box((0.018, 0.09, 0.02), (x + k * 0.034, y - 0.02, z + 0.088), 0.005), stripe, weight=weight)
 
 
 def cat_sleeping():

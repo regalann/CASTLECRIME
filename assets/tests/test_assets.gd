@@ -8,6 +8,27 @@ const HUMAN_BONES: Array[StringName] = [
 	&"LeftUpperLeg", &"LeftLowerLeg", &"LeftFoot", &"RightUpperLeg", &"RightLowerLeg", &"RightFoot",
 ]
 
+const BIRD_BONES: Array[StringName] = [
+	&"Hips", &"Chest", &"Neck1", &"Head", &"Beak", &"Tail", &"LeftWing", &"LeftWingTip", &"RightWing", &"RightWingTip",
+	&"LeftUpperLeg", &"LeftLowerLeg", &"LeftFoot", &"RightUpperLeg", &"RightLowerLeg", &"RightFoot",
+]
+const CREATURE_BONES: Dictionary[String, Array] = {
+	"goose": BIRD_BONES + [&"Neck2", &"Neck3"],
+	"goose_captain": BIRD_BONES + [&"Neck2", &"Neck3"],
+	"cuckoo": BIRD_BONES,
+	"parrot": BIRD_BONES,
+	"penguin": BIRD_BONES,
+	"toy_soldier": HUMAN_BONES + [&"Key"],
+	"ghost": [&"Hips", &"Chest", &"Head", &"Jaw", &"Trail1", &"Trail2", &"Trail3", &"LeftUpperArm", &"LeftLowerArm", &"LeftHand", &"RightUpperArm", &"RightLowerArm", &"RightHand"],
+	"mimic": [&"Hips", &"Lid", &"Tongue1", &"Tongue2", &"Tongue3", &"Tongue4", &"LeftEye", &"RightEye"],
+	"dragon": [&"Hips", &"Spine", &"Chest", &"Neck1", &"Neck2", &"Neck3", &"Neck4", &"Head", &"Jaw", &"Tail1", &"Tail6",
+		&"LeftWing1", &"LeftWing2", &"LeftWing3", &"RightWing3", &"LeftFrontUpperLeg", &"LeftFrontLowerLeg", &"LeftFrontPaw", &"RightBackPaw"],
+}
+## Uzun oyuncunun elle tuttuğu parçalar (CastleTuning.HIGH_REACH).
+const HIGH_PARTS: Dictionary[String, String] = {
+	"goose_coop": "coop_latch", "cuckoo_clock": "shutter", "music_box": "crank", "vent_lever": "lever",
+}
+
 func _catalog() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://assets/catalog.json"))
 
@@ -32,6 +53,13 @@ func test_every_model_matches_catalog() -> void:
 		var size := Vector3(info.size[0], info.size[1], info.size[2])
 		check("%s ölçüsü %s, katalogda %s" % [key, bounds.size, size], bounds.size.distance_to(size) < 0.02)
 		equal("%s çarpışma şekli sayısı" % key, model.find_children("*", "CollisionShape3D").size(), int(info.shapes))
+		for shape: CollisionShape3D in model.find_children("*", "CollisionShape3D"):
+			var cylinder := shape.shape as CylinderShape3D
+			if cylinder == null:
+				continue
+			var half := Vector3(cylinder.radius, cylinder.height / 2, cylinder.radius)
+			var hull := shape.global_transform * AABB(-half, half * 2)
+			check("%s silindiri modelden taşıyor: %s" % [key, hull], bounds.grow(0.12).encloses(hull))
 		for part: String in info.moving:
 			check("%s içinde %s yok" % [key, part], model.find_child(part) != null)
 		model.free()
@@ -48,6 +76,24 @@ func test_human_bones() -> void:
 		var skeleton := _open(key).find_children("*", "Skeleton3D")[0] as Skeleton3D
 		for bone in HUMAN_BONES:
 			check("%s iskeletinde %s yok" % [key, bone], skeleton.find_bone(bone) >= 0)
+
+func test_every_owner_has_human_bones() -> void:
+	for key: String in _catalog():
+		if key.begins_with("characters/owner_"):
+			var skeleton := _open(key).find_children("*", "Skeleton3D")[0] as Skeleton3D
+			equal("%s kemik sayısı" % key, skeleton.get_bone_count(), HUMAN_BONES.size())
+
+func test_creature_bones() -> void:
+	for creature: String in CREATURE_BONES:
+		var skeleton := _open("characters/" + creature).find_children("*", "Skeleton3D")[0] as Skeleton3D
+		for bone: StringName in CREATURE_BONES[creature]:
+			check("%s iskeletinde %s yok" % [creature, bone], skeleton.find_bone(bone) >= 0)
+
+func test_high_parts_are_at_tall_reach() -> void:
+	for obstacle: String in HIGH_PARTS:
+		var part := _open("obstacles/" + obstacle).find_child(HIGH_PARTS[obstacle]) as MeshInstance3D
+		var bounds := part.global_transform * part.get_aabb()
+		check("%s: %s %s" % [obstacle, HIGH_PARTS[obstacle], bounds], bounds.position.y <= CastleTuning.HIGH_REACH and bounds.end.y >= CastleTuning.HIGH_REACH)
 
 func test_stretch_reaches_exact_height() -> void:
 	var model := _open("characters/thief")
