@@ -75,8 +75,8 @@ func forget_events() -> void:
 	_player.forget_events()
 
 ## Beklemeden döner; bitip bitmediği is_resting ile sorulur.
-func play(seconds: float, giant: int, mischief: float) -> void:
-	_player.play(seconds, giant, mischief)
+func play(seconds: float, giant: int, tall: int, mischief: float) -> void:
+	_player.play(seconds, giant, tall, mischief)
 
 func report() -> Dictionary:
 	return _player.report()
@@ -149,10 +149,11 @@ func _play(seconds: float) -> bool:
 	if not await _everyone(&"is_heist_open", 15.0):
 		return _fail("soygun herkeste başlamadı")
 	var giant := Net.my_id() if _options.has("--giant") else 0
+	var tall: int = _friends.keys()[0]
 	var mischief := 0.8 if _options.has("--pranks") else 0.15
 	for id in _friends:
-		_link.ask(id, &"play", [seconds, giant, mischief])
-	play(seconds, giant, mischief)
+		_link.ask(id, &"play", [seconds, giant, tall, mischief])
+	play(seconds, giant, tall, mischief)
 	if _options.has("--outage"):
 		await _wait(seconds / 3.0)
 		_network.loss = 1.0

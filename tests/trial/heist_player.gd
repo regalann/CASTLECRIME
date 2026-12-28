@@ -7,6 +7,8 @@ const STUCK_AFTER := 0.8      # sn
 const WALK_LIMIT := 25.0      # sn, tek bir hedefe en çok bu kadar yürür
 const CORNER := 0.5           # m, yolun köşesine varmış sayılır
 const GIVE_RANGE := 2.0       # m
+const POUR_LIMIT := 25.0      # sn, başta boy aktarmaya en çok bu kadar uğraşırlar
+const TALL_ENOUGH := CastleTuning.DEEP_VOICE + 0.05  # m; kollara yetişir, sesi kalındır, veren arkadaşınınki incelir
 const THROW_RANGE := 4.0      # m, elindeki eşyayı bu kadar yakındaki arkadaşının ya da sahibin kafasına atar
 const DARE_RANGE := 9.0       # m, uyanık sahibi bu kadar yakında görünce ona eşya atmaya kalkışabilir
 const SHOVE_RANGE := 1.2      # m
@@ -14,6 +16,10 @@ const CHASE_TIME := 3.0       # sn, şaka yapacağı arkadaşının peşinden bu
 const HIDE_LIMIT := 15.0      # sn, sahip gitmese de saklandığı yerde en çok bu kadar kalır
 const HOLD_FROM := 4.0        # m, uyanık sahip bundan yakınsa nefesini tutar
 const SAFE_FROM := 7.0        # m, sahip bundan uzaktaysa çıkmayı düşünür
+## Sesli kilidin istediği ses.
+const VOICES: Dictionary[StringName, StringName] = {
+	InteractOffer.NEEDS_DEEP_VOICE: &"deep", InteractOffer.NEEDS_THIN_VOICE: &"thin",
+}
 ## Host'un kararıyla olan şeyler. Her makine hepsini aynı sayıda görmeli.
 const SHARED_EVENTS: Array[StringName] = [
 	&"item_picked_up", &"item_dropped", &"item_secured",
@@ -69,15 +75,19 @@ func is_heist_open() -> bool:
 
 # --- Oynamak ---
 
-## `giant` verilirse önce herkes boyunu ona aktarır; süre ondan sonra başlar.
+## `giant` verilirse önce herkes boyunu ona aktarır. Yoksa host `tall` olana biraz boy verir: yüksek kollara o
+## yetişir, kalın sesli odur; kısalan host'un sesi de incelir. Süre bundan sonra başlar.
 ## mischief: arkadaşlarına ne kadar bulaşacağı, 0-1.
-func play(seconds: float, giant := 0, mischief := 0.15) -> void:
+func play(seconds: float, giant: int, tall: int, mischief: float) -> void:
 	playing = true
 	_mischief = mischief
 	_frame_ms.clear()
 	main.world.set_controls_enabled(false)
+	_end = Time.get_ticks_msec() + int((seconds + POUR_LIMIT) * 1000.0)
 	if giant:
-		await _pour_into(giant)
+		await _pour_into(giant, Net.players.size() * Tuning.HEIGHT_BASE - (Net.players.size() - 1) * Tuning.HEIGHT_MIN)
+	elif Net.is_host() or Net.my_id() == tall:
+		await _pour_into(tall, TALL_ENOUGH)
 	_end = Time.get_ticks_msec() + int(seconds * 1000.0)
 	while _is_on():
 		await _do_something()
@@ -108,23 +118,19 @@ func _stand_still() -> void:
 	body.wants_jump = false
 	EventBus.height_give_requested.emit(Net.my_id(), 0)
 
-func _pour_into(giant: int) -> void:
+## Arkadaşının yanına gidip boyu `until` olana kadar verir; alan olduğu yerde bekler.
+func _pour_into(friend: int, until: float) -> void:
 	var me := Net.my_id()
-	var most := Net.players.size() * Tuning.HEIGHT_BASE - (Net.players.size() - 1) * Tuning.HEIGHT_MIN
-	var limit := Time.get_ticks_msec() + 25000
-	while Time.get_ticks_msec() < limit and is_heist_open() and Net.height_of(giant) < most - 0.01:
+	var limit := Time.get_ticks_msec() + POUR_LIMIT * 1000.0
+	while Time.get_ticks_msec() < limit and is_heist_open() and Net.players.has(friend) and Net.height_of(friend) < until - 0.01:
 		var before := Net.height_of(me)
-		if me != giant and before > Tuning.HEIGHT_MIN + 0.001:
-			var way: Vector3 = main.world.players.bodies[giant].global_position - _body().global_position
-			_face(way)
-			var far := Vector2(way.x, way.z).length() > 1.3
-			_body().move_input = Vector2(0, -1) if far else Vector2.ZERO
-			if not far:
-				EventBus.height_give_requested.emit(me, giant)
-				await _wait(1.0)
-				while is_heist_open() and Net.height_of(me) < before:  # akış sürüyor
-					before = Net.height_of(me)
-					await _wait(0.3)
+		if me != friend and before > Tuning.HEIGHT_MIN + 0.001:
+			await _walk_to(main.world.players.bodies[friend].global_position, true, GIVE_RANGE * 0.65)
+			EventBus.height_give_requested.emit(me, friend)
+			await _wait(1.0)
+			while is_heist_open() and Net.height_of(me) < before and Net.height_of(friend) < until:  # akış sürüyor
+				before = Net.height_of(me)
+				await _wait(0.3)
 		await _wait(0.1)
 	if is_heist_open():
 		_stand_still()
@@ -139,9 +145,11 @@ func _do_something() -> void:
 		await _wait(0.5)
 		return
 	var goal := _pick_goal()
-	await _walk_to(_place_of(goal), goal is VanLoad)
+	await _walk_to(_place_of(goal), goal is VanLoad or goal is HighSwitch)
 	if not (_is_on() and _is_free() and is_instance_valid(goal)):
 		return
+	if goal is HighSwitch and InteractRules.flat_distance(_body().global_position, goal.global_position) < InteractTuning.ARM * 2.0:
+		_visited[(goal as HighSwitch).key] = true
 	if goal is PlayerBody:
 		if _chance(maxf(_mischief, 0.5)):
 			await _prank(goal)
@@ -167,6 +175,9 @@ func _pick_goal() -> Node3D:
 	var closet := _nearest_full_closet()
 	if closet and _chance(_mischief):
 		return closet
+	var lever := _nearest_lever()
+	if lever and _chance(0.5):
+		return lever
 	if _nearest_friend(INF) and _chance(_mischief):
 		return main.world.players.bodies[_nearest_friend(INF)]
 	var creatures := get_tree().get_nodes_in_group(&"obstacles")
@@ -190,6 +201,16 @@ func _pick_goal() -> Node3D:
 	var goal: Interactable = kinds[kind][_random.randi() % mini(kinds[kind].size(), 4)]
 	_visited[goal.key] = true
 	return goal
+
+## Boyunun yettiği, daha önce yanına varmadığı en yakın yüksek kol, sürgü ya da kapak.
+func _nearest_lever() -> HighSwitch:
+	var here := _body().global_position
+	var best: HighSwitch
+	for thing: Interactable in _hub()._things.values():
+		if thing is HighSwitch and not _visited.has(thing.key) and _body().height >= CastleTuning.TALL \
+				and (best == null or here.distance_to(thing.global_position) < here.distance_to(best.global_position)):
+			best = thing
+	return best
 
 func _hide_spots() -> Array[HideSpot]:
 	var out: Array[HideSpot] = []
@@ -299,7 +320,7 @@ func _place_of(goal: Node3D) -> Vector3:
 func _face(way: Vector3) -> void:
 	_body().rotation.y = atan2(-way.x, -way.z)
 
-func _walk_to(goal: Vector3, upright := false) -> void:
+func _walk_to(goal: Vector3, upright := false, near := CORNER) -> void:
 	var body := _body()
 	var path := NavigationServer3D.map_get_path(body.get_world_3d().navigation_map, body.global_position, goal, true)
 	body.wants_run = _chance(0.4)
@@ -312,7 +333,7 @@ func _walk_to(goal: Vector3, upright := false) -> void:
 	while corner < path.size() and stuck < 4 and Time.get_ticks_msec() < limit and _is_on() and _is_free():
 		var way := path[corner] - body.global_position
 		way.y = 0.0
-		if way.length() < CORNER:
+		if way.length() < (near if corner == path.size() - 1 else CORNER):
 			corner += 1
 			continue
 		_face(way)
@@ -329,6 +350,9 @@ func _walk_to(goal: Vector3, upright := false) -> void:
 			since = 0.0
 	if is_in_castle():
 		_body().move_input = Vector2.ZERO
+		if _body().wants_crouch:  # çömelen yükseğe uzanamaz
+			_body().wants_crouch = false
+			await _wait(0.3)
 
 ## Önünü kapatan kapıyı açar; kapı yoksa zıplar.
 func _get_past() -> void:
@@ -349,6 +373,10 @@ func _use_nearby() -> void:
 ## Şu an kullanılamıyorsa false.
 func _use(thing: Interactable) -> bool:
 	var offer := thing.offer(_body())
+	if offer and VOICES.has(offer.blocker) and VoiceLock.fits(_body().height, VOICES[offer.blocker]):
+		_count(&"sesli kilide mırıldanma")
+		await _hum(CastleTuning.VOICE_LOCK_TIME + 1.0)
+		return true
 	if offer == null or offer.blocker or offer.passive or offer.action == InteractOffer.END_DAY:
 		return false
 	var hub := _hub()
@@ -368,6 +396,11 @@ func _give_to(friend: int) -> void:
 	EventBus.height_give_requested.emit(Net.my_id(), friend)
 	await _wait(_random.randf_range(0.5, 2.5))
 	EventBus.height_give_requested.emit(Net.my_id(), 0)
+
+func _hum(seconds: float) -> void:
+	EventBus.humming_changed.emit(Net.my_id(), true)
+	await _wait(seconds)
+	EventBus.humming_changed.emit(Net.my_id(), false)
 
 ## Arkadaşının ya da sahibin peşinden koşar; elinde eşya varsa kafasına atar, eli boşsa iter.
 func _prank(victim: Node3D) -> void:
@@ -405,9 +438,7 @@ func _fool_around() -> void:
 		3:
 			hub.request_select(me, _random.randi() % (InteractTuning.POCKETS + 1))
 		4:
-			EventBus.humming_changed.emit(me, true)
-			await _wait(_random.randf_range(0.5, 2.0))
-			EventBus.humming_changed.emit(me, false)
+			await _hum(_random.randf_range(0.5, 2.0))
 		5, 6:
 			var friend := _nearest_friend(THROW_RANGE)
 			if friend:

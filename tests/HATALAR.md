@@ -29,7 +29,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 23 | `oynanis` | düzeltildi (PR 102) | Sandığın içinden bakınca kapağın kilidi görüşün ortasını kapatıyordu. | Sandığa girmek |
 | 24 | `ag`, `yayin` | düzeltildi (PR 103) | Farklı paketi açan iki oyuncu uyarılmadan aynı odaya giriyor, katılan hiçbir eşyayı alamıyordu. Artık odaya giremiyor ve nedenini görüyor. | İki farklı zip'le aynı odaya girmek |
 | 25 | `ag` | düzeltildi (PR 116) | `net/tests/test_net_blackout.gd` içindeki `test_alive_without_a_body` GitHub'da bir kez kaldı: "oyuncu host'un yaşadığını biliyor: -19.97". Oyunda sorun yoktu: test, host'un ilk haberi oyuncuya varmadan soruyordu. | Yavaş makinede `tests/run.sh test_net_blackout` |
-| 26 | `ag` | açık | `test_net_blackout.gd` içindeki `test_short_blackout` bir kez kaldı: "istemci de odada kaldı: beklenen false, gelen true". Oyunda sorun yok: oyuncu listesinin paketi kayboldu, test istemcinin odaya girdiğini görmeden ağı kesti, istemcinin 10 saniyelik giriş süresi doldu. | 12. satırdaki beklemeyi silip `tests/run.sh test_net_blackout` |
+| 26 | `ag` | düzeltildi (PR 122) | `test_net_blackout.gd` içindeki `test_short_blackout` bir kez kaldı: "istemci de odada kaldı: beklenen false, gelen true". Oyunda sorun yok: oyuncu listesinin paketi kayboldu, test istemcinin odaya girdiğini görmeden ağı kesti, istemcinin 10 saniyelik giriş süresi doldu. İncelerken bulunan oyun hatası da düzeldi: girer girmez kopan oyuncu 30 saniye içinde dönerse eski yerini ve boyunu alamıyordu. | 12. satırdaki beklemeyi silip `tests/run.sh test_net_blackout` |
 
 ## Elle yapılan denemeler
 
@@ -50,5 +50,8 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 28 Aralık | `5df50e4` | 1, 4 ve 7. şatolar; 2. şatoda beşi hep birbirine sataştı (`--pranks`) | Hata yok, beş makine aynı. 2. şatoda bir dakikada 31 itme oldu, kimse duvara girmedi. |
 | 28 Aralık | `f9696a6` | 3 ve 6. şatolar, `--pranks`: şakaların hareketleri, yıldızları ve çift görmesiyle | Hata yok, beş makine aynı. İki dakikada 87 itme, bir sersemleme. |
 | 28 Aralık | `17abf78` | 2 ve 8. şatolar `--pranks`, 1 ve 7. şatolar 90 saniye: saklananın kapağını tutmak ve zorlamak, uyanık sahibin kafasına eşya atmak | Hata yok, beş makine aynı. Kapak dört kez tutuldu, sahip dört kez sersemledi. |
+| 28 Aralık | `c014790` | On şatonun hepsi, Windows paketinden önce | Hata yok, beş makine aynı. En uzun kare 50 ms. |
+| 28 Aralık | `c014790` | 1 ve 8. şatolar kötü internette `--pranks`; 4. şato dört cüce bir dev, `--pranks` | Hata yok, beş makine aynı. |
+| 28 Aralık | `b19dbc6` | 2, 5, 6, 8, 9 ve 10. şatolar: biri 2,40 m olup yüksek kollara uzandı, biri 1,30 m olup ince sesiyle vitrini çatlattı | Hata yok, beş makine aynı. Kümes sürgüsü çekildi, sesli kapı açıldı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
