@@ -7,6 +7,7 @@
 | `main/plain_menu.tscn` | Geçici menü. Arayüz masasının `UiRoot`'u gelince silinir. |
 | `player_rig.tscn` | Yerel oyuncunun kamerası, girdisi ve boy verme isteği. Yalnızca bu makinedeki oyuncunun gövdesine eklenir. |
 | `height_transfer.gd` | Boy defteri. Oyun sahnesine bir tane konur, yalnızca host'ta çalışır. |
+| `humming.gd` | Mırıldanmanın gürültüsü. Oyun sahnesine bir tane konur, yalnızca host'ta çalışır. |
 | `transfer_rules.gd`, `look_rules.gd` | Mesafe, nişan ve dönüş hesapları |
 | `controls.gd` | Tuş düzeni ve oyuncu ayarları (hassasiyet, ters eksen, görüş açısı, çömelme/koşma aç-kapa, baş sallanması) |
 | `demo/gameplay_demo.tscn` | Tek kişilik deneme odası (F6). Tab ile oyuncular arasında geçilir. |
@@ -32,6 +33,7 @@ Main                 GameMain
    ├─ Castles        CastleLoader: günün şatosu (Castles.castle)
    ├─ Director       GameDirector: gün, para, gürültü, kayıt
    ├─ HeightTransfer boy defteri
+   ├─ Humming        mırıldanmanın gürültüsü
    └─ Players        NetPlayerSpawner: oyuncu gövdeleri
 ```
 
@@ -58,6 +60,7 @@ Main                 GameMain
 | Eşyayı bırak | G | Y |
 | Envanter | 1, 2, 3 | Yön tuşları |
 | Bas-konuş | V | LB |
+| Mırıldan (basılı tut) | H | Yön tuşu aşağı |
 | Menü | Esc | Start |
 
 Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` çağırır. Harfler fiziksel konumdur, Q ve F klavyede aynı yerdedir.
@@ -67,6 +70,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 - **ag:** `height_give_requested` istemciden host'a gider; host `giver_id` gönderenle aynı mı bakar ve sinyali kendinde yeniden yayar. `height_changed`, `height_flow_started`, `height_flow_stopped` host'tan herkese gider. Akış sürerken `height_changed` saniyede en çok 20 kez gelir. Sonradan katılana bütün boylar bir kez gönderilir. Kopup dönen oyuncu için host, gövde sahneye girmeden önce `player_rejoined(old_peer_id, new_peer_id)` yayar; saklanan boy yeni kimliğe geçer.
 - **fizik:** gövde `players` grubundadır; `peer_id`, `height`, `body_height`, `eye_height()` verir, `move_input`, `wants_run`, `wants_crouch`, `wants_jump` alır. `rotation.y` bu klasörden yazılır.
 - **etkilesim:** eşya almak için oyuncu yerde olmalı (`PlayerBody.is_grounded()`; `is_on_floor()` uzak oyuncuların kopyasında hep `false` döner). Yoksa zıplamak, boy istemenin yerini tutar. Saklanınca gövdenin `movement_enabled` alanı kapatılır, `controls_enabled` açık kalır ki oyuncu etrafına bakabilsin.
+- **ses, seviye:** mırıldanma `humming_changed` ile başlar ve biter; host saniyede dört kez `noise_made` (VOICE, `VOICE_NORMAL`) yayar. Sesle açılan engel konuşmayla mırıldanmayı ayırmaz.
 - **hud:** `height_target_changed` boy verme ipucunu açıp kapatır; `height_flow_stopped` nedeni söyler. Menü açılınca `PlayerRig.controls_enabled = false`; fareyi yakalayıp bırakmak da menünün işidir. Ayar ekranı `Controls` içindeki değişkenleri yazar.
 
 **Kural [E]:** kimse kendi kendine uzayıp kısalamaz; boy yalnızca bir oyuncu diğerine verince değişir.
