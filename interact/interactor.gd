@@ -9,6 +9,7 @@ var _shown: InteractOffer
 var _hold_key: StringName
 var _hold_time := 0.0
 var _progress := 0.0
+var _kept_key: StringName   # basılı tuttuğu şey
 
 func local_body() -> PlayerBody:
 	return _rig.get_parent() as PlayerBody if is_instance_valid(_rig) and _rig.is_inside_tree() else null
@@ -24,6 +25,7 @@ func _physics_process(delta: float) -> void:
 	if body == null or not hub.is_open or not _rig.controls_enabled:
 		_show(null)
 		_set_progress(0.0)
+		_let_go(body)
 		return
 	var best := best_offer(body, _rig.camera.global_position, _rig.look_direction())
 	_show(best[1])
@@ -59,13 +61,17 @@ func best_offer(body: PlayerBody, eye: Vector3, look: Vector3) -> Array:
 	return best
 
 func _read_keys(body: PlayerBody, key: StringName, o: InteractOffer, delta: float) -> void:
-	var can := o != null and not o.blocker
+	var can := o != null and not o.blocker and not o.passive
 	if Input.is_action_just_pressed(Controls.INTERACT) and can:
+		if o.sustained:
+			_kept_key = key
 		if o.hold_time <= 0.0:
 			hub.request_interact(body.peer_id, key)
 		else:
 			_hold_key = key
 			_hold_time = 0.0
+	if not Input.is_action_pressed(Controls.INTERACT):
+		_let_go(body)
 	if _hold_key:
 		if not can or key != _hold_key or not Input.is_action_pressed(Controls.INTERACT):
 			_hold_key = &""
@@ -84,6 +90,11 @@ func _read_keys(body: PlayerBody, key: StringName, o: InteractOffer, delta: floa
 	for slot in InteractTuning.POCKETS:
 		if Input.is_action_just_pressed([Controls.SLOT_1, Controls.SLOT_2, Controls.SLOT_3][slot]):
 			hub.request_select(body.peer_id, slot)
+
+func _let_go(body: PlayerBody) -> void:
+	if _kept_key and body:
+		hub.request_release(body.peer_id, _kept_key)
+	_kept_key = &""
 
 func _show(o: InteractOffer) -> void:
 	if o == _shown or (o and o.same_as(_shown)):

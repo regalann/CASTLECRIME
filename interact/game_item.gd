@@ -10,6 +10,8 @@ enum State {
 	SECURED,   ## arabada, sayıldı
 	PLACED,    ## yem, kabıyla yerde
 	EMPTY,     ## yemin kabı boşaldı
+	SNATCHED,  ## hayaletin elinde; slot kapan engelin numarası
+	USED,      ## örtü olarak asılı
 }
 
 ## Alınabilecek eşyalar; visuals/ uzaktan seçilsinler diye bunları parlatır.
@@ -102,11 +104,11 @@ func apply(p_state: State, p_holder: int, p_slot: int, p_value: int, at: Transfo
 		add_to_group(GROUP)
 	else:
 		remove_from_group(GROUP)
-	visible = state != State.SECURED and state != State.HELD
+	visible = state not in [State.SECURED, State.HELD, State.USED]
 	shrink_to(0.0)
 	if state != State.LOOSE:
 		freeze = true
-	if state != State.HELD:
+	if state != State.HELD and state != State.SNATCHED:
 		global_transform = at
 	if state == State.PLACED:
 		_show_model(ItemCatalog.make_bowl(tag, true))

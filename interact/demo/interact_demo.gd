@@ -1,19 +1,24 @@
 extends Node3D
-## Tek kişilik deneme: godot --path . res://interact/demo/interact_demo.tscn
+## Tek kişilik deneme: godot --path . res://interact/demo/interact_demo.tscn [-- --day=3]
 ## Tab ile üç hırsız arasında geçilir. K: kedi çarptı, Y: sahip yakaladı. Yazılar geliştirici içindir.
 
 const Player := preload("res://player/player.tscn")
 const Rig := preload("res://gameplay/player_rig.tscn")
-const CASTLE := preload("res://levels/castles/castle_01.tscn")
 const COLORS: Array[Color] = [Color("d9803f"), Color("4f8fc0"), Color("7aa35a")]
 const WORDS: Dictionary[StringName, String] = {
 	InteractOffer.TAKE: "Al", InteractOffer.HIDE: "Saklan", InteractOffer.LEAVE_HIDE: "Çık",
 	InteractOffer.OPEN: "Aç", InteractOffer.CLOSE: "Kapat", InteractOffer.FREE: "Kurtar (basılı tut)",
-	InteractOffer.LOAD: "Arabaya koy",
+	InteractOffer.LOAD: "Arabaya koy", InteractOffer.PULL: "Çek", InteractOffer.RELEASE: "Geri it",
+	InteractOffer.HOLD: "Tut (basılı tut)", InteractOffer.COVER: "Ört", InteractOffer.UNCOVER: "Örtüyü al",
+	InteractOffer.UNLOCK: "Kilidi aç", InteractOffer.PULL_FREE: "Arkadaşını çek (basılı tut)",
+	InteractOffer.MEASURE: "Boyun tam, bekle",
 	InteractOffer.TOO_HIGH: "Boyun yetmiyor, %.2f m gerek", InteractOffer.TOO_TALL: "Sığmıyorsun, en çok %.2f m",
 	InteractOffer.JUMPING: "Yere bas", InteractOffer.POCKETS_FULL: "Ceplerin dolu",
 	InteractOffer.HANDS_FULL: "Ellerin dolu", InteractOffer.OCCUPIED: "Dolu", InteractOffer.DOORWAY: "Önü kapalı",
-	InteractOffer.LOCKED_IN: "Kilitli, bir arkadaşın açmalı",
+	InteractOffer.LOCKED_IN: "Kilitli, bir arkadaşın açmalı", InteractOffer.NEEDS_CLOTH: "Bir örtü gerek",
+	InteractOffer.NEEDS_DEEP_VOICE: "Kalın ses istiyor, en az %.2f m",
+	InteractOffer.NEEDS_THIN_VOICE: "İnce ses istiyor, en çok %.2f m",
+	InteractOffer.WRONG_HEIGHT: "Boyun tam %.2f m olmalı",
 }
 
 var level: Level
@@ -27,7 +32,12 @@ var _label := Label.new()
 var _interaction := Interaction.new()
 
 func _ready() -> void:
-	level = CASTLE.instantiate()
+	var day := 1
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--day="):
+			day = arg.get_slice("=", 1).to_int()
+	level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+	level.day = day
 	add_child(level)
 	add_child(HeightTransfer.new())
 	_interaction.name = "Interaction"
@@ -51,8 +61,8 @@ func _ready() -> void:
 	control(0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	await level.wait_navigation()
-	EventBus.castle_ready.emit(1)
-	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	EventBus.castle_ready.emit(day)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, day)
 
 func control(index: int) -> void:
 	if rig:

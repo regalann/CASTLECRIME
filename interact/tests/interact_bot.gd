@@ -13,6 +13,7 @@ func _ready() -> void:
 	if not options.has("--address"):
 		return
 	stage.name = "Stage"
+	stage.path = options.get("--castle", HeistStage.CASTLE)
 	get_tree().root.add_child.call_deferred(stage)
 	await stage.ready
 	stage.go_online(false)
@@ -27,6 +28,12 @@ func is_ready() -> bool:
 
 func interact(key: StringName) -> void:
 	stage.interaction.request_interact(Net.my_id(), key)
+
+func release(key: StringName) -> void:
+	stage.interaction.request_release(Net.my_id(), key)
+
+func state_of(key: StringName) -> int:
+	return stage.interaction.thing(key).state
 
 func use(look: Vector3) -> void:
 	stage.interaction.request_use(Net.my_id(), look)

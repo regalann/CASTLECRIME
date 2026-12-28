@@ -9,6 +9,14 @@ const OPEN := &"ACTION_OPEN"
 const CLOSE := &"ACTION_CLOSE"
 const FREE := &"ACTION_FREE"
 const LOAD := &"ACTION_LOAD"
+const PULL := &"ACTION_PULL"
+const RELEASE := &"ACTION_RELEASE"          ## çekilmiş kolu geri itmek
+const HOLD := &"ACTION_HOLD"                ## basılı tutulduğu sürece
+const COVER := &"ACTION_COVER"
+const UNCOVER := &"ACTION_UNCOVER"
+const MEASURE := &"ACTION_MEASURE"          ## boy ölçer kapı: önünde durmak yeter
+const UNLOCK := &"ACTION_UNLOCK"
+const PULL_FREE := &"ACTION_PULL_FREE"      ## tutulan arkadaşı çekmek
 
 const TOO_HIGH := &"BLOCK_TOO_HIGH"        ## needed_height: gereken en az boy
 const TOO_TALL := &"BLOCK_TOO_TALL"        ## needed_height: sığan en uzun boy
@@ -18,6 +26,10 @@ const HANDS_FULL := &"BLOCK_HANDS_FULL"
 const OCCUPIED := &"BLOCK_OCCUPIED"
 const DOORWAY := &"BLOCK_DOORWAY"          ## kapının ağzında biri veya bir şey var
 const LOCKED_IN := &"BLOCK_LOCKED_IN"
+const NEEDS_CLOTH := &"BLOCK_NEEDS_CLOTH"
+const NEEDS_DEEP_VOICE := &"BLOCK_NEEDS_DEEP_VOICE"  ## needed_height: en az
+const NEEDS_THIN_VOICE := &"BLOCK_NEEDS_THIN_VOICE"  ## needed_height: en çok
+const WRONG_HEIGHT := &"BLOCK_WRONG_HEIGHT"          ## needed_height: tam bu boy
 
 var action: StringName
 var subject: StringName
@@ -26,6 +38,10 @@ var blocker := &""
 var needed_height := 0.0
 ## Basılı tutulması gereken süre (sn); 0 ise tek basış yeter.
 var hold_time := 0.0
+## Tuş basılı kaldıkça sürer, bırakınca biter (guguklu saatin kapağı).
+var sustained := false
+## Yalnızca bilgi verir; E bir şey yapmaz.
+var passive := false
 var aim_at := Vector3.ZERO
 var aim_radius := 0.0
 ## Nişan gerekmez: başka bir şeye bakılmıyorsa önerilir (saklanma yerinden çıkmak, arabaya yüklemek).
