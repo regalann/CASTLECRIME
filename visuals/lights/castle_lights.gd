@@ -10,6 +10,8 @@ const KINDS: Dictionary[StringName, Dictionary] = {
 	&"chandelier": { "range": 16.0, "energy": 5.0, "offset": Vector3(0, -0.35, 0), "flame": 0.0, "embers": 0 },
 	&"fireplace": { "range": 10.0, "energy": 3.2, "offset": Vector3(0, 0.0, 0.35), "flame": 0.75, "flame_at": Vector3(0, -0.40, -0.42), "embers": 10 },
 	&"candle": { "range": 5.0, "energy": 0.9, "offset": Vector3(0, 0.15, 0), "flame": 0.0, "embers": 0 },
+	# Kaynağı görünmez: yüksek odanın üst yarısına vuran ışık. Gölge düşürmez, gölge hakkı gerçek lambalara kalır.
+	&"fill": { "range": 7.0, "energy": 1.5, "offset": Vector3.ZERO, "flame": 0.0, "embers": 0, "shadow": false },
 	&"lantern": { "range": 6.5, "energy": 1.3, "offset": Vector3(0, 0.1, 0.1), "flame": 0.0, "embers": 0 },
 }
 const SORT_INTERVAL := 0.25
@@ -24,6 +26,8 @@ var alarm := 0.0
 
 var _theme: CastleTheme
 var _lamps: Array[OmniLight3D] = []
+## Gölge düşürebilen lambalar.
+var _casters: Array[OmniLight3D] = []
 var _energies: PackedFloat32Array = []
 var _phases: PackedFloat32Array = []
 var _flame := ShaderMaterial.new()
@@ -66,6 +70,8 @@ func add_lamp(tag: StringName, place: Transform3D) -> void:
 	lamp.distance_fade_length = 10.0
 	root.add_child(lamp)
 	_lamps.append(lamp)
+	if kind.get("shadow", true):
+		_casters.append(lamp)
 	_energies.append(kind.energy)
 	_phases.append(phase)
 	if kind.flame > 0.0:
@@ -104,7 +110,7 @@ func _choose_shadows() -> void:
 	if camera == null:
 		return
 	var eye := camera.global_position
-	var order: Array[OmniLight3D] = _lamps.duplicate()
+	var order: Array[OmniLight3D] = _casters.duplicate()
 	order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return _shadow_rank(a, eye) < _shadow_rank(b, eye))
 	for i in order.size():
 		# Aynı değeri yeniden yazmak bile gölgeyi baştan çizdirir.

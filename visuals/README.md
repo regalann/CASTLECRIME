@@ -29,8 +29,9 @@ Kalite ekran kartına göre kendisi seçilir (tümleşik kartta düşük), oyun 
 ## Diğer masalarla anlaşma
 
 - **seviye:** `level_light` grubundaki noktalara alev ve ışık konur. `tag`: `torch`, `chandelier`, `fireplace`, `candle`, `lantern`; konum alevin yeri, +Z odaya bakan yön. Hiç nokta yoksa her odaya bir avize ışığı konur. `assets/structure/` modelleri boyanır, mobilya kendi renginde kalır. Hava yalnızca `open_sky` odalara yağar.
-- **yapayzeka:** kedi `cats` grubunda ve `cat_id` alanlı, sahip `castle_owner` grubunda olunca işaretler kendiliğinden gelir. İsteğe bağlı `sign_height` işaretin yüksekliğidir. Başka canlıya `MoodSign` eklenip `mood` yazılır.
-- **etkilesim:** `loot_items` grubundaki gövdeler uzaktan parıldar; gizlenen eşya susar.
+- **yapayzeka:** kedi `cats` grubunda ve `cat_id` alanlı, sahip `castle_owner` grubunda olunca işaretler kendiliğinden gelir. İsteğe bağlı `sign_height` işaretin yüksekliğidir. Öteki canlılar `obstacles` grubunda; hangi durumda hangi işaretin çıktığı `effects/obstacle_moods.gd` içindedir.
+- **etkilesim:** `loot_items` grubundaki gövdeler uzaktan parıldar; gizlenen eşya susar. Bakanın gözünden 2 m'den yukarıda duran eşya sürekli bir hale taşır; hale eşyanın o anki yerine bağlıdır, raf taşınınca onunla gider.
+- **Yüksek odalar ve boy:** iki kat yüksek odaların (5 m ve üstü) tavanına yakın, gölgesiz dolgu ışığı konur; yeri `Room.height` ile hesaplanır. Boy hortumu ve ok halkası `body_height` ile ölçeklenir (0,5 m cüceden 7 m deve). Hava 14 m'den yağar.
 - **Kollu avizeler:** bir `SWITCH` noktasının `settings.light` ile gösterdiği ışık burada yakılmaz, `interact/` açar.
 - **Engeller:** `level_hazard` noktalarının `tag` ve `zone` alanı okunur: `tide`, `wind` (+Z esme yönü), `fog`, `gold_floor`, `clock_gong`, `dragon`. Su ve sisin yüksekliği `CastleTuning.TIDE_DEPTH` ve `FOG_TOP`'tur. Dönemler `castle_cycle_changed` ile gelir. Sis `obstacle_state_changed(id, &"fog", 1)` gelince dağılır, `0` gelince geri dolar.
 - **Sahip uyanınca** bütün alevler parlar ve kızıllaşır (`owner_state_changed`), dönüp yatınca sakinleşir.

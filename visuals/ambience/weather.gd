@@ -4,8 +4,9 @@ extends GPUParticles3D
 ## ve yere varınca söner. Kutu dünya konumundadır, tabanı yerdir.
 
 const W := CastleTheme.Weather
-const TOP := 9.0
-const AMOUNT_MAX := 2000
+const TOP := 14.0          # m; 7 metrelik devin gözü de bunun altındadır
+const DENSITY_TOP := 9.0   # m, yoğunluk sayılarının yazıldığı yükseklik
+const AMOUNT_MAX := 3200
 ## [m² başına adet, hız (m/sn), renk, en x boy (m), savrulma (derece)]
 const KINDS: Dictionary[W, Array] = {
 	W.DRIZZLE: [0.9, 11.0, Color(0.72, 0.84, 1.0, 0.34), Vector2(0.010, 0.30), 3.0],
@@ -18,7 +19,8 @@ func setup(theme: CastleTheme, area: AABB) -> void:
 	var kind: Array = KINDS[theme.weather]
 	var speed: float = kind[1]
 	var rising := speed < 0.0
-	amount = clampi(roundi(area.size.x * area.size.z * float(kind[0])), 8, AMOUNT_MAX)
+	var depth := 1.0 if theme.weather == W.SEA_MIST else TOP / DENSITY_TOP
+	amount = clampi(roundi(area.size.x * area.size.z * float(kind[0]) * depth), 8, AMOUNT_MAX)
 	lifetime = TOP / absf(speed) if theme.weather != W.SEA_MIST else 14.0
 	preprocess = lifetime
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
