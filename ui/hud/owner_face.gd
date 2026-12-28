@@ -1,19 +1,23 @@
 class_name OwnerFace
 extends Control
 ## Gürültü sayacı. Şato sahibi üst katta uyur: gürültü arttıkça kulakları uzar, göz kapakları aralanır.
-## Kulak ucu iki yandaki çıngırağa değince uyanır.
+## Kulak ucu iki yandaki çıngırağa değince uyanır. Bir kez uyandırılan sahip tek gözü aralık uyur.
 
 const EAR_MIN := 20.0
 const EAR_MAX := 250.0
 const _MUMBLES: Array[StringName] = [&"OWNER_SNORE", &"OWNER_STIR", &"OWNER_WHO"]
+## Uykusu hafifledikçe aralık kalan gözün açıklığı.
+const _PEEK: Array[float] = [0.0, 0.34, 0.5]
 
 var _noise := 0.0
 var _state := EventBus.OwnerState.SLEEPING
 var _searching_for := 0.0
 var _deaf := false   # çan veya horlama: gürültü sayılmıyor
+var _wakings := 0    # bu gece kaç kez uyandırıldı
 var _time := 0.0
 var _ear := Springs.new(1, EAR_MIN)
 var _lid := Springs.new(1, 0.0)    # 0 kapalı, 1 açık
+var _ajar := 0.0                   # tek gözün aralığı
 var _text := StretchStyle.small()
 
 
@@ -25,8 +29,10 @@ func _ready() -> void:
 	EventBus.noise_meter_changed.connect(_on_noise)
 	EventBus.owner_state_changed.connect(_on_state)
 	EventBus.noise_mask_changed.connect(func(active: bool) -> void: _deaf = active)
+	EventBus.owner_sleep_changed.connect(func(wakings: int) -> void: _wakings = wakings)
 	EventBus.phase_changed.connect(func(_phase: EventBus.Phase, _day: int) -> void:
 		_deaf = false
+		_wakings = 0
 		_on_state(EventBus.OwnerState.SLEEPING))
 
 
@@ -37,6 +43,11 @@ func openness() -> float:
 
 func ear_length() -> float:
 	return _ear.goal[0]
+
+
+## Uyurken aralık kalan gözün açıklığı; derin uykuda 0.
+func peek() -> float:
+	return 0.0 if _awake() or _deaf else _PEEK[mini(_wakings, _PEEK.size() - 1)]
 
 
 func _on_noise(value: float) -> void:
@@ -74,6 +85,7 @@ func _process(delta: float) -> void:
 		_searching_for += delta
 		# Aradıkça uykusu gelir; kapağın inişi aramanın ne kadar sürdüğünü gösterir.
 		_lid.goal[0] = lerpf(1.0, 0.55, clampf(_searching_for / Tuning.OWNER_SEARCH_TIME, 0.0, 1.0))
+	_ajar = move_toward(_ajar, peek(), delta)
 	_ear.step(delta)
 	_lid.step(delta)
 	queue_redraw()
@@ -153,7 +165,9 @@ func _draw_eyes(ink: Ink, c: Vector2, breath: float, chasing: bool) -> void:
 		gaze = Vector2(sin(_time * 2.1) * 8.0, 2.0)
 	elif _state == EventBus.OwnerState.RETURNING:
 		gaze = Vector2(0, 5)
+	var lid := open
 	for side: float in [-1.0, 1.0]:
+		open = maxf(lid, _ajar) if side > 0.0 else lid
 		var eye := c + Vector2(side * 20, -9)
 		var radius := Vector2(15, 17)
 		if open > 0.03:
@@ -171,17 +185,18 @@ func _draw_eyes(ink: Ink, c: Vector2, breath: float, chasing: bool) -> void:
 			c + Vector2(side * 34, brow - frown * 0.5 + 7), c + Vector2(side * 6, brow + frown + 7)], UiPalette.WHITE, false)
 
 
-## Sayıklama: horlamadan "Kim o?"ya. Harflerin boyu gürültüyle uzar.
+## Sayıklama: horlamadan "Kim o?"ya. Uykusu hafifse sessizken onu söyler. Harflerin boyu gürültüyle uzar.
 func _draw_mumble(c: Vector2, breath: float) -> void:
 	if _awake():
 		return
 	var stage := 0 if _noise < 0.35 or _deaf else (1 if _noise < 0.7 else 2)
-	var text := StretchType.upper(tr(&"OWNER_DEAF" if _deaf else _MUMBLES[stage]))
+	var light := stage == 0 and _wakings > 0 and not _deaf
+	var text := StretchType.upper(tr(&"OWNER_DEAF" if _deaf else (&"OWNER_LIGHT_SLEEP" if light else _MUMBLES[stage])))
 	var heights := PackedFloat32Array()
 	for i in text.length():
 		var wave := 0.0
 		if stage == 0 and not UiSettings.reduce_motion:
 			wave = maxf(sin(_time * 1.9 - i * 0.55), -0.4) * 9.0
 		heights.append(96.0 + _noise * 18.0 + wave)
-	_text.fill = [UiPalette.CALM, UiPalette.CREAM, UiPalette.GOLD][stage]
+	_text.fill = UiPalette.GOLD if light else [UiPalette.CALM, UiPalette.CREAM, UiPalette.GOLD][stage]
 	StretchType.draw_centered(self, text, Vector2(c.x, 184.0 + breath), 30.0, _text, heights)

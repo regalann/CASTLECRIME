@@ -265,6 +265,26 @@ func test_noise_opens_the_owners_ears() -> void:
 	check("gürültüde kulak uzar", ui.hud.owner_face.ear_length() > quiet + 50.0)
 
 
+## Uyandırılıp yeniden uyuyan sahibin uykusu hafiftir: tek gözü aralık kalır. Yeni gün derin uykuyla başlar.
+func test_light_sleeper_keeps_one_eye_open() -> void:
+	_heist()
+	var face: OwnerFace = ui.hud.owner_face
+	equal("derin uykuda gözü kapalı", face.peek(), 0.0)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	EventBus.owner_sleep_changed.emit(1)
+	var once := face.peek()
+	check("bir kez uyandıysa gözü aralık", once > 0.0)
+	EventBus.owner_sleep_changed.emit(2)
+	check("iki kez uyandıysa daha aralık", face.peek() > once)
+	EventBus.noise_mask_changed.emit(true)
+	equal("çan çalarken duymaz, gözü kapalı", face.peek(), 0.0)
+	EventBus.noise_mask_changed.emit(false)
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 2)
+	equal("yeni gün derin uyur", face.peek(), 0.0)
+
+
 func test_keys_to_hold_are_told() -> void:
 	_heist()
 	EventBus.interact_target_changed.emit(&"ACTION_END_DAY", &"VAN_DOOR", 0, &"", 0.0)

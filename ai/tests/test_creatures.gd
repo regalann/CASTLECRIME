@@ -47,8 +47,12 @@ func test_full_heist_loop() -> void:
 	equal("sayaç sıfırlandı", director.meter.value, 0.0)
 	equal("uyarılar", toasts, [&"TOAST_OWNER_AWAKE", &"TOAST_OWNER_ASLEEP"] as Array[StringName])
 	print("  uyanıp yeniden uyuması: %.0f sn" % passed)
-	# Uyuyan sahibe yaklaştıkça aynı ses sayacı daha çok doldurur.
 	var bed := creatures.castle_owner.global_position
+	noise(bed + Vector3(40, 0, 0), 5.0)
+	director._physics_process(0.0)
+	near("bir kez uyandı, artık uykusu hafif", director.meter.value, 5.0 * NoiseRules.light_sleep(1), 0.01)
+	director.meter.reset()
+	# Uyuyan sahibe yaklaştıkça aynı ses sayacı daha çok doldurur.
 	for row: Array in [[1.0, Tuning.METER_CLOSE_MAX], [5.0, 4.0], [10.0, 2.0], [40.0, 1.0]]:
 		noise(bed + Vector3(row[0], 0, 0), 5.0)
 		director._physics_process(0.0)

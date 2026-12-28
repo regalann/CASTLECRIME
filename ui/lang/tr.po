@@ -85,6 +85,9 @@ msgstr "Hedef tamam!"
 msgid "TOAST_GRABBED"
 msgstr "Tutuldun! Yardım çağır!"
 
+msgid "OWNER_LIGHT_SLEEP"
+msgstr "Uykusu hafif"
+
 msgid "OWNER_DEAF"
 msgstr "Hiçbir şey duymuyor"
 

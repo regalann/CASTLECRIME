@@ -32,6 +32,18 @@ func test_owner_wakes_in_time() -> void:
 	await frames(int(OwnerView.LIE_DOWN_TIME * 60.0) + 10)
 	check("yeniden yattı", view.rig.at[HumanRig.HIPS].y < 0.4 and view.clips.is_playing(&"sleep"))
 
+## Uyandırılan sahip yeniden yatınca tek gözü aralık uyur.
+func test_owner_sleeps_with_one_eye_open_after_waking() -> void:
+	var view: OwnerView = _dweller(OWNER, EventBus.OwnerState.SLEEPING)
+	await frames(20)
+	equal("derin uykuda iki gözü kapalı", view.face.peek, 0.0)
+	EventBus.owner_sleep_changed.emit(1)
+	await frames(60)
+	check("bir kez uyandıysa sol gözü aralık", view.face.peek > 0.2)
+	view.set_state(EventBus.OwnerState.SEARCHING)
+	await frames(60)
+	equal("ayaktayken iki gözü birlikte kırpılır", view.face.peek, 0.0)
+
 func test_owner_sleeps_on_bed() -> void:
 	var view: OwnerView = _dweller(OWNER)
 	var bed := Node3D.new()

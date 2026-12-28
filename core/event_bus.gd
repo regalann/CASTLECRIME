@@ -35,6 +35,9 @@ signal player_grabbed(peer_id: int, obstacle_id: int)
 signal player_released(peer_id: int)
 signal cat_state_changed(cat_id: int, state: CatState)
 signal owner_state_changed(state: OwnerState)
+## Host: uyandırılan sahip yatağına döndü. wakings, o gece kaç kez uyandığıdır; her seferinde uykusu hafifler
+## (NoiseRules.light_sleep). Yeni gün 0'dan başlar, onun için ayrıca yayılmaz.
+signal owner_sleep_changed(wakings: int)
 signal item_picked_up(item_id: int, peer_id: int)
 signal item_dropped(item_id: int, position: Vector3)
 signal item_secured(item_id: int, value: int)

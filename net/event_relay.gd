@@ -9,6 +9,7 @@ const RELAYED: Dictionary[StringName, Array] = {
 	&"phase_changed": [&"phase", -1],
 	&"crew_size_changed": [&"crew", -1],
 	&"owner_state_changed": [&"owner", -1],
+	&"owner_sleep_changed": [&"sleep", -1],
 	&"loot_total_changed": [&"loot", -1],
 	&"heist_time_changed": [&"time", -1],
 	&"noise_meter_changed": [&"meter", -1],
@@ -37,7 +38,7 @@ const ENDINGS: Array[StringName] = [&"height_flow_stopped", &"hide_exited", &"pl
 ## yerleştirir, sayı ondan önce bilinmeli. Öteki sistemler de evre değişince kendini sıfırlayabilir.
 const FIRST_GROUPS: Array[StringName] = [&"crew", &"phase"]
 const PEER_GROUPS: Array[StringName] = [&"height", &"flow", &"hide", &"caught", &"grabbed", &"humming"]
-const DAILY_GROUPS: Array[StringName] = [&"cat", &"item", &"hide", &"caught", &"obstacle", &"mask", &"cycle", &"grabbed"]
+const DAILY_GROUPS: Array[StringName] = [&"sleep", &"cat", &"item", &"hide", &"caught", &"obstacle", &"mask", &"cycle", &"grabbed"]
 
 var _state: Dictionary[Array, Array] = {}  # [grup, kimlik] -> [sinyal, alanlar]
 

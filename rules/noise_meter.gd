@@ -1,12 +1,14 @@
 class_name NoiseMeter
 extends RefCounted
-## Şato sahibini uyandıran sayaç. Dolunca kilitlenir, reset() çağrılana kadar dolu kalır.
+## Şato sahibini uyandıran sayaç. Dolunca kilitlenir, doze() veya reset() çağrılana kadar dolu kalır.
 
 ## VOICE şiddeti bir saniyelik konuşmayı anlatır (Tuning). Daha sık gelen ölçümler toplanmaz,
 ## pencerenin en yükseği sayılır. Saniyede bir gelen ölçüm biraz erken gelse de kaçmasın diye 1'den az.
 const VOICE_WINDOW := 0.95
 
 var value := 0.0
+## Sahip bu gece kaç kez uyandırıldı. Uykusu hafifledikçe aynı gürültü sayacı daha hızlı doldurur.
+var wakings := 0
 
 var _pending := 0.0
 var _voice: Dictionary[int, Dictionary] = {}
@@ -19,6 +21,7 @@ func is_full() -> bool:
 func add(loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
 	if is_full() or loudness <= 0.0:
 		return
+	loudness *= NoiseRules.light_sleep(wakings)
 	if kind != EventBus.NoiseKind.VOICE:
 		_pending += loudness
 		return
@@ -48,7 +51,19 @@ func fill() -> void:
 	value = Tuning.METER_MAX
 
 
+## Uyandırılan sahip yatağına döndü: sayaç boşalır ama uykusu artık daha hafiftir.
+func doze() -> void:
+	_empty()
+	wakings += 1
+
+
+## Yeni gece: sahip yeniden derin uykuda.
 func reset() -> void:
+	_empty()
+	wakings = 0
+
+
+func _empty() -> void:
 	value = 0.0
 	_pending = 0.0
 	_voice.clear()

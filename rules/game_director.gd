@@ -193,14 +193,16 @@ func _closeness(at: Vector3) -> float:
 	return NoiseRules.closeness(sleeper.global_position.distance_to(at)) if sleeper else 1.0
 
 
-## Yatağına dönünce sayaç sıfırlanır. Gürültüden başka bir şeyle (kafasına gelen eşyayla) uyandıysa dolar.
+## Yatağına dönünce sayaç sıfırlanır, ama artık daha hafif uyur. Gürültüden başka bir şeyle (kafasına gelen
+## eşyayla) uyandıysa sayaç dolar.
 func _on_owner_state_changed(owner_state: EventBus.OwnerState) -> void:
 	if not _is_host() or state.phase != EventBus.Phase.HEIST:
 		return
 	if owner_state == EventBus.OwnerState.SLEEPING:
 		if meter.is_full():
-			meter.reset()
+			meter.doze()
 			_emit_meter()
+			EventBus.owner_sleep_changed.emit(meter.wakings)
 			EventBus.toast_requested.emit(TOAST_OWNER_ASLEEP)
 	elif not meter.is_full():
 		meter.fill()

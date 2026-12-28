@@ -10,6 +10,8 @@ const LIE_DOWN_TIME := 2.0
 const PEEK_TIME := 1.6
 const LOOK_TIME := 2.5
 const LANTERN_HANG := 0.34   # m, fenerin tabanı elin bu kadar altında
+## Kaç kez uyandırıldıysa sol gözü uyurken o kadar aralık kalır.
+const LIGHT_SLEEP_PEEK: Array[float] = [0.0, 0.4, 0.55]
 
 ## Yatak düğümü (başucu -Z). Uyurken onun üstünde yatar, uyanınca gövdesinin yanına iner.
 ## Boşsa şatonun sahip yatağıdır; şato da yoksa gövdesinin yerinde yatar.
@@ -25,6 +27,7 @@ var _in_bed := 1.0          # 1 yatakta, 0 gövdenin yerinde
 var _lantern: Node3D
 var _look_left := 0.0
 var _lie_left := 0.0
+var _wakings := 0           # bu gece kaç kez uyandırıldı
 
 func _ready() -> void:
 	super()
@@ -36,6 +39,8 @@ func _ready() -> void:
 			Color("c98a63"), Vector3(0.0, 0.062, 0.176), Vector3(0.06, 0.05, 0.012))
 	_make_lantern()
 	EventBus.owner_state_changed.connect(set_state)
+	EventBus.owner_sleep_changed.connect(func(wakings: int) -> void: _wakings = wakings)
+	EventBus.phase_changed.connect(func(_phase: EventBus.Phase, _day: int) -> void: _wakings = 0)
 	# Soygun ortasında katılan oyuncu sinyali kaçırmış olabilir.
 	var now: Variant = _body.get(&"state")
 	state = now if now is int else EventBus.OwnerState.SLEEPING
@@ -103,6 +108,9 @@ func _shape_pose(delta: float) -> void:
 		_lie_left -= delta
 		if _lie_left <= 0.0:
 			clips.hold(&"sleep")
+	var asleep := state == EventBus.OwnerState.SLEEPING and _lie_left <= 0.0
+	var peek_now := LIGHT_SLEEP_PEEK[mini(_wakings, LIGHT_SLEEP_PEEK.size() - 1)] if asleep else 0.0
+	face.peek = move_toward(face.peek, peek_now, delta)
 	var waking := clips.time_of(&"wake") < 0.95
 	var lying := state == EventBus.OwnerState.SLEEPING and _lie_left < 0.9
 	_in_bed = move_toward(_in_bed, 1.0 if waking or lying else 0.0, delta / 0.6)

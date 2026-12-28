@@ -47,6 +47,7 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 - 0-100 arası tek sayaç, herkesin ekranında görünür. Adım, konuşma şiddeti ve düşen eşya doldurur; sessizlikte yavaşça azalır (`METER_DECAY`).
 - 100 olunca şato sahibi uyanır. [E]
 - Uyuyan sahibe yaklaştıkça aynı ses sayacı daha hızlı doldurur. [E] 20 m ve ötesinde olduğu gibi, 10 m'de 2 kat, 5 m'de 4 kat, başucunda 8 kat sayılır; çömelerek yürümek her yerde sessizdir. [V]
+- Uyandırılıp yeniden uyuyan sahip o gece daha hafif uyur. [E] Aynı ses sayacı bir uyanıştan sonra 2, iki ve sonrasında 3 kat hızlı doldurur; tek gözü aralık uyur ve yüzünün altında "Uykusu hafif" yazar. Yeni gün derin uykuyla başlar. [V]
 - Konuşma şiddeti, perde değişmeden önceki mikrofon sesinden ölçülür. Boy konuşmanın gürültüsünü değiştirmez, yalnızca perdesini değiştirir. [V]
 - Denge hedefi [V]: yalnızca yürümek sahibi uyandırmaz, beş kişi birden koşarsa birkaç saniyede, tek kişi uzakta aralıksız bağırırsa yaklaşık 20, başucunda bağırırsa 1-2 saniyede uyanır. Kesin sayılar `core/tuning.gd` içindedir.
 
@@ -63,7 +64,7 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 - Her saklanma yerinin en fazla boyu vardır: sandık 1,30 m, yatak altı 1,60 m, dolap 2,00 m, perde sınırsız ama ayakları görünür. [V] Böylece uzun arkadaş saklanmak için boyunu geri vermek zorunda kalır.
 - Saklanırken konuşan oyuncu duyulur. [V]
 - Gördüğünü kovalar. Yakaladığını zindana atar; bir arkadaşı kapıyı açınca çıkar. Herkes zindandaysa gün biter. [V]
-- Kimseyi bulamayınca döner, "Ev sahibi uyumaya gitti" uyarısı çıkar [E] ve sayaç sıfırlanır. [V]
+- Kimseyi bulamayınca döner, "Ev sahibi uyumaya gitti" uyarısı çıkar [E] ve sayaç sıfırlanır, ama artık daha hafif uyur (bkz. Gürültü sayacı). [V]
 
 ### Eşyalar
 - Her eşyanın değeri, ağırlığı ve durduğu yükseklik vardır. Yüksekteki değerli eşya boy ister. [E]

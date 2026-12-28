@@ -61,6 +61,8 @@ const METER_DECAY := 4.0         # /sn
 # Uyuyan sahibe yakın gürültü sayacı daha hızlı doldurur: METER_FAR / uzaklık kat. Okuyan: NoiseRules.closeness
 const METER_FAR := 20.0          # m, bu kadar uzakta ve ötesinde gürültü olduğu gibi sayılır
 const METER_CLOSE_MAX := 8.0     # başucunda (2,5 m ve yakını) en çok bu kat
+# O gece uyandırıldıkça uykusu hafifler: ilk uykusunda 1 kat, bir kez uyandıktan sonra 2 kat... Okuyan: NoiseRules.light_sleep
+const METER_LIGHT_SLEEP := [1.0, 2.0, 3.0]
 
 # Kedi
 const CAT_WAKE_AT := 2.0

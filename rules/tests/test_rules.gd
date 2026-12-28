@@ -12,6 +12,7 @@ var meters: Array[float] = []
 var times: Array[int] = []
 var loot: Array = []
 var crews: Array[int] = []
+var sleeps: Array[int] = []
 
 
 func before_each() -> void:
@@ -24,6 +25,7 @@ func before_each() -> void:
 		crews.append(players)
 		log.append("CREW %d" % players))
 	EventBus.loot_total_changed.connect(func(t: int, q: int) -> void: loot.append([t, q]))
+	EventBus.owner_sleep_changed.connect(func(wakings: int) -> void: sleeps.append(wakings))
 
 
 func after_each() -> void:
@@ -191,6 +193,32 @@ func test_closeness() -> void:
 	check("başucunda bağıran %.1f sn'de uyandırır" % shout, shout < 2.0)
 	var sneak := Tuning.STEP_CROUCH * Tuning.METER_CLOSE_MAX * Tuning.SPEED_CROUCH / BodyTuning.STRIDE_CROUCH
 	check("çömelip yanına sokulan uyandırmaz", sneak < Tuning.METER_DECAY)
+	check("uykusu en hafifken de uyandırmaz", sneak * NoiseRules.light_sleep(99) < Tuning.METER_DECAY)
+
+
+## Uyandırılıp yeniden uyuyan sahip daha kolay uyanır; yeni gece derin uykuda başlar.
+func test_light_sleep() -> void:
+	var m := NoiseMeter.new()
+	var times := PackedFloat32Array()
+	for waking in 4:
+		var before := NoiseRules.light_sleep(waking - 1)
+		check("%d. uykusunda %.0f kat" % [waking + 1, NoiseRules.light_sleep(waking)], NoiseRules.light_sleep(waking) >= before)
+		var seconds := 0.0
+		while not m.is_full() and seconds < 60.0:
+			m.add(Tuning.VOICE_SHOUT / 10.0, EventBus.NoiseKind.ITEM, 1)
+			m.tick(0.1)
+			seconds += 0.1
+		times.append(seconds)
+		m.doze()
+		check("uyuyunca sayaç boşalır", m.value == 0.0 and m.wakings == waking + 1)
+	print("uzaktan bağırınca uyanma: %s sn" % [times])
+	check("ikinci uykusunda en az iki kat çabuk uyanır", times[1] < times[0] * 0.5)
+	check("üçüncüde daha da çabuk", times[2] < times[1])
+	equal("sonrası üçüncü gibi", times[3], times[2])
+	m.reset()
+	m.add(10.0, EventBus.NoiseKind.ITEM, 1)
+	m.tick(0.0)
+	check("yeni gece derin uykuda", m.wakings == 0 and is_equal_approx(m.value, 10.0))
 
 
 func _write_raw(text: String) -> void:
@@ -253,12 +281,17 @@ func test_director() -> void:
 	check("sahip ararken dolu kalır", meters == [Tuning.METER_MAX])
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
 	check("sahip uyuyunca sıfırlanır ve uyarı çıkar", meters == [Tuning.METER_MAX, 0.0] and log.back() == "TOAST_OWNER_ASLEEP")
+	equal("uykusunun hafiflediği bir kez duyurulur", sleeps, [1])
 	var before := log.size()
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
 	check("ikinci uyku bildirimi uyarı üretmez", log.size() == before)
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
 	check("gürültüsüz uyanınca da dolar", meters.back() == Tuning.METER_MAX and log.back() == "TOAST_OWNER_AWAKE")
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	equal("ikinci uyanıştan sonra", sleeps, [1, 2])
+	_noise(20.0)
+	d.meter.tick(0.0)
+	near("aynı gürültü daha çok doldurur", d.meter.value, 20.0 * NoiseRules.light_sleep(2))
 	EventBus.item_secured.emit(1, quota)
 	EventBus.item_secured.emit(2, 100)
 	check("hedef uyarısı bir kez", log.count("TOAST_QUOTA_REACHED") == 1 and loot.back() == [quota + 100, quota])
@@ -269,6 +302,7 @@ func test_director() -> void:
 	d = _director(self)
 	d._physics_process(0.1)
 	check("yeniden açılınca 2. gün", log == ["CREW 1", "LOBBY 2"])
+	equal("yeni gün derin uykuyla başlar", d.meter.wakings, 0)
 	EventBus.phase_advance_requested.emit()
 	EventBus.player_caught.emit(1)
 	check("tek oyuncu yakalanınca biter", log.back() == "GAME_OVER 2")

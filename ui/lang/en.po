@@ -85,6 +85,9 @@ msgstr "Target reached!"
 msgid "TOAST_GRABBED"
 msgstr "You're stuck! Call for help!"
 
+msgid "OWNER_LIGHT_SLEEP"
+msgstr "Sleeping lightly"
+
 msgid "OWNER_DEAF"
 msgstr "Can't hear a thing"
 
