@@ -17,8 +17,16 @@ static func connected(from: Node3D, to: Node3D, max_distance: float) -> bool:
 	var b := to.global_position
 	if body_distance(a, from.body_height, b, to.body_height) > max_distance:
 		return false
-	return not wall_between(from.get_world_3d().direct_space_state,
-			a + Vector3.UP * from.body_height * CHEST, b + Vector3.UP * to.body_height * CHEST)
+	var space := from.get_world_3d().direct_space_state
+	if not wall_between(space, a + Vector3.UP * from.body_height * CHEST, b + Vector3.UP * to.body_height * CHEST):
+		return true
+	# Devin göğsü ile cücenin göğsü arasına raf girebilir; yan yana duruyorlarsa cücenin hizasından da bakılır.
+	var low := maxf(a.y, b.y)
+	var high := minf(a.y + from.body_height, b.y + to.body_height)
+	if high <= low:
+		return false
+	var level := lerpf(low, high, CHEST)
+	return not wall_between(space, Vector3(a.x, level, a.z), Vector3(b.x, level, b.z))
 
 ## Bakış çizgisinin gövdeye en yakın geçtiği mesafe. Arkadaki gövde için INF.
 static func aim_miss(eye: Vector3, look: Vector3, feet: Vector3, height: float) -> float:

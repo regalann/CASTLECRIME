@@ -76,7 +76,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 - **ses, seviye:** mırıldanma `humming_changed` ile başlar ve biter; host saniyede dört kez `noise_made` (VOICE, `VOICE_NORMAL`) yayar. Sesle açılan engel konuşmayla mırıldanmayı ayırmaz.
 - **hud:** `height_target_changed` boy verme ipucunu açıp kapatır; `height_flow_stopped` nedeni söyler. Menü açılınca `PlayerRig.controls_enabled = false`; fareyi yakalayıp bırakmak da menünün işidir. Ayar ekranı `Controls` içindeki değişkenleri yazar.
 
-**Kural [E]:** kimse kendi kendine uzayıp kısalamaz; boy yalnızca bir oyuncu diğerine verince değişir.
+**Kural [E]:** kimse kendi kendine uzayıp kısalamaz; boy yalnızca bir oyuncu diğerine verince değişir. Alanın üst sınırı yoktur: herkes cüceye, biri deve dönüşebilir. Veren `HEIGHT_MIN` boyunda durur.
 
 ## Varsayımlar [V]
 

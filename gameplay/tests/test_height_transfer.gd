@@ -80,6 +80,27 @@ func test_four_dwarfs_make_a_giant() -> void:
 	give(2, 0)
 	near("dev, cüceye boyunu geri verebilir", host.height_of(1), Tuning.HEIGHT_MIN + 0.25, 0.01)
 
+func _until_stopped(count: int) -> void:
+	for i in 1200:
+		if stops.size() >= count:
+			return
+		await frames(1)
+
+## Dev ile cüce arasına giren raf aktarımı kesmez, duvar keser.
+func test_giant_and_dwarf_around_a_shelf() -> void:
+	give(1, 2)
+	give(3, 2)
+	await _until_stopped(2)
+	stops.clear()
+	wall(Vector3(0.1, 0.1, 6.0), Vector3(0.75, (Tuning.HEIGHT_MIN + host.height_of(2)) * 0.35, 0.0))
+	await frames(2)
+	give(2, 1)
+	await frames(10)
+	equal("raf kesmez", stops, [] as Array[EventBus.HeightStop])
+	wall(Vector3(0.1, 8.0, 6.0), Vector3(0.75, 4.0, 0.0))
+	await frames(3)
+	equal("duvar keser", stops, [Stop.OUT_OF_RANGE] as Array[EventBus.HeightStop])
+
 func test_mutual_giving_refused() -> void:
 	give(1, 2)
 	give(2, 1)
