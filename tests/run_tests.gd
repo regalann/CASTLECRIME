@@ -1,47 +1,67 @@
 extends SceneTree
-## godot --headless --path . --script res://tests/run_tests.gd
-var failed := 0
-var count := 0
+## Projedeki bütün test_*.gd dosyalarını bulur ve çalıştırır. Kolay yolu: tests/run.sh
+## godot --headless --path . --script res://tests/run_tests.gd [-- süzgeç]
 
-func check(name: String, ok: bool) -> void:
-	count += 1
-	if not ok:
-		failed += 1
-		printerr("HATA: ", name)
+var _catcher := ErrorCatcher.new()
+var _failed: Array[String] = []
+var _tests := 0
+var _checks := 0
 
-## Verilen kişi sayısı ve adım temposuyla sayacın dolma süresi; 600 sn'de dolmazsa INF.
-func time_to_wake(per_second: float) -> float:
-	var m := 0.0
-	for i in 6000:
-		m = NoiseRules.meter_after(m, per_second * 0.1, 0.1)
-		if m >= Tuning.METER_MAX:
-			return (i + 1) * 0.1
-	return INF
+func _initialize() -> void:
+	OS.add_logger(_catcher)
+	_run.call_deferred()
 
-func _init() -> void:
-	var b := Tuning.HEIGHT_BASE
-	check("normal boy hız 1", is_equal_approx(HeightRules.speed_mult(b), 1.0))
-	check("uzun yavaş, kısa hızlı", HeightRules.speed_mult(2.5) < 1.0 and HeightRules.speed_mult(1.2) > 1.0)
-	check("uzun gürültülü, kısa sessiz", HeightRules.step_noise_mult(2.5) > 1.0 and HeightRules.step_noise_mult(1.2) < 1.0)
-	check("uzun kalın, kısa ince ses", HeightRules.voice_pitch(2.5) < 1.0 and HeightRules.voice_pitch(1.2) > 1.0)
-	var r := HeightRules.transfer(b, b, 0.3)
-	check("aktarım", is_equal_approx(r[0], b - 0.3) and is_equal_approx(r[1], b + 0.3))
-	r = HeightRules.transfer(1.1, 2.0, 5.0)
-	check("veren alt sınırda durur", is_equal_approx(r[0], 1.0) and is_equal_approx(r[1], 2.1))
-	r = HeightRules.transfer(b, 2.6, 5.0)
-	check("alan üst sınırda durur", is_equal_approx(r[1], 2.7))
-	check("toplam korunur", is_equal_approx(r[0] + r[1], b + 2.6))
-	check("normal boy kediyi korkutamaz", not HeightRules.scares_cat(b))
-	check("tek arkadaş kediyi korkutacak kadar verebilir", HeightRules.scares_cat(HeightRules.transfer(b, b, 0.35)[1]))
-	check("çömelen uzaktan duyulmaz", NoiseRules.perceived(Tuning.STEP_CROUCH, 1.5) == 0.0)
-	check("koşan 6 m'den duyulur", NoiseRules.perceived(Tuning.STEP_RUN, 6.0) > 0.0)
-	var one_walk := time_to_wake(Tuning.STEP_WALK * 2.0)
-	var five_walk := time_to_wake(Tuning.STEP_WALK * 2.0 * 5)
-	var five_run := time_to_wake(Tuning.STEP_RUN * 3.0 * 5)
-	check("tek yürüyen sahibi uyandırmaz", one_walk == INF)
-	check("beş koşan beş yürüyenden çabuk uyandırır", five_run < five_walk)
-	check("hedef her gün artar", DayRules.quota(1) == 500 and DayRules.quota(2) > DayRules.quota(1))
-	print("sahip uyanma süresi: 5 yürüyen %.0f sn, 5 koşan %.0f sn, 1 bağıran %.0f sn" % [five_walk, five_run, time_to_wake(Tuning.VOICE_SHOUT)])
-	print("hedefler: ", [1, 2, 3, 4, 5].map(DayRules.quota))
-	print("%d kontrol, %d hata" % [count, failed])
-	quit(1 if failed else 0)
+func _run() -> void:
+	await process_frame
+	var args := OS.get_cmdline_user_args()
+	var filter := args[0] if args.size() > 0 else ""
+	for path in ProjectFiles.find(["gd"]):
+		if path.get_file().begins_with("test_") and path.get_file() != "test_case.gd":
+			await _run_file(path, filter)
+	if _tests == 0:
+		_failed.append("Hiç test bulunamadı (süzgeç: '%s')" % filter)
+	for f in _failed:
+		printerr("HATA: ", f)
+	print("SONUÇ: %d test, %d kontrol, %d hata" % [_tests, _checks, _failed.size()])
+	OS.remove_logger(_catcher)
+	quit(1 if _failed else 0)
+
+func _run_file(path: String, filter: String) -> void:
+	_catcher.take()
+	var script := load(path) as GDScript
+	if script == null or not script.can_instantiate():
+		_failed.append("%s açılamadı\n    %s" % [path, "\n    ".join(_catcher.take())])
+		return
+	var instance: Object = script.new()
+	if not instance is TestCase:
+		_failed.append("%s TestCase'ten türemiyor" % path)
+		if not instance is RefCounted:
+			instance.free()
+		return
+	instance.free()
+	for m in script.get_script_method_list():
+		var method: String = m.name
+		var label := "%s:%s" % [path.trim_prefix("res://"), method]
+		if method.begins_with("test_") and (filter.is_empty() or filter in label):
+			await _run_test(script, method, label)
+
+## Her test temiz bir örnekle çalışır.
+func _run_test(script: GDScript, method: String, label: String) -> void:
+	var test: TestCase = script.new()
+	root.add_child(test)
+	_catcher.take()
+	var start := Time.get_ticks_msec()
+	await test.before_each()
+	await test.call(method)
+	await test.after_each()
+	var problems := test.failures.duplicate()
+	_tests += 1
+	_checks += test.checks
+	if test.checks == 0:
+		problems.append("hiç kontrol yapmadı")
+	test.queue_free()
+	await process_frame
+	problems.append_array(_catcher.take())
+	if problems:
+		_failed.append("%s\n    %s" % [label, "\n    ".join(problems)])
+	print("%s %s (%d ms)" % ["KALDI" if problems else "geçti", label, Time.get_ticks_msec() - start])
