@@ -215,6 +215,31 @@ func test_the_owner_gets_up_angrier_each_time() -> void:
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
 	check("uyuyunca öfkesi geçmiyor", not rage.is_burning() and not await hissed.call(0.8))
 
+## Sahip yalnızca kovalarken ve hızlıyken toz kaldırır; ikinci kovalamada tozu ikiye katlanmaz.
+func test_the_chasing_owner_kicks_up_dust() -> void:
+	var castle_owner := Beast.new()
+	_in_group(castle_owner, &"castle_owner")
+	var run := func(speed: float) -> void:
+		for i in 60:
+			castle_owner.position.x += speed / 60.0
+			for dust: ChaseDust in castle_owner.find_children("*", "ChaseDust", false, false):
+				dust._process(1.0 / 60.0)
+	for again in 2:
+		castle_owner.state = EventBus.OwnerState.CHASING
+		EventBus.owner_state_changed.emit(EventBus.OwnerState.CHASING)
+	await process_frames()
+	var found := castle_owner.find_children("*", "ChaseDust", false, false)
+	equal("sahibin ardındaki toz", found.size(), 1)
+	var dust: ChaseDust = found[0]
+	run.call(2.0)
+	check("ağır yürürken toz kalkıyor", not dust.is_blowing())
+	run.call(5.0)
+	check("koşarken toz kalkmıyor", dust.is_blowing())
+	near("ölçülen hız", dust.speed, 5.0, 0.2)
+	castle_owner.state = EventBus.OwnerState.SEARCHING
+	run.call(5.0)
+	check("kovalamıyorken toz kalkıyor", not dust.is_blowing())
+
 func test_giants_shake_only_those_nearby() -> void:
 	var camera := Camera3D.new()
 	add_child(camera)
@@ -539,6 +564,87 @@ func test_a_talking_friend_is_easy_to_find() -> void:
 	EventBus.talking_changed.emit(friend.peer_id, false)
 	lines._process(VoiceLines.SYLLABLE.y)
 	check("susunca çizgiler duruyor", not lines.visible)
+
+## Saklanma yerine giren arkadaş: gerçek görüntüsü, saklanma yerinin gerçek modeli.
+func _hide_friend(tag: StringName, height: float, peer_id := 3) -> Player:
+	var spot := Hazard.new()
+	spot.tag = tag
+	spot.id = 30 + peer_id
+	spot.add_child((load("res://assets/hide_spots/hide_%s.glb" % tag) as PackedScene).instantiate())
+	_in_group(spot, LevelMarker.GROUPS[LevelMarker.Kind.HIDE], Vector3(peer_id * 4.0, 0, 0))
+	var friend := Player.new()
+	friend.peer_id = peer_id
+	friend.height = height
+	(_with_view(friend, "thief_view") as ThiefView).dress(1)
+	_in_group(friend, &"players", spot.position)
+	friend.hide()
+	EventBus.hide_entered.emit(spot.id, peer_id)
+	return friend
+
+func _heads() -> Array[Node]:
+	return find_children("*", "PeekingHead", true, false)
+
+func _settle_heads() -> void:
+	await process_frames()
+	for head: PeekingHead in _heads():
+		for i in 90:
+			head._process(1.0 / 30.0)
+
+## Sandıkta saklananın gözleri kapağın aralığındadır; aralayınca başı çıkar, nefesini tutunca eğilir, çıkınca kalmaz.
+func test_eyes_peek_out_of_the_chest() -> void:
+	var friend := _hide_friend(&"chest", 1.2)
+	_hide_friend(&"chest", 1.2, Net.my_id())
+	await _settle_heads()
+	equal("sandıktan bakan baş", _heads().size(), 1)
+	var head: PeekingHead = _heads()[0]
+	equal("başın yeri; kendi başını kendisi görmez", head.spot_id, 33)
+	var rim := 0.74
+	var gap := 0.89 * sin(-HideSpot.PARTS["chest_lid"][1] as float)
+	var eyes := head.global_transform * Vector3(0.0, 0.0, 0.19)
+	check("gözleri aralıkta değil: %.2f" % eyes.y, eyes.y > rim - 0.06 and eyes.y < rim + gap)
+	check("başı sandığın önünden taşıyor: %.2f" % eyes.z, eyes.z < 0.37)
+	EventBus.hide_state_changed.emit(33, HideSpot.AJAR)
+	await _settle_heads()
+	check("kapağı aralayınca başı çıkmıyor", head.is_out() and head.position.y > rim)
+	EventBus.hide_state_changed.emit(33, HideSpot.HOLDING)
+	await _settle_heads()
+	var top := head.position.y + BodyStretch.HEAD - PeekingHead.EYES
+	check("nefesini tutunca başı görünüyor: %.2f" % top, top < rim)
+	EventBus.hide_exited.emit(33, friend.peer_id)
+	await process_frames()
+	equal("çıkanın yerinde kalan baş", _heads().size(), 0)
+
+## Perdedeki başını dışarı uzatır, uyanık sahip yaklaşınca içeri çeker. Dolaptakinin kendi gövdesi görünür.
+func test_a_head_pokes_out_of_the_curtain() -> void:
+	var friend := _hide_friend(&"curtain", 1.7)
+	_hide_friend(&"wardrobe", 1.7, 5)
+	var castle_owner := Beast.new()
+	castle_owner.state = EventBus.OwnerState.SLEEPING
+	_in_group(castle_owner, &"castle_owner", Vector3(14, 0, 1))
+	await _settle_heads()
+	equal("perdeden bakan baş", _heads().size(), 1)
+	var head: PeekingHead = _heads()[0]
+	check("başı perdenin önünde değil", head.visible and head.is_out())
+	near("başı kendi boyunda değil", head.position.y, 1.7 - BodyTuning.EYE_BELOW_TOP, 0.02)
+	check("şapkası yok", head.find_children("*hat_bowler*", "MeshInstance3D", true, false).size() == 1)
+	EventBus.talking_changed.emit(3, true)
+	await _settle_heads()
+	check("konuşurken çizgileri çıkmıyor", (head.find_children("*", "VoiceLines", true, false)[0] as VoiceLines).talking)
+	EventBus.hide_exited.emit(33, friend.peer_id)
+	EventBus.hide_entered.emit(33, friend.peer_id)
+	await _settle_heads()
+	head = _heads()[0]
+	var lines: VoiceLines = head.find_children("*", "VoiceLines", true, false)[0]
+	check("konuşurken saklanan susmuş görünüyor", lines.talking)
+	castle_owner.state = EventBus.OwnerState.SEARCHING
+	await _settle_heads()
+	check("uyanık sahibin burnunun dibinde bakıyor", not head.visible and not lines.talking)
+	castle_owner.position.x = 40.0
+	await _settle_heads()
+	check("sahip gidince yeniden bakmıyor", head.visible and head.is_out())
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 2)
+	await process_frames()
+	equal("yeni günde kalan baş", _heads().size(), 0)
 
 ## Çalınan eşyanın yerinde izi ve alanın renginde kart kalır; eşya sonra nereden alınırsa alınsın yenisi çıkmaz.
 func test_a_stolen_thing_leaves_a_trace_and_a_card() -> void:
