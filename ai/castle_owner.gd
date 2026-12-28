@@ -71,7 +71,8 @@ func think(delta: float) -> void:
 		return
 	var busy := state == State.SEARCHING and _step in [Step.RISE, Step.GRAB]
 	_suspect_at = Vector3.INF
-	_watch(delta)
+	if _step != Step.RISE or state != State.SEARCHING:
+		_watch(delta)
 	if not busy and state != State.CHASING:
 		var thief := _noticed()
 		if thief:

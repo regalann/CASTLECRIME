@@ -54,7 +54,18 @@ var log: Array = []             # [sinyal, alanlar...], sırayla
 var _links: Array = []
 
 func before_each() -> void:
-	level = load("res://levels/castles/castle_01.tscn").instantiate()
+	await open_castle("res://levels/castles/castle_01.tscn")
+	for signal_name: StringName in [&"cat_state_changed", &"owner_state_changed", &"drop_forced", &"bait_finished", &"player_caught"]:
+		var record := func(...args: Array) -> void: log.append([signal_name] + args)
+		EventBus.connect(signal_name, record)
+		_links.append([signal_name, record])
+
+## Şatoyu ve canlılarını kurar; açık olan varsa onun yerine geçer.
+func open_castle(path: String) -> void:
+	if level:
+		creatures.free()
+		level.free()
+	level = load(path).instantiate()
 	add_child(level)
 	await level.wait_navigation()
 	await frames(1)
@@ -63,13 +74,9 @@ func before_each() -> void:
 	creatures.set_physics_process(false)
 	creatures.setup(level)
 	creatures.active = true
-	cat = creatures.cats[0]
+	cat = creatures.cats[0] if creatures.cats else null
 	lord = creatures.castle_owner
 	lord.use_random_seed(7)
-	for signal_name: StringName in [&"cat_state_changed", &"owner_state_changed", &"drop_forced", &"bait_finished", &"player_caught"]:
-		var record := func(...args: Array) -> void: log.append([signal_name] + args)
-		EventBus.connect(signal_name, record)
-		_links.append([signal_name, record])
 
 func after_each() -> void:
 	for link: Array in _links:
