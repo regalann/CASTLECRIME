@@ -71,4 +71,5 @@ func test_a_heist_sounds_alive() -> void:
 	Net.leave()
 	await get_tree().create_timer(1.0).timeout
 	equal("odadan çıkınca şato susar", _loops(), [])
-	check("menü müziği döner", music.is_lobby_playing())
+	# Çalan kısa müzik bitince başlar; o, oyun saatiyle değil gerçek saatle ilerler.
+	check("menü müziği döner", await _until(music.is_lobby_playing, 10.0))

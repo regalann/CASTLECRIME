@@ -24,8 +24,9 @@ const NOISES: Dictionary[StringName, StringName] = {
 	&"glass": &"item/break", &"parrot": &"parrot/squawk", &"penguins": &"penguins/chatter", &"soldiers": &"soldiers/horn",
 	&"fog": &"fog/cough", &"mimic": &"mimic/bite", &"dragon": &"dragon/roar",
 }
-## Art arda gürültü çıkaran engelin sesi en az bu aralıkla çalar (sn). Penguen sürüsü yürürken yarım saniyede bir duyurur.
-const NOISE_GAP: Dictionary[StringName, float] = { &"penguins": 1.0 }
+## Art arda gürültü çıkaran engelin sesi en az bu aralıkla çalar (sn). Penguen sürüsü yürürken yarım saniyede bir
+## duyurur; pay, her ikinci duyurunun kare kaymasıyla kaçmaması içindir.
+const NOISE_GAP: Dictionary[StringName, float] = { &"penguins": 0.9 }
 ## Yürüyen engeller: [adım sesi, adım boyu (m)].
 const STEPS: Dictionary[StringName, Array] = {
 	&"geese": [&"step/goose", 0.35], &"penguins": [&"step/penguin", 0.4], &"soldiers": [&"step/soldier", 0.4],
@@ -45,7 +46,7 @@ var _on: Dictionary[StringName, bool] = {}
 var _warn_in: Dictionary[StringName, float] = {}
 var _loops: Dictionary[StringName, SoundLoop] = {}
 var _gong_wait := 0.0
-var _noise_at: Dictionary[StringName, int] = {}   # engel -> son gürültü sesinin anı (ms)
+var _quiet: Dictionary[StringName, float] = {}    # engel -> gürültü sesinin yeniden çalabilmesine kalan (sn)
 var _cleared: Dictionary[int, bool] = {}          # dağıtılmış sislerin engel kimliği
 var _strides := Strides.new()
 var _in_heist := false
@@ -65,7 +66,7 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 	_on.clear()
 	_warn_in.clear()
 	_strides.clear()
-	_noise_at.clear()
+	_quiet.clear()
 	_cleared.clear()
 	if not _in_heist:
 		for tag in _loops:
@@ -80,6 +81,8 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 func _process(delta: float) -> void:
 	if not _in_heist:
 		return
+	for tag in _quiet:
+		_quiet[tag] -= delta
 	for tag in _warn_in.keys():
 		_warn_in[tag] -= delta
 		if _warn_in[tag] <= 0.0:
@@ -133,10 +136,9 @@ func _on_noise_made(at: Vector3, _loudness: float, kind: EventBus.NoiseKind, pee
 	var tag := _noisy(at, peer_id)
 	if not tag:
 		return
-	var now := Time.get_ticks_msec()
-	if now - _noise_at.get(tag, -100000) < NOISE_GAP.get(tag, 0.0) * 1000.0:
+	if _quiet.get(tag, 0.0) > 0.0:
 		return
-	_noise_at[tag] = now
+	_quiet[tag] = NOISE_GAP.get(tag, 0.0)
 	# Öksüren oyuncu boyuna göre ince veya kalın öksürür.
 	var body := GameAudio.find_player(get_tree(), peer_id) if tag == &"fog" else null
 	_sfx.play(NOISES[tag], at, 0.0, HeightRules.voice_pitch(body.height) if body else 1.0)

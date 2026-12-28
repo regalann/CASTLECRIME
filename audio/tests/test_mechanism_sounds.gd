@@ -176,7 +176,7 @@ func test_noises_in_every_castle_come_from_their_own_obstacle() -> void:
 				continue
 			if node is LevelMarker and tag not in [&"cuckoo", &"glass", &"fog"]:
 				continue   # gürültüyü canlısı çıkarır
-			(sfx.get_node(^"../Obstacles") as ObstacleSounds)._noise_at.clear()
+			(sfx.get_node(^"../Obstacles") as ObstacleSounds)._quiet.clear()
 			heard.clear()
 			EventBus.noise_made.emit(node.global_position, 3.0, EventBus.NoiseKind.OBSTACLE, 1 if tag == &"fog" else 0)
 			var cues := heard.map(func(h: Array) -> StringName: return h[0])
