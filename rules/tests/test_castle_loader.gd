@@ -59,6 +59,16 @@ func test_new_day_brings_new_castle() -> void:
 	check("aynı güne dönünce şato baştan kurulur", l.castle != second)
 
 
+## Kendi sahnemizle değil, gerçek şato listesiyle.
+func test_real_castles_load() -> void:
+	var l := CastleLoader.new()
+	add_child(l)
+	for day in [1, 2, 10, 11]:
+		EventBus.phase_changed.emit(Phase.LOBBY, day)
+		check("%d. günün şatosu yüklenir" % day, await _until(func() -> bool: return l.is_loaded(day)))
+		equal("%d. günün şatosu doğru sahne" % day, l.castle.scene_file_path, CastleList.scene_for_day(day))
+
+
 func test_late_joiner_loads_during_heist() -> void:
 	var l := _loader(self)
 	EventBus.phase_changed.emit(Phase.HEIST, 3)
