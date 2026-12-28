@@ -1,64 +1,6 @@
-extends TestCase
+extends BodyTestCase
 ## Çalıştırma: tests/run.sh test_player
 ## Gerçek fizik motorunda kısa sahneler kurar.
-
-const SPEEDUP := 20
-
-var world: Node3D
-var noises: Array[Dictionary] = []
-
-func before_each() -> void:
-	# Oyun saati hızlanır, bir fizik adımı yine 1/60 saniye kalır.
-	Engine.time_scale = SPEEDUP
-	Engine.physics_ticks_per_second = 60 * SPEEDUP
-	Engine.max_physics_steps_per_frame = 8 * SPEEDUP
-	EventBus.noise_made.connect(_on_noise)
-
-func after_each() -> void:
-	EventBus.noise_made.disconnect(_on_noise)
-	Engine.time_scale = 1.0
-	Engine.physics_ticks_per_second = 60
-	Engine.max_physics_steps_per_frame = 8
-
-func _on_noise(pos: Vector3, loudness: float, kind: EventBus.NoiseKind, id: int) -> void:
-	noises.append({"pos": pos, "loudness": loudness, "kind": kind, "id": id})
-
-func verify(what: String, ok: bool, detail: Variant = "") -> void:
-	check("%s %s" % [what, detail], ok)
-
-func fresh() -> void:
-	if world:
-		world.free()
-	world = Node3D.new()
-	add_child(world)
-	box(Vector3(0, -0.5, 0), Vector3(80, 1, 80))
-	noises.clear()
-
-func box(center: Vector3, size: Vector3, tilt := 0.0) -> void:
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	shape.shape = BoxShape3D.new()
-	shape.shape.size = size
-	body.add_child(shape)
-	body.position = center
-	body.rotation.x = tilt
-	world.add_child(body)
-
-func spawn(height: float, at := Vector3.ZERO, id := 1) -> PlayerBody:
-	var p := preload("res://player/player.tscn").instantiate()
-	p.peer_id = id
-	p.position = at
-	p.height = height
-	p._shown_height = height
-	p.body_height = height
-	world.add_child(p)
-	return p
-
-func flat_speed(p: PlayerBody) -> float:
-	return Vector2(p.velocity.x, p.velocity.z).length()
-
-func step_sum() -> float:
-	return noises.reduce(func(a: float, n: Dictionary) -> float: return a + n.loudness, 0.0)
 
 func test_speed_and_steps() -> void:
 	var per_second := {}
@@ -326,17 +268,6 @@ func test_landing_and_teleport() -> void:
 	await frames(30)
 	verify("ışınlanma ses çıkarmaz", noises.is_empty(), noises)
 
-func loot(mass: float, at: Vector3) -> LootBody:
-	var item: LootBody = LootBody.new()
-	item.mass = mass
-	var shape := CollisionShape3D.new()
-	shape.shape = BoxShape3D.new()
-	shape.shape.size = Vector3.ONE * 0.3
-	item.add_child(shape)
-	item.position = at
-	world.add_child(item)
-	return item
-
 func test_loot() -> void:
 	var loud := {}
 	for d: float in [0.5, 2.0]:
@@ -359,3 +290,18 @@ func test_loot() -> void:
 	await frames(90)
 	verify("hafif eşya itilir, ağır eşya durur", light.position.z < -1.5 and heavy.position.z > -1.1, [light.position, heavy.position])
 	verify("yere bastıkları yer bozulmaz", absf(a.position.y) < 0.05 and absf(b.position.y) < 0.05, [a.position, b.position])
+
+func test_closed_door() -> void:
+	fresh()
+	var door := box(Vector3(0, 1, 0), Vector3(3, 2, 0.1))
+	door.collision_layer = BodyTuning.LAYER_DOOR
+	var p := spawn(1.85, Vector3(0, 0, 2))
+	var item := loot(1.0, Vector3(1, 0.15, 1))
+	item.linear_velocity = Vector3(0, 0, -6)
+	p.move_input = Vector2(0, -1)
+	await frames(60)
+	verify("kapalı kapı oyuncuyu durdurur", p.position.z > 0.2, p.position)
+	verify("kapalı kapı eşyayı durdurur", item.position.z > 0.0, item.position)
+	door.collision_layer = 0
+	await frames(60)
+	verify("açılınca geçilir", p.position.z < -1.0, p.position)
