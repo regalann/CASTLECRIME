@@ -2,7 +2,7 @@
 
 Her ajan işe başlamadan önce bu belgeyi ve `ajanlar.md` dosyasını okur. Bir kural burada yazıyorsa ona uyulur; değişmesi gerekiyorsa mimari masasına yazılır.
 
-**Motor:** karar bekleniyor, öneri Godot 4.8. Karar gelene kadar motora özgü kod yazılmaz; tasarım, tablo ve kaynak araştırması yapılabilir. 1, 2, 3 ve 6. bölümler motordan bağımsızdır.
+**Motor:** Godot 4.8 (28 Aralık 2026'da seçildi). Herkes aynı sürümü kullanır: 4.8-stable, standart (GDScript) paket.
 
 **İşaretler:** [E] oyun sahibinin isteği. [V] bizim varsayımımız; oyun sahibi isterse değişir.
 
@@ -65,7 +65,7 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 
 Sade, köşeli, abartılı oranlı karakterler; mum ışığı ve ay ışığıyla aydınlanan sıcak bir şato. Korkunç değil, komik. Düşük poligon seçimi hem performans hem depo boyutu içindir. [V] Arayüz dili Türkçe ve İngilizce; metinler koda gömülmez, anahtarla çağrılır. [V]
 
-## 4. Mimari (Godot 4.8 önerisine göre)
+## 4. Mimari
 
 - **Dil:** GDScript, tip belirterek.
 - **Ağ:** oyunculardan biri host olur. Host şunlara karar verir: boylar, gürültü sayacı, kedi, şato sahibi, eşyalar, para, gün. İstemci istek gönderir, sonucu bekler.
@@ -93,7 +93,8 @@ Hazır dosyalar:
 4. Her sahne tek başına açılıp denenebilsin.
 5. Ağ sınıfına bağlı her özellik en az iki oyuncuyla denenir.
 6. Testler: `godot --headless --path . --import`, sonra `godot --headless --path . --script res://tests/run_tests.gd`. Godot'yu GitHub'daki `godotengine/godot` 4.8-stable sürümünden indir. `/mnt/project-files` ağ diskidir; projeyi kendi diskine kopyalayıp orada çalıştır.
-7. Dosya ve sınıf adları İngilizce, açıklamalar ve oyuncunun gördüğü Türkçe.
+7. Her ajan kendi dalında çalışır, `main` dalına doğrudan yazmaz. Depo herkese açıktır: isim, e-posta, anahtar koyma.
+8. Dosya ve sınıf adları İngilizce, açıklamalar ve oyuncunun gördüğü Türkçe.
 
 ## 6. Depo ve dosya boyutu
 

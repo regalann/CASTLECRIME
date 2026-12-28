@@ -5,4 +5,4 @@ Beş arkadaşın bir şatodan eşya çaldığı, boylarını birbirine aktardı�
 - [Tasarım ve mimari](docs/tasarim.md)
 - [Ajanlar ve görev alanları](docs/ajanlar.md)
 
-Motor kararı henüz verilmedi. `core/` ve `tests/` içindeki kod Godot 4.8 önerisine göredir.
+Motor: [Godot 4.8](https://github.com/godotengine/godot/releases/tag/4.8-stable). Projeyi açmak için Godot'da `project.godot` dosyasını seç.
