@@ -61,6 +61,10 @@ static func snapshot(from: HeistStage) -> Dictionary:
 			out.doors[m.id] = door.state
 	return out
 
+## Bu makinede o oyuncunun eşyası elinde mi görünüyor?
+func hand_gap(peer_id: int) -> float:
+	return stage.hand_gap(peer_id)
+
 func place_of(item_id: int) -> Vector3:
 	return stage.interaction.items.item(item_id).global_position
 

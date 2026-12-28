@@ -135,7 +135,7 @@ func put_down(peer_id: int, i := active_item(peer_id)) -> void:
 	var ground := InteractRules.surface_below(get_world_3d(), from, hand - body.global_position.y + InteractTuning.PUT_DOWN_DEPTH, mask)
 	if ground != Vector3.INF:
 		from.y = ground.y + 0.01
-	_let_go(i, body, from, Vector3.ZERO)
+	_let_go(i, body, from, Vector3.ZERO, &"put")
 
 func throw(peer_id: int, look: Vector3) -> void:
 	var i := active_item(peer_id)
@@ -145,7 +145,7 @@ func throw(peer_id: int, look: Vector3) -> void:
 	# Cücenin elindeki büyük eşya yerin altından çıkmasın.
 	var hand := body.global_position.y + maxf(body.eye_height() - 0.2 - i.size.y * 0.5, 0.05)
 	var from := InteractRules.in_front(body, hand, i.half_width())
-	_let_go(i, body, from, InteractRules.throw_velocity(look, i.mass) + Vector3(body.velocity.x, 0.0, body.velocity.z))
+	_let_go(i, body, from, InteractRules.throw_velocity(look, i.mass) + Vector3(body.velocity.x, 0.0, body.velocity.z), &"throw")
 
 ## Kedi çarptı, sahip yakaladı: eşya elden düşer. Kırılgansa kırılır.
 func drop_forced(peer_id: int, i := active_item(peer_id)) -> void:
@@ -163,9 +163,10 @@ func drop_all(peer_id: int) -> void:
 	for i in all_held(peer_id):
 		drop_forced(peer_id, i)
 
-func _let_go(i: GameItem, body: PlayerBody, at: Vector3, speed: Vector3) -> void:
+## how: put veya throw; boşsa elinden düşmüştür.
+func _let_go(i: GameItem, body: PlayerBody, at: Vector3, speed: Vector3, how := &"") -> void:
 	var place := Transform3D(Basis(Vector3.UP, body.rotation.y + PI if body else 0.0), at)
-	_change(i, GameItem.State.LOOSE, 0, -1, i.value, place)
+	_change(i, GameItem.State.LOOSE, 0, -1, i.value, place, how)
 	i.release(at, speed)
 	if body and speed != Vector3.ZERO:
 		# Fırlatanın kendi gövdesine takılmasın.
@@ -191,7 +192,7 @@ func place_bait(peer_id: int) -> void:
 	var ground := InteractRules.surface_below(get_world_3d(), from, 1.0, BodyTuning.LAYER_WORLD)
 	if ground == Vector3.INF:
 		return
-	_change(i, GameItem.State.PLACED, 0, -1, i.value, Transform3D(Basis(Vector3.UP, body.rotation.y), ground))
+	_change(i, GameItem.State.PLACED, 0, -1, i.value, Transform3D(Basis(Vector3.UP, body.rotation.y), ground), &"put")
 	EventBus.item_dropped.emit(i.item_id, ground)
 	EventBus.bait_placed.emit(i.item_id, i.tag, ground)
 
@@ -255,8 +256,8 @@ func _physics_process(_delta: float) -> void:
 
 # --- Her makinede ---
 
-func _change(i: GameItem, state: GameItem.State, holder: int, slot: int, value: int, at: Transform3D) -> void:
-	_sync_item.rpc(hub.day, i.item_id, [state, holder, slot, value, at], false)
+func _change(i: GameItem, state: GameItem.State, holder: int, slot: int, value: int, at: Transform3D, how := &"") -> void:
+	_sync_item.rpc(hub.day, i.item_id, [state, holder, slot, value, at, how], false)
 
 @rpc("authority", "call_local", "reliable")
 func _sync_item(day: int, id: int, data: Array, late: bool) -> void:
@@ -265,8 +266,16 @@ func _sync_item(day: int, id: int, data: Array, late: bool) -> void:
 		return
 	var before := i.holder
 	var had := i.value
+	var from := i.global_transform
+	var grab := i.grab_point()
 	i.apply(data[0], data[1], data[2], data[3], data[4])
-	if not late:  # sonradan katılana eski olayların sesi çalınmaz
+	if not late:  # sonradan katılana eski olayların sesi çalınmaz, hareketi oynamaz
+		var taker := view_of(i.holder) if i.holder != before else null
+		if taker:
+			taker.take_from(from, grab)
+		var giver := view_of(before) if i.holder == 0 and data[5] else null
+		if giver:
+			giver.let_go(data[5])
 		if i.state == GameItem.State.LOOSE and i.value < had:
 			EventBus.item_broken.emit(id, i.value)
 			hub.play(&"item/break", i.global_position)
@@ -294,7 +303,7 @@ func send_all_to(peer_id: int) -> void:
 		_sync_active.rpc_id(peer_id, id, _active[id])
 	for i: GameItem in _items.values():
 		if i.state != GameItem.State.RESTING:
-			_sync_item.rpc_id(peer_id, hub.day, i.item_id, [i.state, i.holder, i.slot, i.value, i.global_transform], true)
+			_sync_item.rpc_id(peer_id, hub.day, i.item_id, [i.state, i.holder, i.slot, i.value, i.global_transform, &""], true)
 
 # --- Eldeki eşyanın görüntüsü ---
 
@@ -308,8 +317,11 @@ func _process(_delta: float) -> void:
 		if body == null:
 			i.visible = false
 			continue
-		i.global_transform = _hand_of(body, i)
 		i.visible = i.slot == active_slot(i.holder) and not hub.hiding.is_hidden(i.holder)
+		i.global_transform = _hand_of(body, i)
+		var view := view_of(i.holder) if i.visible else null
+		if view:
+			i.global_transform = view.hold_item(i.size, i.slot == InteractTuning.HANDS, i.global_transform)
 
 func _follow_snatcher(i: GameItem) -> void:
 	for node in get_tree().get_nodes_in_group(&"obstacles"):
@@ -318,17 +330,24 @@ func _follow_snatcher(i: GameItem) -> void:
 			i.global_position = hand.global_position if hand else (node as Node3D).global_position + Vector3.UP
 			return
 
+## Oyuncunun hareketli modeli; deneme gövdesinde yoktur.
+func view_of(peer_id: int) -> ThiefView:
+	var body := hub.body_of(peer_id) if peer_id != 0 else null
+	return body.get_node_or_null(^"ThiefView") as ThiefView if body else null
+
 func _hand_of(body: PlayerBody, i: GameItem) -> Transform3D:
 	var camera := hub.input.camera_of(body)
 	var big := i.slot == InteractTuning.HANDS
-	i.shrink_to(InteractTuning.VIEW_SIZE if camera and not big else 0.0)
+	var view := view_of(body.peer_id)
+	var near := view.view_scale() if view else 1.0
+	i.shrink_to(InteractTuning.VIEW_SIZE * near if camera and not big else 0.0)
 	if camera and not big:
-		return camera.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.36, -0.42, -0.62))
+		return camera.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.36, -0.42, -0.62) * near)
 	var turn := Basis(Vector3.UP, body.rotation.y)
 	var front := InteractRules.radius_of(body) + 0.12
 	if camera:
 		return Transform3D(turn.rotated(Vector3.UP, PI), camera.global_position
-				+ turn * Vector3(0.0, -0.3 - i.size.y, -front - i.size.z * 0.5))
+				+ turn * Vector3(0.0, -0.3 * minf(near, 1.0) - i.size.y, -front - i.size.z * 0.5))
 	var offset := Vector3(0.0, body.body_height * 0.35, -front - i.size.z * 0.5) if big \
 			else Vector3(0.22, body.body_height * 0.5, -front)
 	return Transform3D(turn.rotated(Vector3.UP, PI), body.global_position + turn * offset)

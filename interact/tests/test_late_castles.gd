@@ -145,6 +145,8 @@ func test_ghost_snatches_and_returns() -> void:
 	stage.interaction.items.take(1, loot)
 	EventBus.item_snatched.emit(1, 5)
 	await frames(3)
+	for i in 2:  # eşya çizim karesinde taşınır; yavaş makinede üç fizik karesi tek çizime sığar
+		await get_tree().process_frame
 	equal("kapıldı", loot.state, GameItem.State.SNATCHED)
 	equal("elinden çıktı", stage.hold_check(me).size(), 0)
 	check("hayaletin elinde görünür", loot.visible and loot.global_position.distance_to(ghost.global_position) < 1.2)

@@ -20,6 +20,8 @@ func test_two_machines_agree() -> void:
 	await _same("alınca", a)
 	var seen: Dictionary = await link.ask(a, &"report")
 	equal("istemcinin envanteri", seen.inventory, [a, [item.tag, &"", &"", &""] as Array[StringName], 0])
+	await _wait(0.7)  # el uzanır, eşya avucuna gelir
+	await _in_hand("istemcinin eşyası", a, a)
 
 	# Uzaktaki eşya istense de verilmez; yüksekteki boy ister.
 	var far := stage.low_item()
@@ -79,6 +81,8 @@ func test_two_machines_agree() -> void:
 	await link.ask(b, &"interact", [stage.key_of(item)])
 	await _wait(0.3)
 	equal("öbür istemci yerden aldı", item.holder, b)
+	await _wait(0.7)
+	await _in_hand("öbür istemcinin eşyası", b, a)
 	OS.kill(pids.pop_back())
 	var end := Time.get_ticks_msec() + 25000
 	while Net.players.has(b) and Time.get_ticks_msec() < end:
@@ -86,3 +90,9 @@ func test_two_machines_agree() -> void:
 	await _wait(0.5)
 	equal("kopanın eşyası yere düşer", item.state, GameItem.State.LOOSE)
 	await _same("kopunca", a)
+
+## Eşya hem burada hem watcher'ın makinesinde, tutanın avucunda görünür.
+func _in_hand(what: String, holder: int, watcher: int) -> void:
+	var there: Variant = await link.ask(watcher, &"hand_gap", [holder])
+	for gap: Variant in [stage.hand_gap(holder), there]:
+		check("%s elinde değil: %s m" % [what, gap], gap is float and gap < 0.1)

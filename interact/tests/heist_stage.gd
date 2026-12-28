@@ -4,6 +4,8 @@ extends Node3D
 ## özellikleriyle aranır ki seviye planı değişince testler kırılmasın.
 
 const CASTLE := "res://levels/castles/castle_01.tscn"
+const PLAIN := preload("res://player/player.tscn")
+const THIEF := preload("res://animation/thief_player.tscn")   ## oyundaki gibi, hareketli modeliyle
 
 var interaction := Interaction.new()
 var transfer := HeightTransfer.new()
@@ -45,7 +47,7 @@ func go_online(is_host: bool) -> void:
 	add_child(castles)
 	spawner = NetPlayerSpawner.new()
 	spawner.name = "Players"
-	spawner.player_scene = preload("res://player/player.tscn")
+	spawner.player_scene = THIEF
 	for i in Tuning.MAX_PLAYERS:
 		var point := Marker3D.new()
 		point.position = Vector3(12.0 + (i % 2) * 8.0, 0.0, 31.5 + i)
@@ -76,8 +78,8 @@ func steps(n: int) -> void:
 func seen(signal_name: StringName) -> Array:
 	return log.filter(func(e: Array) -> bool: return e[0] == signal_name).map(func(e: Array) -> Array: return e[1])
 
-func player(id: int, at := Vector3(0, 0, 0)) -> PlayerBody:
-	var body: PlayerBody = preload("res://player/player.tscn").instantiate()
+func player(id: int, at := Vector3(0, 0, 0), scene := PLAIN) -> PlayerBody:
+	var body: PlayerBody = scene.instantiate()
 	body.peer_id = id
 	body.position = at
 	add_child(body)
@@ -175,6 +177,17 @@ func grab(body: PlayerBody, i: GameItem) -> StringName:
 	interaction.request_interact(body.peer_id, key_of(i))
 	await steps(2)
 	return o.blocker
+
+## Sağ bileği ile elindeki küçük eşyanın ona bakan yüzü arası, tutulan yükseklikte. Eşya görünmüyorsa ya da kolu
+## onu tutmuyorsa sonsuz.
+func hand_gap(peer_id: int) -> float:
+	var i := interaction.items.active_item(peer_id)
+	var view := interaction.items.view_of(peer_id)
+	if i == null or view == null or not i.visible or not view.clips.is_playing(&"hold"):
+		return INF
+	var hand := view.global_transform * view.rig.at[HumanRig.R_HAND]
+	var held := i.global_transform * Vector3(0.0, minf(i.size.y * 0.5, ThiefView.GRIP), 0.0)
+	return hand.distance_to(held) - i.size.z * 0.5
 
 func hold_check(body: PlayerBody) -> Array:
 	return interaction.items.all_held(body.peer_id)

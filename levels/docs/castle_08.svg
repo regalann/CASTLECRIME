@@ -122,6 +122,7 @@
 <rect x="367.3" y="173.0" width="41.4" height="4.1" fill="#b08968"/>
 <rect x="199.0" y="181.0" width="5.5" height="37.1" fill="#b08968"/>
 <rect x="403.5" y="231.4" width="5.5" height="37.1" fill="#b08968"/>
+<rect x="199.0" y="361.6" width="12.5" height="17.6" fill="#b08968"/>
 <rect x="199.0" y="338.6" width="7.7" height="7.7" fill="#b08968"/>
 <rect x="31.0" y="84.2" width="33.6" height="34.7" fill="#b08968"/>
 <rect x="74.4" y="61.0" width="11.2" height="11.2" fill="#b08968"/>
@@ -288,6 +289,7 @@
 <text x="199.0" y="291.6" font-size="8" text-anchor="middle" fill="#212529">soldiers</text>
 <circle cx="203.5" cy="199.6" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="404.5" cy="250.0" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="205.2" cy="370.4" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="202.8" cy="342.4" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="406.2" cy="362.0" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="406.2" y="356.0" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>

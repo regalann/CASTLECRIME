@@ -190,7 +190,16 @@ func _interact(peer_id: int, key: StringName, slack: float) -> void:
 		return
 	var o := target.offer(body, slack)
 	if o and not o.blocker and not o.passive:
+		if not (target is HideSpot or target is ItemHandle):  # eşyaya uzanmayı ItemWorld gösterir
+			_show_reach.rpc(peer_id, o.aim_at)
 		target.perform(peer_id)
+
+## Kapıya, kola uzanan el her makinede görünür.
+@rpc("authority", "call_local", "reliable")
+func _show_reach(peer_id: int, point: Vector3) -> void:
+	var view := items.view_of(peer_id)
+	if view:
+		view.reach_to(point)
 
 func _release(peer_id: int, key: StringName) -> void:
 	var target := thing(key)

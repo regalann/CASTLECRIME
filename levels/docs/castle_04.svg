@@ -158,6 +158,7 @@
 <rect x="275.2" y="61.0" width="24.1" height="7.0" fill="#b08968"/>
 <rect x="292.8" y="104.4" width="22.4" height="22.4" fill="#b08968"/>
 <rect x="344.9" y="105.5" width="17.9" height="20.2" fill="#b08968"/>
+<rect x="328.8" y="61.0" width="17.6" height="12.5" fill="#b08968"/>
 <rect x="342.8" y="146.5" width="17.6" height="12.5" fill="#b08968"/>
 <rect x="477.6" y="93.2" width="44.8" height="22.4" fill="#b08968"/>
 <rect x="423.0" y="88.8" width="12.8" height="20.0" fill="#b08968"/>
@@ -290,7 +291,7 @@
 <line x1="136.0" y1="446.0" x2="136.0" y2="502.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="136.0" y1="460.7" x2="136.0" y2="487.3" stroke="#a5673f" stroke-width="11.0"/>
 <line x1="192.0" y1="54.0" x2="192.0" y2="110.0" stroke="#868e96" stroke-width="10.0"/>
-<line x1="192.0" y1="68.7" x2="192.0" y2="95.3" stroke="#a5673f" stroke-width="11.0"/>
+<line x1="192.0" y1="78.5" x2="192.0" y2="85.5" stroke="#66d9e8" stroke-width="11.0"/>
 <line x1="192.0" y1="110.0" x2="192.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="192.0" y1="222.0" x2="192.0" y2="278.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="192.0" y1="278.0" x2="192.0" y2="334.0" stroke="#868e96" stroke-width="10.0"/>
@@ -380,9 +381,10 @@
 <circle cx="108.0" cy="152.8" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="287.2" cy="64.5" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="304.0" cy="115.6" r="4" fill="#e0a800" stroke="#fff"/>
+<circle cx="337.6" cy="67.2" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="351.6" cy="152.8" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="332.0" cy="63.8" r="4" fill="#e0a800" stroke="#fff"/>
-<text x="332.0" y="57.8" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
+<circle cx="312.4" cy="63.8" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="312.4" y="57.8" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
 <circle cx="511.2" cy="110.0" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="547.6" cy="63.8" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="547.6" y="57.8" font-size="8" text-anchor="middle" fill="#212529">2.00 m</text>

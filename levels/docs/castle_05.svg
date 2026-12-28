@@ -308,14 +308,14 @@
 <text x="304.0" y="297.2" font-size="8" text-anchor="middle" fill="#212529">clock_gong</text>
 <circle cx="220.0" cy="177.5" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="388.0" cy="177.5" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="462.2" cy="244.4" r="4" fill="#e0a800" stroke="#fff"/>
-<text x="462.2" y="238.4" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
+<circle cx="145.8" cy="230.4" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="145.8" y="224.4" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
 <circle cx="318.0" cy="173.9" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="318.0" y="167.9" font-size="8" text-anchor="middle" fill="#212529">2.10 m</text>
 <circle cx="278.8" cy="175.8" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="278.8" y="169.8" font-size="8" text-anchor="middle" fill="#212529">2.45 m</text>
-<circle cx="145.8" cy="250.0" r="4" fill="#e0a800" stroke="#fff"/>
-<text x="145.8" y="244.0" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
+<circle cx="145.8" cy="255.6" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="145.8" y="249.6" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
 <circle cx="197.6" cy="76.4" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="318.0" cy="67.2" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="304.0" cy="152.8" r="4" fill="#2f9e44" stroke="#fff"/>

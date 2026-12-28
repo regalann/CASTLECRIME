@@ -278,6 +278,19 @@ func test_taken_item_waits_for_hand() -> void:
 	view.let_go(&"throw")
 	check("fırlatma oynamadı", view.clips.is_playing(&"throw") and not view.clips.is_playing(&"hold"))
 
+## Eşya alınırken başka cebe geçilince, o cepteki eşya öncekinin rafından gelmez.
+func test_other_pocket_is_not_on_shelf() -> void:
+	var view := _view(_thief(1.85))
+	for i in 10:
+		await get_tree().process_frame
+	var shelf := Transform3D(Basis.IDENTITY, Vector3(0.1, 1.2, -0.6))
+	view.take_from(shelf, shelf.origin)
+	view.hold_item(Vector3(0.11, 0.29, 0.12), false, Transform3D.IDENTITY)
+	await get_tree().process_frame
+	var at := view.hold_item(Vector3(0.14, 0.21, 0.13), false, Transform3D.IDENTITY)
+	check("cepteki eşya rafta göründü", at.origin.distance_to(shelf.origin) > 0.2)
+	check("cepteki eşya elde değil", at.origin.distance_to(_bone(view, HumanRig.R_HAND)) < 0.3)
+
 ## Kendi gözünden eşya verilen yerde kalır, el ona gider: cücenin kısa kolu da yetişir.
 func test_own_hand_reaches_item() -> void:
 	for height in HEIGHTS:
