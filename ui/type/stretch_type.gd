@@ -56,7 +56,7 @@ static func draw(item: CanvasItem, text: String, at: Vector2, size: float, style
 		edge.append_array(place * glyph.edge)
 		points.append_array(place * glyph.fill)
 		if style.striped:
-			uvs.append_array(glyph.fill_uv)
+			uvs.append_array(Transform2D(Vector2(1.5, 0), Vector2(0, 1), Vector2.ZERO) * glyph.fill_uv if style.vivid else glyph.fill_uv)
 		var paint := PackedColorArray()
 		paint.resize(glyph.fill.size())
 		paint.fill(fill)

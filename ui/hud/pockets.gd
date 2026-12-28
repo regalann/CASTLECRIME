@@ -99,7 +99,7 @@ func _draw() -> void:
 	if _items[_active] != &"":
 		var at_x := x + STEP * _active + (40.0 if _active == HAND else 0.0)
 		StretchType.draw_centered(self, StretchType.upper(UiText.title(_items[_active])),
-			Vector2(at_x, size.y - _TALL - _rise.value[_active] - 66.0), 20.0, _name)
+			Vector2(at_x, size.y - _TALL - _rise.value[_active] - 66.0), 27.0, _name)
 
 
 func _draw_pocket(i: int, foot: Vector2, color: Color) -> void:
@@ -120,7 +120,7 @@ func _draw_pocket(i: int, foot: Vector2, color: Color) -> void:
 		ink.disc(Vector2(foot.x + side * (half - 7), top + 3.5), Vector2(4, 4), UiPalette.GOLD_DARK, 6, false)
 	ink.flush(self)
 	_number.fill = UiPalette.CREAM if i == _active else UiPalette.CREAM_DIM
-	StretchType.draw_centered(self, str(i + 1), Vector2(foot.x, foot.y - 22.0 - rise * 0.4), 22.0, _number)
+	StretchType.draw_centered(self, str(i + 1), Vector2(foot.x, foot.y - 22.0 - rise * 0.4), 25.0, _number)
 
 
 ## Büyük eşyayı alttan tutan iki eldiven.

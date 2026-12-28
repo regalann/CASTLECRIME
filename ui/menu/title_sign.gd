@@ -4,9 +4,9 @@ extends Control
 ## Fare bir harfin üstüne gelince komşuları ona boyunu verir. Düğümün alt kenarı rafın üstüdür.
 
 const TEXT := "CASTLECRIME"
-const MIN := 74.0
-const MAX := 215.0
-const START: Array[float] = [132, 96, 168, 118, 152, 88, 126, 176, 104, 158, 112]
+const MIN := 92.0
+const MAX := 152.0
+const START: Array[float] = [122, 108, 136, 116, 130, 104, 120, 138, 110, 132, 114]
 
 @export var letter := 164.0
 
@@ -22,6 +22,7 @@ func _init() -> void:
 	material = StretchType.material()
 	_heights.stiffness = 90.0
 	_heights.damping = 9.0
+	_style.vivid = true
 	_style.edge_width = 7.0
 	_style.gap = 18.0
 	for i in START.size():
@@ -49,12 +50,12 @@ func _process(delta: float) -> void:
 		_next = _random.randf_range(0.9, 2.2)
 		var from := _random.randi_range(0, TEXT.length() - 1)
 		var side := -1 if from == TEXT.length() - 1 or (from > 0 and _random.randf() < 0.5) else 1
-		give(from, from + side, _random.randf_range(25.0, 80.0))
+		give(from, from + side, _random.randf_range(8.0, 24.0))
 	var under := _letter_at(get_local_mouse_position())
 	if under >= 0:
 		for side: int in [-1, 1]:
 			if under + side >= 0 and under + side < TEXT.length():
-				give(under + side, under, 260.0 * delta)
+				give(under + side, under, 110.0 * delta)
 	if _heights.step(delta):
 		queue_redraw()
 

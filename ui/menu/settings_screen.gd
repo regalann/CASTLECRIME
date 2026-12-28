@@ -177,10 +177,10 @@ func change(step: int) -> void:
 func _aim(now := false) -> void:
 	for i in _rows.size():
 		var row := _rows[i]
-		row.label.goal[0] = 142.0 if i == _selected else 96.0
+		row.label.goal[0] = 110.0 if i == _selected else 100.0
 		var on: int = int(row.read.call()) if not row.options.is_empty() else 0
 		for j in row.heights.size():
-			row.heights[j].goal[0] = 150.0 if j == on else 62.0
+			row.heights[j].goal[0] = 116.0 if j == on else 94.0
 			if now:
 				row.heights[j].value[0] = row.heights[j].goal[0]
 
@@ -302,22 +302,22 @@ func _draw() -> void:
 	for i in _rows.size():
 		var row := _rows[i]
 		var at := _origin(row)
-		_label.fill = UiPalette.WHITE if i == _selected else UiPalette.CREAM_DIM.lightened(0.2)
-		StretchType.draw(self, StretchType.upper(tr(row.key)), at, 23.0, _label, row.label.value)
+		_label.fill = UiPalette.GOLD.lightened(0.3) if i == _selected else UiPalette.CREAM
+		StretchType.draw(self, StretchType.upper(tr(row.key)), at, 26.0, _label, row.label.value)
 		if row.options.is_empty():
 			_draw_candles(ink, at + Vector2(LABEL_WIDE + CANDLE_STEP * 0.5, 0), float(row.read.call()))
 			continue
 		var rects := _option_rects(row)
 		var on := int(row.read.call())
 		for j in rects.size():
-			_option.fill = UiPalette.CREAM if j == on else UiPalette.CREAM_DIM
+			_option.fill = UiPalette.CREAM if j == on else UiPalette.CREAM_DIM.lightened(0.12)
 			StretchType.draw(self, _option_text(row.options[j]), Vector2(rects[j].position.x, at.y), 30.0, _option, row.heights[j].value)
 	var back := _back_rect()
 	var chosen := _selected == _rows.size()
 	_title.striped = chosen
 	_title.fill = UiPalette.CREW[2] if chosen else UiPalette.CREAM
 	StretchType.draw_centered(self, StretchType.upper(tr(_BACK)), Vector2(back.get_center().x, size.y - 36.0), 64.0, _title,
-		[165.0 if chosen else 95.0])
+		[125.0 if chosen else 100.0])
 
 
 ## Düzey: yanan mum sayısı. Mumlar sağa doğru uzar.

@@ -122,4 +122,4 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	if _message != &"":
-		_write(tr(_message), Vector2(size.x * 0.5, size.y - SHELF + 208.0), 27.0, _note)
+		_write(tr(_message), Vector2(size.x * 0.5, size.y - SHELF + 208.0), 32.0, _note)

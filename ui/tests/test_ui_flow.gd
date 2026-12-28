@@ -201,6 +201,12 @@ func test_missing_height_is_told_in_centimetres() -> void:
 	equal("fazla", ui.hud.interact.missing_cm(), -55)
 	EventBus.interact_target_changed.emit(&"ACTION_TAKE", &"ITEM_CROWN", 250, &"BLOCK_POCKETS_FULL", 0.0)
 	equal("boyla ilgisiz", ui.hud.interact.missing_cm(), 0)
+	EventBus.interact_target_changed.emit(&"ACTION_MEASURE", &"HEIGHT_GATE", 0, &"BLOCK_WRONG_HEIGHT", 2.00)
+	equal("kapı uzamanı istiyor", ui.hud.interact.missing_cm(), 15)
+	EventBus.interact_target_changed.emit(&"ACTION_MEASURE", &"HEIGHT_GATE", 0, &"BLOCK_WRONG_HEIGHT", 1.60)
+	equal("kapı kısalmanı istiyor", ui.hud.interact.missing_cm(), -25)
+	EventBus.interact_target_changed.emit(&"ACTION_OPEN", &"VOICE_DOOR", 0, &"BLOCK_NEEDS_DEEP_VOICE", 2.20)
+	equal("kalın ses için", ui.hud.interact.missing_cm(), 35)
 
 
 func test_pockets_show_only_my_items() -> void:

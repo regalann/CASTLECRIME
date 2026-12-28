@@ -8,6 +8,8 @@ var edge_width := 4.0
 var weight := StretchGlyphs.HEAVY
 var gap := 9.0
 var striped := false
+## Çizgiler canlı renkte. Yalnızca büyük başlık için; okunacak yazıyı yorar.
+var vivid := false
 var shoes := false
 
 
@@ -26,5 +28,5 @@ static func small(color := UiPalette.CREAM) -> StretchStyle:
 	s.fill = color
 	s.weight = StretchGlyphs.LIGHT
 	s.edge_width = 3.0
-	s.gap = 11.0
+	s.gap = 14.0
 	return s
