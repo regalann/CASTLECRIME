@@ -25,6 +25,11 @@ signal owner_state_changed(state: OwnerState)
 signal item_picked_up(item_id: int, peer_id: int)
 signal item_dropped(item_id: int, position: Vector3)
 signal item_secured(item_id: int, value: int)
+## Host: kedi veya başka bir engel, oyuncuya elindekini düşürttü.
+signal drop_forced(peer_id: int)
+## Host: yem yere kondu (kind: milk, corn, fish, biscuit). Yiyen canlı bitirince bait_finished yayar.
+signal bait_placed(item_id: int, kind: StringName, position: Vector3)
+signal bait_finished(item_id: int)
 # Ağ (net/)
 signal session_started()  # odaya girildi; Net.players dolu
 signal session_ended(reason_key: StringName)
