@@ -47,7 +47,6 @@ func _play() -> void:
 		var mark := MoodSign.new()
 		mark.mood = mood
 		add_child(mark)
-	HeadLumps.grow_on(self, true)
 	for paint: Material in [GhostGlow.paint(), SleepBubble.paint(), TideWater.paint(CastleTheme.new())]:
 		var ball := MeshInstance3D.new()
 		ball.mesh = Particles.puff_mesh(0.2)

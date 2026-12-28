@@ -200,8 +200,6 @@ func _on_owner_dazed(seconds: float) -> void:
 	var stars := daze(castle_owner, seconds)
 	stars.add_chicks()
 	OwnerRage.of(_head(castle_owner)).grow(seconds)
-	if _view(castle_owner):
-		HeadLumps.grow_on(_head(castle_owner), false)
 	if _signs.has(castle_owner):
 		_signs[castle_owner].yield_to(stars)
 
@@ -209,8 +207,6 @@ func _on_owner_dazed(seconds: float) -> void:
 func _on_player_stunned(peer_id: int, by_peer_id: int, seconds: float) -> void:
 	_laugh_soon(by_peer_id)
 	var who := body(peer_id)
-	if who and _view(who):
-		HeadLumps.grow_on(_head(who), true)
 	if peer_id == Net.my_id():
 		dizzy.daze(seconds)
 		shake.kick(CameraShake.MOST)
