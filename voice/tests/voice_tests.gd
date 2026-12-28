@@ -22,6 +22,7 @@ func _ready() -> void:
 	_test_codec()
 	_test_resampler()
 	_test_pitch()
+	_test_every_centimeter()
 	_test_sender()
 	await _test_walls()
 	await _test_network()
@@ -151,6 +152,38 @@ func _test_pitch() -> void:
 			var got := pitch_of(out, rate) / hz
 			check("perde %.0f Hz, boy %.2f" % [hz, height], absf(got / ratio - 1.0) < 0.04, [got, ratio])
 			check("perde gecikmesi 25 ms altında", latency < 0.025, latency)
+
+## Boyun her santimi, çıkan sesin perdesini değiştirmeli (en küçük fark yaklaşık binde 3,5).
+func _test_every_centimeter() -> void:
+	var rate := VoiceCodec.SAMPLE_RATE
+	var x := PackedFloat32Array()
+	x.resize(VoiceCodec.BLOCK * 60)
+	for i in x.size():
+		x[i] = 0.3 * sin(TAU * TALK_HZ * i / rate)
+	var last := INF
+	for cm in range(roundi(Tuning.HEIGHT_MIN * 100), roundi(Tuning.HEIGHT_MAX * 100) + 1):
+		var shifter := VoicePitchShifter.new()
+		var ratio := HeightRules.voice_pitch(cm / 100.0)
+		var out := PackedFloat32Array()
+		for b in 60:
+			out.append_array(shifter.process(x.slice(b * VoiceCodec.BLOCK, (b + 1) * VoiceCodec.BLOCK), ratio))
+		var hz := _crossing_pitch(out, rate)
+		check("%d cm bir öncekinden kalın" % cm, hz < last * 0.999, [hz, last])
+		last = hz
+
+## Sıfır geçişlerinden perde; santimlik farkı ölçecek kadar hassas, yalnızca saf ses için.
+func _crossing_pitch(x: PackedFloat32Array, rate: float) -> float:
+	var first := -1.0
+	var last := 0.0
+	var cycles := 0
+	for i in range(x.size() / 4, x.size() - 1):
+		if x[i] < 0.0 and x[i + 1] >= 0.0:
+			last = i + x[i] / (x[i] - x[i + 1])
+			if first < 0.0:
+				first = last
+			else:
+				cycles += 1
+	return cycles * rate / (last - first)
 
 func _test_sender() -> void:
 	var s := VoiceSender.new(RATE)

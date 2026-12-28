@@ -26,6 +26,7 @@ Mikrofon, boya göre perde, uzak/yakın ses ve konuşma şiddeti. Eklenti isteme
 Mikrofon, 24 kHz'e indirme, şiddet ölçümü ve konuşma algılama, perde, IMA ADPCM (konuşurken kişi başına yaklaşık 98 kbit/sn), güvenilmez ağ kanalı, tampon, 3B hoparlör.
 
 - **Perde konuşanın makinesinde değişir.** Tasarım belgesi dinleyenin makinesini söylüyordu. Burada kişi başına tek işlem yeter, herkes aynı sesi duyar ve ses yolu başına efekt gerekmez.
+- **Her santim farklı duyulur.** Perde basamaklı değil, süreklidir: santim başına en az %0,35 değişir. Test 1,00-2,70 m arasındaki her santimi ölçer.
 - **Şiddet perdeden önce ölçülür.** Boy, konuşmanın gürültüsünü değiştirmez.
 - **Menzil, kedinin duyma yarıçapıyla aynı kuraldan gelir** (`NoiseRules.hear_radius`), 5 ile 45 m arasında tutulur. Uzak ses kısılır ve boğuklaşır; her duvar 7 dB kısar ve tizleri keser. Bu denge sayıları şimdilik `voice_rules.gd` içindedir.
 
