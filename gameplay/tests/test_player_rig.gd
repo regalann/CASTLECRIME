@@ -51,6 +51,13 @@ func press(action: StringName, down: bool) -> void:
 	e.pressed = down
 	Input.parse_input_event(e)
 
+## Son basılan tuşun ve bakışın işlenmesini bekler. İkisi de çizim karesinde bir okunur; yavaş makinede
+## bir çizime birkaç fizik karesi düştüğü için yalnızca fizik karesi saymak yetmez.
+func seen() -> void:
+	await frames(5)
+	await process_frames()
+	await frames(2)
+
 func left_trigger(value: float) -> void:
 	var e := InputEventJoypadMotion.new()
 	e.device = 1
@@ -64,16 +71,17 @@ func test_hold_to_give() -> void:
 	await frames(60)
 	check("basılı tutunca boy geçer", friend.height > 2.0)
 	press(Controls.GIVE_HEIGHT, false)
-	await frames(3)
+	await seen()
 	var h := friend.height
 	await frames(10)
 	equal("bırakınca durur", friend.height, h)
 
 func test_looking_away_stops() -> void:
 	press(Controls.GIVE_HEIGHT, true)
-	await frames(5)
+	await seen()
 	rig._add_look(Vector2(PI / 2, 0))
 	await frames(10)
+	await seen()
 	var h := friend.height
 	check("aktarım başlamıştı", h > Tuning.HEIGHT_BASE)
 	await frames(10)
@@ -97,7 +105,7 @@ func test_real_mouse_under_hud() -> void:
 	click.button_index = MOUSE_BUTTON_RIGHT
 	click.pressed = true
 	Input.parse_input_event(click)
-	await frames(5)
+	await seen()
 	click = click.duplicate()
 	click.pressed = false
 	Input.parse_input_event(click)
@@ -105,12 +113,12 @@ func test_real_mouse_under_hud() -> void:
 
 func test_press_before_looking() -> void:
 	rig._add_look(Vector2(PI / 2, 0))
-	await frames(3)
+	await seen()
 	press(Controls.GIVE_HEIGHT, true)
-	await frames(5)
+	await seen()
 	equal("kimseye bakmadan başlamaz", starts, 0)
 	rig._add_look(Vector2(-PI / 2, 0))
-	await frames(5)
+	await seen()
 	equal("tuş basılıyken arkadaşa dönünce başlar", starts, 1)
 
 func test_half_pressed_trigger_starts_once() -> void:
@@ -122,10 +130,10 @@ func test_half_pressed_trigger_starts_once() -> void:
 ## Host'un önceki basışa ait "durdu" haberi, ağ gecikmesiyle yeni basışın ortasında gelebilir.
 func test_late_stop_news_does_not_stick() -> void:
 	press(Controls.GIVE_HEIGHT, true)
-	await frames(5)
+	await seen()
 	EventBus.height_flow_stopped.emit(1, 2, EventBus.HeightStop.OUT_OF_RANGE)
 	press(Controls.GIVE_HEIGHT, false)
-	await frames(5)
+	await seen()
 	var h := friend.height
 	await frames(20)
 	equal("tuş bırakılınca boy akmaz", friend.height, h)
@@ -153,12 +161,12 @@ func test_one_press_one_jump() -> void:
 func test_crouch_toggle() -> void:
 	Controls.crouch_toggles = true
 	press(Controls.CROUCH, true)
-	await frames(3)
+	await seen()
 	press(Controls.CROUCH, false)
-	await frames(3)
+	await seen()
 	check("aç-kapa ayarında çömelik kalır", me.wants_crouch)
 	press(Controls.CROUCH, true)
-	await frames(3)
+	await seen()
 	check("ikinci basışta kalkar", not me.wants_crouch)
 
 func test_controls_disabled() -> void:
@@ -174,7 +182,7 @@ func test_camera_is_smooth_between_ticks() -> void:
 	near("göz hizası", rig.camera.global_position.y - me.global_position.y, me.eye_height(), 0.03)
 	Engine.physics_ticks_per_second = 10
 	press(Controls.MOVE_BACK, true)
-	await frames(5)
+	await seen()
 	var seen: Dictionary[float, bool] = {}
 	var first := Engine.get_physics_frames()
 	var drawn := 0
@@ -186,10 +194,18 @@ func test_camera_is_smooth_between_ticks() -> void:
 	check("kamera %d çizimde %d ayrı yerde, fizik %d kare" % [drawn, seen.size(), ticks], seen.size() >= mini(drawn, ticks * 2))
 
 func test_camera_does_not_glide_on_teleport() -> void:
+	var from := rig.camera.global_position.z
 	me.global_position = Vector3(0, 0, 20)
-	await frames(2)
-	await get_tree().process_frame
+	var between: Array[float] = []
+	var first := Engine.get_physics_frames()
+	while Engine.get_physics_frames() - first < 5:
+		await get_tree().process_frame
+		var z := rig.camera.global_position.z
+		if absf(z - from) > 0.05 and absf(z - 20.0) > 0.05:
+			between.append(z)
+	await seen()
 	near("ışınlanınca kamera da orada", rig.camera.global_position.z, me.global_position.z, 0.05)
+	equal("arada bir yerde çizilmez", between, [] as Array[float])
 
 func test_humming_is_heard_like_talking_until_the_key_or_the_controls_go() -> void:
 	add_child(Humming.new())
@@ -206,12 +222,12 @@ func test_humming_is_heard_like_talking_until_the_key_or_the_controls_go() -> vo
 	check("en az iki kez duyuldu", heard.size() >= 2)
 	check("mırıldananın sesi, konuşma şiddetinde", heard.all(func(n: Array) -> bool: return n == [1, Tuning.VOICE_NORMAL]))
 	press(Controls.HUM, false)
-	await frames(3)
+	await seen()
 	heard.clear()
 	await frames(20)
 	equal("bırakınca susar", heard, [])
 	press(Controls.HUM, true)
-	await frames(3)
+	await seen()
 	rig.controls_enabled = false
 	equal("menü açılınca susar", changes, [[1, true], [1, false], [1, true], [1, false]])
 	EventBus.noise_made.disconnect(on_noise)

@@ -26,10 +26,8 @@ func _count() -> void:
 func _door() -> Interactable:
 	return stage.interaction.thing(KEY)
 
-## Lamba çizim karesinde yenilenir; yavaş makinede iki fizik karesinin arasına çizim karesi girmeyebilir.
 func _lamp_on() -> bool:
-	for i in 2:
-		await get_tree().process_frame
+	await process_frames()
 	return (_door().find_children("*", "OmniLight3D", true, false)[0] as OmniLight3D).visible
 
 ## Kapının önü; eksi mesafe arabanın öteki yanıdır.
@@ -89,6 +87,7 @@ func test_holding_the_key_ends_the_day() -> void:
 	await _stand(0.9)
 	me.rotation.y = _door().global_rotation.y   # +Z'si dışarı bakan kapıya döner
 	rig._pitch = -0.4
+	await process_frames()   # kamera çizim karesinde döner
 	await frames(5)
 	equal("ipucu", stage.seen(&"interact_target_changed").back(), [InteractOffer.END_DAY, &"VAN_DOOR", 0, &"", 0.0])
 	Input.action_press(Controls.INTERACT)
