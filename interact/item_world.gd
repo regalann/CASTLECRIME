@@ -1,0 +1,297 @@
+class_name ItemWorld
+extends Node3D
+## Şatodaki eşyalar ve oyuncuların envanteri. Karar host'undur; durumu her makineye kendisi taşır.
+## item_picked_up, item_dropped ve item_secured host'ta yayılır, istemcilere EventRelay götürür.
+
+## Seviye noktası grubu -> eşya numarasının başlangıcı. Numara her makinede aynıdır.
+const SOURCES: Dictionary[StringName, int] = {
+	&"level_loot": 1,
+	&"level_milk": 1000,
+	&"level_tool": 1000,
+}
+
+var hub: Interaction
+var _items: Dictionary[int, GameItem] = {}
+var _active: Dictionary[int, int] = {}   # oyuncu -> eldeki sıra
+var _zones: Array[VanLoad] = []
+
+func _ready() -> void:
+	process_priority = 100  # kamera ve gövdeler yerini aldıktan sonra
+	EventBus.drop_forced.connect(_on_drop_forced)
+	EventBus.bait_finished.connect(_on_bait_finished)
+	EventBus.player_left.connect(func(id: int) -> void:
+		if hub.is_host():
+			drop_all(id)
+		_active.erase(id))
+
+func clear() -> void:
+	for item: GameItem in _items.values():
+		item.queue_free()
+	_items.clear()
+	_zones.clear()
+	var peers := _active.keys()
+	_active.clear()
+	for id: int in peers:
+		_announce(id)
+
+func build() -> void:
+	clear()
+	for group in SOURCES:
+		for marker: LevelMarker in get_tree().get_nodes_in_group(group):
+			if group == &"level_tool" and not ItemCatalog.is_bait(marker.tag):
+				continue  # davranışı henüz yazılmamış araç
+			_add(SOURCES[group] + marker.id, marker)
+	for area: Area3D in get_tree().get_nodes_in_group(&"level_extraction"):
+		var van := VanLoad.new(area)
+		_zones.append(van)
+		hub.add_thing(StringName("van:%d" % (_zones.size() - 1)), van)
+
+func _add(id: int, marker: LevelMarker) -> void:
+	var item := GameItem.new()
+	var at := marker.global_transform.orthonormalized()
+	at.origin.y -= InteractTuning.GRAB_HEIGHT
+	item.name = "Item%d" % id
+	item.setup(id, marker.tag, marker.value, marker.large, marker.fragile, at)
+	item.transform = at
+	add_child(item)
+	_items[id] = item
+	item.impacted.connect(_on_impact.bind(item))
+	var handle := ItemHandle.new()
+	handle.item = item
+	hub.add_thing(StringName("item:%d" % id), handle)
+
+func item(id: int) -> GameItem:
+	return _items.get(id)
+
+func all() -> Array[GameItem]:
+	return _items.values()
+
+# --- Envanter ---
+
+func held(peer_id: int, slot: int) -> GameItem:
+	for i: GameItem in _items.values():
+		if i.state == GameItem.State.HELD and i.holder == peer_id and i.slot == slot:
+			return i
+	return null
+
+func all_held(peer_id: int) -> Array[GameItem]:
+	var out: Array[GameItem] = []
+	for slot in InteractTuning.POCKETS + 1:
+		var i := held(peer_id, slot)
+		if i:
+			out.append(i)
+	return out
+
+## Eldeki sıra: büyük eşya varken hep eller.
+func active_slot(peer_id: int) -> int:
+	return InteractTuning.HANDS if held(peer_id, InteractTuning.HANDS) else _active.get(peer_id, 0) as int
+
+func active_item(peer_id: int) -> GameItem:
+	return held(peer_id, active_slot(peer_id))
+
+## Yeni eşyanın gireceği yer, yoksa -1. Büyük eşya varken cebe de bir şey konmaz.
+func free_slot(peer_id: int, large: bool) -> int:
+	if held(peer_id, InteractTuning.HANDS):
+		return -1
+	if large:
+		return InteractTuning.HANDS
+	var first: int = _active.get(peer_id, 0)
+	for i in InteractTuning.POCKETS:
+		var slot := (first + i) % InteractTuning.POCKETS
+		if held(peer_id, slot) == null:
+			return slot
+	return -1
+
+# --- Host'un kararları ---
+
+func take(peer_id: int, i: GameItem) -> void:
+	var slot := free_slot(peer_id, i.large)
+	if slot < 0:
+		return
+	if slot != InteractTuning.HANDS:
+		_sync_active.rpc(peer_id, slot)
+	_change(i, GameItem.State.HELD, peer_id, slot, i.value, i.global_transform)
+	EventBus.item_picked_up.emit(i.item_id, peer_id)
+
+func select(peer_id: int, slot: int) -> void:
+	if slot >= 0 and slot < InteractTuning.POCKETS and _active.get(peer_id, 0) != slot:
+		_sync_active.rpc(peer_id, slot)
+
+## Eşyayı kırmadan, ses çıkarmadan önündeki yüzeye bırakır.
+func put_down(peer_id: int, i := active_item(peer_id)) -> void:
+	var body := hub.body_of(peer_id)
+	if i == null or body == null:
+		return
+	var hand := body.global_position.y + body.body_height * InteractTuning.HAND_RATIO
+	var from := InteractRules.in_front(body, hand, i.half_width())
+	var mask := BodyTuning.LAYER_WORLD | BodyTuning.LAYER_ITEM
+	var ground := InteractRules.surface_below(get_world_3d(), from, 4.0, mask)
+	if ground != Vector3.INF:
+		from.y = ground.y + 0.01
+	_let_go(i, body, from, Vector3.ZERO)
+
+func throw(peer_id: int, look: Vector3) -> void:
+	var i := active_item(peer_id)
+	var body := hub.body_of(peer_id)
+	if i == null or body == null or not look.is_finite() or look.is_zero_approx():
+		return
+	var hand := body.global_position.y + body.eye_height() - 0.2 - i.size.y * 0.5
+	var from := InteractRules.in_front(body, hand, i.half_width())
+	_let_go(i, body, from, InteractRules.throw_velocity(look, i.mass) + Vector3(body.velocity.x, 0.0, body.velocity.z))
+
+## Kedi çarptı, sahip yakaladı: eşya elden düşer. Kırılgansa kırılır.
+func drop_forced(peer_id: int, i := active_item(peer_id)) -> void:
+	if i == null:
+		return
+	var body := hub.body_of(peer_id)
+	if body == null:  # oyundan çıktı; eşya son görüldüğü yere düşer
+		_let_go(i, null, i.global_position, Vector3.ZERO)
+		return
+	var hand := body.global_position.y + body.body_height * InteractTuning.HAND_RATIO
+	var push := InteractRules.forward(body).rotated(Vector3.UP, (i.slot - 1) * 0.6) * InteractTuning.FORCED_SPEED
+	_let_go(i, body, InteractRules.in_front(body, hand + i.slot * 0.05, i.half_width()), push)
+
+func drop_all(peer_id: int) -> void:
+	for i in all_held(peer_id):
+		drop_forced(peer_id, i)
+
+func _let_go(i: GameItem, body: PlayerBody, at: Vector3, speed: Vector3) -> void:
+	var place := Transform3D(Basis(Vector3.UP, body.rotation.y + PI if body else 0.0), at)
+	_change(i, GameItem.State.LOOSE, 0, -1, i.value, place)
+	i.release(at, speed)
+	if body and speed != Vector3.ZERO:
+		# Fırlatanın kendi gövdesine takılmasın.
+		i.add_collision_exception_with(body)
+		get_tree().create_timer(0.4).timeout.connect(_collide_again.bind(i.get_instance_id(), body.get_instance_id()))
+	EventBus.item_dropped.emit(i.item_id, at)
+
+## Bu arada şato değişmiş ya da oyuncu çıkmış olabilir.
+static func _collide_again(item_ref: int, body_ref: int) -> void:
+	var i := instance_from_id(item_ref) as GameItem
+	var body := instance_from_id(body_ref) as PlayerBody
+	if i and body:
+		i.remove_collision_exception_with(body)
+
+## Yemi önüne koyar. Yer yoksa hiçbir şey olmaz.
+func place_bait(peer_id: int) -> void:
+	var i := active_item(peer_id)
+	var body := hub.body_of(peer_id)
+	if i == null or body == null or not i.is_bait():
+		return
+	var knee := body.global_position.y + 0.4
+	var from := InteractRules.in_front(body, knee, InteractTuning.BAIT_DISTANCE - InteractRules.radius_of(body) - 0.1)
+	var ground := InteractRules.surface_below(get_world_3d(), from, 1.0, BodyTuning.LAYER_WORLD)
+	if ground == Vector3.INF:
+		return
+	_change(i, GameItem.State.PLACED, 0, -1, i.value, Transform3D(Basis(Vector3.UP, body.rotation.y), ground))
+	EventBus.item_dropped.emit(i.item_id, ground)
+	EventBus.bait_placed.emit(i.item_id, i.tag, ground)
+
+func secure(i: GameItem) -> void:
+	_change(i, GameItem.State.SECURED, 0, -1, i.value, i.global_transform)
+	EventBus.item_secured.emit(i.item_id, i.value)
+
+func _on_drop_forced(peer_id: int) -> void:
+	if hub.is_host() and hub.is_open:
+		drop_forced(peer_id)
+
+func _on_bait_finished(id: int) -> void:
+	var i := item(id)
+	if hub.is_host() and i and i.state == GameItem.State.PLACED:
+		_change(i, GameItem.State.EMPTY, 0, -1, 0, i.global_transform)
+
+func _on_impact(speed: float, i: GameItem) -> void:
+	if not i.fragile or i.state != GameItem.State.LOOSE:
+		return
+	var left := InteractRules.value_after_impact(i.value, i.first_value, speed)
+	if left == i.value:
+		return
+	EventBus.noise_made.emit(i.global_position, InteractTuning.BREAK_LOUDNESS, EventBus.NoiseKind.ITEM, 0)
+	_change(i, i.state, 0, -1, left, i.global_transform)
+
+func _physics_process(_delta: float) -> void:
+	for body in hub.bodies():
+		var big := held(body.peer_id, InteractTuning.HANDS)
+		body.carried_mass = big.mass if big else 0.0
+		if big and hub.is_host() and body.is_swimming():
+			drop_forced(body.peer_id, big)
+	if not hub.is_host() or not hub.is_open:
+		return
+	for i: GameItem in _items.values():
+		if i.state != GameItem.State.LOOSE:
+			continue
+		if i.value > 0 and _zones.any(func(z: VanLoad) -> bool: return z.contains(i.global_position + Vector3.UP * 0.1)):
+			secure(i)
+		elif i.global_position.y < InteractTuning.FALL_LIMIT:
+			i.release(i.home.origin)
+
+# --- Her makinede ---
+
+func _change(i: GameItem, state: GameItem.State, holder: int, slot: int, value: int, at: Transform3D) -> void:
+	_sync_item.rpc(hub.day, i.item_id, [state, holder, slot, value, at], false)
+
+@rpc("authority", "call_local", "reliable")
+func _sync_item(day: int, id: int, data: Array, late: bool) -> void:
+	var i := item(id)
+	if day != hub.day or i == null:
+		return
+	var before := i.holder
+	var had := i.value
+	i.apply(data[0], data[1], data[2], data[3], data[4])
+	if not late:  # sonradan katılana eski olayların sesi çalınmaz
+		if i.state == GameItem.State.LOOSE and i.value < had:
+			EventBus.item_broken.emit(id, i.value)
+			hub.play(&"item/break", i.global_position)
+		elif i.state == GameItem.State.PLACED:
+			hub.play(StringName("item/pour_%s" % i.tag), i.global_position)
+	for peer_id: int in ([before] if before == i.holder else [before, i.holder]):
+		if peer_id != 0:
+			_announce(peer_id)
+
+@rpc("authority", "call_local", "reliable")
+func _sync_active(peer_id: int, slot: int) -> void:
+	_active[peer_id] = slot
+	_announce(peer_id)
+
+func _announce(peer_id: int) -> void:
+	var tags: Array[StringName] = []
+	for slot in InteractTuning.POCKETS + 1:
+		var i := held(peer_id, slot)
+		tags.append(i.tag if i else &"")
+	EventBus.inventory_changed.emit(peer_id, tags, active_slot(peer_id))
+
+## Sonradan gelene: yerinden oynamış eşyalar ve kimin elinde ne olduğu.
+func send_all_to(peer_id: int) -> void:
+	for id: int in _active:
+		_sync_active.rpc_id(peer_id, id, _active[id])
+	for i: GameItem in _items.values():
+		if i.state != GameItem.State.RESTING:
+			_sync_item.rpc_id(peer_id, hub.day, i.item_id, [i.state, i.holder, i.slot, i.value, i.global_transform], true)
+
+# --- Eldeki eşyanın görüntüsü ---
+
+func _process(_delta: float) -> void:
+	for i: GameItem in _items.values():
+		if i.state != GameItem.State.HELD:
+			continue
+		var body := hub.body_of(i.holder)
+		if body == null:
+			i.visible = false
+			continue
+		i.global_transform = _hand_of(body, i)
+		i.visible = i.slot == active_slot(i.holder) and not hub.hiding.is_hidden(i.holder)
+
+func _hand_of(body: PlayerBody, i: GameItem) -> Transform3D:
+	var camera := hub.input.camera_of(body)
+	var big := i.slot == InteractTuning.HANDS
+	i.shrink_to(InteractTuning.VIEW_SIZE if camera and not big else 0.0)
+	if camera and not big:
+		return camera.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.36, -0.42, -0.62))
+	var turn := Basis(Vector3.UP, body.rotation.y)
+	var front := InteractRules.radius_of(body) + 0.12
+	if camera:
+		return Transform3D(turn.rotated(Vector3.UP, PI), camera.global_position
+				+ turn * Vector3(0.0, -0.3 - i.size.y, -front - i.size.z * 0.5))
+	var offset := Vector3(0.0, body.body_height * 0.35, -front - i.size.z * 0.5) if big \
+			else Vector3(0.22, body.body_height * 0.5, -front)
+	return Transform3D(turn.rotated(Vector3.UP, PI), body.global_position + turn * offset)
