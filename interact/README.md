@@ -19,7 +19,7 @@ Test: `tests/run.sh interact/`
 - **Kapağı tutmak:** içinde biri olan dolabın ya da sandığın önünde E basılı tutulursa kapak örtük kalır (bir kişi yeter). İçerideki E'yi basılı tutup zorlar; süre `LID_TIME` çarpı tutanın boyu bölü içeridekinin boyudur. Dolarsa kapak tutanı savurur ve sersemletir. Tutan, içerideki zorlarken bırakır, uzaklaşır ya da sersemlerse içerideki dışarı kapaklanır. Sahip kapağı tutunca (`HANDLE`) arkadaşın tuttuğu biter, içerideki yine çarpabilir.
 - **Günü bitirmek:** hedef dolunca arabanın şoför kapısında (sürücünün solu) E 1,5 saniye basılı tutulur; host olmayan da bitirebilir. Hedef dolunca kapının önündeki lamba yanar, dolmadıysa kapı nedenini söyler. Kapıya ganimetle gelen önce onu yükler.
 - **Süt:** sol tık önüne koyar. Konan süt geri alınmaz.
-- **Saklanma:** bir yere bir kişi. Boyu sığmayan giremez. Büyük eşya dışarıda kalır. Perdenin altından ayakkabılar görünür, dolabın panjurundan içerideki görünür.
+- **Saklanma:** bir yere bir kişi. Boyu sığmayan giremez. Büyük eşya dışarıda kalır. Perdenin altından ayakkabılar görünür, dolabın panjurundan içerideki görünür, yatağın altındaki yüzüstü yatıp başını çıkarır.
   - **Boşluk** nefesini tutar (`BREATH_HOLD`, 12 sn). Tutmayanı dibindeki uyanık sahip duyar; ciğeri biten soluğunu tutamaz, sesi gürültü sayılır (`GASP_LOUDNESS`).
   - **W** dolabın ve sandığın kapağını aralar: göz öne gelir, sahip de içeriyi görür.
   - **E** çıkarır. Sahip kapağı tuttuysa onu yüzüne çarpar (yatakta ve perdede üstüne atlar), açtıysa geçtir; uzaktaki oyuncuya `SLAM_LATE` kadar pay verilir.
@@ -91,7 +91,7 @@ Yeni bir şey eklemek (kol, kapak, vitrin): `Interactable`'ı genişlet, `offer(
 
 - **Eşya numarası:** ganimette nokta kimliği + 1, araçlarda (süt) nokta kimliği + 1000.
 - **Eldeki eşyanın görüntüsü** `ThiefView`'dan gelir: `item_world.gd` eşya eldeyken her karede `hold_item`, alınınca `take_from`, koyunca ve fırlatınca `let_go` çağırır. Durum host'ta hemen değişir; rafta bekleyen yalnızca görüntüdür. Kapı ve kol için `perform()`'dan önce el önerinin `aim_at` noktasına uzanır, `aimed()` kullanmayan öneri bu noktayı kendisi yazar.
-- **Saklanan gövde** noktanın içindedir (`HideSpot.STYLES`) ve çarpmaz; fizik işlemi durur, `body_height` o yerin göz hizasına iner. Yalnızca dolapta, başkalarına görünür. Kamera gövdeden bağımsızdır: `PlayerRig.tuck_in()` onu yarım saniyede içeri kaydırır, `lean` gözü panjurun aralığına getirir, `step_out()` geri verir.
+- **Saklanan gövde** noktanın içindedir (`HideSpot.STYLES`) ve çarpmaz; fizik işlemi durur, `body_height` o yerin göz hizasına iner. Yalnızca `seen` olan yerlerde (dolap, yatak altı), başkalarına görünür; duruşunu `ThiefView.hide_in()` verir. Kamera gövdeden bağımsızdır: `PlayerRig.tuck_in()` onu yarım saniyede içeri kaydırır, `lean` gözü panjurun aralığına getirir, `step_out()` geri verir.
 - **Kapı kanadı** çarpışma katmanı 8'dedir (bit değeri), noktanın +Z tarafına açılır. `creatures` grubundaki canlı 1,3 m yaklaşınca açılır.
 - **Dolap ve sandık kapakları:** `LevelMarker` altındaki `wardrobe_door_left/right` ve `chest_lid` düğümleri bulunursa oynatılır. Yalnızca görüntüleri açılır, çarpışmaları kapalı yerlerinde kalır: kapanan kapak kimseyi içeri itmez. Göz, panjurun en yakın aralığından bakar; modelde aralıkların yeri değişirse `HideSpot.GAP` de değişmeli.
 - **Eşya gövdeleri** alınabilir oldukları sürece `loot_items` grubundadır; `item_id` ve `tag` taşır.

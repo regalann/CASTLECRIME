@@ -308,18 +308,18 @@ func hide_chest() -> PoseClip:
 		HANDS: Vector3(-0.30, -0.42, 0.52), ELBOWS: Vector3(1, -0.4, 0), WRISTS: Vector3(0, 0, -40),
 	})
 
-## Yatak altı: yüzüstü uzanır, başını kaldırıp bakar.
+## Yatak altı: yüzüstü uzanır, başını kaldırıp bakar. Başı her boyda gövdenin durduğu noktadadır, bacakları geridedir.
 func hide_bed() -> PoseClip:
 	return PoseClip.new(2.6, true).with_fade(0.3).key(0.0, _prone(-10.0)).key(1.3, _prone(12.0))
 
 func _prone(head_yaw: float) -> Dictionary:
 	return {
-		GROUND: Vector3(1, 0.20, 0), HIPS: Vector3.ZERO,
+		GROUND: Vector3(1, 0.20, 0), HIPS: Vector3(0, 0, -0.75),
 		HIPS_TURN: Vector3(88, 0, 0), SPINE: Vector3(-4, 0, 0), CHEST: Vector3(-12, 0, 0),
 		HEAD: Vector3(-6, head_yaw, 0), FREE: Vector3(1, 0, 0),
-		HANDS: Vector3(-0.10, -0.12, 0.62), ELBOWS: Vector3(1, -0.1, 0.1), WRISTS: Vector3(0, 0, 0),
+		HANDS: Vector3(-0.10, -0.37, 0.62), ELBOWS: Vector3(1, -0.1, 0.1), WRISTS: Vector3(0, 0, 0),
 		L_FOOT: Vector3(0.18, -0.97, 0.0), R_FOOT: Vector3(0.10, -0.97, 0.0), ANKLES: Vector3(60, 0, 0),
-		FACE: Vector3(0.15, 0, 0.4),
+		FACE: Vector3(0.15, 0, 0),
 	}
 
 ## Dolap: bir eli ağzında, öbürü göğsünde; göğsü nefesiyle kalkıp iner. Nefesini tutunca hareket donar.

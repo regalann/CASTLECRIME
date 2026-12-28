@@ -93,16 +93,43 @@ func _check_swing(what: String, s: HideSpot) -> void:
 	doors = s._parts.keys().map(func(door: Node3D) -> float: return absf(door.rotation.y))
 	check("%s arkasından kapanır: %s" % [what, doors], doors.max() < 0.01)
 
-## Panjurlu dolapta gövde görünür; yatağın altındaki, sandıktaki ve perdedeki görünmez.
+## Panjurlu dolaptaki ve yatağın altındaki görünür; sandıktaki ve perdedeki görünmez.
 func test_who_can_be_seen_inside() -> void:
 	stage.set_height(me, 1.0)
 	for tag: StringName in HideSpot.STYLES:
 		var s := stage.spot(tag)
 		await _go(me, s)
 		await _hide(me, s)
-		equal("%s" % tag, me.visible, tag == &"wardrobe")
+		equal("%s" % tag, me.visible, tag in [&"wardrobe", &"bed"])
 		await _hide(me, s)
 		check("%s: çıkınca görünür" % tag, me.visible)
+
+## Yatağın altından bakanın başı her boyda ön kenarın gerisinde kalır. Gövdesi, saklanma haberinden sonra
+## kurulan (oyuna sonradan katılanın gördüğü) da yatarken bulunur.
+func test_friend_lies_under_the_bed() -> void:
+	var s := stage.spot(&"bed")
+	for height: float in [0.3, 1.0, Tuning.HIDE_MAX[&"bed"]]:
+		for late: bool in [false, true]:
+			var who := "%.2f m%s" % [height, ", gövdesi sonradan kuruldu" if late else ""]
+			var body: PlayerBody
+			if not late:
+				body = stage.player(3, s.inside_position(), HeistStage.THIEF)
+				stage.set_height(body, height)
+			EventBus.hide_entered.emit(s.spot_id, 3)
+			await frames(3)
+			if late:
+				body = stage.player(3, s.inside_position(), HeistStage.THIEF)
+				stage.set_height(body, height)
+			await frames(60)
+			var view: ThiefView = body.get_node("ThiefView")
+			var head := s.to_local(view.bone_socket(&"Head").global_position)
+			check(who + ": başı %.2f m yukarıda, %.2f m önde" % [head.y, head.z],
+					head.y < 0.4 and head.z > 0.8 and head.z < s.style().depth - 0.2)
+			check(who + ": yatar", view.clips.is_playing(&"hide_bed") and not view.clips.is_playing(&"hide_wardrobe"))
+			EventBus.hide_exited.emit(s.spot_id, 3)
+			await frames(40)
+			check(who + ": çıkınca doğrulur", not view.clips.is_playing(&"hide_bed") and view.global_basis.y.y > 0.99)
+			body.free()
 
 ## Göz, içerideki boya göre panjurun bir aralığına denk gelir ve dolabın içinde kalır.
 func test_eye_looks_through_the_louvres() -> void:
