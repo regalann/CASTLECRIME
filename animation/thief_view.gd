@@ -23,6 +23,8 @@ const SLIDE_TIME := 0.32       # sn, saklanma yerine atlaması ve çıkması
 const SLIDE_FAR := 3.5         # m, bundan uzağa (zindana) atlanmaz
 const GRIP_TIME := 0.15        # sn, elin eşyanın yerine gelmesi ve bırakınca inmesi
 const GRIP := 0.12             # m, küçük eşya tabanından en çok bu kadar yukarıdan tutulur
+const LAUGH_AFTER := 0.45      # sn, şakayı yapan arkadaşının hâlini görüp güler
+const JOLT := Vector2(26.0, 14.0)  # derece, itilen ya da vurulan gövdenin yatması: bel ve göğüs toplamı, kalça
 
 ## Kazağın rengi.
 @export var color := COLORS[0]: set = set_color
@@ -57,6 +59,11 @@ var _straight := 0.0           # saklanırken doğrulma oranı, 0-1
 var _slide_left := 0.0
 var _slide_from := Transform3D.IDENTITY
 var _dangle_left := 0.0
+var _stun_left := 0.0
+var _laugh_in := 0.0           # 0'dan büyükse gülmesine kalan süre
+var _own_shift := Vector3.ZERO  # kendi gözünden, ellerini görsün diye gövdenin kayması
+var _shove_pitch := 0.0        # iterken kolların aşağı (eksi) ya da yukarı bakması, radyan
+var _jolt := Spring.new(1.9, 0.38)  # itilince gövdenin savrulması; yatay, modelin yönünde
 var _swimming := false
 var _look_body: Node3D         # konuşan arkadaş
 var _look_left := 0.0
@@ -288,15 +295,48 @@ func _on_player_released(id: int) -> void:
 	if _is_me(id):
 		clips.release(&"grabbed")
 
-func _on_player_stunned(id: int, _by: int, _seconds: float) -> void:
+## Arkadaşının attığı eşya başına geldi ya da dev itti. Üst üste gelirse süre uzar.
+func _on_player_stunned(id: int, by: int, seconds: float) -> void:
 	if _is_me(id):
-		clips.play(&"slammed")
+		_stun_left = maxf(_stun_left, seconds)
+		clips.hold(&"stunned")
+		clips.release(&"laugh")
+		clips.release(&"come_round")
+		clips.lift(&"shoved")  # devin ittiği önce savrulur, sonra başı döner
+		_laugh_in = 0.0
+		var thrower := _find_player(by)
+		if thrower and thrower != _body:
+			_kick_body(_body.global_position - thrower.global_position, 0.8)
+	elif _is_me(by):
+		_laugh_at(id)
 
-## İtenin eli arkadaşının göğsüne gider.
-func _on_player_shoved(id: int, by: int, _push: Vector3) -> void:
-	var friend := _find_player(id)
-	if _is_me(by) and friend:
-		reach_to(friend.global_position + Vector3.UP * friend.body_height * 0.7)
+func _on_player_shoved(id: int, by: int, velocity: Vector3) -> void:
+	if _is_me(id):
+		clips.play(&"shoved")
+		_kick_body(velocity, clampf(velocity.length() / 4.0, 0.7, 1.3))
+	elif _is_me(by):
+		var friend := _find_player(id)
+		if friend:
+			var way := friend.global_position - _body.global_position
+			var chest := (_height_of(friend) - _shown_height) * 0.7
+			_shove_pitch = clampf(atan2(way.y + chest, maxf(Vector2(way.x, way.z).length(), 0.3)), -1.1, 0.9)
+		clips.play(&"shove")
+		_laugh_at(id)
+
+func _height_of(friend: Node3D) -> float:
+	return (friend as PlayerBody).height if friend is PlayerBody else Tuning.HEIGHT_BASE
+
+func _laugh_at(id: int) -> void:
+	if _stun_left > 0.0:
+		return
+	_laugh_in = LAUGH_AFTER
+	_look_body = _find_player(id)
+	_look_left = LAUGH_AFTER + 1.8
+
+## way: dünyada itişin yönü. Üst gövde o yana savrulup yaylanır.
+func _kick_body(way: Vector3, strength: float) -> void:
+	var local := motion.root.basis.inverse() * Vector3(way.x, 0.0, way.z)
+	_jolt.kick(local.normalized() * strength * 17.0)
 
 func _on_humming_changed(id: int, humming: bool) -> void:
 	if _is_me(id):
@@ -335,10 +375,12 @@ func _slide() -> void:
 	_slide_from = global_transform
 
 func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
-	for clip_name: StringName in [&"caught", &"jailed", &"defeat", &"give", &"receive", &"grabbed"]:
+	for clip_name: StringName in [&"caught", &"jailed", &"defeat", &"give", &"receive", &"grabbed", &"stunned"]:
 		clips.release(clip_name)
 	_owner_awake = false
 	_dangle_left = 0.0
+	_stun_left = 0.0
+	_laugh_in = 0.0
 	_partner = null
 	_givers.clear()
 	if phase == EventBus.Phase.VICTORY:
@@ -390,6 +432,7 @@ func _shape_pose(delta: float) -> void:
 		if _dangle_left <= 0.0:
 			clips.release(&"caught")
 			clips.hold(&"jailed")
+	_prank(delta)
 	_watch_water()
 	_update_look(delta)
 	_update_fidget(delta)
@@ -405,6 +448,19 @@ func _shape_pose(delta: float) -> void:
 	var blowing := wind + (_player.outside_push * WIND_FEEL if _player else Vector3.ZERO)
 	if blowing.length_squared() > 0.01:
 		_brace(blowing)
+
+func _prank(delta: float) -> void:
+	if _stun_left > 0.0:
+		_stun_left -= delta
+		if _stun_left <= 0.0:
+			clips.release(&"stunned")
+			clips.play(&"come_round")
+	if _laugh_in > 0.0:
+		_laugh_in -= delta
+		if _laugh_in <= 0.0:
+			clips.play(&"laugh")
+	_jolt.frequency = lerpf(2.3, 1.4, (bulk + 1.0) * 0.5)
+	_jolt.update(delta)
 
 ## Yüzme gövdeden okunur.
 func _watch_water() -> void:
@@ -483,12 +539,39 @@ func _place_hands() -> void:
 		_reach_left -= get_process_delta_time()
 		var k := sin(PI * clampf(_reach_left / REACH_TIME, 0.0, 1.0))
 		k = smoothstep(0.0, 0.7, k)
-		# Eli zaten bir şey tutuyorsa oradan uzanır, oraya döner.
-		var kept := rig.hand_goal_weight[1] * (1.0 - k)
-		if kept + k > 0.0:
-			var point := global_transform.affine_inverse() * _reach_to
-			rig.hand_goal[1] = (rig.hand_goal[1] * kept + point * k) / (kept + k)
-			rig.hand_goal_weight[1] = kept + k
+		_send_hand(1, _reach_to, k)
+	if _first_person:
+		_show_own_hands()
+
+## point: dünyada. El zaten bir şey tutuyorsa oradan uzanır, oraya döner.
+func _send_hand(side: int, point: Vector3, weight: float) -> void:
+	var kept := rig.hand_goal_weight[side] * (1.0 - weight)
+	if kept + weight <= 0.0:
+		return
+	rig.hand_goal[side] = (rig.hand_goal[side] * kept + global_transform.affine_inverse() * point * weight) / (kept + weight)
+	rig.hand_goal_weight[side] = kept + weight
+
+## İterken ve itilince kollar omuz hizasında kalır, kamera onları görmez; kendi gözünden bakanın elleri kadraja girer.
+func _show_own_hands() -> void:
+	var push := clips.time_of(&"shove")
+	var flail := clips.time_of(&"shoved")
+	var pushing := smoothstep(0.0, 0.05, push) * (1.0 - smoothstep(0.28, 0.5, push))
+	var flailing := smoothstep(0.0, 0.08, flail) * (1.0 - smoothstep(0.55, 0.85, flail))
+	_own_shift = Vector3.ZERO
+	if pushing + flailing <= 0.0:
+		return
+	var eye := get_viewport().get_camera_3d().global_transform
+	for side in 2:
+		var out := 2.0 * side - 1.0
+		if flailing > 0.0:
+			var turn := flail * 16.5 + PI * side
+			_send_hand(side, eye * (Vector3(out * 0.30, -0.14 + 0.14 * sin(turn), -0.42 + 0.08 * cos(turn)) * view_scale()), flailing)
+		if pushing > 0.0:
+			_send_hand(side, eye * (Vector3(out * 0.14, -0.22, -0.30 - 0.24 * smoothstep(0.02, 0.09, push)) * view_scale()), pushing)
+		# Kısanın kolu göz hizasına yetişmez; eksik kalan kadar gövdesi yükselip öne gelir.
+		var way := rig.hand_goal[side] - rig.shoulder_joint(side)
+		_own_shift += (way - way.limit_length(rig.arm_length * 0.95)) * 0.5 * rig.hand_goal_weight[side]
+	rig.shift(_own_shift)
 
 func _partner_view() -> ThiefView:
 	for child in _partner.get_children():
@@ -516,11 +599,36 @@ func _wanted_stoop() -> float:
 
 ## Eğilen, alırken de öne yatar; "receive" hareketi tek başına göğsü geriye atar.
 func _after_clips() -> void:
+	_jolt_pose()
+	if clips.is_playing(&"shove"):
+		_aim_shove()
 	if _stoop <= 0.0:
 		return
 	var bow := STOOP_BOW * (_stoop / STOOP_MAX)
 	pose[HumanPose.SPINE].x = maxf(pose[HumanPose.SPINE].x, bow.x)
 	pose[HumanPose.CHEST].x = maxf(pose[HumanPose.CHEST].x, bow.y)
+
+func _jolt_pose() -> void:
+	var tilt := Vector3(_jolt.value.z, 0.0, -_jolt.value.x)
+	pose[HumanPose.HIPS_TURN] += tilt * JOLT.y
+	pose[HumanPose.SPINE] += tilt * JOLT.x * 0.5
+	pose[HumanPose.CHEST] += tilt * JOLT.x * 0.5
+	pose[HumanPose.HEAD] += tilt * JOLT.x * 0.6
+
+## Cüce devin dizini, dev cücenin başını iter: kollar arkadaşının göğsüne döner, aşağı iterken bel de eğilir.
+func _aim_shove() -> void:
+	var k := smoothstep(0.55, 0.25, clips.time_of(&"shove"))
+	if _first_person:
+		# Boyun kameranın altında sabittir; öne eğilince omuzlar geride kalır ve eller kadraja yetişmez.
+		for channel: int in [HumanPose.HIPS_TURN, HumanPose.SPINE, HumanPose.CHEST]:
+			pose[channel].x *= 1.0 - k
+		return
+	var turn := Basis(Vector3.RIGHT, -_shove_pitch * k)
+	for side in 2:
+		pose[HumanPose.L_HAND + side] = turn * pose[HumanPose.L_HAND + side]
+	var down := maxf(-_shove_pitch, 0.0) * k
+	pose[HumanPose.SPINE].x += down * 22.0
+	pose[HumanPose.CHEST].x += down * 18.0
 
 ## Eller, iki arkadaşın omuzları arasında avuç avuca buluşur; kolu uzun olan daha çok uzanır.
 ## Arkadaşın görüntüsü yoksa (deneme gövdesi) göğsüne doğru uzanır.
@@ -646,4 +754,4 @@ func _place_root(root: Transform3D) -> Transform3D:
 			return root
 		var k := smoothstep(0.0, 1.0, _slide_left / SLIDE_TIME)
 		return root.interpolate_with(_slide_from, k).translated(Vector3.UP * sin(PI * k) * 0.12)
-	return root.translated_local(Vector3.BACK * -(rig.at[HumanRig.HEAD].z + 0.14 * girth))
+	return root.translated_local(Vector3.BACK * -(rig.at[HumanRig.HEAD].z - _own_shift.z + 0.14 * girth))
