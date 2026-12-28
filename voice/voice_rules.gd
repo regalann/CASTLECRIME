@@ -8,6 +8,11 @@ const DB_WHISPER := -45.0
 const DB_NORMAL := -28.0
 const DB_SHOUT := -12.0
 
+# Mikrofon ayarı
+const MIN_SPEECH_DB := -65.0        # bundan kısık en yüksek ses konuşma değildir
+const MIN_SPEECH_RISE := 10.0       # konuşma ortamdan en az bu kadar yüksektir
+const MAX_GAIN := 30.0
+
 const FULL_VOLUME_DISTANCE := 1.5   # m; bundan yakında ses tamdır
 const MIN_RANGE := 5.0              # m; fısıltı bile yanındakine ulaşır
 const MAX_RANGE := 45.0             # m; bağırma şatonun tamamını kaplamaz
@@ -31,6 +36,25 @@ static func loudness_from_db(db: float) -> float:
 		return Tuning.VOICE_WHISPER * pow(Tuning.VOICE_NORMAL / Tuning.VOICE_WHISPER, t)
 	var u := clampf(inverse_lerp(DB_NORMAL, DB_SHOUT, db), 0.0, 1.0)
 	return Tuning.VOICE_NORMAL * pow(Tuning.VOICE_SHOUT / Tuning.VOICE_NORMAL, u)
+
+## Normal konuşurken ölçülen blok düzeylerinden (dBFS) mikrofon kazancı (dB).
+## Böylece kısık mikrofonlu oyuncu da normal konuşunca normal sayılır. Konuşma yoksa NAN döner.
+static func gain_from_levels(levels: PackedFloat32Array) -> float:
+	if levels.is_empty():
+		return NAN
+	var sorted := levels.duplicate()
+	sorted.sort()
+	var top := sorted[-1]
+	var floor_db := sorted[sorted.size() / 10]
+	if top < MIN_SPEECH_DB or top - floor_db < MIN_SPEECH_RISE:
+		return NAN
+	var power := 0.0
+	var count := 0
+	for db in sorted:
+		if db > top - MIN_SPEECH_RISE * 2.0:   # kelime araları ortalamayı düşürmesin
+			power += db_to_linear(db) ** 2
+			count += 1
+	return clampf(DB_NORMAL - linear_to_db(sqrt(power / count)), -MAX_GAIN, MAX_GAIN)
 
 ## Sesin duyulduğu en uzak mesafe. Kedinin duyma yarıçapıyla aynı kuraldan gelir:
 ## arkadaşın seni uzaktan duyuyorsa kedi de duyar.
