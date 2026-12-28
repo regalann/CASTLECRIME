@@ -25,3 +25,7 @@ signal talking_changed(peer_id: int, talking: bool)
 signal phase_changed(phase: Phase, day: int)
 signal loot_total_changed(total: int, quota: int)
 signal toast_requested(text_key: StringName)
+## Soygunda kalan süre, saniyede bir.
+signal heist_time_changed(seconds_left: int)
+## Host'un "başla / devam" düğmesi. İstemciden gelirse yok sayılır.
+signal phase_advance_requested()

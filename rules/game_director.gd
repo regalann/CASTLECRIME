@@ -1,0 +1,158 @@
+class_name GameDirector
+extends Node
+## Günü, parayı, gürültü sayacını ve kaydı yürütür. Oyun sahnesine bir tane konur.
+## Yalnızca host'ta çalışır; istemcide susar. Sonuçları EventBus ile yayar, bkz. rules/README.md.
+
+## Sayaç her karede değişir; ağı doldurmamak için bu aralıkla yayılır.
+const METER_EMIT_INTERVAL := 0.1
+
+const TOAST_OWNER_AWAKE := &"TOAST_OWNER_AWAKE"
+const TOAST_OWNER_ASLEEP := &"TOAST_OWNER_ASLEEP"
+const TOAST_QUOTA_REACHED := &"TOAST_QUOTA_REACHED"
+
+@export var save_path := SaveStore.DEFAULT_PATH
+
+var state := RunState.new()
+var meter := NoiseMeter.new()
+
+var _store: SaveStore
+var _was_host := false
+var _emitted_meter := 0.0
+var _emitted_seconds := -1
+var _since_meter_emit := 0.0
+
+
+func _ready() -> void:
+	_store = SaveStore.new(save_path)
+	EventBus.phase_advance_requested.connect(_on_phase_advance_requested)
+	EventBus.noise_made.connect(_on_noise_made)
+	EventBus.owner_state_changed.connect(_on_owner_state_changed)
+	EventBus.item_secured.connect(_on_item_secured)
+	EventBus.player_caught.connect(_on_player_caught)
+	EventBus.player_freed.connect(_on_player_freed)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+
+
+func _physics_process(delta: float) -> void:
+	var host := _is_host()
+	if host and not _was_host:
+		_start_from_save()
+	_was_host = host
+	if not host or state.phase != EventBus.Phase.HEIST:
+		return
+
+	if meter.tick(delta):
+		EventBus.toast_requested.emit(TOAST_OWNER_AWAKE)
+	_since_meter_emit += delta
+	if meter.is_full() or _since_meter_emit >= METER_EMIT_INTERVAL:
+		_emit_meter()
+
+	if state.tick(delta):
+		_after_phase_change()
+	else:
+		_emit_time()
+
+
+## Bağlantı yokken de Godot tek oyuncuyu host sayar.
+func _is_host() -> bool:
+	return multiplayer.has_multiplayer_peer() and multiplayer.is_server()
+
+
+func _players() -> Array[int]:
+	var players: Array[int] = [multiplayer.get_unique_id()]
+	players.append_array(multiplayer.get_peers())
+	return players
+
+
+func _start_from_save() -> void:
+	state = RunState.from_save(_store.read())
+	_announce_phase()
+
+
+func _after_phase_change() -> void:
+	var error := _store.write(state.to_save())
+	if error != OK:
+		push_warning("Kayıt yazılamadı: %s" % error_string(error))
+	_announce_phase()
+
+
+func _announce_phase() -> void:
+	meter.reset()
+	EventBus.phase_changed.emit(state.phase, state.day)
+	EventBus.loot_total_changed.emit(state.total, state.quota())
+	_emit_meter()
+	_emitted_seconds = -1
+	if state.phase == EventBus.Phase.HEIST:
+		_emit_time()
+
+
+func _emit_meter() -> void:
+	_since_meter_emit = 0.0
+	if meter.value == _emitted_meter:
+		return
+	_emitted_meter = meter.value
+	EventBus.noise_meter_changed.emit(meter.value)
+
+
+func _emit_time() -> void:
+	var seconds := ceili(state.time_left)
+	if seconds == _emitted_seconds:
+		return
+	_emitted_seconds = seconds
+	EventBus.heist_time_changed.emit(seconds)
+
+
+func _on_phase_advance_requested() -> void:
+	if _is_host() and state.advance():
+		_after_phase_change()
+
+
+func _on_noise_made(_position: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
+	if _is_host() and state.phase == EventBus.Phase.HEIST:
+		meter.add(loudness, kind, peer_id)
+
+
+## Sahip yatağına dönünce sayaç sıfırlanır. Sayaç dolu değilse sahip zaten uyuyordu.
+func _on_owner_state_changed(owner_state: EventBus.OwnerState) -> void:
+	if not _is_host() or owner_state != EventBus.OwnerState.SLEEPING or not meter.is_full():
+		return
+	meter.reset()
+	_emit_meter()
+	EventBus.toast_requested.emit(TOAST_OWNER_ASLEEP)
+
+
+func _on_item_secured(item_id: int, value: int) -> void:
+	if not _is_host():
+		return
+	var was_met := state.quota_met()
+	if not state.secure_item(item_id, value):
+		return
+	EventBus.loot_total_changed.emit(state.total, state.quota())
+	if state.quota_met() and not was_met:
+		EventBus.toast_requested.emit(TOAST_QUOTA_REACHED)
+
+
+func _on_player_caught(peer_id: int) -> void:
+	if not _is_host():
+		return
+	state.jail(peer_id)
+	_end_if_all_jailed(_players())
+
+
+func _on_player_freed(peer_id: int) -> void:
+	if _is_host():
+		state.free_player(peer_id)
+
+
+func _on_peer_disconnected(peer_id: int) -> void:
+	if not _is_host():
+		return
+	state.free_player(peer_id)
+	var players := _players()
+	players.erase(peer_id)
+	_end_if_all_jailed(players)
+
+
+func _end_if_all_jailed(players: Array[int]) -> void:
+	if state.end_if_all_jailed(players):
+		_after_phase_change()
