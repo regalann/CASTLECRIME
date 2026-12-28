@@ -1,0 +1,219 @@
+extends LevelLayout
+## 9. gün: Simyacı Şatosu. Basamak basamak kayan bir plan; altında sisli bir laboratuvar, üstünde gözlemevi.
+## Yerde sis, hazinede ısıran sandıklar: burada kısalmak tehlikelidir.
+
+const CELLAR := -1
+
+func _define() -> void:
+	title = "Simyacı Şatosu"
+	facades = [&"structure/wall", &"structure/wall_archedwindow_open", &"structure/wall_cracked"]
+	inner_walls = [&"structure/wall", &"structure/wall_cracked", &"structure/wall_scaffold"]
+	room("F", &"fog_lab", "Sis Laboratuvarı", TILE)
+	room("Q", &"cellar", "Kazan Mahzeni", DIRT)
+	room("O", &"bedroom", "Simyacının Yatak Odası")
+	room("L", &"library", "Tılsım Kütüphanesi", DARK_WOOD)
+	room("J", &"dungeon", "Zindan", DIRT).dead_end = true
+	room("G", &"guard", "Nöbetçi Odası", TILE)
+	room("C", &"gallery", "Kâşifler Galerisi", DARK_WOOD)
+	room("T", &"treasury", "Hazine Odası", TILE)
+	room("K", &"kitchen", "Şurup Mutfağı", TILE)
+	room("P", &"pantry", "Ot Kileri")
+	room("X", &"laboratory", "Büyük Laboratuvar", TILE)
+	room("R", &"study", "Deney Odası")
+	room("N", &"mezzanine", "Asma Kat", DARK_WOOD)
+	room("S", &"observatory", "Gözlemevi", DARK_WOOD)
+	room("Y", &"courtyard", "Zehirli Bahçe", GRASS).open_sky = true
+	floor_plan(CELLAR, [
+		"FFFFF......",
+		"FFFFF......",
+		"QQQ........",
+		"QQQ........",
+		"QQQ........",
+		"QQQ........",
+	])
+	floor_plan(0, [
+		"OOOLLLL....",
+		"OOOffLL....",
+		"JGCCCCCTTT.",
+		"JGCCCCCTTT.",
+		"..qKKXXXXRR",
+		"..qKKXXXXRR",
+		"..PPPXXXXRR",
+		"..PPPXXXXRR",
+		"YYYYYYYYYYY",
+		"YYYYYYYYYYY",
+		"YYYYYYYYYYY",
+	])
+	floor_plan(1, [
+		"...........",
+		"...........",
+		"..NNNNN....",
+		"..ccNNN....",
+		".....xxxxSS",
+		".....xxxxSS",
+		".....xxxxSS",
+		".....xxxxSS",
+	])
+	_passages()
+	_below()
+	_north()
+	_laboratory()
+	_south()
+	patrol([&"bedroom", &"library", &"gallery", &"treasury", &"laboratory", &"study", &"kitchen",
+		&"pantry", &"cellar", &"fog_lab", &"guard", &"mezzanine", &"observatory"])
+
+func _passages() -> void:
+	stairs_up(&"fog_lab", Vector2i(3, 1), Vector2i.RIGHT)
+	stairs_up(&"cellar", Vector2i(2, 4), Vector2i.DOWN)
+	stairs_up(&"gallery", Vector2i(2, 3), Vector2i.RIGHT)
+	stairs_up(&"laboratory", Vector2i(7, 7), Vector2i.RIGHT)
+	rail(&"library", &"fog_lab")
+	wide(&"fog_lab", &"cellar", 0)
+	door(&"bedroom", &"library", 0)
+	door(&"bedroom", &"guard")
+	door(&"library", &"gallery", 1)
+	cell_door(&"guard", &"dungeon", 1)
+	door(&"guard", &"gallery", 0)
+	door(&"treasury", &"gallery", 0)
+	door(&"treasury", &"laboratory", 0)
+	door(&"gallery", &"kitchen", 1)
+	door(&"kitchen", &"laboratory", 0)
+	door(&"kitchen", &"pantry", 1)
+	door(&"pantry", &"laboratory", 0)
+	door(&"study", &"laboratory", 1)
+	door(&"study", &"courtyard", 1)
+	wide(&"laboratory", &"courtyard", 1)
+	crawl(&"pantry", &"courtyard", 1)
+	rail(&"mezzanine", &"gallery")
+	rail(&"mezzanine", &"laboratory")
+	rail_break(&"mezzanine", &"laboratory", 1)
+	rail(&"observatory", &"laboratory")
+	rail_break(&"observatory", &"laboratory", 0)
+
+func _below() -> void:
+	# Sis yerden 1,50 m'ye kadar çıkar; havalandırma kolu 30 saniye dağıtır.
+	var fog := hazard_area(&"fog", &"fog_lab", Rect2(0.5, 0.5, 19.0, 7.0), 0.0, CastleTuning.FOG_TOP)
+	switch(fog, &"fog_lab", Wall.N, 5.6)
+	var bench := against(&"furniture/table_long", &"fog_lab", Wall.W, 3.0)
+	loot(&"goblet_gold", bench, 0.4)
+	on(bench, &"props/bottle_c_green", 0.0, 0.8)
+	on(bench, &"props/bottle_a_brown", 0.2, -0.8)
+	shelf_loot(&"gem_emerald", &"fog_lab", Wall.N, 9.0, 2.65)
+	shelf_loot(&"ring_box", &"fog_lab", Wall.N, 12.0, 2.40)
+	against(&"furniture/barrel_large", &"fog_lab", Wall.N, 15.6)
+	hide(&"wardrobe", &"fog_lab", Wall.E, 2.4)
+	torch(&"fog_lab", Wall.N, 7.2)
+	torch(&"fog_lab", Wall.S, 9.0)
+
+	for z: float in [3.0, 5.0]:
+		against(&"furniture/keg", &"cellar", Wall.W, z)
+	against(&"furniture/crates_stacked", &"cellar", Wall.W, 13.6)
+	floor_loot(&"statue_golden_cat", &"cellar", 5.0, 14.8, 180)
+	shelf_loot(&"sword_jeweled", &"cellar", Wall.W, 9.6, 2.65)
+	hide(&"chest", &"cellar", Wall.E, 4.0)
+	torch(&"cellar", Wall.W, 7.6)
+
+func _north() -> void:
+	owner_bed(against(&"furniture/bed_double_b", &"bedroom", Wall.W, 3.2))
+	loot(&"hand_mirror", against(&"furniture/cabinet_small", &"bedroom", Wall.N, 3.2))
+	shelf_loot(&"crown", &"bedroom", Wall.N, 7.0, 2.85)
+	hide(&"wardrobe", &"bedroom", Wall.S, 9.6)
+	place(&"furniture/rug_oval_a", &"bedroom", 6.0, 3.8)
+	torch(&"bedroom", Wall.N, 9.4)
+
+	var tall := against(&"furniture/bookcase_tall", &"library", Wall.N, 5.0)
+	loot(&"globe", tall)
+	loot(&"necklace", tall, 0.3, 0.0, 1)
+	against(&"furniture/bookcase_tall", &"library", Wall.N, 6.9)
+	loot(&"coin_stack_medium", place(&"furniture/table_medium", &"library", 12.0, 3.6), -0.4)
+	hide(&"curtain", &"library", Wall.N, 10.4)
+	wall_loot(&"painting_landscape", &"library", Wall.E, 5.6, 2.25)
+	torch(&"library", Wall.E, 3.6)
+
+	hide(&"curtain", &"guard", Wall.S, 2.0)
+	torch(&"guard", Wall.E, 4.4)
+	against(&"furniture/bed_floor", &"dungeon", Wall.N, 2.4)
+	jail(&"dungeon", 2.0, 5.4, 90)
+
+	var portrait := wall_hazard(&"portrait", &"gallery", Wall.N, 5.2, 1.75)
+	portrait.zone = area(&"gallery", 2.0, 0.5, 6.4, 3.4)
+	wall_loot(&"painting_portrait", &"gallery", Wall.N, 14.0, 2.40)
+	loot(&"bust_marble", against(&"furniture/pedestal", &"gallery", Wall.E, 4.6))
+	hide(&"curtain", &"gallery", Wall.S, 14.6)
+	torch(&"gallery", Wall.N, 12.0)
+	torch(&"gallery", Wall.N, 15.6)
+
+	# İki sandıktan biri ısırır; konuşunca kıkırdayan taklittir.
+	floor_loot(&"chest_gold", &"treasury", 9.6, 1.5)
+	hazard(&"mimic", &"treasury", 6.6, 1.5)
+	shelf_loot(&"crown", &"treasury", Wall.E, 4.6, 2.85)
+	shelf_loot(&"scepter", &"treasury", Wall.N, 3.6, 2.65)
+	shelf_loot(&"gem_ruby", &"treasury", Wall.S, 7.4, 2.40)
+	hide(&"chest", &"treasury", Wall.S, 9.8)
+	torch(&"treasury", Wall.N, 8.1)
+
+	shelf_loot(&"jewel_egg", &"mezzanine", Wall.N, 6.0, 2.65)
+	wall_loot(&"sword_shield_gold", &"mezzanine", Wall.N, 14.0, 2.30)
+	loot(&"candelabra_silver", against(&"furniture/table_rustic_small", &"mezzanine", Wall.E, 4.0))
+	var watcher := wall_hazard(&"portrait", &"mezzanine", Wall.N, 10.0, 1.75)
+	watcher.zone = area(&"mezzanine", 7.0, 0.5, 6.0, 6.4)
+	hide(&"curtain", &"mezzanine", Wall.W, 2.0)
+	torch(&"mezzanine", Wall.N, 17.0)
+
+func _laboratory() -> void:
+	var fog := hazard_area(&"fog", &"laboratory", Rect2(4.6, 4.6, 6.8, 6.8), 0.0, CastleTuning.FOG_TOP)
+	switch(fog, &"laboratory", Wall.N, 13.0)
+	for at: Vector2 in [Vector2(5.0, 8.0), Vector2(11.4, 6.0)]:
+		place(&"furniture/barrel_large", &"laboratory", at.x, at.y)
+	var bench := place(&"furniture/table_long", &"laboratory", 8.2, 7.0)
+	on(bench, &"props/bottle_b_green", 0.0, 1.0)
+	on(bench, &"props/bottle_c_brown", 0.2, -0.2)
+	loot(&"vase_porcelain", bench, -0.4, 0.4)
+	chandelier(&"laboratory", 8.0, 8.0)
+	var parrot := wall_hazard(&"parrot", &"laboratory", Wall.S, 1.6, 1.9)
+	switch(parrot, &"laboratory", Wall.S, 1.6)
+	hide(&"curtain", &"laboratory", Wall.W, 7.6)
+	shelf_loot(&"goblet_gold", &"laboratory", Wall.N, 9.6, 2.40)
+	shelf_loot(&"gem_sapphire", &"laboratory", Wall.E, 9.6, 2.85)
+	torch(&"laboratory", Wall.W, 5.2)
+	torch(&"laboratory", Wall.E, 3.4)
+
+	hide(&"wardrobe", &"observatory", Wall.E, 2.4)
+	floor_loot(&"grandfather_clock", &"observatory", 7.1, 8.0, -90)
+	shelf_loot(&"globe", &"observatory", Wall.E, 5.4, 2.20)
+	hazard(&"mimic", &"observatory", 4.6, 1.4)
+	shelf_loot(&"crown", &"observatory", Wall.S, 5.0, 2.65)
+	hide(&"curtain", &"observatory", Wall.E, 12.0)
+	torch(&"observatory", Wall.N, 2.6)
+
+func _south() -> void:
+	against(&"furniture/kitchen_stove", &"kitchen", Wall.W, 2.0)
+	var counter := against(&"furniture/kitchen_counter", &"kitchen", Wall.W, 4.2)
+	tool(&"wet_rag", counter)
+	on(counter, &"props/frying_pan", 0.6)
+	loot(&"teapot_silver", against(&"furniture/kitchen_counter", &"kitchen", Wall.W, 6.4))
+	shelf_loot(&"mantel_clock", &"kitchen", Wall.E, 5.2, 2.40)
+	hide(&"chest", &"kitchen", Wall.N, 2.4)
+	torch(&"kitchen", Wall.E, 6.8)
+
+	against(&"furniture/shelves", &"pantry", Wall.S, 9.6)
+	tool(&"biscuit", against(&"furniture/barrel_small", &"pantry", Wall.S, 2.4))
+	shelf_loot(&"candelabra_silver", &"pantry", Wall.W, 5.0, 2.40)
+	hide(&"chest", &"pantry", Wall.S, 3.8)
+	torch(&"pantry", Wall.N, 7.2)
+
+	tool(&"wet_rag", against(&"furniture/table_small", &"study", Wall.N, 2.4))
+	loot(&"coin_stack_small", against(&"furniture/table_medium", &"study", Wall.E, 4.0), 0.4)
+	tool(&"cloth", against(&"furniture/trunk_medium_a", &"study", Wall.E, 9.0))
+	shelf_loot(&"scepter", &"study", Wall.N, 5.6, 2.40)
+	hide(&"wardrobe", &"study", Wall.E, 11.6)
+	torch(&"study", Wall.W, 9.6)
+
+	getaway(&"courtyard", 26.0, 8.8)
+	place(&"structure/well", &"courtyard", 12.0, 7.0)
+	for x: float in [3.4, 18.4, 40.0]:
+		place(&"structure/tree", &"courtyard", x, 8.0, x * 23.0)
+	for x: float in [5.0, 7.0, 34.0]:
+		place(&"structure/hedge", &"courtyard", x, 3.6)
+	torch(&"courtyard", Wall.N, 23.4)
+	torch(&"courtyard", Wall.N, 29.4)

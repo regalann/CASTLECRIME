@@ -1,0 +1,125 @@
+class_name GameItem
+extends LootBody
+## Çalınabilen eşya veya yem. Kendi başına karar vermez: durumunu host'ta ItemWorld belirler,
+## her makinede apply() ile uygulanır.
+
+enum State {
+	RESTING,   ## yerinde duruyor, kimse dokunmadı
+	LOOSE,     ## bırakıldı, fiziğe tabi
+	HELD,      ## bir oyuncuda; slot 0-2 cep, 3 eller
+	SECURED,   ## arabada, sayıldı
+	PLACED,    ## yem, kabıyla yerde
+	EMPTY,     ## yemin kabı boşaldı
+}
+
+## Alınabilecek eşyalar; visuals/ uzaktan seçilsinler diye bunları parlatır.
+const GROUP := &"loot_items"
+
+var item_id := 0
+var tag: StringName
+var state := State.RESTING
+var holder := 0
+var slot := -1
+var value := 0
+var first_value := 0
+var large := false
+var fragile := false
+var size := Vector3.ONE * 0.2
+var home := Transform3D.IDENTITY
+
+var _model: Node3D
+var _net := NetItemBody.new()
+
+## Sahneye girmeden önce çağrılır. home_at: tabanın ortası.
+func setup(id: int, p_tag: StringName, p_value: int, p_large: bool, p_fragile: bool, home_at: Transform3D) -> void:
+	item_id = id
+	tag = p_tag
+	value = p_value
+	first_value = p_value
+	large = p_large
+	fragile = p_fragile
+	home = home_at
+	mass = ItemCatalog.mass(tag, large)
+	_show_model(ItemCatalog.make_model(tag, large))
+	size = ItemCatalog.bounds(_model).size.max(Vector3.ONE * 0.06)
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = size
+	shape.position.y = size.y * 0.5
+	add_child(shape)
+	freeze = true
+	_net.name = "Net"
+	_net.item_id = id
+	add_child(_net)
+
+func _ready() -> void:
+	super()
+	_set_solid(true)
+	add_to_group(GROUP)
+
+func is_bait() -> bool:
+	return ItemCatalog.is_bait(tag)
+
+## Yerde veya rafta mı, alınabilir mi?
+func is_free() -> bool:
+	return state == State.RESTING or state == State.LOOSE
+
+## Elin tuttuğu nokta. Rafta duran eşyada seviye planındaki noktanın kendisidir; devrilmiş büyük eşyada da
+## tabandan yukarı aynı payla ölçülür ki yere düşen eşya uzanmayı zorlaştırmasın.
+func grab_point() -> Vector3:
+	if state == State.RESTING:
+		return home.origin + Vector3.UP * InteractTuning.GRAB_HEIGHT
+	var middle := global_transform * Vector3(0.0, size.y * 0.5, 0.0)
+	var low := middle.y - _half_height()
+	return Vector3(middle.x, minf(low + InteractTuning.GRAB_HEIGHT, middle.y), middle.z)
+
+## Dönmüş kutunun düşeydeki yarı boyu.
+func _half_height() -> float:
+	var b := global_basis
+	return (absf(b.x.y) * size.x + absf(b.y.y) * size.y + absf(b.z.y) * size.z) * 0.5
+
+## Kendi elindeki küçük eşya ekranı kapatmasın diye küçültülür; gövde değil yalnızca model ölçeklenir.
+func shrink_to(longest: float) -> void:
+	var now := size[size.max_axis_index()]
+	_model.scale = Vector3.ONE * (minf(longest / now, 1.0) if longest > 0.0 else 1.0)
+
+func half_width() -> float:
+	return maxf(size.x, size.z) * 0.5
+
+## Her makinede aynı sonucu verir. LOOSE durumunda gövdeyi host ayrıca release() ile bırakır;
+## istemcide konum ItemSync'ten akar.
+func apply(p_state: State, p_holder: int, p_slot: int, p_value: int, at: Transform3D) -> void:
+	var was := state
+	state = p_state
+	holder = p_holder
+	slot = p_slot
+	value = p_value
+	if state == was:
+		return
+	_net.synced = is_free()
+	_set_solid(is_free())
+	if is_free():
+		add_to_group(GROUP)
+	else:
+		remove_from_group(GROUP)
+	visible = state != State.SECURED and state != State.HELD
+	shrink_to(0.0)
+	if state != State.LOOSE:
+		freeze = true
+	if state != State.HELD:
+		global_transform = at
+	if state == State.PLACED:
+		_show_model(ItemCatalog.make_bowl(tag, true))
+	elif state == State.EMPTY:
+		_show_model(ItemCatalog.make_bowl(tag, false))
+
+func _set_solid(on: bool) -> void:
+	collision_layer = BodyTuning.LAYER_ITEM if on else 0
+	collision_mask = (BodyTuning.LAYER_WORLD | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM
+			| BodyTuning.LAYER_DOOR) if on else 0
+
+func _show_model(model: Node3D) -> void:
+	if _model:
+		_model.queue_free()
+	_model = model
+	add_child(model)

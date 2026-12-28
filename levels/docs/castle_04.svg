@@ -360,8 +360,8 @@
 <line x1="556.0" y1="362.0" x2="528.0" y2="446.0" stroke="#e03131" stroke-width="1.5"/>
 <line x1="528.0" y1="446.0" x2="192.0" y2="446.0" stroke="#e03131" stroke-width="1.5"/>
 <line x1="192.0" y1="446.0" x2="164.0" y2="306.0" stroke="#e03131" stroke-width="1.5"/>
-<circle cx="326.4" cy="397.0" r="4" fill="#9c36b5" stroke="#fff"/>
-<text x="326.4" y="391.0" font-size="8" text-anchor="middle" fill="#212529">ghost</text>
+<circle cx="388.0" cy="397.0" r="4" fill="#9c36b5" stroke="#fff"/>
+<text x="388.0" y="391.0" font-size="8" text-anchor="middle" fill="#212529">ghost</text>
 <circle cx="371.2" cy="61.0" r="4" fill="#9c36b5" stroke="#fff"/>
 <text x="371.2" y="55.0" font-size="8" text-anchor="middle" fill="#212529">ghost</text>
 <circle cx="550.4" cy="159.0" r="4" fill="#9c36b5" stroke="#fff"/>

@@ -1,0 +1,47 @@
+class_name InteractTuning
+extends RefCounted
+## Etkileşimin sayıları. Hepsi varsayım [V]. Oyunun ortak dengesi core/tuning.gd içindedir.
+
+# Uzanma
+const ARM := 1.35                # m, gövdenin ortasından eşyaya yatay mesafe; levels/docs/plan.md ile aynı
+const HOST_SLACK := 0.5          # m, host uzaktaki oyuncuyu gecikmeli gördüğü için pay
+const REACH_SLACK := 0.02        # m
+const REACH_DOWN := 1.0          # m, ayağın bundan aşağısına uzanılmaz
+const FLOOR_GAP := 0.12          # m, ayağın altında bu kadar yakında zemin yoksa havada sayılır
+const GRAB_HEIGHT := 0.15        # m, eşyanın tabanından tutma noktasına; LevelLayout.STAND_GAP ile aynı
+
+# Nişan: bakış çizgisi hedefe bu kadar yakın geçmeli (m)
+const AIM_ITEM := 0.45
+const AIM_SPOT := 0.7
+const AIM_DOOR := 0.8
+
+# Envanter
+const POCKETS := 3
+const HANDS := 3                 # büyük eşyanın yeri, ceplerden sonraki sıra
+
+const VIEW_SIZE := 0.3           # m, kendi elindeki küçük eşya ekranda en çok bu kadar
+
+# Bırakma ve fırlatma
+const THROW_SPEED := 7.0         # m/sn, 1 kg ve altı
+const THROW_SPEED_MIN := 2.5
+const THROW_LIFT := 1.2          # m/sn, düz bakarken de biraz havalansın
+const FORCED_SPEED := 1.2        # m/sn, elinden düşen eşyanın savrulması
+const HAND_RATIO := 0.6          # elin yüksekliği / gövde yüksekliği
+
+# Kırılma
+const BREAK_SPEED := 2.5         # m/sn, bundan sert çarpan kırılgan eşya değer kaybeder
+const BREAK_KEEP := 0.5          # her sert çarpmada kalan değer
+const BREAK_FLOOR := 0.2         # ilk değerin bu kadarından aşağı inmez
+const BREAK_LOUDNESS := 6.0
+
+# Yem
+const BAIT_DISTANCE := 0.75      # m, kabın ayağın önünde konduğu yer
+
+# Kapı ve zindan
+const DOOR_ARM := 1.7            # m
+const DOOR_ANGLE := 1.65         # radyan
+const DOOR_SPEED := 5.0          # radyan/sn
+const CREATURE_DOOR_RANGE := 1.3 # m, kedi veya sahip bu kadar yaklaşınca kapı açılır
+const FREE_TIME := 1.5           # sn, zindan kapısı bu kadar basılı tutularak açılır
+
+const FALL_LIMIT := -10.0        # m, buranın altına düşen eşya ilk yerine döner

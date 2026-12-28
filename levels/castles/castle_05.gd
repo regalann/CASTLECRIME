@@ -175,7 +175,6 @@ func _sides() -> void:
 	torch(&"bedroom", Wall.E, 6.0)
 
 	against(&"furniture/crates_stacked", &"scenery", Wall.E, 3.2)
-	against(&"furniture/barrel_large", &"scenery", Wall.E, 4.85)
 	loot(&"candelabra_silver", against(&"furniture/box_small", &"scenery", Wall.S, 5.2))
 	shelf_loot(&"mantel_clock", &"scenery", Wall.W, 5.4, 2.40)
 	hide(&"chest", &"scenery", Wall.E, 6.6)
@@ -211,7 +210,7 @@ func _boxes() -> void:
 	loot(&"coin_stack_small", against(&"furniture/table_small", &"right_boxes", Wall.S, 6.4))
 	chandelier(&"balcony", 12.0, 3.2)
 	hide(&"curtain", &"balcony", Wall.S, 12.0)
-	loot(&"bust_marble", against(&"furniture/pedestal", &"balcony", Wall.W, 3.25))
+	wall_loot(&"painting_cat", &"balcony", Wall.S, 9.6, 2.40)
 
 func _outside() -> void:
 	getaway(&"courtyard", 20.0, 8.8)

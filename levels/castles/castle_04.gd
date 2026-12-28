@@ -102,7 +102,7 @@ func _galleries() -> void:
 	var ghost := hazard(&"ghost", &"north", 4.0, 2.0, 90)
 	ghost.path = PackedVector3Array([spot(&"north", 2, 2), spot(&"north", 30, 2), spot(&"east", 2, 10),
 		spot(&"hall", 28, 4), spot(&"hall", 4, 4), spot(&"west", 2, 6)])
-	_ghost_light(ghost, &"hall", 16.0, 4.6, Wall.N, 13.6)
+	_ghost_light(ghost, &"hall", 16.0, 4.6, Wall.N, 18.0)
 	_ghost_light(ghost, &"library", 8.0, 4.4, Wall.N, 12.8)
 	_ghost_light(ghost, &"dining", 6.0, 4.0, Wall.S, 9.6)
 
