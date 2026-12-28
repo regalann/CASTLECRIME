@@ -4,7 +4,7 @@ extends RefCounted
 ## Uzun oyuncu ağır ve geniş, kısa oyuncu sık ve küçük adım atar; ayrı ayrı animasyon gerekmez.
 
 const GRAVITY := 9.8
-const MAX_FREQUENCY := 5.5  # /sn, bundan hızlı bacak yalnızca bulanıklık olur
+const MAX_FREQUENCY := 4.5  # /sn, bundan hızlı bacak yalnızca bulanıklık olur; saniyede 9 basış
 
 ## Hızın bacağa göre büyüklüğü. Aynı sayı, her boyda aynı yürüyüş biçimi demektir (Froude).
 static func pace(speed: float, leg: float) -> float:
@@ -17,6 +17,14 @@ static func ground_share(p: float) -> float:
 	if p < 1.3:
 		return remap(p, 0.6, 1.3, 0.58, 0.42)
 	return maxf(remap(p, 1.3, 3.0, 0.42, 0.30), 0.28)
+
+## Bu hızda ve bu bacakla yerde kalma payı. Adım sıklığı sınıra dayandıysa (cüce) ayak, bacağın yettiğinden
+## uzun süre yerde kalmaz; aradaki yolu gövde iki ayağı da havadayken alır.
+static func ground_share_at(speed: float, leg: float) -> float:
+	var share := ground_share(pace(speed, leg))
+	if speed <= 0.0:
+		return share
+	return minf(share, ground_travel(speed, leg) * frequency(speed, leg) / speed)
 
 ## Yerdeki bacağın dikeyden en çok kaç radyan açıldığı.
 static func leg_swing(p: float) -> float:

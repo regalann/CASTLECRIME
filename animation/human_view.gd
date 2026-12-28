@@ -19,6 +19,10 @@ var clips := ClipPlayer.new(HumanClips.find)
 
 ## -1 en kısa, 0 normal, 1 en uzun. Ağırlık hissi buna bağlıdır.
 var bulk := 0.0
+## Devleşme (0-1): 2,70 m'den sonra her adım daha ağır, gövde daha çok yalpalar.
+var giant := 0.0
+## Elin ve ayağın normal boya göre büyüklüğü (BodyStretch.girth); ayak açıklığı ve basış buna uyar.
+var girth := 1.0
 ## Gövdenin, dik duruşun kaçta kaçı kadar eğildiği (0: dik, 0,4: çömelmiş).
 var crouch := 0.0
 ## Titreme (0-1): korku, aktarımda zorlanma.
@@ -55,7 +59,7 @@ func _ready() -> void:
 		_body = BodyMotion.stand_in(self)
 	motion = BodyMotion.new(_body)
 	_seed = fmod(float(get_instance_id() % 9973) * 0.618, 100.0)
-	stepper.foot_down.connect(func(side: int, at: Vector3) -> void: foot_down.emit(side, at))
+	stepper.foot_down.connect(_on_foot_down)
 
 ## Alt sınıf modelini verir; iskelet ve ayaklar kurulur.
 func _set_model(scene: PackedScene) -> void:
@@ -68,6 +72,11 @@ func _set_model(scene: PackedScene) -> void:
 	stepper.add_foot(Vector3(foot_spread, 0.0, 0.0), 0.0)
 	stepper.add_foot(Vector3(-foot_spread, 0.0, 0.0), 0.5)
 	stepper.ground_at = _ground_height
+
+## Devin her basışında gövdesi çöker.
+func _on_foot_down(side: int, at: Vector3) -> void:
+	_squash.kick(Vector3.DOWN * giant * 0.35)
+	foot_down.emit(side, at)
 
 func _physics_process(delta: float) -> void:
 	_grounded = _is_grounded()
@@ -103,6 +112,10 @@ func _is_grounded() -> bool:
 
 ## Duruş kurulduktan sonra, kemiklere yazılmadan önce.
 func _shape_pose(_delta: float) -> void:
+	pass
+
+## Kısa hareketler duruşa işlendikten sonra: onların üstüne yazılması gerekenler.
+func _after_clips() -> void:
 	pass
 
 ## Ellerin dünyadaki hedefleri; gövde çözüldükten sonra, kollar çözülmeden önce.
@@ -141,6 +154,7 @@ func animate(delta: float) -> void:
 	_air_pose(delta)
 	_shape_pose(delta)
 	clips.apply(delta, pose)
+	_after_clips()
 	_look(delta)
 	_solve(delta)
 
@@ -155,21 +169,20 @@ func _step(delta: float) -> void:
 		_forward = lerpf(_forward, local.z / speed, 1.0 - exp(-12.0 * delta))
 	stepper.reach = leg * 0.95
 	stepper.slack = leg * 0.16
-	stepper.step_time = lerpf(0.16, 0.34, (bulk + 1.0) * 0.5)
-	var spread := foot_spread * (1.15 + maxf(bulk, 0.0) * 0.4) + leg * crouch * 0.25
+	stepper.step_time = lerpf(0.16, 0.34, (bulk + 1.0) * 0.5) + giant * 0.3
+	var spread := foot_spread * girth * (1.15 + maxf(bulk, 0.0) * 0.4) + leg * crouch * 0.25
 	stepper.feet[0].home.x = spread
 	stepper.feet[1].home.x = -spread
 	var walking := speed > 0.12 * walk_speed and _air < 0.5
 	var bent_leg := leg * (1.0 - crouch * 0.6)
-	var share := StrideRules.ground_share(StrideRules.pace(speed, bent_leg))
+	var share := StrideRules.ground_share_at(speed, bent_leg)
 	var frequency := StrideRules.frequency(speed, bent_leg) if walking else 0.0
 	stepper.update(delta, motion.root, motion.velocity, motion.yaw_rate, frequency, share)
 
 ## Bacağın öne (1) ve arkaya (-1) salınımı, yere basma payı ne olursa olsun yumuşak.
 func _leg_phase(offset: float) -> float:
 	var phase := fposmod(stepper.cycle + offset, 1.0)
-	var share := StrideRules.ground_share(StrideRules.pace(
-			Vector2(motion.velocity.x, motion.velocity.z).length(), rig.leg_length))
+	var share := StrideRules.ground_share_at(Vector2(motion.velocity.x, motion.velocity.z).length(), rig.leg_length)
 	if phase < share:
 		return PI * phase / share
 	return PI + PI * (phase - share) / (1.0 - share)
@@ -190,17 +203,17 @@ func _base_pose(delta: float) -> void:
 	var forward := _forward * _moving
 
 	# Kalça: salınım, sekme, uzunlarda belirgin yalpalama
-	var waddle := _moving * (0.05 + tall * 0.05 + short * 0.05) * (1.0 - _running * 0.6)
+	var waddle := _moving * (0.05 + tall * 0.05 + short * 0.05 + giant * 0.03) * (1.0 - _running * 0.6)
 	pose[HumanPose.HIPS] = Vector3(
 			weight_on * waddle + lean * 0.055,
 			bounce * _moving * lerpf(0.012, 0.055, _running) + breath * 0.004 * idle - absf(lean) * 0.012 * idle - 0.012,
 			0.0)
-	var roll := weight_on * _moving * (3.5 + tall * 3.5 + short * 4.0)
+	var roll := weight_on * _moving * (3.5 + tall * 3.5 + short * 4.0 + giant * 2.0)
 	var twist := ahead * _moving * lerpf(7.0, 11.0, _running) * _forward
 	pose[HumanPose.HIPS_TURN] = Vector3(forward * lerpf(2.0, 7.0, _running), -twist, roll + lean * 2.5)
 	pose[HumanPose.SPINE] = Vector3(forward * lerpf(1.5, 5.0, _running) + tall * 2.0, twist, -roll * 0.7 - lean * 2.0)
 	pose[HumanPose.CHEST] = Vector3(
-			forward * lerpf(1.0, 5.0, _running) - breath * 1.3 + tall * 5.0 - short * 4.0,
+			forward * lerpf(1.0, 5.0, _running) - breath * 1.3 + tall * 5.0 + giant * 7.0 - short * 4.0,
 			twist * 0.9, -roll * 0.7 - lean * 1.5)
 	pose[HumanPose.HEAD] = Vector3(tall * 5.0 - short * 4.0 + bounce * _running * 2.0, 0.0, -roll * 0.35)
 
@@ -243,7 +256,7 @@ func _crouch_pose(bounce: float, ahead: float, breath: float) -> void:
 ## Gövdenin gecikmesi: hızlanınca geride kalır, durunca öne savrulur. Uzunlarda yavaş ve belirgindir.
 func _sway_pose(delta: float) -> void:
 	var tall := maxf(bulk, 0.0)
-	_sway.frequency = lerpf(3.4, 1.15, tall)
+	_sway.frequency = lerpf(3.4, 1.15, tall) - giant * 0.45
 	_sway.damping = lerpf(0.55, 0.28, tall)
 	var pushed := motion.root.basis.inverse() * motion.acceleration
 	_sway.kick(-Vector3(pushed.x, 0.0, pushed.z).limit_length(40.0) * delta * lerpf(0.22, 0.55, tall))
@@ -335,9 +348,13 @@ func _solve(delta: float) -> void:
 	_keep_in_reach(ankles, free, delta)
 	_place_hands()
 	rig.solve_arms(pose)
+	var upright := clampf((rig.turn[HumanRig.HIPS] * Vector3.UP).y, 0.0, 1.0)
 	for side in 2:
 		var out := 1.0 - 2.0 * side
 		var knee := rig.turn[HumanRig.HIPS] * Vector3(out * (0.12 + crouch * 0.9), 0.0, 1.0)
+		# Kalça öne yatınca bu yön bacağın doğrultusuna yaklaşır ve diz geriye kırılabilir;
+		# gövde dikken diz hep öne ve yukarı bakar. Yatan gövdede (uyku, yatak altı) dokunulmaz.
+		knee.y = lerpf(knee.y, maxf(knee.y, 0.25), upright)
 		var ankle := ankles[side]
 		if free > 0.0:
 			var foot_free := pose[HumanPose.L_FOOT + side] * Vector3(out, 1.0, 1.0) * leg
@@ -352,8 +369,8 @@ func _solve(delta: float) -> void:
 
 ## Basılı ve havadaki ayakların bilek yeri ve açısı, model uzayında.
 func _place_feet(ankles: PackedVector3Array, soles: Array[Quaternion]) -> void:
-	const BALL := Vector3(0.0, 0.0, 0.12)
-	const HEEL := Vector3(0.0, 0.0, -0.07)
+	var ball := Vector3(0.0, 0.0, 0.12 * girth)
+	var heel := Vector3(0.0, 0.0, -0.07 * girth)
 	var inverse := motion.root.affine_inverse()
 	var root_yaw := motion.root.basis.get_euler().y
 	var leg := rig.leg_length
@@ -376,7 +393,7 @@ func _place_feet(ankles: PackedVector3Array, soles: Array[Quaternion]) -> void:
 		var yaw := angle_difference(root_yaw, foot.yaw) + deg_to_rad(out * (7.0 + crouch * 35.0))
 		var turned := Quaternion(Vector3.UP, yaw)
 		var sole := turned * Quaternion(Vector3.RIGHT, deg_to_rad(pitch))
-		var pivot := BALL if pitch > 0.0 else HEEL
+		var pivot := ball if pitch > 0.0 else heel
 		ankles[side] = inverse * foot.at + Vector3.UP * lift + turned * pivot + sole * (up - pivot)
 		soles[side] = sole
 

@@ -83,6 +83,10 @@ func solve_leg(side: int, ankle: Vector3, foot: Quaternion, knee: Vector3) -> vo
 func hip_joint(side: int) -> Vector3:
 	return at[HIPS] + turn[HIPS] * _offset[L_UPPER_LEG + side * 3]
 
+## İki omzun ortası; solve_spine'dan sonra geçerlidir.
+func shoulders() -> Vector3:
+	return at[CHEST] + turn[CHEST] * ((_offset[L_SHOULDER] + _offset[L_UPPER_ARM]) * Vector3(0.0, 1.0, 1.0))
+
 func shoulder_joint(side: int) -> Vector3:
 	return at[L_UPPER_ARM + side * 4]
 
