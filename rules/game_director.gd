@@ -9,8 +9,11 @@ const METER_EMIT_INTERVAL := 0.1
 const TOAST_OWNER_AWAKE := &"TOAST_OWNER_AWAKE"
 const TOAST_OWNER_ASLEEP := &"TOAST_OWNER_ASLEEP"
 const TOAST_QUOTA_REACHED := &"TOAST_QUOTA_REACHED"
+const TOAST_STILL_LOADING := &"TOAST_STILL_LOADING"
 
 @export var save_path := SaveStore.DEFAULT_PATH
+## Verilirse herkes günün şatosunu yüklemeden soygun başlamaz.
+@export var castles: CastleLoader
 
 var state := RunState.new()
 var meter := NoiseMeter.new()
@@ -20,6 +23,8 @@ var _was_host := false
 var _emitted_meter := 0.0
 var _emitted_seconds := -1
 var _since_meter_emit := 0.0
+## Oyuncunun en son yüklediği şatonun günü. Yalnızca host'ta dolar.
+var _loaded_day: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
@@ -31,6 +36,8 @@ func _ready() -> void:
 	EventBus.player_caught.connect(_on_player_caught)
 	EventBus.player_freed.connect(_on_player_freed)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	if castles:
+		castles.loaded.connect(_on_castle_loaded)
 
 
 func _physics_process(delta: float) -> void:
@@ -64,6 +71,10 @@ func _players() -> Array[int]:
 	return players
 
 
+func _everyone_loaded() -> bool:
+	return castles == null or _players().all(func(id: int) -> bool: return _loaded_day.get(id, 0) == state.day)
+
+
 func _start_from_save() -> void:
 	state = RunState.from_save(_store.read())
 	_announce_phase()
@@ -78,6 +89,8 @@ func _after_phase_change() -> void:
 
 func _announce_phase() -> void:
 	meter.reset()
+	if state.phase == EventBus.Phase.LOBBY:
+		_loaded_day.clear()
 	EventBus.phase_changed.emit(state.phase, state.day)
 	EventBus.loot_total_changed.emit(state.total, state.quota())
 	_emit_meter()
@@ -103,8 +116,27 @@ func _emit_time() -> void:
 
 
 func _on_phase_advance_requested() -> void:
-	if _is_host() and state.advance():
+	if not _is_host():
+		return
+	if state.phase == EventBus.Phase.LOBBY and not _everyone_loaded():
+		EventBus.toast_requested.emit(TOAST_STILL_LOADING)
+		return
+	if state.advance():
 		_after_phase_change()
+
+
+func _on_castle_loaded(day: int) -> void:
+	if _is_host():
+		_loaded_day[multiplayer.get_unique_id()] = day
+	elif multiplayer.has_multiplayer_peer() \
+			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		_report_castle_loaded.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, day)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _report_castle_loaded(day: int) -> void:
+	if _is_host():
+		_loaded_day[multiplayer.get_remote_sender_id()] = day
 
 
 func _on_noise_made(_position: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
@@ -148,6 +180,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 	if not _is_host():
 		return
 	state.free_player(peer_id)
+	_loaded_day.erase(peer_id)
 	var players := _players()
 	players.erase(peer_id)
 	_end_if_all_jailed(players)
