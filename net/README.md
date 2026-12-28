@@ -61,6 +61,7 @@ Daveti kabul eden oyuncu kendiliğinden katılır, oyunu kapalıysa Steam açar;
 | `noise_made` VOICE | İletilmez, host ses paketlerinden çıkarır |
 | `noise_made` ITEM, CAT, OBSTACLE | Host'tan istemcilere, ses çalınsın diye |
 | `humming_changed` | Tuşa basan makinede kendi `peer_id`'siyle yayılır; host'ta ve öteki istemcilerde yeniden yayılır |
+| `crew_size_changed` | Host yayar. Sonradan gelene `phase_changed`'den önce ulaşır, şato rafları doğru yükseklikte kurulur |
 | `player_rejoined(eski, yeni)` | Yalnızca host'ta, gövdesi açılmadan önce. `peer_id` ile kayıt tutan her sistem (boy, zindan) kaydını yeni kimliğe taşır; yoksa oyuncu çıkıp girerek durumundan kurtulur. |
 
 - **Bir oyuncuyu taşımak** (zindan, doğma): host'ta `Net.movement.teleport(peer_id, konum)`. Gövdenin konumunu doğrudan yazmak uzaktaki oyuncuyu taşımaz.

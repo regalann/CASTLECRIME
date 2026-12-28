@@ -28,9 +28,6 @@ msgstr "Too far away"
 msgid "GIVE_GIVER_MIN"
 msgstr "You can't get any shorter"
 
-msgid "GIVE_RECEIVER_MAX"
-msgstr "Your friend can't get any taller"
-
 msgid "KEY_MOUSE_1"
 msgstr "Left click"
 
@@ -519,6 +516,18 @@ msgstr "you don't fit"
 
 msgid "BLOCK_NEED_CM"
 msgstr "need %d cm more"
+
+msgid "BLOCK_NEED_M"
+msgstr "need %s m more"
+
+msgid "BLOCK_SPARE_M"
+msgstr "%s m too tall"
+
+msgid "BLOCK_FRIENDS"
+msgstr "takes height from %d friends"
+
+msgid "GIANT_STUCK"
+msgstr "Too tall for doors, give height back"
 
 msgid "BLOCK_SPARE_CM"
 msgstr "%d cm too tall"

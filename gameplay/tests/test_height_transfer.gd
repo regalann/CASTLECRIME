@@ -63,13 +63,22 @@ func test_rate_and_release() -> void:
 	await frames(20)
 	equal("bıraktıktan sonra değişmez", host.height_of(2), before)
 
-func test_two_givers_stop_at_limit() -> void:
-	give(1, 2)
-	give(3, 2)
-	await frames(200)
-	near("alan üst sınırda durur", host.height_of(2), Tuning.HEIGHT_MAX)
-	equal("iki verene de bildirilir", stops, [Stop.RECEIVER_AT_MAX, Stop.RECEIVER_AT_MAX] as Array[EventBus.HeightStop])
-	near("toplam korunur", host.total_height(), Tuning.HEIGHT_BASE * 3)
+## Herkes cüceye, biri deve dönüşebilir.
+func test_four_dwarfs_make_a_giant() -> void:
+	spawn(4, Vector3(1.5, 0, -1.5))
+	spawn(5, Vector3(3.0, 0, 0))
+	await frames(3)
+	for giver: int in [1, 3, 4, 5]:
+		give(giver, 2)
+	await frames(400)
+	near("dört arkadaşın bütün boyu bir kişide", host.height_of(2), Tuning.HEIGHT_MAX)
+	equal("bütün verenlere bildirilir", stops, [Stop.GIVER_AT_MIN, Stop.GIVER_AT_MIN, Stop.GIVER_AT_MIN, Stop.GIVER_AT_MIN] as Array[EventBus.HeightStop])
+	near("toplam korunur", host.total_height(), Tuning.HEIGHT_BASE * 5)
+	near("veren cüce kaldı", host.height_of(1), Tuning.HEIGHT_MIN)
+	give(2, 1)
+	await frames(60)
+	give(2, 0)
+	near("dev, cüceye boyunu geri verebilir", host.height_of(1), Tuning.HEIGHT_MIN + 0.25, 0.01)
 
 func test_mutual_giving_refused() -> void:
 	give(1, 2)

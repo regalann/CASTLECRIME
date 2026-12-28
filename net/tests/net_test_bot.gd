@@ -143,6 +143,20 @@ func wind(on: bool) -> void:
 func steam_lobby() -> int:
 	return Net.steam._lobby
 
+## Şato yükler gibi donar.
+func freeze(ms: int) -> void:
+	OS.delay_msec(ms)
+
+## Bir oyuncunun bu sürede ulaşan hareket paketlerinin sayısı.
+func count_moves(peer_id: int, seconds: float) -> int:
+	var stamps := {}
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await get_tree().physics_frame
+		for s: MoveState in Net.movement._buffers.get(peer_id, []):
+			stamps[s.stamp] = true
+	return stamps.size()
+
 func set_fps(fps: int) -> void:
 	Engine.max_fps = fps
 

@@ -20,7 +20,8 @@ func _init() -> void:
 	super()
 	backdrop.shelf_height = SHELF
 	loot.letter = 116.0
-	row.per_metre = 118.0
+	row.per_metre = 108.0
+	row.giant = 3.6   # başlığın altında kalsın
 	row.spacing = 132.0
 	row.name_size = 22.0
 	for part: Control in [loot, row]:

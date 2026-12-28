@@ -4,12 +4,9 @@ extends RefCounted
 
 enum Gait { CROUCH, WALK, RUN, SWIM }
 
-## Boya göre [en kısa, normal, en uzun] arasında değer.
+## Boya göre değer; dizinin anlamı HeightRules.curve'dedir.
 static func by_height(height: float, v: Array) -> float:
-	var h := clampf(height, Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX)
-	if h <= Tuning.HEIGHT_BASE:
-		return remap(h, Tuning.HEIGHT_MIN, Tuning.HEIGHT_BASE, v[0], v[1])
-	return remap(h, Tuning.HEIGHT_BASE, Tuning.HEIGHT_MAX, v[1], v[2])
+	return HeightRules.curve(height, v)
 
 static func carry_mult(carried_mass: float) -> float:
 	return maxf(1.0 - carried_mass * BodyTuning.CARRY_SLOW_PER_KG, BodyTuning.CARRY_MULT_MIN)

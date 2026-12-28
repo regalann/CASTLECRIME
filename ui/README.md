@@ -7,9 +7,9 @@ Ana fikir: **her şey boyla ölçülür.** Yazılar hırsızların bacakları gi
 | Gürültü | Şato sahibinin kulakları uzar, göz kapakları açılır. Gürültü örtülünce kulağına çanlar gelir |
 | Süre | Eriyen mum |
 | Para | Rakamlar hedef rafına uzanır; değince gün tamamdır |
-| Ekip | Boyları kadar uzun hırsızlar: konuşan, saklanan, tutulan ve zindandaki belli olur |
+| Ekip | Boyları kadar uzun hırsızlar: konuşan, saklanan, tutulan ve zindandaki belli olur. Dev (7,25 m) ve cüce (0,50 m) sıkıştırılarak çizilir, yanlarında gerçek metre yazar |
 | Boy verme | İki ad yan yana; veren kısalır, alan uzar |
-| Boy yetmeyince | Eksik ya da fazla santim: "40 CM LAZIM" |
+| Boy yetmeyince | Eksik ya da fazla santim: "40 CM DAHA LAZIM", 1 m'den fazlası metreyle. Birden çok arkadaş gerekiyorsa kaç kişi olduğu; 4,8 m'yi geçen deve kapıya sığmadığı söylenir |
 | Menü | Seçilen kelime boyunu komşularından alır |
 | On gün | Lobideki merdiven; her günün basamağı istenen para kadar yüksek |
 

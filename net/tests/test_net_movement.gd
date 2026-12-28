@@ -106,6 +106,22 @@ func test_slow_computer() -> void:
 	check("yavaş bilgisayardaki arkadaş ileri zıplamaz: %.2f m" % seen.worst, seen.worst < 0.6)
 	check("ilerlemesi doğru: %.1f m" % seen.distance, absf(seen.distance - Tuning.SPEED_RUN * 1.5) < 1.5)
 
+## Şato yüklerken donan veya gecikmesi oynayan arkadaşa hareket ve ses yine de tam gitmeli.
+func test_packets_after_freeze() -> void:
+	_open_bad_network()
+	Net.host("Host")
+	for entry: Array in [["Ada", port], ["Bora", bad_port]]:
+		var id := await _join(entry[0], entry[1])
+		check("%s girdi" % entry[0], id != 0)
+		if id == 0:
+			return
+		await _wait(0.5)
+		link.ask(id, &"freeze", [1200])
+		await _wait(1.4)
+		var got: Variant = await link.ask(id, &"count_moves", [1, 2.0])
+		var expected := NetConfig.MOVE_SEND_RATE * 2.0
+		check("%s donduktan sonra paketlerin çoğunu aldı: %s / %d" % [entry[0], got, expected], got != null and got > expected * 0.8)
+
 ## Rüzgârı arkasına alan, tek başına koşanın sınırını aşar; esinti iki makinede aynı anda başlayıp bitmez.
 func test_run_with_wind() -> void:
 	_open_bad_network()

@@ -79,6 +79,10 @@ signal heist_time_changed(seconds_left: int)
 signal phase_advance_requested()
 ## Günün şatosu bu makinede kuruldu; doğma yerleri ve gezinme haritası hazır. Her makinede yerel yayılır.
 signal castle_ready(day: int)
+## Hedefi ve eşya yüksekliklerini belirleyen kişi sayısı. Host yayar. Soygunda ayrılan olunca düşer.
+signal crew_size_changed(players: int)
+## Raflar kişi sayısına göre yeni yerini aldı; alınmamış eşyalar noktalarına oturtulur. Her makinede yerel yayılır.
+signal castle_heights_changed()
 ## Şato saati: dönemli engel (clock_gong, tide, wind, soldiers, dragon) açıldı veya kapandı. Host yayar.
 signal castle_cycle_changed(tag: StringName, on: bool)
 ## Host'ta: engel tutulduğu sürece kapalı kalsın (müzik kutusunun kolu, uyanan ejderha).

@@ -37,7 +37,7 @@ func check_loot() -> void:
 		var ray := PhysicsRayQueryParameters3D.create(m.position, m.position + Vector3.DOWN * (LevelMarker.GRIP + 0.05))
 		if not level.layout.is_hung(m.tag):
 			check("%s bir yüzeyde durmuyor" % name_, not space.intersect_ray(ray).is_empty())
-		check("%s en uzun oyuncuya bile yüksek" % name_, m.needed_height() <= Tuning.HEIGHT_MAX - 0.03)
+		check("%s en uzun oyuncuya bile yüksek" % name_, m.needed_height() <= Tuning.HEIGHT_TALL - 0.03)
 		equal("%s odası" % name_, level.room_at(m.position), m.room)
 		if m.needs_transfer():
 			check("%s yanındaki mobilyadan alınabiliyor" % name_, _climb_distance(m) > ARM)
@@ -198,7 +198,7 @@ func check_tallest_player() -> void:
 	NavigationServer3D.map_set_active(map, true)
 	var region := NavigationServer3D.region_create()
 	NavigationServer3D.region_set_use_async_iterations(region, false)
-	NavigationServer3D.region_set_navigation_mesh(region, level.bake_navigation(TALL_RADIUS, Tuning.HEIGHT_MAX))
+	NavigationServer3D.region_set_navigation_mesh(region, level.bake_navigation(TALL_RADIUS, Tuning.HEIGHT_TALL))
 	NavigationServer3D.region_set_map(region, map)
 	NavigationServer3D.map_force_update(map)
 	var start := level.markers(K.PLAYER_SPAWN)[0].position
