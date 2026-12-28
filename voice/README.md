@@ -43,7 +43,8 @@ Mikrofon, boya göre perde, uzak/yakın ses ve konuşma şiddeti. Eklenti isteme
 Mikrofon, 24 kHz'e indirme, şiddet ölçümü ve konuşma algılama, perde, IMA ADPCM (konuşurken kişi başına yaklaşık 98 kbit/sn), güvenilmez ağ kanalı, tampon, 3B hoparlör.
 
 - **Perde konuşanın makinesinde değişir.** Tasarım belgesi dinleyenin makinesini söylüyordu. Burada kişi başına tek işlem yeter, herkes aynı sesi duyar ve ses yolu başına efekt gerekmez.
-- **Her santim farklı duyulur.** Perde basamaklı değil, süreklidir: santim başına en az %0,35 değişir. Test 1,00-2,70 m arasındaki her santimi ölçer.
+- **Her santim farklı duyulur.** Perde basamaklı değil, süreklidir. 0,50-2,70 m arasında santim başına en az %0,35 değişir ve test her santimi ölçer. 2,70 m'den sonra eğri yatıktır (santim başına yaklaşık %0,1); test orada her beş santimi ölçer.
+- **Cüce ve dev sesinde ünlüler bozulmaz.** 1,00 m'nin altında ve 2,70 m'nin üstünde perde ile formantlar ayrılır; ayrıntısı aşağıda.
 - **Şiddet perdeden önce ölçülür.** Boy, konuşmanın gürültüsünü değiştirmez.
 - **Menzil, kedinin duyma yarıçapıyla aynı kuraldan gelir** (`NoiseRules.hear_radius`), 5 ile 45 m arasında tutulur. Uzak ses kısılır ve boğuklaşır; her duvar 7 dB kısar ve tizleri keser. Bu denge sayıları şimdilik `voice_rules.gd` içindedir.
 
@@ -59,6 +60,36 @@ Bilinen perdeyle üretilmiş iki ses (110 ve 210 Hz) ve dört oran (0,70-1,45). 
 
 Hazır efekt 512'de hızlıdır ama kalın seslerde pürüzlenir. Ayrıca perde tam 1,0 iken devre dışı kaldığından, boy değişirken gecikmesi sıçrar.
 
+## Cüce ve dev sesi
+
+Boy sınırı yok: herkes cüceye inip (0,50 m) bir kişiyi deve çevirebilir (beş kişide 7,25 m). `Tuning.VOICE_PITCH` bu uçlarda perdeyi 1,80 ve 0,45 kat yapar.
+
+`VoicePitchShifter` perdeyle birlikte formantları (ağız boşluğunun sesini, yani ünlüleri birbirinden ayıran tınıyı) da aynı oranda kaydırır. 0,70-1,45 arasında bu sorun değildir. Formantlar çok kayınca ünlüler birbirine karışır: Smith ve arkadaşlarının ölçümünde (JASA 117, 2005, s. 305-318) formantlar yaklaşık 0,6 katın altına inince ya da 2,8 katın üstüne çıkınca ünlüleri tanıma yarıya düşüyor. Dev sesindeki 0,45 kat bu sınırın altındadır. Cüce sesindeki 1,80 kat sınırın içindedir; orada ayırma yalnızca pay bırakır.
+
+Bu yüzden perde 0,70-1,45 aralığının dışına çıkınca iş `VoiceGrainShifter`'a geçer (`voice/voice_grain_shifter.gd`, PSOLA yöntemi). Perde `Tuning`'in istediği kadar kayar, formantlar ise onu ancak onda bir üsle izler (`VoiceRules.formant_ratio`):
+
+| Boy | Perde | Formant |
+|---|---|---|
+| 0,50 m | 1,80 kat | 1,48 kat |
+| 1,00 m | 1,45 kat | 1,45 kat |
+| 2,70 m | 0,70 kat | 0,70 kat |
+| 7,25 m | 0,45 kat | 0,67 kat |
+
+Dev, 2,70 m'lik oyuncudan yaklaşık yedi buçuk yarım ses daha kalın konuşur ama ünlüleri 2,70 m'dekine yakın kalır. `Tuning`'deki sayılara dokunulmadı.
+
+Ölçümler (24 kHz; dört gerçek konuşmacı ve üç yapay ses, 81-295 Hz):
+
+- Perde, her seste ortanca olarak hedefin yüzde 1,2 içinde. Ötümlü ses dilimlerinin yüzde 85-98'i hedefin yüzde 5 içinde.
+- Formantlar gerçek konuşmalarda devde 0,65-0,69 kat (hedef 0,67), cücede 1,48-1,67 kat (hedef 1,48).
+- Ses düzeyi girişin en çok 2 dB altında.
+- Bilinen sesle karşılaştırma (yukarıdaki bozulma ölçüsü): 2,0-4,2 dB. Aynı işi çevrimdışı ve gecikme sınırı olmadan yapan Rubber Band aynı seslerde 1,9-4,4 dB.
+- Söz bilgisi korunuyor: 91 kelimelik İngilizce okuma, formant kayması geri alınıp konuşma tanıyıcıya verildi. Hata oranı işlenmemiş seste yüzde 30, dev sesinde yüzde 33, cüce sesinde yüzde 31.
+- Gecikme devde 35 ms, cücede 24 ms (normal boylarda 5-19 ms). İşlemci yükü bulut makinesinde konuşulan saniye başına yaklaşık 15-20 ms.
+
+İki yöntem arasındaki geçiş (boy 1,00 m ya da 2,70 m'yi geçerken) bir blok (20 ms) sürer; ses kesilmez, çıtırtı olmaz. Ötümsüz seslerde (s, ş, f) yalnızca formant değişir.
+
+İnsan kulağıyla dinleme testi yapılmadı; anlaşılırlık yukarıdaki ölçümlere ve kaynak gösterilen çalışmaya dayanıyor.
+
 ## Deneme
 
 - `voice/demo/voice_demo.tscn`: kulaklıkla kendi sesini dinle; boy, uzaklık ve duvarı değiştir.
@@ -73,5 +104,6 @@ Linux'ta sanal mikrofon ve gerçek ses sürücüsüyle, ağ olmadan: ağızdan k
 
 ## Bilinen sınırlar
 
+- Mikrofonda güçlü şebeke uğultusu varsa cüce ve dev sesinde perde bazı anlarda kaymaz. Uğultulu tek kayıtta dev sesinin ötümlü dilimlerinin yarısı hedefin yüzde 5 içindeydi. Konuşmadan 20 dB alçak uğultu iki temiz kaydı bozmadı.
 - Yankı engelleme yok. Hoparlörle oynayanın mikrofonu arkadaşlarını geri gönderir; kulaklık veya bas-konuş gerekir.
 - Konuşma, gönderen makinede bir çekirdeğin yaklaşık %4-7'sini kullanır (bulut makinesinde ölçüldü).
