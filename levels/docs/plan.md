@@ -1,61 +1,75 @@
-# Şato planı
+# Şatoların planı
 
-Zemin kat gri kutu olarak hazır: `levels/castles/castle_01.tscn`. Üst kat ve mahzen aşağıda planlı, henüz kurulmadı. Bu belgedeki bütün sayılar varsayımdır [V].
+Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; burada o engellerin nereye, neden konduğu var. Bütün sayılar varsayımdır [V]. Çizimler plandan üretilir: `godot --headless --path . --script res://levels/dev/export_plan.gd`
 
-![Zemin kat](plan.svg)
+## Her şatoda geçerli
 
-Çizim plandan üretilir; planı değiştirince `godot --headless --path . --script res://levels/dev/export_plan.gd` çalıştır.
+- **Boy gerekir:** Normal boyla alınabilenler günün hedefinin en çok %90'ıdır. Yüksek eşyalar 2,00 / 2,20 / 2,45 / 2,65 m boy ister ve yanlarında üstüne çıkılacak mobilya yoktur.
+- **Çıkmaz yok:** Zindan ve bilerek seçilenler dışında her odanın en az iki çıkışı, içeride en az bir saklanma yeri vardır.
+- **Boysuz yol var:** Kilitli kapıların arkasına daha uzun bir yoldan ya da anahtarla da varılır.
+- **2,70 m sığar:** En uzun oyuncu sahibin gezdiği her odaya girer. Alçak geçitlere yalnızca 1,60 m ve altı, çömelerek girer; arkadaşına 35 cm veren oyuncu 1,50 m kalır ve geçidi açmış olur.
 
-## Zemin katın fikri
+## Şatolar
 
-- **Döngüler:** Servis koridoru ve Büyük Salon şatoyu iki yandan dolaşır. Zindan dışında her odanın en az iki çıkışı vardır, sahipten kaçan çıkmaza girmez. Hazine Odası'nın ikinci çıkışı yalnızca alçak geçittir.
-- **Boy, ilk günden gerekir:** Normal boyla uzanılan 16 eşyanın toplamı 450, ilk günün hedefi 500. Boy isteyen 16 eşya 1985 eder. Toplam 2435, 5. günün hedefine (1660) yeter; 6. günden sonrası üst kat ister.
-- **Dört basamak:** Yüksek eşyalar 2,00 / 2,20 / 2,45 / 2,65 m boy ister. 2,20 m aynı zamanda kediyi kaçıran boydur. 2,65 m için en az 80 cm toplanır, veren arkadaşlar iyice kısalır.
-- **Alçak geçitler:** Açıklık 95 cm. Çömelince boyun %60'ına inildiği için 1,58 m ve altı sığar. Arkadaşına 35 cm verip onu 2,20 m yapan oyuncu 1,50 m kalır ve geçidi de açmış olur. Biri Merdiven Holü'nden Hazine'ye, biri Misafir Odası'ndan avluya çıkar.
-- **Kedi:** Galeri'de, Hazine kapısının önünde uyur. Bugünkü sayılarla tek kişi yürüyerek sıyrılır, beş kişi birden yürürse uyanır. Çözümler: uzun arkadaş, sessiz geçiş, mutfaktaki iki sütten biri veya alçak geçit. Hazinenin yüksek eşyaları yine uzun birini kedinin yanından geçirir.
-- **Sahip:** Merdiven Holü'nden iner; alçak geçidin ağzı da oradadır. Üst kat gelene kadar sahanlıkta uyur.
-- **Zindan:** Yemek Odası ve koridora yakındır, kurtarma turu kısa sürer.
-- **Saklanma:** 17 yer, zindan dışında her odada en az bir tane. Uzun oyuncu yalnızca 5 perdeye sığar.
+| Gün | Biçim | Kısa yol ve uzun yol |
+|---|---|---|
+| [1. Miskin Kedi](castle_01.svg) | Tek kat; salon ve servis koridoru bir halka | Hazine kapısında kedi; arkadan, sahibin yatak odasından alçak geçit |
+| [2. Kaz Malikânesi](castle_02.svg) | Ortası kaz avlusu olan U; ahırda samanlık | Avlu ve gıcırdayan koridor kısa, ahır ve odalar sessiz. Kısalar kümesin alçak geçidinden girer |
+| [3. Saat Kulesi](castle_03.svg) | Üç katlı makine boşluğunu saran balkonlar | İki merdiven, tepede çan; kırık korkuluklardan aşağı atlanır |
+| [4. Portreler Köşkü](castle_04.svg) | İç bahçeyi saran dört galeri | Galeriler kısa ama tablolu, iç bahçe ve arka odalar dolambaçlı |
+| [5. Opera Şatosu](castle_05.svg) | İki katlı salon, sahne, localar | Hazineye kulisteki kalın sesli kapıdan veya sahne ve kostüm odasından |
+| [6. Korsan Kalesi](castle_06.svg) | Avlunun altında su basan mahzen, dört merdiven | Hazineye sesli kapıdan veya su çekilince mahzenden |
+| [7. Buz Şatosu](castle_07.svg) | Avlunun iki yanında iki bina, üst katta köprü | Karşıya penguenlerin tıkadığı kapıdan veya rüzgârlı köprüden; balkonlardan avluya atlanır |
+| [8. Oyuncak Şatosu](castle_08.svg) | Tören alanının çevresinde rüzgârgülü gibi odalar | Hazineye 1,60 m'lik kapıdan veya bebek evindeki guguk kuşunun önünden |
+| [9. Simyacı Şatosu](castle_09.svg) | Basamak basamak kayan plan, altta mahzen, üstte gözlemevi | Mahzen ve laboratuvar sisli; hazinede sandıklardan biri ısırır |
+| [10. Ejderha Şatosu](castle_10.svg) | Üç katlı salonu saran iki halka | Hazineye kalın sesli kapıdan veya boy ölçer kapıdan (anahtarı sahibin odasında) |
 
-## Ölçüler
-
-| | |
-|---|---|
-| Kapı | 1,6 m en, 3,0 m yükseklik; 2,70 m oyuncu geçer |
-| Tavan | 4,5 m; Büyük Salon ve Merdiven Holü 8,5 m |
-| Üst kat zemini | 5,0 m |
-| Eşya erişimi | uzanma noktası en çok 3,05 m, yatayda 1,35 m |
-| Yüksek eşya | yanında 1,35 m içinde üstüne çıkılacak mobilya yok |
-
-**Zıplama kuralı:** Uzanma yalnızca oyuncu yerdeyken sayılmalı. Normal boy 40 cm zıplayarak 2,60 m'ye uzanır ve 2,55 m'ye kadar olan yüksek eşyaları boy aktarmadan alır.
-
-## Diğer sistemler nasıl kullanır
+## Noktalar
 
 ```gdscript
-var level: Level = $Castle
 for m in level.markers(LevelMarker.Kind.LOOT):
-	print(m.id, m.tag, m.position, m.value, m.large, m.fragile, m.needed_height())
+	print(m.id, m.tag, m.position, m.value, m.needed_height())
+for m in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
+	print(m.position, m.zone, m.settings)
 ```
 
-| Tür | Kullanan | Alanlar |
+| Tür | `tag` | Diğer alanlar |
 |---|---|---|
-| `LOOT`, `MILK` | etkileşim | `tag`, `value`, `large`, `fragile` |
-| `HIDE` | etkileşim, yapay zekâ | `tag` (chest, bed, wardrobe, curtain), `max_height`; yönü çıkış tarafıdır (+Z) |
-| `DOOR` | etkileşim | `tag` (door, gate, cell, crawl), `opening`, `room` = "a\|b" |
-| `CELL`, `PLAYER_SPAWN` | mantık, ağ | konum ve yön (+Z) |
-| `CAT_BED`, `OWNER_BED`, `PATROL` | yapay zekâ | konum |
+| `LOOT` | `assets/loot/` model adı | `value`, `large`, `fragile`. Konum tutulan yerdir, taban 15 cm altındadır |
+| `TOOL` | `milk`, `corn`, `biscuit`, `fish`, `cloth`, `wet_rag`, `key` | Konumu `LOOT` gibidir |
+| `HIDE` | `chest`, `bed`, `wardrobe`, `curtain` | `max_height`; model noktanın çocuğudur, +Z çıkış yönüdür |
+| `HAZARD` | `core/castles.gd` etiketi | `path`, `zone`, `settings` (aşağıda), `model` |
+| `SWITCH` | Bağlı olduğu engelin etiketi | 2,55 m'de. `settings.hazard`: engelin `HAZARD` kimliği |
+| `DOOR` | `door`, `wide`, `crawl`, `gap`, `cell` | `opening`, `room` = "a\|b". Kanat yoktur; +Z tarafına, `a` odasına açılır. Kilitliyse `settings.lock` engelin etiketidir |
+| `LIGHT` | `torch`, `chandelier`, `fireplace` | Konum alevin yeridir, +Z odaya bakar |
+| `OWNER_BED` | `owner` | Konum yatağın ayak ucudur; yatak `model` alanındadır |
+| `PATROL`, `PLAYER_SPAWN`, `CELL` | | Konum ve yön |
 
-- Eşya değerleri `Level.day` gününün hedefine göre ölçeklenir. Sahneyi ağaca eklemeden önce `day` alanını yaz.
-- `id` ve düğüm adları her makinede aynıdır. Plan sırası değişirse değişir; kayda `id` yazma.
-- Gezinme haritası arka planda hazırlanır. Soygunu başlatmadan ve yol sormadan önce `await level.wait_navigation()` bekle (`navigation_ready` sinyali de var).
-- Yürünebilir alan `level.nav_region` içindedir (sahip ölçüsü, alçak geçide girmez). Kedi için `level.bake_navigation(0.25, 0.75)` sonucunu **ayrı bir haritada** kullan.
-- Duvarlar, zemin ve mobilya oda başına bir `StaticBody3D`, çarpışma katmanı 1.
-- `Extraction` bir `Area3D`'dir (`level_extraction` grubu), arabanın çevresini kaplar.
-- `level.room_at(konum)` odanın kimliğini verir.
-- Görünen mobilyalar gri kutudur; modeller gelince `LevelLayout.block` satırlarının yerini alır, noktalar yerinde kalır.
+`zone` ve `path` şatonun eksenlerindedir, noktaya göre değildir.
 
-## Sonraki katlar (plan)
+| Engel | `settings` ve yerleşim |
+|---|---|
+| `geese` | `coop`: kümesin içi (AABB). `path` avludaki tur, `zone` bekledikleri avlu |
+| `cuckoo` | `zone` girilince öter; kapağı saatle aynı yerdeki `SWITCH` |
+| `portrait` | Konum gözleri, `zone` gördüğü yer |
+| `ghost` | `path` gezdiği halka. Her avize bir `SWITCH`: `room` ve `light` (`LIGHT` kimliği) |
+| `glass` | `loot`: vitrindeki eşyaların `LOOT` kimlikleri; konum camın altı |
+| `voice_door` | `voice`: `deep` veya `thin` |
+| `tide` | `zone` suyun dolduğu yer, yüksekliği suyun derinliği |
+| `parrot` | Konum kafes; örtüsü üstündeki `SWITCH` |
+| `creaky_floor`, `gold_floor` | `zone` ses çıkaran döşeme |
+| `wind` | `zone` köprü; noktanın +Z yönüne eser, sütunların o yanı korunaklıdır |
+| `penguins` | `path` gezdikleri yer, `zone` avlu; sürü geniş kapının önünde başlar |
+| `soldiers` | `path` tören turu, `zone` gördükleri alan; müzik kolu bir `SWITCH` |
+| `height_gate` | `height`: istenen boy, metre |
+| `fog` | `zone` yüksekliği sisin üstüdür; havalandırma kolu bir `SWITCH` |
+| `mimic` | Konum ve yön; gerçek `chest_gold` yanında durur |
+| `dragon` | `zone` duyduğu salon |
 
-**Üst kat, 5,0 m:** Merdiven sahanlığından girilir. Sahibin yatak odası Kütüphane'nin üstünde, en değerli küçük eşyalar başucunda. Büyük Salon'un boşluğunu çevreleyen balkon aşağıyı görür ve eşya aşağı atılabilir. Çalışma odası ve gözlem kulesi 2,65 m isteyen eşyaları taşır. İkinci iniş, Mutfak'a servis asansörü: yalnızca kısalar sığar.
+## Kullanırken
 
-**Mahzen, -4,0 m:** Kiler'deki kapaktan inilir. Şarap mahzeni, iki kişilik büyük fıçılar ve avluya açılan dar bir tünel. Loş, ayak sesinin yankılandığı kısa bir alan.
+- Eşya değerleri `Level.day` gününün ganimetine ölçeklenir. Sahneyi ağaca eklemeden önce `day` alanını yaz.
+- `id` ve düğüm adları her makinede aynıdır. Plan değişirse değişir; kayda `id` yazma.
+- Soygunu başlatmadan ve yol sormadan önce `await level.wait_navigation()` bekle.
+- Yürünebilir alan `level.nav_region` içindedir (sahip ölçüsü, alçak geçide girmez). Küçükler için `level.bake_navigation(0.25, 0.75)` sonucunu ayrı bir haritada kullan.
+- `level_extraction` grubundaki `Area3D`, kamyonetin kasasını ve önünü kaplar.
