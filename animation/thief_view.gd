@@ -55,6 +55,10 @@ var _taken_size := Vector3.ZERO  # raftan gelen eşyanın ölçüsü; değişirs
 var _held_seen := Transform3D.IDENTITY  # kendi gözünden: eşyanın kameraya göre yeri
 var _still := 0.0
 var _spot := -1                # içinde saklandığı yer
+var _shut_spot := -1           # kapağını tuttuğu yer
+var _shut_grip := Vector3.ZERO
+var _shut_leaves: Array[Node3D] = []  # o yerin kapakları; sarsılınca eller de onlarla gider
+var _shut := 0.0               # ellerin kapağa varması, 0-1
 var _straight := 0.0           # saklanırken doğrulma oranı, 0-1
 var _slide_left := 0.0
 var _slide_from := Transform3D.IDENTITY
@@ -225,6 +229,7 @@ func _listen() -> void:
 	EventBus.hide_entered.connect(_on_hide_entered)
 	EventBus.hide_exited.connect(_on_hide_exited)
 	EventBus.hide_state_changed.connect(_on_hide_state_changed)
+	EventBus.hide_held.connect(_on_hide_held)
 	EventBus.phase_changed.connect(_on_phase_changed)
 
 func _is_me(id: int) -> bool:
@@ -353,6 +358,7 @@ func _on_hide_exited(_from: int, id: int) -> void:
 		_slide()
 		_spot = -1
 		clips.release(&"hide_peek")
+		clips.release(&"hide_push")
 		for kind: String in Tuning.HIDE_MAX:
 			clips.release(&"hide_%s" % kind)
 
@@ -361,13 +367,49 @@ func _hide_clip() -> StringName:
 
 ## Kapağı aralayınca bakar, nefesini tutunca donar, nefesi yetmeyince soluk soluğa kalır.
 func _on_hide_state_changed(spot: int, state: int) -> void:
+	if spot == _shut_spot:
+		if state & HideSpot.PUSHING:
+			clips.hold(&"hold_shut_hard")
+		else:
+			clips.release(&"hold_shut_hard")
 	if spot != _spot:
 		return
+	if state & HideSpot.PUSHING and _hide_clip() == &"hide_wardrobe":
+		clips.hold(&"hide_push")
+	else:
+		clips.release(&"hide_push")
 	clips.hold(_hide_clip(), 0.0 if state & HideSpot.HOLDING else 2.6 if state & HideSpot.WINDED else 1.0)
 	if state & HideSpot.AJAR:
 		clips.hold(&"hide_peek")
 	else:
 		clips.release(&"hide_peek")
+
+## Arkadaşının saklandığı kapağı tutuyor. grip: iki elinin ortası, dünyada.
+func _on_hide_held(spot: int, by: int, grip: Vector3) -> void:
+	if _is_me(by):
+		_shut_spot = spot
+		_shut_grip = grip
+		_shut_leaves = _leaves_of(spot)
+		clips.hold(&"hold_shut")
+	elif spot == _shut_spot:
+		_let_shut_go()
+
+func _leaves_of(spot: int) -> Array[Node3D]:
+	var leaves: Array[Node3D] = []
+	for marker: LevelMarker in get_tree().get_nodes_in_group(LevelMarker.GROUPS[LevelMarker.Kind.HIDE]):
+		if marker.id != spot:
+			continue
+		for part: String in HideSpot.PARTS:
+			var leaf := marker.find_child(part, true, false) as Node3D
+			if leaf:
+				leaves.append(leaf)
+	return leaves
+
+func _let_shut_go() -> void:
+	_shut_spot = -1
+	_shut_leaves.clear()
+	clips.release(&"hold_shut")
+	clips.release(&"hold_shut_hard")
 
 ## Gövde bir anda yer değiştirir; görüntüsü oraya küçük bir sıçrayışla gider.
 func _slide() -> void:
@@ -381,6 +423,7 @@ func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
 	_dangle_left = 0.0
 	_stun_left = 0.0
 	_laugh_in = 0.0
+	_let_shut_go()
 	_partner = null
 	_givers.clear()
 	if phase == EventBus.Phase.VICTORY:
@@ -540,8 +583,31 @@ func _place_hands() -> void:
 		var k := sin(PI * clampf(_reach_left / REACH_TIME, 0.0, 1.0))
 		k = smoothstep(0.0, 0.7, k)
 		_send_hand(1, _reach_to, k)
+	_shut = move_toward(_shut, 1.0 if _shut_spot >= 0 else 0.0, get_process_delta_time() / GRIP_TIME)
+	if _shut > 0.0:
+		_press_shut()
 	if _first_person:
 		_show_own_hands()
+
+## İki avuç kapağın üstünde, omuz genişliğinde durur.
+func _press_shut() -> void:
+	var way := _shut_grip - global_position
+	way = Vector3(way.x, 0.0, way.z).normalized()
+	for side in 2:
+		var apart := way.cross(Vector3.UP) * (2.0 * side - 1.0) * lerpf(0.11, 0.17, smoothstep(0.6, 1.5, _shown_height)) * girth
+		_send_hand(side, _on_leaf(_shut_grip + apart - way * 0.05 * girth), smoothstep(0.0, 1.0, _shut))
+
+## point, kapalı kapağın üstünde bir yer. Kapak oynadıysa o yerin şimdi nerede olduğunu verir.
+func _on_leaf(point: Vector3) -> Vector3:
+	var leaf: Node3D = null
+	for other in _shut_leaves:
+		# Dolabın iki kanadından, menteşesi yakın olan.
+		if is_instance_valid(other) and (leaf == null or point.distance_squared_to(other.global_position) < point.distance_squared_to(leaf.global_position)):
+			leaf = other
+	if leaf == null:
+		return point
+	var closed := leaf.get_parent_node_3d().global_transform * Transform3D(Basis.from_scale(leaf.scale), leaf.position)
+	return leaf.global_transform * (closed.affine_inverse() * point)
 
 ## point: dünyada. El zaten bir şey tutuyorsa oradan uzanır, oraya döner.
 func _send_hand(side: int, point: Vector3, weight: float) -> void:
@@ -558,7 +624,7 @@ func _show_own_hands() -> void:
 	var pushing := smoothstep(0.0, 0.05, push) * (1.0 - smoothstep(0.28, 0.5, push))
 	var flailing := smoothstep(0.0, 0.08, flail) * (1.0 - smoothstep(0.55, 0.85, flail))
 	_own_shift = Vector3.ZERO
-	if pushing + flailing <= 0.0:
+	if pushing + flailing + _shut <= 0.0:
 		return
 	var eye := get_viewport().get_camera_3d().global_transform
 	for side in 2:
@@ -571,6 +637,9 @@ func _show_own_hands() -> void:
 		# Kısanın kolu göz hizasına yetişmez; eksik kalan kadar gövdesi yükselip öne gelir.
 		var way := rig.hand_goal[side] - rig.shoulder_joint(side)
 		_own_shift += (way - way.limit_length(rig.arm_length * 0.95)) * 0.5 * rig.hand_goal_weight[side]
+	if pushing + flailing <= 0.0:
+		# Kapağa yaslanan uzun oyuncu aşağı bakar; gövdesi öne gelirse kendi yakasının içini görür.
+		_own_shift *= smoothstep(1.5, 1.0, _shown_height)
 	rig.shift(_own_shift)
 
 func _partner_view() -> ThiefView:
@@ -582,18 +651,22 @@ func _partner_view() -> ThiefView:
 ## Kısa arkadaşına eğilme: elleri onunkilere yetişsin diye ne kadar çömelmesi gerektiği, dik boyunun payı olarak.
 ## Kendi gözünden bakan eğilmez: kamerası gövdeyle inmez, sırtının içinde kalırdı.
 func _wanted_stoop() -> float:
-	if _first_person or not is_instance_valid(_partner):
+	if _first_person:
 		return 0.0
-	var view := _partner_view()
+	if _shut_spot >= 0:
+		return _stoop_to(_shut_grip, rig.arm_length * 0.9)
+	var view := _partner_view() if is_instance_valid(_partner) else null
 	if view == null:
 		return 0.0
-	var theirs := view.global_transform * view.rig.shoulders()
-	var reach := (rig.arm_length + view.rig.arm_length) * 0.9
-	var above := global_position.y + _shown_height - _head_height() - 0.1 * girth - theirs.y
+	return _stoop_to(view.global_transform * view.rig.shoulders(), (rig.arm_length + view.rig.arm_length) * 0.9)
+
+## Omuzları, reach uzunluğundaki kolla o noktaya yetişsin diye.
+func _stoop_to(point: Vector3, reach: float) -> float:
+	var above := global_position.y + _shown_height - _head_height() - 0.1 * girth - point.y
 	# Kollar aradaki yükseklik farkına yetiyorsa kimse eğilmez; yetmiyorsa eller buluşana kadar inilir.
 	var needed := smoothstep(0.06, 0.2, (above - reach) / _shown_height)
 	# Eğilince omuzlar öne de gider; aradaki yolun bir bölümü böyle kapanır.
-	var apart := Vector2(theirs.x - global_position.x, theirs.z - global_position.z).length() * 0.7
+	var apart := Vector2(point.x - global_position.x, point.z - global_position.z).length() * 0.7
 	var covered := sqrt(maxf(reach * reach - apart * apart, 0.0))
 	return clampf((above - covered) / _shown_height, 0.0, STOOP_MAX) * needed
 
@@ -602,6 +675,8 @@ func _after_clips() -> void:
 	_jolt_pose()
 	if clips.is_playing(&"shove"):
 		_aim_shove()
+	if _first_person and _shut > 0.0:
+		_stand_straight(_shut)
 	if _stoop <= 0.0:
 		return
 	var bow := STOOP_BOW * (_stoop / STOOP_MAX)
@@ -619,9 +694,7 @@ func _jolt_pose() -> void:
 func _aim_shove() -> void:
 	var k := smoothstep(0.55, 0.25, clips.time_of(&"shove"))
 	if _first_person:
-		# Boyun kameranın altında sabittir; öne eğilince omuzlar geride kalır ve eller kadraja yetişmez.
-		for channel: int in [HumanPose.HIPS_TURN, HumanPose.SPINE, HumanPose.CHEST]:
-			pose[channel].x *= 1.0 - k
+		_stand_straight(k)
 		return
 	var turn := Basis(Vector3.RIGHT, -_shove_pitch * k)
 	for side in 2:
@@ -629,6 +702,11 @@ func _aim_shove() -> void:
 	var down := maxf(-_shove_pitch, 0.0) * k
 	pose[HumanPose.SPINE].x += down * 22.0
 	pose[HumanPose.CHEST].x += down * 18.0
+
+## Kendi gözünden boyun kameranın altında sabittir; öne eğilince omuzlar geride kalır ve eller kadraja yetişmez.
+func _stand_straight(weight: float) -> void:
+	for channel: int in [HumanPose.HIPS_TURN, HumanPose.SPINE, HumanPose.CHEST]:
+		pose[channel].x *= 1.0 - weight
 
 ## Eller, iki arkadaşın omuzları arasında avuç avuca buluşur; kolu uzun olan daha çok uzanır.
 ## Arkadaşın görüntüsü yoksa (deneme gövdesi) göğsüne doğru uzanır.

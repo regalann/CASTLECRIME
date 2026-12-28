@@ -27,7 +27,7 @@ Gövdenin önü -Z, başlangıcı ayak altıdır. Yürüyüş ve koşu yalnızca
 
 ## Kendiliğinden gelenler (EventBus)
 
-`height_changed`, `height_flow_started/stopped`, `talking_changed`, `humming_changed`, `owner_state_changed`, `owner_sleep_changed` (uyandırılmış sahip tek gözü aralık uyur), `cat_state_changed`, `player_caught/freed`, `player_grabbed/released`, `player_stunned` (süre dolana kadar başı döner), `player_shoved` (itilen savrulur, iten kollarını uzatır; şakayı yapan ardından güler), `hide_entered/exited`, `hide_state_changed` (dolapta bekleyen kapağı aralayınca bakar, nefesini tutunca donar), `phase_changed`. Geç katılan için sahip ve kedi, başlangıç durumunu ebeveynin `state` alanından okur.
+`height_changed`, `height_flow_started/stopped`, `talking_changed`, `humming_changed`, `owner_state_changed`, `owner_sleep_changed` (uyandırılmış sahip tek gözü aralık uyur), `cat_state_changed`, `player_caught/freed`, `player_grabbed/released`, `player_stunned` (süre dolana kadar başı döner), `player_shoved` (itilen savrulur, iten kollarını uzatır; şakayı yapan ardından güler), `hide_held` (iki elini kapağa basıp yaslanır; `HideSpot.PUSHING` gelince her sarsılmada geri itilir, eller kapakla gider), `hide_entered/exited`, `hide_state_changed` (dolapta bekleyen kapağı aralayınca bakar, nefesini tutunca donar), `phase_changed`. Geç katılan için sahip ve kedi, başlangıç durumunu ebeveynin `state` alanından okur.
 
 ## Çağrılacaklar
 
@@ -55,7 +55,7 @@ Hepsi durumunu üstündeki gövdenin `state` (int) alanından her karede okur; a
 
 ## Hareket listesi
 
-- **Hırsız:** durma, yürüme, koşma, sinsi yürüme, yana ve geri yürüme, olduğu yerde dönme, zıplama ve iniş, boy verme ve alma, uzama yaylanması, konuşma, mırıldanma, konuşana bakma, uzanma, bırakma, fırlatma, büyük eşya taşıma, irkilme, titreme, yakalanma, zindan, sevinme, üzülme, dört saklanma duruşu, dolap aralığından bakma, yüzme, rüzgâra yatma, tutulma, sersemleme, itme, itilme, gülme, dört bekleme hareketi, göz kırpma.
+- **Hırsız:** durma, yürüme, koşma, sinsi yürüme, yana ve geri yürüme, olduğu yerde dönme, zıplama ve iniş, boy verme ve alma, uzama yaylanması, konuşma, mırıldanma, konuşana bakma, uzanma, bırakma, fırlatma, büyük eşya taşıma, irkilme, titreme, yakalanma, zindan, sevinme, üzülme, dört saklanma duruşu, dolap aralığından bakma, yüzme, rüzgâra yatma, tutulma, sersemleme, itme, itilme, gülme, arkadaşının kapağını tutma ve içeriden zorlama, dört bekleme hareketi, göz kırpma.
 - **Şato sahibi:** horlayarak uyku, uyanıp kalkma, fenerle arama, eğilip ve perde aralayıp bakma, birini görünce gösterme, kovalama, yakalama, eşya yiyince yere oturup sersemleme, esneyerek dönme, yatma.
 - **Kedi:** kıvrılıp uyuma, kulak kabartma, sıçrayarak uyanma, yürüme, dörtnal, atılma, kaçma, tıslama, süt içme.
 
