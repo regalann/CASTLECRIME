@@ -58,8 +58,11 @@ func _request_push(item_id: int, impulse: Vector3, offset: Vector3) -> void:
 			or Net.movement.position_of(sender).distance_to(body.global_position) > NetConfig.PUSH_REACH:
 		return
 	# İstemci eşyanın kaçtığını geç görür ve itmeyi sürdürür; eşya iteninden hızlı gitmesin.
+	# body.linear_velocity ancak sonraki fizik adımında tazelenir. Oyun bir an donunca itmeler aynı karede
+	# topluca gelir; hepsi eski hızı görürse eşya fırlar. Bu yüzden hız fizik sunucusundan okunur.
 	var direction := impulse.normalized()
-	var missing := maxf(Net.movement.top_speed(sender) - body.linear_velocity.dot(direction), 0.0)
+	var velocity: Vector3 = PhysicsServer3D.body_get_state(body.get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY)
+	var missing := maxf(Net.movement.top_speed(sender) - velocity.dot(direction), 0.0)
 	var limit := minf(BodyTuning.PUSH_FORCE * 2.0 / NetConfig.ITEM_SEND_RATE, missing * body.mass)
 	body.apply_impulse(impulse.limit_length(limit), offset.limit_length(NetConfig.PUSH_REACH))
 
