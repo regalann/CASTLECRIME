@@ -24,12 +24,12 @@ def load(path: Path) -> tuple[dict, bytes]:
     return doc, (path.parent / uri).read_bytes()
 
 
-def share_texture(doc: dict, uri: str) -> None:
-    """Gömülü dokuyu atar, bütün modellerin ortak kullandığı dosyaya bağlar."""
+def share_textures(doc: dict) -> None:
+    """Gömülü dokuları atar, bütün modellerin ortak kullandığı dosyalara bağlar."""
     for image in doc.get("images", []):
         image.pop("bufferView", None)
         image.pop("mimeType", None)
-        image["uri"] = uri
+        image["uri"] = f"../textures/{image['name']}.png"
 
 
 def scale(doc: dict, blob: bytes, factor: float) -> bytes:
@@ -86,38 +86,82 @@ def save(path: Path, doc: dict, blob: bytes) -> None:
         + struct.pack("<I4s", len(out), b"BIN\0") + bytes(out))
 
 
-def add_collision_suffix(doc: dict) -> None:
-    """Godot '-col' ekini görünce durağan çarpışma gövdesini kendisi üretir."""
-    for node in doc["nodes"]:
-        if "mesh" in node and not node["name"].endswith("-col"):
-            node["name"] += "-col"
+def origins(doc: dict) -> list[list[float]]:
+    """Her düğümün model uzayındaki yeri. Modellerde düğüm dönüşü yoktur."""
+    out = [None] * len(doc["nodes"])
+    children = {c for n in doc["nodes"] for c in n.get("children", [])}
+
+    def visit(index: int, at: list[float]) -> None:
+        node = doc["nodes"][index]
+        out[index] = [a + b for a, b in zip(at, node.get("translation", [0, 0, 0]))]
+        for child in node.get("children", []):
+            visit(child, out[index])
+
+    for i in range(len(out)):
+        if i not in children:
+            visit(i, [0, 0, 0])
+    return out
+
+
+def name_nodes(doc: dict, name: str) -> None:
+    """Gövde düğümü dosyanın adını alır, parçaların adı küçük harfe döner."""
+    children = {c for n in doc["nodes"] for c in n.get("children", [])}
+    for i, node in enumerate(doc["nodes"]):
+        node["name"] = node["name"].lower() if i in children else name
+
+
+def view(doc: dict, blob, index: int) -> np.ndarray:
+    """Erişicinin verisi, (n, bileşen). blob bytearray ise yazılabilir."""
+    acc = doc["accessors"][index]
+    source = doc["bufferViews"][acc["bufferView"]]
+    start = source.get("byteOffset", 0) + acc.get("byteOffset", 0)
+    kind = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}[acc["componentType"]]
+    width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[acc["type"]]
+    return np.frombuffer(blob, kind, acc["count"] * width, start).reshape(-1, width)
+
+
+def components(points: np.ndarray, index: np.ndarray) -> list[np.ndarray]:
+    """Aynı yerdeki köşeleri birleştirip ağı kopuk parçalara ayırır; her parçanın köşe numaraları."""
+    _, same = np.unique(points.round(3), axis=0, return_inverse=True)
+    same = same.ravel()
+    parent = list(range(same.max() + 1))
+
+    def find(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a, b, c in same[index].reshape(-1, 3):
+        parent[find(a)] = find(b)
+        parent[find(b)] = find(c)
+    roots = np.array([find(i) for i in same])
+    return [np.flatnonzero(roots == r) for r in np.unique(roots)]
+
+
+def triangles(doc: dict, blob: bytes, node: int) -> np.ndarray:
+    """Düğümün üçgenleri, model uzayında (n, 3, 3)."""
+    out = []
+    for prim in doc["meshes"][doc["nodes"][node]["mesh"]]["primitives"]:
+        points = view(doc, blob, prim["attributes"]["POSITION"])
+        out.append(points[view(doc, blob, prim["indices"]).ravel()].reshape(-1, 3, 3))
+    return np.concatenate(out) + np.array(origins(doc)[node])
 
 
 def describe(doc: dict) -> dict:
     """Boyut (x, y, z metre), en alt nokta ve üçgen sayısı."""
     low, high, tris = [1e9] * 3, [-1e9] * 3, 0
-    nodes = doc["nodes"]
-    children = {c for n in nodes for c in n.get("children", [])}
-
-    def visit(index: int, origin: list[float]) -> None:
-        nonlocal tris
-        node = nodes[index]
-        at = [a + b for a, b in zip(origin, node.get("translation", [0, 0, 0]))]
-        if "mesh" in node:
-            # İskeletli ağın köşeleri zaten model uzayındadır.
-            base = [0, 0, 0] if "skin" in node else at
-            for prim in doc["meshes"][node["mesh"]]["primitives"]:
-                acc = doc["accessors"][prim["attributes"]["POSITION"]]
-                tris += doc["accessors"][prim["indices"]]["count"] // 3
-                for k in range(3):
-                    low[k] = min(low[k], base[k] + acc["min"][k])
-                    high[k] = max(high[k], base[k] + acc["max"][k])
-        for child in node.get("children", []):
-            visit(child, at)
-
-    for i in range(len(nodes)):
-        if i not in children:
-            visit(i, [0, 0, 0])
+    for node, at in zip(doc["nodes"], origins(doc)):
+        if "mesh" not in node:
+            continue
+        # İskeletli ağın köşeleri zaten model uzayındadır.
+        base = [0, 0, 0] if "skin" in node else at
+        for prim in doc["meshes"][node["mesh"]]["primitives"]:
+            acc = doc["accessors"][prim["attributes"]["POSITION"]]
+            tris += doc["accessors"][prim["indices"]]["count"] // 3
+            for k in range(3):
+                low[k] = min(low[k], base[k] + acc["min"][k])
+                high[k] = max(high[k], base[k] + acc["max"][k])
     return {
         "size": [round(h - l, 3) for l, h in zip(low, high)],
         "bottom": round(low[1], 3),

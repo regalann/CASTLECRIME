@@ -31,7 +31,7 @@ func test_every_model_matches_catalog() -> void:
 				check("%s dokusuz" % key, material != null and material.albedo_texture != null)
 		var size := Vector3(info.size[0], info.size[1], info.size[2])
 		check("%s ölçüsü %s, katalogda %s" % [key, bounds.size, size], bounds.size.distance_to(size) < 0.02)
-		equal("%s çarpışması" % key, not model.find_children("*", "StaticBody3D").is_empty(), info.collision)
+		equal("%s çarpışma şekli sayısı" % key, model.find_children("*", "CollisionShape3D").size(), int(info.shapes))
 		for part: String in info.moving:
 			check("%s içinde %s yok" % [key, part], model.find_child(part) != null)
 		model.free()

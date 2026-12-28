@@ -1,6 +1,6 @@
 """Projeye özel modelleri üretir ve assets/ altına yazar. Kullanım: python build_models.py [ad ...]
 
-Gerekenler: pip install bpy numpy pillow
+Gerekenler: pip install bpy numpy pillow. wall_crawl ve wall_gap, import_kaykit.py'nin yazdığı wall.glb'den kesilir.
 """
 import sys
 import tempfile
@@ -12,20 +12,20 @@ sys.path.insert(0, str(HERE))
 import bpy
 
 import characters
+import colliders
 import glb_tools as glb
 import props
 import shapes
 
 ASSETS = HERE.parent
 COLLIDE = {"hide_spots", "furniture", "structure", "vehicles"}
-NO_COLLISION = {"fire", "curtain_left", "curtain_right"}
 
 
 def export(folder: str, name: str, make) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     shapes.MATERIALS.clear()
-    image = bpy.data.images.load(str(ASSETS / "textures" / "palette.png"))
-    image.name = "palette"
+    for texture in ("palette", "dungeon_texture"):
+        bpy.data.images.load(str(ASSETS / "textures" / f"{texture}.png")).name = texture
     parts = make()
     if parts:
         root = parts[0].build()
@@ -36,11 +36,9 @@ def export(folder: str, name: str, make) -> None:
         bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True,
                                   export_animations=False, export_extras=False)
         doc, blob = glb.load(path)
-    glb.share_texture(doc, "../textures/palette.png")
+    glb.share_textures(doc)
     if folder in COLLIDE:
-        for node in doc["nodes"]:
-            if "mesh" in node and node["name"] not in NO_COLLISION:
-                node["name"] += "-col"
+        blob = colliders.attach(name, doc, blob)
     glb.save(ASSETS / folder / f"{name}.glb", doc, blob)
 
 

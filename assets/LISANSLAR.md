@@ -9,7 +9,7 @@
 Her modelin kaynağı `catalog.json` içindeki `source` alanındadır. Paketlerin özgün lisans metinleri `licenses/` klasöründedir.
 CC0 ticari kullanıma izin verir ve isim yazmayı zorunlu tutmaz; yine de jenerikte "KayKit, Kay Lousberg (kaylousberg.com)" yazmak iyi olur.
 
-KayKit modellerinin ölçeği oyuna göre değiştirildi, dokuları ortak dosyaya bağlandı.
+KayKit modellerinin ölçeği oyuna göre değiştirildi, dokuları ortak dosyaya bağlandı. `wall_doorway` kapıları yükseltildi; `wall_crawl` ve `wall_gap` KayKit duvarından kesildi. Tavan, çim, çit, kuyu ve ağaç projede yapıldı, renkleri KayKit dokusundan gelir.
 
 ## Yeni asset eklerken
 
