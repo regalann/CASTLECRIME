@@ -13,6 +13,7 @@ const FALL := 0.9        # m, bundan yüksekten inenin ayağının altından toz
 const GLASS_BROKEN := 2  # interact/glass_case.gd
 const BONK := &"owner/bonk"
 const FLASH := Color("fff2b0")
+const LAUGH_AFTER := 0.45   # sn, şakayı yapan bu kadar sonra güler (animation/thief_view.gd)
 const GIANT_STEP := 0.013   # m, devin her metresi için yanındakinin ekranı bu kadar sarsılır
 const STEP_REACH := 14.0    # m
 
@@ -199,7 +200,8 @@ func _on_hide_state(spot_id: int, state: int) -> void:
 	_slammed[spot_id] = slammed
 
 ## Sersemleyen kendi ekranında başka bir görüntü görür, başındaki yıldızları ötekiler görür.
-func _on_player_stunned(peer_id: int, _by_peer_id: int, seconds: float) -> void:
+func _on_player_stunned(peer_id: int, by_peer_id: int, seconds: float) -> void:
+	_laugh_soon(by_peer_id)
 	if peer_id == Net.my_id():
 		dizzy.daze(seconds)
 		shake.kick(CameraShake.MOST)
@@ -207,10 +209,11 @@ func _on_player_stunned(peer_id: int, _by_peer_id: int, seconds: float) -> void:
 		daze(body(peer_id), seconds)
 
 ## Tozu ve halkayı itişin gürültüsü çıkarır; burada hız çizgileri ve savrulanın izi kalır.
-func _on_player_shoved(peer_id: int, _by_peer_id: int, velocity: Vector3) -> void:
+func _on_player_shoved(peer_id: int, by_peer_id: int, velocity: Vector3) -> void:
 	var who := body(peer_id)
 	if who == null or velocity.is_zero_approx():
 		return
+	_laugh_soon(by_peer_id)
 	var force := clampf(velocity.length() / InteractTuning.SHOVE_SPEED, 0.4, 2.0)
 	if peer_id == Net.my_id():
 		shake.kick(CameraShake.MOST * 0.5 * force)
@@ -218,6 +221,24 @@ func _on_player_shoved(peer_id: int, _by_peer_id: int, velocity: Vector3) -> voi
 	var way := velocity.normalized()
 	Particles.streaks(self, who.global_position + Vector3.UP * tall * 0.55 - way * 0.4, 10, snappedf(0.7 * force, 0.1), snappedf(maxf(tall * 0.25, 0.3), 0.1), way, Color(1, 1, 1, 0.8))
 	trails.follow(who, tall * 0.35, tall * 0.5, ThrowTrails.FLING)
+
+## Şakayı yapanın başından "HA HA" yükselir; gövdesini `animation/` güldürür. Eşya kendi başına düştüyse 0 gelir.
+func _laugh_soon(peer_id: int) -> void:
+	if peer_id != Net.my_id():
+		get_tree().create_timer(LAUGH_AFTER).timeout.connect(_laugh.bind(peer_id))
+
+## O arada kendisi de sersemleyen gülmez.
+func _laugh(peer_id: int) -> void:
+	var who := body(peer_id)
+	if who == null or who.has_node(^"Laugh") or who.find_children("*", "DizzyStars", true, false):
+		return
+	var mark := MoodSign.new()
+	mark.name = "Laugh"
+	mark.mood = MoodSign.Mood.LAUGH
+	mark.size = clampf(_height(who) * 0.15, 0.16, 0.7)
+	mark.position.y = _height(who) + HEAD_GAP
+	who.add_child(mark)
+	get_tree().create_timer(MoodSign.LAUGH_TIME * 2.0).timeout.connect(mark.queue_free)
 
 ## Çarpma anının parlaması ve `time` saniye başında dönen yıldızlar; `chicks` ise civcivler de.
 func daze(who: Node3D, time: float, chicks := false) -> void:

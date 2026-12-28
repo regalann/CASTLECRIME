@@ -14,6 +14,8 @@ enum Bloom { DAISY, TULIP, MUSHROOM, CRYSTAL, COAL }
 enum Flyer { NONE, BAT, GULL, GOOSE, DRAKE, BALLOON }
 ## Odalarda duvar diplerine dökülen.
 enum Litter { FISH_BONE, FEATHER, COG, PAGE, STARFISH, SHARD, BLOCK, SPLAT, BONE }
+## Tavan kirişlerinden sarkan.
+enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS, HERBS, CAGE }
 
 @export var id: StringName
 @export var outside := Outside.FOREST
@@ -82,6 +84,7 @@ enum Litter { FISH_BONE, FEATHER, COG, PAGE, STARFISH, SHARD, BLOCK, SPLAT, BONE
 @export var dirt := Color.TRANSPARENT
 
 @export var litter := Litter.PAGE
+@export var hanging := Hanging.HERBS
 ## Tavan köşelerinin ne kadarında örümcek ağı var, 0-1.
 @export_range(0.0, 1.0) var webs := 0.35
 

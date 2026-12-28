@@ -247,6 +247,29 @@ func test_a_stunned_thief_sees_double() -> void:
 	await process_frames()
 	check("ayılanın ekranı bulanık kaldı", not effects.dizzy.visible)
 
+func test_the_prankster_laughs() -> void:
+	var friend: Player = _in_group(Player.new(), &"players", Vector3(3, 0, 0))
+	friend.peer_id = 5
+	var prankster: Player = _in_group(Player.new(), &"players")
+	EventBus.player_stunned.emit(friend.peer_id, 0, 0.1)
+	EventBus.player_stunned.emit(friend.peer_id, prankster.peer_id, 0.1)
+	EventBus.player_shoved.emit(friend.peer_id, prankster.peer_id, Vector3(4, 1, 0))
+	await get_tree().create_timer(WorldEffects.LAUGH_AFTER + 0.1).timeout
+	check("şakayı yapan gülmüyor", prankster.has_node(^"Laugh"))
+	equal("bir kez güler", prankster.find_children("*", "MoodSign", false, false).size(), 1)
+	check("şakayı yiyen gülüyor", not friend.has_node(^"Laugh"))
+	await get_tree().create_timer(MoodSign.LAUGH_TIME * 2.0).timeout
+	await process_frames()
+	check("gülmesi bitmiyor", not prankster.has_node(^"Laugh"))
+
+func test_the_dazed_do_not_laugh() -> void:
+	var duel: Array[Player] = [_in_group(Player.new(), &"players"), _in_group(Player.new(), &"players", Vector3(3, 0, 0))]
+	duel[1].peer_id = 5
+	EventBus.player_stunned.emit(5, 3, 1.5)
+	EventBus.player_stunned.emit(3, 5, 1.5)
+	await get_tree().create_timer(WorldEffects.LAUGH_AFTER + 0.1).timeout
+	check("başı dönen gülüyor", not duel.any(func(who: Player) -> bool: return who.has_node(^"Laugh")))
+
 func test_a_shove_draws_lines_along_the_push() -> void:
 	var friend := _in_group(Player.new(), &"players", Vector3(0, 0, 4))
 	EventBus.player_shoved.emit(3, 0, Vector3.ZERO)
@@ -289,6 +312,8 @@ func test_dirty_shoes_leave_prints_indoors() -> void:
 	prints.coats.clear()
 	walker.foot_down.emit(0, inside + Vector3.UP)
 	equal("masanın üstünde iz", prints.coats.size(), 0)
+	walker.foot_down.emit(0, Vector3(-50, LevelLayout.FLOOR_TOP, -50))
+	equal("şatonun dışında iz", prints.coats.size(), 0)
 	for i in Footprints.STEPS * 2:
 		walker.foot_down.emit(i % 2, inside)
 	check("kar içeri taşınmadı: %d" % prints.coats.size(), prints.coats.size() in range(Footprints.STEPS - 2, Footprints.STEPS + 1))

@@ -9,6 +9,12 @@ func _layout(day: int) -> LevelLayout:
 	castle.free()
 	return layout
 
+## Her koşuda aynı yerlere bakılsın.
+func _random() -> RandomNumberGenerator:
+	var random := RandomNumberGenerator.new()
+	random.seed = 1
+	return random
+
 ## Noktanın çevresindeki karelerde o yükseklikte bir oda var mı? Avlu oda sayılmaz.
 func _is_indoors(layout: LevelLayout, at: Vector3, reach: float) -> bool:
 	for x: float in [-reach, reach]:
@@ -89,7 +95,7 @@ func test_paths_lead_to_the_van() -> void:
 func test_growth_leaves_the_way_clear() -> void:
 	for day in range(1, Castles.count() + 1):
 		var layout := _layout(day)
-		var random := RandomNumberGenerator.new()
+		var random := _random()
 		for yard in YardMeadow.yards(layout):
 			var roads := YardMeadow.paths(layout, yard)
 			var grown := YardMeadow.tufts(layout, yard, roads, random) + YardMeadow.flowers(layout, yard, roads, random)
@@ -113,7 +119,7 @@ func test_night_creatures_stay_outdoors() -> void:
 	for day in range(1, Castles.count() + 1):
 		var layout := _layout(day)
 		var theme := CastleThemes.for_day(day)
-		var random := RandomNumberGenerator.new()
+		var random := _random()
 		if theme.flyer != CastleTheme.Flyer.NONE:
 			var flock := NightLife.FLOCKS[theme.flyer]
 			var roost := NightLife.roost(layout)
