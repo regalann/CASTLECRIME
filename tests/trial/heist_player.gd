@@ -4,7 +4,7 @@ extends Node
 ## Tuşa basan oyuncunun yaptığı istekleri yapar, hiçbir kuralı atlamaz. heist_trial.gd her süreçte bir tane açar.
 
 const STUCK_AFTER := 0.8      # sn
-const WALK_LIMIT := 15.0      # sn, tek bir hedefe en çok bu kadar yürür
+const WALK_LIMIT := 25.0      # sn, tek bir hedefe en çok bu kadar yürür
 const CORNER := 0.5           # m, yolun köşesine varmış sayılır
 const GIVE_RANGE := 2.0       # m
 const HIDE_LIMIT := 15.0      # sn, sahip gitmese de saklandığı yerde en çok bu kadar kalır
@@ -20,6 +20,7 @@ const SHARED_EVENTS: Array[StringName] = [
 var main: GameMain
 var playing := false
 var _seen: Dictionary[StringName, int] = {}
+var _money := Vector2i.ZERO   # arabadaki ganimet ve günün hedefi
 ## Neyi kaç kez kullandı: hangi şeylerin hiç denenmediğini gösterir.
 var _used: Dictionary[StringName, int] = {}
 var _visited: Dictionary[StringName, bool] = {}
@@ -37,6 +38,7 @@ static func open(tree: SceneTree) -> HeistPlayer:
 func _ready() -> void:
 	for event in SHARED_EVENTS:
 		EventBus.connect(event, _on_shared_event.bind(event))
+	EventBus.loot_total_changed.connect(func(total: int, quota: int) -> void: _money = Vector2i(total, quota))
 
 func _process(delta: float) -> void:
 	if playing:
@@ -128,7 +130,7 @@ func _do_something() -> void:
 		await _wait(0.5)
 		return
 	var goal := _pick_goal()
-	await _walk_to(_place_of(goal))
+	await _walk_to(_place_of(goal), goal is VanLoad)
 	if not (_is_on() and _is_free() and is_instance_valid(goal)):
 		return
 	if goal is PlayerBody:
@@ -148,7 +150,7 @@ func _pick_goal() -> Node3D:
 	var refuge := _nearest_refuge()
 	if refuge and _owner_distance() < INF and _chance(0.5):
 		return refuge
-	if hub.items.loot_value(Net.my_id()) > 0 and _chance(0.5):
+	if hub.items.loot_value(Net.my_id()) > 0 and _chance(0.6):
 		return hub.thing(&"van:0")
 	if _nearest_friend(INF) and _chance(0.12):
 		return main.world.players.bodies[_nearest_friend(INF)]
@@ -235,18 +237,18 @@ func _can_take(item: GameItem) -> bool:
 	return item.is_free()
 
 func _place_of(goal: Node3D) -> Vector3:
-	if goal is VanLoad:
-		return (get_tree().get_first_node_in_group(&"level_extraction") as Node3D).global_position
+	if goal is VanLoad:  # alanın kendisi şatonun köşesindedir, şekli arabanın yanında
+		return (get_tree().get_first_node_in_group(&"level_extraction").get_child(0) as Node3D).global_position
 	return (goal as ItemHandle).item.global_position if goal is ItemHandle else goal.global_position
 
 func _face(way: Vector3) -> void:
 	_body().rotation.y = atan2(-way.x, -way.z)
 
-func _walk_to(goal: Vector3) -> void:
+func _walk_to(goal: Vector3, upright := false) -> void:
 	var body := _body()
 	var path := NavigationServer3D.map_get_path(body.get_world_3d().navigation_map, body.global_position, goal, true)
 	body.wants_run = _chance(0.4)
-	body.wants_crouch = not body.wants_run and _chance(0.3)
+	body.wants_crouch = not (upright or body.wants_run) and _chance(0.3)
 	var limit := Time.get_ticks_msec() + WALK_LIMIT * 1000.0
 	var corner := 1
 	var stuck := 0
@@ -365,7 +367,7 @@ func report() -> Dictionary:
 	for creature: Creature in (main.world.get_node(^"Creatures") as Creatures)._all:
 		var kind := String(creature.get_script().get_global_name())
 		creatures["%s %d" % [kind, creatures.size()]] = { "durum": creature.get(&"state"), "yer": creature.global_position }
-	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "oyuncu": players, "eşya": items, "kapı ve kol": things,
+	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "ganimet ve hedef": _money, "oyuncu": players, "eşya": items, "kapı ve kol": things,
 			"canlı": creatures, "olay sayısı": _seen }
 
 ## Kullandıkları ve kare süreleri: [en uzun, yüzde 99'u bundan kısa] (ms).
