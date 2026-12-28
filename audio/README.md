@@ -37,6 +37,7 @@ Test: `tests/run.sh audio/`. Hazır turu kaydetmek için: `godot --path . --writ
 | Oyuncu | `players` grubu; `peer_id`, `height` |
 | Kedi, sahip | `cats` grubu ve `cat_id`; `castle_owner` grubu. Adımları görüntülerinin `foot_down` sinyalinden, o yoksa hareketlerinden çıkar. |
 | Eşya | `loot_items` grubu; `item_id`, `tag`. Malzeme etiketten bulunur (`EventSounds.MATERIALS`), tanınmayan metaldir. |
+| Yem | Yere konunca `item/pour_<etiket>` çalar. Yeni yemin (`ItemCatalog.BAIT_BOWLS`) sesi yoksa testte kalır. |
 | Saklanma yeri | `LevelMarker` HIDE kimliği ve etiketi |
 | Zemin | Modelin dosya adından (`floor_wood...`, `rug...`). Başka türlü bir zemine `surface` meta'sı yazılır: `"carpet"`. |
 | Sinyali olmayan ses | `EventBus.sound_requested.emit(&"door/open", konum)`, her makinede yerel |

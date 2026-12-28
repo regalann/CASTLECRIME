@@ -583,6 +583,36 @@ def pour_milk(_):
     return fade(kit("opengameart/pour-1"), 0.02, 0.2)
 
 
+@cue("item/pour_corn", 2, -21)
+def pour_corn(i):
+    """Bir avuç mısır taşa saçılır: önce sağanak, sonra seken son taneler."""
+    dice = [trim(kit(f"casino-audio/die-throw-{n}"))[: seconds(0.03)] for n in (1, 2, 3, 4)]
+    rng = np.random.default_rng(40 + i)
+    at = np.r_[rng.beta(1.4, 2.2, 80) * 0.42, 0.4 + np.cumsum(rng.uniform(0.03, 0.08, 6))]
+    grains = [(level(fade(highpass(pitch(dice[rng.integers(4)], rng.uniform(1.5, 2.6)), 900), 0.0005, 0.008),
+                     rng.uniform(-34, -24) if t < 0.4 else -28 - 25 * (t - 0.4), window=0.01), t, 0) for t in at]
+    return fade(mix(*grains), 0.001, 0.05)
+
+
+@cue("item/pour_biscuit", 2, -22)
+def pour_biscuit(i):
+    """Kuru bisküvi yere konur: hafif bir tık, dökülen kırıntılar."""
+    tap = highpass(trim(pitch(kit(f"impact-sounds/impactWood_light_00{i}"), 1.5)), 300)[: seconds(0.08)]
+    crumbs = fade(highpass(pitch(kit("opengameart/eat-2", 0.12, 0.42), [1.25, 1.1][i]), 1200), 0.004, 0.12)
+    return fade(mix((level(tap, -21), 0, 0), (level(crumbs, -25), 0.015, 0), (level(pitch(tap, 1.15), -27), 0.13 + 0.03 * i, 0)), 0.001, 0.05)
+
+
+@cue("item/pour_fish", 2, -19)
+def pour_fish(i):
+    """Islak balık yere şap diye iner, kuyruğu bir daha çarpar."""
+    slap = pitch(kit("opengameart/slap-1"), [0.8, 0.9][i])
+    wet = kit("opengameart/squish-5" if i else "opengameart/squish-1")
+    body = lowpass(pitch(kit(f"impact-sounds/impactSoft_medium_00{i}"), 0.9), 500)
+    tail = highpass(pitch(slap, 1.4), 400)[: seconds(0.12)]
+    return fade(mix((level(slap, -20), 0, 0), (level(wet, -23), 0.03, 0), (level(body, -21), 0, 0),
+                    (level(fade(tail, 0.002, 0.05), -27), 0.27 + 0.05 * i, 0)), 0.001, 0.06)
+
+
 # --- Süre ---
 
 @cue("time/tick", 2, -20)

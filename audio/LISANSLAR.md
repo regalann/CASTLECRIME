@@ -35,6 +35,10 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | creak1 | Kenney | <https://kenney.nl/assets/rpg-audio> |
 | creak2 | Kenney | <https://kenney.nl/assets/rpg-audio> |
 | creak3 | Kenney | <https://kenney.nl/assets/rpg-audio> |
+| die-throw-1 | Kenney | <https://kenney.nl/assets/casino-audio> |
+| die-throw-2 | Kenney | <https://kenney.nl/assets/casino-audio> |
+| die-throw-3 | Kenney | <https://kenney.nl/assets/casino-audio> |
+| die-throw-4 | Kenney | <https://kenney.nl/assets/casino-audio> |
 | doorClose_1 | Kenney | <https://kenney.nl/assets/rpg-audio> |
 | doorClose_3 | Kenney | <https://kenney.nl/assets/rpg-audio> |
 | doorClose_4 | Kenney | <https://kenney.nl/assets/rpg-audio> |
@@ -143,6 +147,7 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | clock_tick-3 | OpenGameArt | <https://opengameart.org/content/ticking-clock> |
 | clock_tick-4 | OpenGameArt | <https://opengameart.org/content/ticking-clock> |
 | crickets-2 | OpenGameArt | <https://opengameart.org/content/cricket-sounds> |
+| eat-2 | OpenGameArt | <https://opengameart.org/content/7-eating-crunches> |
 | heartbeat-2 | OpenGameArt | <https://opengameart.org/content/heartbeat-sounds> |
 | leaves-1 | OpenGameArt | <https://opengameart.org/content/various-sound-effects-0> |
 | leaves-3 | OpenGameArt | <https://opengameart.org/content/20-rustles-dry-leaves> |
@@ -157,11 +162,13 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | roar-4 | OpenGameArt | <https://opengameart.org/content/80-cc0-creture-sfx-2> |
 | roar-5 | OpenGameArt | <https://opengameart.org/content/80-cc0-rpg-sfx> |
 | seagull-5 | OpenGameArt | <https://opengameart.org/content/solo-seagull-sound-effects> |
+| slap-1 | OpenGameArt | <https://opengameart.org/content/sound-effects-pack> |
 | splash-1 | OpenGameArt | <https://opengameart.org/content/6-short-water-splashes> |
 | splash-3 | OpenGameArt | <https://opengameart.org/content/tiny-naval-battle-sounds-set> |
 | spring-5 | OpenGameArt | <https://opengameart.org/content/18-random-video-game-sound-effects> |
 | squish-1 | OpenGameArt | <https://opengameart.org/content/squish-sounds-effects> |
 | squish-2 | OpenGameArt | <https://opengameart.org/content/80-cc0-rpg-sfx> |
+| squish-5 | OpenGameArt | <https://opengameart.org/content/squish-sounds-effects> |
 | swim-1 | OpenGameArt | <https://opengameart.org/content/various-sound-effects-0> |
 | unlock-1 | OpenGameArt | <https://opengameart.org/content/100-cc0-sfx-2> |
 | unlock-3 | OpenGameArt | <https://opengameart.org/content/fantasy-accessory-sfx-library> |
