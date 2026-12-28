@@ -263,7 +263,7 @@
 "structure/wall_window_open": {"size": [4, 4, 1.0], "bottom": 0, "triangles": 604, "moving": [], "shapes": 6, "source": "KayKit Dungeon Remastered"},
 "structure/wall_window_open_scaffold": {"size": [4, 4, 1.0], "bottom": 0, "triangles": 676, "moving": [], "shapes": 6, "source": "KayKit Dungeon Remastered"},
 "structure/well": {"size": [2.36, 2.79, 1.8], "bottom": 0, "triangles": 1536, "moving": [], "shapes": 4, "source": "CASTLECRIME"},
-"vehicles/getaway_van": {"size": [2.22, 2.292, 4.7], "bottom": 0.008, "triangles": 2036, "moving": ["van_door_left", "van_door_right"], "shapes": 11, "source": "CASTLECRIME"},
+"vehicles/getaway_van": {"size": [2.22, 2.292, 4.7], "bottom": 0.008, "triangles": 2476, "moving": ["van_door_left", "van_door_right"], "shapes": 11, "source": "CASTLECRIME"},
 "obstacles/bell_great": {"size": [3.18, 3.665, 1.94], "bottom": -0.025, "triangles": 2388, "moving": ["bell", "clapper"], "shapes": 9, "source": "CASTLECRIME"},
 "obstacles/cuckoo_clock": {"size": [1.643, 3.162, 0.805], "bottom": 0.32, "triangles": 2852, "moving": ["bird_spring", "hour_hand", "minute_hand", "pendulum", "shutter"], "shapes": 1, "source": "CASTLECRIME"},
 "obstacles/floor_creaky": {"size": [2, 0.141, 2], "bottom": -0.07, "triangles": 700, "moving": ["plank_1", "plank_2", "plank_3", "plank_4"], "shapes": 1, "source": "CASTLECRIME"},

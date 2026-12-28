@@ -10,6 +10,9 @@ const _WIDE := 92.0
 const _TALL := 74.0
 const _ICON := 86.0
 const _ICONS_MAX := 12
+const _CHOSEN_RISE := 24.0
+const _NAME_GAP := 66.0
+const _NAME_LETTER := 27.0
 
 var book: CrewBook
 
@@ -61,7 +64,7 @@ static func _key(tag: StringName) -> StringName:
 
 func _aim() -> void:
 	for i in _rise.goal.size():
-		_rise.goal[i] = 24.0 if i == _active else 0.0
+		_rise.goal[i] = _CHOSEN_RISE if i == _active else 0.0
 	queue_redraw()
 
 
@@ -99,7 +102,12 @@ func _draw() -> void:
 	if _items[_active] != &"":
 		var at_x := x + STEP * _active + (40.0 if _active == HAND else 0.0)
 		StretchType.draw_centered(self, StretchType.upper(UiText.title(_items[_active])),
-			Vector2(at_x, size.y - _TALL - _rise.value[_active] - 66.0), 27.0, _name)
+			Vector2(at_x, size.y - _TALL - _rise.value[_active] - _NAME_GAP), _NAME_LETTER, _name)
+
+
+## Seçili eşyanın adının üst kenarı, ekranın tabanından.
+static func name_top() -> float:
+	return _TALL + _CHOSEN_RISE + _NAME_GAP + _NAME_LETTER
 
 
 func _draw_pocket(i: int, foot: Vector2, color: Color) -> void:

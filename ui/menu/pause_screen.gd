@@ -6,16 +6,12 @@ signal resumed
 signal settings_requested
 
 var _session: UiSession
-var _quota_met := false
 
 
 func _init() -> void:
 	super()
 	backdrop.see_through = true
 	menu.chosen.connect(_on_chosen)
-	EventBus.loot_total_changed.connect(func(total: int, quota: int) -> void:
-		_quota_met = quota > 0 and total >= quota
-		_refresh())
 
 
 func setup(session: UiSession) -> void:
@@ -25,10 +21,7 @@ func setup(session: UiSession) -> void:
 func _refresh() -> void:
 	if _session == null:
 		return
-	var items: Array[StringName] = [&"MENU_RESUME", &"MENU_SETTINGS", &"MENU_LEAVE"]
-	if _quota_met and _session.is_host():
-		items.insert(1, &"MENU_FINISH_DAY")
-	menu.set_items(items)
+	menu.set_items([&"MENU_RESUME", &"MENU_SETTINGS", &"MENU_LEAVE"])
 	queue_redraw()
 
 
@@ -36,8 +29,6 @@ func _on_chosen(key: StringName) -> void:
 	match key:
 		&"MENU_RESUME":
 			resumed.emit()
-		&"MENU_FINISH_DAY":
-			EventBus.phase_advance_requested.emit()
 		&"MENU_SETTINGS":
 			settings_requested.emit()
 		&"MENU_LEAVE":

@@ -16,6 +16,8 @@ var obstacles := Obstacles.new()
 var day := 0
 ## Soygun sürüyor mu? Başka evrede hiçbir şey alınmaz.
 var is_open := false
+## Günün hedefi doldu mu? Sonradan katılanın şatosu bu haberden sonra kurulur; o yüzden şoför kapısı değil burası dinler.
+var quota_met := false
 
 var _things: Dictionary[StringName, Interactable] = {}
 var _holder := Node3D.new()
@@ -30,6 +32,8 @@ func _ready() -> void:
 		add_child(part[0])
 	EventBus.castle_ready.connect(_on_castle_ready)
 	EventBus.phase_changed.connect(_on_phase_changed)
+	EventBus.loot_total_changed.connect(func(total: int, quota: int) -> void:
+		quota_met = quota > 0 and total >= quota)
 
 ## Kararları bu makine mi veriyor? Bağlantı yokken de doğrudur.
 func is_host() -> bool:
@@ -102,6 +106,10 @@ func _build_doors() -> void:
 		door.global_transform = marker.global_transform
 		if is_cell:
 			jail.door = door
+	for marker: Marker3D in get_tree().get_nodes_in_group(&"level_driver_door"):
+		var van_door := VanDoor.new()
+		add_thing(&"van_door", van_door)
+		van_door.global_transform = marker.global_transform
 
 ## key her makinede aynı olmalıdır; seviye noktasının kimliğinden türetilir.
 func add_thing(key: StringName, thing: Interactable) -> void:

@@ -13,6 +13,8 @@ const TARGETS := [
 	[&"ACTION_HIDE", &"HIDE_CHEST", 0, &"BLOCK_TOO_TALL", 1.30],
 	[&"ACTION_FREE", &"CELL_DOOR", 0, &"", 0.0],
 	[&"ACTION_TAKE", &"ITEM_GLOBE", 60, &"BLOCK_POCKETS_FULL", 0.0],
+	[&"ACTION_END_DAY", &"VAN_DOOR", 0, &"BLOCK_QUOTA_LEFT", 0.0],
+	[&"ACTION_END_DAY", &"VAN_DOOR", 0, &"", 0.0],
 	[&"", &"", 0, &"", 0.0],
 ]
 ## I tuşunun sırayla taşıdıkları: üç cep, eldeki büyük eşya, seçili olan.

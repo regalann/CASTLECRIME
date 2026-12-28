@@ -38,5 +38,12 @@ func report() -> Dictionary:
 func give(target: int) -> void:
 	EventBus.height_give_requested.emit(Net.my_id(), target)
 
+## Bir şeyi kullanmak ister; o an önerilen eylemi ve engelini döndürür.
+func use(key: StringName) -> Array:
+	var interaction: Interaction = main.world.get_node(^"Interaction")
+	var o := interaction.thing(key).offer(main.world.players.local_body())
+	interaction.request_interact(Net.my_id(), key)
+	return [o.action, o.blocker] if o else []
+
 func leave() -> void:
 	Net.leave()

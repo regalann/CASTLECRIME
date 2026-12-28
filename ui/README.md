@@ -6,9 +6,10 @@ Ana fikir: **her şey boyla ölçülür.** Yazılar hırsızların bacakları gi
 | --- | --- |
 | Gürültü | Şato sahibinin kulakları uzar, göz kapakları açılır. Gürültü örtülünce kulağına çanlar gelir |
 | Süre | Eriyen mum |
-| Para | Rakamlar hedef rafına uzanır; değince gün tamamdır |
+| Para | Rakamlar hedef rafına uzanır; değince gün tamamdır ve üstünde "Şoför kapısına git" yazar |
 | Ekip | Boyları kadar uzun hırsızlar: konuşan, saklanan, tutulan ve zindandaki belli olur. Dev (7,25 m) ve cüce (0,50 m) sıkıştırılarak çizilir, yanlarında gerçek metre yazar |
 | Boy verme | İki ad yan yana; veren kısalır, alan uzar |
+| Basılı tutulan iş | İpucunun altında "basılı tut" yazar, tuttukça harfler soldan sağa uzar |
 | Boy yetmeyince | Eksik ya da fazla santim: "40 CM DAHA LAZIM", 1 m'den fazlası metreyle. Birden çok arkadaş gerekiyorsa kaç kişi olduğu; 4,8 m'yi geçen deve kapıya sığmadığı söylenir |
 | Menü | Seçilen kelime boyunu komşularından alır |
 | On gün | Lobideki merdiven; her günün basamağı istenen para kadar yüksek |
@@ -25,7 +26,7 @@ Ana sahneye bir `res://ui/ui_root.tscn` koymak yeter. Hangi ekranın açılacağ
 - Steam açıksa menüde "Steam'de kur", oda hazır olunca lobide "Davet et" kendiliğinden çıkar.
 - `voice`: oyuncunun `VoiceChat` düğümünü ver; vermezsen mikrofon ayarları görünmez.
 - Görüntü kalitesi: `castle_atmosphere` grubundaki düğüme uygulanır (`UiSettings.apply_quality`). "Otomatik" varsayılandır ve seçimi görsel masasına bırakır.
-- Lobideki ve sonuç ekranındaki "başla" düğmesi `EventBus.phase_advance_requested` yayar.
+- Lobideki ve sonuç ekranındaki "başla" düğmesi `EventBus.phase_advance_requested` yayar. Soygunu menü bitirmez; o iş arabanın şoför kapısındadır (`interact/van_door.gd`).
 
 Göstergelerin gerisi `core/event_bus.gd` sinyallerini dinler. Arayüz oyunun durumunu hiçbir zaman değiştirmez.
 

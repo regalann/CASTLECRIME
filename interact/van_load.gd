@@ -21,9 +21,7 @@ func contains(point: Vector3) -> bool:
 	return false
 
 func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:
-	var total := 0
-	for item in hub.items.all_held(body.peer_id):
-		total += item.value
+	var total := hub.items.loot_value(body.peer_id)
 	if total <= 0:
 		return null
 	# Sınırda duran oyuncu, elini uzatınca yetişir.
@@ -39,6 +37,4 @@ func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:
 	return o
 
 func perform(peer_id: int) -> void:
-	for item in hub.items.all_held(peer_id):
-		if item.value > 0:
-			hub.items.secure(item)
+	hub.items.load_van(peer_id)

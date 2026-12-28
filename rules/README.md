@@ -24,7 +24,7 @@ Test: `tests/run.sh rules`
 
 | Sinyal | Kim yayar, nasıl |
 |---|---|
-| `phase_advance_requested` | `hud`: host'un başla/devam düğmesi. İstemciden gelirse yok sayılır. |
+| `phase_advance_requested` | `hud`: host'un başla/devam düğmesi; soygunda `etkilesim`: arabanın şoför kapısı. İstemciden gelirse yok sayılır. |
 | `noise_made` | Şiddet boy çarpanı uygulanmış gelir. `VOICE` için şiddet "bir saniyelik konuşma"dır, kare süresine bölünmez; daha sık gelirse saniyenin en yükseği sayılır. |
 | `item_secured` | `etkilesim`: eşya arabaya konunca. Değer, kırılma payı düşülmüş son değerdir. Aynı `item_id` bir günde bir kez sayılır. |
 | `owner_state_changed` | `yapayzeka`: sahip yatağına varınca `SLEEPING`. Sayaç o an sıfırlanır. |
@@ -60,11 +60,10 @@ Hedef oyundaki kişi sayısına göredir ve soygun başlarken kesinleşir. Ayrı
 
 Herkes günün şatosunu yüklemeden soygun başlamaz; host erken basarsa `TOAST_STILL_LOADING` çıkar.
 
-Soygun şu hâllerde biter: süre dolar, herkes zindana düşer, ya da hedef tutmuşken host bitirir.
+Soygun şu hâllerde biter: süre dolar, herkes zindana düşer, ya da hedef tutmuşken bir oyuncu arabanın şoför kapısından bitirir.
 
 Ortak belgelerde olmayan varsayımlar [V]:
 
-- Hedef tutunca host soygunu erken bitirebilir.
 - Hedefi aşan para ertesi güne taşınmaz.
 - Herkes yakalandığında hedef zaten tutmuşsa gün başarılı sayılır.
 - Kayıt gün başınadır: soygun ortasında çıkan o güne baştan başlar.

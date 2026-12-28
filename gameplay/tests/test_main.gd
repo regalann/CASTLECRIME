@@ -94,6 +94,24 @@ func test_two_friends_start_a_heist_and_share_height() -> void:
 	friend = await link.ask(id, &"report")
 	near("arkadaşın gördüğü boy aynı", friend.heights[0], Net.height_of(1), 0.001)
 
+## Hedef dolunca günü host olmayan oyuncu da şoför kapısından bitirir; dolduktan sonra katılan da bunu bilir.
+func test_friend_ends_the_day_at_the_drivers_door() -> void:
+	await _host()
+	_request_advance()
+	var director: GameDirector = main.world.get_node("Director")
+	EventBus.item_secured.emit(9999, director.state.quota())
+	var id := await _friend_joins()
+	var friend := await _friend_in_castle(id) if id else {}
+	check("arkadaş şatoda", not friend.get("waiting", true))
+	equal("uzaktan önerilmez", await link.ask(id, &"use", [&"van_door"]), [])
+	await frames(10)
+	equal("soygun sürüyor", director.state.phase, EventBus.Phase.HEIST)
+	var door := (main.world.get_node("Interaction") as Interaction).thing(&"van_door")
+	Net.movement.teleport(id, door.global_transform * Vector3(0.0, 0.05, 0.8))
+	await frames(20)
+	equal("kapının önünde", await link.ask(id, &"use", [&"van_door"]), [InteractOffer.END_DAY, &""])
+	check("gün bitti", await _until(func() -> bool: return director.state.phase == EventBus.Phase.RESULTS, 5.0))
+
 func test_joining_during_a_heist() -> void:
 	await _host()
 	_request_advance()

@@ -119,7 +119,7 @@ func _win_all_days(players: int) -> void:
 		check("%d. gün: hedef tutar (%d / %d)" % [day, director.state.total, director.state.quota()], won)
 		if not won:
 			return
-		EventBus.phase_advance_requested.emit()
+		await _leave_by_van()
 		equal("%d. gün: sonuç" % day, director.state.phase,
 				EventBus.Phase.VICTORY if day == days else EventBus.Phase.RESULTS)
 		EventBus.phase_advance_requested.emit()
@@ -171,6 +171,15 @@ func _steal(me: PlayerBody, i: GameItem) -> StringName:
 		stage.interaction.request_interact(1, &"van:0")
 		await frames(3)
 	return blocker
+
+## Gün, oyuncunun yaptığı gibi arabanın şoför kapısından biter.
+func _leave_by_van() -> void:
+	var interaction: Interaction = main.world.get_node(^"Interaction")
+	var door := interaction.thing(&"van_door")
+	interaction.move_player(1, door.global_transform * Vector3(0.0, 0.05, 0.8))
+	await frames(5)
+	interaction.request_interact(1, door.key)
+	await frames(3)
 
 func _go_to_van() -> void:
 	var area := stage.level.layout.extraction
