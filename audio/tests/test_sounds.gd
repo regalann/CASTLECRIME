@@ -104,6 +104,12 @@ func test_every_loot_and_hiding_place_has_a_sound() -> void:
 	for material: StringName in EventSounds.MATERIALS.values() + [&"metal"]:
 		check("%s çarpma sesi var" % material, SoundBank.CUES.has("item/hit_%s" % material))
 
+func test_every_bait_sounds_when_put_down() -> void:
+	for bait in ItemCatalog.BAIT_BOWLS:
+		var cue := StringName("item/pour_%s" % bait)
+		EventBus.sound_requested.emit(cue, Vector3.ZERO)
+		check("%s yere konunca duyulur" % bait, _heard(cue))
+
 func test_buses_exist() -> void:
 	for bus: StringName in [&"Music", &"Effects", &"World", &"Muffled", &"Ambience", &"Interface", &"Voice"]:
 		check("%s ses yolu var" % bus, AudioServer.get_bus_index(bus) > 0)

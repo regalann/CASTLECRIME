@@ -21,6 +21,7 @@ const CUES: Dictionary[StringName, Array] = {
 	&"item/pick_metal": [12.0, 0.05], &"item/pick_glass": [12.0, 0.05], &"item/pick_wood": [12.0, 0.05],
 	&"item/pick_soft": [10.0, 0.05], &"item/pick_coins": [14.0, 0.05],
 	&"item/secure": [30.0, 0.0], &"item/pour_milk": [14.0, 0.03],
+	&"item/pour_corn": [16.0, 0.05], &"item/pour_biscuit": [14.0, 0.05], &"item/pour_fish": [16.0, 0.05],
 	&"height/stop": [18.0, 0.03], &"height/limit": [18.0, 0.0],
 	&"hide/wardrobe": [16.0, 0.04], &"hide/chest": [16.0, 0.04], &"hide/bed": [12.0, 0.05], &"hide/curtain": [12.0, 0.05],
 	&"hide/breath": [9.0, 0.03], &"hide/hold": [9.0, 0.03], &"hide/gasp": [24.0, 0.03], &"hide/creak": [16.0, 0.05],
