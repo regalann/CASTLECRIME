@@ -128,6 +128,7 @@ func test_resize() -> void:
 	var p := spawn(1.85)
 	await frames(5)
 	EventBus.height_changed.emit(2, 2.7)
+	verify("players grubunda bulunur", p.is_in_group(&"players"))
 	verify("başkasının boyu beni değiştirmez", p.height == 1.85)
 	EventBus.height_changed.emit(1, 2.7)
 	await frames(10)

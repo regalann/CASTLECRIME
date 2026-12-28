@@ -39,6 +39,7 @@ var _eye_lag := 0.0
 @onready var _placeholder: MeshInstance3D = $Placeholder
 
 func _ready() -> void:
+	add_to_group(&"players")
 	collision_layer = BodyTuning.LAYER_PLAYER
 	collision_mask = BodyTuning.LAYER_WORLD | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM
 	# Arkadaşının tepesinde duran, onun hareketiyle sürüklenmesin.

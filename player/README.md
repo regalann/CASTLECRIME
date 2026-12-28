@@ -5,7 +5,7 @@ Test: `tests/run.sh test_player`
 
 ## PlayerBody (`player.tscn`)
 
-Başlangıç noktası ayakların altıdır. `Placeholder` geçici görüntüdür, modelle değişir.
+Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `Placeholder` geçici görüntüdür, modelle değişir.
 
 | Kim | Ne yapar |
 |---|---|
