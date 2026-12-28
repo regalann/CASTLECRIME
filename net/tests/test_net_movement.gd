@@ -123,6 +123,7 @@ func test_packets_after_freeze() -> void:
 		check("%s donduktan sonra paketlerin çoğunu aldı: %s / %d" % [entry[0], got, expected], got != null and got > expected * 0.8)
 
 ## Rüzgârı arkasına alan, tek başına koşanın sınırını aşar; esinti iki makinede aynı anda başlayıp bitmez.
+## Süreye değil sonuca bakar: komutlar kötü ağda geç ulaşır, yavaş makinede oyun ağır akar.
 func test_run_with_wind() -> void:
 	_open_bad_network()
 	Net.host("Host")
@@ -132,21 +133,31 @@ func test_run_with_wind() -> void:
 		return
 	await _wait(0.5)
 	EventBus.height_changed.emit(a, CastleTuning.WIND_FULL_HEIGHT)
-	await _wait(0.5)
+	# Cevap, aynı hattan önce giden boydan sonra gelir.
+	await link.ask(a, &"report")
 	var pulled_back: Array = []
 	var count := func(id: int, position: Vector3) -> void: pulled_back.append([id, position])
 	Net.movement.teleported.connect(count)
 	var start := Net.movement.position_of(a)
-	link.ask(a, &"run", [Vector2(0, 1), 4.0])
-	for gust in 2:
-		NetTestBot.set_wind(spawner, true)
-		link.ask(a, &"wind", [true])
-		await _wait(1.2)
-		NetTestBot.set_wind(spawner, false)
-		link.ask(a, &"wind", [false])
-		await _wait(0.8)
-	await _wait(0.5)
+	link.ask(a, &"run", [Vector2(0, 1), 30.0])
+	check("koşmaya başladı", await _until(func() -> bool: return start.distance_to(Net.movement.position_of(a)) > 2.0))
+
+	NetTestBot.set_wind(spawner, true)
+	await link.ask(a, &"wind", [true])
+	# Denetim en çok SPEED_BUDGET_TIME kadar yol biriktirir. Esinti başladığından beri bundan fazlasını
+	# ancak savrulan gider; rüzgâr payı verilmese host onu o noktaya varmadan geri çekerdi.
+	var from := Net.movement.position_of(a)
+	var began := Time.get_ticks_msec()
+	var limit := MovementSync.speed_limit(CastleTuning.WIND_FULL_HEIGHT)
+	var beyond := func() -> bool:
+		var seconds := (Time.get_ticks_msec() - began) / 1000.0
+		return from.distance_to(Net.movement.position_of(a)) > limit * (seconds + NetConfig.SPEED_BUDGET_TIME)
+	check("rüzgâr, tek başına koşanın gidemeyeceği kadar götürdü", await _until(beyond))
+	print("  rüzgârla %.1f sn'de %.1f m" % [(Time.get_ticks_msec() - began) / 1000.0, from.distance_to(Net.movement.position_of(a))])
+
+	# Esinti host'ta önce biter; istemci bir süre daha savrulur.
+	NetTestBot.set_wind(spawner, false)
+	link.ask(a, &"wind", [false])
+	await _wait(1.5)
 	Net.movement.teleported.disconnect(count)
-	var run := start.distance_to(Net.movement.position_of(a))
 	equal("rüzgârda koşan geri çekilmez", pulled_back, [])
-	check("rüzgâr yolunu uzattı: %.1f m" % run, run > MovementSync.speed_limit(CastleTuning.WIND_FULL_HEIGHT) * 4.0)
