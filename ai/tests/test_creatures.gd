@@ -1,7 +1,6 @@
 extends CreatureTest
 ## Gün akışı ve ağ: kedi ile sahibin geri kalan oyunla birlikte çalışması.
 
-const PORT := 24641
 const SAVE := "user://test_creatures_save.json"
 
 ## Gürültüden sahibin uyanmasına, aramadan uyumaya, sayacın sıfırlanmasına kadar gerçek kurallarla.
@@ -53,7 +52,7 @@ func test_full_heist_loop() -> void:
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
 	await EventBus.castle_ready
 	await frames(1)
-	check("eski sahip kaldı", old != creatures.castle_owner and creatures.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion()).size() == 2)
+	check("eski sahip kaldı", old != creatures.castle_owner and creatures.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion()).size() == creatures.cats.size() + 1)
 	EventBus.toast_requested.disconnect(note)
 	DirAccess.remove_absolute(SAVE)
 
@@ -89,13 +88,14 @@ func test_client_follows_host() -> void:
 	creatures.free()
 	var sides: Array[Creatures] = []
 	var peers: Array[ENetMultiplayerPeer] = []
+	var port := randi_range(20000, 40000)
 	for side: String in ["Host", "Client"]:
 		var root := Node3D.new()
 		root.name = side
 		add_child(root)
 		get_tree().set_multiplayer(SceneMultiplayer.new(), root.get_path())
 		var peer := ENetMultiplayerPeer.new()
-		var error := peer.create_server(PORT) if side == "Host" else peer.create_client("127.0.0.1", PORT)
+		var error := peer.create_server(port) if side == "Host" else peer.create_client("127.0.0.1", port)
 		check("%s bağlandı" % side, error == OK)
 		root.multiplayer.multiplayer_peer = peer
 		peers.append(peer)
