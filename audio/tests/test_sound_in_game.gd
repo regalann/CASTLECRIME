@@ -2,6 +2,7 @@ extends TestCase
 ## Ses, asıl oyunun içinde: gerçek şato, gövde, kedi ve şato sahibiyle.
 
 const SAVE := "user://test_sound_save.json"
+const CRASH := 40.0             # şatonun öbür ucundan duyulan gürültü
 
 var main: GameMain
 var audio: GameAudio
@@ -38,6 +39,9 @@ func _until(condition: Callable, seconds := 20.0) -> bool:
 		await get_tree().process_frame
 	return condition.call()
 
+func _owner() -> Node3D:
+	return get_tree().get_first_node_in_group(&"castle_owner")
+
 func _loops() -> Array:
 	return audio.get_node("%Sfx").get_children().filter(func(n: Node) -> bool: return n is SoundLoop and not n.is_ending()) \
 			.map(func(n: SoundLoop) -> StringName: return n.cue)
@@ -59,10 +63,14 @@ func test_a_heist_sounds_alive() -> void:
 	check("yürüyünce ayak sesi", await _until(func() -> bool: return heard.any(func(cue: StringName) -> bool: return cue.begins_with("step/")), 4.0))
 	body.move_input = Vector2.ZERO
 
+	# Sahip duyduğu yere yürür; hiç ses duymadan uyanırsa yatağının yanında durup bakınabilir.
+	var bed := _owner().global_position
+	EventBus.noise_made.emit(body.global_position, CRASH, EventBus.NoiseKind.ITEM, body.peer_id)
 	EventBus.noise_meter_changed.emit(Tuning.METER_MAX)
 	check("sayaç dolunca sahip bağırır", await _until(func() -> bool: return &"owner/wake" in heard, 4.0))
 	check("horlaması kesilir", await _until(func() -> bool: return &"owner/snore" not in _loops(), 0.5))
-	check("ararken terlikleri duyulur", await _until(func() -> bool: return &"step/owner" in heard, 8.0))
+	check("sahip sesin geldiği yere yürür", await _until(func() -> bool: return _owner().global_position.distance_to(bed) > 4.0, 12.0))
+	check("ararken her adımda terliği duyulur: %d" % heard.count(&"step/owner"), heard.count(&"step/owner") >= 4)
 
 	Net.leave()
 	await get_tree().create_timer(1.0).timeout
