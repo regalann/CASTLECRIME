@@ -82,7 +82,7 @@ func test_every_day_can_be_won() -> void:
 			if not m.needs_transfer():
 				easy += m.value
 		check("%d. gün ganimet yetersiz: %d" % [day, total], total >= Castles.loot_total(day) * 0.95)
-		check("%d. gün boy aktarmadan kazanılıyor: %d" % [day, easy], easy < DayRules.quota(day))
+		check("%d. gün boy aktarmadan kazanılıyor: %d" % [day, easy], easy <= DayRules.quota(day) * CastleTuning.LOOT_EASY_MAX)
 		castle.free()
 
 
