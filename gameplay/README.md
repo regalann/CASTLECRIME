@@ -61,7 +61,7 @@ Main                 GameMain
 | Etkileşim | E | X |
 | Eşyayı kullan | Sol tık | RT |
 | Eşyayı bırak | G | Y |
-| Envanter | 1, 2, 3 | Yön tuşları |
+| Envanter | 1-5, tekerlek | Yön tuşları sola, sağa |
 | Bas-konuş | V | LB |
 | Mırıldan (basılı tut) | H | Yön tuşu aşağı |
 | Menü | Esc | Start |
@@ -89,4 +89,4 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 
 ## Gürültü dengesi
 
-`VOICE_NORMAL` 1, `VOICE_SHOUT` 9 ve `METER_DECAY` 4. Aralıksız: beş yürüyen uyandırmaz; durup konuşan beş kişi 100 sn; beş yürüyen ve bir konuşan 100 sn; beşi yürüyüp konuşursa 20 sn; beş koşan 7 sn; tek bağıran 20 sn. Kaba bir benzetimde dikkatli ekip sahibi hiç, sıradan ekip on soygunun dördünde, gürültülü ekip her soygunda uyandırdı. Gerçek oyuncularla denenmedi.
+`VOICE_NORMAL` 1, `VOICE_SHOUT` 9 ve `METER_DECAY` 4. Aralıksız: beş yürüyen uyandırmaz; durup konuşan beş kişi 100 sn; beş yürüyen ve bir konuşan 100 sn; beşi yürüyüp konuşursa 20 sn; beş koşan 7 sn; tek bağıran 20 sn. Bu süreler uyuyan sahipten 20 m ve ötesi içindir; yakında `Tuning.METER_FAR / uzaklık` kat hızlı dolar (en çok 8): tek bağıran 10 m'de 7, 5 m'de 3, başucunda 1-2 sn. Kaba bir benzetimde dikkatli ekip sahibi hiç, sıradan ekip on soygunun dördünde, gürültülü ekip her soygunda uyandırdı. Gerçek oyuncularla denenmedi.

@@ -294,11 +294,12 @@ func test_missing_height_is_told_in_centimetres() -> void:
 
 func test_pockets_show_only_my_items() -> void:
 	_heist()
-	EventBus.inventory_changed.emit(FRIEND, [&"ITEM_CROWN", &"", &"", &""] as Array[StringName], 0)
+	EventBus.inventory_changed.emit(FRIEND, [&"ITEM_CROWN", &"", &"", &"", &"", &""] as Array[StringName], 0)
 	equal("arkadaşınki karışmaz", ui.hud.pockets.items()[0], &"")
-	EventBus.inventory_changed.emit(session.local_id(), [&"", &"milk", &"", &"grandfather_clock"] as Array[StringName], 3)
+	EventBus.inventory_changed.emit(session.local_id(), [&"", &"milk", &"", &"", &"crown", &"grandfather_clock"] as Array[StringName], Pockets.HAND)
 	equal("cepteki süt", ui.hud.pockets.items()[1], &"ITEM_MILK")
-	equal("eldeki saat", ui.hud.pockets.items()[3], &"ITEM_GRANDFATHER_CLOCK")
+	equal("beşinci cepteki taç", ui.hud.pockets.items()[4], &"ITEM_CROWN")
+	equal("eldeki saat", ui.hud.pockets.items()[Pockets.HAND], &"ITEM_GRANDFATHER_CLOCK")
 	check("sütün resmi var", ui.hud.pockets._icons[&"ITEM_MILK"] != null)
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
 	equal("yeni günde boşalır", ui.hud.pockets.items()[1], &"")
@@ -391,10 +392,10 @@ func test_layout_fits_every_window() -> void:
 		check("sahne yeterince geniş (%.2f)" % wide, stage.x >= UiRoot.DESIGN_WIDTH_MIN - 1.0 and stage.y >= UiRoot.DESIGN_HEIGHT - 1.0)
 		for scale_by: float in UiSettings.HUD_SCALES:
 			ui.hud.size = stage / scale_by
-			var hands := ui.hud.pockets.position.x + 330.0 + Pockets.STEP * 2.0 + 40.0 + 80.0
-			check("eldeki eşya paraya değmez (%.2f, %.1f)" % [wide, scale_by], hands <= ui.hud.loot.position.x + ui.hud.loot.size.x - 190.0)
-			check("cepler ekibe değmez (%.2f, %.1f)" % [wide, scale_by],
-				ui.hud.pockets.position.x + 330.0 - Pockets.STEP - 46.0 >= ui.hud.crew.position.x + ui.hud.crew.size.x)
+			var bag := ui.hud.pockets.get_rect()
+			check("eldeki eşya paraya değmez (%.2f, %.1f)" % [wide, scale_by], bag.end.x <= ui.hud.loot.position.x + 1.0)
+			check("cepler ekibe değmez (%.2f, %.1f)" % [wide, scale_by], bag.position.x >= ui.hud.crew.position.x + ui.hud.crew.size.x - 1.0)
+			check("cepler okunur boyda (%.2f, %.1f)" % [wide, scale_by], ui.hud.pockets.scale.x * scale_by >= 0.8)
 
 
 func test_settings_rows_stay_in_their_column() -> void:

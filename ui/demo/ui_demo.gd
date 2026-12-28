@@ -17,12 +17,12 @@ const TARGETS := [
 	[&"ACTION_END_DAY", &"VAN_DOOR", 0, &"", 0.0],
 	[&"", &"", 0, &"", 0.0],
 ]
-## I tuşunun sırayla taşıdıkları: üç cep, eldeki büyük eşya, seçili olan.
+## I tuşunun sırayla taşıdıkları: beş cep, eldeki büyük eşya, seçili olan.
 const LOADS := [
-	[[&"ITEM_CROWN", &"", &"", &""], 0],
-	[[&"ITEM_CROWN", &"ITEM_MILK", &"ITEM_NECKLACE", &""], 1],
-	[[&"ITEM_CROWN", &"ITEM_MILK", &"ITEM_NECKLACE", &"ITEM_GLOBE"], 3],
-	[[&"", &"", &"", &""], 0],
+	[[&"ITEM_CROWN", &"", &"", &"", &"", &""], 0],
+	[[&"ITEM_CROWN", &"ITEM_MILK", &"ITEM_NECKLACE", &"ITEM_GOBLET_GOLD", &"", &""], 1],
+	[[&"ITEM_CROWN", &"ITEM_MILK", &"ITEM_NECKLACE", &"ITEM_GOBLET_GOLD", &"ITEM_CANDELABRA_SILVER", &"ITEM_GLOBE"], 5],
+	[[&"", &"", &"", &"", &"", &""], 0],
 ]
 
 var _ui := UiRoot.new()

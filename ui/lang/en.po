@@ -370,6 +370,12 @@ msgstr "Pocket 2"
 msgid "ACT_SLOT_3"
 msgstr "Pocket 3"
 
+msgid "ACT_SLOT_4"
+msgstr "Pocket 4"
+
+msgid "ACT_SLOT_5"
+msgstr "Pocket 5"
+
 msgid "ACT_PUSH_TO_TALK"
 msgstr "Push to talk"
 

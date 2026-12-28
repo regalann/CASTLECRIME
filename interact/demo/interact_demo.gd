@@ -105,9 +105,9 @@ func _process(_delta: float) -> void:
 		bag.append("[%s]" % text if slot == _interaction.items.active_slot(me.peer_id) else text)
 	_label.text = "\n".join([
 		"%d. hırsız, %.2f m   arabada: %d" % [me.peer_id, me.height, _total],
-		"cepler: %s   eller: %s" % ["  ".join(bag.slice(0, 3)), bag[3]],
+		"cepler: %s   eller: %s" % ["  ".join(bag.slice(0, InteractTuning.HANDS)), bag[InteractTuning.HANDS]],
 		"E  " + _hint + ("  %d%%" % (_progress * 100.0) if _progress else "") if _hint else "",
-		"E al, sol tık fırlat veya sütü koy, G bırak, 1-3 cep, sağ tık boy ver, Tab öbür hırsız",
+		"E al, sol tık fırlat veya sütü koy, G bırak, 1-5 cep, sağ tık boy ver, Tab öbür hırsız",
 	])
 
 func _add_labels() -> void:

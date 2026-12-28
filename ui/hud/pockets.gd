@@ -1,12 +1,16 @@
 class_name Pockets
 extends Control
-## Üç cep ve eldeki büyük eşya. Seçili cep yükselir, içindeki eşya dışarı uzanır.
+## Cepler ve sağlarında eldeki büyük eşya. Seçili cep yükselir, içindeki eşya dışarı uzanır.
 ## Düğümün alt kenarı ekranın tabanıdır.
 
-const COUNT := 3
-const HAND := 3
-const STEP := 116.0
+const COUNT := InteractTuning.POCKETS
+const HAND := InteractTuning.HANDS
+const STEP := 104.0
 const _WIDE := 92.0
+const _HAND_GAP := 40.0
+## Ortadaki cebin ortasından sol ve sağ kenara; sağda büyük eşyanın yeri de vardır.
+const LEFT := STEP * (COUNT - 1) * 0.5 + _WIDE * 0.5
+const RIGHT := STEP * (COUNT + 1) * 0.5 + _HAND_GAP + 80.0
 const _TALL := 74.0
 const _ICON := 86.0
 const _ICONS_MAX := 12
@@ -16,9 +20,9 @@ const _NAME_LETTER := 27.0
 
 var book: CrewBook
 
-var _items: Array[StringName] = [&"", &"", &"", &""]
+var _items := _nothing()
 var _active := 0
-var _rise := Springs.new(4, 0.0)
+var _rise := Springs.new(COUNT + 1, 0.0)
 var _icons: Dictionary[StringName, ItemIcon] = {}
 var _name := StretchStyle.small()
 var _number := StretchStyle.small()
@@ -31,11 +35,18 @@ func _ready() -> void:
 	EventBus.inventory_changed.connect(_on_inventory)
 	EventBus.phase_changed.connect(func(phase: EventBus.Phase, _day: int) -> void:
 		if phase == EventBus.Phase.LOBBY and book != null:
-			_on_inventory(book.local_id, [&"", &"", &"", &""], 0))
+			_on_inventory(book.local_id, _nothing(), 0))
 
 
 func setup(crew: CrewBook) -> void:
 	book = crew
+
+
+static func _nothing() -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.resize(COUNT + 1)
+	out.fill(&"")
+	return out
 
 
 func items() -> Array[StringName]:
@@ -93,16 +104,18 @@ func _draw() -> void:
 		return
 	var me := book.local()
 	var color := CrewBook.color(me.slot if me else 0)
-	var x := size.x * 0.5 - STEP * (COUNT - 1) * 0.5
+	var x := _WIDE * 0.5
 	for i in COUNT:
 		_draw_pocket(i, Vector2(x + STEP * i, size.y + 6.0), color)
 	if _items[HAND] != &"":
-		_draw_hands(Vector2(x + STEP * COUNT + 40.0, size.y + 6.0), color)
-	# Yalnızca seçili olanın adı yazılır
+		_draw_hands(Vector2(x + STEP * COUNT + _HAND_GAP, size.y + 6.0), color)
+	# Yalnızca seçili olanın adı yazılır; uzun ad yandaki göstergelere taşmaz
 	if _items[_active] != &"":
-		var at_x := x + STEP * _active + (40.0 if _active == HAND else 0.0)
-		StretchType.draw_centered(self, StretchType.upper(UiText.title(_items[_active])),
-			Vector2(at_x, size.y - _TALL - _rise.value[_active] - _NAME_GAP), _NAME_LETTER, _name)
+		var text := StretchType.upper(UiText.title(_items[_active]))
+		var half := StretchType.width(text, _NAME_LETTER, _name) * 0.5
+		var at_x := x + STEP * _active + (_HAND_GAP if _active == HAND else 0.0)
+		StretchType.draw_centered(self, text, Vector2(clampf(at_x, half, size.x - half),
+			size.y - _TALL - _rise.value[_active] - _NAME_GAP), _NAME_LETTER, _name)
 
 
 ## Seçili eşyanın adının üst kenarı, ekranın tabanından.

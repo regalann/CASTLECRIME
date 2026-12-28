@@ -370,6 +370,12 @@ msgstr "2. cep"
 msgid "ACT_SLOT_3"
 msgstr "3. cep"
 
+msgid "ACT_SLOT_4"
+msgstr "4. cep"
+
+msgid "ACT_SLOT_5"
+msgstr "5. cep"
+
 msgid "ACT_PUSH_TO_TALK"
 msgstr "Bas-konuş"
 

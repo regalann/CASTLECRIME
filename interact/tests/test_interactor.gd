@@ -15,7 +15,8 @@ func before_each() -> void:
 	await frames(5)
 
 func after_each() -> void:
-	for action: StringName in [Controls.INTERACT, Controls.USE_ITEM, Controls.DROP_ITEM, Controls.SLOT_2]:
+	for action: StringName in [Controls.INTERACT, Controls.USE_ITEM, Controls.DROP_ITEM, Controls.SLOT_2,
+			Controls.SLOT_5, Controls.SLOT_NEXT, Controls.SLOT_PREVIOUS]:
 		Input.action_release(action)
 
 func _look_at(point: Vector3) -> void:
@@ -51,6 +52,9 @@ func test_look_and_take() -> void:
 	check("cepteki görünmez", not i.visible)
 	await _tap(Controls.DROP_ITEM)
 	equal("boş cep bir şey bırakmaz", i.state, GameItem.State.HELD)
+	for row: Array in [[Controls.SLOT_5, 4], [Controls.SLOT_NEXT, 0], [Controls.SLOT_PREVIOUS, 4], [Controls.SLOT_PREVIOUS, 3]]:
+		await _tap(row[0])
+		equal("%s ile gelinen cep" % row[0], stage.interaction.items.active_slot(1), row[1])
 
 func test_too_high_tells_needed_height() -> void:
 	var i := stage.high_item()

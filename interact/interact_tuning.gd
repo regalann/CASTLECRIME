@@ -20,8 +20,8 @@ const AIM_FAR := 2.0             # m, göz hedefe bundan uzaksa (dev) nişan pay
 const AIM_FAR_GROWTH := 0.08     # m, her fazladan metre için
 
 # Envanter
-const POCKETS := 3
-const HANDS := 3                 # büyük eşyanın yeri, ceplerden sonraki sıra
+const POCKETS := 5
+const HANDS := POCKETS           # büyük eşyanın yeri, ceplerden sonraki sıra
 
 const VIEW_SIZE := 0.3           # m, kendi elindeki küçük eşya ekranda en çok bu kadar
 

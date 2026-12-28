@@ -10,6 +10,13 @@ var _hold_key: StringName
 var _hold_time := 0.0
 var _progress := 0.0
 var _kept_key: StringName   # basılı tuttuğu şey
+var _pocket := 0            # son seçilen cep; tekerlek, host'un yanıtını beklemeden bundan devam eder
+
+func _ready() -> void:
+	EventBus.inventory_changed.connect(func(peer_id: int, _items: Array[StringName], active: int) -> void:
+		var body := local_body()
+		if body and body.peer_id == peer_id and active < InteractTuning.POCKETS:
+			_pocket = active)
 
 func local_body() -> PlayerBody:
 	return _rig.get_parent() as PlayerBody if is_instance_valid(_rig) and _rig.is_inside_tree() else null
@@ -89,8 +96,16 @@ func _read_keys(body: PlayerBody, key: StringName, o: InteractOffer, delta: floa
 	if Input.is_action_just_pressed(Controls.DROP_ITEM):
 		hub.request_drop(body.peer_id)
 	for slot in InteractTuning.POCKETS:
-		if Input.is_action_just_pressed([Controls.SLOT_1, Controls.SLOT_2, Controls.SLOT_3][slot]):
-			hub.request_select(body.peer_id, slot)
+		if Input.is_action_just_pressed(Controls.SLOTS[slot]):
+			_select(body, slot)
+	if Input.is_action_just_pressed(Controls.SLOT_NEXT):
+		_select(body, _pocket + 1)
+	if Input.is_action_just_pressed(Controls.SLOT_PREVIOUS):
+		_select(body, _pocket - 1)
+
+func _select(body: PlayerBody, slot: int) -> void:
+	_pocket = posmod(slot, InteractTuning.POCKETS)
+	hub.request_select(body.peer_id, _pocket)
 
 func _let_go(body: PlayerBody) -> void:
 	if _kept_key and body:

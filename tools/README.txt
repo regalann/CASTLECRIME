@@ -40,7 +40,7 @@ KEYS
   Mouse          look              Ctrl     crouch
   Right click    look at a friend and hold: give them your height
   E              take, open, hide  G        put an item down gently
-  Left click     use item          1 2 3    pockets
+  Left click     use item          1-5      pockets (wheel)
   Space          jump              H        hum
   V              push to talk      Esc      menu
 Change the keys in the game's "Settings" screen.

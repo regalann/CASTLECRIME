@@ -39,7 +39,7 @@ TUŞLAR
   Fare           bak               Ctrl     çömel
   Sağ tık        arkadaşına bakıp basılı tut: boyunu ona ver
   E              al, aç, saklan    G        eşyayı usulca bırak
-  Sol tık        eşyayı kullan     1 2 3    cepler
+  Sol tık        eşyayı kullan     1-5      cepler (tekerlek)
   Boşluk         zıpla             H        mırıldan
   V              bas-konuş         Esc      menü
 Tuşlar oyunun "Ayarlar" ekranından değişir.
