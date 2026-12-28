@@ -22,6 +22,11 @@ signal noise_made(position: Vector3, loudness: float, kind: NoiseKind, peer_id: 
 signal noise_meter_changed(value: float)
 ## Kedi dışındaki bütün engeller. tag, core/castles.gd'deki etikettir; state'in anlamını engeli yazan masa belgeler.
 signal obstacle_state_changed(obstacle_id: int, tag: StringName, state: int)
+## Host: yüksek bir kol, sürgü veya örtü değişti. hazard_id bağlı olduğu engelin, switch_id kolun nokta kimliğidir (tabloda -1);
+## on: sürgü kapalı, avize yanık, örtü takılı.
+signal switch_changed(hazard_id: int, tag: StringName, on: bool, switch_id: int)
+## Host: oyuncu kurmalı bir askerin anahtarını arkadan çekti (ToySoldier.member_id).
+signal key_pulled(obstacle_id: int, member_id: int)
 ## Çan veya horlama: açıkken hiçbir gürültü sayılmaz ve duyulmaz.
 signal noise_mask_changed(active: bool)
 ## Mırıldanma tuşu; mikrofonu olmayan da sesle açılan engelleri çözebilsin.
@@ -38,6 +43,9 @@ signal drop_forced(peer_id: int)
 ## Host: yem yere kondu (kind: milk, corn, fish, biscuit). Yiyen canlı bitirince bait_finished yayar.
 signal bait_placed(item_id: int, kind: StringName, position: Vector3)
 signal bait_finished(item_id: int)
+## Host: engel (hayalet) oyuncunun elindekini kaptı; bıraktığında snatch_ended gelir.
+signal item_snatched(peer_id: int, obstacle_id: int)
+signal snatch_ended(obstacle_id: int, position: Vector3)
 # Ağ (net/)
 signal session_started()  # odaya girildi; Net.players dolu
 signal session_ended(reason_key: StringName)
