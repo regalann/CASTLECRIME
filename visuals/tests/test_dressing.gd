@@ -23,6 +23,12 @@ func _layout(day: int) -> LevelLayout:
 	castle.free()
 	return layout
 
+## Oyundaki yerlerin aynısı çıksın diye tohumu bellidir.
+func _random(seed_number: int) -> RandomNumberGenerator:
+	var random := RandomNumberGenerator.new()
+	random.seed = seed_number
+	return random
+
 func _moon_way() -> Vector3:
 	return -Basis.from_euler(MOON * (PI / 180.0)).z
 
@@ -96,11 +102,10 @@ func test_rugs_lie_on_free_floor() -> void:
 				check("%s saklanma yerinin altında" % where, "hide_" not in String(p.model) or not p.box().intersects(flat))
 		castle.free()
 
-## Duvar modelinin altı açıktır: boşluğun üstünde duran her duvarın altında onu kapatan bir kiriş olmalı.
 func test_litter_lies_on_free_floor() -> void:
 	for day in range(1, Castles.count() + 1):
 		var layout := _layout(day)
-		var spots := FloorLitter.places(layout, RandomNumberGenerator.new())
+		var spots := FloorLitter.places(layout, _random(FloorLitter.SEED))
 		check("%d. şatoda yere dökülen az: %d" % [day, spots.size()], spots.size() >= 25)
 		for spot in spots:
 			var room := layout.room_by_id(layout.room_at(spot.origin + Vector3.UP * 0.3))
@@ -123,6 +128,27 @@ func test_webs_hang_in_ceiling_corners() -> void:
 				var wall := web.origin - way.normalized() * Cobwebs.CAP
 				check("%d. şatoda ağın tutunduğu duvar yok: %s" % [day, wall], CastleWalls.faces(layout).any(func(f: CastleWalls.Face) -> bool: return AABB(Vector3(-2.1, 0, -0.1), Vector3(4.2, 4, 0.2)).has_point(f.at.affine_inverse() * wall)))
 
+## Sarkanlar kirişin altına asılıdır; mobilyaya, merdivene ve kapıya değmez, boyu uzamamış oyuncunun başına çarpmaz.
+func test_hangings_leave_the_way_clear() -> void:
+	for kind: CastleTheme.Hanging in CastleTheme.Hanging.values():
+		var box := HangingMesh.build(kind).get_aabb()
+		check("%d. süs kirişten aşağı sarkmıyor: %s" % [kind, box], absf(box.end.y) < 0.03 and box.size.y > 0.5 and box.size.y < HangingMesh.LONGEST + 0.03)
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var long := HangingMesh.build(CastleThemes.for_day(day).hanging).get_aabb().size.z
+		var spots := CeilingHangings.places(layout, _random(CeilingHangings.SEED), long)
+		check("%d. şatoda tavandan sarkan az: %d" % [day, spots.size()], spots.size() >= 15)
+		for spot in spots:
+			var low := spot * Vector3(0, -HangingMesh.LONGEST, 0)
+			var room := layout.room_by_id(layout.room_at(low - Vector3.UP * 0.5))
+			check("%d. şatoda süs oda dışında: %s" % [day, low], room != null and not room.open_sky)
+			near("%d. şatoda süs kirişe asılı değil" % day, spot.origin.y, room.floor_y() + room.height - CeilingHangings.BEAM, 0.01)
+			check("%d. şatoda süs alçakta: %s" % [day, low], low.y - room.floor_y() > Tuning.HEIGHT_BASE + 0.4)
+			var body := AABB(low, spot.origin - low).grow(0.15)
+			check("%d. şatoda süs eşyayla iç içe: %s" % [day, low], not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return body.intersects(p.box())))
+			check("%d. şatoda süs merdivende: %s" % [day, low], not layout.on_stairs(low))
+
+## Duvar modelinin altı açıktır: boşluğun üstünde duran her duvarın altında onu kapatan bir kiriş olmalı.
 func test_hanging_walls_have_a_ledge() -> void:
 	var beams := 0
 	for day in range(1, Castles.count() + 1):

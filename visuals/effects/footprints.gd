@@ -66,8 +66,11 @@ func _on_foot_down(side: int, at: Vector3, view: Node3D, who: Node3D) -> void:
 	if zones and zones.is_submerged(at):
 		_coats[view] = WET
 		return
-	var room := _layout.room_by_id(_layout.room_at(here))
-	if room == null or absf(here.y - room.floor_y() - LevelLayout.FLOOR_TOP) > LEVEL or _layout.on_stairs(here):
+	var under := _layout.room_at(here)
+	if under == &"" or _layout.on_stairs(here):
+		return
+	var room := _layout.room_by_id(under)
+	if absf(here.y - room.floor_y() - LevelLayout.FLOOR_TOP) > LEVEL:
 		return
 	if room.open_sky and _dirt.a > 0.0:
 		_coats[view] = _dirt

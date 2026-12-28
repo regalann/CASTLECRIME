@@ -8,11 +8,12 @@ const MOST := 16                           # odada, en çok
 const FROM_WALL := Vector2(0.68, 1.45)     # m, duvarın ortasından
 const ALONG := 1.35                        # m, duvar parçasının ortasından iki yana
 const FROM_DOOR := 1.3                     # m
+const SEED := 11
 const TINTED: Array[CastleTheme.Litter] = [CastleTheme.Litter.BLOCK, CastleTheme.Litter.SPLAT]
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var random := RandomNumberGenerator.new()
-	random.seed = 11
+	random.seed = SEED
 	var spots := places(layout, random)
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D

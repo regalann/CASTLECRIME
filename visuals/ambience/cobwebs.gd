@@ -75,32 +75,18 @@ static func _web() -> ArrayMesh:
 ## Gövdesi, gözleri, sekiz bacağı ve tutunduğu ip; ip y > 0, örümcek y <= 0'dadır.
 static func _spider() -> ArrayMesh:
 	var dark := Color("2b2338")
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var leaf := func(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
-		tool.set_color(color)
-		tool.set_normal((c - a).cross(b - a).normalized())
-		for point: Vector3 in [a, b, c]:
-			tool.add_vertex(point)
-	var ball := func(at: Vector3, r: float, color: Color) -> void:
-		for i in 6:
-			var p := at + Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0)) * r
-			var q := at + Vector3(cos(TAU * (i + 1) / 6.0), 0, sin(TAU * (i + 1) / 6.0)) * r
-			leaf.call(at + Vector3.UP * r, p, q, color)
-			leaf.call(at + Vector3.DOWN * r, q, p, color)
-	ball.call(Vector3(0, -0.055, 0), 0.055, dark)
-	ball.call(Vector3(0, -0.118, 0.014), 0.034, dark)
+	var pen := LowPoly.new()
+	pen.ball(Vector3(0, -0.055, 0), 0.055, 6, dark)
+	pen.ball(Vector3(0, -0.118, 0.014), 0.034, 6, dark)
 	for side: float in [-1.0, 1.0]:
-		ball.call(Vector3(side * 0.014, -0.126, 0.040), 0.012, Color.WHITE)
+		pen.ball(Vector3(side * 0.014, -0.126, 0.040), 0.012, 4, Color.WHITE)
 	for i in 8:
-		var way := Vector3(cos(TAU * (i + 0.5) / 8.0), 0, sin(TAU * (i + 0.5) / 8.0))
+		var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 0.5) / 8.0)
 		var hip := Vector3(0, -0.085, 0) + way * 0.025
 		var knee := Vector3(0, -0.02, 0) + way * 0.105
 		var wide := way.cross(Vector3.UP) * 0.007
-		leaf.call(hip - wide, knee, hip + wide, dark)
-		leaf.call(knee - wide, Vector3(0, -0.155, 0) + way * 0.125, knee + wide, dark)
-	for way: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
-		var wide := way * 0.003
-		leaf.call(-wide, Vector3.UP - wide, Vector3.UP + wide, Color("9e9eae"))
-		leaf.call(-wide, Vector3.UP + wide, wide, Color("9e9eae"))
-	return tool.commit()
+		pen.triangle(hip - wide, knee, hip + wide, dark)
+		pen.triangle(knee - wide, Vector3(0, -0.155, 0) + way * 0.125, knee + wide, dark)
+	pen.place = Transform3D(Basis.IDENTITY, Vector3.UP)
+	pen.rope(1.0, 0.007, Color("9e9eae"))
+	return pen.commit()
