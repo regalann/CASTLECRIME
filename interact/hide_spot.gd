@@ -16,7 +16,7 @@ const SLAMMED := 32  ## içerideki kapağı sahibin yüzüne çarpıp fırladı
 ## seen: gövde dışarıdan da görünür mü (aralıktan, kapak açılınca).
 const STYLES: Dictionary[StringName, Dictionary] = {
 	&"chest": { "depth": 0.45, "aim": 0.5, "top": 1.05, "stand": Vector3(0, 0.06, -0.05), "turn": 70.0, "seen": false,
-			"eye": Vector3(0, 0.80, 0.24), "lean": Vector3(0, 0.92, 0.30) },
+			"eye": Vector3(0.36, 0.80, 0.24), "lean": Vector3(0.36, 0.92, 0.30) },  # kapağın ortasındaki kilidin yanından bakar
 	&"bed": { "depth": 1.2, "aim": 0.4, "top": 0.9, "stand": Vector3(0, 0, 0.6), "turn": 100.0, "seen": false, "eye": Vector3(0, 0.30, 0.6) },
 	&"wardrobe": { "depth": 0.42, "aim": 1.2, "top": 0.0, "stand": Vector3(0, 0.10, 0), "turn": 60.0, "seen": true,
 			"eye": Vector3(0.21, 1.87, 0.02), "lean": Vector3(0, 1.87, 0.34) },  # kapağın birinin panjurundan bakar, ortadaki dikmeden değil
@@ -145,8 +145,9 @@ func on_state_changed(sudden: bool) -> void:
 		_opened_at = Time.get_ticks_msec()
 	if on & SLAMMED:
 		_swing([[SWING, 0.06], [SWING, 0.5], [_rest(), 0.35]])
-	elif on & HANDLE:  # sahip açmadan önce yoklar
-		_swing([[0.06, 0.08], [0.0, 0.08], [0.06, 0.08], [0.0, 0.08], [0.0, 0.2], [0.08, 0.08], [0.0, 0.08], [0.08, 0.08], [0.0, 0.08]])
+	elif on & HANDLE:  # sahip açmadan önce yoklar: kapak durduğu yerde titrer
+		var at := _rest()
+		_swing([[at, 0.08, 0.06], [at, 0.08], [at, 0.08, 0.06], [at, 0.28], [at, 0.08, 0.08], [at, 0.08], [at, 0.08, 0.08], [at, 0.08]])
 	elif on & OPENED:
 		_swing([[_rest(), 0.22]])
 	elif off & OPENED:  # içeridekini çekip çıkarırken açık kalır
@@ -168,10 +169,12 @@ func _rest() -> float:
 		return -2.0
 	return -1.0 if occupant else 0.0
 
-func _angle(rule: Array, way: float) -> float:
-	return way * signf(rule[2]) if way >= 0.0 else rule[int(-way)]
+func _angle(rule: Array, step: Array) -> float:
+	var way: float = step[0]
+	var out := signf(rule[2])
+	return (way * out if way >= 0.0 else rule[int(-way)] as float) + (step[2] * out if step.size() > 2 else 0.0)
 
-## steps: sırayla [nereye, sürede].
+## steps: sırayla [nereye, sürede, o yerden biraz daha dışarı (radyan, isteğe bağlı)].
 func _swing(steps: Array) -> void:
 	if _moving:
 		_moving.kill()
@@ -180,13 +183,13 @@ func _swing(steps: Array) -> void:
 		return
 	if steps[0][1] <= 0.0 or not is_inside_tree():
 		for node in _parts:
-			node.set_indexed(NodePath(_parts[node][0]), _angle(_parts[node], steps[0][0]))
+			node.set_indexed(NodePath(_parts[node][0]), _angle(_parts[node], steps[0]))
 		return
 	_moving = create_tween()
 	for step: Array in steps:
 		var line := _moving
 		for node in _parts:
-			line.tween_property(node, NodePath(_parts[node][0]), _angle(_parts[node], step[0]), step[1])
+			line.tween_property(node, NodePath(_parts[node][0]), _angle(_parts[node], step), step[1])
 			line = _moving.parallel()
 
 ## Perde yere değmez: saklananın ayakkabıları altından görünür.

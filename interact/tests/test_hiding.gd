@@ -104,6 +104,40 @@ func test_eye_looks_through_the_louvres() -> void:
 		check("%.2f m: %.2f m yükseklikte" % [height, eye.y], absf(eye.y - (height - BodyTuning.EYE_BELOW_TOP + 0.10)) < 0.1 or eye.y >= 1.86)
 		check("%.2f m: kapağın gerisinde" % height, eye.z < s.style().depth - 0.1)
 
+## Kapak kapalıyken, aralıkken ve sahip onu yoklarken gözün önünü yerin kendi modeli (kilit, dikme, panjur) kapatmaz.
+func test_the_spot_does_not_block_its_own_view() -> void:
+	stage.set_height(me, 1.2)
+	for tag: StringName in HideSpot.STYLES:
+		var s := stage.spot(tag)
+		await _go(me, s)
+		await _hide(me, s)
+		for pose: int in [0, HideSpot.AJAR]:
+			stage.interaction.request_hide_pose(1, pose)
+			await frames(60)
+			equal("%s, durum %d: önü kapalı açılar" % [tag, s.state], _blocked_looks(s), [] as Array[int])
+		stage.interaction.request_hide_pose(1, 0)
+		await frames(40)
+		EventBus.hide_spot_checked.emit(s.spot_id, HideSpot.HANDLE)
+		for i in 6:
+			await frames(9)
+			equal("%s, sahip yokluyor: önü kapalı açılar" % tag, _blocked_looks(s), [] as Array[int])
+		EventBus.hide_spot_checked.emit(s.spot_id, 0)
+		await frames(3)
+		await _hide(me, s)
+
+## Dümdüz ve 15 dereceye kadar yana bakınca yerin modeline takılan açılar.
+func _blocked_looks(s: HideSpot) -> Array[int]:
+	var eye := s.eye_position(me.height - BodyTuning.EYE_BELOW_TOP)
+	var blocked: Array[int] = []
+	for yaw in range(-15, 16, 5):
+		var far := eye + s.global_basis * Vector3.BACK.rotated(Vector3.UP, deg_to_rad(yaw)) * 1.5
+		for part: MeshInstance3D in s.marker.find_children("*", "MeshInstance3D", true, false):
+			var inside := part.global_transform.affine_inverse()
+			if part.mesh.generate_triangle_mesh().intersect_segment(inside * eye, inside * far):
+				blocked.append(yaw)
+				break
+	return blocked
+
 func test_breath_runs_out_and_comes_back() -> void:
 	var b := Breath.new()
 	var held := 0.0
