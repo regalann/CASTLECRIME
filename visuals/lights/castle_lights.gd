@@ -65,6 +65,7 @@ func add_lamp(tag: StringName, place: Transform3D) -> void:
 	lamp.shadow_bias = 0.06
 	lamp.shadow_normal_bias = 1.5
 	lamp.shadow_blur = 1.6
+	lamp.shadow_caster_mask &= ~CastlePaint.OUTER_LAYER
 	lamp.distance_fade_enabled = true
 	lamp.distance_fade_begin = 45.0
 	lamp.distance_fade_length = 10.0

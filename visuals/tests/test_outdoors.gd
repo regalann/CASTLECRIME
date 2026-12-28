@@ -1,0 +1,109 @@
+extends TestCase
+## Şatonun dışını denetler: mazgallar ve kuleler çatının üstünde kalır, avludaki otlar ve patikalar yolu kapatmaz.
+
+const VISUALS := preload("res://visuals/visuals.tscn")
+
+func _layout(day: int) -> LevelLayout:
+	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+	var layout: LevelLayout = castle.layout_script.new()
+	castle.free()
+	return layout
+
+## Noktanın çevresindeki karelerde o yükseklikte bir oda var mı? Avlu oda sayılmaz.
+func _is_indoors(layout: LevelLayout, at: Vector3, reach: float) -> bool:
+	for x: float in [-reach, reach]:
+		for z: float in [-reach, reach]:
+			if not CastleWalls.is_outdoors(layout.occupant(floori(at.y / LevelLayout.STOREY), floori((at.x + x) / LevelLayout.CELL), floori((at.z + z) / LevelLayout.CELL))):
+				return true
+	return false
+
+func test_battlements_stand_on_the_roofs() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var standing := CastleSkyline.towers(layout)
+		var teeth := CastleSkyline.battlements(layout, standing)
+		check("%d. şatoda mazgal az: %d" % [day, teeth.size()], teeth.size() >= 60)
+		var seen: Dictionary[Vector3i, bool] = {}
+		for tooth in teeth:
+			var foot := tooth.origin
+			var spot := Vector3i((foot * 10.0).round())
+			check("%d. şatoda iki diş üst üste: %s" % [day, foot], not seen.has(spot))
+			seen[spot] = true
+			check("%d. şatoda diş duvar tepesinde değil: %s" % [day, foot], is_zero_approx(fposmod(foot.y, LevelLayout.STOREY)) and foot.y > 0.0)
+			check("%d. şatoda diş odanın içinde: %s" % [day, foot], not _is_indoors(layout, foot + Vector3.UP * 0.1, 0.2))
+			check("%d. şatoda diş kulenin içinde: %s" % [day, foot], not standing.any(func(t: CastleSkyline.Tower) -> bool: return t.at.distance_to(foot) < 0.5))
+
+func test_towers_stay_out_of_rooms() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var standing := CastleSkyline.towers(layout)
+		equal("%d. şatoda tek büyük kule olmalı" % day, standing.filter(func(t: CastleSkyline.Tower) -> bool: return t.kind == CastleSkyline.Kind.KEEP).size(), 1)
+		check("%d. şatoda kule az: %d" % [day, standing.size()], standing.size() >= 5)
+		for tower in standing:
+			var reach := 2.7 if tower.kind == CastleSkyline.Kind.KEEP else 1.5
+			check("%d. şatoda kule odanın içinde: %s" % [day, tower.at], not _is_indoors(layout, tower.at + Vector3.UP * 0.1, reach))
+			for other in standing:
+				check("%d. şatoda iki kule iç içe" % day, other == tower or Vector2(other.at.x - tower.at.x, other.at.z - tower.at.z).length() >= CastleSkyline.APART)
+			for quarter in tower.brackets:
+				var way := Vector3(1, 0, 1).rotated(Vector3.UP, -PI / 2.0 * quarter)
+				check("%d. şatoda konsol odanın köşesine giriyor: %s" % [day, tower.at], not _is_indoors(layout, tower.at + way + Vector3.DOWN, 0.2))
+
+func test_chimneys_stand_over_the_fires() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var spots := CastleSkyline.chimneys(layout, CastleSkyline.towers(layout))
+		check("%d. şatonun bacası yok" % day, not spots.is_empty())
+		for spot in spots:
+			check("%d. şatoda baca odanın içinde: %s" % [day, spot], not _is_indoors(layout, spot + Vector3.UP * (CastleSkyline.ROOF + 0.1), 0.3))
+
+func test_tower_windows_wake_with_the_owner() -> void:
+	var visuals: Node3D = VISUALS.instantiate()
+	add_child(visuals)
+	var atmosphere: CastleAtmosphere = visuals.get_node(^"Atmosphere")
+	var castle: Level = (load(CastleList.scene_for_day(1)) as PackedScene).instantiate()
+	add_child(castle)
+	atmosphere.dress(castle, 1)
+	near("Uyuyan pencerede ışık var", atmosphere.skyline._asleep.emission_energy_multiplier, 0.0, 0.001)
+	check("Bekçi pencereleri sönük", atmosphere.skyline._awake.emission_energy_multiplier > 1.0)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.CHASING)
+	atmosphere._process(5.0)
+	near("Sahip uyanınca pencereler yanmadı", atmosphere.skyline._asleep.emission_energy_multiplier, CastleSkyline.GLOW, 0.001)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	atmosphere.undress()
+	check("Şato kalkınca kuleler kalkmadı", atmosphere.skyline == null)
+
+## Patika kapıda başlar, kamyonetin kasasının dibinde biter.
+func test_paths_lead_to_the_van() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var load_area := layout.extraction.grow(0.5)
+		var arrived := 0
+		for yard in YardMeadow.yards(layout):
+			for road in YardMeadow.paths(layout, yard):
+				var from := Vector3(road[0].x, 1.0, road[0].z)
+				var door_near := layout.openings.any(func(o: LevelLayout.Opening) -> bool: return Vector2(o.pos.x - from.x, o.pos.z - from.z).length() < 0.6)
+				check("%d. şatoda patika kapıda başlamıyor: %s" % [day, from], door_near)
+				arrived += int(load_area.has_point(Vector3(road[-1].x, 1.0, road[-1].z)))
+		check("%d. şatoda kamyonete patika yok" % day, arrived >= 1)
+
+func test_growth_leaves_the_way_clear() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var random := RandomNumberGenerator.new()
+		for yard in YardMeadow.yards(layout):
+			var roads := YardMeadow.paths(layout, yard)
+			var grown := YardMeadow.tufts(layout, yard, roads, random) + YardMeadow.flowers(layout, yard, roads, random)
+			check("%d. şatoda %s çorak: %d" % [day, yard.id, grown.size()], grown.size() >= 20)
+			check("%d. şatoda %s çok kalabalık: %d" % [day, yard.id, grown.size()], grown.size() < 900)
+			for one in grown:
+				var at := one.origin
+				equal("%d. şatoda ot avlunun dışında: %s" % [day, at], layout.room_at(at), yard.id)
+				check("%d. şatoda ot yükleme yerinde: %s" % [day, at], not layout.extraction.has_point(at + Vector3.UP))
+
+func test_every_castle_has_its_own_bloom() -> void:
+	for kind: CastleTheme.Bloom in CastleTheme.Bloom.values():
+		var mesh := MeadowMesh.bloom(kind)
+		check("%d. tür çiçek boş" % kind, mesh.get_surface_count() == 1 and mesh.surface_get_array_len(0) > 0)
+		check("%d. tür çiçek ağır: %d" % [kind, mesh.surface_get_array_len(0)], mesh.surface_get_array_len(0) < 200)
+	for day in range(1, Castles.count() + 1):
+		check("%d. şatonun çiçek rengi yok" % day, not CastleThemes.for_day(day).petals.is_empty())

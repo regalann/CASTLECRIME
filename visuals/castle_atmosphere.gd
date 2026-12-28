@@ -47,6 +47,7 @@ var theme: CastleTheme
 var air := CastleAir.new()
 var lights: CastleLights
 var zones: HazardZones
+var skyline: CastleSkyline
 
 var _frames := FrameWatch.new()
 var _alarm_target := 0.0
@@ -106,6 +107,7 @@ func undress() -> void:
 	_dressing = null
 	lights = null
 	zones = null
+	skyline = null
 	air.alarm = 0.0
 	_alarm_target = 0.0
 
@@ -160,6 +162,18 @@ func _furnish(castle: Level) -> void:
 	_dressing.add_child(hangings)
 	hangings.global_transform = castle.global_transform
 	hangings.setup(castle.layout, theme)
+	var rugs := FloorRugs.new()
+	_dressing.add_child(rugs)
+	rugs.global_transform = castle.global_transform
+	rugs.setup(castle.layout, theme)
+	var meadow := YardMeadow.new()
+	_dressing.add_child(meadow)
+	meadow.global_transform = castle.global_transform
+	meadow.setup(castle.layout, theme)
+	skyline = CastleSkyline.new()
+	_dressing.add_child(skyline)
+	skyline.global_transform = castle.global_transform
+	skyline.setup(castle.layout, theme)
 	var pieces := LivingPieces.new()
 	_dressing.add_child(pieces)
 	pieces.setup(castle, lights)
@@ -279,3 +293,5 @@ func _process(delta: float) -> void:
 	air.alarm = move_toward(air.alarm, _alarm_target, delta * ALARM_SPEED)
 	if lights:
 		lights.alarm = air.alarm
+	if skyline:
+		skyline.alarm = air.alarm
