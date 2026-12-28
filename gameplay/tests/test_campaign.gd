@@ -2,7 +2,7 @@ extends TestCase
 ## On günün hepsi, asıl oyunda, en az ve en çok kişiyle: her şatoda hedef tutar, en yüksek eşyaya yetişilir,
 ## gün biter, sıradaki şato gelir, sonunda zafer.
 ## Her arkadaş ayrı bir süreçtir, yalnızca boy verir. Host eşyaların yanına ışınlanır, canlılar ve engeller karışmaz;
-## burada denenen gün akışı, boyla yetişilen eşyalar ve hedeftir.
+## burada denenen gün akışı, boyla yetişilen eşyalar, kişi sayısına göre yükselen raflar ve hedeftir.
 
 const SAVE := "user://test_campaign_save.json"
 
@@ -59,20 +59,60 @@ func test_two_players_win_all_ten_days() -> void:
 func test_five_players_win_all_ten_days() -> void:
 	await _win_all_days(5)
 
+## Herkes boyunu bir arkadaşa verdi, dev olan oyundan çıktı: kalanlar normal boya döner, raflar iner,
+## en yüksek eşya hâlâ alınabilir.
+func test_giant_leaves_during_the_heist() -> void:
+	if not await _open_room(3):
+		return
+	var director: GameDirector = main.world.get_node("Director")
+	if not await _start_heist(director, 1):
+		return
+	_enter_castle()
+	var giant: int = friends[0]
+	var other: int = friends[1]
+	var highest: GameItem = _loot().back()
+	var before := stage.marker_of(highest).needed_height()
+	_go_to_van()
+	await frames(5)
+	var at := main.world.players.local_body().global_position
+	Net.movement.teleport(giant, at + Vector3(0, 0, 1))
+	Net.movement.teleport(other, at + Vector3(0.75, 0, 0.75))
+	await frames(15)
+	EventBus.height_give_requested.emit(1, giant)
+	await link.ask(other, &"give", [giant])
+	var all_given := await _until(func() -> bool:
+		return Net.height_of(giant) >= HeightRules.tallest_possible(3) - 0.001, 15.0)
+	check("iki cüce bir dev yaptı: %.2f m" % Net.height_of(giant), all_given)
+	link.ask(giant, &"leave", [], 0.1)
+	check("dev çıktı", await _until(func() -> bool: return Net.players.size() == 2))
+	friends.erase(giant)
+	await frames(10)
+	near("host normal boyuna döndü", Net.height_of(1), Tuning.HEIGHT_BASE, 0.001)
+	near("arkadaş normal boyuna döndü", Net.height_of(other), Tuning.HEIGHT_BASE, 0.001)
+	var needed := stage.marker_of(highest).needed_height()
+	check("raf indi: %.2f m yerine %.2f m boy ister" % [before, needed],
+			needed < before and needed <= HeightRules.tallest_possible(2))
+	_check_items_on_shelves()
+	equal("kalan iki kişi en yüksek eşyayı alır", await _steal(main.world.players.local_body(), highest), &"")
+	stage.queue_free()
+
+func _start_heist(director: GameDirector, day: int) -> bool:
+	check("%d. gün: şato kuruldu" % day, await _until(func() -> bool:
+		return main.world.castles.is_loaded(day) and not main.world.is_waiting()))
+	# Host'un isteği, arkadaş da şatoyu yükleyene kadar geri çevrilir.
+	var started := await _until(func() -> bool:
+		EventBus.phase_advance_requested.emit()
+		return director.state.phase == EventBus.Phase.HEIST)
+	check("%d. gün: soygun başladı" % day, started and director.state.day == day)
+	return started
+
 func _win_all_days(players: int) -> void:
 	if not await _open_room(players):
 		return
 	var director: GameDirector = main.world.get_node("Director")
 	var days := CastleList.PATHS.size()
 	for day in range(1, days + 1):
-		check("%d. gün: şato kuruldu" % day, await _until(func() -> bool:
-			return main.world.castles.is_loaded(day) and not main.world.is_waiting()))
-		# Host'un isteği, arkadaş da şatoyu yükleyene kadar geri çevrilir.
-		var started := await _until(func() -> bool:
-			EventBus.phase_advance_requested.emit()
-			return director.state.phase == EventBus.Phase.HEIST)
-		check("%d. gün: soygun başladı" % day, started and director.state.day == day)
-		if not started:
+		if not await _start_heist(director, day):
 			return
 		await _steal_until_quota(director)
 		var won := director.state.quota_met()
@@ -85,18 +125,31 @@ func _win_all_days(players: int) -> void:
 		EventBus.phase_advance_requested.emit()
 	equal("zaferden sonra baştan", director.state.day, 1)
 
-func _steal_until_quota(director: GameDirector) -> void:
+func _enter_castle() -> void:
 	(main.world.get_node("Creatures") as Creatures).active = false
 	stage = HeistStage.new()
 	stage.adopt(main.world)
 	add_child(stage)
 	stage.open_glass_cases()
-	var me := main.world.players.local_body()
-	# Yem, örtü, anahtar gibi araçların değeri yoktur; cepte yer tutmasınlar.
+
+## Ganimet, istediği boya göre: önce boy istemeyenler. Yem, örtü, anahtar gibi araçların değeri yoktur;
+## cepte yer tutmasınlar.
+func _loot() -> Array:
 	var loot := stage.interaction.items.all().filter(func(i: GameItem) -> bool: return i.value > 0)
-	# Önce boy istemeyenler: arkadaştan ancak gerektiği kadar istenir.
 	loot.sort_custom(func(a: GameItem, b: GameItem) -> bool:
 		return stage.marker_of(a).needed_height() < stage.marker_of(b).needed_height())
+	return loot
+
+## Şato bir kişiyle kurulur, arkadaşlar sonra katılır veya çıkar; eşyalar raflarıyla birlikte taşınmış olmalı.
+func _check_items_on_shelves() -> void:
+	for i: GameItem in _loot():
+		near("%s rafında durur" % i.name, i.grab_point().y, stage.marker_of(i).global_position.y, 0.02)
+
+func _steal_until_quota(director: GameDirector) -> void:
+	_enter_castle()
+	_check_items_on_shelves()
+	var me := main.world.players.local_body()
+	var loot := _loot()
 	var highest: GameItem = loot.back()
 	for i: GameItem in loot:
 		if i != highest and not director.state.quota_met():
