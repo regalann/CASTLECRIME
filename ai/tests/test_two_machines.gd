@@ -1,6 +1,7 @@
 extends TestCase
 ## Asıl oyun, iki ayrı süreç: soygun sürerken katılan arkadaş kediyi ve sahibi host'taki gibi görür.
 
+const CreatureBot := preload("res://ai/tests/creature_bot.gd")
 const SAVE := "user://test_two_machines_save.json"
 
 var main: GameMain
@@ -59,11 +60,27 @@ func _friend_joins() -> Dictionary:
 func _ask() -> Variant:
 	return await link.ask(Net.players.keys().back(), &"creatures")
 
-## Canlıları durdurup sorar; yoksa cevap yoldayken yürümeye devam ederler.
+## Canlıları durdurur, arkadaştaki kopyalar host'takilerin yanına gelene kadar sorar. Yer paketleri
+## güvenilmez gider; arkadaş şatoyu yüklerken takıldıysa ENet ilk saniyelerde çoğunu atar.
 func _ask_standing(creatures: Creatures) -> Dictionary:
 	creatures.active = false
-	await get_tree().create_timer(0.5).timeout
-	return await _ask()
+	var here := CreatureBot.described(creatures)
+	var errors: Array[String] = []
+	var seen: Dictionary
+	for i in 40:
+		seen = await _ask()
+		errors.append_array(seen.errors)
+		if _apart(here, seen) < 0.3:
+			break
+		await get_tree().create_timer(0.25).timeout
+	seen.errors = errors
+	return seen
+
+func _apart(here: Dictionary, seen: Dictionary) -> float:
+	var most := maxf(here.owner_at.distance_to(seen.owner_at), here.cat_at.distance_to(seen.cat_at))
+	for i in here.obstacles.size():
+		most = maxf(most, here.obstacles[i][1].distance_to(seen.obstacles[i][1]))
+	return most
 
 func test_friend_joining_during_a_search() -> void:
 	var creatures := await _host_on(1)

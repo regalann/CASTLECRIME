@@ -135,3 +135,16 @@ class GestureSpy extends Node3D:
 	var calls: Array[StringName] = []
 	func look_at_point(_at: Vector3) -> void:
 		calls.append(&"look_at_point")
+
+## Bir adımda vardığı yerden, yakındaki yeni hedefe de yürür.
+func test_walks_to_a_near_second_goal() -> void:
+	var first := lord.global_position - lord.global_basis.z * 0.1
+	var arrive := func(to: Vector3) -> bool:
+		for i in 600:
+			if lord.travel(to, 2.0, 1.0 / 60.0):
+				return true
+		return false
+	check("ilk yere vardı", arrive.call(first))
+	var second := lord.global_position - lord.global_basis.z * 1.2
+	check("ikinci yere vardı", arrive.call(second))
+	near("ikinci hedefe uzaklığı", lord.flat_distance(second), 0.0, 0.2)

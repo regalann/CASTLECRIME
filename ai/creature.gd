@@ -55,11 +55,14 @@ func _add_view(scene_path: String, fallback_path: String) -> void:
 func travel(to: Vector3, speed: float, delta: float, stop_at := 0.15) -> bool:
 	_repath_left -= delta
 	var drift := to.distance_to(_path_goal)
-	if drift > 2.0 or (drift > CreatureTuning.REPATH_DISTANCE and _repath_left <= 0.0):
+	# Yolu bitmişse yeni hedef yakın da olsa bekletilmez; yoksa yürümeden "vardım" derdi.
+	if drift > 2.0 or (drift > CreatureTuning.REPATH_DISTANCE and (_repath_left <= 0.0 or _next >= _path.size())):
 		_plan(to)
+		drift = 0.0
 	gave_up = false
 	if flat_distance(to) <= stop_at and absf(to.y - global_position.y) < 1.0:
 		_speed = 0.0
+		_next = _path.size()
 		return true
 	_speed = move_toward(_speed, speed, CreatureTuning.ACCEL * delta)
 	var step := _speed * _turn_slowdown() * delta
@@ -74,8 +77,8 @@ func travel(to: Vector3, speed: float, delta: float, stop_at := 0.15) -> bool:
 		step -= gap.length()
 		_next += 1
 	_settle(delta)
-	if _next < _path.size():
-		return false
+	if _next < _path.size() or drift > CreatureTuning.REPATH_DISTANCE:
+		return false  # eski hedefin yolu bittiyse yenisi sonraki adımda sorulur
 	_speed = 0.0
 	gave_up = flat_distance(to) > CreatureTuning.UNREACHABLE_GAP
 	return true
