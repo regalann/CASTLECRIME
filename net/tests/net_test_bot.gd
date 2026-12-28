@@ -166,7 +166,7 @@ func jump_to(position: Vector3) -> void:
 func give(target: int) -> void:
 	EventBus.height_give_requested.emit(Net.my_id(), target)
 
-func push_from_afar() -> void:
+func push_item() -> void:
 	for i in 10:
 		Net.items.push(spawner.get_node("Item"), Vector3(0, 0, 100), Vector3.ZERO)
 		await get_tree().create_timer(0.05).timeout

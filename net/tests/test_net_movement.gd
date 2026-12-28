@@ -57,17 +57,30 @@ func test_five_players_move_and_items() -> void:
 		equal("%d çarpmaları bir kez duydu" % id, view.events.filter(func(e: Array) -> bool:
 			return e[0] == &"noise_made" and e[1][2] == EventBus.NoiseKind.ITEM).size(), hits)
 
-	# İstemci eşyayı iter: eşya host'ta yürür, iteninden hızlı gitmez.
+	# İstemci eşyayı iter: eşya host'ta yürür. Yüklü makinede yavaş gider; süreye değil sonuca bakılır.
 	item.release(Vector3(100, 0.3, 0))
 	Net.movement.teleport(a, Vector3(100, 0, -1))
 	await _wait(1.0)
-	await link.ask(a, &"run", [Vector2(0, 1), 2.0])
-	var pushed := item.global_position.z
-	check("istemci eşyayı itti: %.1f m" % pushed, pushed > 1.0 and pushed < Tuning.SPEED_RUN * 2.2)
-	Net.movement.teleport(b, Vector3(100, 0, -20))
-	await _wait(1.5)
+	link.ask(a, &"run", [Vector2(0, 1), 30.0])
+	check("istemci eşyayı itti", await _until(func() -> bool: return item.global_position.z > 2.0))
+	await link.ask(a, &"run", [Vector2.ZERO, 0.0])
+
+	# Host'un oyunu bir an donarsa birikmiş itmeler aynı karede işlenir; eşya yine iteninden hızlı gitmez.
+	item.release(Vector3(120, 0.3, 0))
+	Net.movement.teleport(c, Vector3(120, 0, -1))
+	await _wait(1.0)
+	link.ask(c, &"push_item")
+	await _wait(0.1)
+	OS.delay_msec(700)
+	var fastest := 0.0
+	for i in 60:
+		await get_tree().physics_frame
+		fastest = maxf(fastest, item.linear_velocity.z)
+	check("topluca gelen itmeler eşyayı fırlatmaz: %.1f m/sn" % fastest, fastest > 1.0 and fastest < Net.movement.top_speed(c) * 1.05)
+	Net.movement.teleport(b, Vector3(120, 0, -20))
+	check("bırakılan eşya durdu", await _until(func() -> bool: return item.linear_velocity.length() < 0.001))
 	var rest := item.global_position
-	await link.ask(b, &"push_from_afar", [])
+	await link.ask(b, &"push_item")
 	await _wait(0.3)
 	check("uzaktaki eşya itilemez", item.global_position.distance_to(rest) < 0.05)
 

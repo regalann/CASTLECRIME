@@ -95,7 +95,7 @@ func _on_connect(peer: ENetPacketPeer, id: int) -> void:
 		_status = CONNECTION_CONNECTED
 		peer_connected.emit(TARGET_PEER_SERVER)
 	elif refuse_new_connections or id < 2 or id > 0x7fffffff or _peers.has(id):
-		peer.peer_disconnect()
+		_say_goodbye(peer)
 	else:
 		peer.set_meta(ID_KEY, id)
 		_peers[id] = peer
@@ -166,10 +166,14 @@ func _disconnect_peer(id: int, _force: bool) -> void:
 	if peer == null:
 		return
 	_forget(id)
-	peer.peer_disconnect()
-	_socket.flush()
+	_say_goodbye(peer)
 	if not _is_server():
 		_close()
+
+func _say_goodbye(peer: ENetPacketPeer) -> void:
+	peer.peer_disconnect()
+	peer.set_timeout(0, NetConfig.GOODBYE_MS, NetConfig.GOODBYE_MS)
+	_socket.flush()
 
 func _close() -> void:
 	if _socket == null:
