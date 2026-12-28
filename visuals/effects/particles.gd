@@ -93,6 +93,24 @@ static func flash(parent: Node, at: Vector3, size: float, color: Color) -> void:
 		var p := burst(parent, at, layer[0], layer[1], layer[2], color, layer[3], 0.0)
 		p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD
 
+## Savrulanın arkasında kalan hız çizgileri; `way` gittiği yön (birim), `size` çizginin boyu (m).
+static func streaks(parent: Node, at: Vector3, amount: int, size: float, spread: float, way: Vector3, color: Color) -> void:
+	var p := _once(parent, at, _node(amount, 0.32, keep([&"streak", size], func() -> Mesh:
+		var line := BoxMesh.new()
+		line.size = Vector3(size * 0.03, size, size * 0.03)
+		return line), glow(color), keep([&"streaks", size, spread], func() -> Resource:
+			var m := _motion()
+			m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+			m.emission_sphere_radius = spread
+			m.direction = Vector3.UP
+			m.spread = 4.0
+			m.initial_velocity_min = size * 2.0
+			m.initial_velocity_max = size * 4.0
+			m.gravity = Vector3.ZERO
+			return m)))
+	# Parçacıklar düğümün +Y'sine gider; düğüm gidilen yöne yatırılır.
+	p.global_basis = Basis(Quaternion(Vector3.UP, way))
+
 static func _once(parent: Node, at: Vector3, p: GPUParticles3D) -> GPUParticles3D:
 	p.one_shot = true
 	p.explosiveness = 0.95

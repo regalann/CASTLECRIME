@@ -1,7 +1,7 @@
 class_name CameraShake
 extends Node
-## Devin adımı ve ejderhanın kükremesi yakındaki oyuncunun ekranını sarsar. Kameranın yerine ve dönüşüne dokunmaz,
-## görüntüyü birkaç santim kaydırır. Ayarlardan baş sallanmasını kapatanda çalışmaz.
+## Devin adımı, ejderhanın kükremesi, kafaya gelen eşya yakındaki oyuncunun ekranını sarsar. Kameranın yerine ve
+## dönüşüne dokunmaz, görüntüyü birkaç santim kaydırır. Ayarlardan baş sallanmasını kapatanda çalışmaz.
 
 const GROUP := &"camera_shake"
 const CALM := 7.0         # /sn, sönme hızı

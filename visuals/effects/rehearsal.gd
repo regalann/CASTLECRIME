@@ -36,6 +36,10 @@ func _play() -> void:
 	DizzyStars.spin(self, TIME).add_chicks()
 	Particles.flash(self, at, 0.3, Color.WHITE)
 	Particles.confetti(self, at, 2, Vector3.UP, 1.0)
+	Particles.streaks(self, at, 2, 0.5, 0.2, Vector3.RIGHT, Color(1, 1, 1, 0.8))
+	var dizzy := DizzyView.new()
+	add_child(dizzy)
+	dizzy.rehearse()
 	for mood: MoodSign.Mood in MoodSign.Mood.values():
 		var mark := MoodSign.new()
 		mark.mood = mood

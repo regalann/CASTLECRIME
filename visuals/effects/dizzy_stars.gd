@@ -1,7 +1,7 @@
 class_name DizzyStars
 extends Node3D
-## Kafasına eşya gelenin, yüzüne kapak çarpanın başında dönen yıldızlar. Ağır darbede civcivler de döner.
-## Başın altına eklenir, onunla gezer ama eğilmez; süresi dolunca kendini siler.
+## Sersemleyenin başında dönen yıldızlar; şato sahibinde civcivler de döner. Başın altına eklenir, onunla gezer ve
+## büyür ama eğilmez; süresi dolunca kendini siler.
 
 const STARS := 5
 const CHICKS := 3
@@ -58,7 +58,8 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	var head: Node3D = get_parent()
-	global_transform = Transform3D(Basis.IDENTITY, head.global_position + Vector3.UP * _above)
+	var tall := head.global_basis.get_scale().y
+	global_transform = Transform3D(Basis.from_scale(Vector3.ONE * tall), head.global_position + Vector3.UP * _above * tall)
 	var size := smoothstep(0.0, POP, _age) * smoothstep(0.0, POP, _left)
 	if _chicks:
 		_chicks.scale = Vector3.ONE * maxf(size, 0.01)
