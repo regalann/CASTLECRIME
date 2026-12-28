@@ -2,7 +2,6 @@ extends Node3D
 ## godot --headless --path . res://voice/tests/voice_tests.tscn
 ## Hesapları, perdeyi ve ENet üzerinden bir host ile iki istemciyi dener. Mikrofon gerekmez.
 
-const PORT := 47613
 const RATE := 48000
 const TALK_HZ := 160.0
 
@@ -436,6 +435,7 @@ func _test_network() -> void:
 	get_tree().call_group(&"boxes", &"queue_free")
 	EventBus.noise_made.connect(func(position: Vector3, loudness: float, kind: int, peer_id: int) -> void:
 		noises.append({"position": position, "loudness": loudness, "kind": kind, "peer": peer_id}))
+	var port := randi_range(20000, 40000)   # aynı makinede iki test takımı yan yana çalışabilsin
 	var chats: Array[VoiceChat] = []
 	var ids: Array[int] = []
 	for i in 3:
@@ -445,7 +445,7 @@ func _test_network() -> void:
 		var api := SceneMultiplayer.new()
 		get_tree().set_multiplayer(api, branch.get_path())
 		var peer := ENetMultiplayerPeer.new()
-		var error := peer.create_server(PORT, 4) if i == 0 else peer.create_client("127.0.0.1", PORT)
+		var error := peer.create_server(port, 4) if i == 0 else peer.create_client("127.0.0.1", port)
 		check("ağ açılır", error == OK)
 		api.multiplayer_peer = peer
 		var chat := VoiceChat.new()
