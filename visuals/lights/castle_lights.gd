@@ -107,7 +107,9 @@ func _choose_shadows() -> void:
 	var order: Array[OmniLight3D] = _lamps.duplicate()
 	order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return _shadow_rank(a, eye) < _shadow_rank(b, eye))
 	for i in order.size():
-		order[i].shadow_enabled = i < shadow_count
+		# Aynı değeri yeniden yazmak bile gölgeyi baştan çizdirir.
+		if order[i].shadow_enabled != (i < shadow_count):
+			order[i].shadow_enabled = i < shadow_count
 
 func _shadow_rank(lamp: OmniLight3D, eye: Vector3) -> float:
 	return lamp.global_position.distance_to(eye) - (SHADOW_STICKINESS if lamp.shadow_enabled else 0.0)
