@@ -72,7 +72,9 @@ Sade, köşeli, abartılı oranlı karakterler; mum ışığı ve ay ışığıy
 - **Ağ:** oyunculardan biri host olur. Host şunlara karar verir: boylar, gürültü sayacı, kedi, şato sahibi, eşyalar, para, gün. İstemci istek gönderir, sonucu bekler.
 - **Hareket istisnası:** her oyuncu kendi hareketini kendi makinesinde yürütür, host hızı boya göre denetler. Gecikme böyle hissedilmez.
 - **Bağlantı:** geliştirirken Godot'nun ENet'i, yayında Steam (GodotSteam). Oyun kodu yalnızca Godot'nun `MultiplayerAPI` arayüzünü bilir.
-- **Ses:** mikrofon, Opus ile sıkıştırma, güvenilmez kanal, 3B hoparlör. Her oyuncunun kendi ses yolu ve perde efekti vardır; perde dinleyenin makinesinde `HeightRules.voice_pitch` ile ayarlanır. Aday eklenti TwoVoip (MIT, Godot 4.6+), oyunda henüz denenmedi. Perde efektinin gecikmesi ve ses kalitesi projenin en büyük teknik riski, ilk o denenir.
+- **Sesli sohbet:** mikrofon, şiddet ölçümü, perde, sıkıştırma, güvenilmez kanal, 3B hoparlör. Perde konuşanın makinesinde, `HeightRules.voice_pitch` ile değişir; herkes aynı sesi duyar. Şiddet perdeden önce ölçülür. Sıkıştırma GDScript ile yazılmış IMA ADPCM'dir, dış eklenti gerekmez.
+- **Sesin ağ yükü:** konuşan kişi başına yaklaşık 98 kbit/sn. Beş kişi aynı anda konuşur ve herkes birbirini duyarsa host yaklaşık 1,6 Mbit/sn yükler (hesap, ölçüm değil). İnternet denemesinde bu fazla gelirse Opus'a geçilir; değişecek yer yalnızca `voice/voice_codec.gd` ve paket boyutudur.
+- **Kim konuşuyor:** `EventBus.talking_changed(peer_id, talking)`, her makinede yerel olarak yayılır. HUD bunu dinler, `voice/` klasörüne bağlanmaz.
 - **Konuşan sistemler:** sistemler birbirini doğrudan çağırmaz, `EventBus` sinyallerini kullanır.
 
 Hazır dosyalar:
