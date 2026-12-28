@@ -37,3 +37,5 @@ signal toast_requested(text_key: StringName)
 signal heist_time_changed(seconds_left: int)
 ## Host'un "başla / devam" düğmesi. İstemciden gelirse yok sayılır.
 signal phase_advance_requested()
+## Günün şatosu bu makinede kuruldu; doğma yerleri ve gezinme haritası hazır. Her makinede yerel yayılır.
+signal castle_ready(day: int)

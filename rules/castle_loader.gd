@@ -1,0 +1,54 @@
+class_name CastleLoader
+extends Node3D
+## Günün şatosunu yükler. Her makinede çalışır; hangi şato olduğunu günden kendisi bulur.
+## Şatoya bağlı her iş (doğma yeri, kedi, sahip, eşya) phase_changed'i değil EventBus.castle_ready'yi bekler.
+
+## Şato kuruldu ve gezinme haritası hazır.
+signal loaded(day: int)
+
+## Şu anki şato; ilk günden önce null.
+var castle: Level
+## castle hangi günün şatosu.
+var day := 0
+## Günü sahne yoluna çevirir. Testler kendi sahnesini verir.
+var scene_for_day: Callable = CastleList.scene_for_day
+
+var _is_ready := false
+
+
+func _ready() -> void:
+	EventBus.phase_changed.connect(_on_phase_changed)
+
+
+func is_loaded(for_day: int) -> bool:
+	return _is_ready and day == for_day
+
+
+## Lobi yeni gündür: aynı şato bile olsa baştan kurulur. Sonradan katılan oyuncu lobiyi kaçırmış olabilir.
+func _on_phase_changed(phase: EventBus.Phase, new_day: int) -> void:
+	if phase == EventBus.Phase.LOBBY or new_day != day:
+		_load(new_day)
+
+
+func _load(new_day: int) -> void:
+	var path: String = scene_for_day.call(new_day)
+	var scene := load(path) as PackedScene
+	if scene == null:
+		push_error("%d. günün şatosu yüklenemedi: %s" % [new_day, path])
+		return
+	# Eski şato önce çıkar: noktaları ve gezinme bölgesi yenisine karışmaz.
+	if castle:
+		remove_child(castle)
+		castle.queue_free()
+	var next: Level = scene.instantiate()
+	castle = next
+	day = new_day
+	_is_ready = false
+	next.day = new_day
+	add_child(next)
+	await next.wait_navigation()
+	if castle != next:
+		return
+	_is_ready = true
+	loaded.emit(new_day)
+	EventBus.castle_ready.emit(new_day)

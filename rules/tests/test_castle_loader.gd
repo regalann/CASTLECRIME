@@ -1,0 +1,147 @@
+extends TestCase
+## Şato geçişi: gün değişince yeni şato, herkes yükleyince soygun.
+
+const SAVE := "user://test_castles_save.json"
+const PORT := 24818
+const ROOM := "res://levels/small_room.tscn"
+const Phase := EventBus.Phase
+
+var ready_days: Array[int] = []
+var phases: Array[Phase] = []
+var toasts: Array[StringName] = []
+
+
+func before_each() -> void:
+	_clean()
+	EventBus.castle_ready.connect(func(day: int) -> void: ready_days.append(day))
+	EventBus.phase_changed.connect(func(phase: Phase, _day: int) -> void: phases.append(phase))
+	EventBus.toast_requested.connect(func(key: StringName) -> void: toasts.append(key))
+
+
+func after_each() -> void:
+	_clean()
+
+
+func _loader(parent: Node) -> CastleLoader:
+	var l := CastleLoader.new()
+	l.name = "Castles"
+	l.scene_for_day = func(_day: int) -> String: return ROOM
+	parent.add_child(l)
+	return l
+
+
+func _director(parent: Node, castles: CastleLoader) -> GameDirector:
+	var d := GameDirector.new()
+	d.name = "GameDirector"
+	d.save_path = SAVE
+	d.castles = castles
+	parent.add_child(d)
+	return d
+
+
+func test_new_day_brings_new_castle() -> void:
+	var l := _loader(self)
+	EventBus.phase_changed.emit(Phase.LOBBY, 1)
+	var first := l.castle
+	check("şato hemen sahnede", first != null and first.is_inside_tree() and first.day == 1)
+	check("hazır olmadan hazır demez", not l.is_loaded(1) and ready_days.is_empty())
+	check("yüklenince duyurur", await _until(func() -> bool: return ready_days == [1]) and l.is_loaded(1))
+	EventBus.phase_changed.emit(Phase.HEIST, 1)
+	EventBus.phase_changed.emit(Phase.RESULTS, 1)
+	check("gün içinde şato değişmez", l.castle == first)
+	EventBus.phase_changed.emit(Phase.LOBBY, 2)
+	check("ertesi gün yeni şato", l.castle != first and l.castle.day == 2 and not l.is_loaded(1))
+	check("eski şato sahneden çıktı", l.get_child_count() == 1)
+	check("yeni gün duyurulur", await _until(func() -> bool: return ready_days == [1, 2]))
+	check("eski şato silindi", not is_instance_valid(first))
+	var second := l.castle
+	EventBus.phase_changed.emit(Phase.LOBBY, 2)
+	check("aynı güne dönünce şato baştan kurulur", l.castle != second)
+
+
+## Kendi sahnemizle değil, gerçek şato listesiyle.
+func test_real_castles_load() -> void:
+	var l := CastleLoader.new()
+	add_child(l)
+	for day in [1, 2, 10, 11]:
+		EventBus.phase_changed.emit(Phase.LOBBY, day)
+		check("%d. günün şatosu yüklenir" % day, await _until(func() -> bool: return l.is_loaded(day)))
+		equal("%d. günün şatosu doğru sahne" % day, l.castle.scene_file_path, CastleList.scene_for_day(day))
+
+
+func test_late_joiner_loads_during_heist() -> void:
+	var l := _loader(self)
+	EventBus.phase_changed.emit(Phase.HEIST, 3)
+	check("soygunda katılan günün şatosunu yükler", l.castle != null and l.castle.day == 3)
+
+
+## Yüklenmesi bitmeden gün değişirse yalnızca sonuncusu duyurulur.
+func test_quick_day_change() -> void:
+	var l := _loader(self)
+	EventBus.phase_changed.emit(Phase.LOBBY, 1)
+	EventBus.phase_changed.emit(Phase.LOBBY, 2)
+	check("son şato hazır", await _until(func() -> bool: return l.is_loaded(2)))
+	await frames(30)
+	equal("tek duyuru", ready_days, [2] as Array[int])
+
+
+func test_solo_start_waits_for_castle() -> void:
+	var d := _director(self, _loader(self))
+	check("lobi açıldı", await _until(func() -> bool: return phases == [Phase.LOBBY]))
+	EventBus.phase_advance_requested.emit()
+	check("şato yüklenmeden başlamaz", d.state.phase == Phase.LOBBY and toasts == [&"TOAST_STILL_LOADING"])
+	await _until(func() -> bool: return d.castles.is_loaded(1))
+	EventBus.phase_advance_requested.emit()
+	check("yüklenince başlar", d.state.phase == Phase.HEIST)
+	EventBus.player_caught.emit(1)
+	EventBus.phase_advance_requested.emit()
+	EventBus.phase_advance_requested.emit()
+	check("1. günü kaybedince de yeniden yükleme beklenir", d.state.phase == Phase.LOBBY and toasts.size() == 2)
+
+
+## Aynı süreçte gerçek ENet ile bir host, bir istemci; her birinin kendi 3B dünyası var.
+func test_start_waits_for_every_player() -> void:
+	var sides: Array[SubViewport] = []
+	for side: String in ["Host", "Client"]:
+		var view := SubViewport.new()
+		view.name = side
+		view.own_world_3d = true
+		add_child(view)
+		get_tree().set_multiplayer(SceneMultiplayer.new(), view.get_path())
+		var peer := ENetMultiplayerPeer.new()
+		var error := peer.create_server(PORT) if side == "Host" else peer.create_client("127.0.0.1", PORT)
+		check("%s bağlantısı kuruldu" % side, error == OK)
+		view.multiplayer.multiplayer_peer = peer
+		sides.append(view)
+	var client_id := sides[1].multiplayer.get_unique_id()
+	check("istemci bağlandı", await _until(func() -> bool: return client_id in sides[0].multiplayer.get_peers()))
+
+	var host := _director(sides[0], _loader(sides[0]))
+	var client := _director(sides[1], _loader(sides[1]))
+	EventBus.phase_changed.disconnect(client.castles._on_phase_changed)  # istemci geç yüklesin
+	await _until(func() -> bool: return host.castles.is_loaded(1))
+	EventBus.phase_advance_requested.emit()
+	check("istemci yüklemeden başlamaz", host.state.phase == Phase.LOBBY and toasts == [&"TOAST_STILL_LOADING"])
+	client.castles._on_phase_changed(Phase.LOBBY, 1)
+	check("istemcinin haberi host'a ulaşır", await _until(func() -> bool: return host._everyone_loaded()))
+	EventBus.phase_advance_requested.emit()
+	check("herkes yükleyince başlar", host.state.phase == Phase.HEIST)
+	check("istemci kendi günü yürütmez", client.state.phase == Phase.LOBBY)
+
+	for view in sides:
+		view.multiplayer.multiplayer_peer.close()
+		view.multiplayer.multiplayer_peer = null
+
+
+func _until(condition: Callable) -> bool:
+	for i in 300:
+		if condition.call():
+			return true
+		await get_tree().physics_frame
+	return false
+
+
+func _clean() -> void:
+	for suffix: String in ["", ".tmp", ".bad"]:
+		if FileAccess.file_exists(SAVE + suffix):
+			DirAccess.remove_absolute(SAVE + suffix)
