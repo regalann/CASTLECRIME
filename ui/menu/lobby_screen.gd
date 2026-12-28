@@ -5,6 +5,8 @@ extends MenuScreen
 signal settings_requested
 
 const SHELF := 404.0
+## Merdiven ile hedefin ekran ortasına uzaklığı; geniş ekranda da raftan taşmazlar.
+const SIDE := 810.0
 
 var row := CrewRow.new()
 var stairs := DayStairs.new()
@@ -32,8 +34,10 @@ func _init() -> void:
 	add_child(stairs)
 	stairs.anchor_top = 1.0
 	stairs.anchor_bottom = 1.0
-	stairs.offset_left = 150.0
-	stairs.offset_right = 560.0
+	stairs.anchor_left = 0.5
+	stairs.anchor_right = 0.5
+	stairs.offset_left = -SIDE
+	stairs.offset_right = 410.0 - SIDE
 	stairs.offset_top = -SHELF - 200.0
 	stairs.offset_bottom = -SHELF
 	menu.chosen.connect(_on_chosen)
@@ -102,7 +106,7 @@ func _draw() -> void:
 	var tall := DayStairs.height_of(_day) * 0.5 + 60.0
 	var wide := StretchType.width(goal, 62.0, _goal)
 	var shelf_y := size.y - SHELF
-	var goal_x := size.x - 150.0 - maxf(wide, 200.0) * 0.5
+	var goal_x := x + SIDE - maxf(wide, 200.0) * 0.5
 	StretchType.draw_centered(self, goal, Vector2(goal_x, shelf_y), 62.0, _goal, [tall])
 	_write(tr(&"HUD_TARGET"), Vector2(goal_x, shelf_y - tall * 0.62 - 16.0), 22.0, _text)
 

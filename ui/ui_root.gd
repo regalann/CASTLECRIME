@@ -7,6 +7,8 @@ signal menu_open_changed(open: bool)
 
 ## Tasarım 1080 satıra göredir; pencereye oranla ölçeklenir.
 const DESIGN_HEIGHT := 1080.0
+## Bundan dar ekranda (4:3, 16:10) yanlar sığsın diye her şey biraz küçülür.
+const DESIGN_WIDTH_MIN := 1900.0
 
 ## Boş bırakılırsa gerçek ağa bağlanır. Deneme sahnesi buraya sahtesini koyar.
 @export var session: UiSession
@@ -86,11 +88,15 @@ func set_paused(on: bool) -> void:
 	_show_screen()
 
 
+## Pencerenin tasarım birimiyle ölçüsü.
+static func stage_size(view: Vector2) -> Vector2:
+	return view / minf(view.y / DESIGN_HEIGHT, view.x / DESIGN_WIDTH_MIN)
+
+
 func _fit() -> void:
 	var view := get_viewport().get_visible_rect().size
-	var k := minf(view.y / DESIGN_HEIGHT, view.x / 1440.0)
-	_stage.scale = Vector2(k, k)
-	_stage.size = view / k
+	_stage.size = stage_size(view)
+	_stage.scale = Vector2.ONE * (view.x / _stage.size.x)
 	# Gösterge boyu ayarı yalnızca oyun içi ekranı etkiler.
 	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	hud.scale = Vector2.ONE * UiSettings.hud_scale

@@ -22,6 +22,8 @@ func _ready() -> void:
 	_place(crew, Vector2(0, 1), Rect2(20, -330, 480, 330))
 	_place(candle, Vector2(1, 1), Rect2(-260, -330, 240, 330))
 	_place(loot, Vector2(1, 1), Rect2(-560, -330, 270, 330))
+	resized.connect(_make_room)
+	_make_room()
 	_place(owner_face, Vector2(0.5, 0), Rect2(-420, 0, 840, 220))
 
 
@@ -39,6 +41,13 @@ func setup(book: CrewBook) -> void:
 func set_paused(on: bool) -> void:
 	for part: Control in [crew, loot, candle, give, interact, pockets]:
 		part.visible = not on
+
+
+## Gösterge boyu büyükken eldeki eşya paranın üstüne binmesin diye cepler sola kayar.
+func _make_room() -> void:
+	var shift := clampf((1860.0 - size.x) * 0.3, 0.0, 90.0)
+	pockets.offset_left = -330.0 - shift
+	pockets.offset_right = 330.0 - shift
 
 
 static func _place(part: Control, corner: Vector2, rect: Rect2) -> void:

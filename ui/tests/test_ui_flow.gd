@@ -255,3 +255,17 @@ func test_joining_friend_shows_up() -> void:
 	check("renkler ayrı", CrewBook.color(0) != CrewBook.color(1))
 	session.leave()
 	equal("liste boşalır", ui.book.members.size(), 0)
+
+
+## 4:3'ten 21:9'a ve bütün gösterge boylarında yan yana duranlar birbirine binmez.
+func test_layout_fits_every_window() -> void:
+	_heist()
+	for wide: float in [4.0 / 3.0, 1.6, 16.0 / 9.0, 21.0 / 9.0]:
+		var stage := UiRoot.stage_size(Vector2(1080.0 * wide, 1080.0))
+		check("sahne yeterince geniş (%.2f)" % wide, stage.x >= UiRoot.DESIGN_WIDTH_MIN - 1.0 and stage.y >= UiRoot.DESIGN_HEIGHT - 1.0)
+		for scale_by: float in UiSettings.HUD_SCALES:
+			ui.hud.size = stage / scale_by
+			var hands := ui.hud.pockets.position.x + 330.0 + Pockets.STEP * 2.0 + 40.0 + 80.0
+			check("eldeki eşya paraya değmez (%.2f, %.1f)" % [wide, scale_by], hands <= ui.hud.loot.position.x + ui.hud.loot.size.x - 190.0)
+			check("cepler ekibe değmez (%.2f, %.1f)" % [wide, scale_by],
+				ui.hud.pockets.position.x + 330.0 - Pockets.STEP - 46.0 >= ui.hud.crew.position.x + ui.hud.crew.size.x)
