@@ -70,10 +70,13 @@ func everyone_ready() -> bool:
 
 
 func address() -> String:
-	# Steam odasına adresle girilmez.
-	if not Net.is_host() or _on_steam:
-		return ""
-	for ip in IP.get_local_addresses():
-		if ip.begins_with("192.168.") or ip.begins_with("10.") or ip.begins_with("172."):
-			return ip
-	return ""
+	return NetAddress.home() if _joined_by_address() else ""
+
+
+func away_address() -> String:
+	return NetAddress.away() if _joined_by_address() else ""
+
+
+## Steam odasına adresle girilmez.
+func _joined_by_address() -> bool:
+	return Net.is_host() and not _on_steam

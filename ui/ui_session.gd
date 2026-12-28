@@ -64,8 +64,13 @@ func everyone_ready() -> bool:
 	return true
 
 
-## Arkadaşların yazacağı adres; yalnızca host'ta dolu.
+## Aynı evdeki arkadaşların yazacağı adres; yalnızca host'ta dolu.
 func address() -> String:
+	return ""
+
+
+## Uzaktaki arkadaşların yazacağı adres: Radmin VPN gibi bir sanal ağ açıksa dolu.
+func away_address() -> String:
 	return ""
 
 

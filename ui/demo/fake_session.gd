@@ -7,6 +7,9 @@ const NAMES: Array[String] = ["Mert", "Ayşe", "Can", "Zeynep", "Deniz"]
 ## Steam düğmelerini denemek için.
 @export var steam := false
 
+## Odadaki kişi sayısı ve sanal ağ adresi; lobiyi denemek için.
+var crew := NAMES.size()
+var away := ""
 var invites := 0
 var _active := false
 var _host := true
@@ -62,7 +65,7 @@ func is_active() -> bool:
 func roster() -> Dictionary:
 	var out := {}
 	if _active:
-		for i in NAMES.size():
+		for i in crew:
 			out[i + 1] = { "name": _name if i == 0 else NAMES[i], "slot": i, "ready": _ready_ids.get(i + 1, i % 2 == 0) }
 	return out
 
@@ -77,7 +80,11 @@ func everyone_ready() -> bool:
 
 
 func address() -> String:
-	return "192.168.1.20"
+	return "192.168.1.20" if _host else ""
+
+
+func away_address() -> String:
+	return away if _host else ""
 
 
 func _start() -> void:

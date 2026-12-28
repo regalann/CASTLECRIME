@@ -190,6 +190,12 @@ msgstr "Herkes hazır"
 msgid "LOBBY_ADDRESS"
 msgstr "Aynı evdekiler için adres"
 
+msgid "LOBBY_ADDRESS_AWAY"
+msgstr "Uzaktakiler için adres (%s)"
+
+msgid "LOBBY_ALONE"
+msgstr "Arkadaşların bekleniyor"
+
 msgid "RESULT_WON"
 msgstr "Hedef tuttu!"
 
