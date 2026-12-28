@@ -1,0 +1,258 @@
+class_name Creatures
+extends Node3D
+## Şatonun canlılarını doğurur, host'ta yürütür, istemcilere gösterir. Oyun sahnesine bir tane konur
+## ve yolu her makinede aynıdır, çünkü yerler RPC ile gelir. Kullanımı: ai/README.md
+
+const CHANNEL := 4  # 0-3 net/ ve voice/ içindir
+const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"catch_player"]
+
+## Boşsa yanındaki "Castles" düğümü kullanılır. O da yoksa setup() elle çağrılır.
+@export var castles: CastleLoader
+
+var level: Level
+var thieves: ThiefWatch
+var cats: Array[CastleCat] = []
+var castle_owner: CastleOwner
+## Yerde duran yemler: eşya kimliği -> { kind, position }.
+var baits: Dictionary[int, Dictionary] = {}
+## Yalnızca soygunda düşünürler.
+var active := false
+
+var _day := 0
+var _all: Array[Creature] = []
+var _targets: Array[Vector4] = []  # istemci: son gelen konum ve yön
+var _cat_map := RID()
+var _nav_ready := false
+var _masked := false
+var _since_send := 0.0
+var _watchers: Dictionary[int, bool] = {}  # host: canlıları kurulmuş istemciler
+var _cat_states: Dictionary[int, EventBus.CatState] = {}
+var _owner_state := EventBus.OwnerState.SLEEPING
+
+func _ready() -> void:
+	thieves = ThiefWatch.new(get_tree())
+	if castles == null:
+		castles = get_node_or_null(^"../Castles") as CastleLoader
+	EventBus.castle_ready.connect(_on_castle_ready)
+	EventBus.phase_changed.connect(_on_phase_changed)
+	EventBus.noise_made.connect(_on_noise_made)
+	EventBus.noise_meter_changed.connect(_on_noise_meter_changed)
+	EventBus.bait_placed.connect(func(id: int, kind: StringName, at: Vector3) -> void: baits[id] = { "kind": kind, "position": at })
+	EventBus.item_picked_up.connect(func(id: int, _peer: int) -> void: baits.erase(id))
+	EventBus.hide_entered.connect(func(spot: int, id: int) -> void: thieves.hidden[id] = spot)
+	EventBus.hide_exited.connect(func(_spot: int, id: int) -> void: thieves.hidden.erase(id))
+	EventBus.player_caught.connect(func(id: int) -> void: thieves.jailed[id] = true)
+	EventBus.player_freed.connect(func(id: int) -> void: thieves.jailed.erase(id))
+	EventBus.player_rejoined.connect(thieves.rename)
+	EventBus.player_left.connect(thieves.remove)
+	EventBus.cat_state_changed.connect(_on_cat_state_changed)
+	EventBus.owner_state_changed.connect(_on_owner_state_changed)
+	EventBus.noise_mask_changed.connect(func(on: bool) -> void: _masked = on)
+	multiplayer.peer_disconnected.connect(func(id: int) -> void: _watchers.erase(id))
+	if castles and castles.castle and castles.is_loaded(castles.day):
+		_on_castle_ready(castles.day)
+
+func _exit_tree() -> void:
+	clear()
+
+# --- Kurulum ---
+
+## Şatonun noktalarından canlıları doğurur. Gezinme haritası hazır olmalıdır.
+func setup(castle: Level) -> void:
+	clear()
+	level = castle
+	for marker in level.markers(LevelMarker.Kind.CAT_BED):
+		var cat := CastleCat.new()
+		_spawn(cat, marker)
+		cats.append(cat)
+	for marker in level.markers(LevelMarker.Kind.OWNER_BED).slice(0, 1):
+		castle_owner = CastleOwner.new()
+		_spawn(castle_owner, marker)
+	if _is_host():
+		_prepare_navigation()
+		_cat_states.clear()
+		_owner_state = EventBus.OwnerState.SLEEPING
+	elif multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		_watch.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER)
+	_announce_states()
+
+func clear() -> void:
+	for creature in _all:
+		creature.queue_free()
+	_all.clear()
+	_targets.clear()
+	cats.clear()
+	castle_owner = null
+	level = null
+	baits.clear()
+	_nav_ready = false
+	if _cat_map.is_valid():
+		for region in NavigationServer3D.map_get_regions(_cat_map):
+			NavigationServer3D.free_rid(region)
+		NavigationServer3D.free_rid(_cat_map)
+		_cat_map = RID()
+
+func hide_marker(spot_id: int) -> LevelMarker:
+	var spots := level.markers(LevelMarker.Kind.HIDE)
+	return spots[spot_id] if spot_id >= 0 and spot_id < spots.size() else null
+
+func finish_bait(item_id: int) -> void:
+	baits.erase(item_id)
+	EventBus.bait_finished.emit(item_id)
+
+func _spawn(creature: Creature, marker: LevelMarker) -> void:
+	creature.name = "%s%d" % [marker.tag.to_pascal_case(), marker.id]
+	add_child(creature)
+	creature.setup(self, marker)
+	_all.append(creature)
+	_targets.append(Vector4(creature.global_position.x, creature.global_position.y, creature.global_position.z, creature.rotation.y))
+
+## Kedi alçak geçitlerden geçer; bu yüzden kendi haritası vardır. Yalnızca host yol sorar.
+func _prepare_navigation() -> void:
+	_nav_ready = true
+	if castle_owner:
+		castle_owner.use_navigation(level.get_world_3d().navigation_map)
+	if cats.is_empty():
+		return
+	_cat_map = NavigationServer3D.map_create()
+	NavigationServer3D.map_set_use_async_iterations(_cat_map, false)
+	NavigationServer3D.map_set_active(_cat_map, true)
+	var region := NavigationServer3D.region_create()
+	NavigationServer3D.region_set_use_async_iterations(region, false)
+	NavigationServer3D.region_set_transform(region, level.global_transform)
+	NavigationServer3D.region_set_navigation_mesh(region,
+			level.bake_navigation(CreatureTuning.CAT_NAV_RADIUS, CreatureTuning.CAT_NAV_HEIGHT))
+	NavigationServer3D.region_set_map(region, _cat_map)
+	NavigationServer3D.map_force_update(_cat_map)
+	for cat in cats:
+		cat.use_navigation(_cat_map)
+
+## Host günü uyuyarak başlatır. İstemcide son bilinen durum yeniden yayılır: soygun sürerken katılana
+## sinyal, gövdeler kurulmadan önce gelmiştir ve görüntüler onu kaçırmıştır.
+func _announce_states() -> void:
+	for cat in cats:
+		cat.state = _cat_states.get(cat.cat_id, EventBus.CatState.SLEEPING)
+		EventBus.cat_state_changed.emit(cat.cat_id, cat.state)
+	if castle_owner:
+		castle_owner.state = _owner_state
+		EventBus.owner_state_changed.emit(_owner_state)
+
+# --- Olaylar ---
+
+func _on_castle_ready(day: int) -> void:
+	if castles:
+		_day = day
+		setup(castles.castle)
+
+func _on_phase_changed(phase: EventBus.Phase, _new_day: int) -> void:
+	active = phase == EventBus.Phase.HEIST
+	if phase == EventBus.Phase.LOBBY:
+		thieves.reset()
+		baits.clear()
+		if castles:  # şato baştan kuruluyor, castle_ready yenilerini doğuracak
+			clear()
+		if not _is_host():
+			_cat_states.clear()
+			_owner_state = EventBus.OwnerState.SLEEPING
+
+func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
+	if not active or _masked or not _is_host():
+		return
+	for creature in _all:
+		var heard := NoiseRules.perceived(loudness, creature.global_position.distance_to(at))
+		if heard > 0.0:
+			creature.on_noise(at, heard, kind, peer_id)
+
+func _on_noise_meter_changed(value: float) -> void:
+	if active and castle_owner and value >= Tuning.METER_MAX and _is_host():
+		castle_owner.wake()
+
+func _on_cat_state_changed(cat_id: int, state: EventBus.CatState) -> void:
+	_cat_states[cat_id] = state
+	if not _is_host():
+		for cat in cats:
+			if cat.cat_id == cat_id:
+				cat.state = state
+
+func _on_owner_state_changed(state: EventBus.OwnerState) -> void:
+	_owner_state = state
+	if castle_owner and not _is_host():
+		castle_owner.state = state
+
+# --- Yürütme ve eşitleme ---
+
+func _physics_process(delta: float) -> void:
+	if _all.is_empty():
+		return
+	if not _is_host():
+		_follow_host(delta)
+		return
+	if active:
+		tick(delta)
+	_since_send += delta
+	if _since_send >= 1.0 / CreatureTuning.SEND_RATE - 0.001:
+		_since_send = 0.0
+		if _watchers:
+			var places := _pack_places()
+			for id in _watchers:
+				_places.rpc_id(id, _day, places)
+
+## Bir adım. Testler zamanı beklemeden bununla ilerletir.
+func tick(delta: float) -> void:
+	if not _nav_ready:
+		_prepare_navigation()
+	for creature in _all:
+		if active:  # biri günü bitirdiyse ötekiler durur
+			creature.think(delta)
+
+## Host: görüntüdeki anlık hareketi her makinede oynatır.
+func gesture(creature: Creature, what: StringName, args: Array = []) -> void:
+	_play(creature, what, args)
+	for id in _watchers:
+		_gesture.rpc_id(id, _all.find(creature), what, args)
+
+func _play(creature: Creature, what: StringName, args: Array) -> void:
+	if what == &"catch_player":
+		var body := thieves.body_of(args[0])
+		if body == null:
+			return
+		args = [body]
+	creature.play(what, args)
+
+## İstemci canlılarını kurdu; daha önce gönderilen yer, sahnesi olmayan makinede hata verirdi.
+@rpc("any_peer", "call_remote", "reliable")
+func _watch() -> void:
+	if _is_host():
+		_watchers[multiplayer.get_remote_sender_id()] = true
+
+@rpc("authority", "call_remote", "reliable")
+func _gesture(index: int, what: StringName, args: Array) -> void:
+	if what in GESTURES and index >= 0 and index < _all.size():
+		_play(_all[index], what, args)
+
+func _pack_places() -> PackedFloat32Array:
+	var data := PackedFloat32Array()
+	for creature in _all:
+		var at := creature.global_position
+		data.append_array([at.x, at.y, at.z, creature.rotation.y])
+	return data
+
+@rpc("authority", "call_remote", "unreliable_ordered", CHANNEL)
+func _places(day: int, data: PackedFloat32Array) -> void:
+	if day != _day or data.size() != _all.size() * 4:
+		return  # başka günün şatosu
+	for i in _all.size():
+		_targets[i] = Vector4(data[i * 4], data[i * 4 + 1], data[i * 4 + 2], data[i * 4 + 3])
+
+func _follow_host(delta: float) -> void:
+	for i in _all.size():
+		var creature := _all[i]
+		var to := Vector3(_targets[i].x, _targets[i].y, _targets[i].z)
+		var weight := 1.0 - exp(-CreatureTuning.SMOOTHING * delta)
+		if creature.global_position.distance_to(to) > CreatureTuning.SNAP_DISTANCE:
+			weight = 1.0
+		creature.global_position = creature.global_position.lerp(to, weight)
+		creature.rotation.y = lerp_angle(creature.rotation.y, _targets[i].w, weight)
+
+func _is_host() -> bool:
+	return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()

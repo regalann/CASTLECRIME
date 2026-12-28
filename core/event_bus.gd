@@ -41,6 +41,11 @@ signal item_broken(item_id: int, value: int)
 signal interact_target_changed(action: StringName, subject: StringName, value: int, blocker: StringName, needed_height: float)
 signal interact_progress_changed(ratio: float)  # basılı tutulan iş, 0-1; 0 gizler
 signal inventory_changed(peer_id: int, items: Array[StringName], active: int)  # 0-2 cepler, 3 eldeki büyük eşya; boşsa &""
+## Host: kedi veya başka bir engel, oyuncuya elindekini düşürttü.
+signal drop_forced(peer_id: int)
+## Host: yem yere kondu (kind: milk, corn, fish, biscuit). Yiyen canlı bitirince bait_finished yayar.
+signal bait_placed(item_id: int, kind: StringName, position: Vector3)
+signal bait_finished(item_id: int)
 # Ağ (net/)
 signal session_started()  # odaya girildi; Net.players dolu
 signal session_ended(reason_key: StringName)
