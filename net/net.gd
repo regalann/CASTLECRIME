@@ -1,0 +1,288 @@
+extends Node
+## Oturum: oda kurma, katılma, ayrılma ve oyuncu listesi. Autoload adı "Net".
+## Olup biteni EventBus sinyalleriyle duyurur. Kullanımı: net/README.md
+
+enum State { OFFLINE, CONNECTING, ONLINE }
+
+const HOST_ID := 1
+
+# session_ended ile gelen nedenler. Oyuncunun göreceği metni arayüz bu anahtarla bulur.
+const REASON_LEFT := &"net_left"
+const REASON_FULL := &"net_full"
+const REASON_VERSION := &"net_version_mismatch"
+const REASON_FAILED := &"net_connect_failed"
+const REASON_HOST_LOST := &"net_host_lost"
+const REASON_KICKED := &"net_kicked"
+
+var state := State.OFFLINE
+var transport: NetTransport = EnetTransport.new()
+## Kopup dönen oyuncuyu host'un tanıması için; yalnızca host'a gönderilir.
+var identity := NetIdentity.load_or_create()
+var players: Dictionary[int, NetPlayer] = {}
+
+var movement: MovementSync
+var events: EventRelay
+var items: ItemSync
+
+var _api: SceneMultiplayer
+var _my_name := ""
+var _admitted: Dictionary[int, Array] = {}  # kabul edilmiş, bağlantısı tamamlanmamış: id -> [ad, kimlik]
+var _seats: Dictionary[String, int] = {}    # host: kimlik -> o kişinin son peer_id'si
+var _attempt := 0
+var _hosting := false
+
+func _ready() -> void:
+	_api = multiplayer as SceneMultiplayer
+	_api.auth_callback = _on_auth_data
+	_api.auth_timeout = NetConfig.JOIN_TIMEOUT
+	_api.peer_authenticating.connect(_on_peer_authenticating)
+	_api.peer_authentication_failed.connect(_on_peer_authentication_failed)
+	_api.peer_connected.connect(_on_peer_connected)
+	_api.peer_disconnected.connect(_on_peer_disconnected)
+	_api.connection_failed.connect(_end.bind(REASON_FAILED), CONNECT_DEFERRED)
+	_api.server_disconnected.connect(_end.bind(REASON_HOST_LOST), CONNECT_DEFERRED)
+	movement = MovementSync.new()
+	events = EventRelay.new()
+	items = ItemSync.new()
+	# RPC yolları her makinede aynı olmalı, bu yüzden adlar sabit.
+	for part: Array in [[movement, "Movement"], [events, "Events"], [items, "Items"]]:
+		part[0].name = part[1]
+		add_child(part[0])
+
+# --- Oturumu kullananlar için ---
+
+func host(player_name: String) -> Error:
+	if state != State.OFFLINE:
+		return ERR_ALREADY_IN_USE
+	var peer := transport.create_host()
+	if peer == null:
+		return ERR_CANT_CREATE
+	_api.multiplayer_peer = peer
+	_hosting = true
+	state = State.ONLINE
+	_add_player(HOST_ID, player_name)
+	EventBus.session_started.emit()
+	return OK
+
+## Sonuç sonra gelir: girince session_started, giremeyince session_ended(neden).
+func join(address: String, player_name: String) -> Error:
+	if state != State.OFFLINE:
+		return ERR_ALREADY_IN_USE
+	var peer := transport.create_client(address)
+	if peer == null:
+		return ERR_CANT_CONNECT
+	_my_name = player_name
+	state = State.CONNECTING
+	_api.multiplayer_peer = peer
+	_attempt += 1
+	get_tree().create_timer(NetConfig.JOIN_TIMEOUT).timeout.connect(_on_join_timeout.bind(_attempt))
+	return OK
+
+func leave() -> void:
+	_end(REASON_LEFT)
+
+func is_online() -> bool:
+	return state == State.ONLINE
+
+## Kararları bu makine mi veriyor? Bağlantı yokken de doğrudur; sahneler tek başına denenebilir.
+func is_host() -> bool:
+	return state == State.OFFLINE or _hosting
+
+func my_id() -> int:
+	return multiplayer.get_unique_id()
+
+## Host'un bildirdiği son boy. Değişimi izlemek için EventBus.height_changed.
+func height_of(peer_id: int) -> float:
+	return events.last(&"height", peer_id, [peer_id, Tuning.HEIGHT_BASE])[1]
+
+func set_ready(ready: bool) -> void:
+	if not is_online():
+		return
+	if is_host():
+		_apply_ready(HOST_ID, ready)
+	else:
+		_request_ready.rpc_id(HOST_ID, ready)
+
+func everyone_ready() -> bool:
+	return not players.is_empty() and players.values().all(func(p: NetPlayer) -> bool: return p.ready)
+
+## Yalnızca host.
+func kick(peer_id: int) -> void:
+	if not is_online() or not is_host() or peer_id == HOST_ID or not players.has(peer_id):
+		return
+	_kicked.rpc_id(peer_id)
+	# Haber ulaşsın diye biraz bekle; istemci kendisi ayrılmadıysa bağlantıyı kes.
+	await get_tree().create_timer(0.5).timeout
+	if is_online() and players.has(peer_id):
+		_api.disconnect_peer(peer_id)
+
+# --- Kabul ---
+
+func _on_peer_authenticating(peer_id: int) -> void:
+	if not _api.is_server():
+		_api.send_auth(peer_id, var_to_bytes([NetConfig.PROTOCOL_VERSION, _my_name, identity]))
+
+func _on_auth_data(peer_id: int, data: PackedByteArray) -> void:
+	if _api.is_server():
+		_host_check(peer_id, bytes_to_var(data))
+		return
+	var answer := data.get_string_from_utf8()
+	if answer.is_empty():
+		_api.complete_auth(peer_id)
+	else:
+		# Çağrının içinde bağlantı kapatılmaz.
+		_end.call_deferred(StringName(answer))
+
+## Boş cevap kabul, dolu cevap ret nedenidir. Reddedilen kendisi ayrılır, ayrılmazsa süresi dolunca düşer.
+func _host_check(peer_id: int, hello: Variant) -> void:
+	if _admitted.has(peer_id):
+		return
+	var reason := &""
+	if not (hello is Array and hello.size() == 3 and hello[0] is int and hello[1] is String and hello[2] is String):
+		reason = REASON_VERSION
+	elif hello[0] != NetConfig.PROTOCOL_VERSION:
+		reason = REASON_VERSION
+	else:
+		_drop_ghosts(hello[2])
+	if not reason and players.size() + _admitted.size() >= Tuning.MAX_PLAYERS:
+		reason = REASON_FULL
+	_api.send_auth(peer_id, String(reason).to_utf8_buffer() if reason else PackedByteArray([0]))
+	if not reason:
+		_admitted[peer_id] = [hello[1], hello[2]]
+		_api.complete_auth(peer_id)
+
+## Bağlantısı kopan oyuncu, host bunu fark etmeden geri gelebilir. Susan eski hâli hemen çıkarılır.
+func _drop_ghosts(token: String) -> void:
+	for key: String in _seats:
+		var old := _seats[key]
+		if key.get_slice("#", 0) == token and players.has(old) and movement.silent_for(old) > NetConfig.GHOST_AFTER:
+			_remove_player(old)
+			_broadcast_players()
+			_api.disconnect_peer(old)
+
+## Aynı bilgisayarda açılan ikinci oyun aynı kimliği taşır; ona "#2" diye ayrı yer verilir.
+func _take_seat(peer_id: int, token: String) -> void:
+	if token.is_empty():
+		return
+	var key := token
+	var n := 2
+	while _seats.has(key) and players.has(_seats[key]):
+		key = "%s#%d" % [token, n]
+		n += 1
+	if _seats.has(key):
+		EventBus.player_rejoined.emit(_seats[key], peer_id)
+	_seats[key] = peer_id
+
+func _on_peer_authentication_failed(peer_id: int) -> void:
+	_admitted.erase(peer_id)
+	if state == State.CONNECTING:
+		_end.call_deferred(REASON_FAILED)
+
+func _on_peer_connected(peer_id: int) -> void:
+	if _api.is_server():
+		transport.configure_peer(_api.multiplayer_peer, peer_id)
+		var hello: Array = _admitted[peer_id]
+		_admitted.erase(peer_id)
+		_take_seat(peer_id, hello[1])
+		_add_player(peer_id, hello[0])
+		movement.send_all_to(peer_id)
+		items.send_all_to(peer_id)
+		events.send_snapshot_to(peer_id)
+	elif peer_id == HOST_ID:
+		transport.configure_peer(_api.multiplayer_peer, peer_id)
+
+func _on_peer_disconnected(peer_id: int) -> void:
+	if _api.is_server() and players.has(peer_id):
+		_remove_player(peer_id)
+		_broadcast_players()
+
+func _on_join_timeout(attempt: int) -> void:
+	if state == State.CONNECTING and attempt == _attempt:
+		_end(REASON_FAILED)
+
+func _end(reason: StringName) -> void:
+	if state == State.OFFLINE:
+		return
+	var was_host := _hosting
+	_hosting = false
+	state = State.OFFLINE
+	_api.multiplayer_peer.close()
+	_api.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_admitted.clear()
+	_seats.clear()
+	for id: int in players.keys():
+		_remove_player(id)
+	movement.reset()
+	items.reset()
+	if not was_host:
+		events.reset()
+	EventBus.session_ended.emit(reason)
+
+# --- Oyuncu listesi (karar host'ta) ---
+
+func _add_player(peer_id: int, wanted_name: String) -> void:
+	var slot := 0
+	while players.values().any(func(p: NetPlayer) -> bool: return p.slot == slot):
+		slot += 1
+	var taken: Array = players.values().map(func(p: NetPlayer) -> String: return p.name)
+	_insert_player(NetPlayer.new(peer_id, unique_name(wanted_name, taken, slot), slot))
+	_broadcast_players()
+
+func _insert_player(player: NetPlayer) -> void:
+	players[player.peer_id] = player
+	EventBus.player_joined.emit(player.peer_id)
+
+func _remove_player(peer_id: int) -> void:
+	players.erase(peer_id)
+	movement.remove_player(peer_id)
+	events.remove_player(peer_id)
+	EventBus.player_left.emit(peer_id)
+
+static func unique_name(wanted: String, taken: Array, slot: int) -> String:
+	var base := wanted.strip_escapes().strip_edges().left(NetConfig.MAX_NAME_LENGTH)
+	if base.is_empty():
+		base = "P%d" % (slot + 1)
+	var result := base
+	var n := 2
+	while result in taken:
+		var suffix := " %d" % n
+		result = base.left(NetConfig.MAX_NAME_LENGTH - suffix.length()) + suffix
+		n += 1
+	return result
+
+func _broadcast_players() -> void:
+	_sync_players.rpc(players.values().map(func(p: NetPlayer) -> Array: return p.to_array()))
+	EventBus.lobby_changed.emit()
+
+@rpc("authority", "call_remote", "reliable")
+func _sync_players(list: Array) -> void:
+	var first := state == State.CONNECTING
+	state = State.ONLINE
+	var present: Array[int] = []
+	for entry: Array in list:
+		var player := NetPlayer.from_array(entry)
+		present.append(player.peer_id)
+		if players.has(player.peer_id):
+			players[player.peer_id] = player
+		else:
+			_insert_player(player)
+	for id: int in players.keys():
+		if id not in present:
+			_remove_player(id)
+	if first:
+		EventBus.session_started.emit()
+	EventBus.lobby_changed.emit()
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_ready(ready: bool) -> void:
+	if is_host():
+		_apply_ready(multiplayer.get_remote_sender_id(), ready)
+
+func _apply_ready(peer_id: int, ready: bool) -> void:
+	if players.has(peer_id) and players[peer_id].ready != ready:
+		players[peer_id].ready = ready
+		_broadcast_players()
+
+@rpc("authority", "call_remote", "reliable")
+func _kicked() -> void:
+	_end.call_deferred(REASON_KICKED)
