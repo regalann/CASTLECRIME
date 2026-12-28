@@ -42,9 +42,13 @@ func top_speed(peer_id: int) -> float:
 	var gait := _latest[peer_id].gait if _latest.has(peer_id) else MovementRules.Gait.WALK as int
 	return MovementRules.top_speed(clampi(gait, 0, MovementRules.Gait.size() - 1), Net.height_of(peer_id))
 
-## Oyuncudan (istemcide yalnızca host'tan) kaç saniyedir hareket paketi gelmiyor. Hiç gelmediyse 0.
+## Oyuncudan (istemcide yalnızca host'tan) kaç saniyedir hareket paketi gelmiyor. Yeni gelende eksiden başlar.
 func silent_for(peer_id: int) -> float:
 	return _silence.get(peer_id, 0.0)
+
+## Odaya yeni giren, oyunu ilk kez yüklerken uzun donabilir; ilk hareketine kadar daha çok beklenir.
+func expect(peer_id: int) -> void:
+	_silence[peer_id] = NetConfig.SILENCE_LIMIT - NetConfig.FIRST_MOVE_LIMIT
 
 ## Yalnızca host: oyuncuyu bir yere koyar. Hız denetimine takılmaz.
 func teleport(peer_id: int, position: Vector3) -> void:
@@ -121,8 +125,10 @@ func _physics_process(delta: float) -> void:
 		# Kimsenin gövdesi yokken de gider: istemci host'un yaşadığını bundan bilir.
 		if Net.players.size() > 1:
 			_broadcast.rpc(MoveState.encode(_latest.values()))
-	elif _latest.has(Net.my_id()):
-		_submit.rpc_id(Net.HOST_ID, MoveState.encode([_latest[Net.my_id()]]))
+	else:
+		# Gövdesi olmayan boş yollar: host onun da yaşadığını bundan bilir.
+		var me: Array = [_latest[Net.my_id()]] if _latest.has(Net.my_id()) else []
+		_submit.rpc_id(Net.HOST_ID, MoveState.encode(me))
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", NetConfig.CHANNEL_MOVE)
 func _submit(data: PackedByteArray) -> void:

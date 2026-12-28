@@ -13,11 +13,12 @@ const STEAM_APP_ID := 480
 const JOIN_TIMEOUT := 10.0           # sn, istemci bu sürede giremezse vazgeçer
 const GHOST_AFTER := 2.0             # sn, bu kadar susanın yerine kendisi geri gelebilir
 const SILENCE_LIMIT := 10.0          # sn, hareket paketi bu kadar kesilen düşer
-# Henüz gövdesi olmayan, bu yüzden hareket göndermeyen oyuncu için. Deneme sayısını azaltma: uzaktaki ve
-# paketi kaybolan arkadaşın birkaç cevabı rastlantıyla art arda kaybolur, sağlamken düşürülür.
-const PEER_TIMEOUT_MIN_MS := 5000
-const PEER_TIMEOUT_MAX_MS := 15000
-const PEER_TIMEOUT_TRIES := 32       # 2'nin kuvveti; 32 = art arda altı cevapsız deneme
+const FIRST_MOVE_LIMIT := 30.0       # sn, odaya yeni girene ilk hareketine kadar tanınan; oyunu ilk kez yükler
+# ENet'in kendi sınırı, ms. Kopanı yukarıdaki ikisi düşürür, bu yalnızca onların arkasında durur. Kısaltma: ENet
+# cevapsız her denemede beklemeyi ikiye katlar ve sınıra yeniden denemeden ÖNCE bakar. 10 saniyelik kesintiden
+# sonraki deneme 20. saniyeyi bulabilir; sınır ondan kısaysa ağı çoktan dönmüş oyuncu düşer.
+const PEER_TIMEOUT_MS := 30000
+const GOODBYE_MS := 3000             # odadan çıkardığımız cevap vermezse bağlantı yeri bu sürede boşalır
 
 const MOVE_SEND_RATE := 30.0         # /sn
 const ITEM_SEND_RATE := 20.0         # /sn

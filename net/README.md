@@ -80,5 +80,5 @@ Daveti kabul eden oyuncu kendiliğinden katılır, oyunu kapalıysa Steam açar;
 
 - Host çıkarsa oda kapanır, başkasına geçmez.
 - Soygun sürerken katılınabilir.
-- Çöken ya da interneti kesilen oyuncu 10 saniyede düşer; daha kısa kesintiyi oyuncu yalnızca donma olarak görür. Bölüm yüklerken bundan uzun donan makine de düşer.
+- Çöken ya da interneti kesilen oyuncu 10 saniyede düşer; daha kısa kesintiyi oyuncu yalnızca donma olarak görür. Kesinti bitince hareket hemen sürer, eşya alma ve boy verme gibi haberler en çok kesinti kadar daha bekleyebilir. Bölüm yüklerken 10 saniyeden uzun donan makine de düşer; odaya yeni girene ilk hareketine kadar 30 saniye tanınır.
 - Eşya fiziği yalnızca host'ta işler; istemci ittiği eşyanın kımıldadığını kısa bir gecikmeyle görür.

@@ -35,7 +35,7 @@ func create_client(address: String) -> MultiplayerPeer:
 func configure_peer(peer: MultiplayerPeer, peer_id: int) -> void:
 	var enet_peer := (peer as EnetPeer).get_peer(peer_id)
 	if enet_peer:
-		enet_peer.set_timeout(NetConfig.PEER_TIMEOUT_TRIES, NetConfig.PEER_TIMEOUT_MIN_MS, NetConfig.PEER_TIMEOUT_MAX_MS)
+		enet_peer.set_timeout(0, NetConfig.PEER_TIMEOUT_MS, NetConfig.PEER_TIMEOUT_MS)
 		# ENet gecikme oynayınca hareket ve ses paketlerini kendiliğinden atar, sonra 5 saniyede bir azar azar açılır.
 		# Gönderdiğimiz az ve sabit olduğu için kısmanın yararı yok: yavaşlama 0.
 		enet_peer.throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0)

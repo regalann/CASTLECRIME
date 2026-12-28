@@ -205,6 +205,7 @@ func _on_peer_connected(peer_id: int) -> void:
 		_admitted.erase(peer_id)
 		_take_seat(peer_id, hello[1])
 		_add_player(peer_id, hello[0])
+		movement.expect(peer_id)
 		movement.send_all_to(peer_id)
 		events.send_snapshot_to(peer_id)
 	elif peer_id == HOST_ID:
@@ -309,6 +310,7 @@ func _sync_players(list: Array) -> void:
 		if id not in present:
 			_remove_player(id)
 	if first:
+		movement.expect(HOST_ID)
 		items.request_all()
 		EventBus.session_started.emit()
 	EventBus.lobby_changed.emit()
