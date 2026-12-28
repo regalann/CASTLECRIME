@@ -54,6 +54,9 @@ fi
 run_one() {
 	local file=$1 log code=0
 	log="$logs/${file//\//_}.log"
+	# Linux'ta her dosyanın user:// klasörü ayrı: yan yana iki koşu birbirinin kaydını, testler de oyuncununkini bozmaz.
+	export XDG_DATA_HOME="${log%.log}.data"
+	mkdir -p "$XDG_DATA_HOME"
 	if [[ "$file" == *.gd ]]; then
 		limited "$godot" --headless ${TEST_FPS:+--fixed-fps "$TEST_FPS"} --path "$root" --script res://tests/run_tests.gd -- "--file=res://$file" "$filter" >"$log" 2>&1 || code=$?
 		if ! grep -q '^SONUÇ:' "$log"; then code=${code/#0/1}; echo "HATA: $file sonuna kadar çalışmadı" >>"$log"; fi
@@ -62,6 +65,7 @@ run_one() {
 		# GDScript hatası çıkış kodunu değiştirmez, bu yüzden çıktıya da bakılır.
 		if grep -qE '^(SCRIPT )?ERROR:' "$log"; then code=${code/#0/1}; fi
 	fi
+	rm -rf "${log%.log}.data"
 	if [[ $code == 124 ]]; then echo "HATA: $file $TIMEOUT saniyede bitmedi" >>"$log"; fi
 	if [[ $code == 0 ]]; then echo "TAMAM $file" >>"$log"; else echo "BOZUK $file" >>"$log"; fi
 	# Test sahnesinin çıktısı yalnızca bozuksa gerekir.
