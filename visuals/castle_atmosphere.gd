@@ -147,33 +147,20 @@ func dress(castle: Level, day: int) -> void:
 				var center := r.rect.get_center()
 				lights.add_lamp(&"chandelier", castle.global_transform * Transform3D(Basis.IDENTITY, Vector3(center.x, r.floor_y() + minf(r.height - 0.6, 4.4), center.y)))
 
-## Şatonun planına bakarak eklenenler: altı boş duvarların kirişi, pencerelerden süzülen ay, duvarlardaki flamalar,
-## kımıldayan süsler.
+## Şatonun planına bakarak eklenenler: kirişler, flamalar, halılar, avlunun bitkisi, kuleler, gece canlıları, ayak izleri,
+## pencerelerden süzülen ay ve kımıldayan süsler.
 func _furnish(castle: Level) -> void:
-	var ledges := CastleLedges.new()
-	_dressing.add_child(ledges)
-	ledges.global_transform = castle.global_transform
-	ledges.setup(castle.layout, theme)
+	skyline = CastleSkyline.new()
+	var prints := Footprints.new()
+	prints.zones = zones
+	for part: Node3D in [CastleLedges.new(), WallHangings.new(), FloorRugs.new(), YardMeadow.new(), NightLife.new(), skyline, prints]:
+		_dressing.add_child(part)
+		part.global_transform = castle.global_transform
+		part.call(&"setup", castle.layout, theme)
 	var shafts := MoonShafts.new()
 	_dressing.add_child(shafts)
 	shafts.global_transform = castle.global_transform
 	shafts.setup(castle.layout, air.moon, castle.global_basis)
-	var hangings := WallHangings.new()
-	_dressing.add_child(hangings)
-	hangings.global_transform = castle.global_transform
-	hangings.setup(castle.layout, theme)
-	var rugs := FloorRugs.new()
-	_dressing.add_child(rugs)
-	rugs.global_transform = castle.global_transform
-	rugs.setup(castle.layout, theme)
-	var meadow := YardMeadow.new()
-	_dressing.add_child(meadow)
-	meadow.global_transform = castle.global_transform
-	meadow.setup(castle.layout, theme)
-	skyline = CastleSkyline.new()
-	_dressing.add_child(skyline)
-	skyline.global_transform = castle.global_transform
-	skyline.setup(castle.layout, theme)
 	var pieces := LivingPieces.new()
 	_dressing.add_child(pieces)
 	pieces.setup(castle, lights)

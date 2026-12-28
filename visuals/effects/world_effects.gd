@@ -9,7 +9,9 @@ const COINS_MAX := 24
 const HEAD_GAP := 0.25   # işaret başın bu kadar üstünde
 const DUST := Color(0.80, 0.74, 0.66, 0.42)
 const HEAVY := 2.8       # m, bu boy ve üstünün adımı yerden toz kaldırır
+const FALL := 0.9        # m, bundan yüksekten inenin ayağının altından toz kalkar
 const GLASS_BROKEN := 2  # interact/glass_case.gd
+const BONK := &"owner/bonk"
 
 ## Boy hortumları: [veren, alan] -> hortum.
 var hoses: Dictionary[Vector2i, HeightHose] = {}
@@ -20,6 +22,10 @@ var peek := PeekView.new()
 var _signs: Dictionary[Node3D, MoodSign] = {}
 ## Kendine özgü görüntüsü takılmış canlılar.
 var _dressed: Dictionary[Node3D, bool] = {}
+## Havadaki oyuncunun (peer_id) çıktığı en yüksek nokta.
+var _falls: Dictionary[int, float] = {}
+## Kapağı az önce sahibin yüzüne çarpılmış saklanma yerleri.
+var _slammed: Dictionary[int, bool] = {}
 
 func _ready() -> void:
 	add_child(rings)
@@ -37,12 +43,29 @@ func _ready() -> void:
 	EventBus.cat_state_changed.connect(_on_cat_state)
 	EventBus.owner_state_changed.connect(_on_owner_state)
 	EventBus.obstacle_state_changed.connect(_on_obstacle_state)
+	EventBus.sound_requested.connect(_on_sound)
+	EventBus.hide_state_changed.connect(_on_hide_state)
 	EventBus.humming_changed.connect(_on_humming)
 	EventBus.player_caught.connect(_on_player_caught)
 	EventBus.player_freed.connect(_on_player_freed)
 	EventBus.player_left.connect(_on_player_left)
 	EventBus.phase_changed.connect(func(_phase: EventBus.Phase, _day: int) -> void: _drop_hoses())
 	EventBus.session_ended.connect(func(_reason: StringName) -> void: _drop_hoses())
+
+## İnişi her makine kendisi görür: ağdan yalnızca adım sesi gelir, düşüşün boyu gelmez.
+func _physics_process(_delta: float) -> void:
+	for who: Node3D in get_tree().get_nodes_in_group(&"players"):
+		if not who.has_method(&"is_grounded"):
+			continue
+		var id: int = who.get(&"peer_id")
+		var at := who.global_position
+		if not who.call(&"is_grounded"):
+			_falls[id] = maxf(_falls.get(id, at.y), at.y)
+		elif _falls.has(id):
+			var drop := _falls[id] - at.y
+			_falls.erase(id)
+			if drop > FALL and _surface_over(at) == -INF:
+				Particles.puff(self, at + Vector3.UP * 0.06, 12, snappedf(clampf(0.3 + drop * 0.12, 0.4, 1.0), 0.2), DUST, 2.0)
 
 func body(peer_id: int) -> Node3D:
 	for node in get_tree().get_nodes_in_group(&"players"):
@@ -150,6 +173,32 @@ func _on_owner_state(state: EventBus.OwnerState) -> void:
 			EventBus.OwnerState.RETURNING: MoodSign.Mood.NONE,
 		}[state], 0.5)
 
+## Fırlatılan eşyanın sahibe çarptığını her makine sesinden duyar.
+func _on_sound(cue: StringName, _at: Vector3) -> void:
+	if cue == BONK:
+		daze(get_tree().get_first_node_in_group(&"castle_owner"), CreatureTuning.OWNER_DAZE_TIME)
+
+func _on_hide_state(spot_id: int, state: int) -> void:
+	var slammed := (state & HideSpot.SLAMMED) != 0
+	if slammed and not _slammed.get(spot_id, false):
+		daze(get_tree().get_first_node_in_group(&"castle_owner"), CreatureTuning.OWNER_SLAM_DAZE, true)
+	_slammed[spot_id] = slammed
+
+## Çarpma anının parlaması ve `time` saniye başında dönen yıldızlar; `chicks` ise civcivler de.
+func daze(who: Node3D, time: float, chicks := false) -> void:
+	if who == null:
+		return
+	var head := who
+	var above := _sign_height(who)
+	for view in who.get_children():
+		if view is HumanView:
+			head = (view as HumanView).bone_socket(&"Head")
+			above = DizzyStars.ABOVE
+	var stars := DizzyStars.spin(head, time, above)
+	if chicks:
+		stars.add_chicks()
+	Particles.flash(self, head.global_position + Vector3.UP * above * 0.6, 0.5, Color("fff2b0"))
+
 func _on_obstacle_state(obstacle_id: int, tag: StringName, state: int) -> void:
 	if tag == &"glass" and state == GLASS_BROKEN:
 		for marker: Node3D in get_tree().get_nodes_in_group(HazardZones.GROUP):
@@ -178,7 +227,7 @@ func set_mood(who: Node3D, mood: MoodSign.Mood, size := 0.38) -> void:
 	if not _signs.has(who):
 		var mark := MoodSign.new()
 		mark.size = size
-		mark.position.y = (who.get(&"sign_height") if &"sign_height" in who else _visible_top(who)) + HEAD_GAP
+		mark.position.y = _sign_height(who) + HEAD_GAP
 		who.add_child(mark)
 		_signs[who] = mark
 		who.tree_exiting.connect(func() -> void: _signs.erase(who))
@@ -205,6 +254,9 @@ func _drop_hoses() -> void:
 
 func _height(who: Node3D) -> float:
 	return who.get(&"body_height") if &"body_height" in who else Tuning.HEIGHT_BASE
+
+func _sign_height(who: Node3D) -> float:
+	return who.get(&"sign_height") if &"sign_height" in who else _visible_top(who)
 
 func _visible_top(who: Node3D) -> float:
 	var top := 0.4

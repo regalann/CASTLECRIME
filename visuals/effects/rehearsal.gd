@@ -33,6 +33,9 @@ func _play() -> void:
 	var peek := PeekView.new()
 	add_child(peek)
 	peek.rehearse()
+	DizzyStars.spin(self, TIME).add_chicks()
+	Particles.flash(self, at, 0.3, Color.WHITE)
+	Particles.confetti(self, at, 2, Vector3.UP, 1.0)
 	for mood: MoodSign.Mood in MoodSign.Mood.values():
 		var mark := MoodSign.new()
 		mark.mood = mood

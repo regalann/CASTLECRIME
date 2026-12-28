@@ -2,6 +2,8 @@ class_name Particles
 extends RefCounted
 ## Parçacıkların ortak kurulumu. Hepsi köşeli küçük mesh'lerdir, doku kullanmaz.
 
+const CONFETTI: Array[Color] = [Color("ff4f6d"), Color("ffd23f"), Color("3fd0ff"), Color("6ee06a"), Color("c07aff")]
+
 static var _kept: Dictionary[Array, Resource] = {}
 
 ## Aynı anahtarla istenen mesh, boya veya hareket bir kez kurulur ve elde tutulur. Her efekt kendininkini kurup
@@ -85,6 +87,12 @@ static func puff(parent: Node, at: Vector3, amount: int, size: float, color: Col
 		m.damping_max = speed * 1.5
 		return m)))
 
+## Çarpma anında bir kez parlayan sivri yıldız ve çevresine saçılan küçükleri; hep kameraya bakar. `size` yarıçaptır (m).
+static func flash(parent: Node, at: Vector3, size: float, color: Color) -> void:
+	for layer: Array in [[1, 0.28, star_mesh(size, 9, 0.55), 0.0], [9, 0.55, star_mesh(size * 0.2), size * 6.0]]:
+		var p := burst(parent, at, layer[0], layer[1], layer[2], color, layer[3], 0.0)
+		p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD
+
 static func _once(parent: Node, at: Vector3, p: GPUParticles3D) -> GPUParticles3D:
 	p.one_shot = true
 	p.explosiveness = 0.95
@@ -94,6 +102,58 @@ static func _once(parent: Node, at: Vector3, p: GPUParticles3D) -> GPUParticles3
 	p.emitting = true
 	p.finished.connect(p.queue_free)
 	return p
+
+## Bir kez fışkırıp süzülerek inen renkli kâğıtlar. `way`: fışkırdığı yön.
+static func confetti(parent: Node, at: Vector3, amount: int, way: Vector3, speed: float) -> GPUParticles3D:
+	return _once(parent, at, _node(amount, 3.4, _paper(), paper_paint(), keep([&"confetti", way, speed], func() -> Resource:
+		var m := ParticleProcessMaterial.new()
+		m.color_initial_ramp = mixed(CONFETTI)
+		m.scale_curve = _curve([Vector2(0.0, 1.0), Vector2(0.8, 1.0), Vector2(1.0, 0.0)])
+		m.scale_min = 0.7
+		m.scale_max = 1.3
+		m.direction = way
+		m.spread = 28.0
+		m.initial_velocity_min = speed * 0.4
+		m.initial_velocity_max = speed
+		m.damping_min = speed * 0.45
+		m.damping_max = speed * 0.7
+		m.gravity = Vector3.DOWN * 2.2
+		m.angle_min = -180.0
+		m.angle_max = 180.0
+		m.angular_velocity_min = -420.0
+		m.angular_velocity_max = 420.0
+		m.particle_flag_rotate_y = true
+		m.turbulence_enabled = true
+		m.turbulence_noise_strength = 0.8
+		m.turbulence_noise_scale = 3.0
+		m.turbulence_influence_min = 0.03
+		m.turbulence_influence_max = 0.10
+		return m)))
+
+static func _paper() -> Mesh:
+	return keep([&"paper"], func() -> Mesh:
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.06, 0.10)
+		return quad)
+
+static func paper_paint() -> StandardMaterial3D:
+	return keep([&"paper paint"], func() -> Material:
+		var m := _inked(Color.WHITE)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return m)
+
+## Parçacıkların rengi bu listeden rastgele seçilsin diye.
+static func mixed(colors: Array[Color]) -> GradientTexture1D:
+	return keep([&"mixed", colors], func() -> Resource:
+		var texture := GradientTexture1D.new()
+		texture.gradient = Gradient.new()
+		texture.gradient.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+		var offsets := PackedFloat32Array()
+		for i in colors.size():
+			offsets.append(float(i) / colors.size())
+		texture.gradient.offsets = offsets
+		texture.gradient.colors = PackedColorArray(colors)
+		return texture)
 
 ## Köşeli alev topları: sarı doğar, kızararak söner. `size` en büyük hâlinin yarıçapıdır (m).
 static func fire(amount: int, lifetime: float, size: float) -> GPUParticles3D:
@@ -231,25 +291,29 @@ static func note_mesh() -> Mesh:
 			Vector2(-0.015, -0.3), Vector2(0.055, -0.3), Vector2(0.055, 0.25), Vector2(0.17, 0.14), Vector2(0.22, -0.04),
 			Vector2(0.28, 0.12), Vector2(0.20, 0.31), Vector2(0.055, 0.475), Vector2(-0.015, 0.475),
 		])
-		var note := Geometry2D.merge_polygons(head, stem)[0]
-		var edge := Geometry2D.offset_polygon(note, 0.05, Geometry2D.JOIN_ROUND)[0]
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for layer: Array in [[edge, Color("1a1428"), 0.0], [note, Color.WHITE, 0.015]]:
-			var outline: PackedVector2Array = layer[0]
-			tool.set_color(layer[1])
-			for i in Geometry2D.triangulate_polygon(outline):
-				tool.add_vertex(Vector3(outline[i].x, outline[i].y, layer[2]))
-		return tool.commit())
+		return framed_mesh(Geometry2D.merge_polygons(head, stem)[0], 0.05))
+
+## Koyu kenarlı düz şekil; ortası boyasının rengini alır, yüzü +Z'ye bakar.
+static func framed_mesh(outline: PackedVector2Array, rim: float) -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var edge := Geometry2D.offset_polygon(outline, rim, Geometry2D.JOIN_ROUND)[0]
+	for layer: Array in [[edge, Color("1a1428"), 0.0], [outline, Color.WHITE, rim * 0.3]]:
+		var points: PackedVector2Array = layer[0]
+		tool.set_color(layer[1])
+		for i in Geometry2D.triangulate_polygon(points):
+			tool.add_vertex(Vector3(points[i].x, points[i].y, layer[2]))
+	return tool.commit()
 
 ## Dört köşeli yıldız; iki yüzünden de görünür.
 static func star_mesh(size: float, points := 4, inner := 0.32) -> Mesh:
-	return keep([&"star", size, points, inner], func() -> Mesh:
-		var outline := PackedVector2Array()
-		for i in points * 2:
-			var r := size * (1.0 if i % 2 == 0 else inner)
-			outline.append(Vector2.UP.rotated(i * PI / points) * r)
-		return flat_mesh(outline))
+	return keep([&"star", size, points, inner], func() -> Mesh: return flat_mesh(star(size, points, inner)))
+
+static func star(size: float, points: int, inner: float) -> PackedVector2Array:
+	var outline := PackedVector2Array()
+	for i in points * 2:
+		outline.append(Vector2.DOWN.rotated(i * PI / points) * size * (1.0 if i % 2 == 0 else inner))
+	return outline
 
 static func arrow_mesh(direction := 1.0, size := 0.07) -> Mesh:
 	return keep([&"arrow", direction, size], func() -> Mesh: return flat_mesh(PackedVector2Array([

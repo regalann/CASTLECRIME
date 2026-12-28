@@ -107,3 +107,36 @@ func test_every_castle_has_its_own_bloom() -> void:
 		check("%d. tür çiçek ağır: %d" % [kind, mesh.surface_get_array_len(0)], mesh.surface_get_array_len(0) < 200)
 	for day in range(1, Castles.count() + 1):
 		check("%d. şatonun çiçek rengi yok" % day, not CastleThemes.for_day(day).petals.is_empty())
+
+## Uçanlar odalardan geçmez, bakanlar içeri girmez, ateş böcekleri avluda kalır.
+func test_night_creatures_stay_outdoors() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var theme := CastleThemes.for_day(day)
+		var random := RandomNumberGenerator.new()
+		if theme.flyer != CastleTheme.Flyer.NONE:
+			var flock := NightLife.FLOCKS[theme.flyer]
+			var roost := NightLife.roost(layout)
+			var lowest: float = roost.y + flock.height.x - flock.jitter * 1.35
+			for room in layout.rooms:
+				var reach := Vector2(roost.x, roost.z).clamp(room.rect.position, room.rect.end).distance_to(Vector2(roost.x, roost.z))
+				check("%d. şatoda uçanlar odadan geçiyor: %s" % [day, room.id], room.open_sky or reach > flock.radius.y + flock.jitter or room.floor_y() + LevelLayout.CEILING < lowest)
+		var spots := NightLife.eyes(layout, random)
+		check("%d. şatoda bakan yok ya da çok: %d" % [day, spots.size()], spots.size() in range(1, NightLife.EYES + 1))
+		for i in spots.size():
+			check("%d. şatoda bakan içeride: %s" % [day, spots[i]], not _is_indoors(layout, spots[i], 0.0))
+			for j in i:
+				check("%d. şatoda iki bakan yan yana" % day, spots[i].distance_to(spots[j]) >= NightLife.EYES_APART)
+		var yards := YardMeadow.yards(layout)
+		for fly in NightLife.fireflies(layout, random):
+			check("%d. şatoda ateş böceği avluda değil: %s" % [day, fly], yards.any(func(yard: LevelLayout.Room) -> bool: return yard.rect.has_point(Vector2(fly.x, fly.z))))
+
+func test_watchers_know_where_the_players_are() -> void:
+	var player := Node3D.new()
+	player.add_to_group(&"players")
+	add_child(player)
+	player.position = Vector3(3, 0, 4)
+	var feet := YardMeadow.feet(get_tree())
+	equal("boş yerler de dolu olmalı", feet.size(), YardMeadow.FEET)
+	near("oyuncunun yeri", Vector3(feet[0].x, feet[0].y, feet[0].z).distance_to(player.position), 0.0, 0.01)
+	check("boş yer sahnenin içinde", feet[1].y < -50.0)

@@ -18,7 +18,6 @@ const KINDS: Dictionary[M, Array] = {
 	M.EMBERS: [80, 0.016, Color("ff8a3a"), -0.18, 0.0, true],
 }
 const FLAT: Array[M] = [M.FEATHERS, M.PETALS, M.CONFETTI]
-const CONFETTI_COLORS: Array[Color] = [Color("ff4f6d"), Color("ffd23f"), Color("3fd0ff"), Color("6ee06a"), Color("c07aff")]
 
 func setup(theme: CastleTheme) -> void:
 	var kind: Array = KINDS[theme.motes]
@@ -67,13 +66,7 @@ func setup(theme: CastleTheme) -> void:
 	m.turbulence_influence_min = 0.02
 	m.turbulence_influence_max = 0.06
 	if theme.motes == M.CONFETTI:
-		var ramp := Gradient.new()
-		ramp.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
-		ramp.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8])
-		ramp.colors = PackedColorArray(CONFETTI_COLORS)
-		var texture := GradientTexture1D.new()
-		texture.gradient = ramp
-		m.color_initial_ramp = texture
+		m.color_initial_ramp = Particles.mixed(Particles.CONFETTI)
 	process_material = m
 
 func _process(_delta: float) -> void:
