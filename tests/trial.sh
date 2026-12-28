@@ -28,9 +28,12 @@ logs=$(mktemp -d "$root/.godot/tests/$(date +%H%M%S)-deneme-XXXX")
 run_one() {
 	local day=$1 log="$logs/$1.log"
 	shift
+	export XDG_DATA_HOME="$logs/$day.data"  # user:// ayrı: oyuncunun kendi ayarı ve kaydı karışmaz
+	mkdir -p "$XDG_DATA_HOME"
 	if ! "$godot" --headless --max-fps 60 --path "$root" res://tests/trial/heist_trial.tscn -- "--day=$day" "$@" >"$log" 2>&1; then
 		echo "BOZUK" >>"$log"
 	fi
+	rm -rf "$logs/$day.data"
 	if ! grep '^DENEME\|^HATA\|^  Kullan' "$log"; then
 		echo "HATA: $day. gün sonuna kadar çalışmadı, kaydı: $log"
 	fi

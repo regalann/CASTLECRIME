@@ -6,7 +6,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 |---|---|---|---|---|
 | 1 | `gameplay` | düzeltildi (PR 4) | Normal konuşma şato sahibini çok çabuk uyandırıyor. Beş kişi yürürken biri aralıksız konuşursa 40 saniyede, beşi birden konuşursa 12 saniyede uyanıyor. Soygun 10 dakika ve oyunun komikliği konuşmaya dayanıyor. Yeni sayılarla 100 ve 20 saniye. | `tests/run.sh noise_meter` çıktısındaki tablo |
 | 2 | `seviye` | düzeltildi (PR 6) | Şato testi, önceki şatonun gezinme haritasına soru sorduğu için bütün takımla birlikte kalıyordu. Artık `navigation_ready` bekleniyor. | `tests/run.sh test_castle` |
-| 3 | `seslisohbet` | açık (küçük) | Ses testi sabit ağ portu (47613) kullanıyor; aynı makinede iki takım birlikte çalışınca biri "Couldn't create an ENet host" ile kalıyor. | İki kopyada aynı anda `tests/run.sh voice_tests` |
+| 3 | `seslisohbet` | düzeltildi (PR 100) | Ses testi sabit ağ portu (47613) kullanıyordu; aynı makinede iki takım birlikte çalışınca biri "Couldn't create an ENet host" ile kalıyordu. | İki kopyada aynı anda `tests/run.sh voice_tests` |
 | 4 | `ses` | düzeltildi (PR 41) | `audio/tests/test_sound_in_game.gd` ara sıra kalıyordu: "ararken terlikleri duyulur". Sekiz saniyelik sabit süre yavaş makinede yetmiyordu. | Yüklü makinede `tests/run.sh test_sound_in_game` |
 | 5 | `yayin` | düzeltildi (PR 42) | GitHub'daki "Windows paketi" denetimi, oyun aniden kapatılırken çalan sesler yüzünden "resources still in use at exit" satırıyla kalıyordu. Oyuncuya zararı yoktu, denetim yanlış alarm veriyordu. | Ana dalın `d0f0a50` koşusu |
 | 6 | `yapayzeka` | düzeltildi (PR 38) | `ai/tests/test_two_machines.gd` yüklü makinede bazen kalıyordu: arkadaş soyguna sonradan girince kedinin ya da askerin yeri iki makinede 0,9 m'ye kadar ayrışıyordu. Test değişti, sonraki 24 tam koşunun hiçbirinde kalmadı. | Tam takım koşarken `tests/run.sh test_two_machines` |
@@ -25,6 +25,9 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 19 | `oynanis` | düzeltildi (PR 85) | `interact/tests/test_van_door.gd` tam takımda bir kez "lambası yandı" satırında kaldı. Oyunda sorun yoktu: test fizik karesi bekliyordu, lamba çizim karesinde yanıyor. | `TEST_FPS=15 tests/run.sh test_van_door` |
 | 20 | `animasyon`, `ses`, `oynanis`, `gorseller` | düzeltildi (PR 86-89) | Saniyede 15 kareyle koşunca 8 test kalıyordu. Biri oyunda da görünen hataydı: yavaş bilgisayarda kısa bacaklıların ayağı sıçrıyor, cüce fazladan adım sesi çıkarıyordu. Ötekiler testin beklemesindendi. | `TEST_FPS=15 tests/run.sh dosya_adı` |
 | 21 | `ses` | düzeltildi (PR 97) | Mısır, bisküvi ve balık yere konunca ses çıkmıyor, motor hatası düşüyordu: "Bilinmeyen ses: item/pour_biscuit". Yalnızca sütün sesi vardı. | `tests/trial.sh 9`, ya da 2, 6, 7 veya 9. şatoda yemi yere koymak |
+| 22 | `mantik`, `test` | düzeltildi (PR 106) | Aynı makinede iki test takımı yan yana çalışınca kural testleri kalıyordu: ağ portu da `user://` altındaki kayıt adı da ortaktı. Artık her test dosyasının `user://` klasörü de ayrı (`tests/run.sh`, Linux). | İki kopyada aynı anda `tests/run.sh rules/` |
+| 23 | `oynanis` | düzeltildi (PR 102) | Sandığın içinden bakınca kapağın kilidi görüşün ortasını kapatıyordu. | Sandığa girmek |
+| 24 | `ag`, `yayin` | düzeltildi (PR 103) | Farklı paketi açan iki oyuncu uyarılmadan aynı odaya giriyor, katılan hiçbir eşyayı alamıyordu. Artık odaya giremiyor ve nedenini görüyor. | İki farklı zip'le aynı odaya girmek |
 
 ## Elle yapılan denemeler
 
