@@ -7,6 +7,7 @@ extends Node
 ## sonradan gelene o anlatılır. Grubu boş olan anlık olaydır, saklanmaz.
 const RELAYED: Dictionary[StringName, Array] = {
 	&"phase_changed": [&"phase", -1],
+	&"crew_size_changed": [&"crew", -1],
 	&"owner_state_changed": [&"owner", -1],
 	&"loot_total_changed": [&"loot", -1],
 	&"heist_time_changed": [&"time", -1],
@@ -32,6 +33,9 @@ const RELAYED: Dictionary[StringName, Array] = {
 }
 ## Durumu bitiren olaylar: saklanan kaydı siler. Sonradan gelen için zaten hiç başlamamıştır.
 const ENDINGS: Array[StringName] = [&"height_flow_stopped", &"hide_exited", &"player_freed", &"player_released"]
+## Sonradan gelene bu sırayla önce anlatılanlar. Şato evreyi duyunca kurulur ve rafları kişi sayısına göre
+## yerleştirir, sayı ondan önce bilinmeli. Öteki sistemler de evre değişince kendini sıfırlayabilir.
+const FIRST_GROUPS: Array[StringName] = [&"crew", &"phase"]
 const PEER_GROUPS: Array[StringName] = [&"height", &"flow", &"hide", &"caught", &"grabbed", &"humming"]
 const DAILY_GROUPS: Array[StringName] = [&"cat", &"item", &"hide", &"caught", &"obstacle", &"mask", &"cycle", &"grabbed"]
 
@@ -82,11 +86,11 @@ func _on_decision(...args: Array) -> void:
 		_request_humming.rpc_id(Net.HOST_ID, args[1])
 
 func send_snapshot_to(peer_id: int) -> void:
-	# Önce evre: öteki sistemler evre değişince kendini sıfırlayabilir.
-	if _state.has([&"phase", 0]):
-		_repeat.rpc_id(peer_id, _state[[&"phase", 0]][0], _state[[&"phase", 0]][1])
+	for group in FIRST_GROUPS:
+		if _state.has([group, 0]):
+			_repeat.rpc_id(peer_id, _state[[group, 0]][0], _state[[group, 0]][1])
 	for key: Array in _state:
-		if key[0] != &"phase":
+		if key[0] not in FIRST_GROUPS:
 			_repeat.rpc_id(peer_id, _state[key][0], _state[key][1])
 
 @rpc("authority", "call_remote", "reliable")
