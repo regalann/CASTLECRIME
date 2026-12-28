@@ -256,6 +256,21 @@ msgstr "Normal"
 msgid "SET_LARGE"
 msgstr "Tall"
 
+msgid "SET_QUALITY"
+msgstr "Graphics"
+
+msgid "SET_AUTO"
+msgstr "Auto"
+
+msgid "SET_LOW"
+msgstr "Low"
+
+msgid "SET_MEDIUM"
+msgstr "Medium"
+
+msgid "SET_HIGH"
+msgstr "High"
+
 msgid "SET_MOTION"
 msgstr "Letters"
 

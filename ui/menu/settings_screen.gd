@@ -90,6 +90,11 @@ func _build() -> void:
 		func(i: int) -> void:
 			UiSettings.fullscreen = i == 1
 			UiSettings.apply_window())
+	_choice(0, &"SET_QUALITY", [&"SET_AUTO", &"SET_LOW", &"SET_MEDIUM", &"SET_HIGH"],
+		func() -> int: return UiSettings.quality,
+		func(i: int) -> void:
+			UiSettings.quality = i
+			UiSettings.apply_quality(get_tree()))
 	_choice(0, &"SET_HUD_SIZE", [&"SET_SMALL", &"SET_NORMAL", &"SET_LARGE"],
 		func() -> int: return UiSettings.HUD_SCALES.find(UiSettings.hud_scale),
 		func(i: int) -> void: UiSettings.hud_scale = UiSettings.HUD_SCALES[i])

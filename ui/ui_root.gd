@@ -78,6 +78,9 @@ func _ready() -> void:
 	settings.keys_requested.connect(keys.open)
 	keys.closed.connect(settings.grab_focus)
 	get_viewport().size_changed.connect(_fit)
+	# Şatonun havası bu düğümden sonra kurulmuş olabilir
+	UiSettings.apply_quality.call_deferred(get_tree())
+	EventBus.castle_ready.connect(func(_day: int) -> void: UiSettings.apply_quality(get_tree()))
 
 	_fit()
 	_sync_roster()

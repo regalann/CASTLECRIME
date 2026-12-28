@@ -13,7 +13,7 @@ const FOV_MAX := 100.0
 enum Mic { OPEN, PUSH_TO_TALK, OFF }
 const _SECTION := "settings"
 const _SAVED := ["language", "fullscreen", "hud_scale", "reduce_motion", "player_name", "last_address",
-	"mouse_sensitivity", "fov", "invert_y", "crouch_toggles", "run_toggles", "head_bob", "volumes", "keys", "mic", "mic_gain"]
+	"mouse_sensitivity", "fov", "invert_y", "crouch_toggles", "run_toggles", "head_bob", "volumes", "keys", "mic", "mic_gain", "quality"]
 
 ## Testler oyuncunun kaydına dokunmasın diye değiştirir.
 static var path := "user://settings.cfg"
@@ -35,6 +35,8 @@ static var keys: Dictionary = {}   # eylem -> KeyBinds.pack()
 
 static var mic := Mic.OPEN as int
 static var mic_gain := 0.0       # dB, "ayarla" düğmesi bulur
+## Görüntü kalitesi: 0 otomatik, sonrası CastleAtmosphere.Quality + 1.
+static var quality := 0
 
 static var _texts_loaded := false
 
@@ -49,6 +51,7 @@ static func read() -> void:
 			if typeof(saved) == typeof(now):
 				script.set(key, saved)
 	mic = clampi(mic, Mic.OPEN, Mic.OFF)
+	quality = clampi(quality, 0, CastleAtmosphere.Quality.size())
 	if not HUD_SCALES.has(hud_scale):
 		hud_scale = 1.0
 
@@ -90,6 +93,20 @@ static func apply_voice(voice: VoiceChat, in_room: bool) -> void:
 		voice.mic_enabled = on
 	if voice.sender:
 		voice.sender.gain_db = mic_gain
+
+
+## Otomatikte kalite ekran kartına göre başlar ve oyun yavaşlarsa kendisi iner; seçilince sabit kalır.
+static func apply_quality(tree: SceneTree) -> void:
+	for node in tree.get_nodes_in_group(CastleAtmosphere.GROUP):
+		var air := node as CastleAtmosphere
+		if air == null:
+			continue
+		if quality == 0:
+			if not air.auto_quality:
+				air.auto_quality = true
+				air.quality = CastleAtmosphere.quality_for(RenderingServer.get_video_adapter_type())
+		elif air.auto_quality or air.quality != quality - 1:
+			air.choose_quality((quality - 1) as CastleAtmosphere.Quality)
 
 
 ## Pencere kipi yalnızca oyuncu değiştirince ya da açılışta uygulanır.
