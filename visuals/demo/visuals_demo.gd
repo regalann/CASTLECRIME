@@ -1,6 +1,7 @@
 extends Node3D
 ## Işık ve efekt denemesi: godot --path . res://visuals/demo/visuals_demo.tscn
-## 1-0 şatonun teması, Q kalite, O sahibin durumu, K kedinin durumu, C su/rüzgâr/çan, T boy aktarımı, G gürültü, P para.
+## 1-0 şatonun teması, Q kalite, O sahibin durumu, K kedinin durumu, C su/rüzgâr/çan, T boy aktarımı, G gürültü, P para,
+## N kalan süre (gün ağarması), H saklanma görüntüsü.
 ## Fareyle bak, WASD ile uç. Buradaki yazılar geliştirici içindir, oyuna girmez.
 
 const S := "res://assets/structure/"
@@ -27,6 +28,8 @@ var _cat_state := EventBus.CatState.SLEEPING
 var _owner_state := EventBus.OwnerState.SLEEPING
 var _flowing := false
 var _cycling := false
+var _minutes := 10.0
+var _hidden_in := -1
 
 @onready var camera: Camera3D = $Camera
 
@@ -70,6 +73,18 @@ func set_flow(on: bool) -> void:
 	else:
 		EventBus.height_flow_stopped.emit(1, 2, EventBus.HeightStop.RELEASED)
 
+## 10 dakikadan sona doğru, sonra baştan.
+func pass_time() -> void:
+	_minutes = 1.5 if _minutes > 2.0 else _minutes - 0.5 if _minutes > 0.0 else 10.0
+	EventBus.heist_time_changed.emit(roundi(_minutes * 60.0))
+
+## Sırayla sandık, yatak, dolap, perde, sonra dışarısı.
+func peek_next() -> void:
+	EventBus.hide_exited.emit(_hidden_in, Net.my_id())
+	_hidden_in = wrapi(_hidden_in + 1, -1, PeekView.PLACES.size())
+	if _hidden_in >= 0:
+		EventBus.hide_entered.emit(_hidden_in, Net.my_id())
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		camera.rotation.y -= event.relative.x * 0.003
@@ -83,6 +98,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_T: set_flow(not _flowing)
 		KEY_G: EventBus.noise_made.emit(Vector3(randf_range(-3, 3), 0.05, randf_range(-2, 3)), randf_range(0.2, 3.0), EventBus.NoiseKind.ITEM, 0)
 		KEY_P: EventBus.item_secured.emit(0, 250)
+		KEY_N: pass_time()
+		KEY_H: peek_next()
 		KEY_K:
 			_cat_state = wrapi(_cat_state + 1, 0, 5) as EventBus.CatState
 			EventBus.cat_state_changed.emit(0, _cat_state)
@@ -126,6 +143,12 @@ func _build() -> void:
 	_lamp(&"torch", Vector3(5.5, 2.7, -3.5), -PI / 2)
 	_lamp(&"torch", Vector3(-2.0, 2.7, 7.5))
 	_lamp(&"fireplace", Vector3(-3.5, 0.6, -5.1))
+	for tag: StringName in PeekView.PLACES:
+		var spot := LevelMarker.new()
+		spot.tag = tag
+		spot.id = PeekView.PLACES[tag]
+		spot.add_to_group(LevelMarker.GROUPS[LevelMarker.Kind.HIDE])
+		room.add_child(spot)
 	var cat := DemoCat.new()
 	cat.add_to_group(&"cats")
 	cat.position = Vector3(-2.2, 0.06, -3.6)

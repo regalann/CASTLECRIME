@@ -2,7 +2,7 @@ extends TestCase
 ## Şatonun süslerini denetler: flamalar boş duvarda, ay huzmeleri doğru pencerede, kımıldayan parçalar birbiriyle uyumlu.
 
 const VISUALS := preload("res://visuals/visuals.tscn")
-const MOON := CastleAtmosphere.MOON_ANGLES
+const MOON := CastleAir.MOON_ANGLES
 
 var atmosphere: CastleAtmosphere
 
@@ -86,7 +86,7 @@ func test_grey_castle_wears_its_dressing() -> void:
 	atmosphere.dress(castle, 1)
 	check("ay huzmesi yok", (_dressed("MoonShafts") as MoonShafts).multimesh.instance_count > 0)
 	equal("buz şatosu dışında buz sarkıyor", _dressed("WallHangings").get_child_count(), 1)
-	check("tavan ayı görüyor", atmosphere.moon.light_cull_mask & CastlePaint.CEILING_LAYER == 0)
+	check("tavan ayı görüyor", atmosphere.air.moon.light_cull_mask & CastlePaint.CEILING_LAYER == 0)
 	var ceilings := castle.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
 		return m.mesh.resource_path.begins_with(CastlePaint.FOLDER + "ceiling"))
 	check("tavan yok", not ceilings.is_empty())

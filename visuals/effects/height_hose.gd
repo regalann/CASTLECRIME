@@ -5,6 +5,8 @@ extends MeshInstance3D
 const CHEST := 0.62  # gövde boyunun oranı
 const TUBE := 0.035  # m, normal boyda hortumun yarıçapı
 const RING := 0.48   # m, normal boyda ok halkasının yarıçapı
+## Kendi gövdesinin okları bundan yakındır (m); gözünün önünden dev oklar geçmesin diye soluk görünür.
+const OWN_ARROWS := 1.6
 
 var giver: Node3D
 var receiver: Node3D
@@ -94,6 +96,7 @@ func _height(body: Node3D) -> float:
 ## Alanın çevresinde yukarı, verenin çevresinde aşağı akan oklar.
 func _sparks(color: Color, direction: float) -> GPUParticles3D:
 	var p := Particles.make(14, 0.6, Particles.arrow_mesh(direction), color)
+	p.material_override = Particles.ink(color, OWN_ARROWS)
 	# Halkanın ölçüsü her hortumda değişir, bu yüzden kopyası kullanılır.
 	p.process_material = Particles.keep([&"hose", direction], func() -> Resource:
 		var m: ParticleProcessMaterial = p.process_material

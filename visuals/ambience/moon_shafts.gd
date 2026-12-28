@@ -12,13 +12,16 @@ const HALF_WALL := 0.33       # m
 const SKY := 14.0             # m, pencerenin önünde aya doğru açık olması gereken yol
 const LONGEST := 10.0         # m
 
-func setup(layout: LevelLayout, theme: CastleTheme, way: Vector3) -> void:
+var _moon: DirectionalLight3D
+
+## `castle`: şatonun dönüşü; huzmeler onun eksenlerinde hesaplanır.
+func setup(layout: LevelLayout, moon: DirectionalLight3D, castle := Basis.IDENTITY) -> void:
+	_moon = moon
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("moon_shaft.gdshader")
-	paint.set_shader_parameter(&"tint", theme.moonlight * theme.moonlight_energy)
-	var shafts := beams(layout, way)
+	var shafts := beams(layout, -moon.global_basis.z * castle)
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = box
@@ -27,6 +30,13 @@ func setup(layout: LevelLayout, theme: CastleTheme, way: Vector3) -> void:
 		multimesh.set_instance_transform(i, shafts[i])
 	material_override = paint
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_process(0.0)
+
+## Gün ağardıkça ayın rengi değişir, huzmeler de ona uyar.
+func _process(_delta: float) -> void:
+	var tint := _moon.light_color * _moon.light_energy
+	if material_override.get_shader_parameter(&"tint") != tint:
+		material_override.set_shader_parameter(&"tint", tint)
 
 ## Huzmelerin kutuları: x ve y pencerenin eni ile boyu, z ışığın yolu. `way` ay ışığının yönüdür.
 static func beams(layout: LevelLayout, way: Vector3) -> Array[Transform3D]:

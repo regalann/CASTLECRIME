@@ -30,6 +30,9 @@ func _play() -> void:
 	var rings := NoiseRings.new()
 	add_child(rings)
 	rings.show_noise(at, 1.0)
+	var peek := PeekView.new()
+	add_child(peek)
+	peek.rehearse()
 	for mood: MoodSign.Mood in MoodSign.Mood.values():
 		var mark := MoodSign.new()
 		mark.mood = mood

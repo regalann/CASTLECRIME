@@ -22,19 +22,28 @@ void vertex() {
 }
 
 void fragment() {
-	// Yüzey düz üçgenlerden oluşsun diye normal, komşu piksellerden alınır.
-	vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
-	NORMAL = dot(face, VIEW) < 0.0 ? -face : face;
-	float depth = texture(depth_texture, SCREEN_UV).r;
-	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
-	float below = max(VERTEX.z - view.z / view.w, 0.0);
-	float murk = 1.0 - exp(-below * 1.1);
-	float edge = smoothstep(0.30 + 0.10 * sin(TIME * 1.6 + at.x * 3.0 + at.z * 2.0), 0.0, below);
-	vec3 color = mix(shallow, deep, murk);
-	color = mix(color, foam, clamp(step(0.45, edge) * 0.85, 0.0, 1.0));
-	ALBEDO = color;
-	EMISSION = color * 0.10;
-	ROUGHNESS = 0.42;
-	SPECULAR = 0.12;
-	ALPHA = clamp(0.62 + murk * 0.34 + step(0.45, edge) * 0.3, 0.0, 0.97);
+	if (!FRONT_FACING) {
+		// Suyun altından bakınca: üstünü göstermeyen, kırışık kırışık parlayan bir tavan.
+		float ripple = wave(at.xz * 3.4) * 0.5 + 0.5;
+		ALBEDO = vec3(0.0);
+		SPECULAR = 0.0;
+		EMISSION = mix(shallow * mix(0.35, 0.6, ripple), foam * 0.8, smoothstep(0.80, 0.86, ripple) * 0.7);
+		ALPHA = 0.92;
+	} else {
+		// Yüzey düz üçgenlerden oluşsun diye normal, komşu piksellerden alınır.
+		vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+		NORMAL = dot(face, VIEW) < 0.0 ? -face : face;
+		float depth = texture(depth_texture, SCREEN_UV).r;
+		vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
+		float below = max(VERTEX.z - view.z / view.w, 0.0);
+		float murk = 1.0 - exp(-below * 1.1);
+		float edge = smoothstep(0.30 + 0.10 * sin(TIME * 1.6 + at.x * 3.0 + at.z * 2.0), 0.0, below);
+		vec3 color = mix(shallow, deep, murk);
+		color = mix(color, foam, clamp(step(0.45, edge) * 0.85, 0.0, 1.0));
+		ALBEDO = color;
+		EMISSION = color * 0.10;
+		ROUGHNESS = 0.42;
+		SPECULAR = 0.12;
+		ALPHA = clamp(0.62 + murk * 0.34 + step(0.45, edge) * 0.3, 0.0, 0.97);
+	}
 }

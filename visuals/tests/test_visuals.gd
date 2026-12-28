@@ -115,11 +115,11 @@ func test_tide_reaches_the_rule_depth_and_leaves() -> void:
 	EventBus.castle_cycle_changed.emit(&"tide", true)
 	await frames(roundi(TideWater.RISE_TIME * 60.0) + 20)
 	near("su yüksekliği", water.global_position.y, CastleTuning.TIDE_DEPTH)
-	near("su altı görüşü", atmosphere.environment.fog_density, CastleAtmosphere.UNDERWATER_FOG)
+	near("su altı görüşü", atmosphere.air.environment.fog_density, CastleAir.UNDERWATER_FOG)
 	EventBus.castle_cycle_changed.emit(&"tide", false)
 	await frames(roundi(TideWater.RISE_TIME * 60.0) + 20)
 	check("su çekilmedi", not water.visible)
-	near("görüş düzelmedi", atmosphere.environment.fog_density, atmosphere.theme.fog_density)
+	near("görüş düzelmedi", atmosphere.air.environment.fog_density, atmosphere.theme.fog_density)
 
 func test_fog_matches_the_rule_height_and_clears() -> void:
 	atmosphere.dress_with(visuals, 9, [], [])

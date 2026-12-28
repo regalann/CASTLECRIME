@@ -1,0 +1,94 @@
+extends TestCase
+## Oyuncunun gözünden görünenler: süre biterken ağaran gök, saklanma yerinin içi, suyun altı.
+
+const VISUALS := preload("res://visuals/visuals.tscn")
+
+var atmosphere: CastleAtmosphere
+var peek: PeekView
+
+func before_each() -> void:
+	var visuals: Node3D = VISUALS.instantiate()
+	add_child(visuals)
+	atmosphere = visuals.get_node(^"Atmosphere")
+	peek = (visuals.get_node(^"Effects") as WorldEffects).peek
+
+func _dress(day: int) -> void:
+	var castle := Node3D.new()
+	add_child(castle)
+	atmosphere.dress_with(castle, day, [], [])
+
+func test_day_breaks_as_time_runs_out() -> void:
+	_dress(1)
+	var air := atmosphere.air
+	var night := air.moon.light_color
+	var last := 0.0
+	for left in range(int(Tuning.HEIST_TIME), -1, -1):
+		EventBus.heist_time_changed.emit(left)
+		check("%d sn kala gün geri döndü" % left, air.dawn >= last)
+		check("%d sn kala gök sıçradı" % left, air.dawn - last < 0.04)
+		if left > CastleAtmosphere.DAWN_TIME:
+			equal("%d sn kala gece" % left, air.dawn, 0.0)
+		last = air.dawn
+	check("süre bitti, gün ağarmadı", last > 0.95)
+	check("ışık ısınmadı", air.moon.light_color.r > night.r and air.moon.light_color.b < night.b)
+	# Yeni günün şatosu geceyle başlar.
+	_dress(2)
+	equal("yeni gün gece başlamadı", air.dawn, 0.0)
+	equal("ay kendi rengine dönmedi", air.moon.light_color, atmosphere.theme.moonlight)
+
+func test_dawn_alarm_and_water_mix_without_erasing_each_other() -> void:
+	_dress(6)
+	var air := atmosphere.air
+	air.dawn = 1.0
+	air.alarm = 1.0
+	air.sunk = 1.0
+	near("su altı sisi", air.environment.fog_density, CastleAir.UNDERWATER_FOG)
+	check("su altı rengi", air.environment.fog_light_color.is_equal_approx(CastleAir.UNDERWATER_COLOR))
+	air.sunk = 0.0
+	near("sis eski hâline dönmedi", air.environment.fog_density, atmosphere.theme.fog_density)
+	var alarmed := air.environment.ambient_light_energy
+	air.alarm = 0.0
+	check("telaş aydınlatmadı", alarmed > air.environment.ambient_light_energy)
+	air.dawn = 0.0
+	near("gece ışığı", air.environment.ambient_light_energy, atmosphere.theme.ambient_energy)
+
+func _spot(tag: StringName, id: int) -> void:
+	var marker := LevelMarker.new()
+	marker.kind = LevelMarker.Kind.HIDE
+	marker.tag = tag
+	marker.id = id
+	marker.add_to_group(LevelMarker.GROUPS[LevelMarker.Kind.HIDE])
+	add_child(marker)
+
+func _settle() -> void:
+	await frames(ceili(PeekView.SLIDE_TIME * 60.0) + 5)
+	await process_frames()
+
+func test_only_the_hiding_player_sees_the_inside() -> void:
+	for tag: StringName in Tuning.HIDE_MAX:
+		check("%s için görüntü yok" % tag, PeekView.PLACES.has(tag))
+	_spot(&"chest", 4)
+	_spot(&"curtain", 5)
+	EventBus.hide_entered.emit(4, Net.my_id() + 1)
+	await _settle()
+	check("başkası saklandı, benim ekranım kapandı", not peek.visible)
+	for spot: Array in [[4, &"chest"], [5, &"curtain"]]:
+		EventBus.hide_entered.emit(spot[0], Net.my_id())
+		await _settle()
+		check("%s görünmüyor" % spot[1], peek.visible)
+		equal("saklanılan yer", peek.place(), PeekView.PLACES[spot[1]])
+		EventBus.hide_exited.emit(spot[0], Net.my_id() + 1)
+		await _settle()
+		check("başkası çıktı, benim ekranım açıldı", peek.visible)
+		EventBus.hide_exited.emit(spot[0], Net.my_id())
+		await _settle()
+		check("%s ekranda kaldı" % spot[1], not peek.visible)
+
+func test_new_phase_opens_the_view() -> void:
+	_spot(&"bed", 1)
+	EventBus.hide_entered.emit(1, Net.my_id())
+	await _settle()
+	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
+	await _settle()
+	check("gün bitti, ekranda yatak kaldı", not peek.visible)
+	check("arayüzün önüne geçiyor", peek.layer < 0)

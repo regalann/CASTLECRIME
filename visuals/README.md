@@ -2,14 +2,15 @@
 
 `visuals.tscn` ana sahneye bir kez eklenir; gerisini `EventBus` ile kendisi yapar. Menüde de çalışır: gece göğü görünür. Sahnede başka `WorldEnvironment` veya yönlü ışık olmamalıdır.
 
-Denemek için `demo/visuals_demo.tscn` sahnesini aç (F6): 1-0 on şatonun havası, Q kalite, T boy aktarımı, G gürültü, K kedi, O sahip, C dönemli engel (su, rüzgâr, çan, horultu), P para.
+Denemek için `demo/visuals_demo.tscn` sahnesini aç (F6): 1-0 on şatonun havası, Q kalite, T boy aktarımı, G gürültü, K kedi, O sahip, C dönemli engel (su, rüzgâr, çan, horultu), P para, N kalan süre (gün ağarması), H saklanma görüntüsü.
 Test: `tests/run.sh visuals`
 
 | Dosya | İçindeki |
 |---|---|
 | `castle_themes.gd` | On şatonun renkleri, ışığı, havası. Bir şatonun görünümünü değiştirmek için burayı düzenle |
 | `castle_theme.gd` | Bir temanın alanları ve varsayılanları |
-| `castle_atmosphere.gd` | Şato kurulunca gökyüzü, ay, sis, alevler, hava ve malzemeyi kurar |
+| `castle_atmosphere.gd` | Şato kurulunca alevleri, havayı, süsleri ve malzemeyi kurar; kaliteyi ayarlar |
+| `sky/` | Gökyüzü, ay ışığı ve sis (`castle_air.gd`): temanın rengine günün ağarması, evin telaşı ve suyun altı biner |
 | `lights/` | Alev ve titreyen ışıklar |
 | `castle_walls.gd` | Plandaki duvarların yüzleri ve ışığın önünün açık olup olmadığı |
 | `castle_ledges.gd` | Boşluğun üstünde duran üst kat duvarlarının altındaki taş kiriş; duvar modellerinin altı açıktır |
@@ -17,7 +18,7 @@ Test: `tests/run.sh visuals`
 | `pieces/` | Modellere can veren kod: dönen dişliler, sarkaç, kule saati, kazan, şamdan, altın yığını, kamyonetin ışıkları |
 | `zones/` | Alanı veya zamanı olan engeller: su baskını, yer sisi, rüzgâr, altın zemin (serpili paralarla), çan ve horultu halkaları |
 | `materials/` | Duvar ve zemin modellerinin temaya göre boyanması, flama kumaşı ve on şatonun arması (`emblems/`) |
-| `effects/` | Boy hortumu, gürültü halkası, canlıların baş üstü işaretleri, eşya parıltısı, para; ejderhanın alevi, hayaletin ışıltısı, su sıçraması, uçuşan kırıklar, nefes, öksürük ve notalar |
+| `effects/` | Boy hortumu, gürültü halkası, canlıların baş üstü işaretleri, eşya parıltısı, para; ejderhanın alevi, hayaletin ışıltısı, su sıçraması, uçuşan kırıklar, nefes, öksürük ve notalar; saklananın ekranında saklandığı yerin içi (`peek_view.gd`) |
 
 ## Kalite
 
@@ -37,6 +38,8 @@ Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles
 - **Flamalar ve buz** burada asılır, plana konmaz: flama her odada boş duvarlara birer atlayarak, buz yalnızca kar yağan şatoda. Önünde mobilya, raf, tablo, kol veya merdiven olan duvar boş kalır. Rengi, modeli ve arması temadadır. Koridor sonu gibi çıkmaz odalar ve mahzenler flama almaz.
 - **Canlanan modeller** dosya adından tanınır, plana koymak yeter: `gear_*`, `clockwork_box`, `pendulum_great`, `ship_wheel`, `clock_face_large`, `cauldron`, `alembic`, `cooking_pot`, `kitchen_stove`, `toy_train`, `candelabra_floor`, `gold_pile_*`, `getaway_van`. Birbirine değen dişliler kendiliğinden ters yöne döner. Yer şamdanı ışığını kendi getirir, ayrıca `candle` noktası istemez.
 - **Kule saati** soygunun kalan süresini gösterir (`heist_time_changed`): süre bitince akrep ve yelkovan 12'dedir.
+- **Gün ağarması:** aynı sinyalle, soygunun son 150 saniyesinde ayın altındaki ufuktan gün ağarır, ay ışığı ve pencere huzmeleri ısınır. Yeni günün şatosu yine geceyle başlar.
+- **Saklanan oyuncu** yalnızca kendi ekranında sandığın ağzını, yatağın altını, dolabı veya perdeyi görür (`hide_entered`, `hide_exited`). Tür, saklanma noktasının `tag` alanından gelir; yeni bir tür için `PeekView.PLACES` ve shader'a ekle.
 - **Kaçış kamyoneti:** kasasındaki lamba hep yanar; günün hedefi dolunca (`loot_total_changed`) farları yanar, egzozu tüter.
 - **yapayzeka:** kedi `cats` grubunda ve `cat_id` alanlı, sahip `castle_owner` grubunda olunca işaretler kendiliğinden gelir. İsteğe bağlı `sign_height` işaretin yüksekliğidir. Öteki canlılar `obstacles` grubunda; hangi durumda hangi işaretin çıktığı `effects/obstacle_moods.gd` içindedir.
 - **Ejderha ve hayalet** görüntülerini `obstacle_state_changed` ilk geldiğinde bir kez takınır. Ejderhanın dumanı ve alevi `animation/creatures/dragon_clips.gd` içindeki nefes ve kükreme anlarına bağlıdır, süreler `effects/dragon_breath.gd` başındadır; `state` alanından okunur. Hayaletin gövdesi modeldeki `ghost` adlı boyadan tanınır.
@@ -53,9 +56,11 @@ Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles
 - Ay her şatoda güneydoğudadır; avluyu, güney ve doğu pencerelerini aydınlatır. Tavanları aydınlatmaz: gölgesinin payı kirişlere sızardı.
 - Dönen parçalar ve meşale kolları gölge düşürmez.
 - Su 4 saniyede kabarır ve çekilir; sis 2,5 saniyede dağılır.
+- Gün ağarması yalnızca görüntüdür: şatoyu az aydınlatır, kimsenin görmesini kolaylaştırıp zorlaştırmaz.
+- Saklanma görüntüsü ekranın ortasını hep açık bırakır.
 - Suda atılan adımın ve suya düşen eşyanın halkası ile sıçraması su yüzeyindedir; damlanın çokluğu gürültünün şiddetinden gelir.
 - 2,8 m ve üstündekilerin adımı yerden toz kaldırır.
-- Kameranın dibindeki duman, nefes ve nota soluklaşır: oyuncunun kendi ağzından çıkan önünü kapatmaz.
+- Kameranın dibindeki duman, nefes, nota ve boy okları soluklaşır: oyuncunun kendi çevresindekiler önünü kapatmaz.
 - Ejderhanın alevi kimseyi yakmaz; hayaletin 3,5 m'lik soluk ışığı oyunu etkilemez.
 - Gürültü halkası duyulma mesafesini bire bir göstermez, yalnızca şiddeti anlatır.
 - Yalnızca dinleyen, karar vermeyen kod: ağdan hiçbir şey geçmez.

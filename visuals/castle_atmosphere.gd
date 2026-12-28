@@ -5,8 +5,6 @@ extends Node3D
 
 enum Quality { LOW, MEDIUM, HIGH }
 
-## Ay güneydoğudadır: avluyu, cepheyi ve doğu ile güney pencerelerini aydınlatır.
-const MOON_ANGLES := Vector3(-38, 40, 0)
 const SHADOWS: Dictionary[Quality, int] = { Quality.LOW: 1, Quality.MEDIUM: 5, Quality.HIGH: 9 }
 const MSAA: Dictionary[Quality, Viewport.MSAA] = {
 	Quality.LOW: Viewport.MSAA_DISABLED, Quality.MEDIUM: Viewport.MSAA_2X, Quality.HIGH: Viewport.MSAA_4X,
@@ -31,8 +29,9 @@ const TALL_ROOM := 5.0     # m
 const FILL_EVERY := 8.0    # m, dolgu ışıklarının aralığı
 const FILL_BELOW_CEILING := 1.7
 const ALARM_SPEED := 0.6   # /sn
-const UNDERWATER_FOG := 0.22
-const UNDERWATER_COLOR := Color("1c6a70")
+const SINK_SPEED := 7.0    # /sn, baş suya girince görüşün bulanması
+const DAWN_TIME := 150.0   # sn, soygunun son bu kadarında gün ağarır
+const DAWN_STEP := 0.02    # gök her saniye değil, bu kadar değişince boyanır
 ## Seviye masasının ışık noktaları (LevelMarker, `tag`: torch, chandelier, fireplace).
 const LIGHT_GROUP := &"level_light"
 
@@ -45,14 +44,11 @@ const LIGHT_GROUP := &"level_light"
 @export var auto_quality := true
 
 var theme: CastleTheme
-var environment := Environment.new()
-var moon := DirectionalLight3D.new()
+var air := CastleAir.new()
 var lights: CastleLights
 var zones: HazardZones
 
-var _under_water := false
 var _frames := FrameWatch.new()
-var _alarm := 0.0
 var _alarm_target := 0.0
 ## Şatoya bağlı olan her şey; şato değişince birlikte silinir.
 var _dressing: Node3D
@@ -62,16 +58,12 @@ func _ready() -> void:
 	if auto_quality:
 		quality = quality_for(RenderingServer.get_video_adapter_type())
 	get_viewport().use_occlusion_culling = true
-	var world := WorldEnvironment.new()
-	world.environment = environment
-	add_child(world)
-	moon.rotation_degrees = MOON_ANGLES
-	moon.light_cull_mask &= ~CastlePaint.CEILING_LAYER
-	add_child(moon)
+	add_child(air)
 	EventBus.castle_ready.connect(_on_castle_ready)
 	EventBus.phase_changed.connect(_on_phase_changed)
 	EventBus.session_ended.connect(func(_reason: StringName) -> void: undress())
 	EventBus.owner_state_changed.connect(func(state: EventBus.OwnerState) -> void: _alarm_target = ALARM[state])
+	EventBus.heist_time_changed.connect(_on_heist_time)
 	if theme == null:
 		use_theme(CastleThemes.for_day(1))
 
@@ -114,7 +106,7 @@ func undress() -> void:
 	_dressing = null
 	lights = null
 	zones = null
-	_alarm = 0.0
+	air.alarm = 0.0
 	_alarm_target = 0.0
 
 ## Kurulmuş şatoyu giydirir. Yeniden çağrılınca eskisini siler; şato sahneden kalkınca süsleri de kalkar.
@@ -163,7 +155,7 @@ func _furnish(castle: Level) -> void:
 	var shafts := MoonShafts.new()
 	_dressing.add_child(shafts)
 	shafts.global_transform = castle.global_transform
-	shafts.setup(castle.layout, theme, -moon.global_basis.z * castle.global_basis)
+	shafts.setup(castle.layout, air.moon, castle.global_basis)
 	var hangings := WallHangings.new()
 	_dressing.add_child(hangings)
 	hangings.global_transform = castle.global_transform
@@ -249,89 +241,41 @@ func add_hazards(hazards: Array[Marker3D], castle_transform := Transform3D.IDENT
 
 func use_theme(value: CastleTheme) -> void:
 	theme = value
-	_paint_sky()
-	_paint_air()
+	air.use_theme(theme)
 	_apply_quality()
 
-func _paint_sky() -> void:
-	var paint := ShaderMaterial.new()
-	paint.shader = preload("sky/night_sky.gdshader")
-	paint.set_shader_parameter(&"top_color", theme.sky_top)
-	paint.set_shader_parameter(&"horizon_color", theme.sky_horizon)
-	paint.set_shader_parameter(&"hills_color", theme.hills)
-	paint.set_shader_parameter(&"moon_color", theme.moon)
-	paint.set_shader_parameter(&"clouds", theme.clouds)
-	paint.set_shader_parameter(&"stars", theme.stars)
-	paint.set_shader_parameter(&"aurora", theme.aurora)
-	paint.set_shader_parameter(&"aurora_color", theme.aurora_color)
-	var sky := Sky.new()
-	sky.sky_material = paint
-	sky.radiance_size = Sky.RADIANCE_SIZE_128
-	sky.process_mode = Sky.PROCESS_MODE_QUALITY
-	environment.background_mode = Environment.BG_SKY
-	environment.sky = sky
-	moon.light_color = theme.moonlight
-	moon.light_energy = theme.moonlight_energy
-	moon.light_angular_distance = 0.0
-	moon.shadow_enabled = true
-	moon.shadow_blur = 1.4
-
-func _paint_air() -> void:
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = theme.ambient
-	environment.ambient_light_energy = theme.ambient_energy
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_white = 4.0
-	environment.tonemap_exposure = 1.15
-	_under_water = false
-	environment.fog_enabled = true
-	environment.fog_light_color = theme.fog
-	environment.fog_density = theme.fog_density
-	environment.fog_sky_affect = 0.0
-	environment.adjustment_enabled = true
-	environment.adjustment_saturation = theme.saturation
-	environment.adjustment_contrast = theme.contrast
-	environment.glow_intensity = 0.6
-	environment.glow_bloom = 0.04
-	environment.glow_hdr_threshold = 1.0
-	environment.ssao_radius = 0.9
-	environment.ssao_intensity = 2.2
-	environment.ssao_light_affect = 0.15
-	environment.volumetric_fog_density = theme.fog_density * 1.6
-	environment.volumetric_fog_albedo = theme.fog.lerp(Color.WHITE, 0.6)
-	environment.volumetric_fog_length = 40.0
-	environment.volumetric_fog_ambient_inject = 0.2
-
 func _apply_quality() -> void:
-	environment.glow_enabled = quality != Quality.LOW
-	environment.ssao_enabled = quality != Quality.LOW
-	environment.volumetric_fog_enabled = quality == Quality.HIGH
+	air.environment.glow_enabled = quality != Quality.LOW
+	air.environment.ssao_enabled = quality != Quality.LOW
+	air.environment.volumetric_fog_enabled = quality == Quality.HIGH
 	if is_inside_tree():
 		get_viewport().msaa_3d = MSAA[quality]
 		get_viewport().scaling_3d_scale = SHARPNESS[quality]
-	moon.directional_shadow_mode = MOON_SPLITS[quality]
-	moon.directional_shadow_max_distance = MOON_REACH[quality]
+	air.moon.directional_shadow_mode = MOON_SPLITS[quality]
+	air.moon.directional_shadow_max_distance = MOON_REACH[quality]
 	if lights:
 		lights.shadow_count = SHADOWS[quality]
 
+## Süre azaldıkça gökyüzü ağarır: pencereye bakan, gitme vaktinin geldiğini görür.
+func _on_heist_time(seconds_left: int) -> void:
+	var dawn := clampf(1.0 - seconds_left / DAWN_TIME, 0.0, 1.0)
+	if absf(dawn - air.dawn) >= DAWN_STEP:
+		air.dawn = dawn
+
 ## Başı suyun altında kalan oyuncu bulanık görür.
-func _update_water_view() -> void:
+func _update_water_view(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var under := zones != null and camera != null and zones.is_submerged(camera.global_position)
-	if under == _under_water:
-		return
-	_under_water = under
-	environment.fog_density = UNDERWATER_FOG if under else theme.fog_density
-	environment.fog_light_color = UNDERWATER_COLOR if under else theme.fog
+	var sunk := move_toward(air.sunk, float(under), delta * SINK_SPEED)
+	if sunk != air.sunk:
+		air.sunk = sunk
 
 func _process(delta: float) -> void:
-	_update_water_view()
+	_update_water_view(delta)
 	if auto_quality and _dressing and quality > Quality.LOW and _frames.is_slow(delta):
 		quality = (quality - 1) as Quality
-	if _alarm == _alarm_target:
+	if air.alarm == _alarm_target:
 		return
-	_alarm = move_toward(_alarm, _alarm_target, delta * ALARM_SPEED)
+	air.alarm = move_toward(air.alarm, _alarm_target, delta * ALARM_SPEED)
 	if lights:
-		lights.alarm = _alarm
-	environment.ambient_light_energy = theme.ambient_energy * lerpf(1.0, 1.25, _alarm)
+		lights.alarm = air.alarm
