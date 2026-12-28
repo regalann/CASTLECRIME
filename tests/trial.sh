@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Beş oyunculu soygun: beş ayrı oyun aynı odada kendi başına oynar, sonunda gördükleri karşılaştırılır.
-#   tests/trial.sh                 on şatonun hepsi, şato başına yaklaşık 55 saniye
+#   tests/trial.sh                 on şatonun hepsi, şato başına yaklaşık 75 saniye
 #   tests/trial.sh 3 7             3. ve 7. gün
-#   tests/trial.sh 3 --time=90     90 saniye oynarlar (yazılmazsa 40)
+#   tests/trial.sh 3 --time=90     90 saniye oynarlar (yazılmazsa 60)
 #   tests/trial.sh 3 --giant       önce dört cüce ve bir dev olurlar
 #   tests/trial.sh 3 --bad-net     kötü internet: 80-110 ms gecikme, %5 kayıp
 #   tests/trial.sh 3 --outage=8    ortasında bağlantı 8 saniye kesilir

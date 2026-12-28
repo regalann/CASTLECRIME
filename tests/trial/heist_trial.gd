@@ -89,7 +89,7 @@ func summary() -> Dictionary:
 func _hold_trial() -> void:
 	var day := _options["--day"].to_int()
 	var summaries: Array[Dictionary] = []
-	if await _open_room(day) and await _play(_options.get("--time", "40").to_float()):
+	if await _open_room(day) and await _play(_options.get("--time", "60").to_float()):
 		await _compare()
 		summaries = await _summaries()
 	await _close_room()
