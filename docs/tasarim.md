@@ -1,0 +1,103 @@
+# CASTLECRIME: ortak tasarım ve mimari
+
+Her ajan işe başlamadan önce bu belgeyi ve `ajanlar.md` dosyasını okur. Bir kural burada yazıyorsa ona uyulur; değişmesi gerekiyorsa mimari masasına yazılır.
+
+**Motor:** karar bekleniyor, öneri Godot 4.8. Karar gelene kadar motora özgü kod yazılmaz; tasarım, tablo ve kaynak araştırması yapılabilir. 1, 2, 3 ve 6. bölümler motordan bağımsızdır.
+
+**İşaretler:** [E] oyun sahibinin isteği. [V] bizim varsayımımız; oyun sahibi isterse değişir.
+
+## 1. Oyun
+
+Beş arkadaş gece bir şatoya girer, eşya çalar ve her gün belirlenen değere ulaşmaya çalışır. [E] Komikliği, boyların arkadaşlar arasında el değiştirmesinden ve herkesin birbirini duymasından gelir.
+
+Günün akışı:
+
+1. **Lobi:** oyuncular toplanır, günün hedefini görür.
+2. **Soygun:** 10 dakika. [V] Eşyalar şatodan çıkarılıp arabaya konunca sayılır. [V]
+3. **Sonuç:** toplam hedefe ulaştıysa ertesi gün başlar ve hedef artar. Ulaşmadıysa oyun biter, 1. güne dönülür. [V]
+
+1-5 kişiyle oynanır; hedef beş kişiye göre ayarlanır. [V]
+
+## 2. Mekanikler
+
+### Boy aktarımı
+- Herkes 1,85 m başlar. [E] En az 1,00 m, en çok 2,70 m. [V]
+- Veren oyuncu, 2 m içindeki arkadaşına bakıp tuşa basılı tutar; saniyede 25 cm geçer. Boy yalnızca verilir, zorla alınamaz. [V]
+- Takımın toplam boyu hiç değişmez. [V]
+- Her gün başında herkes 1,85 m'ye döner. [V]
+
+| | Kısalınca | Uzayınca |
+|---|---|---|
+| Hız [E] | artar, en çok 1,25 kat | düşer, en az 0,65 kat |
+| Ayak sesi [E] | azalır, en az 0,5 kat | artar, en çok 1,8 kat |
+| Konuşma sesi [E] | incelir, perde 1,45 | kalınlaşır, perde 0,70 |
+| Uzanma | alçalır | yükselir (boy + 35 cm) |
+| Saklanma | dar yerlere sığar | çoğu yere sığmaz |
+
+Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [E] Değişim iki yönde de anlık değil, akıcıdır.
+
+### Gürültü sayacı
+- 0-100 arası tek sayaç, herkesin ekranında görünür. Adım, konuşma şiddeti ve düşen eşya doldurur; sessizlikte saniyede 3 azalır.
+- 100 olunca şato sahibi uyanır. [E]
+- Konuşma şiddeti, perde değişmeden önceki mikrofon sesinden ölçülür. Boy konuşmanın gürültüsünü değiştirmez, yalnızca perdesini değiştirir. [V]
+- Bugünkü sayılarla: tek yürüyen kişi sahibi uyandırmaz, beş kişi birden yürürse 100 saniyede, beşi koşarsa 7 saniyede uyanır, tek kişi aralıksız bağırırsa 20 saniyede uyanır.
+
+### Kedi
+- Uyur. Yakınındaki adım veya konuşma onu önce kıpırdatır, sonra uyandırır. [E] Kedi sayacı değil, kendi duyduğunu dinler.
+- Uyanınca en yakın hırsızı kovalar. [E] Yakalarsa oyuncu elindekini düşürür ve kedi miyavlar; bu da sayacı doldurur. [V]
+- 2,20 m ve üstü bir oyuncu yaklaşırsa kedi kaçar. [E, sayı V] Bir arkadaştan 35 cm almak yeter.
+- Mutfaktan alınan süt envanterde taşınır, kedinin önüne konunca kedi 45 saniye onunla oyalanır. [E, süre V]
+
+### Şato sahibi
+- Sayaç dolunca uyanır ve hırsızları aramaya çıkar. [E] Arama 90 saniye sürer. [V]
+- Oyuncular dolap, yatak altı, sandık, perde arkası gibi yerlerin içine girip saklanır. [E]
+- Her saklanma yerinin en fazla boyu vardır: sandık 1,30 m, yatak altı 1,60 m, dolap 2,00 m, perde sınırsız ama ayakları görünür. [V] Böylece uzun arkadaş saklanmak için boyunu geri vermek zorunda kalır.
+- Saklanırken konuşan oyuncu duyulur. [V]
+- Gördüğünü kovalar. Yakaladığını zindana atar; bir arkadaşı kapıyı açınca çıkar. Herkes zindandaysa gün biter. [V]
+- Kimseyi bulamayınca döner, "Ev sahibi uyumaya gitti" uyarısı çıkar [E] ve sayaç sıfırlanır. [V]
+
+### Eşyalar
+- Her eşyanın değeri, ağırlığı ve durduğu yükseklik vardır. Yüksekteki değerli eşya boy ister. [E]
+- Envanter: 3 küçük eşya. Büyük eşya elde taşınır ve yavaşlatır; bazıları iki kişi ister. [V]
+- Kırılgan eşya düşünce değerinin bir kısmını kaybeder ve gürültü yapar. [V]
+
+## 3. Görünüm
+
+Sade, köşeli, abartılı oranlı karakterler; mum ışığı ve ay ışığıyla aydınlanan sıcak bir şato. Korkunç değil, komik. Düşük poligon seçimi hem performans hem depo boyutu içindir. [V] Arayüz dili Türkçe ve İngilizce; metinler koda gömülmez, anahtarla çağrılır. [V]
+
+## 4. Mimari (Godot 4.8 önerisine göre)
+
+- **Dil:** GDScript, tip belirterek.
+- **Ağ:** oyunculardan biri host olur. Host şunlara karar verir: boylar, gürültü sayacı, kedi, şato sahibi, eşyalar, para, gün. İstemci istek gönderir, sonucu bekler.
+- **Hareket istisnası:** her oyuncu kendi hareketini kendi makinesinde yürütür, host hızı boya göre denetler. Gecikme böyle hissedilmez.
+- **Bağlantı:** geliştirirken Godot'nun ENet'i, yayında Steam (GodotSteam). Oyun kodu yalnızca Godot'nun `MultiplayerAPI` arayüzünü bilir.
+- **Ses:** mikrofon, Opus ile sıkıştırma, güvenilmez kanal, 3B hoparlör. Her oyuncunun kendi ses yolu ve perde efekti vardır; perde dinleyenin makinesinde `HeightRules.voice_pitch` ile ayarlanır. Aday eklenti TwoVoip (MIT, Godot 4.6+), oyunda henüz denenmedi. Perde efektinin gecikmesi ve ses kalitesi projenin en büyük teknik riski, ilk o denenir.
+- **Konuşan sistemler:** sistemler birbirini doğrudan çağırmaz, `EventBus` sinyallerini kullanır.
+
+Hazır dosyalar:
+
+| Dosya | İçindeki |
+|---|---|
+| `core/tuning.gd` | Bütün denge sayıları. Başka yere sayı yazılmaz. |
+| `core/height_rules.gd` | Boydan hız, ses, perde, uzanma ve aktarım |
+| `core/noise_rules.gd` | Duyma yarıçapı ve sayaç |
+| `core/day_rules.gd` | Günün hedefi |
+| `core/event_bus.gd` | Ortak durumlar ve sinyaller |
+| `tests/run_tests.gd` | Yukarıdakilerin testleri |
+
+## 5. Birlikte çalışma kuralları
+
+1. Her klasörün tek sahibi vardır (`ajanlar.md`). Başkasının klasörüne yazma; sahibine söyle.
+2. `core/` mimarinindir, içindeki `tuning.gd` sayıları gameplay'indir. Sinyal eklemek serbest, var olanı değiştirmek değil.
+3. Başkasının işi hazır değilse sahtesini kendi klasöründe yap, sinyal adlarına uy.
+4. Her sahne tek başına açılıp denenebilsin.
+5. Ağ sınıfına bağlı her özellik en az iki oyuncuyla denenir.
+6. Testler: `godot --headless --path . --import`, sonra `godot --headless --path . --script res://tests/run_tests.gd`. Godot'yu GitHub'daki `godotengine/godot` 4.8-stable sürümünden indir. `/mnt/project-files` ağ diskidir; projeyi kendi diskine kopyalayıp orada çalıştır.
+7. Dosya ve sınıf adları İngilizce, açıklamalar ve oyuncunun gördüğü Türkçe.
+
+## 6. Depo ve dosya boyutu
+
+- GitHub 100 MiB üstü tek dosyayı kabul etmez, deponun 1 GB altında kalmasını önerir. Ücretsiz hesapta büyük dosya alanı (LFS) ayda 10 GB depolama ve 10 GB indirmedir.
+- Hedefimiz: depo 500 MB altında, tek dosya 20 MB altında. Model `.glb`, doku en çok 1024 px, müzik `.ogg`.
+- Blender ve Photoshop kaynakları ile oyun çıktıları depoya girmez.
+- Yalnızca lisansı ticari kullanıma izin veren asset girer (CC0 tercih); her biri `assets/LISANSLAR.md` dosyasına yazılır.
