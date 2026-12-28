@@ -47,6 +47,10 @@ func _play() -> void:
 		var mark := MoodSign.new()
 		mark.mood = mood
 		add_child(mark)
+	# Saklananın başı hırsız modelinden bir kez kesilir, o da burada olsun.
+	var head := MeshInstance3D.new()
+	head.mesh = PeekingHead.head_mesh()
+	add_child(head)
 	for paint: Material in [GhostGlow.paint(), SleepBubble.paint(), TideWater.paint(CastleTheme.new())]:
 		var ball := MeshInstance3D.new()
 		ball.mesh = Particles.puff_mesh(0.2)
