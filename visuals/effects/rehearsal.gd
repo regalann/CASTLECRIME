@@ -40,6 +40,9 @@ func _play() -> void:
 	var dizzy := DizzyView.new()
 	add_child(dizzy)
 	dizzy.rehearse()
+	var sack := SackView.new()
+	add_child(sack)
+	sack.rehearse()
 	for mood: MoodSign.Mood in MoodSign.Mood.values():
 		var mark := MoodSign.new()
 		mark.mood = mood

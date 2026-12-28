@@ -24,6 +24,7 @@ var peek := PeekView.new()
 var shake := CameraShake.new()
 var trails := ThrowTrails.new()
 var dizzy := DizzyView.new()
+var sack := SackView.new()
 
 var _signs: Dictionary[Node3D, MoodSign] = {}
 ## Kendine özgü görüntüsü takılmış canlılar.
@@ -35,10 +36,12 @@ func _ready() -> void:
 	add_child(rings)
 	add_child(mouths)
 	add_child(LootGlints.new())
+	add_child(LidEffects.new())
 	add_child(peek)
 	add_child(shake)
 	add_child(trails)
 	add_child(dizzy)
+	add_child(sack)
 	add_child(EffectRehearsal.new())
 	EventBus.noise_made.connect(_on_noise)
 	EventBus.height_flow_started.connect(_on_flow_started)
@@ -192,11 +195,8 @@ func _on_owner_dazed(seconds: float) -> void:
 	var stars := daze(castle_owner, seconds)
 	stars.add_chicks()
 	OwnerRage.of(_head(castle_owner)).grow(seconds)
-	# Başı dönerken soru ya da ünlem işareti görünmez.
-	var mark: MoodSign = _signs.get(castle_owner)
-	if mark and mark.visible:
-		mark.hide()
-		stars.tree_exiting.connect(mark.show)
+	if _signs.has(castle_owner):
+		_signs[castle_owner].yield_to(stars)
 
 ## Sersemleyen kendi ekranında başka bir görüntü görür, başındaki yıldızları ötekiler görür.
 func _on_player_stunned(peer_id: int, by_peer_id: int, seconds: float) -> void:
@@ -249,10 +249,14 @@ func daze(who: Node3D, time: float) -> DizzyStars:
 
 ## Kafasının bağlantı noktası; insan görüntüsü olmayanda gövdenin kendisi.
 func _head(who: Node3D) -> Node3D:
+	var view := _view(who)
+	return view.bone_socket(&"Head") if view else who
+
+func _view(who: Node3D) -> HumanView:
 	for view in who.get_children():
 		if view is HumanView:
-			return (view as HumanView).bone_socket(&"Head")
-	return who
+			return view
+	return null
 
 func _on_obstacle_state(obstacle_id: int, tag: StringName, state: int) -> void:
 	if tag == &"glass" and state == GLASS_BROKEN:
@@ -288,10 +292,23 @@ func set_mood(who: Node3D, mood: MoodSign.Mood, size := 0.38) -> void:
 		who.tree_exiting.connect(func() -> void: _signs.erase(who))
 	_signs[who].mood = mood
 
+## Yakalanan o anda zindana taşınır; kendisi çuvalın içini, ötekiler sahibin ellerinde tepinen çuvalı görür.
+## Oyuna dönen tutsak yeniden yakalanmış sayılır; o sırada sahip uyuyorsa ortada görülecek bir şey yoktur.
 func _on_player_caught(peer_id: int) -> void:
+	if peer_id == Net.my_id():
+		sack.pull_over()
+		return
+	var castle_owner := get_tree().get_first_node_in_group(&"castle_owner") as Node3D
+	if castle_owner == null or castle_owner.get(&"state") == EventBus.OwnerState.SLEEPING:
+		return
+	Particles.burst(self, castle_owner.global_transform * Vector3(0, 1.1, -0.8), 10, 0.9, Particles.star_mesh(0.14), Color("ff5a4a"), 3.0, 3.0)
 	var who := body(peer_id)
-	if who:
-		Particles.burst(self, who.global_position + Vector3.UP * _height(who), 10, 0.9, Particles.star_mesh(0.14), Color("ff5a4a"), 3.0, 3.0)
+	var thief := _view(who) as ThiefView if who else null
+	var holder := _view(castle_owner)
+	if thief and holder:
+		var bag := BaggedThief.lift(self, holder, thief, _height(who))
+		if _signs.has(castle_owner):
+			_signs[castle_owner].yield_to(bag)
 
 func _on_player_freed(peer_id: int) -> void:
 	var who := body(peer_id)

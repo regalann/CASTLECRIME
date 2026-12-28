@@ -153,7 +153,7 @@ func _furnish(castle: Level) -> void:
 	skyline = CastleSkyline.new()
 	var prints := Footprints.new()
 	prints.zones = zones
-	for part: Node3D in [CastleLedges.new(), WallHangings.new(), FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), YardMeadow.new(), NightLife.new(), skyline, prints]:
+	for part: Node3D in [CastleLedges.new(), WallHangings.new(), FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), YardMeadow.new(), NightLife.new(), skyline, prints]:
 		_dressing.add_child(part)
 		part.global_transform = castle.global_transform
 		part.call(&"setup", castle.layout, theme)

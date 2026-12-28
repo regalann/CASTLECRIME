@@ -42,10 +42,8 @@ func _on_entered(spot_id: int, peer_id: int) -> void:
 	if peer_id != Net.my_id():
 		return
 	_inside = true
-	_paint.set_shader_parameter(&"place", PLACES[&"wardrobe"])
-	for marker: Node in get_tree().get_nodes_in_group(LevelMarker.GROUPS[LevelMarker.Kind.HIDE]):
-		if marker.get(&"id") == spot_id:
-			_paint.set_shader_parameter(&"place", PLACES.get(marker.get(&"tag"), PLACES[&"wardrobe"]))
+	var spot := LidEffects.find(get_tree(), spot_id)
+	_paint.set_shader_parameter(&"place", PLACES.get(spot.get(&"tag") if spot else &"", PLACES[&"wardrobe"]))
 
 func _process(delta: float) -> void:
 	_open = move_toward(_open, float(_inside), delta / SLIDE_TIME)
