@@ -1,10 +1,16 @@
 class_name CrewRow
 extends Control
-## Ekip, ekranın tabanında yan yana dikilir; herkes gerçek boyunda. Arkadaki çizgiler boy ölçer duvarıdır.
+## Ekip, ekranın tabanında yan yana dikilir. 1,00-2,70 m arası gerçek oranındadır; cücenin kazağı görünsün,
+## dev ekranı kaplamasın diye uçlar sıkışır ve oralarda metre herkes için yazılır.
 ## Lobi aynı satırı büyük çizer.
+
+## 0,50 m'lik cüce bu boyda çizilir.
+const DWARF := 0.70
 
 @export var per_metre := 82.0
 @export var spacing := 94.0
+## 7,25 m'lik dev bu boyda çizilir.
+@export var giant := 4.40
 @export var name_size := 20.0
 ## Lobide herkesin boyu ve hazır işareti yazılır.
 @export var lobby := false
@@ -65,8 +71,13 @@ func _draw() -> void:
 			x += spacing
 
 
+func shown_height(height: float) -> float:
+	return HeightRules.curve(height, [DWARF, Tuning.HEIGHT_SMALL, Tuning.HEIGHT_BASE, Tuning.HEIGHT_TALL, giant])
+
+
 func _draw_member(ink: Ink, member: CrewBook.Member, foot: Vector2) -> void:
 	var height := _heights[member.peer_id].value[0]
+	var shown := shown_height(height)
 	var seed := member.peer_id % 17
 	var mouth := 0.0
 	if member.talking:
@@ -74,31 +85,31 @@ func _draw_member(ink: Ink, member: CrewBook.Member, foot: Vector2) -> void:
 		mouth = 0.35 + 0.65 * absf(sin(_time * 9.0 * HeightRules.voice_pitch(height)))
 	var look := Vector2(roundf(sin(_time * 0.7 + seed)), 0.0)
 	var blink := fmod(_time + seed * 0.9, 4.3) < 0.13 and not UiSettings.reduce_motion
-	var top := foot.y - (height + _hat_height(member.slot)) * per_metre
+	var top := foot.y - (shown + _hat_height(member.slot)) * per_metre
 	if member.hidden:
 		_draw_hidden(ink, member, foot, look, blink)
 		top = foot.y - (0.82 + _hat_height(member.slot)) * per_metre
 	else:
 		if member.grabbed and not UiSettings.reduce_motion:
 			foot.x += sin(_time * 40.0) * 0.03 * per_metre
-		ThiefFigure.draw(ink, foot, per_metre, height, member.slot, mouth, look, blink)
+		ThiefFigure.draw(ink, foot, per_metre, shown, member.slot, mouth, look, blink)
 		ink.flush(self)
 	if member.caught:
 		top = minf(top, foot.y - 1.95 * per_metre)
 		_draw_bars(ink, foot, foot.y - top + 0.06 * per_metre)
 	if member.talking and not member.caught:
-		_draw_voice(ink, foot + Vector2(0.24, -height + 0.33) * per_metre, height)
-	_draw_labels(member, foot.x, top - 10.0, height)
+		_draw_voice(ink, foot + Vector2(0.24, -shown + 0.33) * per_metre, height)
+	_draw_labels(member, foot.x, top - 10.0)
 	if member.grabbed:
 		_name.fill = UiPalette.ALARM
-		StretchType.draw(self, "!", foot + Vector2(0.34, -height * 0.5) * per_metre, per_metre * 0.5, _name, [130.0])
+		StretchType.draw(self, "!", foot + Vector2(0.34, -shown * 0.5) * per_metre, per_metre * 0.5, _name, [130.0])
 
 
 static func _hat_height(slot: int) -> float:
 	return [0.15, 0.14, 0.30, 0.09, 0.22][posmod(slot, 5)]
 
 
-func _draw_labels(member: CrewBook.Member, x: float, y: float, height: float) -> void:
+func _draw_labels(member: CrewBook.Member, x: float, y: float) -> void:
 	var me := member.peer_id == book.local_id
 	_name.fill = UiPalette.CREAM if me or lobby else UiPalette.CREAM_DIM.lightened(0.25)
 	var label := _fit(StretchType.upper(member.name), spacing - 8.0)
@@ -106,11 +117,16 @@ func _draw_labels(member: CrewBook.Member, x: float, y: float, height: float) ->
 	if lobby and member.ready:
 		_draw_tick(Vector2(x + StretchType.width(label, name_size, _name) * 0.5 + 8.0, y))
 	y -= name_size + 9.0
-	if me or lobby:
+	if me or lobby or is_extreme(member.height):
 		_mine.fill = CrewBook.color(member.slot).lightened(0.15)
 		# Kendi boyunun yazısı da onunla birlikte hafifçe uzar
-		var tall := 100.0 + 45.0 * (height / Tuning.HEIGHT_BASE - 1.0)
-		StretchType.draw_centered(self, UiText.metres(height), Vector2(x, y), name_size * 1.4, _mine, [tall], [], true)
+		var tall := HeightRules.curve(member.height, [80.0, 82.0, 100.0, 120.0, 140.0])
+		StretchType.draw_centered(self, UiText.metres(member.height), Vector2(x, y), name_size * 1.4, _mine, [tall], [], true)
+
+
+## Çizimi sıkışan boylar: cüce veya dev.
+static func is_extreme(height: float) -> bool:
+	return height < Tuning.HEIGHT_SMALL or height > Tuning.HEIGHT_TALL
 
 
 ## Hazır işareti.

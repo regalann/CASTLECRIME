@@ -16,6 +16,9 @@ class Member:
 
 signal changed
 
+## Bundan uzun oyuncu çömelse de 3 m'lik kapılardan geçemez (docs/tasarim.md, Boy aktarımı).
+const DOOR_MAX_HEIGHT := 4.8
+
 ## Sıra numarasına göre.
 var members: Array[Member] = []
 var local_id := 1
@@ -62,6 +65,27 @@ func local() -> Member:
 
 func by_id(id: int) -> Member:
 	return _known.get(id)
+
+
+## Kendi boyu kapılardan geçmeye izin vermiyorsa true.
+func stuck_in_room() -> bool:
+	return local() != null and local().height > DOOR_MAX_HEIGHT
+
+
+## Bu oyuncu `needed` boya çıksın diye en az kaç arkadaşın boyu gerekir. Ekibin bütün boyu yetmiyorsa 0.
+func friends_needed(needed: float) -> int:
+	var spare: Array[float] = []
+	for member in members:
+		if member.peer_id != local_id:
+			spare.append(member.height - Tuning.HEIGHT_MIN)
+	spare.sort()
+	spare.reverse()
+	var gap := needed - local().height
+	for i in spare.size():
+		gap -= spare[i]
+		if gap <= 0.001:
+			return i + 1
+	return 0
 
 
 static func color(slot: int) -> Color:
