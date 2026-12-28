@@ -99,7 +99,8 @@ func _grow_to(me: PlayerBody, height: float) -> void:
 		return
 	_go_to_van()
 	await frames(5)
-	Net.movement.teleport(friend, me.global_position + Vector3(-1.0, 0.0, 0.0))
+	# Arabanın öteki yanı: araba tarafına ışınlanan arkadaş kasanın içinde kalır, araya duvar girmiş sayılır.
+	Net.movement.teleport(friend, me.global_position + Vector3(1.0, 0.0, 0.0))
 	await frames(15)
 	await link.ask(friend, &"give", [1])
 	await _until(func() -> bool: return Net.height_of(1) >= height, 5.0)
