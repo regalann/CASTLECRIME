@@ -57,6 +57,11 @@ const CAT_MILK_TIME := 45.0      # sn
 # Şato sahibi
 const OWNER_SEARCH_TIME := 90.0  # sn
 
+# Saklanma yerine sığan en uzun oyuncu (m)
+const HIDE_MAX: Dictionary[StringName, float] = {
+	&"chest": 1.30, &"bed": 1.60, &"wardrobe": 2.00, &"curtain": INF,
+}
+
 # Gün
 const HEIST_TIME := 600.0        # sn
 const QUOTA_FIRST_DAY := 500
