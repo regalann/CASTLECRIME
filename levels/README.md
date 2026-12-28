@@ -2,7 +2,8 @@
 
 | Dosya | İçindeki |
 |---|---|
-| `castle.tscn` | Zemin kat |
+| `castles/castle_01.tscn` | İlk şatonun zemin katı |
+| `castles/castle_list.gd` | Hangi gün hangi şato: `CastleList.scene_for_day(day)` sahne yolunu verir |
 | `small_room.tscn` | Birinci hedef için tek oda: iki oyuncu, iki yüksek eşya, bir alçak geçit |
 | `layouts/` | Planlar: odalar, kapılar, mobilya, noktalar. Yerleşimi değiştirmek için burayı düzenle |
 | `level.gd` | Plandan geometri, çarpışma, yürünebilir alan ve noktaları kurar |
