@@ -1,6 +1,6 @@
 class_name CastleList
 extends RefCounted
-## Hangi gün hangi şatoda geçilir. Yeni şato, listenin sonuna bir satırdır.
+## Hangi gün hangi sahne açılır. Sıra ve engeller `core/castles.gd` içindedir; burada kurulmuş olanlar yazar.
 
 const PATHS: Array[String] = [
 	"res://levels/castles/castle_01.tscn",

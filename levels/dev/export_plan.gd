@@ -1,80 +1,115 @@
 extends SceneTree
-## Kat planını yeniden çizer: godot --headless --path . --script res://levels/dev/export_plan.gd
+## Her şatonun planını SVG olarak yazar, uzaktan bakıp gözden geçirmek için:
+## godot --headless --path . --script res://levels/dev/export_plan.gd [klasör]
 
-const S := 30.0
-const PAD := 30.0
-const LEGEND := 70.0
-const K := LevelMarker.Kind
+const SCALE := 14.0
+const MARGIN := 24.0
+const COLORS: Dictionary[LevelMarker.Kind, String] = {
+	LevelMarker.Kind.LOOT: "#e0a800", LevelMarker.Kind.HIDE: "#2f9e44", LevelMarker.Kind.HAZARD: "#e03131",
+	LevelMarker.Kind.SWITCH: "#9c36b5", LevelMarker.Kind.TOOL: "#1c7ed6", LevelMarker.Kind.PLAYER_SPAWN: "#495057",
+	LevelMarker.Kind.OWNER_BED: "#862e9c", LevelMarker.Kind.CELL: "#212529",
+}
+const PASSAGE_COLORS: Dictionary[LevelLayout.Edge, String] = {
+	LevelLayout.Edge.DOOR: "#a5673f", LevelLayout.Edge.WIDE: "#d9b382", LevelLayout.Edge.CRAWL: "#37b24d",
+	LevelLayout.Edge.GAP: "#66d9e8", LevelLayout.Edge.CELL: "#495057",
+}
 
-func _initialize() -> void:
-	var layout: LevelLayout = load("res://levels/layouts/ground_floor.gd").new()
-	var out := PackedStringArray()
-	var bounds := layout.rooms[0].rect
-	for r in layout.rooms:
-		bounds = bounds.merge(r.rect)
-	var w := bounds.size.x * S + PAD * 2.0
-	var h := bounds.size.y * S + PAD * 2.0 + LEGEND
-	out.append('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" font-family="sans-serif">' % [w, h])
-	out.append('<rect width="%d" height="%d" fill="#f6f2ea"/><g transform="translate(%d,%d)">' % [w, h, PAD, PAD])
-	for r in layout.rooms:
-		var fill := "#dfe8d3" if r.open_sky else ("#e3e5ea" if r.floor_look == LevelLayout.Look.STONE else "#fffdf8")
-		out.append(_rect(r.rect, fill, 'stroke="#3b3a40" stroke-width="7"'))
-	for o in layout.openings:
-		var half := o.size.x / 2.0
-		var from := Vector2(o.line, o.center - half) if o.on_x else Vector2(o.center - half, o.line)
-		var to := Vector2(o.line, o.center + half) if o.on_x else Vector2(o.center + half, o.line)
-		var color: String = {&"crawl": "#e0407b", &"cell": "#7c7f88"}.get(o.tag, "#fffdf8")
-		out.append('<path d="M%.0f %.0fL%.0f %.0f" stroke="%s" stroke-width="8"/>' % [from.x * S, from.y * S, to.x * S, to.y * S, color])
-	for b in layout.blocks:
-		if b.box.position.y > 1.0:
-			continue
-		var fill: String = {LevelLayout.Look.HIDE: "#3f9c7d", LevelLayout.Look.STAND: "#f0d48a", LevelLayout.Look.STONE: "#a9adb8"}.get(b.look, "#c9ad91")
-		out.append(_rect(Rect2(b.box.position.x, b.box.position.z, b.box.size.x, b.box.size.z), fill, ""))
-	for s in layout.stairs:
-		var run := Vector2(s.to.x - s.from.x, s.to.z - s.from.z)
-		var side := run.normalized().orthogonal() * s.width / 2.0
-		for i in 13:
-			var p := Vector2(s.from.x, s.from.z) + run * i / 12.0
-			out.append('<path d="M%.0f %.0fL%.0f %.0f" stroke="#7c7f88" stroke-width="2"/>' % [(p + side).x * S, (p + side).y * S, (p - side).x * S, (p - side).y * S])
-	for r in layout.rooms:
-		var c := r.rect.get_center() * S + Vector2(0, 44 if r.rect.size.y > 3 else 6)
-		out.append(_text(c, r.title, 20, "#2b2a30", 'font-weight="bold"'))
-	for p in layout.points:
-		var at := Vector2(p.pos.x, p.pos.z) * S
-		match p.kind:
-			K.LOOT:
-				var need := p.pos.y - Tuning.REACH_ABOVE_HEAD
-				var high := need > Tuning.HEIGHT_BASE
-				out.append(_dot(at, 7, "#d9480f" if high else "#e9b10a"))
-				if high:
-					var inward := (layout.room_by_id(p.room).rect.get_center() * S - at)
-					var push := Vector2(0, signf(inward.y) * 22) if absf(inward.y) / layout.room_by_id(p.room).rect.size.y > absf(inward.x) / layout.room_by_id(p.room).rect.size.x else Vector2(signf(inward.x) * 32, 0)
-					out.append(_text(at + push + Vector2(0, 5), ("%.2f" % need).replace(".", ","), 14, "#a8380a", ""))
-			K.CAT_BED:
-				out.append(_dot(at, 13, "#f08a24") + _text(at + Vector2(0, -18), "Kedi", 15, "#a8560a", 'font-weight="bold"'))
-			K.OWNER_BED:
-				out.append(_dot(at, 13, "#a01c2c") + _text(at + Vector2(46, 5), "Sahip", 15, "#a01c2c", 'font-weight="bold"'))
-			K.MILK:
-				out.append('<circle cx="%.0f" cy="%.0f" r="7" fill="#fff" stroke="#2b6cb0" stroke-width="3"/>' % [at.x, at.y])
-			K.PLAYER_SPAWN:
-				out.append(_dot(at, 8, "#2b6cb0"))
-	out.append(_text(Vector2(16, 34) * S + Vector2(0, 5), "Araba", 16, "#2b2a30", 'font-weight="bold"'))
-	var x := 0.0
-	var y := bounds.size.y * S + 48
-	for item: Array in [["#e9b10a", "eşya, boy istemez", 185], ["#d9480f", "eşya ve gereken boy (m)", 230], ["#3f9c7d", "saklanma yeri", 160], ["#e0407b", "alçak geçit (en çok 1,58 m)", 255], ["#2b6cb0", "başlangıç, beyazı süt", 0]]:
-		out.append(_dot(Vector2(x + 8, y - 5), 8, item[0]) + '<text x="%.0f" y="%.0f" font-size="16" fill="#2b2a30">%s</text>' % [x + 22, y, item[1]])
-		x += item[2]
-	out.append("</g></svg>")
-	var file := FileAccess.open("res://levels/docs/plan.svg", FileAccess.WRITE)
-	file.store_string("\n".join(out) + "\n")
-	file.close()
+var _out: PackedStringArray = []
+
+func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	var folder := args[0] if args else "res://levels/docs"
+	for i in CastleList.PATHS.size():
+		var scene := load(CastleList.PATHS[i]) as PackedScene
+		var state := scene.get_state()
+		for p in state.get_node_property_count(0):
+			if state.get_node_property_name(0, p) == &"layout_script":
+				_write(state.get_node_property_value(0, p).new(), i + 1, "%s/castle_%02d.svg" % [folder, i + 1])
 	quit()
 
-func _rect(r: Rect2, fill: String, extra: String) -> String:
-	return '<rect x="%.0f" y="%.0f" width="%.0f" height="%.0f" fill="%s" %s/>' % [r.position.x * S, r.position.y * S, r.size.x * S, r.size.y * S, fill, extra]
+func _write(layout: LevelLayout, day: int, path: String) -> void:
+	_out = []
+	var x := MARGIN
+	var bottom := 0.0
+	var levels := layout.floors.keys()
+	levels.sort()
+	for level: int in levels:
+		var rows := layout.floors[level]
+		_floor(layout, level, Vector2(x, MARGIN + 30.0))
+		x += rows[0].length() * LevelLayout.CELL * SCALE + MARGIN * 2.0
+		bottom = maxf(bottom, rows.size() * LevelLayout.CELL * SCALE)
+	var size := Vector2(x, bottom + 100.0)
+	var head := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" font-family="sans-serif"><rect width="100%%" height="100%%" fill="#fff"/>' % [size.x, size.y]
+	_text(Vector2(MARGIN, 30), "%d. %s" % [day, layout.title], 20, "start")
+	_legend(Vector2(MARGIN, size.y - 24.0))
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(head + "\n" + "\n".join(_out) + "\n</svg>\n")
+	print(path)
 
-func _dot(at: Vector2, radius: float, fill: String) -> String:
-	return '<circle cx="%.0f" cy="%.0f" r="%.0f" fill="%s"/>' % [at.x, at.y, radius, fill]
+func _floor(layout: LevelLayout, level: int, origin: Vector2) -> void:
+	var at := func(p: Vector3) -> Vector2: return origin + Vector2(p.x, p.z) * SCALE
+	for r in layout.rooms:
+		if r.level != level:
+			continue
+		var fill := "#dcefd2" if r.open_sky else "#f4ecdf"
+		for c in r.cells:
+			_rect(origin + Vector2(c) * LevelLayout.CELL * SCALE, Vector2.ONE * LevelLayout.CELL * SCALE, fill)
+	for p in layout.points:
+		if p.kind == LevelMarker.Kind.HAZARD and p.zone.has_volume() and layout.room_by_id(p.room).level == level:
+			_rect(at.call(p.zone.position), Vector2(p.zone.size.x, p.zone.size.z) * SCALE, "#e0313130")
+	for s in layout.stairs:
+		if layout.room_by_id(s.room).level == level or layout.room_by_id(s.room).level == level - 1:
+			var b := s.box()
+			_rect(at.call(b.position), Vector2(b.size.x, b.size.z) * SCALE, "#c9b08a")
+			_text(at.call(s.pos), "merdiven", 9)
+	for p in layout.pieces:
+		if layout.room_by_id(p.room).level == level and not p.stacked:
+			var b := p.box()
+			if b.position.y < level * LevelLayout.STOREY + 1.5:
+				_rect(at.call(b.position), Vector2(b.size.x, b.size.z) * SCALE, "#b08968" if b.size.y > 0.12 else "#ead7c3")
+	for key in layout.edges:
+		if key.x != level or layout.edges[key] == LevelLayout.Edge.OPEN:
+			continue
+		var edge := layout.edges[key]
+		var middle: Vector2 = at.call(layout.edge_position(key))
+		var half := Vector2(2, 0) * SCALE if key.y == 0 else Vector2(0, 2) * SCALE
+		var thick := 2.0 if edge == LevelLayout.Edge.RAIL else 10.0
+		_line(middle - half, middle + half, thick, "#868e96" if edge != LevelLayout.Edge.RAIL else "#495057")
+		if edge in PASSAGE_COLORS:
+			var w: Vector2 = LevelLayout.PASSAGES[edge][1]
+			_line(middle - half * w.x / 4.0, middle + half * w.x / 4.0, 11.0, PASSAGE_COLORS[edge])
+	for p in layout.points:
+		if p.kind in COLORS and layout.room_by_id(p.room).level == level:
+			_dot(at.call(p.pos), COLORS[p.kind], p)
+			for i in range(1, p.path.size()):
+				_line(at.call(p.path[i - 1]), at.call(p.path[i]), 1.5, "#e03131")
+	for r in layout.rooms:
+		if r.level == level:
+			_text(origin + r.rect.get_center() * SCALE, r.title, 13)
 
-func _text(at: Vector2, text: String, size: int, fill: String, extra: String) -> String:
-	return '<text x="%.0f" y="%.0f" font-size="%d" text-anchor="middle" fill="%s" %s>%s</text>' % [at.x, at.y, size, fill, extra, text]
+func _legend(at: Vector2) -> void:
+	for item: Array in [["eşya", "#e0a800"], ["boy isteyen eşya (gereken boy)", "#e0a800"], ["saklanma", "#2f9e44"], ["engel", "#e03131"],
+			["yüksek kol", "#9c36b5"], ["çare", "#1c7ed6"], ["sahibin yatağı", "#862e9c"], ["kapı", "#a5673f"], ["geniş geçiş", "#d9b382"], ["alçak geçit", "#37b24d"]]:
+		_out.append('<circle cx="%.1f" cy="%.1f" r="5" fill="%s"/>' % [at.x + 5.0, at.y - 4.0, item[1]])
+		_text(at + Vector2(14, 0), item[0], 11, "start")
+		at.x += 32.0 + String(item[0]).length() * 6.2
+
+func _dot(at: Vector2, color: String, p: LevelLayout.Point) -> void:
+	var text := String(p.tag)
+	if p.kind == LevelMarker.Kind.LOOT:
+		var needed := p.pos.y - p.floor_y - Tuning.REACH_ABOVE_HEAD
+		text = "%.2f m" % needed if needed > Tuning.HEIGHT_BASE else ""
+	elif p.kind == LevelMarker.Kind.HIDE or p.kind == LevelMarker.Kind.PLAYER_SPAWN:
+		text = ""
+	_out.append('<circle cx="%.1f" cy="%.1f" r="4" fill="%s" stroke="#fff"/>' % [at.x, at.y, color])
+	if text:
+		_text(at + Vector2(0, -6), text, 8)
+
+func _rect(at: Vector2, size: Vector2, fill: String) -> void:
+	_out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>' % [at.x, at.y, size.x, size.y, fill])
+
+func _line(a: Vector2, b: Vector2, width: float, color: String) -> void:
+	_out.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="%.1f"/>' % [a.x, a.y, b.x, b.y, color, width])
+
+func _text(at: Vector2, text: String, size: int, anchor := "middle") -> void:
+	_out.append('<text x="%.1f" y="%.1f" font-size="%d" text-anchor="%s" fill="#212529">%s</text>' % [at.x, at.y, size, anchor, text])
