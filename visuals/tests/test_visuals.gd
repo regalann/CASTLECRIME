@@ -139,6 +139,22 @@ func test_gong_pulses_only_while_ringing() -> void:
 	await frames(150)
 	equal("halka kaldı", atmosphere.zones.get_child_count(), 0)
 
+func test_ground_leaves_cellars_open() -> void:
+	var cellar := Rect2(4, 4, 8, 8)
+	for day: int in [1, 6]:
+		atmosphere.dress_with(visuals, day, [], [])
+		var outside := CastleSurroundings.new()
+		add_child(outside)
+		outside.setup(CastleThemes.for_day(day), AABB(Vector3(0, -4, 0), Vector3(24, 8, 20)), [cellar])
+		var area := 0.0
+		for part: MeshInstance3D in outside.find_children("*", "MeshInstance3D", false, false):
+			var size := (part.mesh as PlaneMesh).size
+			var piece := Rect2(Vector2(part.position.x, part.position.z) - size / 2.0, size)
+			check("zemin mahzenin üstünü örtüyor", not piece.intersects(cellar))
+			area += piece.get_area()
+		near("delik mahzen kadar değil", area, (24.0 + 2.0 * CastleSurroundings.REACH) * (20.0 + 2.0 * CastleSurroundings.REACH) - cellar.get_area())
+		outside.free()
+
 func test_height_hose_lives_with_the_flow() -> void:
 	for id in [1, 2]:
 		var body: PlayerBody = (load("res://player/player.tscn") as PackedScene).instantiate()

@@ -83,18 +83,19 @@ func undress() -> void:
 ## Kurulmuş şatoyu giydirir. Yeniden çağrılınca eskisini siler.
 func dress(castle: Level, day: int) -> void:
 	var open_areas: Array[AABB] = []
+	var pits: Array[Rect2] = []
+	var bounds := AABB()
 	for r in castle.layout.rooms:
+		var room := castle.global_transform * AABB(Vector3(r.rect.position.x, _floor_of(r), r.rect.position.y), Vector3(r.rect.size.x, 4, r.rect.size.y))
+		bounds = room if bounds.size == Vector3.ZERO else bounds.merge(room)
 		if r.open_sky:
-			var ground := AABB(Vector3(r.rect.position.x, 0, r.rect.position.y), Vector3(r.rect.size.x, 4, r.rect.size.y))
-			open_areas.append(castle.global_transform * ground)
+			open_areas.append(room)
+		if _floor_of(r) < 0.0:
+			pits.append(Rect2(room.position.x, room.position.z, room.size.x, room.size.z))
 	var lamps: Array[Marker3D] = []
 	lamps.assign(get_tree().get_nodes_in_group(LIGHT_GROUP).filter(castle.is_ancestor_of))
 	dress_with(castle, day, lamps, open_areas)
-	var bounds := AABB()
-	for r in castle.layout.rooms:
-		var room := AABB(Vector3(r.rect.position.x, 0, r.rect.position.y), Vector3(r.rect.size.x, 4, r.rect.size.y))
-		bounds = room if bounds.size == Vector3.ZERO else bounds.merge(room)
-	add_surroundings(castle.global_transform * bounds)
+	add_surroundings(bounds, pits)
 	var hazards: Array[Marker3D] = []
 	hazards.assign(get_tree().get_nodes_in_group(HazardZones.GROUP).filter(castle.is_ancestor_of))
 	add_hazards(hazards, castle.global_transform)
@@ -103,7 +104,11 @@ func dress(castle: Level, day: int) -> void:
 		for r in castle.layout.rooms:
 			if not r.open_sky:
 				var center := r.rect.get_center()
-				lights.add_lamp(&"chandelier", castle.global_transform * Transform3D(Basis.IDENTITY, Vector3(center.x, minf(r.height - 0.6, 4.4), center.y)))
+				lights.add_lamp(&"chandelier", castle.global_transform * Transform3D(Basis.IDENTITY, Vector3(center.x, _floor_of(r) + minf(r.height - 0.6, 4.4), center.y)))
+
+## Katları olmayan eski planlarda her oda yerdedir.
+static func _floor_of(room: LevelLayout.Room) -> float:
+	return room.call(&"floor_y") if room.has_method(&"floor_y") else 0.0
 
 ## Level olmayan sahneler için: ışık noktalarının `tag` alanı ve gökyüzüne açık kutular doğrudan verilir.
 func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Array[AABB]) -> void:
@@ -131,10 +136,10 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 			weather.setup(theme, area)
 	_apply_quality()
 
-func add_surroundings(bounds: AABB) -> void:
+func add_surroundings(bounds: AABB, pits: Array[Rect2] = []) -> void:
 	var outside := CastleSurroundings.new()
 	_dressing.add_child(outside)
-	outside.setup(theme, bounds)
+	outside.setup(theme, bounds, pits)
 
 func add_hazards(hazards: Array[Marker3D], castle_transform := Transform3D.IDENTITY) -> void:
 	zones = HazardZones.new()
