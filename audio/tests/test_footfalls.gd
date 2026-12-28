@@ -49,7 +49,7 @@ func _forget() -> void:
 
 func test_steps_are_heard_when_feet_land() -> void:
 	var count := {}
-	for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_BASE, Tuning.HEIGHT_MAX]:
+	for height: float in [Tuning.HEIGHT_SMALL, Tuning.HEIGHT_BASE, Tuning.HEIGHT_TALL]:
 		await _spawn(height)
 		body.move_input = Vector2(0, -1)
 		await frames(240)
@@ -58,7 +58,7 @@ func test_steps_are_heard_when_feet_land() -> void:
 		for at in heard:
 			check("%.2f m: ses basışla aynı anda" % height, landed.any(func(l: int) -> bool: return at - l >= 0 and at - l <= LATE))
 	check("kısa daha sık, uzun daha seyrek basar: %s" % count,
-			count[Tuning.HEIGHT_MIN] > count[Tuning.HEIGHT_BASE] and count[Tuning.HEIGHT_BASE] > count[Tuning.HEIGHT_MAX])
+			count[Tuning.HEIGHT_SMALL] > count[Tuning.HEIGHT_BASE] and count[Tuning.HEIGHT_BASE] > count[Tuning.HEIGHT_TALL])
 
 func test_first_crouched_step_is_already_quiet() -> void:
 	await _spawn(Tuning.HEIGHT_BASE)

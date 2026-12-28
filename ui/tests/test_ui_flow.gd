@@ -154,7 +154,9 @@ func test_key_can_be_changed() -> void:
 func test_toasts_wait_in_line_but_owner_goes_first() -> void:
 	_heist()
 	EventBus.toast_requested.emit(&"TOAST_QUOTA_REACHED")
-	await frames(2)
+	# Uyarı çizim karesinde ilerler; yavaş karede iki fizik adımı tek çizim karesine sığabilir
+	await get_tree().process_frame
+	await get_tree().process_frame
 	equal("ilk uyarı", ui.toast.current(), &"TOAST_QUOTA_REACHED")
 	EventBus.toast_requested.emit(&"TOAST_OWNER_ASLEEP")
 	EventBus.toast_requested.emit(&"TOAST_OWNER_AWAKE")
