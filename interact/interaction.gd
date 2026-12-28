@@ -86,7 +86,7 @@ func _on_castle_ready(new_day: int) -> void:
 	jail.build()
 	_build_doors()
 	obstacles.build()
-	if not is_host():
+	if _can_ask():
 		_ask_everything.rpc_id(HOST, day)
 
 func _build_doors() -> void:
@@ -124,36 +124,40 @@ func things_near(at: Vector3) -> Array[Interactable]:
 
 # --- İstekler: istemci ister, host karar verir ---
 
+## Host çıkınca bağlantı hemen kapanır, oturum ise o karenin sonunda biter; arada soracak kimse yoktur.
+func _can_ask() -> bool:
+	return not is_host() and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
 func request_interact(peer_id: int, key: StringName) -> void:
 	if is_host():
 		_interact(peer_id, key, 0.0)
-	else:
+	elif _can_ask():
 		_ask_interact.rpc_id(HOST, key)
 
 ## Basılı tutulan şeyi bırakır.
 func request_release(peer_id: int, key: StringName) -> void:
 	if is_host():
 		_release(peer_id, key)
-	else:
+	elif _can_ask():
 		_ask_release.rpc_id(HOST, key)
 
 ## Eldeki yemi önüne koyar; ganimetse baktığı yöne fırlatır.
 func request_use(peer_id: int, look: Vector3) -> void:
 	if is_host():
 		_use(peer_id, look)
-	else:
+	elif _can_ask():
 		_ask_use.rpc_id(HOST, look)
 
 func request_drop(peer_id: int) -> void:
 	if is_host():
 		_drop(peer_id)
-	else:
+	elif _can_ask():
 		_ask_drop.rpc_id(HOST)
 
 func request_select(peer_id: int, slot: int) -> void:
 	if is_host():
 		_select(peer_id, slot)
-	else:
+	elif _can_ask():
 		_ask_select.rpc_id(HOST, slot)
 
 @rpc("any_peer", "call_remote", "reliable")
