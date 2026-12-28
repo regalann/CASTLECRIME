@@ -18,7 +18,7 @@ Test: `tests/run.sh visuals`
 
 ## Kalite
 
-`Atmosphere.quality` ayar ekranından yazılır. Işık sayısı değişmez, yalnızca pahalı işler kapanır.
+Kalite ekran kartına göre kendisi seçilir (tümleşik kartta düşük), oyun 40 karenin altına inerse bir kademe düşer. Ayar ekranı `castle_atmosphere` grubundaki düğümde `choose_quality(kalite)` çağırınca seçim oyuncuya geçer. Işık sayısı değişmez; gölgeler, kenar yumuşatma, parlama ve düşükte 3B çözünürlük değişir. Dolu duvarların arkasındaki odalar hiç çizilmez (`castle_occluders.gd`).
 
 | | Gölge düşüren alev | Parlama ve köşe gölgesi | Kenar yumuşatma | Hacimli sis |
 |---|---|---|---|---|
@@ -31,6 +31,7 @@ Test: `tests/run.sh visuals`
 - **seviye:** `level_light` grubundaki noktalara alev ve ışık konur. `tag`: `torch`, `chandelier`, `fireplace`, `candle`, `lantern`; konum alevin yeri, +Z odaya bakan yön. Hiç nokta yoksa her odaya bir avize ışığı konur. `assets/structure/` modelleri boyanır, mobilya kendi renginde kalır. Hava yalnızca `open_sky` odalara yağar.
 - **yapayzeka:** kedi `cats` grubunda ve `cat_id` alanlı, sahip `castle_owner` grubunda olunca işaretler kendiliğinden gelir. İsteğe bağlı `sign_height` işaretin yüksekliğidir. Başka canlıya `MoodSign` eklenip `mood` yazılır.
 - **etkilesim:** `loot_items` grubundaki gövdeler uzaktan parıldar; gizlenen eşya susar.
+- **Kollu avizeler:** bir `SWITCH` noktasının `settings.light` ile gösterdiği ışık burada yakılmaz, `interact/` açar.
 - **Engeller:** `level_hazard` noktalarının `tag` ve `zone` alanı okunur: `tide`, `wind` (+Z esme yönü), `fog`, `gold_floor`, `clock_gong`, `dragon`. Su ve sisin yüksekliği `CastleTuning.TIDE_DEPTH` ve `FOG_TOP`'tur. Dönemler `castle_cycle_changed` ile gelir. Sis `obstacle_state_changed(id, &"fog", 1)` gelince dağılır, `0` gelince geri dolar.
 - **Sahip uyanınca** bütün alevler parlar ve kızıllaşır (`owner_state_changed`), dönüp yatınca sakinleşir.
 
