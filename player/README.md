@@ -1,7 +1,7 @@
 # player/: oyuncu gövdesi ve eşya fiziği
 
 Deneme odası: `player/demo/player_demo.tscn` (WASD, Shift, Ctrl, Boşluk; arkadaşının yanında Q boy verir, E ondan alır; 1 su, 2 rüzgâr, 3 tutulma).
-Test: `tests/run.sh test_player`, `tests/run.sh test_zones`
+Test: `tests/run.sh test_player`, `tests/run.sh test_zones`, `tests/run.sh test_dwarf_and_giant`, `tests/run.sh test_dungeon` (on şatonun zindanı)
 
 ## PlayerBody (`player.tscn`)
 
@@ -16,7 +16,9 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 
 - Adım sesi (`noise_made`, STEP) her makinede, uzaktaki kopyalar dahil, yer değişiminden hesaplanır. **Ağ katmanı STEP gürültüsünü yeniden yaymamalı**, yoksa iki kez sayılır. Konum saniyede 20 kez gelse de adım sayısı değişmez.
 - Gövde boyu kendisi değiştirmez; yalnızca `EventBus.height_changed` ile gelen değeri uygular. Boy oyuncular arasında geçer, kimse tek başına uzayıp kısalamaz. `reset_height()` yalnızca gün başı içindir.
-- Alçak tavan altında uzayan oyuncu sığdığı kadar uzar, eğilmiş sayılır ve çömelme hızında yürür. Tavan bitince doğrulur.
+- Alçak tavan altında uzayan oyuncu sığdığı kadar uzar. Gövdesi boyunun %90'ından kısa kalırsa eğilmiş sayılır: çömelme hızında ve sessizliğinde yürür, koşamaz, zıplayamaz. Tavan bitince doğrulur.
+- `teleport()` ile alçak bir yere konan uzun oyuncu (zindana atılan dev) o anda tavana sığacak kadar kısalır; her makinede aynı olur.
+- Gövde kendiliğinden çömelmez: çömelse de sığmadığı kapının, alçak tavanın önünde takılmadan durur, geri dönebilir, boy verince geçer.
 - Dar aralıkta uzayan oyuncu genişlemez; aralıktan çıkınca yavaşça genişler.
 
 ## Şatolardaki alanlar (`zones/`)
@@ -42,8 +44,30 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 | | |
 |---|---|
 | Çarpışma katmanları | 1 dünya, 2 oyuncu, 3 eşya, 4 kapı (oyuncuyu ve eşyayı durdurur) |
-| Gövde çapı | 1,00 m boyda 44 cm, 1,85 m boyda 60 cm, 2,70 m boyda 76 cm |
-| Basamak | en çok 30 cm yükseklik; test edilen 20 cm yükseklik, 30 cm derinlik |
+| Basamak | en çok 30 cm yükseklik, her boyda; test edilen 20 cm yükseklik, 30 cm derinlik |
 | Rampa | en çok 45 derece; test edilen 25 derece, şato merdiveninde denenen 33 derece |
 | Çömelince yükseklik | boyun %60'ı |
-| Zıplama | kısa 45 cm, normal 40 cm, uzun 20 cm |
+
+Boya göre gövde; aradaki boylar bu satırların arasından düz çizgiyle bulunur (`BodyTuning`):
+
+| Boy | Çap | Çömelince | Zıplama | Koşarken tam hıza çıkma | Durma |
+|---|---|---|---|---|---|
+| 0,50 m (en kısa) | 26 cm | 0,30 m | 35 cm | 0,20 sn | 0,17 sn |
+| 1,00 m | 44 cm | 0,60 m | 45 cm | 0,22 sn | 0,18 sn |
+| 1,85 m | 60 cm | 1,11 m | 40 cm | 0,26 sn | 0,20 sn |
+| 2,70 m | 76 cm | 1,62 m | 20 cm | 0,48 sn | 0,38 sn |
+| 7,25 m (beş kişinin devi) | 76 cm | 4,35 m | 20 cm | 0,69 sn | 0,52 sn |
+
+Dev 2,70 m'den geniş değildir: görünen gövde yalnızca uzar, omuzlar büyümez; seviyenin 76 cm'lik yol denetimi de geçerli kalır.
+
+Kim nereye sığar (gerçek duvar, kapı ve merdiven modelleriyle denendi):
+
+| Yer | Sonuç |
+|---|---|
+| Kapı ve hücre kapısı (boşluk 3,00 m) | 3,00 m'ye kadar ayakta, 4,80 m'ye kadar çömelerek geçilir. Daha uzunu kapının önünde titremeden durur. |
+| Kapının içinde uzamak | Gövde 3,00 m'de kalır, iki yana da yürüyüp çıkar, çıkınca doğrulur. Alçak geçidin içinde de böyledir. |
+| Oda (tavan 3,75 m) | Yaklaşık 3,70 m'ye kadar dik durulur. Yaklaşık 4,10 m'den uzun olan eğilmiş sayılır ve odada emekler; kapıdan çıkmak için boy vermesi gerekir. |
+| Zindan | Her şatoda 7,25 m ve 4,80 m yakalanıp hücreye kondu: tavana gömülmüyor, yerde duruyor, sığdığı kadar uzuyor. |
+| İki katlı salon (tavan 7,75 m) | 7,25 m dik durur. Galerinin altına ve üst kata giremez: merdivende başı tavana değince durur, geri inebilir. 3,60 m üst kata çıkar. |
+| 50 cm'lik aralık | 1,00 m geçer, 1,85 m geçemez. |
+| 0,50 m | 30 cm basamağa ve şato merdivenine çıkar. 25 cm'den derin suda yüzer. Rüzgâr tam iter (4 m/sn), yürüyüşü ancak yetişir (4,2 m/sn). Kapalı hücre kapısından, duvar dibinden ve köşeden dışarı sızamaz: on şatonun zindanında 24 yöne koşarak, çömelerek ve zıplayarak denendi. |

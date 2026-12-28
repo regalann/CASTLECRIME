@@ -68,6 +68,8 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | impactGlass_heavy_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactGlass_light_000 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactGlass_light_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| impactGlass_light_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| impactGlass_light_003 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactGlass_medium_000 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactGlass_medium_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactGlass_medium_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |

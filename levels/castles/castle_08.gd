@@ -36,9 +36,9 @@ func _define() -> void:
 		"...ZZZZ...",
 		"...ZZZZxx.",
 		"...hhhh...",
-		"...hhhh...",
-		"...hhhh...",
-		"...hhhh...",
+		"...hhhhkkk",
+		"...hhhhkkk",
+		"...hhhhkkk",
 	])
 	_passages()
 	_parade()
@@ -92,18 +92,19 @@ func _parade() -> void:
 	shelf_loot(&"goblet_gold", &"parade", Wall.E, 14.0, 2.40)
 	torch(&"parade", Wall.W, 11.4)
 	torch(&"parade", Wall.E, 11.8)
+	shelf_loot(&"necklace", &"parade", Wall.S, 2.0, 2.85)
+	shelf_loot(&"ring_box", &"parade", Wall.S, 14.0, 2.65)
 
 func _north() -> void:
 	owner_bed(against(&"furniture/bed_double_a", &"bedroom", Wall.W, 3.4))
 	tool(&"key", against(&"furniture/cabinet_small", &"bedroom", Wall.N, 4.0))
 	shelf_loot(&"crown", &"bedroom", Wall.N, 8.0, 2.85)
-	loot(&"necklace", against(&"furniture/table_small", &"bedroom", Wall.E, 3.2))
+	against(&"furniture/table_small", &"bedroom", Wall.E, 3.2)
 	hide(&"wardrobe", &"bedroom", Wall.N, 10.0)
 	place(&"furniture/rug_oval_a", &"bedroom", 6.0, 4.0)
 	torch(&"bedroom", Wall.S, 3.4)
 
 	floor_loot(&"statue_golden_cat", &"treasury", 2.0, 1.6, 45)
-	floor_loot(&"chest_gold", &"treasury", 5.4, 1.4)
 	shelf_loot(&"crown", &"treasury", Wall.N, 8.0, 2.65)
 	shelf_loot(&"gem_ruby", &"treasury", Wall.N, 10.0, 2.40)
 	shelf_loot(&"scepter", &"treasury", Wall.N, 12.0, 2.85)
@@ -115,7 +116,7 @@ func _north() -> void:
 	var bird := wall_hazard(&"cuckoo", &"dollhouse", Wall.N, 1.7, CastleTuning.HIGH_REACH)
 	bird.zone = area(&"dollhouse", 0.5, 0.5, 3.5, 3.4)
 	switch(bird, &"dollhouse", Wall.N, 1.7)
-	loot(&"ring_box", against(&"furniture/bookcase_tall", &"dollhouse", Wall.E, 9.4), 0.3, 0.0, 1)
+	against(&"furniture/bookcase_tall", &"dollhouse", Wall.E, 9.4)
 	against(&"furniture/trunk_large_a", &"dollhouse", Wall.N, 8.0)
 	shelf_loot(&"globe", &"dollhouse", Wall.N, 5.0, 2.20)
 	wall_loot(&"painting_cat", &"dollhouse", Wall.E, 6.0, 2.40)
@@ -161,6 +162,8 @@ func _south_east() -> void:
 	shelf_loot(&"candelabra_silver", &"kitchen", Wall.W, 9.6, 2.40)
 	hide(&"wardrobe", &"kitchen", Wall.S, 9.6)
 	torch(&"kitchen", Wall.W, 2.6)
+	shelf_loot(&"chest_gold", &"kitchen", Wall.N, 2.0, 2.85)
+	shelf_loot(&"bust_marble", &"kitchen", Wall.S, 2.0, 2.65)
 
 	var bench := against(&"furniture/table_long", &"workshop", Wall.E, 4.0)
 	loot(&"mantel_clock", bench, 0.4)
@@ -172,7 +175,6 @@ func _south_east() -> void:
 
 	floor_loot(&"vase_tall", &"entrance", 15.0, 1.2, -90)
 	wall_loot(&"painting_landscape", &"entrance", Wall.S, 10.4, 2.25)
-	loot(&"bust_marble", against(&"furniture/pedestal", &"entrance", Wall.S, 13.6))
 	hide(&"curtain", &"entrance", Wall.S, 2.2)
 	torch(&"entrance", Wall.S, 8.6)
 	torch(&"entrance", Wall.W, 2.4)

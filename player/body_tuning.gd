@@ -11,10 +11,13 @@ const LAYER_DOOR := 8             # oyuncuyu ve eşyayı durdurur, kediyi ve şa
 const SOLID := LAYER_WORLD | LAYER_DOOR
 
 # Boyla değişenler; dizinin anlamı HeightRules.curve'dedir
+# Dev 2,70 m'den geniş değildir: görünen gövde yalnızca uzar, omuzlar büyümez.
 const RADIUS := [0.13, 0.22, 0.30, 0.38, 0.38]  # m
-const ACCEL := [30.0, 20.0, 7.0]          # m/sn²
-const BRAKE := [36.0, 26.0, 9.0]          # m/sn²
-const JUMP_HEIGHT := [0.45, 0.40, 0.20]   # m
+const ACCEL := [34.0, 30.0, 20.0, 7.0, 3.0]        # m/sn²
+const BRAKE := [40.0, 36.0, 26.0, 9.0, 4.0]        # m/sn²
+# Cücenin bacağı kısadır ama basamaktan (STEP_UP) yükseğe zıplar. Dev daha alçağa inmez:
+# LAND_NOISE_DROP altında kalırsa inişi duyulmazdı.
+const JUMP_HEIGHT := [0.35, 0.45, 0.40, 0.20, 0.20]  # m
 
 # Gövde
 const CROUCH_RATIO := 0.6         # çömelince boyun kaçta kaçı kalır

@@ -1,11 +1,17 @@
 CASTLECRIME
 
+(English: README.txt)
+
 AÇMAK
 1. Zip dosyasına sağ tıkla, "Tümünü ayıkla" de.
 2. Çıkan klasörde CASTLECRIME.exe dosyasına çift tıkla. Kurulum yok.
 3. "Windows bilgisayarınızı korudu" yazarsa "Ek bilgi"ye, sonra
    "Yine de çalıştır"a bas. Oyun imzalı olmadığı için çıkar.
 4. Güvenlik duvarı sorarsa izin ver. Yoksa arkadaşların odana giremez.
+
+DİL
+Oyun Türkçe bilgisayarda Türkçe, ötekilerde İngilizce açılır. Ana menünün
+sol üst köşesinden ya da "Ayarlar" ekranından değiştirilir.
 
 BİRLİKTE OYNAMAK
 - Herkeste aynı zip olsun. Dosya adındaki sürüm farklıysa oyunlar uyuşmaz.
@@ -31,7 +37,7 @@ TUŞLAR
   Sol tık        eşyayı kullan     1 2 3    cepler
   Boşluk         zıpla             H        mırıldan
   V              bas-konuş         Esc      menü
-Tuşlar ve dil oyunun Ayarlar ekranından değişir.
+Tuşlar oyunun "Ayarlar" ekranından değişir.
 
 SORUN ÇIKARSA
 Şu dosyayı gönder (adresi klasör çubuğuna yapıştır):

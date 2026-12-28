@@ -47,8 +47,8 @@ func _define() -> void:
 		"SSNNNNNUU",
 	])
 	floor_plan(2, [
-		".........",
-		".........",
+		"......ttt",
+		"......ttt",
 		"..mmmmm..",
 		"..mmmmm..",
 		"..mmmmm..",
@@ -108,7 +108,6 @@ func _ground() -> void:
 	torch(&"kitchen", Wall.S, 9.0)
 
 	var bench := against(&"furniture/table_long", &"workshop", Wall.N, 4.4)
-	loot(&"mantel_clock", bench, 0.3, 0.8)
 	on(bench, &"props/lantern", -0.3, -0.6)
 	shelf_loot(&"mantel_clock", &"workshop", Wall.N, 9.4, 2.65)
 	shelf_loot(&"ring_box", &"workshop", Wall.W, 5.4, 2.20)
@@ -132,7 +131,6 @@ func _ground() -> void:
 
 	var tall := against(&"furniture/bookcase_tall", &"library", Wall.E, 3.6)
 	loot(&"globe", tall)
-	loot(&"goblet_gold", tall, 0.3, 0.0, 1)
 	loot(&"coin_stack_medium", place(&"furniture/table_medium", &"library", 4.2, 6.0), 0.4)
 	wall_loot(&"painting_landscape", &"library", Wall.E, 8.0, 2.25)
 	hide(&"wardrobe", &"library", Wall.W, 6.6)
@@ -176,7 +174,7 @@ func _machine() -> void:
 
 func _upper() -> void:
 	owner_bed(against(&"furniture/bed_double_b", &"bedroom", Wall.W, 3.6))
-	loot(&"necklace", against(&"furniture/cabinet_small", &"bedroom", Wall.N, 5.4))
+	against(&"furniture/cabinet_small", &"bedroom", Wall.N, 5.4)
 	shelf_loot(&"crown", &"bedroom", Wall.N, 9.0, 2.65)
 	hide(&"wardrobe", &"bedroom", Wall.S, 6.4)
 	place(&"furniture/rug_oval_a", &"bedroom", 6.0, 4.2)
@@ -191,16 +189,19 @@ func _upper() -> void:
 	hide(&"curtain", &"passage", Wall.N, 8.4)
 	torch(&"passage", Wall.W, 3.6)
 
-	floor_loot(&"chest_gold", &"treasury", 10.0, 1.8, -45)
 	shelf_loot(&"scepter", &"treasury", Wall.N, 4.0, 2.65)
 	shelf_loot(&"gem_ruby", &"treasury", Wall.N, 6.0, 2.40)
 	shelf_loot(&"sword_jeweled", &"treasury", Wall.E, 5.4, 2.85)
 	hide(&"chest", &"treasury", Wall.S, 3.0)
 	torch(&"treasury", Wall.N, 7.6)
+	shelf_loot(&"mantel_clock", &"treasury", Wall.E, 2.0, 2.85)
+	shelf_loot(&"necklace", &"treasury", Wall.S, 6.0, 2.85)
+	shelf_loot(&"chest_gold", &"treasury", Wall.N, 10.0, 2.65)
+	shelf_loot(&"bust_marble", &"treasury", Wall.N, 1.6, 2.65)
+	shelf_loot(&"coin_stack_large", &"treasury", Wall.W, 5.8, 2.65)
 
 	hide(&"curtain", &"west", Wall.W, 6.0)
 	shelf_loot(&"globe", &"west", Wall.W, 2.6, 2.20)
-	loot(&"bust_marble", against(&"furniture/pedestal", &"west", Wall.S, 5.6))
 	torch(&"west", Wall.W, 8.4)
 	hide(&"curtain", &"east", Wall.E, 6.4)
 	shelf_loot(&"vase_porcelain", &"east", Wall.E, 9.6, 2.40)
@@ -216,6 +217,7 @@ func _upper() -> void:
 	hide(&"wardrobe", &"gallery", Wall.E, 6.4)
 	wall_loot(&"painting_landscape", &"gallery", Wall.S, 16.0, 2.30)
 	torch(&"gallery", Wall.S, 13.4)
+	shelf_loot(&"goblet_gold", &"gallery", Wall.S, 10.4, 2.40)
 
 	against(&"furniture/shelves", &"parts", Wall.E, 3.4)
 	against(&"furniture/box_large", &"parts", Wall.S, 6.4)
@@ -225,7 +227,7 @@ func _upper() -> void:
 
 	hazard(&"clock_gong", &"belfry", 7.0, 3.6)
 	shelf_loot(&"crown", &"belfry", Wall.E, 4.0, 2.85)
-	loot(&"coin_stack_large", against(&"furniture/box_small", &"belfry", Wall.S, 10.4))
+	against(&"furniture/box_small", &"belfry", Wall.S, 10.4)
 	hide(&"curtain", &"belfry", Wall.S, 7.0)
 	torch(&"belfry", Wall.E, 6.2)
 

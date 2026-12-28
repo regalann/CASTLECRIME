@@ -24,6 +24,7 @@ Ana sahneye bir `res://ui/ui_root.tscn` koymak yeter. Hangi ekranın açılacağ
 - `menu_open` ve `menu_open_changed(open)`: menü açıkken oyuncunun kontrollerini kapat. Duraklatma oyunu durdurmaz.
 - Steam açıksa menüde "Steam'de kur", oda hazır olunca lobide "Davet et" kendiliğinden çıkar.
 - `voice`: oyuncunun `VoiceChat` düğümünü ver; vermezsen mikrofon ayarları görünmez.
+- Görüntü kalitesi: `castle_atmosphere` grubundaki düğüme uygulanır (`UiSettings.apply_quality`). "Otomatik" varsayılandır ve seçimi görsel masasına bırakır.
 - Lobideki ve sonuç ekranındaki "başla" düğmesi `EventBus.phase_advance_requested` yayar.
 
 Göstergelerin gerisi `core/event_bus.gd` sinyallerini dinler. Arayüz oyunun durumunu hiçbir zaman değiştirmez.
@@ -34,7 +35,8 @@ Göstergelerin gerisi `core/event_bus.gd` sinyallerini dinler. Arayüz oyunun du
 - **Yeni eşya:** anahtarı `ITEM_` + model adının büyük hâlidir. Cepteki resmi `assets/loot/` ya da `assets/props/` içindeki modelden kendiliğinden çıkar; yalnızca adını `lang/` içine ekle.
 - **Yeni engel ya da şato:** `OBSTACLE_` + etiket, `CASTLE_` + kimlik.
 - **Yeni tuş:** `Controls` içinde tanımla, `key_binds.gd` listesine ve `lang/` içine `ACT_` + eylem adıyla ekle; tuş ayarlarında çıkar.
-- **Metin:** `lang/tr.po` ve `lang/en.po` birlikte değişir. Eksik kalan anahtarı ve alfabede olmayan harfi testler söyler.
+- **Metin:** `lang/tr.po` ve `lang/en.po` birlikte değişir. Eksik kalan anahtarı ve alfabede olmayan harfi testler söyler; başka masaların anahtarlarını, şatolardaki adları ve koda gömülü yazıyı `tests/test_language.gd` denetler.
+- **Dil:** oyuncu dili ana menünün sol üst köşesinden (`menu/language_pick.gd`) ya da ayarlardan seçer; ikisi de `UiSettings.language` değerini değiştirir. Seçilmemişse Türkçe bilgisayarda Türkçe, ötekilerde İngilizce açılır.
 
 ## Klasörler
 

@@ -13,6 +13,9 @@ var total := 0
 var run_total := 0
 var best_day := 1
 var time_left := 0.0
+## Rafların yüksekliğini belirleyen kişi sayısı. Lobide hedefle birlikte değişir; soygunda yalnızca düşer,
+## çünkü ayrılan geri dönünce raflar yeniden yükselirse eşyalar kalanların elinden kaçar.
+var crew := Tuning.MAX_PLAYERS
 
 var _players := Tuning.MAX_PLAYERS
 var _players_at_start := Tuning.MAX_PLAYERS
@@ -37,8 +40,10 @@ func set_player_count(count: int) -> bool:
 	_players = count
 	if phase == Phase.LOBBY:
 		_counted = count
+		crew = count
 	elif phase == Phase.HEIST:
 		_counted = mini(count, _players_at_start)
+		crew = mini(crew, count)
 	return quota() != before
 
 
@@ -61,6 +66,7 @@ func advance() -> bool:
 				run_total = 0
 			_clear_day()
 			_counted = _players
+			crew = _players
 			phase = Phase.LOBBY
 	return true
 

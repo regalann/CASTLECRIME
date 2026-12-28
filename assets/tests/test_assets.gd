@@ -28,6 +28,8 @@ const CREATURE_BONES: Dictionary[String, Array] = {
 const HIGH_PARTS: Dictionary[String, String] = {
 	"goose_coop": "coop_latch", "cuckoo_clock": "shutter", "music_box": "crank", "vent_lever": "lever",
 }
+## Cüceden deve; sınırlar core/tuning.gd'de değişse de model bu boyların hepsinde düzgün durmalı.
+const STRETCH_HEIGHTS: Array[float] = [0.5, 0.75, 1.0, 1.5, Tuning.HEIGHT_BASE, 2.2, 2.7, 4.4, 7.25]
 
 func _catalog() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://assets/catalog.json"))
@@ -96,15 +98,44 @@ func test_high_parts_are_at_tall_reach() -> void:
 		check("%s: %s %s" % [obstacle, HIGH_PARTS[obstacle], bounds], bounds.position.y <= CastleTuning.HIGH_REACH and bounds.end.y >= CastleTuning.HIGH_REACH)
 
 func test_stretch_reaches_exact_height() -> void:
-	var model := _open("characters/thief")
-	var skeleton := model.find_children("*", "Skeleton3D")[0] as Skeleton3D
-	for height: float in [Tuning.HEIGHT_MIN, 1.5, Tuning.HEIGHT_BASE, 2.2, Tuning.HEIGHT_MAX]:
+	var skeleton := _open("characters/thief").find_children("*", "Skeleton3D")[0] as Skeleton3D
+	for height in STRETCH_HEIGHTS:
 		BodyStretch.apply(skeleton, height)
-		var head := skeleton.get_bone_global_pose(skeleton.find_bone(&"Head")).origin.y
-		near("%.2f m boyda başın tepesi" % height, head + BodyStretch.HEAD, height, 0.001)
+		var head := _bone_y(skeleton, &"Head")
+		near("%.2f m boyda başın tepesi" % height, head + BodyStretch.head_height(height), height, 0.001)
+		# Şapka, Head kemiğinin altında HEAD yüksekliğindedir; kemik baş ile birlikte büyümelidir.
+		var hat := skeleton.get_bone_global_pose(skeleton.find_bone(&"Head")) * (Vector3.UP * BodyStretch.HEAD)
+		near("%.2f m boyda şapkanın yeri" % height, hat.y, height, 0.001)
 		for foot: StringName in [&"LeftFoot", &"RightFoot"]:
-			near("%.2f m boyda %s" % [height, foot],
-					skeleton.get_bone_global_pose(skeleton.find_bone(foot)).origin.y, BodyStretch.ANKLE, 0.001)
+			near("%.2f m boyda %s" % [height, foot], _bone_y(skeleton, foot), BodyStretch.ankle_height(height), 0.001)
+
+func test_stretched_body_keeps_its_shape() -> void:
+	const HAND := 0.26  # el bileğinden parmak ucuna, normal boyda
+	var skeleton := _open("characters/thief").find_children("*", "Skeleton3D")[0] as Skeleton3D
+	for height in STRETCH_HEIGHTS:
+		BodyStretch.apply(skeleton, height)
+		var torso := _bone_y(skeleton, &"Neck") - _bone_y(skeleton, &"Hips")
+		var leg := _bone_y(skeleton, &"Hips") - _bone_y(skeleton, &"LeftFoot")
+		check("%.2f m boyda gövde %.2f, bacak %.2f m" % [height, torso, leg], torso > height * 0.15 and leg > height * 0.15)
+		var arm := skeleton.get_bone_pose_position(skeleton.find_bone(&"LeftLowerArm")).length() \
+				+ skeleton.get_bone_pose_position(skeleton.find_bone(&"LeftHand")).length()
+		var fingers := _bone_y(skeleton, &"LeftUpperArm") - arm - HAND * BodyStretch.girth(height)
+		check("%.2f m boyda sarkan elin yerden yüksekliği %.2f m" % [height, fingers], fingers > 0.0)
+
+func test_stretch_does_not_touch_other_thieves() -> void:
+	var skins: Array[Skin] = []
+	for height: float in [0.5, 7.25]:
+		var model := _open("characters/thief")
+		var mesh := model.find_child("Body") as MeshInstance3D
+		var shared := mesh.skin
+		var before := shared.get_bind_pose(0)
+		BodyStretch.apply(model.find_children("*", "Skeleton3D")[0] as Skeleton3D, height)
+		check("ortak bağ değişmedi", shared.get_bind_pose(0) == before and mesh.skin != shared)
+		skins.append(mesh.skin)
+	check("cüce ve devin kalınlığı ayrı", skins[0].get_bind_pose(0) != skins[1].get_bind_pose(0))
+
+func _bone_y(skeleton: Skeleton3D, bone: StringName) -> float:
+	return skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin.y
 
 func test_player_color_material_exists() -> void:
 	var body := _open("characters/thief").find_child("Body") as MeshInstance3D

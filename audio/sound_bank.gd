@@ -9,7 +9,7 @@ const ROOT := "res://audio/sfx/%s.ogg"
 ## Ad -> [duyulduğu uzaklık (m), perdenin rastgele oynadığı oran].
 const CUES: Dictionary[StringName, Array] = {
 	&"step/stone": [18.0, 0.06], &"step/wood": [18.0, 0.06], &"step/carpet": [14.0, 0.06], &"step/grass": [16.0, 0.06],
-	&"step/heavy": [30.0, 0.05], &"step/creak": [30.0, 0.08], &"step/owner": [26.0, 0.04], &"step/cat": [12.0, 0.08],
+	&"step/heavy": [30.0, 0.05], &"step/quake": [45.0, 0.04], &"step/creak": [30.0, 0.08], &"step/owner": [26.0, 0.04], &"step/cat": [12.0, 0.08],
 	&"cat/stir": [18.0, 0.04], &"cat/wake": [35.0, 0.03], &"cat/meow": [30.0, 0.05], &"cat/scared": [30.0, 0.04],
 	&"owner/wake": [60.0, 0.0], &"owner/mutter": [28.0, 0.03], &"owner/spot": [40.0, 0.02],
 	&"owner/give_up": [35.0, 0.02], &"owner/bed": [30.0, 0.0], &"owner/laugh": [40.0, 0.0], &"owner/cough": [25.0, 0.03],

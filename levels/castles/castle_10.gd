@@ -38,7 +38,7 @@ func _define() -> void:
 		"YYYYYYYYYYYY",
 	])
 	floor_plan(1, [
-		"............",
+		"...eeeeeettt",
 		"ZZZZZZZZZZZZ",
 		"lQQhhhhhhRRR",
 		"lQQhhhhhhRRR",
@@ -110,7 +110,6 @@ func _hoard() -> void:
 	floor_loot(&"chest_gold", &"hoard", 7.4, 8.0, -90)
 	floor_loot(&"coin_stack_large", &"hoard", 16.4, 7.4)
 	floor_loot(&"coin_stack_large", &"hoard", 15.6, 12.8, 40)
-	floor_loot(&"crown", &"hoard", 9.0, 13.2)
 	for x: float in [3.6, 20.4]:
 		for z: float in [5.0, 15.0]:
 			for level in 3:
@@ -141,15 +140,17 @@ func _north() -> void:
 	hide(&"curtain", &"back", Wall.S, 12.0)
 	torch(&"back", Wall.S, 9.6)
 	torch(&"back", Wall.S, 14.4)
+	shelf_loot(&"crown", &"back", Wall.N, 9.6, 2.65)
+	shelf_loot(&"statue_golden_cat", &"back", Wall.N, 3.0, 2.85)
+	shelf_loot(&"bust_marble", &"back", Wall.N, 21.0, 2.65)
 
-	floor_loot(&"chest_gold", &"treasury", 10.0, 1.8, -45)
-	floor_loot(&"statue_golden_cat", &"treasury", 6.0, 1.3)
-	shelf_loot(&"crown", &"treasury", Wall.E, 5.4, 2.85)
 	shelf_loot(&"gem_ruby", &"treasury", Wall.N, 3.6, 2.40)
 	shelf_loot(&"gem_emerald", &"treasury", Wall.W, 5.2, 2.65)
 	shelf_loot(&"jewel_egg", &"treasury", Wall.S, 5.0, 2.85)
 	hide(&"chest", &"treasury", Wall.S, 8.0)
 	torch(&"treasury", Wall.N, 8.0)
+	shelf_loot(&"chest_gold", &"treasury", Wall.N, 9.8, 2.65)
+	shelf_loot(&"crown", &"treasury", Wall.E, 2.0, 2.85)
 
 func _sides() -> void:
 	loot(&"globe", against(&"furniture/bookcase_tall", &"library", Wall.N, 9.6))
@@ -193,7 +194,6 @@ func _south() -> void:
 
 	for x: float in [5.6, 18.4]:
 		place(&"structure/pillar_decorated", &"nave", x, 4.0, 90)
-	loot(&"bust_marble", against(&"furniture/pedestal", &"nave", Wall.N, 5.0))
 	floor_loot(&"vase_tall", &"nave", 19.6, 0.9)
 	wall_loot(&"painting_cat", &"nave", Wall.S, 3.0, 2.25)
 	hide(&"curtain", &"nave", Wall.N, 2.4)

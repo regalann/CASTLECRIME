@@ -41,6 +41,10 @@ func _define() -> void:
 		"YYYYYYYYYY",
 		"YYYYYYYYYY",
 	])
+	floor_plan(1, [
+		"tthhhhhh..",
+		"tt....hh..",
+	])
 	_passages()
 	_below()
 	_north()
@@ -81,7 +85,6 @@ func _below() -> void:
 	var tide := hazard(&"tide", &"cellar", 16.0, 2.0)
 	tide.zone = area(&"cellar", 0.5, 0.5, 31.0, 19.0, CastleTuning.TIDE_DEPTH)
 	# Batık ganimet: su varken yüzen toplar ama büyük eşyayı ancak su çekilince çıkarır.
-	floor_loot(&"chest_gold", &"cellar", 2.0, 1.6, 45)
 	shelf_loot(&"goblet_gold", &"cellar", Wall.N, 7.0, 2.40)
 	shelf_loot(&"gem_emerald", &"cellar", Wall.N, 24.0, 2.65)
 	against(&"furniture/barrel_large", &"cellar", Wall.N, 11.0)
@@ -105,12 +108,12 @@ func _below() -> void:
 	torch(&"rum", Wall.N, 9.0)
 
 func _north() -> void:
-	floor_loot(&"chest_gold", &"treasury", 1.8, 1.8, 45)
 	shelf_loot(&"crown", &"treasury", Wall.N, 4.4, 2.85)
 	shelf_loot(&"sword_jeweled", &"treasury", Wall.W, 5.4, 2.65)
 	shelf_loot(&"gem_ruby", &"treasury", Wall.N, 2.6, 2.40)
 	hide(&"chest", &"treasury", Wall.S, 4.2)
 	torch(&"treasury", Wall.N, 6.4)
+	shelf_loot(&"chest_gold", &"treasury", Wall.S, 2.0, 2.65)
 
 	fireplace(&"mess", Wall.N, 8.0)
 	var table := place(&"furniture/table_long", &"mess", 19.6, 4.6)
@@ -125,6 +128,7 @@ func _north() -> void:
 	# Papağan kafesi duvarda asılı; örtüsü kafesin üstünde.
 	var parrot := wall_hazard(&"parrot", &"mess", Wall.N, 3.4, 1.9)
 	switch(parrot, &"mess", Wall.N, 3.4)
+	shelf_loot(&"chest_gold", &"mess", Wall.S, 18.0, 2.85)
 
 	owner_bed(against(&"furniture/bed_double_b", &"bedroom", Wall.E, 3.0))
 	tool(&"cloth", against(&"furniture/trunk_medium_a", &"bedroom", Wall.E, 5.4))
@@ -146,9 +150,9 @@ func _sides() -> void:
 	place(&"furniture/crates_stacked", &"ward", 3.0, 6.0)
 	place(&"furniture/barrel_large", &"ward", 20.4, 5.4)
 	hide(&"chest", &"ward", Wall.N, 3.6)
-	shelf_loot(&"goblet_gold", &"ward", Wall.N, 20.0, 2.40)
 	torch(&"ward", Wall.N, 14.4)
 	torch(&"ward", Wall.N, 9.0)
+	shelf_loot(&"goblet_gold", &"ward", Wall.N, 18.4, 2.40)
 
 	against(&"furniture/kitchen_stove", &"kitchen", Wall.E, 2.0)
 	var counter := against(&"furniture/kitchen_counter", &"kitchen", Wall.E, 4.2)
