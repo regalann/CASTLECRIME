@@ -7,9 +7,12 @@ const STUCK_AFTER := 0.8      # sn
 const WALK_LIMIT := 15.0      # sn, tek bir hedefe en çok bu kadar yürür
 const CORNER := 0.5           # m, yolun köşesine varmış sayılır
 const GIVE_RANGE := 2.0       # m
+const HIDE_LIMIT := 15.0      # sn, sahip gitmese de saklandığı yerde en çok bu kadar kalır
+const HOLD_FROM := 4.0        # m, uyanık sahip bundan yakınsa nefesini tutar
+const SAFE_FROM := 7.0        # m, sahip bundan uzaktaysa çıkmayı düşünür
 ## Host'un kararıyla olan şeyler. Her makine hepsini aynı sayıda görmeli.
 const SHARED_EVENTS: Array[StringName] = [
-	&"item_picked_up", &"item_dropped", &"item_secured", &"hide_entered", &"hide_exited", &"height_flow_started",
+	&"item_picked_up", &"item_dropped", &"item_secured", &"hide_entered", &"hide_exited", &"hide_state_changed", &"height_flow_started",
 	&"player_caught", &"player_freed", &"player_grabbed", &"player_released",
 	&"cat_state_changed", &"owner_state_changed", &"owner_sleep_changed", &"obstacle_state_changed", &"castle_cycle_changed",
 ]
@@ -117,14 +120,10 @@ func _pour_into(giant: int) -> void:
 
 func _do_something() -> void:
 	var me := Net.my_id()
-	if _hub().hiding.is_hidden(me):
-		await _wait(_random.randf_range(1.0, 4.0))
-		if is_heist_open():
-			for thing: Interactable in _hub()._things.values():
-				if thing is HideSpot and (thing as HideSpot).occupant == me:
-					_hub().request_interact(me, thing.key)
-		await _wait(0.5)
-		return
+	for spot in _hide_spots():
+		if spot.occupant == me:
+			await _stay_hidden(spot)
+			return
 	if not _is_free():
 		await _wait(0.5)
 		return
@@ -139,12 +138,16 @@ func _do_something() -> void:
 	if _is_on() and _is_free():
 		await _fool_around()
 
-## Tutsak arkadaş, yüklü cep, boy vereceği arkadaş, bir canlı; çoğu zaman da şatodaki şeylerden biri. Az bulunan
-## türler de denensin diye önce tür seçilir, sonra daha önce gitmediği yakınlardakilerden biri.
+## Tutsak arkadaş, sahip uyanıksa saklanacak yer, yüklü cep, boy vereceği arkadaş, bir canlı; çoğu zaman da
+## şatodaki şeylerden biri. Az bulunan türler de denensin diye önce tür seçilir, sonra daha önce gitmediği
+## yakınlardakilerden biri.
 func _pick_goal() -> Node3D:
 	var hub := _hub()
 	if hub.jail.door and not hub.jail.is_empty() and _chance(0.4):
 		return hub.jail.door
+	var refuge := _nearest_refuge()
+	if refuge and _owner_distance() < INF and _chance(0.5):
+		return refuge
 	if hub.items.loot_value(Net.my_id()) > 0 and _chance(0.5):
 		return hub.thing(&"van:0")
 	if _nearest_friend(INF) and _chance(0.12):
@@ -170,6 +173,57 @@ func _pick_goal() -> Node3D:
 	var goal: Interactable = kinds[kind][_random.randi() % mini(kinds[kind].size(), 4)]
 	_visited[goal.key] = true
 	return goal
+
+func _hide_spots() -> Array[HideSpot]:
+	var out: Array[HideSpot] = []
+	out.assign(_hub()._things.values().filter(func(thing: Interactable) -> bool: return thing is HideSpot))
+	return out
+
+## Boyunun sığdığı en yakın boş saklanma yeri.
+func _nearest_refuge() -> HideSpot:
+	var best: HideSpot
+	for spot in _hide_spots():
+		if spot.occupant == 0 and _body().height <= spot.max_height and (best == null \
+				or _body().global_position.distance_to(spot.global_position) < _body().global_position.distance_to(best.global_position)):
+			best = spot
+	return best
+
+## Uyanık sahibin uzaklığı (m); uyuyorsa sonsuz.
+func _owner_distance() -> float:
+	var lord := get_tree().get_first_node_in_group(&"castle_owner") as CastleOwner
+	if lord == null or lord.state == EventBus.OwnerState.SLEEPING:
+		return INF
+	return lord.global_position.distance_to(_body().global_position)
+
+## Sahip yakındayken nefesini tutar, bazen dışarıyı görmek için kapağı aralar. Sahip kulpu tutunca çoğu
+## kapağı yüzüne çarpıp kaçar. Süre bitince bazısı içeride kalır: saklıyken görülen de karşılaştırılsın.
+func _stay_hidden(spot: HideSpot) -> void:
+	var me := Net.my_id()
+	var hub := _hub()
+	var curious := _chance(0.3)
+	var brave := _chance(0.8)
+	var patience := _random.randf_range(1.0, 4.0)
+	var limit := Time.get_ticks_msec() + HIDE_LIMIT * 1000.0
+	var pose := 0
+	while patience > 0.0 and Time.get_ticks_msec() < limit and _is_on() and hub.hiding.is_hidden(me):
+		var away := _owner_distance()
+		var wanted := HideSpot.HOLDING if away < HOLD_FROM else (HideSpot.AJAR if curious else 0)
+		if wanted != pose:
+			pose = wanted
+			hub.request_hide_pose(me, pose)
+			_count({ 0: &"nefes alma", HideSpot.HOLDING: &"nefes tutma", HideSpot.AJAR: &"kapak aralama" }[pose])
+		if brave and spot.state & HideSpot.HANDLE:
+			_count(&"kapağı çarpma")
+			break
+		await _wait(0.1)
+		if away > SAFE_FROM:
+			patience -= 0.1
+	if is_heist_open() and hub.hiding.is_hidden(me) and (_is_on() or _chance(0.5)):
+		hub.request_interact(me, spot.key)
+	await _wait(0.5)
+
+func _count(what: StringName) -> void:
+	_used[what] = _used.get(what, 0) + 1
 
 func _chance(part: float) -> bool:
 	return _random.randf() < part
@@ -240,7 +294,7 @@ func _use(thing: Interactable) -> bool:
 		return false
 	var hub := _hub()
 	var key := thing.key
-	_used[thing.get_script().get_global_name()] = _used.get(thing.get_script().get_global_name(), 0) + 1
+	_count(thing.get_script().get_global_name())
 	if offer.hold_time > 0.0:
 		await _wait(offer.hold_time)
 	if not _is_on():

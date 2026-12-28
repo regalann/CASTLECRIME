@@ -24,7 +24,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 18 | `ag` | düzeltildi (PR 83) | `net/tests/test_net_movement.gd` yüklü makinede "istemci eşyayı itti: 0.8 m" satırında kalabiliyordu (sınır 1,0 m). Yeni bağlantıdan (PR 77) önce de vardı. | Süzgeç `test_five_players`, dört kopya yan yana |
 | 19 | `oynanis` | düzeltildi (PR 85) | `interact/tests/test_van_door.gd` tam takımda bir kez "lambası yandı" satırında kaldı. Oyunda sorun yoktu: test fizik karesi bekliyordu, lamba çizim karesinde yanıyor. | `TEST_FPS=15 tests/run.sh test_van_door` |
 | 20 | `animasyon`, `ses`, `oynanis`, `gorseller` | düzeltildi (PR 86-89) | Saniyede 15 kareyle koşunca 8 test kalıyordu. Biri oyunda da görünen hataydı: yavaş bilgisayarda kısa bacaklıların ayağı sıçrıyor, cüce fazladan adım sesi çıkarıyordu. Ötekiler testin beklemesindendi. | `TEST_FPS=15 tests/run.sh dosya_adı` |
-| 21 | `ses` | açık | Mısır, bisküvi ve balık yere konunca ses çıkmıyor, motor hatası düşüyor: "Bilinmeyen ses: item/pour_biscuit". Yalnızca sütün sesi var. | `tests/trial.sh 9`, ya da 2, 6, 7 veya 9. şatoda yemi yere koymak |
+| 21 | `ses` | düzeltildi (PR 97) | Mısır, bisküvi ve balık yere konunca ses çıkmıyor, motor hatası düşüyordu: "Bilinmeyen ses: item/pour_biscuit". Yalnızca sütün sesi vardı. | `tests/trial.sh 9`, ya da 2, 6, 7 veya 9. şatoda yemi yere koymak |
 
 ## Elle yapılan denemeler
 
@@ -40,5 +40,6 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 28 Aralık | `94fb3ac` | `tests/trial.sh`: on şatonun hepsi | Kimse düşmedi, beş makine hepsinde aynı. 9. şatoda ses hatası çıktı (21 numara). |
 | 28 Aralık | `94fb3ac` | 1, 5, 8 ve 10. şatolar: dört cüce bir dev, ortasında 8 saniyelik kesinti | Hata yok, beş makine aynı. |
 | 28 Aralık | `b54c991` | 6-10. şatolar kötü internette: 80-110 ms gecikme, %5 kayıp | Hata yok, beş makine aynı. |
+| 28 Aralık | `d5ade39` | 1, 2, 5, 6, 7 ve 9. şatolar: dolapta nefes tutmak, kapağı aralamak, sahibin yüzüne çarpmak | Hata yok, beş makine aynı. 2 ve 5'te oyuncular 90 saniyede 43 kez saklandı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
