@@ -91,6 +91,9 @@ msgstr "Tutuldun! Yardım çağır!"
 msgid "OWNER_LIGHT_SLEEP"
 msgstr "Uykusu hafif"
 
+msgid "OWNER_DAZED"
+msgstr "Sersem: %d sn"
+
 msgid "OWNER_DEAF"
 msgstr "Hiçbir şey duymuyor"
 
