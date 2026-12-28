@@ -1,0 +1,108 @@
+extends NetSessionCase
+## Kendi bağlantımız (EnetPeer): Godot 4.8'in ENetMultiplayerPeer'inde odayı düşüren durumlar.
+
+## Oyunumuz olmayan bir programın bağlantısı.
+func _stranger(id: int) -> ENetConnection:
+	var socket := ENetConnection.new()
+	socket.create_host(1)
+	socket.connect_to_host("127.0.0.1", port, 0, id)
+	return socket
+
+## Beklenen olay gelene dek dinler; gelen olayı, gelmezse boş döndürür.
+func _event(socket: ENetConnection, wanted: ENetConnection.EventType) -> Array:
+	var end := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < end:
+		var event := socket.service()
+		if event[0] == wanted:
+			return event
+		await get_tree().process_frame
+	return []
+
+func test_strangers() -> void:
+	Net.host("Host")
+	var a := await _join("Ada", port)
+	check("istemci girdi", a != 0)
+	# Yayın sürümünde host'u çökertebilen bağlantılar: geçersiz ve kullanılan numara.
+	for id: int in [0, 1, a, 0x7fffffff + 5]:
+		var socket := _stranger(id)
+		check("%d numarası geri çevrilir" % id, not (await _event(socket, ENetConnection.EVENT_DISCONNECT)).is_empty())
+		socket.destroy()
+	var silent := _stranger(777)
+	var event := await _event(silent, ENetConnection.EVENT_CONNECT)
+	check("tanıtılmayan bağlanır", not event.is_empty())
+	if event:
+		event[1].send(0, PackedByteArray(), ENetPacketPeer.FLAG_RELIABLE)  # boş paket
+		silent.flush()
+	await _wait(0.5)
+	equal("yabancı odaya girmedi", Net.players.keys(), [1, a])
+	check("içerideki oynamayı sürdürüyor", await link.ask(a, &"report") != null)
+	silent.destroy()
+
+func test_oversized_hello() -> void:
+	Net.host("Host")
+	var peer := EnetPeer.new()
+	equal("bağlanıyor", peer.create_client("127.0.0.1", port), OK)
+	var api := SceneMultiplayer.new()
+	var answers: Array[String] = []
+	api.auth_callback = func(_id: int, data: PackedByteArray) -> void: answers.append(data.get_string_from_utf8())
+	api.peer_authenticating.connect(func(id: int) -> void:
+		api.send_auth(id, var_to_bytes([NetConfig.PROTOCOL_VERSION, "x".repeat(5000), ""])))
+	api.multiplayer_peer = peer
+	await _until(func() -> bool:
+		api.poll()
+		return not answers.is_empty(), 5.0)
+	equal("reddedilir", answers, ["net_version_mismatch"] as Array[String])
+	equal("odaya girmedi", Net.players.size(), 1)
+	api.multiplayer_peer = null
+	peer.close()
+
+## İnternet bir an gidince işletim sistemi yollamayı reddeder; ENet bunu her çağrıda hata olarak bildirir.
+class CutOffPeer extends EnetPeer:
+	var cut := false
+	func _next_event() -> Array:
+		return [ENetConnection.EVENT_ERROR, null, 0, 0] if cut else super()
+
+class CutOffTransport extends EnetTransport:
+	func create_host() -> MultiplayerPeer:
+		var peer := CutOffPeer.new()
+		return peer if peer.create_server(port, Tuning.MAX_PLAYERS) == OK else null
+
+func test_send_failure_keeps_the_room() -> void:
+	Net.host("Host", CutOffTransport.new(port))
+	var peer: CutOffPeer = multiplayer.multiplayer_peer
+	var a := await _join("Ada", port)
+	check("istemci girdi", a != 0)
+	var ended: Array = []
+	var note := func(reason: StringName) -> void: ended.append(reason)
+	EventBus.session_ended.connect(note)
+	peer.cut = true
+	Net.set_ready(true)
+	await _wait(3.0)
+	equal("3 sn yollayamayınca oda kapanmaz", [ended, Net.players.keys()], [[], [1, a]])
+	peer.cut = false
+	var seen: Variant = await link.ask(a, &"report")
+	check("kesintide yazılan haber sonradan ulaştı", seen != null and seen.ready[1])
+	link.ask(a, &"run", [Vector2(0, -1), 1.0])
+	await _wait(1.5)
+	check("oyuncu yürüyor", spawner.bodies[a].global_position.distance_to(Vector3(10, 0, 0)) > 3.0)
+	peer.cut = true
+	check("dönmeyince oyuncu düşer", await _until(func() -> bool: return not Net.players.has(a), NetConfig.SILENCE_LIMIT + 3.0))
+	equal("host'un odası yine açık", ended, [])
+	EventBus.session_ended.disconnect(note)
+
+## Oturum, gelen bir paketin içinde kapatılabilir.
+func test_leaving_inside_a_message() -> void:
+	Net.host("Host")
+	var a := await _join("Ada", port)
+	check("istemci girdi", a != 0)
+	link.ask(a, &"leave_now")
+	equal("istemci kendi çıktı", await _exit_of(pids[0]), NetTestBot.exit_code(&"net_left"))
+	check("host öğrendi", await _until(func() -> bool: return Net.players.size() == 1))
+
+	var b := await _join("Bora", port)
+	check("ikinci istemci girdi", b != 0)
+	EventBus.lobby_changed.connect(Net.leave, CONNECT_ONE_SHOT)
+	link.ask(b, &"set_ready", [true])
+	equal("host çıkınca nedeni gider", await _exit_of(pids[1]), NetTestBot.exit_code(&"net_host_lost"))
+	check("host kapandı", not Net.is_online() and Net.players.is_empty())
+	equal("yeniden oda kurulur", Net.host("Host"), OK)
