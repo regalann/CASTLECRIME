@@ -59,7 +59,8 @@ func _passages() -> void:
 	merge(&"east", &"hall")
 	door(&"bedroom", &"north")
 	door(&"bedroom", &"studio", 0)
-	door(&"bedroom", &"library", 0)
+	# Sahip yarıktan sığmaz, kütüphaneye galeriden dolaşır.
+	gap(&"bedroom", &"library", 0)
 	door(&"library", &"north", 1)
 	door(&"library", &"dining", 1)
 	wide(&"dining", &"north", 1)
@@ -151,9 +152,10 @@ func _rooms() -> void:
 	loot(&"globe", tall)
 	loot(&"coin_stack_medium", place(&"furniture/table_medium", &"library", 8.0, 4.4))
 	place(&"furniture/armchair", &"library", 11.6, 4.4, -90)
+	hide(&"wardrobe", &"library", Wall.N, 10.4)
 	hide(&"wardrobe", &"library", Wall.S, 11.4)
 	torch(&"library", Wall.S, 9.0)
-	shelf_loot(&"ring_box", &"library", Wall.N, 10.0, 2.85)
+	shelf_loot(&"ring_box", &"library", Wall.N, 8.6, 2.85)
 
 	var table := place(&"furniture/table_long_tablecloth", &"dining", 6.0, 3.6, 90)
 	loot(&"tray_silver", table, -0.4, 0.8)
