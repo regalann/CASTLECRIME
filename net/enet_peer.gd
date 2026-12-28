@@ -10,7 +10,7 @@ extends MultiplayerPeerExtension
 const RESERVED_CHANNELS := 2
 ## Bir karede işlenecek en çok olay; paket yağdıran biri oyunu donduramaz.
 const MAX_EVENTS := 4096
-## Yollama hatasından sonra bu kadar ms fazladan yollama denenmez, yalnızca karede bir.
+## Yollama hatasından sonra bu kadar ms her yazılanda yollama denenmez, yalnızca karede bir.
 const SEND_PAUSE_MS := 100
 const NO_ID := 0
 const ID_KEY := &"enet_id"
@@ -23,7 +23,6 @@ var _my_id := NO_ID
 var _target := 0
 var _channel := 0
 var _mode := TRANSFER_MODE_RELIABLE
-var _flush_due := false
 var _send_failed_at := -SEND_PAUSE_MS
 
 func create_server(port: int, max_clients: int) -> Error:
@@ -108,11 +107,16 @@ func _on_disconnect(peer: ENetPacketPeer) -> void:
 	if _peers.get(id) != peer:
 		return
 	var was_connected := _status == CONNECTION_CONNECTED
-	_peers.erase(id)
+	_forget(id)
 	if was_connected:
 		peer_disconnected.emit(id)
 	if _my_id != TARGET_PEER_SERVER:
 		_close()
+
+## Çıkanın sırada bekleyen paketi oyuna ulaşmaz, yalnızca motora hata yazdırır.
+func _forget(id: int) -> void:
+	_peers.erase(id)
+	_packets = _packets.filter(func(packet: Array) -> bool: return packet[0] != id)
 
 func _on_receive(peer: ENetPacketPeer, channel: int) -> void:
 	var flags := peer.get_packet_flags()
@@ -147,10 +151,9 @@ func _put_packet_script(data: PackedByteArray) -> Error:
 		for id in _peers:
 			if id != -_target:
 				_send(_peers[id], channel, data, flags)
-	# Aynı anda yazılanlar tek pakette gider.
-	if not _flush_due and Time.get_ticks_msec() - _send_failed_at >= SEND_PAUSE_MS:
-		_flush_due = true
-		_flush.call_deferred()
+	# Kare sonu beklenmez: yeni gün haberini yazan host, hemen ardından şatosunu kurarken yarım saniye donabilir.
+	if Time.get_ticks_msec() - _send_failed_at >= SEND_PAUSE_MS:
+		_socket.flush()
 	return OK
 
 ## Ayrılmakta olana yollamak motor hatası verir ve belleği geri bırakmaz (godot #126923).
@@ -158,18 +161,13 @@ func _send(peer: ENetPacketPeer, channel: int, data: PackedByteArray, flags: int
 	if peer and peer.get_state() == ENetPacketPeer.STATE_CONNECTED:
 		peer.send(channel, data, flags)
 
-func _flush() -> void:
-	_flush_due = false
-	if _socket:
-		_socket.flush()
-
 func _disconnect_peer(id: int, _force: bool) -> void:
 	var peer := get_peer(id)
 	if peer == null:
 		return
-	_peers.erase(id)
+	_forget(id)
 	peer.peer_disconnect()
-	_flush()
+	_socket.flush()
 	if not _is_server():
 		_close()
 

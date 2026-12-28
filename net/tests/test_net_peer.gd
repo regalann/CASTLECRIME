@@ -38,6 +38,43 @@ func test_strangers() -> void:
 	check("içerideki oynamayı sürdürüyor", await link.ask(a, &"report") != null)
 	silent.destroy()
 
+## Host yeni gün haberini yazıp aynı karede kendi şatosunu kurar; haber karenin bitmesini beklememeli.
+func test_messages_leave_at_once() -> void:
+	var host := EnetPeer.new()
+	equal("oda açıldı", host.create_server(port, 4), OK)
+	var friend := _stranger(777)
+	var connected := func() -> bool:
+		host.poll()
+		friend.service()
+		return host.get_peer(777) != null
+	check("bağlandı", await _until(connected, 3.0))
+	host.set_target_peer(777)
+	for mode: MultiplayerPeer.TransferMode in [MultiplayerPeer.TRANSFER_MODE_RELIABLE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED]:
+		host.transfer_mode = mode
+		equal("yazıldı", host.put_packet(PackedByteArray([mode, 5])), OK)
+		OS.delay_msec(20)  # kare bitmiyor
+		var event := friend.service()
+		check("%d kipindeki haber aynı karede ulaştı" % mode, event[0] == ENetConnection.EVENT_RECEIVE)
+		if event[0] == ENetConnection.EVENT_RECEIVE:
+			equal("içeriği aynı", event[1].get_packet(), PackedByteArray([mode, 5]))
+
+	# Haberini yollayıp hemen çıkan.
+	var left: Array[int] = []
+	host.peer_disconnected.connect(func(id: int) -> void: left.append(id))
+	var me: ENetPacketPeer = friend.get_peers()[0]
+	me.send(0, PackedByteArray([9]), ENetPacketPeer.FLAG_RELIABLE)
+	friend.flush()
+	OS.delay_msec(20)
+	host.poll()
+	equal("haberi geldi", host.get_available_packet_count(), 1)
+	me.peer_disconnect_now()
+	OS.delay_msec(20)
+	host.poll()
+	equal("çıktığı bir kez bildirildi", left, [777] as Array[int])
+	equal("çıkanın paketi oyuna verilmiyor", host.get_available_packet_count(), 0)
+	host.close()
+	friend.destroy()
+
 func test_oversized_hello() -> void:
 	Net.host("Host")
 	var peer := EnetPeer.new()
@@ -45,14 +82,16 @@ func test_oversized_hello() -> void:
 	var api := SceneMultiplayer.new()
 	var answers: Array[String] = []
 	api.auth_callback = func(_id: int, data: PackedByteArray) -> void: answers.append(data.get_string_from_utf8())
-	api.peer_authenticating.connect(func(id: int) -> void:
-		api.send_auth(id, var_to_bytes([NetConfig.PROTOCOL_VERSION, "x".repeat(5000), ""])))
+	var introduce := func(id: int) -> void:
+		api.send_auth(id, var_to_bytes([NetConfig.PROTOCOL_VERSION, "x".repeat(5000), ""]))
+	api.peer_authenticating.connect(introduce)
 	api.multiplayer_peer = peer
 	await _until(func() -> bool:
 		api.poll()
 		return not answers.is_empty(), 5.0)
 	equal("reddedilir", answers, ["net_version_mismatch"] as Array[String])
 	equal("odaya girmedi", Net.players.size(), 1)
+	api.peer_authenticating.disconnect(introduce)  # yoksa api kendini tutar, silinmez
 	api.multiplayer_peer = null
 	peer.close()
 
