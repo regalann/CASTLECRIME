@@ -126,7 +126,8 @@ func _show_screen() -> void:
 			screen.open()
 		else:
 			screen.close()
-	_set_menu_open(wanted != null)
+	# Ayarlar açıkken soygun başlarsa oyuncu kapatana kadar menüdedir.
+	_set_menu_open(wanted != null or settings.visible)
 
 
 func _set_menu_open(open: bool) -> void:
@@ -166,6 +167,7 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 
 func _on_settings_closed() -> void:
 	_fit()
+	_set_menu_open(not _in_heist() or _paused)
 	for screen: MenuScreen in [main_menu, lobby, results, pause]:
 		if screen.visible:
 			screen.menu.grab_focus()

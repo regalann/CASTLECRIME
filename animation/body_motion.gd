@@ -21,6 +21,14 @@ var _to := Transform3D.IDENTITY
 var _lag := 0.0
 var _shown_yaw := 0.0
 
+## Görüntü tek başına açıldıysa izleyeceği, yerinde duran gövde.
+static func stand_in(view: Node3D) -> Node3D:
+	var still := Node3D.new()
+	still.top_level = true
+	still.transform = view.global_transform.rotated_local(Vector3.UP, PI)
+	view.add_child(still)
+	return still
+
 func _init(body: Node3D) -> void:
 	_body = body
 	_to = body.global_transform

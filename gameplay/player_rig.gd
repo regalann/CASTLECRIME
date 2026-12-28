@@ -28,6 +28,7 @@ var _run_on := false
 var _target := 0        # bakılan, boy verilebilecek arkadaş
 var _wants_give := false  # tuşa basıldı, henüz kimseye bağlanmadı
 var _giving_to := 0
+var _humming := false
 var _hidden: Dictionary[int, bool] = {}
 
 func _ready() -> void:
@@ -47,6 +48,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_stop_giving()
+	_set_humming(false)
 
 func _notification(what: int) -> void:
 	# Pencere arka plana geçince bırakma olayı gelmez; tuş basılı kalmasın.
@@ -113,9 +115,11 @@ func _physics_process(delta: float) -> void:
 	_body.wants_jump = _jump_left > 0.0
 	_update_target()
 	_update_giving()
+	_set_humming(Input.is_action_pressed(Controls.HUM))
 
 func _release_all() -> void:
 	_stop_giving()
+	_set_humming(false)
 	_wants_give = false
 	_turn_left = 0.0
 	_jump_left = 0.0
@@ -124,6 +128,12 @@ func _release_all() -> void:
 	_body.wants_run = false
 	_body.wants_jump = false
 	_set_target(0)
+
+## Mikrofonu olmayan da sesle açılan engelleri geçebilsin; sesi ve gürültüsü boyuna göre çıkar.
+func _set_humming(on: bool) -> void:
+	if on != _humming:
+		_humming = on
+		EventBus.humming_changed.emit(_body.peer_id, on)
 
 # --- Boy verme ---
 

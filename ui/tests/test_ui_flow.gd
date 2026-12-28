@@ -269,3 +269,38 @@ func test_layout_fits_every_window() -> void:
 			check("eldeki eşya paraya değmez (%.2f, %.1f)" % [wide, scale_by], hands <= ui.hud.loot.position.x + ui.hud.loot.size.x - 190.0)
 			check("cepler ekibe değmez (%.2f, %.1f)" % [wide, scale_by],
 				ui.hud.pockets.position.x + 330.0 - Pockets.STEP - 46.0 >= ui.hud.crew.position.x + ui.hud.crew.size.x)
+
+
+func test_steam_buttons_appear_only_with_steam() -> void:
+	check("Steam yokken düğme yok", not ui.main_menu.menu._keys.has(&"MENU_HOST_STEAM"))
+	session.steam = true
+	ui.main_menu.show_message(&"")
+	check("Steam varken düğme var", ui.main_menu.menu._keys.has(&"MENU_HOST_STEAM"))
+	session.steam = false
+	ui.main_menu._on_chosen(&"MENU_HOST_STEAM")
+	equal("lobi", _shown(), [ui.lobby] as Array[Control])
+	check("Steam odası hazır değilken davet yok", not ui.lobby.menu._keys.has(&"MENU_INVITE"))
+	ui.lobby.menu.select(&"MENU_SETTINGS")
+	session.steam = true
+	ui.lobby._process(0.016)
+	check("oda hazır olunca davet çıkar", ui.lobby.menu._keys.has(&"MENU_INVITE"))
+	equal("seçim yerinde kalır", ui.lobby.menu.selected(), &"MENU_SETTINGS")
+	ui.lobby._on_chosen(&"MENU_INVITE")
+	equal("davet penceresi", session.invites, 1)
+
+
+## Davet hiçbir düğmeye basılmamışken de gelebilir.
+func test_invited_player_leaves_the_menu_by_itself() -> void:
+	ui.settings.open()
+	session.host("Mert")
+	check("lobi açıldı", ui.lobby.visible)
+	check("ana menü kapandı", not ui.main_menu.visible)
+
+
+func test_heist_starting_behind_settings_keeps_menu_open() -> void:
+	session.host("Mert")
+	ui.settings.open()
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	check("ayarlar açıkken kontroller kapalı", ui.menu_open)
+	ui.settings.close()
+	check("kapatınca oyun başlar", not ui.menu_open)
