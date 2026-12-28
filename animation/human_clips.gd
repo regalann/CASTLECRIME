@@ -1,0 +1,438 @@
+class_name HumanClips
+extends RefCounted
+## Hırsızın ve şato sahibinin kısa hareketleri. Sayıların anlamı: HumanPose.
+## Yazılmayan kanal alttaki hareketten gelir: örneğin taşırken ayaklar yürümeye devam eder.
+
+const HIPS := HumanPose.HIPS
+const HIPS_TURN := HumanPose.HIPS_TURN
+const SPINE := HumanPose.SPINE
+const CHEST := HumanPose.CHEST
+const NECK := HumanPose.NECK
+const HEAD := HumanPose.HEAD
+const L_HAND := HumanPose.L_HAND
+const R_HAND := HumanPose.R_HAND
+const L_ELBOW := HumanPose.L_ELBOW
+const R_ELBOW := HumanPose.R_ELBOW
+const L_WRIST := HumanPose.L_WRIST
+const R_WRIST := HumanPose.R_WRIST
+const L_SHOULDER := HumanPose.L_SHOULDER
+const R_SHOULDER := HumanPose.R_SHOULDER
+const L_FOOT := HumanPose.L_FOOT
+const R_FOOT := HumanPose.R_FOOT
+const L_ANKLE := HumanPose.L_ANKLE
+const R_ANKLE := HumanPose.R_ANKLE
+const FREE := HumanPose.FREE
+const FACE := HumanPose.FACE
+const GROUND := HumanPose.GROUND
+const SHOULDERS := HumanPose.SHOULDERS
+const HANDS := HumanPose.HANDS
+const ELBOWS := HumanPose.ELBOWS
+const WRISTS := HumanPose.WRISTS
+const FEET := HumanPose.FEET
+const ANKLES := HumanPose.ANKLES
+
+static var _made: Dictionary[StringName, PoseClip] = {}
+
+static func find(clip_name: StringName) -> PoseClip:
+	if clip_name not in _made:
+		assert(HumanClips.new().has_method(clip_name), "Böyle bir hareket yok: %s" % clip_name)
+		_made[clip_name] = HumanClips.new().call(clip_name)
+	return _made[clip_name]
+
+# --- Boy aktarımı ---
+
+func give() -> PoseClip:
+	var clip := PoseClip.new(0.5, true).with_fade(0.2)
+	for i in 2:
+		var push := 0.03 * i
+		clip.key(0.25 * i, {
+			SPINE: Vector3(6.0 + push * 60.0, 0, 0), CHEST: Vector3(5, 0, 0),
+			HEAD: Vector3(8, 0, 2.0 - 4.0 * i),
+			HANDS: Vector3(-0.05, 0.02 - push, 0.88 + push), ELBOWS: Vector3(0.6, -1, 0),
+			WRISTS: Vector3(0, 0, 50), SHOULDERS: Vector3(0, -14, 4),
+			FACE: Vector3(0.55, 0.25, 0.3),
+		})
+	return clip
+
+func receive() -> PoseClip:
+	var clip := PoseClip.new(0.6, true).with_fade(0.25)
+	for i in 2:
+		var side := 1.0 - 2.0 * i
+		clip.key(0.3 * i, {
+			SPINE: Vector3(-5, 0, 2.5 * side), CHEST: Vector3(-9, 0, 2.5 * side),
+			HEAD: Vector3(-12, 0, -5.0 * side),
+			L_HAND: Vector3(0.55, 0.02 + 0.10 * side, 0.55), R_HAND: Vector3(0.55, 0.02 - 0.10 * side, 0.55),
+			ELBOWS: Vector3(0.7, -1, 0), WRISTS: Vector3(0, 0, 35), SHOULDERS: Vector3(0, -6, 12),
+			FACE: Vector3(0, 0.55, 0.3),
+		})
+	return clip
+
+# --- Eşya ---
+
+## Elin kendisi hedefe hand_goal ile gider; bu klip gövdeyi arkasından uzatır.
+func reach() -> PoseClip:
+	return PoseClip.new(0.55).with_fade(0.12) \
+		.key(0.0, {CHEST: Vector3(0, 0, 0), SPINE: Vector3(0, 0, 0), R_SHOULDER: Vector3.ZERO, R_ELBOW: Vector3(0.5, -0.7, -0.6)}) \
+		.key(0.22, {CHEST: Vector3(4, 14, 5), SPINE: Vector3(5, 6, 3), R_SHOULDER: Vector3(0, -12, 14), R_ELBOW: Vector3(0.6, -0.8, -0.2)}) \
+		.key(0.55, {CHEST: Vector3(0, 0, 0), SPINE: Vector3(0, 0, 0), R_SHOULDER: Vector3.ZERO, R_ELBOW: Vector3(0.5, -0.7, -0.6)})
+
+## Eşyayı önüne bırakır.
+func put() -> PoseClip:
+	return PoseClip.new(0.6).with_fade(0.14) \
+		.key(0.0, {R_HAND: Vector3(0.1, -0.5, 0.5), R_WRIST: Vector3(0, 0, -10), SPINE: Vector3.ZERO, CHEST: Vector3.ZERO}) \
+		.key(0.28, {R_HAND: Vector3(-0.1, -0.62, 0.72), R_WRIST: Vector3(0, 0, 25), SPINE: Vector3(14, 6, 0), CHEST: Vector3(12, 8, 0)}) \
+		.key(0.6, {R_HAND: Vector3(0.1, -0.8, 0.2), R_WRIST: Vector3(0, 0, -5), SPINE: Vector3.ZERO, CHEST: Vector3.ZERO})
+
+func throw() -> PoseClip:
+	return PoseClip.new(0.6).with_fade(0.1) \
+		.key(0.0, {R_HAND: Vector3(0.3, -0.3, 0.1), R_ELBOW: Vector3(1, 0, -0.5), CHEST: Vector3.ZERO, SPINE: Vector3.ZERO}) \
+		.key(0.16, {R_HAND: Vector3(0.45, 0.35, -0.55), R_ELBOW: Vector3(1, 0.2, -0.4), CHEST: Vector3(-10, -24, 0), SPINE: Vector3(-6, -10, 0)}) \
+		.key(0.30, {R_HAND: Vector3(0.0, 0.15, 0.95), R_ELBOW: Vector3(0.6, 0.2, -0.2), CHEST: Vector3(16, 26, 0), SPINE: Vector3(10, 10, 0)}) \
+		.key(0.6, {R_HAND: Vector3(-0.1, -0.8, 0.3), R_ELBOW: Vector3(0.4, 0, -1), CHEST: Vector3.ZERO, SPINE: Vector3.ZERO})
+
+## Büyük eşyayı kucaklar; elleri ThiefView eşyanın yanlarına koyar.
+func carry() -> PoseClip:
+	return PoseClip.new(1.0, true).with_fade(0.25) \
+		.key(0.0, {
+			SPINE: Vector3(-5, 0, 0), CHEST: Vector3(-7, 0, 0), HEAD: Vector3(-3, 0, 0),
+			HANDS: Vector3(0.05, -0.45, 0.62), ELBOWS: Vector3(0.9, -0.9, -0.3),
+			WRISTS: Vector3(0, 0, -25), SHOULDERS: Vector3(0, -10, -4),
+		})
+
+# --- Tepkiler ---
+
+## Ev sahibi uyandı, kedi yakaladı: olduğu yerde sıçrar.
+func startle() -> PoseClip:
+	return PoseClip.new(0.75).with_fade(0.07) \
+		.key(0.0, {HIPS: Vector3(0, -0.10, 0), HANDS: Vector3(0.2, -0.6, 0.3), ELBOWS: Vector3(1, -0.6, -0.3), HEAD: Vector3(8, 0, 0), SHOULDERS: Vector3.ZERO, FACE: Vector3(0, 0, 0)}) \
+		.key(0.13, {HIPS: Vector3(0, 0.03, 0), HANDS: Vector3(0.55, 0.45, 0.35), HEAD: Vector3(-14, 0, 0), SHOULDERS: Vector3(0, 0, 24), FACE: Vector3(0, 1, 0)}) \
+		.key(0.40, {HIPS: Vector3(0, -0.05, 0), HANDS: Vector3(0.30, 0.15, 0.45), HEAD: Vector3(-6, 0, 0), SHOULDERS: Vector3(0, 0, 18), FACE: Vector3(0, 0.6, 0)}) \
+		.key(0.75, {HIPS: Vector3(0, -0.02, 0), HANDS: Vector3(0.15, -0.6, 0.25), HEAD: Vector3.ZERO, SHOULDERS: Vector3.ZERO, FACE: Vector3.ZERO})
+
+func cheer() -> PoseClip:
+	var clip := PoseClip.new(1.6).with_fade(0.14)
+	clip.key(0.0, {HIPS: Vector3(0, -0.02, 0), HANDS: Vector3(0.3, -0.4, 0.3), ELBOWS: Vector3(0.9, -0.3, -0.3), HEAD: Vector3.ZERO, FACE: Vector3.ZERO})
+	for i in 3:
+		var at := 0.16 + i * 0.44
+		clip.key(at, {HIPS: Vector3(0, -0.14, 0), HANDS: Vector3(0.45, 0.20, 0.25), HEAD: Vector3(4, 0, 0), FACE: Vector3(0.5, 0.6, 0)})
+		clip.key(at + 0.2, {HIPS: Vector3(0, 0.03, 0), HANDS: Vector3(0.28, 0.92, 0.12), HEAD: Vector3(-14, 0, 0), FACE: Vector3(0.7, 0.9, 0)})
+	return clip.key(1.6, {HIPS: Vector3.ZERO, HANDS: Vector3(0.15, -0.7, 0.2), HEAD: Vector3.ZERO, FACE: Vector3.ZERO})
+
+## Gün kaybedildi: omuzlar düşer, başını sallar.
+func defeat() -> PoseClip:
+	return PoseClip.new(2.4, true).with_fade(0.5) \
+		.key(0.0, _slump(-10.0)).key(0.6, _slump(12.0)).key(1.2, _slump(-10.0)).key(1.8, _slump(0.0))
+
+func _slump(head_yaw: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0, -0.05, 0), SPINE: Vector3(12, 0, 0), CHEST: Vector3(18, 0, 0),
+		HEAD: Vector3(34, head_yaw, 0), HANDS: Vector3(0.02, -0.95, 0.24),
+		SHOULDERS: Vector3(0, -8, -14), FACE: Vector3(0.6, 0, 0.7),
+	}
+
+## Şato sahibinin elinde sallanır.
+func caught() -> PoseClip:
+	var clip := PoseClip.new(0.46, true).with_fade(0.12)
+	for i in 2:
+		var side := 1.0 - 2.0 * i
+		clip.key(0.23 * i, {
+			HIPS: Vector3(0, 0.30, 0), HIPS_TURN: Vector3(8, 0, 6.0 * side), SPINE: Vector3(6, 0, 5.0 * side),
+			HEAD: Vector3(-10, 14.0 * side, 0), FREE: Vector3(1, 0.3, 0), SHOULDERS: Vector3(0, 0, 22),
+			L_HAND: Vector3(0.70, 0.25 + 0.35 * side, 0.25), R_HAND: Vector3(0.70, 0.25 - 0.35 * side, 0.25),
+			ELBOWS: Vector3(0.6, -0.8, -0.4),
+			L_FOOT: Vector3(0.05, -0.80, 0.42 * side), R_FOOT: Vector3(0.05, -0.80, -0.42 * side),
+			L_ANKLE: Vector3(25.0 - 25.0 * side, 0, 0), R_ANKLE: Vector3(25.0 + 25.0 * side, 0, 0),
+			FACE: Vector3(0, 0.9, 0.6),
+		})
+	return clip
+
+## Bir engel tuttu (taklit sandık gibi): geriye asılıp kurtulmaya çalışır.
+func grabbed() -> PoseClip:
+	return PoseClip.new(0.7, true).with_fade(0.12) \
+		.key(0.0, _pull(0.0)).key(0.22, _pull(1.0)).key(0.45, _pull(0.3))
+
+func _pull(k: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0, -0.12 - 0.10 * k, -0.10 - 0.16 * k), HIPS_TURN: Vector3(-10.0 - 8.0 * k, 0, 0),
+		SPINE: Vector3(-4.0 - 6.0 * k, 0, 4.0 * k), CHEST: Vector3(6.0 - 14.0 * k, 0, 0),
+		HEAD: Vector3(-6.0 - 14.0 * k, 0, 6.0 - 12.0 * k), HANDS: Vector3(-0.08, -0.25, 0.90),
+		ELBOWS: Vector3(0.7, -0.7, 0), SHOULDERS: Vector3(0, -20, 4), FACE: Vector3(0.65, 0.4 + 0.4 * k, 0.5),
+	}
+
+## Zindanda: başı önde, elleri parmaklıkta gibi.
+func jailed() -> PoseClip:
+	return PoseClip.new(3.2, true).with_fade(0.4) \
+		.key(0.0, _bars(-14.0, 0.0)).key(1.0, _bars(0.0, 0.0)).key(1.9, _bars(16.0, 0.0)) \
+		.key(2.5, _bars(4.0, 1.0)).key(2.65, _bars(4.0, -1.0)).key(2.8, _bars(4.0, 1.0)).key(2.95, _bars(0.0, -0.5))
+
+func _bars(head_yaw: float, rattle: float) -> Dictionary:
+	return {
+		SPINE: Vector3(6, 0, 0), CHEST: Vector3(8.0 + rattle * 4.0, 0, 0), HEAD: Vector3(10, head_yaw, 6),
+		HANDS: Vector3(0.0, -0.05, 0.62 + rattle * 0.12), ELBOWS: Vector3(0.7, -1, 0),
+		WRISTS: Vector3(0, 0, 60), SHOULDERS: Vector3(0, -6, -6), FACE: Vector3(0.4, 0.15, 0.3),
+	}
+
+# --- Saklanma ---
+
+## Sandık: dizler karında, baş önde.
+func hide_chest() -> PoseClip:
+	return _hidden({
+		HIPS: Vector3(0, -0.62, -0.10), HIPS_TURN: Vector3(4, 0, 0),
+		SPINE: Vector3(22, 0, 0), CHEST: Vector3(26, 0, 0), HEAD: Vector3(30, 0, 0),
+		HANDS: Vector3(-0.30, -0.42, 0.52), ELBOWS: Vector3(1, -0.4, 0), WRISTS: Vector3(0, 0, -40),
+	})
+
+## Yatak altı: yüzüstü uzanır, başını kaldırıp bakar.
+func hide_bed() -> PoseClip:
+	return PoseClip.new(2.6, true).with_fade(0.3).key(0.0, _prone(-10.0)).key(1.3, _prone(12.0))
+
+func _prone(head_yaw: float) -> Dictionary:
+	return {
+		GROUND: Vector3(1, 0.20, 0), HIPS: Vector3.ZERO,
+		HIPS_TURN: Vector3(88, 0, 0), SPINE: Vector3(-4, 0, 0), CHEST: Vector3(-12, 0, 0),
+		HEAD: Vector3(-6, head_yaw, 0), FREE: Vector3(1, 0, 0),
+		HANDS: Vector3(-0.10, -0.12, 0.62), ELBOWS: Vector3(1, -0.1, 0.1), WRISTS: Vector3(0, 0, 0),
+		L_FOOT: Vector3(0.18, -0.97, 0.0), R_FOOT: Vector3(0.10, -0.97, 0.0), ANKLES: Vector3(60, 0, 0),
+		FACE: Vector3(0.15, 0, 0.4),
+	}
+
+## Dolap: kolları göğsünde, nefesini tutar.
+func hide_wardrobe() -> PoseClip:
+	return _hidden({
+		SPINE: Vector3(2, 0, 0), CHEST: Vector3(4, 0, 0), HEAD: Vector3(6, 0, 0),
+		HANDS: Vector3(-0.42, -0.28, 0.42), ELBOWS: Vector3(0.5, -1, 0), SHOULDERS: Vector3(0, -12, 12),
+	})
+
+## Perde: karnını içine çeker, kollar yanına yapışık.
+func hide_curtain() -> PoseClip:
+	return _hidden({
+		SPINE: Vector3(-3, 0, 0), CHEST: Vector3(-6, 0, 0), HEAD: Vector3(-6, 0, 0),
+		HANDS: Vector3(0.02, -0.97, -0.05), WRISTS: Vector3(0, 0, 40), SHOULDERS: Vector3(0, 0, 8),
+	})
+
+func _hidden(channels: Dictionary) -> PoseClip:
+	channels[FACE] = Vector3(0.0, 0.0, 0.3)
+	var other := channels.duplicate()
+	other[FACE] = Vector3(0.12, 0.0, 0.3)
+	return PoseClip.new(2.0, true).with_fade(0.25).key(0.0, channels).key(1.0, other)
+
+# --- Su ve rüzgâr ---
+
+## Kurbağalama; ayaklar yerden kesilir.
+func swim() -> PoseClip:
+	return PoseClip.new(1.3, true).with_fade(0.3) \
+		.key(0.0, _stroke(Vector3(-0.12, 0.10, 0.92), Vector3(0.10, -0.92, -0.05), 0.0)) \
+		.key(0.45, _stroke(Vector3(0.80, 0.02, 0.30), Vector3(0.12, -0.80, -0.10), 1.0)) \
+		.key(0.85, _stroke(Vector3(0.10, -0.35, 0.35), Vector3(0.42, -0.52, 0.10), 0.4))
+
+func _stroke(hand: Vector3, foot: Vector3, rise: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0, -0.05 + 0.06 * rise, 0), HIPS_TURN: Vector3(38, 0, 0), SPINE: Vector3(6, 0, 0),
+		CHEST: Vector3(-6.0 * rise, 0, 0), HEAD: Vector3(-10.0 - 8.0 * rise, 0, 0),
+		FREE: Vector3(1, 0, 0), HANDS: hand, ELBOWS: Vector3(0.8, 0.2, -0.5), FEET: foot,
+		ANKLES: Vector3(50, 0, 0), FACE: Vector3(0.2, 0.7 * rise, 0.4),
+	}
+
+# --- Beklerken ---
+
+func fidget_scratch() -> PoseClip:
+	var clip := PoseClip.new(2.0).with_fade(0.25)
+	clip.key(0.0, {R_HAND: Vector3(0.1, -0.7, 0.3), R_ELBOW: Vector3(1, -0.2, -0.2), HEAD: Vector3.ZERO})
+	for i in 5:
+		var s := 0.06 * (1 if i % 2 else -1)
+		clip.key(0.45 + i * 0.22, {R_HAND: Vector3(-0.05 + s, 0.78 + s, 0.05), R_ELBOW: Vector3(1, 0.1, 0.1), HEAD: Vector3(6, -6, 9)})
+	return clip.key(2.0, {R_HAND: Vector3(0.1, -0.85, 0.15), R_ELBOW: Vector3(0.5, 0, -1), HEAD: Vector3.ZERO})
+
+func fidget_look() -> PoseClip:
+	return PoseClip.new(2.6).with_fade(0.3) \
+		.key(0.0, {HEAD: Vector3.ZERO, CHEST: Vector3.ZERO}) \
+		.key(0.5, {HEAD: Vector3(4, 48, 0), CHEST: Vector3(0, 14, 0)}) \
+		.key(1.1, {HEAD: Vector3(2, 52, 0), CHEST: Vector3(0, 14, 0)}) \
+		.key(1.6, {HEAD: Vector3(4, -46, 0), CHEST: Vector3(0, -14, 0)}) \
+		.key(2.1, {HEAD: Vector3(0, -50, 0), CHEST: Vector3(0, -14, 0)}) \
+		.key(2.6, {HEAD: Vector3.ZERO, CHEST: Vector3.ZERO})
+
+## Uzun oyuncu belini tutar.
+func fidget_back() -> PoseClip:
+	return PoseClip.new(2.4).with_fade(0.3) \
+		.key(0.0, {R_HAND: Vector3(0.1, -0.8, 0.0), R_ELBOW: Vector3(1, 0, -0.4), SPINE: Vector3(4, 0, 0), HEAD: Vector3.ZERO, FACE: Vector3.ZERO}) \
+		.key(0.6, {R_HAND: Vector3(0.02, -0.74, -0.32), R_ELBOW: Vector3(1, 0, -0.3), SPINE: Vector3(-10, 0, 0), HEAD: Vector3(-16, 0, 0), FACE: Vector3(0.8, 0.3, 0)}) \
+		.key(1.6, {R_HAND: Vector3(0.02, -0.74, -0.32), R_ELBOW: Vector3(1, 0, -0.3), SPINE: Vector3(-13, 0, 4), HEAD: Vector3(-18, 0, 8), FACE: Vector3(0.8, 0.4, 0)}) \
+		.key(2.4, {R_HAND: Vector3(0.1, -0.9, 0.05), R_ELBOW: Vector3(0.5, 0, -1), SPINE: Vector3.ZERO, HEAD: Vector3.ZERO, FACE: Vector3.ZERO})
+
+## Kısa oyuncu yerinde duramaz.
+func fidget_hop() -> PoseClip:
+	var clip := PoseClip.new(1.2).with_fade(0.12)
+	for i in 4:
+		clip.key(i * 0.3, {HIPS: Vector3(0, -0.22, 0), HANDS: Vector3(0.5, -0.5, 0.2)})
+		clip.key(i * 0.3 + 0.15, {HIPS: Vector3(0, 0.05, 0), HANDS: Vector3(0.65, -0.1, 0.2)})
+	return clip
+
+# --- Şato sahibi: uyku ---
+
+## Sırtüstü, eller göbekte; horlarken ağzı açılır.
+func sleep() -> PoseClip:
+	return PoseClip.new(4.0, true).with_fade(0.3) \
+		.key(0.0, _asleep(0.0)).key(1.5, _asleep(1.0)).key(1.9, _asleep(0.9)).key(3.2, _asleep(0.0))
+
+func _asleep(breath: float) -> Dictionary:
+	return _lying({
+		CHEST: Vector3(3.0 - 6.0 * breath, 0, 0), HANDS: Vector3(-0.42, -0.62, 0.36 + 0.07 * breath),
+		FACE: Vector3(1.0, 0.10 + 0.75 * breath, 1),
+	})
+
+func _lying(more: Dictionary) -> Dictionary:
+	var pose := {
+		GROUND: Vector3(1, 0.24, 0), HIPS: Vector3.ZERO, HIPS_TURN: Vector3(-90, 0, 0), SPINE: Vector3(2, 0, 0),
+		CHEST: Vector3(2, 0, 0), HEAD: Vector3(8, 0, 6), FREE: Vector3(1, 1, 1),
+		FEET: Vector3(0.05, -0.98, 0.0), ANKLES: Vector3(18, 0, 0), HANDS: Vector3(-0.42, -0.62, 0.38),
+		ELBOWS: Vector3(1, 0, -0.3), WRISTS: Vector3(0, 0, -20), SHOULDERS: Vector3.ZERO, FACE: Vector3(1, 0.1, 1),
+	}
+	pose.merge(more, true)
+	return pose
+
+## Yerde dik oturur, bacaklar önde.
+func _sitting(more: Dictionary) -> Dictionary:
+	return _lying({
+		HIPS_TURN: Vector3(-6, 0, 0), FREE: Vector3(1, 0, 0), HEAD: Vector3(-6, 0, 0),
+		FEET: Vector3(0.08, -0.14, 0.95), ANKLES: Vector3(-80, 0, 0),
+		HANDS: Vector3(0.35, -0.55, 0.40), ELBOWS: Vector3(0.6, -0.5, -0.8), FACE: Vector3(0, 0.7, 1),
+	}.merged(more, true))
+
+## Ayaklar altında, çömelip kalkarken.
+func _rising(more: Dictionary) -> Dictionary:
+	return _lying({
+		GROUND: Vector3(1, 0.50, 0), HIPS_TURN: Vector3(26, 0, 0), SPINE: Vector3(14, 0, 0), CHEST: Vector3(10, 0, 0),
+		FREE: Vector3.ZERO, HEAD: Vector3(6, 0, 0), HANDS: Vector3(0.05, -0.70, 0.55),
+		ELBOWS: Vector3(0.8, 0, -0.6), FACE: Vector3(0.2, 0.2, 1),
+	}.merged(more, true))
+
+func _upright(more: Dictionary) -> Dictionary:
+	return _lying({
+		GROUND: Vector3(0, 0.86, 0), HIPS_TURN: Vector3.ZERO, SPINE: Vector3.ZERO, CHEST: Vector3.ZERO,
+		FREE: Vector3.ZERO, HEAD: Vector3.ZERO, HANDS: Vector3(0.12, -0.90, 0.10), ELBOWS: Vector3(0.35, 0, -1),
+		WRISTS: Vector3(0, 0, -8), FACE: Vector3(0, 0, 0),
+	}.merged(more, true))
+
+## Gözleri fal taşı gibi açılır, doğrulur, kalkar, yumruğunu sallar.
+func wake() -> PoseClip:
+	return PoseClip.new(2.2).with_fade(0.12) \
+		.key(0.0, _lying({})) \
+		.key(0.14, _lying({FACE: Vector3(0, 0.6, 1)})) \
+		.key(0.42, _sitting({HANDS: Vector3(0.55, 0.0, 0.50)})) \
+		.key(0.62, _sitting({HEAD: Vector3(-4, 42, 0)})) \
+		.key(0.86, _sitting({HEAD: Vector3(-4, -42, 0)})) \
+		.key(1.20, _rising({})) \
+		.key(1.55, _upright({CHEST: Vector3(-8, 0, 0)})) \
+		.key(1.68, _upright({R_HAND: Vector3(0.35, 0.55, 0.40), R_ELBOW: Vector3(1, -0.4, 0), FACE: Vector3(0.3, 1, 0), CHEST: Vector3(8, 0, 0)})) \
+		.key(1.80, _upright({R_HAND: Vector3(0.30, 0.30, 0.55), R_ELBOW: Vector3(1, -0.4, 0), FACE: Vector3(0.3, 0.5, 0)})) \
+		.key(1.92, _upright({R_HAND: Vector3(0.35, 0.55, 0.40), R_ELBOW: Vector3(1, -0.4, 0), FACE: Vector3(0.3, 1, 0)})) \
+		.key(2.04, _upright({R_HAND: Vector3(0.30, 0.25, 0.55), R_ELBOW: Vector3(1, -0.4, 0), FACE: Vector3(0.2, 0.4, 0)})) \
+		.key(2.2, _upright({}))
+
+func lie_down() -> PoseClip:
+	return PoseClip.new(2.0).with_fade(0.2) \
+		.key(0.0, _upright({FACE: Vector3(0.6, 0, 1)})) \
+		.key(0.35, _upright({R_HAND: Vector3(-0.30, 0.32, 0.38), R_ELBOW: Vector3(1, -0.3, 0), HEAD: Vector3(-16, 0, 0), FACE: Vector3(0.95, 1, 1)})) \
+		.key(0.70, _upright({R_HAND: Vector3(-0.20, 0.10, 0.40), R_ELBOW: Vector3(1, -0.3, 0), FACE: Vector3(0.8, 0.2, 1)})) \
+		.key(1.05, _rising({FACE: Vector3(0.7, 0, 1)})) \
+		.key(1.42, _sitting({FACE: Vector3(0.8, 0, 1)})) \
+		.key(1.80, _lying({})) \
+		.key(2.0, _lying({}))
+
+# --- Şato sahibi: arama ---
+
+## Sağ elinde fener, sol elini kulağına veya gözüne götürür.
+func search() -> PoseClip:
+	var lantern := Vector3(0.10, 0.02, 0.74)
+	return PoseClip.new(5.2, true).with_fade(0.3) \
+		.key(0.0, _seek(lantern, Vector3(0.12, -0.85, 0.15), 0.0)) \
+		.key(0.9, _seek(lantern, Vector3(-0.38, 0.40, 0.40), 34.0)) \
+		.key(1.9, _seek(lantern + Vector3(0.1, 0.05, 0), Vector3(-0.38, 0.40, 0.40), -34.0)) \
+		.key(2.6, _seek(lantern, Vector3(0.12, -0.85, 0.15), 0.0)) \
+		.key(3.4, _seek(lantern - Vector3(0, 0.12, 0), Vector3(0.10, 0.42, 0.02), -18.0)) \
+		.key(4.4, _seek(lantern, Vector3(0.10, 0.42, 0.02), 22.0))
+
+func _seek(right: Vector3, left: Vector3, yaw: float) -> Dictionary:
+	return {
+		R_HAND: right, L_HAND: left, R_ELBOW: Vector3(0.6, -1, -0.2), L_ELBOW: Vector3(1, -0.7, 0),
+		HEAD: Vector3(5, yaw, 0), CHEST: Vector3(7, yaw * 0.25, 0), SPINE: Vector3(5, 0, 0),
+		R_WRIST: Vector3(0, 0, -5), FACE: Vector3(0.28, 0, 0),
+	}
+
+## Kollarını uzatmış, bağırarak koşar.
+func chase() -> PoseClip:
+	return PoseClip.new(0.6, true).with_fade(0.18) \
+		.key(0.0, _grabbing(1.0)).key(0.3, _grabbing(-1.0))
+
+func _grabbing(side: float) -> Dictionary:
+	return {
+		L_HAND: Vector3(0.12, 0.16 + 0.12 * side, 0.80 + 0.10 * side), R_HAND: Vector3(0.12, 0.16 - 0.12 * side, 0.80 - 0.10 * side),
+		ELBOWS: Vector3(0.8, -0.8, 0), WRISTS: Vector3(0, 0, 25), SHOULDERS: Vector3(0, -12, 8),
+		HEAD: Vector3(-2, 0, 3.0 * side), FACE: Vector3(0, 0.75 + 0.2 * side, 0),
+	}
+
+## Birini gördü: şaşırıp parmağıyla gösterir.
+func spot() -> PoseClip:
+	return PoseClip.new(0.65).with_fade(0.08) \
+		.key(0.0, {R_HAND: Vector3(0.2, -0.4, 0.3), HEAD: Vector3(4, 0, 0), CHEST: Vector3(0, 0, 0), R_ELBOW: Vector3(0.8, -0.6, 0), FACE: Vector3(0, 0.2, 0)}) \
+		.key(0.16, {R_HAND: Vector3(0.05, 0.22, 0.96), HEAD: Vector3(-10, 0, 0), CHEST: Vector3(-10, 14, 0), R_ELBOW: Vector3(0.8, -0.6, 0), FACE: Vector3(0, 1, 0)}) \
+		.key(0.65, {R_HAND: Vector3(0.05, 0.12, 0.92), HEAD: Vector3(0, 0, 0), CHEST: Vector3(6, 6, 0), R_ELBOW: Vector3(0.8, -0.6, 0), FACE: Vector3(0, 0.8, 0)})
+
+## Vazgeçti: omuzları düşük, esneyerek döner.
+func tired() -> PoseClip:
+	var arm := Vector3(0.10, -0.95, 0.14)
+	return PoseClip.new(5.0, true).with_fade(0.5) \
+		.key(0.0, _weary(arm, 0.0)).key(1.6, _weary(arm, 0.0)) \
+		.key(2.2, _weary(Vector3(-0.32, 0.30, 0.40), 1.0)).key(3.0, _weary(Vector3(-0.32, 0.30, 0.40), 0.9)) \
+		.key(3.7, _weary(arm, 0.1))
+
+func _weary(left: Vector3, yawn: float) -> Dictionary:
+	return {
+		L_HAND: left, L_ELBOW: Vector3(1, -0.4, -0.4), R_HAND: Vector3(0.12, -0.92, 0.12),
+		SPINE: Vector3(8.0 - 10.0 * yawn, 0, 0), CHEST: Vector3(12.0 - 16.0 * yawn, 0, 0),
+		HEAD: Vector3(14.0 - 28.0 * yawn, 0, 4), SHOULDERS: Vector3(0, -4, -10.0 + 14.0 * yawn),
+		FACE: Vector3(0.62 + 0.35 * yawn, yawn, 0.6),
+	}
+
+## Yatağın altına, sandığın içine: eğilip bakar.
+func peek_low() -> PoseClip:
+	return PoseClip.new(1.6).with_fade(0.2) \
+		.key(0.0, _bend_down(0.0, 0.0)).key(0.45, _bend_down(1.0, 22.0)) \
+		.key(1.05, _bend_down(1.0, -24.0)).key(1.6, _bend_down(0.0, 0.0))
+
+func _bend_down(k: float, yaw: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0, -0.30 * k, -0.18 * k), HIPS_TURN: Vector3(38.0 * k, 0, 0), SPINE: Vector3(24.0 * k, 0, 0),
+		CHEST: Vector3(18.0 * k, 0, 0), HEAD: Vector3(28.0 * k, yaw, 0),
+		R_HAND: Vector3(0.15, -0.55 - 0.05 * k, 0.45 + 0.30 * k), L_HAND: Vector3(0.05, -0.85 + 0.05 * k, 0.20 + 0.15 * k),
+		R_ELBOW: Vector3(0.8, 0, -0.6), FACE: Vector3(0.35 * k, 0, 0.5),
+	}
+
+## Dolap ve perde: eliyle aralayıp içine uzanır.
+func peek_high() -> PoseClip:
+	return PoseClip.new(1.6).with_fade(0.2) \
+		.key(0.0, _pull_aside(0.0, 0.0, 0.0)).key(0.4, _pull_aside(1.0, -0.15, 0.0)) \
+		.key(0.75, _pull_aside(1.0, 0.55, 20.0)).key(1.2, _pull_aside(1.0, 0.55, -18.0)).key(1.6, _pull_aside(0.0, 0.0, 0.0))
+
+func _pull_aside(k: float, out: float, yaw: float) -> Dictionary:
+	return {
+		L_HAND: Vector3(0.10, -0.90, 0.10).lerp(Vector3(out, 0.10, 0.78 - 0.25 * absf(out)), k), L_ELBOW: Vector3(0.8, -0.8, -0.2),
+		SPINE: Vector3(9.0 * k, 0, 0), CHEST: Vector3(12.0 * k, 0, 0), HEAD: Vector3(4.0 * k, yaw, 8.0 * k), FACE: Vector3(0.25 * k, 0.2 * k, 0.5),
+	}
+
+## Öne atılıp yakalar ve havaya kaldırır.
+func catch() -> PoseClip:
+	return PoseClip.new(1.3).with_fade(0.08) \
+		.key(0.0, _lunge(Vector3(0.45, 0.25, 0.45), -4.0, 0.0)) \
+		.key(0.18, _lunge(Vector3(-0.02, -0.10, 0.92), 22.0, 1.0)) \
+		.key(0.42, _lunge(Vector3(0.0, 0.45, 0.80), -8.0, 0.0)) \
+		.key(1.0, _lunge(Vector3(0.0, 0.52, 0.78), -10.0, 0.0)) \
+		.key(1.3, _lunge(Vector3(0.10, -0.30, 0.55), 0.0, 0.0))
+
+func _lunge(hands: Vector3, lean: float, low: float) -> Dictionary:
+	return {
+		HANDS: hands, ELBOWS: Vector3(0.9, -0.8, 0), WRISTS: Vector3(0, 0, -10), HIPS: Vector3(0, -0.12 * low, 0.12 * low),
+		SPINE: Vector3(lean * 0.6, 0, 0), CHEST: Vector3(lean, 0, 0), HEAD: Vector3(-6, 0, 0),
+		SHOULDERS: Vector3(0, -10, 8), FACE: Vector3(0.1, 0.8, 0),
+	}
