@@ -47,7 +47,7 @@ class Thief:
 
 var level: Level
 var creatures: Creatures
-var cat: Cat
+var cat: CastleCat
 var lord: CastleOwner
 var thieves: Array[Thief] = []
 var log: Array = []             # [sinyal, alanlar...], sırayla

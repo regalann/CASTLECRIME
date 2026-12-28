@@ -11,7 +11,7 @@ const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"cat
 
 var level: Level
 var thieves: ThiefWatch
-var cats: Array[Cat] = []
+var cats: Array[CastleCat] = []
 var castle_owner: CastleOwner
 ## Yerde duran yemler: eşya kimliği -> { kind, position }.
 var baits: Dictionary[int, Dictionary] = {}
@@ -62,7 +62,7 @@ func setup(castle: Level) -> void:
 	clear()
 	level = castle
 	for marker in level.markers(LevelMarker.Kind.CAT_BED):
-		var cat := Cat.new()
+		var cat := CastleCat.new()
 		_spawn(cat, marker)
 		cats.append(cat)
 	for marker in level.markers(LevelMarker.Kind.OWNER_BED).slice(0, 1):

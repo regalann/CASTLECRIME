@@ -6,7 +6,7 @@ Oyun sahnesine tek düğüm konur: `ai/creatures.tscn`. Adı ve yolu her makined
 |---|---|
 | `creatures.gd` | Doğurma, gürültüyü dağıtma, yemler, istemcilere yer ve hareket gönderme |
 | `creature.gd` | Ortak gövde: yol bulma, zemine basma, görüş çizgisi. Yeni canlı bunu genişletir. |
-| `cat.gd`, `castle_owner.gd` | Kedi ve şato sahibi |
+| `cat.gd` (`CastleCat`), `castle_owner.gd` | Kedi ve şato sahibi |
 | `creature_ear.gd` | Duyduklarını biriktiren kulak |
 | `thief_watch.gd` | Kim ortada, kim saklı, kim zindanda |
 | `creature_tuning.gd` | Davranış sayıları [V]. Ortak olanlar `core/tuning.gd` içindedir. |

@@ -1,4 +1,4 @@
-class_name Cat
+class_name CastleCat
 extends Creature
 ## Uyuyan kedi. Yanındaki sesleri duyar, uyanınca en yakın hırsızı kovalar.
 ## Boyu yetmeyen kaçar veya arkadaşından boy ister: Tuning.CAT_SCARE_HEIGHT ve üstü onu kaçırır. Süt de oyalar.
