@@ -98,3 +98,20 @@ func test_hide_with_keys_and_look_around() -> void:
 	check("göz içeride", rig.camera.global_position.distance_to(s.global_position) < 2.3)
 	await _tap(Controls.INTERACT)
 	check("çıktı", not stage.interaction.hiding.is_hidden(1))
+
+## Host çıkınca bağlantı, oturumdan bir an önce kapanır; o arada şato kurulur ya da E'ye basılırsa hata çıkmaz.
+func test_asks_nothing_once_the_host_is_gone() -> void:
+	var peer := ENetMultiplayerPeer.new()
+	peer.create_client("127.0.0.1", 40000)
+	multiplayer.multiplayer_peer = peer
+	Net.state = Net.State.ONLINE
+	peer.close()
+	check("istemcidir", not stage.interaction.is_host())
+	stage.interaction._on_castle_ready(1)
+	stage.interaction.request_interact(1, &"van:0")
+	stage.interaction.request_release(1, &"van:0")
+	stage.interaction.request_use(1, Vector3.FORWARD)
+	stage.interaction.request_drop(1)
+	stage.interaction.request_select(1, 1)
+	Net.state = Net.State.OFFLINE
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
