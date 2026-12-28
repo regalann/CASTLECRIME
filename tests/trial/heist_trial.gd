@@ -9,6 +9,7 @@ const REST := 4.0             # sn, atılan eşyalar yere otursun
 const TRIES := 20             # paketler yoldayken fark görülebilir; bu kadar sorulduktan sonra da sürüyorsa hatadır
 const SAME_PLACE := 0.5       # m
 const OUT_OF_REACH := 2.0     # m, yürünebilen yerden bu kadar uzaktaki şeye ulaşılamaz
+const LEFTOVERS := 20         # düğüm; elde tutulan sesler ve eşya resimleri yüzünden sayı biraz oynar
 const NAMES: Dictionary[StringName, String] = {
 	&"item_picked_up": "eşya alma", &"item_secured": "arabaya koyma", &"hide_entered": "saklanma",
 	&"hide_held": "kapağı tutma ve bırakma", &"height_flow_started": "boy verme",
@@ -26,6 +27,7 @@ var _friends: Dictionary[int, String] = {}   # kimlik -> ad
 var _pids: Array[int] = []
 var _save := ""
 var _problems: Array[String] = []
+var _node_counts: Dictionary[Vector2i, int] = {}   # (gün, oyuncu) -> o şatoya ilk gelişinde lobideki düğüm sayısı
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -62,8 +64,11 @@ func _be_a_friend() -> void:
 	Net.identity = "%s-%s" % [_options["--name"], _options["--join"]]
 	Net.join("127.0.0.1", _options["--name"])
 
-func is_in_castle() -> bool:
-	return _player.is_in_castle()
+func is_in_lobby() -> bool:
+	return _player.is_in_castle() and _player.phase == EventBus.Phase.LOBBY
+
+func is_at_results() -> bool:
+	return _player.phase in [EventBus.Phase.RESULTS, EventBus.Phase.GAME_OVER, EventBus.Phase.VICTORY]
 
 func is_heist_open() -> bool:
 	return _player.is_heist_open()
@@ -81,6 +86,9 @@ func play(seconds: float, giant: int, tall: int, mischief: float) -> void:
 func report() -> Dictionary:
 	return _player.report()
 
+func node_count() -> int:
+	return get_tree().get_node_count() + int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
 func summary() -> Dictionary:
 	var out := _player.summary()
 	out["errors"] = _errors.take()
@@ -89,16 +97,23 @@ func summary() -> Dictionary:
 # --- Host ---
 
 func _hold_trial() -> void:
-	var day := _options["--day"].to_int()
-	var summaries: Array[Dictionary] = []
-	if await _open_room(day) and await _play(_options.get("--time", "60").to_float()):
+	var nights: int = _options.get("--nights", "1").to_int()
+	var ready := await _open_room(_options["--day"].to_int())
+	for night in nights:
+		if not ready or not await _play(_options.get("--time", "60").to_float()):
+			break
 		await _compare()
-		summaries = await _summaries()
+		_check_rules(report())
+		_tell(await _summaries())
+		if night < nights - 1:
+			ready = await _go_to_next_night(night % 2 == 0)
 	await _close_room()
-	_tell(day, summaries)
+	for problem in _problems:
+		print("HATA: ", problem)
 	get_tree().quit(1 if _problems else 0)
 
 func _open_room(day: int) -> bool:
+	_player.day = day
 	var port := randi_range(20000, 40000)
 	_save = "user://heist_trial_%d.json" % port
 	SaveStore.new(_save).write({ "day": day, "run_total": 0, "best_day": day })
@@ -123,10 +138,49 @@ func _open_room(day: int) -> bool:
 	for id: int in Net.players:
 		if id != Net.my_id():
 			_friends[id] = Net.players[id].name
-	return await _everyone(&"is_in_castle", OPEN_LIMIT) or _fail("şato herkeste kurulmadı")
+	return await _everyone(&"is_in_lobby", OPEN_LIMIT) or _fail("şato herkeste kurulmadı")
+
+## Kazanılan gece hedef tutar ve gün biter, sıradaki şatoya geçilir; kaybedilende süre dolar, bölümün başına
+## dönülür. Herkes yeni şatoya geceden bir şey taşımadan başlamalıdır.
+func _go_to_next_night(won: bool) -> bool:
+	var director: GameDirector = _player.main.world.get_node(^"Director")
+	if director.state.phase == EventBus.Phase.HEIST:
+		if won:
+			director.state.total = director.state.quota()
+			EventBus.phase_advance_requested.emit()
+		else:
+			director.state.total = 0
+			director.state.time_left = 0.01
+	if not await _everyone(&"is_at_results", 15.0):
+		return _fail("sonuç ekranı herkeste açılmadı")
+	await _wait(1.0)
+	EventBus.phase_advance_requested.emit()
+	if not await _everyone(&"is_in_lobby", OPEN_LIMIT):
+		return _fail("sıradaki şato herkeste kurulmadı")
+	await _forget_everywhere()
+	await _compare()
+	await _check_fresh_start(report())
+	return true
+
+func _forget_everywhere() -> void:
+	for id in _friends:
+		await _link.ask(id, &"forget_events")
+	forget_events()
+
+func _check_fresh_start(start: Dictionary) -> void:
+	for id: int in start["oyuncu"]:
+		var player: Dictionary = start["oyuncu"][id]
+		if player["saklı"] or player["tutsak"] or absf(player["boy"] - Tuning.HEIGHT_BASE) > 0.001:
+			_fail("%s yeni geceye temiz başlamadı: %s" % [Net.players[id].name, player])
+		var nodes: int = node_count() if id == Net.my_id() else await _link.ask(id, &"node_count")
+		var first: int = _node_counts.get_or_add(Vector2i(_player.day, id), nodes)
+		if nodes - first > LEFTOVERS:
+			_fail("%s: aynı şatoya dönünce sahnede %d düğüm fazla" % [Net.players[id].name, nodes - first])
+	if start["eşya"] or start["kapı ve kol"]:
+		_fail("yeni gece temiz başlamadı: %s %s" % [start["eşya"], start["kapı ve kol"]])
 
 func _fail(what: String) -> bool:
-	_problems.append(what)
+	_problems.append("%d. gün: %s" % [_player.day, what])
 	return false
 
 ## Sorunun cevabı beş makinede de doğru olana kadar bekler.
@@ -142,9 +196,7 @@ func _everyone(question: StringName, seconds: float) -> bool:
 	return false
 
 func _play(seconds: float) -> bool:
-	for id in _friends:
-		await _link.ask(id, &"forget_events")
-	forget_events()
+	await _forget_everywhere()
 	EventBus.phase_advance_requested.emit()
 	if not await _everyone(&"is_heist_open", 15.0):
 		return _fail("soygun herkeste başlamadı")
@@ -160,11 +212,11 @@ func _play(seconds: float) -> bool:
 		await _wait(_options["--outage"].to_float())
 		_network.loss = 0.0
 	if not await _everyone(&"is_resting", seconds + 60.0):
-		_problems.append("oyuncular durmadı")
+		_fail("oyuncular durmadı")
 	await _wait(REST)
 	for id: int in _friends.keys():
 		if not Net.players.has(id):
-			_problems.append("%s oyundan düştü" % _friends[id])
+			_fail("%s oyundan düştü" % _friends[id])
 			_friends.erase(id)
 	return true
 
@@ -179,8 +231,7 @@ func _compare() -> void:
 				break
 			await _wait(0.25)
 		for difference in found:
-			_problems.append("%s farklı görüyor, %s" % [_friends[id], difference])
-	_check_rules(report())
+			_fail("%s farklı görüyor, %s" % [_friends[id], difference])
 
 ## Host'ta da olmaması gerekenler: kaybolan boy, duvarın içinde kalan oyuncu, kimsenin gidemeyeceği yere düşen eşya.
 func _check_rules(here: Dictionary) -> void:
@@ -189,14 +240,14 @@ func _check_rules(here: Dictionary) -> void:
 		var body: PlayerBody = _player.main.world.players.bodies[id]
 		total += here["oyuncu"][id]["boy"]
 		if not here["oyuncu"][id]["saklı"] and _is_inside_wall(body):
-			_problems.append("%s duvarın içinde kaldı: %s" % [Net.players[id].name, body.global_position])
+			_fail("%s duvarın içinde kaldı: %s" % [Net.players[id].name, body.global_position])
 		if _way_out(body.global_position) > OUT_OF_REACH:
-			_problems.append("%s şatonun dışına çıktı: %s" % [Net.players[id].name, body.global_position])
+			_fail("%s şatonun dışına çıktı: %s" % [Net.players[id].name, body.global_position])
 	if absf(total - Net.players.size() * Tuning.HEIGHT_BASE) > 0.01:
-		_problems.append("toplam boy değişti: %.3f" % total)
+		_fail("toplam boy değişti: %.3f" % total)
 	for id: int in here["eşya"]:
 		if here["eşya"][id].has("yer") and _way_out(here["eşya"][id]["yer"]) > OUT_OF_REACH:
-			_problems.append("%d numaralı eşya gidilemeyen yere düştü: %s" % [id, here["eşya"][id]["yer"]])
+			_fail("%d numaralı eşya gidilemeyen yere düştü: %s" % [id, here["eşya"][id]["yer"]])
 
 ## Gövdenin ortası boş olmalı; çevresi duvara değebilir.
 func _is_inside_wall(body: PlayerBody) -> bool:
@@ -240,7 +291,7 @@ func _summaries() -> Array[Dictionary]:
 			out.append(theirs)
 	for one in out:
 		for error: String in one.errors:
-			_problems.append("motor hatası: " + error)
+			_fail("motor hatası: " + error)
 	return out
 
 func _close_room() -> void:
@@ -251,11 +302,8 @@ func _close_room() -> void:
 			OS.kill(pid)
 	DirAccess.remove_absolute(_save)
 
-func _tell(day: int, summaries: Array[Dictionary]) -> void:
-	for problem in _problems:
-		print("HATA: %d. gün: %s" % [day, problem])
-	if summaries.is_empty():
-		return
+func _tell(summaries: Array[Dictionary]) -> void:
+	var day := _player.day
 	var used := {}
 	var frames := [0.0, 0.0]
 	for one in summaries:

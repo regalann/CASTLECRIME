@@ -30,6 +30,9 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 24 | `ag`, `yayin` | düzeltildi (PR 103) | Farklı paketi açan iki oyuncu uyarılmadan aynı odaya giriyor, katılan hiçbir eşyayı alamıyordu. Artık odaya giremiyor ve nedenini görüyor. | İki farklı zip'le aynı odaya girmek |
 | 25 | `ag` | düzeltildi (PR 116) | `net/tests/test_net_blackout.gd` içindeki `test_alive_without_a_body` GitHub'da bir kez kaldı: "oyuncu host'un yaşadığını biliyor: -19.97". Oyunda sorun yoktu: test, host'un ilk haberi oyuncuya varmadan soruyordu. | Yavaş makinede `tests/run.sh test_net_blackout` |
 | 26 | `ag` | düzeltildi (PR 122) | `test_net_blackout.gd` içindeki `test_short_blackout` bir kez kaldı: "istemci de odada kaldı: beklenen false, gelen true". Oyunda sorun yok: oyuncu listesinin paketi kayboldu, test istemcinin odaya girdiğini görmeden ağı kesti, istemcinin 10 saniyelik giriş süresi doldu. İncelerken bulunan oyun hatası da düzeldi: girer girmez kopan oyuncu 30 saniye içinde dönerse eski yerini ve boyunu alamıyordu. | 12. satırdaki beklemeyi silip `tests/run.sh test_net_blackout` |
+| 27 | `gorseller` | düzeltildi (PR 129) | Bir kez çıkan parçacıklar (toz, yıldız, para, konfeti, su sıçraması) bitince sahneden silinmiyordu. Beş oyunlu denemede saniyede bir düğüm birikti, on dakikalık soygunda 600 eder. Godot parçacığı açık doğurur; açıkken yeniden başlatılınca `finished` sinyali hiç gelmez, silen satır çalışmaz. | `tests/trial.sh 1 --nights=4 --time=15 --pranks` |
+| 28 | `gorseller` | düzeltildi (PR 129) | `visuals/tests/test_effects.gd` içindeki `test_the_owner_lifts_the_caught_thief_in_a_sack` GitHub'da bir kez kaldı: "çuval sahibin ellerinde değil". Oyunda sorun yoktu: test, sahibin görüntüsü yeni yerine varmadan yakalatıyordu. | İlk fizik karesi bakıştan hemen önceki kareye denk gelince |
+| 29 | `ag` | düzeltildi (PR 128) | `test_net_movement.gd` içindeki `test_five_players_move_and_items` GitHub'da bir kez kaldı: "koşan arkadaş ilerliyor: 0.0 m". Oyunda sorun yoktu: izleyen süreç o bir saniyede işlemci bulamayınca yolu ölçemiyordu. | İzlerken izleyeni 1,1 saniye dondurmak |
 
 ## Elle yapılan denemeler
 
@@ -53,5 +56,8 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 28 Aralık | `c014790` | On şatonun hepsi, Windows paketinden önce | Hata yok, beş makine aynı. En uzun kare 50 ms. |
 | 28 Aralık | `c014790` | 1 ve 8. şatolar kötü internette `--pranks`; 4. şato dört cüce bir dev, `--pranks` | Hata yok, beş makine aynı. |
 | 28 Aralık | `b19dbc6` | 2, 5, 6, 8, 9 ve 10. şatolar: biri 2,40 m olup yüksek kollara uzandı, biri 1,30 m olup ince sesiyle vitrini çatlattı | Hata yok, beş makine aynı. Kümes sürgüsü çekildi, sesli kapı açıldı. |
+| 28 Aralık | `b19dbc6` | Oyunlar kapanmadan beş gece üst üste (`--nights=5`, `--pranks`), 1 ve 2. şatolar arasında gidip gelerek | Kimse düşmedi, her gece temiz başladı, beş makine aynı. Parçacıkların birikmesi bulundu (27 numara). |
+| 28 Aralık | `b19dbc6` + PR 126, 127 | 3 ve 6. şatolar, `--pranks` | Hata yok, beş makine aynı. |
+| 28 Aralık | `e575a08` | Bütün bir akşam: oyunlar kapanmadan on iki gece, on şatonun hepsi, zafer ekranı, yeniden 1. ve 2. şato | Kimse düşmedi, her gece temiz başladı, beş makine aynı. 2. şatoya dönünce düğüm sayısı 3055'ten 3061'e, bellek 176 MB'tan 190 MB'a çıktı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
