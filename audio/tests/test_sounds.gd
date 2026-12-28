@@ -267,6 +267,22 @@ func test_other_desks_can_request_a_sound() -> void:
 	EventBus.sound_requested.emit(&"door/open", Vector3.ZERO)
 	check("kapı sesi çaldı", _heard(&"door/open"))
 
+func test_breath_follows_the_height_of_its_owner() -> void:
+	var pitches: Array[float] = []
+	for height: float in [Tuning.HEIGHT_SMALL, Tuning.HEIGHT_BASE, Tuning.HEIGHT_TALL]:
+		var body: FakePlayer = _put(FakePlayer.new(), &"players")
+		body.height = height
+		for cue in Sfx.BREATHS:
+			heard.clear()
+			EventBus.sound_requested.emit(cue, Vector3.UP * height * 0.9)
+			near("%s, %.2f m" % [cue, height], heard[0][2], HeightRules.voice_pitch(height), 0.001)
+		pitches.append(heard[0][2])
+		body.free()
+	check("kısanın nefesi ince: %s" % [pitches], pitches[0] > pitches[1] and pitches[1] > pitches[2])
+	heard.clear()
+	EventBus.sound_requested.emit(&"hide/creak", Vector3.ZERO)
+	near("dolap kapağı boya bakmaz", heard[0][2], 1.0, 0.001)
+
 func test_clock_warns_only_during_the_heist() -> void:
 	EventBus.heist_time_changed.emit(60)
 	equal("lobide saat sesi yok", heard, [])

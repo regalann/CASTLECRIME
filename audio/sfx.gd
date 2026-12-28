@@ -9,6 +9,8 @@ const VOICES := 28
 const FLAT_VOICES := 8
 const NEAR := 3.0               # m, bu yakınlıkta ses tam düzeyindedir
 const WALL_DB := -5.0
+const BREATHS: Array[StringName] = [&"hide/breath", &"hide/hold", &"hide/gasp"]   # oyuncunun ağzından çıkanlar
+const MOUTH_REACH := 3.0        # m, nefesi alan oyuncu sesin en çok bu kadar uzağındadır
 const EAR_GAP := 0.6            # m, ses kaynağının içinde durduğu eşya veya duvar engel sayılmasın
 
 var bank := SoundBank.new()
@@ -27,7 +29,8 @@ func _ready() -> void:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
 		_flat.append(voice)
-	EventBus.sound_requested.connect(func(cue: StringName, at: Vector3) -> void: play(cue, at))
+	EventBus.sound_requested.connect(func(cue: StringName, at: Vector3) -> void:
+		play(cue, at, 0.0, _breath_pitch(at) if cue in BREATHS else 1.0))
 
 ## Dünyadaki bir noktadan çalar. reach 0 ise sesin kendi uzaklığı kullanılır.
 func play(cue: StringName, at: Vector3, volume_db := 0.0, pitch := 1.0, reach := 0.0) -> void:
@@ -53,6 +56,17 @@ func play(cue: StringName, at: Vector3, volume_db := 0.0, pitch := 1.0, reach :=
 	set_reach(voice, reach)
 	voice.play()
 
+## Kısanın nefesi ince, uzununki kalındır. Nefes, kaynağa en yakın oyuncunundur.
+func _breath_pitch(at: Vector3) -> float:
+	var height := Tuning.HEIGHT_BASE
+	var nearest := MOUTH_REACH
+	for body: Node3D in get_tree().get_nodes_in_group(&"players"):
+		var gap := body.global_position.distance_to(at)
+		if gap < nearest:
+			nearest = gap
+			height = body.height
+	return HeightRules.voice_pitch(height)
+
 ## Yönsüz çalar: arayüz, saat, herkesin duyduğu haberler.
 func play_flat(cue: StringName, volume_db := 0.0, pitch := 1.0) -> void:
 	if not SoundBank.CUES.has(cue):
@@ -76,8 +90,15 @@ func loop(cue: StringName, target: Node3D, offset := Vector3.ZERO, volume_db := 
 
 static func set_reach(voice: AudioStreamPlayer3D, reach: float) -> void:
 	voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-	voice.unit_size = maxf(reach / 5.0, NEAR)
+	voice.unit_size = _unit(reach)
 	voice.max_distance = reach
+
+static func _unit(reach: float) -> float:
+	return maxf(reach / 5.0, NEAR)
+
+## Oynatıcının bu uzaklıktaki sese kattığı düzey (dB); NEAR'dan yakında artı olur.
+static func near_gain(distance: float, reach: float) -> float:
+	return linear_to_db(_unit(reach) / maxf(distance, 0.1)) + linear_to_db(maxf(1.0 - distance / reach, 0.001))
 
 ## Dinleyen kulak: açık olan kamera.
 func ear() -> Vector3:

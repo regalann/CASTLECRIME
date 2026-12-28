@@ -10,6 +10,7 @@ const WALK_RADIUS := 2.5
 class Walker extends Node3D:
 	var peer_id := 1
 	var height := Tuning.HEIGHT_BASE
+	var gait := MovementRules.Gait.WALK
 
 class Cat extends Node3D:
 	var cat_id := 0
@@ -55,13 +56,13 @@ func _put(node: Node3D, group: StringName, at: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	if not _walking:
 		return
-	var speed := Tuning.SPEED_WALK * HeightRules.speed_mult(_walker.height)
+	var speed := MovementRules.top_speed(_walker.gait, _walker.height)
 	_angle += speed / WALK_RADIUS * delta
 	_walker.position = Vector3(cos(_angle), 0, sin(_angle)) * WALK_RADIUS
 	_stride += speed * delta
-	if _stride >= HeightRules.curve(_walker.height, Tuning.STRIDE_LENGTH):
+	if _stride >= MovementRules.stride(_walker.gait) * _walker.height / Tuning.HEIGHT_BASE:
 		_stride = 0.0
-		var loudness := Tuning.STEP_WALK * HeightRules.step_noise_mult(_walker.height)
+		var loudness := MovementRules.step_loudness(_walker.gait, _walker.height)
 		EventBus.noise_made.emit(_walker.position, loudness, EventBus.NoiseKind.STEP, 1)
 
 # --- Panel ---
@@ -76,6 +77,8 @@ func _build_panel() -> void:
 	slider.value_changed.connect(func(value: float) -> void: _walker.height = value)
 	_box.add_child(slider)
 	_button("Yürü / dur", func() -> void: _walking = not _walking)
+	for gait: String in MovementRules.Gait:
+		_button("Yürüyüş: " + gait, func() -> void: _walker.gait = MovementRules.Gait[gait])
 	_button("Mırıldan", func() -> void: EventBus.humming_changed.emit(1, true))
 	_button("Sus", func() -> void: EventBus.humming_changed.emit(1, false))
 	_title("Oyun")
