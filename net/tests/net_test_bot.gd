@@ -111,7 +111,11 @@ func report() -> Dictionary:
 		result.positions[id] = spawner.bodies[id].global_position
 	return result
 
+## Host'un ilk haberi, bizi duymasından biraz sonra varabilir; en çok 5 sn beklenir.
 func host_silence() -> float:
+	var deadline := Time.get_ticks_msec() + 5000
+	while Net.movement.silent_for(Net.HOST_ID) < 0.0 and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
 	return Net.movement.silent_for(Net.HOST_ID)
 
 func run(input: Vector2, seconds: float) -> void:
