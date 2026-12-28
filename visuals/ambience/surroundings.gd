@@ -1,0 +1,92 @@
+class_name CastleSurroundings
+extends Node3D
+## Şatonun dışı: duvarların üstünden ve pencerelerden görünen orman ya da deniz. Çarpışması yoktur.
+
+const REACH := 70.0        # m, zeminin şatodan taştığı uzaklık
+const TREE := preload("res://assets/structure/tree.glb")
+const TREES := 130
+const NEAR := 5.0          # m, duvara en yakın ağaç
+const FAR := 34.0
+const GROUND_Y := -0.15
+const SEA_Y := -0.7
+const GRID := 2.0          # m, zemin parçalarının ve dalganın ortak ızgarası (kat planındaki karonun yarısı)
+
+## `pits`: zeminin altında odası olan yerler (dünya konumunda x, z). Zemin oralarda deliktir.
+func setup(theme: CastleTheme, bounds: AABB, pits: Array[Rect2] = []) -> void:
+	var sea_around := theme.outside == CastleTheme.Outside.SEA
+	var whole := Rect2(bounds.position.x, bounds.position.z, bounds.size.x, bounds.size.z).grow(REACH)
+	var from := (whole.position / GRID).floor() * GRID
+	var pieces: Array[Rect2] = [Rect2(from, ((whole.end - from) / GRID).ceil() * GRID)]
+	for pit in pits:
+		var rest: Array[Rect2] = []
+		for piece in pieces:
+			rest.append_array(without(piece, pit))
+		pieces = rest
+	var paint: Material = _sea(theme) if sea_around else _soil(theme)
+	for piece in pieces:
+		var plane := PlaneMesh.new()
+		plane.size = piece.size
+		if sea_around:
+			plane.subdivide_width = roundi(piece.size.x / GRID) - 1
+			plane.subdivide_depth = roundi(piece.size.y / GRID) - 1
+		var ground := MeshInstance3D.new()
+		ground.mesh = plane
+		ground.material_override = paint
+		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ground.position = Vector3(piece.get_center().x, SEA_Y if sea_around else GROUND_Y, piece.get_center().y)
+		add_child(ground)
+	if not sea_around:
+		_plant(theme, bounds)
+
+## `piece` dikdörtgeninden `pit` çıkınca kalan parçalar.
+static func without(piece: Rect2, pit: Rect2) -> Array[Rect2]:
+	var hole := piece.intersection(pit)
+	if not hole.has_area():
+		return [piece]
+	var rest: Array[Rect2] = [
+		Rect2(piece.position, Vector2(piece.size.x, hole.position.y - piece.position.y)),
+		Rect2(piece.position.x, hole.end.y, piece.size.x, piece.end.y - hole.end.y),
+		Rect2(piece.position.x, hole.position.y, hole.position.x - piece.position.x, hole.size.y),
+		Rect2(hole.end.x, hole.position.y, piece.end.x - hole.end.x, hole.size.y),
+	]
+	return rest.filter(func(r: Rect2) -> bool: return r.has_area())
+
+func _sea(theme: CastleTheme) -> ShaderMaterial:
+	var sea := TideWater.paint(theme)
+	sea.set_shader_parameter(&"wave_height", 0.22)
+	sea.set_shader_parameter(&"wave_scale", 0.45)
+	return sea
+
+func _soil(theme: CastleTheme) -> StandardMaterial3D:
+	var soil := StandardMaterial3D.new()
+	soil.albedo_color = theme.grass.darkened(0.35)
+	soil.roughness = 1.0
+	soil.metallic_specular = 0.0
+	return soil
+
+## Ağaçlar her makinede aynı yerdedir, tohumu temanın adıdır.
+func _plant(theme: CastleTheme, bounds: AABB) -> void:
+	var source := TREE.instantiate()
+	var model := source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var forest := MultiMesh.new()
+	forest.transform_format = MultiMesh.TRANSFORM_3D
+	forest.mesh = model.mesh
+	forest.instance_count = TREES
+	var rng := RandomNumberGenerator.new()
+	rng.seed = theme.id.hash()
+	var center := bounds.get_center()
+	for i in TREES:
+		# Dikdörtgenin çevresinde rastgele bir yön, duvardan rastgele bir uzaklık.
+		var angle := rng.randf() * TAU
+		var way := Vector2(cos(angle), sin(angle))
+		var edge := minf(bounds.size.x / 2.0 / maxf(absf(way.x), 0.001), bounds.size.z / 2.0 / maxf(absf(way.y), 0.001))
+		var at := way * (edge + rng.randf_range(NEAR, FAR) / maxf(absf(way.x), absf(way.y)))
+		var turn := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.0, 2.1))
+		forest.set_instance_transform(i, Transform3D(turn, Vector3(center.x + at.x, GROUND_Y, center.z + at.y)))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = forest
+	var own := model.mesh.surface_get_material(0) as BaseMaterial3D
+	if own and own.albedo_texture:
+		node.material_override = CastlePaint.material(theme, own.albedo_texture)
+	add_child(node)
+	source.free()

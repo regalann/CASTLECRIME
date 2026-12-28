@@ -87,6 +87,87 @@ func test_awake_owner_alarms_the_lights() -> void:
 	await frames(30)
 	near("alevler sakinleşmedi", atmosphere.lights.alarm, 0.0)
 
+class Hazard extends Lamp:
+	var id := 0
+	var zone: AABB
+
+func _hazard(tag: StringName) -> Marker3D:
+	var hazard := Hazard.new()
+	hazard.tag = tag
+	hazard.id = 7
+	hazard.zone = AABB(Vector3(0, 0, 0), Vector3(8, 3, 8))
+	add_child(hazard)
+	return hazard
+
+func test_tide_reaches_the_rule_depth_and_leaves() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	camera.position = Vector3(4, 1.2, 4)
+	atmosphere.dress_with(visuals, 6, [], [])
+	atmosphere.add_hazards([_hazard(&"tide")])
+	var water := atmosphere.zones.waters[0]
+	await frames(2)
+	check("su baştan görünüyor", not water.visible)
+	EventBus.castle_cycle_changed.emit(&"tide", true)
+	await frames(roundi(TideWater.RISE_TIME * 60.0) + 20)
+	near("su yüksekliği", water.global_position.y, CastleTuning.TIDE_DEPTH)
+	near("su altı görüşü", atmosphere.environment.fog_density, CastleAtmosphere.UNDERWATER_FOG)
+	EventBus.castle_cycle_changed.emit(&"tide", false)
+	await frames(roundi(TideWater.RISE_TIME * 60.0) + 20)
+	check("su çekilmedi", not water.visible)
+	near("görüş düzelmedi", atmosphere.environment.fog_density, atmosphere.theme.fog_density)
+
+func test_fog_matches_the_rule_height_and_clears() -> void:
+	atmosphere.dress_with(visuals, 9, [], [])
+	atmosphere.add_hazards([_hazard(&"fog"), _hazard(&"wind"), _hazard(&"gold_floor"), _hazard(&"mimic")])
+	var fog := atmosphere.zones.fogs[7]
+	near("sisin tepesi", fog.global_position.y + (fog.mesh as BoxMesh).size.y / 2.0, CastleTuning.FOG_TOP)
+	EventBus.obstacle_state_changed.emit(7, &"fog", 1)
+	await frames(roundi(HazardZones.FOG_FADE * 60.0) + 20)
+	near("sis dağılmadı", (fog.material_override as ShaderMaterial).get_shader_parameter(&"amount"), 0.0)
+	EventBus.castle_cycle_changed.emit(&"wind", true)
+	check("rüzgâr esmiyor", atmosphere.zones.winds[0].blowing)
+
+func test_gong_pulses_only_while_ringing() -> void:
+	atmosphere.dress_with(visuals, 3, [], [])
+	atmosphere.add_hazards([_hazard(&"clock_gong")])
+	EventBus.castle_cycle_changed.emit(&"clock_gong", true)
+	await frames(5)
+	check("çan halkası yok", atmosphere.zones.get_child_count() > 0)
+	EventBus.castle_cycle_changed.emit(&"clock_gong", false)
+	await frames(150)
+	equal("halka kaldı", atmosphere.zones.get_child_count(), 0)
+
+func test_gold_covers_the_noisy_floor() -> void:
+	atmosphere.dress_with(visuals, 10, [], [])
+	atmosphere.add_hazards([_hazard(&"gold_floor")])
+	equal("altın serilmedi", atmosphere.zones.find_children("*", "GoldFloor", false, false).size(), 1)
+	var zone := AABB(Vector3(2, 0, 3), Vector3(11, 3, 9))
+	var spots := GoldFloor.places(zone, 1)
+	var covered := AABB(spots[0].origin, Vector3.ZERO)
+	for spot in spots:
+		covered = covered.expand(spot.origin)
+	check("para alanın dışına taşıyor", zone.grow(0.01).encloses(covered))
+	check("alanın kenarı boş", covered.size.x > zone.size.x * 0.9 and covered.size.z > zone.size.z * 0.9)
+	equal("yerler her makinede aynı değil", GoldFloor.places(zone, 1), spots)
+
+func test_ground_leaves_cellars_open() -> void:
+	var cellar := Rect2(4, 4, 8, 8)
+	for day: int in [1, 6]:
+		atmosphere.dress_with(visuals, day, [], [])
+		var outside := CastleSurroundings.new()
+		add_child(outside)
+		outside.setup(CastleThemes.for_day(day), AABB(Vector3(0, -4, 0), Vector3(24, 8, 20)), [cellar])
+		var area := 0.0
+		for part: MeshInstance3D in outside.find_children("*", "MeshInstance3D", false, false):
+			var size := (part.mesh as PlaneMesh).size
+			var piece := Rect2(Vector2(part.position.x, part.position.z) - size / 2.0, size)
+			check("zemin mahzenin üstünü örtüyor", not piece.intersects(cellar))
+			area += piece.get_area()
+		near("delik mahzen kadar değil", area, (24.0 + 2.0 * CastleSurroundings.REACH) * (20.0 + 2.0 * CastleSurroundings.REACH) - cellar.get_area())
+		outside.free()
+
 func test_height_hose_lives_with_the_flow() -> void:
 	for id in [1, 2]:
 		var body: PlayerBody = (load("res://player/player.tscn") as PackedScene).instantiate()
