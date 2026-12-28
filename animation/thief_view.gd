@@ -52,6 +52,8 @@ var _taken_from := Transform3D.IDENTITY
 var _taken_size := Vector3.ZERO  # raftan gelen eşyanın ölçüsü; değişirse başka cebe geçilmiştir
 var _held_seen := Transform3D.IDENTITY  # kendi gözünden: eşyanın kameraya göre yeri
 var _still := 0.0
+var _spot := -1                # içinde saklandığı yer
+var _straight := 0.0           # saklanırken doğrulma oranı, 0-1
 var _slide_left := 0.0
 var _slide_from := Transform3D.IDENTITY
 var _dangle_left := 0.0
@@ -213,6 +215,7 @@ func _listen() -> void:
 	EventBus.lobby_changed.connect(_dress_from_lobby)
 	EventBus.hide_entered.connect(_on_hide_entered)
 	EventBus.hide_exited.connect(_on_hide_exited)
+	EventBus.hide_state_changed.connect(_on_hide_state_changed)
 	EventBus.phase_changed.connect(_on_phase_changed)
 
 func _is_me(id: int) -> bool:
@@ -287,16 +290,32 @@ func _on_humming_changed(id: int, humming: bool) -> void:
 	if _is_me(id):
 		_humming = humming
 
-func _on_hide_entered(_spot: int, id: int) -> void:
+func _on_hide_entered(spot: int, id: int) -> void:
 	if _is_me(id):
 		_slide()
-		clips.hold(&"hide_%s" % (hide_kind if hide_kind != &"" else &"wardrobe"))
+		_spot = spot
+		clips.hold(_hide_clip())
 
-func _on_hide_exited(_spot: int, id: int) -> void:
+func _on_hide_exited(_from: int, id: int) -> void:
 	if _is_me(id):
 		_slide()
+		_spot = -1
+		clips.release(&"hide_peek")
 		for kind: String in Tuning.HIDE_MAX:
 			clips.release(&"hide_%s" % kind)
+
+func _hide_clip() -> StringName:
+	return StringName("hide_%s" % (hide_kind if hide_kind != &"" else &"wardrobe"))
+
+## Kapağı aralayınca bakar, nefesini tutunca donar, nefesi yetmeyince soluk soluğa kalır.
+func _on_hide_state_changed(spot: int, state: int) -> void:
+	if spot != _spot:
+		return
+	clips.hold(_hide_clip(), 0.0 if state & HideSpot.HOLDING else 2.6 if state & HideSpot.WINDED else 1.0)
+	if state & HideSpot.AJAR:
+		clips.hold(&"hide_peek")
+	else:
+		clips.release(&"hide_peek")
 
 ## Gövde bir anda yer değiştirir; görüntüsü oraya küçük bir sıçrayışla gider.
 func _slide() -> void:
@@ -327,6 +346,9 @@ func animate(delta: float) -> void:
 	if _player:
 		_shown_height = move_toward(_shown_height, _player.height, BodyTuning.HEIGHT_SMOOTH * delta)
 		crouch = clampf(1.0 - _player.body_height / _shown_height, 0.0, 0.7)
+	# Dolaba çömelerek giren de içeride doğrulur; yoksa öne uzanan başı kapaktan dışarı çıkar.
+	_straight = move_toward(_straight, 1.0 if _spot >= 0 else 0.0, delta / SLIDE_TIME)
+	crouch *= 1.0 - _straight
 	_slide_left = maxf(_slide_left - delta, 0.0)
 	_stoop = move_toward(_stoop, _wanted_stoop(), STOOP_SPEED * delta)
 	crouch = maxf(crouch, _stoop)

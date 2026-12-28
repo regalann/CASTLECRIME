@@ -201,12 +201,29 @@ func _prone(head_yaw: float) -> Dictionary:
 		FACE: Vector3(0.15, 0, 0.4),
 	}
 
-## Dolap: kolları göğsünde, nefesini tutar.
+## Dolap: bir eli ağzında, öbürü göğsünde; göğsü nefesiyle kalkıp iner. Nefesini tutunca hareket donar.
 func hide_wardrobe() -> PoseClip:
-	return _hidden({
-		SPINE: Vector3(2, 0, 0), CHEST: Vector3(4, 0, 0), HEAD: Vector3(6, 0, 0),
-		HANDS: Vector3(-0.42, -0.28, 0.42), ELBOWS: Vector3(0.5, -1, 0), SHOULDERS: Vector3(0, -12, 12),
-	})
+	return PoseClip.new(2.0, true).with_fade(0.25) \
+		.key(0.0, _squeezed(0.0, 0.0)).key(0.9, _squeezed(1.0, 0.12)).key(1.2, _squeezed(0.9, 0.0))
+
+func _squeezed(breath: float, lids: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0, 0, -0.05), SPINE: Vector3(3, 0, 0), CHEST: Vector3(7.0 - 8.0 * breath, 0, 0), HEAD: Vector3(7.0 - 2.0 * breath, 0, 0),
+		SHOULDERS: Vector3(0, -10, 6.0 + 9.0 * breath),
+		L_HAND: Vector3(-0.12, 0.32, 0.42), L_ELBOW: Vector3(0.8, -0.8, 0), L_WRIST: Vector3(0, 0, -45),
+		R_HAND: Vector3(-0.34, -0.24, 0.42 + 0.03 * breath), R_ELBOW: Vector3(0.7, -1, 0), R_WRIST: Vector3(0, 0, -45),
+		FACE: Vector3(lids, 0.0, 0.3),
+	}
+
+## Kapağı araladı: öne eğilip aralıktan bakar, bir eli kapakta.
+func hide_peek() -> PoseClip:
+	return PoseClip.new(2.4, true).with_fade(0.3).key(0.0, _peeking(-14.0)).key(1.0, _peeking(-14.0)).key(1.3, _peeking(14.0)).key(2.1, _peeking(14.0))
+
+func _peeking(yaw: float) -> Dictionary:
+	return {
+		HIPS: Vector3(0, -0.03, -0.02), SPINE: Vector3(12, 0, 0), CHEST: Vector3(14, 0, 0), HEAD: Vector3(2, yaw, 0),
+		L_HAND: Vector3(0.05, 0.05, 0.48), L_ELBOW: Vector3(0.6, -1, 0), L_WRIST: Vector3(0, 0, 60),
+	}
 
 ## Perde: karnını içine çeker, kollar yanına yapışık.
 func hide_curtain() -> PoseClip:
