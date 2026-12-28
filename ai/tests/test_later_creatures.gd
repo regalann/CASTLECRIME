@@ -89,7 +89,9 @@ func test_penguins_follow_the_tallest() -> void:
 	equal("en uzunun peşinde", flock.state, PenguinFlock.State.FOLLOWING)
 	check("%.1f m geride" % _flock_spread(flock, thieves[0].body.global_position), _flock_spread(flock, thieves[0].body.global_position) < 8.0)
 	check("kapıdan ayrılmadılar", flock._center().distance_to(start) > 4.0)
-	check("adımları sessiz", noises.size() > 30)
+	var total: float = noises.reduce(func(sum: float, n: float) -> float: return sum + n, 0.0)
+	print("  penguenler 12 sn'de %.0f gürültü yaptı" % total)
+	check("%.0f gürültü, %d ses" % [total, noises.size()], total > 25.0 and noises.size() <= 25)
 	thieves[1].at(thieves[0].body.global_position + Vector3(1, 0, 0))
 	thieves[1].set_height(2.15)
 	run(1.0)
@@ -296,7 +298,21 @@ func test_lullaby_needs_both_voices() -> void:
 
 # --- Hepsi ---
 
-## Her günün planındaki canlılar doğar ve bir dakika hatasız yaşar.
+func test_state_sounds_exist_and_play() -> void:
+	for tag in Creatures.STATE_SOUNDS:
+		for cue: StringName in Creatures.STATE_SOUNDS[tag].values():
+			check("%s sesi yok" % cue, SoundBank.CUES.has(cue))
+	await _open(9)
+	var cues: Array = []
+	var note := func(cue: StringName, _at: Vector3) -> void: cues.append(cue)
+	EventBus.sound_requested.connect(note)
+	var mimic := _single(&"mimic") as Mimic
+	add_thief(mimic.global_position - mimic.global_basis.z * 3.0)
+	_talk(thieves[0], 1)
+	EventBus.sound_requested.disconnect(note)
+	equal("kıkırdama", cues, [&"mimic/giggle"])
+
+## Her günün planındaki canlılar doğar ve hatasız yaşar.
 func test_every_castle_has_its_creatures() -> void:
 	var mine: Array[StringName] = [&"cat", &"geese", &"portrait", &"ghost", &"parrot", &"penguins", &"soldiers", &"mimic", &"dragon"]
 	for day in range(1, 11):

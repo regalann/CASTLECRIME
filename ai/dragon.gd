@@ -80,6 +80,7 @@ func _lull(delta: float) -> void:
 		lullaby = 0.0
 		_deaf_left = CreatureTuning.DRAGON_DEEP_SLEEP
 		ear.forget()
+		world.gesture(self, &"soothed")
 
 func _wake() -> void:
 	_left = CreatureTuning.DRAGON_AWAKE_TIME

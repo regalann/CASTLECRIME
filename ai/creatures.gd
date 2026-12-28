@@ -4,8 +4,19 @@ extends Node3D
 ## ve yolu her makinede aynıdır, çünkü yerler RPC ile gelir. Kullanımı: ai/README.md
 
 const CHANNEL := 4  # 0-3 net/ ve voice/ içindir
+## Duruma girince her makinede çalan sesler. Bağırışlar noise_made ile, audio/ tarafından çalınır.
+const STATE_SOUNDS: Dictionary[StringName, Dictionary] = {
+	&"geese": { GooseFlock.State.ALERT: &"geese/hiss", GooseFlock.State.HERDED: &"geese/flap" },
+	&"portrait": { Portrait.State.SUSPICIOUS: &"portrait/look" },
+	&"ghost": { Ghost.State.FLEEING: &"ghost/flee" },
+	&"parrot": { Parrot.State.EATING: &"parrot/content" },
+	&"penguins": { PenguinFlock.State.CONFUSED: &"penguins/confused" },
+	&"soldiers": { SoldierSquad.State.UNWOUND: &"soldiers/unwind" },
+	&"mimic": { Mimic.State.GIGGLING: &"mimic/giggle", Mimic.State.OPENED: &"mimic/release" },
+	&"dragon": { Dragon.State.STIRRING: &"dragon/stir" },
+}
 const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"catch_player", &"honk", &"peck",
-		&"shout", &"snatch", &"trumpet", &"roar"]
+		&"shout", &"snatch", &"trumpet", &"roar", &"soothed"]
 
 ## Boşsa yanındaki "Castles" düğümü kullanılır. O da yoksa setup() elle çağrılır.
 @export var castles: CastleLoader
@@ -234,7 +245,9 @@ func _on_owner_state_changed(state: EventBus.OwnerState) -> void:
 	if castle_owner and not _is_host():
 		castle_owner.state = state
 
-func _on_obstacle_state_changed(id: int, _tag: StringName, state: int) -> void:
+func _on_obstacle_state_changed(id: int, tag: StringName, state: int) -> void:
+	if _obstacle_states.get(id, 0) != state:
+		_sound_state(id, tag, state)
 	_obstacle_states[id] = state
 	if _is_host():
 		return
@@ -246,6 +259,15 @@ func _on_obstacle_state_changed(id: int, _tag: StringName, state: int) -> void:
 			flock.show_unwound(id, true)
 	for creature in obstacle(id):
 		creature.state = state
+
+func _sound_state(id: int, tag: StringName, state: int) -> void:
+	var cue: StringName = STATE_SOUNDS.get(tag, {}).get(state, &"")
+	if cue.is_empty():
+		return
+	for creature in _all:
+		if (creature is ToySoldier and creature.member_id == id) or (creature is ObstacleCreature and creature.obstacle_id == id):
+			EventBus.sound_requested.emit(cue, creature.global_position)
+			return
 
 func _on_switch_changed(hazard_id: int, _tag: StringName, on: bool, switch_id: int) -> void:
 	if not is_deciding():
@@ -325,6 +347,8 @@ func _play(creature: Creature, what: StringName, args: Array) -> void:
 		if body == null:
 			return
 		args = [body]
+	elif what == &"soothed":
+		EventBus.sound_requested.emit(&"dragon/soothed", creature.global_position)
 	creature.play(what, args)
 
 ## İstemci canlılarını kurdu; daha önce gönderilen yer, sahnesi olmayan makinede hata verirdi.

@@ -136,7 +136,8 @@ const PARROT_CAGE_GAP := 0.55      # m, kafesin ortası duvardan bu kadar önded
 
 # Penguenler. Sayıları, adım sesi ve boy farkı core/castle_tuning.gd içindedir.
 const PENGUIN_SPEED := 2.6         # m/sn, yürüyen anneye yetişemez ama izini sürer
-const PENGUIN_STRIDE := 0.7        # m, her adım bir gürültüdür
+const PENGUIN_STRIDE := 0.7        # m
+const PENGUIN_NOISE_TIME := 0.5    # sn, sürünün adımları toplanıp bu aralıkla duyurulur
 const PENGUIN_RANGE := 9.0         # m, bu kadar yakındakiler arasından en uzunu seçerler
 const PENGUIN_KEEP_RANGE := 14.0   # m, annelerini bu uzaklıkta kaybederler
 const PENGUIN_FIRST_GAP := 1.6     # m, sıranın başı annenin bu kadar arkasında

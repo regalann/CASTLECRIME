@@ -12,6 +12,8 @@ const HUDDLE: Array[Vector2] = [Vector2(0, 0), Vector2(0.8, 0.1), Vector2(-0.8, 
 var _mother := 0
 var _trail: Array[Vector3] = []   # annenin izi, en yenisi sonda
 var _pause := INF                 # ilk kez götürülene kadar kapının önünden ayrılmazlar
+var _steps := 0                   # henüz duyurulmamış adımlar
+var _step_left := 0.0
 var _bait := 0
 var _left := 0.0
 
@@ -64,6 +66,7 @@ func _choose_mother(delta: float) -> void:
 		_set_state(State.CONFUSED)
 		return
 	if leader != _mother:
+		_steps = 0
 		_mother = leader
 		_trail = [center]
 	_set_state(State.FOLLOWING)
@@ -78,6 +81,12 @@ func _follow(delta: float) -> void:
 		_trail.remove_at(0)
 	for penguin: Penguin in members:
 		_waddle(penguin, _behind(at, CreatureTuning.PENGUIN_FIRST_GAP + CreatureTuning.PENGUIN_GAP * penguin.index), CreatureTuning.PENGUIN_SPEED, delta)
+	# Adım adım duyurmak saniyede yirmi ses ve yirmi ağ iletisi ederdi.
+	_step_left -= delta
+	if _step_left <= 0.0 and _steps > 0:
+		_step_left = CreatureTuning.PENGUIN_NOISE_TIME
+		EventBus.noise_made.emit(_center(), CastleTuning.PENGUIN_STEP * _steps, EventBus.NoiseKind.OBSTACLE, 0)
+		_steps = 0
 
 ## İz boyunca annenin `gap` metre gerisi.
 func _behind(at: Vector3, gap: float) -> Vector3:
@@ -90,15 +99,14 @@ func _behind(at: Vector3, gap: float) -> Vector3:
 		from = _trail[i]
 	return from
 
-## Yürütür ve attığı her adımın gürültüsünü yayar.
+## Yürütür ve adımlarını sayar.
 func _waddle(penguin: Penguin, to: Vector3, speed: float, delta: float) -> bool:
 	var from := penguin.global_position
 	var arrived := penguin.travel(to, speed, delta, 0.25)
 	penguin.stride += Vector2(penguin.global_position.x - from.x, penguin.global_position.z - from.z).length()
 	if penguin.stride >= CreatureTuning.PENGUIN_STRIDE:
 		penguin.stride -= CreatureTuning.PENGUIN_STRIDE
-		if state == State.FOLLOWING:
-			EventBus.noise_made.emit(penguin.global_position, CastleTuning.PENGUIN_STEP, EventBus.NoiseKind.OBSTACLE, 0)
+		_steps += 1
 	return arrived
 
 func _stand(delta: float) -> void:
