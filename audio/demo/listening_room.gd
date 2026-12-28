@@ -1,10 +1,10 @@
 extends Node3D
 ## Dinleme odası (F6): oyunun ses tepkilerini oyunsuz denemek için. Çevrende dönen oyuncunun
 ## boyunu kaydır, kedi ve sahip düğmelerine bas, istediğin sesi listeden çal.
-## Komut satırından `-- --tour` ile hazır bir turu baştan sona çalar ve kapanır; `--mute=Music` bir yolu susturur.
+## Komut satırından `-- --tour` ile hazır bir turu, `-- --sizes` ile cüceden deve bütün boyları çalar ve kapanır;
+## `--mute=Music` bir yolu susturur.
 
 const WALK_RADIUS := 2.5
-const STRIDE := 1.6
 
 ## Sesin gövdede baktığı alanlar.
 class Walker extends Node3D:
@@ -44,6 +44,8 @@ func _ready() -> void:
 			AudioServer.set_bus_mute(AudioServer.get_bus_index(arg.trim_prefix("--mute=")), true)
 	if "--tour" in OS.get_cmdline_user_args():
 		_tour()
+	elif "--sizes" in OS.get_cmdline_user_args():
+		_sizes()
 
 func _put(node: Node3D, group: StringName, at: Vector3) -> void:
 	node.add_to_group(group)
@@ -57,7 +59,7 @@ func _physics_process(delta: float) -> void:
 	_angle += speed / WALK_RADIUS * delta
 	_walker.position = Vector3(cos(_angle), 0, sin(_angle)) * WALK_RADIUS
 	_stride += speed * delta
-	if _stride >= STRIDE:
+	if _stride >= HeightRules.curve(_walker.height, Tuning.STRIDE_LENGTH):
 		_stride = 0.0
 		var loudness := Tuning.STEP_WALK * HeightRules.step_noise_mult(_walker.height)
 		EventBus.noise_made.emit(_walker.position, loudness, EventBus.NoiseKind.STEP, 1)
@@ -143,6 +145,20 @@ func _tour() -> void:
 	await _wait(1.0)
 	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
 	await _wait(6.0)
+	get_tree().quit()
+
+## Her boyda biraz yürür, sonra normal boydan deve büyür.
+func _sizes() -> void:
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	_walking = true
+	for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_SMALL, Tuning.HEIGHT_BASE, Tuning.HEIGHT_TALL, 4.5, Tuning.HEIGHT_MAX]:
+		_walker.height = height
+		await _wait(6.0)
+	_walker.height = Tuning.HEIGHT_BASE
+	EventBus.height_flow_started.emit(2, 1)
+	await _change_height(Tuning.HEIGHT_MAX, 12.0)
+	EventBus.height_flow_stopped.emit(2, 1, EventBus.HeightStop.RELEASED)
+	await _wait(5.0)
 	get_tree().quit()
 
 func _change_height(to: float, seconds: float) -> void:

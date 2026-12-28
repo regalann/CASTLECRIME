@@ -37,6 +37,20 @@ def step_heavy(i):
     return fade(trim(mix((lowpass(thud, 500), 0, 0), (knock, 0.004, -8))), 0.001, 0.08)
 
 
+@cue("step/quake", 4, -15, window=0.12)
+def step_quake(i):
+    """Devin adımı: gümbürtünün ardından uzun uzun inleyen taşlar ve raflarda şıngırdayan tabaklar.
+    İlk vuruş `step/heavy` ile üst üste bindiği için hafiftir; asıl ağırlık kuyruktadır."""
+    boom = lowpass(pitch(kit(f"impact-sounds/impactSoft_heavy_00{i}"), 0.42), 380)
+    stones = lowpass(pitch(kit(f"impact-sounds/impactMining_00{i}"), 0.5), 1400)
+    rumble = shape(bandpass(noise(1.15, 40 + i), 70, 420), [(0, 0), (0.05, 1), (0.3, 0.6), (0.7, 0.25), (1.15, 0)])
+    parts = [(level(boom, -19), 0, 0), (level(stones, -21), 0.04, 0), (level(rumble, -15), 0.03, 0)]
+    for n, (at, speed) in enumerate([(0.10, 1.0), (0.18, 1.12), (0.25, 0.94), (0.36, 1.06), (0.50, 1.2), (0.66, 0.9)]):
+        plate = highpass(pitch(kit(f"impact-sounds/impactGlass_light_00{(i + n) % 4}"), speed), 900)
+        parts.append((level(plate, -27 - 2.0 * n), at + 0.013 * i, 0))
+    return fade(trim(mix(*parts)), 0.001, 0.25)
+
+
 @cue("step/creak", 5, -22)
 def step_creak(i):
     """Uzun oyuncunun altında inleyen tahta."""
