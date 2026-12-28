@@ -1,7 +1,7 @@
 class_name EventRelay
 extends Node
 ## Host'un verdiği kararları (EventBus sinyalleri) istemcilerde yeniden yayar,
-## istemcinin boy verme isteğini host'a taşır, sonradan gelene son durumu anlatır.
+## istemcinin boy verme ve mırıldanma isteğini host'a taşır, sonradan gelene son durumu anlatır.
 
 ## İletilen sinyal -> [grup, hangi alanı kimlik]. Aynı grup ve kimlikte yalnızca son olay saklanır,
 ## sonradan gelene o anlatılır. Grubu boş olan anlık olaydır, saklanmaz.
@@ -23,11 +23,17 @@ const RELAYED: Dictionary[StringName, Array] = {
 	&"hide_exited": [&"hide", 1],
 	&"player_caught": [&"caught", 0],
 	&"player_freed": [&"caught", 0],
+	&"obstacle_state_changed": [&"obstacle", 0],
+	&"noise_mask_changed": [&"mask", -1],
+	&"castle_cycle_changed": [&"cycle", 0],
+	&"player_grabbed": [&"grabbed", 0],
+	&"player_released": [&"grabbed", 0],
+	&"humming_changed": [&"humming", 0],
 }
 ## Durumu bitiren olaylar: saklanan kaydı siler. Sonradan gelen için zaten hiç başlamamıştır.
-const ENDINGS: Array[StringName] = [&"height_flow_stopped", &"hide_exited", &"player_freed"]
-const PEER_GROUPS: Array[StringName] = [&"height", &"flow", &"hide", &"caught"]
-const DAILY_GROUPS: Array[StringName] = [&"cat", &"item", &"hide", &"caught"]
+const ENDINGS: Array[StringName] = [&"height_flow_stopped", &"hide_exited", &"player_freed", &"player_released"]
+const PEER_GROUPS: Array[StringName] = [&"height", &"flow", &"hide", &"caught", &"grabbed", &"humming"]
+const DAILY_GROUPS: Array[StringName] = [&"cat", &"item", &"hide", &"caught", &"obstacle", &"mask", &"cycle", &"grabbed"]
 
 var _state: Dictionary[Array, Array] = {}  # [grup, kimlik] -> [sinyal, alanlar]
 
@@ -40,7 +46,7 @@ func _ready() -> void:
 	EventBus.height_give_requested.connect(_on_give_requested)
 
 ## Bir gruptaki son olayın alanları; yoksa missing.
-func last(group: StringName, id: int, missing: Array) -> Array:
+func last(group: StringName, id: Variant, missing: Array) -> Array:
 	return _state[[group, id]][1] if _state.has([group, id]) else missing
 
 ## Başkasının odasına girerken ve çıkınca. Kendi odamızda durum, oda açılmadan önce de birikir.
@@ -65,8 +71,15 @@ func _on_decision(...args: Array) -> void:
 		_state.erase(key)
 	elif rule[0]:
 		_state[key] = [signal_name, args]
-	if Net.is_online() and Net.is_host():
-		_repeat.rpc(signal_name, args)
+	if not Net.is_online():
+		return
+	if Net.is_host():
+		for peer_id in multiplayer.get_peers():
+			# Mırıldanan kendi tuşunu zaten biliyor; yankısı geç gelir ve sesi kekeletir.
+			if signal_name != &"humming_changed" or peer_id != args[0]:
+				_repeat.rpc_id(peer_id, signal_name, args)
+	elif signal_name == &"humming_changed" and args[0] == Net.my_id():
+		_request_humming.rpc_id(Net.HOST_ID, args[1])
 
 func send_snapshot_to(peer_id: int) -> void:
 	# Önce evre: öteki sistemler evre değişince kendini sıfırlayabilir.
@@ -81,7 +94,7 @@ func _repeat(signal_name: StringName, args: Array) -> void:
 	if RELAYED.has(signal_name) and EventBus.has_signal(signal_name):
 		Signal(EventBus, signal_name).emit.callv(args)
 
-# --- Boy verme isteği ---
+# --- İstemcinin istekleri ---
 
 func _on_give_requested(giver_id: int, target_id: int) -> void:
 	if Net.is_online() and not Net.is_host() and giver_id == Net.my_id():
@@ -94,13 +107,19 @@ func _request_give(target_id: int) -> void:
 	if Net.is_online() and Net.is_host() and Net.players.has(sender):
 		EventBus.height_give_requested.emit(sender, target_id)
 
+@rpc("any_peer", "call_remote", "reliable")
+func _request_humming(on: bool) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if Net.is_online() and Net.is_host() and Net.players.has(sender) and EventBus.has_signal(&"humming_changed"):
+		EventBus.emit_signal(&"humming_changed", sender, on)
+
 # --- Gürültü ---
 # STEP iletilmez: her makine adımları gövdelerin hareketinden kendisi hesaplar (player/).
 # VOICE iletilmez: host onu gelen ses paketlerinden kendisi çıkarır (voice/).
-# ITEM ve CAT host'ta doğar, istemcilere ses çalınsın diye gider.
+# Ötekiler (eşya, kedi, engel) host'ta doğar, istemcilere ses çalınsın diye gider.
 
 func _on_noise_made(position: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
-	if Net.is_online() and Net.is_host() and (kind == EventBus.NoiseKind.ITEM or kind == EventBus.NoiseKind.CAT):
+	if Net.is_online() and Net.is_host() and kind != EventBus.NoiseKind.STEP and kind != EventBus.NoiseKind.VOICE:
 		_repeat_noise.rpc(position, loudness, kind, peer_id)
 
 @rpc("authority", "call_remote", "reliable")

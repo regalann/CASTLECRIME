@@ -24,6 +24,21 @@ NAMES = list(COLORS)
 CELL, HEIGHT = 16, 64
 
 
+# KayKit dokusundaki renkler: (sütun, satır). Şato parçaları duvarlarla aynı görünsün diye.
+KAYKIT = {
+    "kk_stone": (1, 0), "kk_stone_dark": (0, 0), "kk_wood": (4, 0), "kk_wood_light": (2, 0),
+    "kk_black": (3, 0), "kk_grass": (1, 2), "kk_leaf": (6, 1), "kk_earth": (7, 0), "kk_water": (6, 2),
+}
+
+
+def color_uv(color: str, t: float) -> tuple[float, float]:
+    """Rengin dokudaki yeri; t 0 altta (koyu), 1 üstte (açık)."""
+    if color in KAYKIT:
+        column, row = KAYKIT[color]
+        return (column + 0.4) / 8, 1 - (row + 0.95 - 0.9 * t) / 4
+    return (NAMES.index(color) + 0.5) / 32, 0.08 + 0.84 * t
+
+
 def write_palette(path: str) -> None:
     from PIL import Image
     ramp = np.linspace(1.10, 0.80, HEIGHT)[:, None]
@@ -163,13 +178,14 @@ def material(kind: str):
     if kind in MATERIALS:
         return MATERIALS[kind]
     mat = bpy.data.materials.new(kind)
+    texture = "dungeon_texture" if kind == "kaykit" else "palette"
     mat.use_nodes = True
     shader = mat.node_tree.nodes["Principled BSDF"]
     tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
-    tex.image = bpy.data.images["palette"]
+    tex.image = bpy.data.images[texture]
     link = mat.node_tree.links.new
     link(tex.outputs["Color"], shader.inputs["Base Color"])
-    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1)}.get(kind, (0.75, 0.0))
+    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1)}.get(kind, (0.45 if kind == "kaykit" else 0.75, 0.0))
     shader.inputs["Roughness"].default_value = rough
     shader.inputs["Metallic"].default_value = metal
     if kind == "glow":
@@ -183,20 +199,23 @@ def material(kind: str):
 class Part:
     """Tek bir ağ nesnesi. add() ile parça eklenir, build() Blender nesnesini verir."""
 
-    def __init__(self, name, origin=(0, 0, 0)):
-        self.name, self.origin = name, Vector(origin)
+    def __init__(self, name, origin=(0, 0, 0), smooth=42):
+        """smooth: bu açıdan (derece) dar kenarlar yumuşak görünür."""
+        self.name, self.origin, self.smooth = name, Vector(origin), smooth
         self.verts, self.faces, self.uvs, self.kinds, self.weights = [], [], [], [], []
         self.mats = []
 
-    def add(self, shape, color, kind="palette", weight=None, flat=False):
-        """weight: kemik adı ya da köşeyi {kemik: ağırlık} sözlüğüne çeviren işlev."""
+    def add(self, shape, color, kind="palette", weight=None, flat=False, shade=None):
+        """weight: kemik adı ya da köşeyi {kemik: ağırlık} sözlüğüne çeviren işlev.
+        shade: renk geçişinin (alt, üst) yüksekliği; verilmezse parçanın kendi boyu."""
         if color == "tint":
             kind = "player_color"  # Godot'da oyuncunun rengiyle boyanan malzeme
+        if color in KAYKIT:
+            kind = "kaykit"
         verts, faces = shape
         base = len(self.verts)
-        zs = [v.z for v in verts]
-        low, span = min(zs), max(max(zs) - min(zs), 1e-6)
-        u = (NAMES.index(color) + 0.5) / 32
+        low, high = shade or (min(v.z for v in verts), max(v.z for v in verts))
+        span = max(high - low, 1e-6)
         if kind not in self.mats:
             self.mats.append(kind)
         slot = self.mats.index(kind)
@@ -206,11 +225,23 @@ class Part:
                                 else weight(v) if weight else {})
         for f in faces:
             self.faces.append([base + i for i in f])
-            self.uvs += [(u, 0.5 if flat else 0.08 + 0.84 * (verts[i].z - low) / span) for i in f]
+            self.uvs += [color_uv(color, 0.5 if flat else min(max((verts[i].z - low) / span, 0), 1)) for i in f]
             self.kinds.append(slot)
         return self
 
-    def build(self, parent=None, armature=None, smooth=42):
+    def add_mesh(self, verts, faces, uvs, kind):
+        """Hazır doku konumlarıyla gelen ağ; uvs her yüzün her köşesi için birer tanedir."""
+        base = len(self.verts)
+        if kind not in self.mats:
+            self.mats.append(kind)
+        self.verts += [Vector(v) - self.origin for v in verts]
+        self.weights += [{} for _ in verts]
+        self.faces += [[base + i for i in f] for f in faces]
+        self.uvs += uvs
+        self.kinds += [self.mats.index(kind)] * len(faces)
+        return self
+
+    def build(self, parent=None, armature=None):
         mesh = bpy.data.meshes.new(self.name)
         mesh.from_pydata(self.verts, [], self.faces)
         layer = mesh.uv_layers.new(name="UVMap")
@@ -224,7 +255,7 @@ class Part:
         for f in bm.faces:
             f.smooth = True
         for e in bm.edges:
-            if len(e.link_faces) != 2 or e.calc_face_angle(0) > smooth * pi / 180:
+            if len(e.link_faces) != 2 or e.calc_face_angle(0) > self.smooth * pi / 180:
                 e.smooth = False
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
         bm.to_mesh(mesh)

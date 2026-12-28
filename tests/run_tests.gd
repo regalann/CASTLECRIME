@@ -1,6 +1,6 @@
 extends SceneTree
 ## Projedeki bütün test_*.gd dosyalarını bulur ve çalıştırır. Kolay yolu: tests/run.sh
-## godot --headless --path . --script res://tests/run_tests.gd [-- süzgeç]
+## godot --headless --path . --script res://tests/run_tests.gd [-- [--file=res://...] süzgeç]
 
 var _catcher := ErrorCatcher.new()
 var _failed: Array[String] = []
@@ -13,9 +13,14 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	var args := OS.get_cmdline_user_args()
-	var filter := args[0] if args.size() > 0 else ""
-	for path in ProjectFiles.find(["gd"]):
+	var filter := ""
+	var files := ProjectFiles.find(["gd"])
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--file="):
+			files = [arg.trim_prefix("--file=")]
+		else:
+			filter = arg
+	for path in files:
 		if path.get_file().begins_with("test_") and path.get_file() != "test_case.gd":
 			await _run_file(path, filter)
 	if _tests == 0:

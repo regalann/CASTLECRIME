@@ -7,6 +7,8 @@ extends RefCounted
 const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 const LAYER_ITEM := 4
+const LAYER_DOOR := 8             # oyuncuyu ve eşyayı durdurur, kediyi ve şato sahibini durdurmaz
+const SOLID := LAYER_WORLD | LAYER_DOOR
 
 # Boyla değişenler: [en kısa, normal, en uzun]
 const RADIUS := [0.22, 0.30, 0.38]        # m
@@ -31,11 +33,26 @@ const STEP_SMOOTH := 2.5          # m/sn, basamakta gözün gövdeye yetişmesi
 const STRIDE_CROUCH := 1.0
 const STRIDE_WALK := 1.6
 const STRIDE_RUN := 1.733
+const STRIDE_SWIM := 1.2
 const LAND_NOISE_DROP := 0.15      # m, bundan yüksekten iniş ses çıkarır
 const REPLICA_GROUND_GAP := 0.1   # m, uzaktaki kopya yere bu kadar yakınsa yerde sayılır
 const REPLICA_VELOCITY_RATE := 8.0  # /sn, kopyanın hızını yumuşatma
 const REST_TIME := 0.2            # sn, bu kadar durunca yürüyüş baştan başlar
 const TELEPORT_DISTANCE := 1.0    # m, tek karede bundan büyük yer değişimi adım sayılmaz
+
+# Su. Kimin yürüyüp kimin yüzeceği ObstacleRules.can_wade içindedir.
+const SPEED_SWIM := 1.8           # m/sn
+const STEP_SWIM := 0.8            # bir kulacın şiddeti; yürüyen adımın iki katı
+const SWIM_GRIP := 0.4            # suda hızlanma ve durma, karadakinin kaçta kaçı
+const SWIM_RISE_MAX := 1.5        # m/sn, suyun gövdeyi kaldırma hızı
+const SWIM_BUOYANCY := 15.0       # m/sn², suya düşenin yavaşlaması
+const SWIM_EXIT_MARGIN := 0.03    # m, yürümeye dönmek için fazladan boy; sınırda gidip gelmesin
+const SWIM_FLOOR_PROBE := 6.0     # m, yüzenin altında zemin aranan mesafe
+const WADE_MULT_MIN := 0.6        # boyuna kadar suda yürüyenin hızı
+const WATER_RISE_SPEED := 0.3     # m/sn, gelgitte yüzeyin hızı
+
+# Rüzgâr. İtiş ve boy sınırları core/castle_tuning.gd içindedir.
+const WIND_SHELTER_ASIDE := 0.5   # m, uzun arkadaşın arkasından en çok bu kadar yana kayılır
 
 # Taşıma ve eşya
 const CARRY_SLOW_PER_KG := 0.02

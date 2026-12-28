@@ -1,0 +1,136 @@
+extends TestCase
+## Asıl oyun baştan sona: test host olur, arkadaşı aynı oyunu açan ayrı bir Godot sürecidir.
+
+const SAVE := "user://test_main_save.json"
+
+var main: GameMain
+var link: NetTestLink
+var port := 0
+var pid := 0
+
+func before_each() -> void:
+	port = randi_range(20000, 40000)
+	Net.transport = EnetTransport.new(port)
+	link = NetTestLink.open(get_tree())
+	main = MainBot.open_main(get_tree())
+	main.save_path = SAVE
+	await frames(2)
+
+func after_each() -> void:
+	Net.leave()
+	if pid and OS.is_process_running(pid):
+		OS.kill(pid)
+	pid = 0
+	main.queue_free()
+	link.queue_free()
+	Net.transport = EnetTransport.new()
+	if FileAccess.file_exists(SAVE):
+		DirAccess.remove_absolute(SAVE)
+	await frames(1)
+
+func _until(condition: Callable, seconds := 20.0) -> bool:
+	var end := Time.get_ticks_msec() + seconds * 1000.0
+	while Time.get_ticks_msec() < end and not condition.call():
+		await get_tree().process_frame
+	return condition.call()
+
+func _host() -> void:
+	equal("oda kuruldu", Net.host("Ada"), OK)
+	check("host şatoda", await _until(func() -> bool: return not main.world.is_waiting()))
+
+## Arkadaşın peer_id'si; gelemezse 0.
+func _friend_joins() -> int:
+	pid = OS.create_process(OS.get_executable_path(), ["--headless", "--path",
+			ProjectSettings.globalize_path("res://"), "res://gameplay/tests/main_bot.tscn", "--",
+			"--bot-port=%d" % port])
+	if not await _until(func() -> bool: return Net.players.size() == 2):
+		return 0
+	return Net.players.keys().back()
+
+## Arkadaşın raporu; doğma yerine konana kadar bekler.
+func _friend_in_castle(id: int) -> Dictionary:
+	var end := Time.get_ticks_msec() + 20000
+	var report: Dictionary = {}
+	while Time.get_ticks_msec() < end:
+		var answer: Variant = await link.ask(id, &"report")
+		if answer is Dictionary:
+			report = answer
+			if not report.waiting:
+				break
+	return report
+
+func _near_a_spawn(position: Vector3) -> bool:
+	return main.world.castles.castle.markers(LevelMarker.Kind.PLAYER_SPAWN).any(
+			func(m: LevelMarker) -> bool: return m.global_position.distance_to(position) < 0.6)
+
+func _request_advance() -> void:
+	EventBus.phase_advance_requested.emit()
+
+func test_two_friends_start_a_heist_and_share_height() -> void:
+	await _host()
+	var id := await _friend_joins()
+	if id == 0:
+		check("arkadaş katıldı", false)
+		return
+	var friend := await _friend_in_castle(id)
+	check("arkadaş şatoda", not friend.get("waiting", true))
+	equal("ikisi de aynı günün şatosunda", friend.get("day"), main.world.castles.day)
+	var bodies := main.world.players.bodies
+	check("host doğma yerinde", _near_a_spawn(bodies[1].global_position))
+	check("arkadaş doğma yerinde", _near_a_spawn(friend.get("position", Vector3.INF)))
+	check("üst üste doğmadılar", bodies[1].global_position.distance_to(friend.get("position", Vector3.INF)) > 0.8)
+
+	var director: GameDirector = main.world.get_node("Director")
+	check("soygun başladı", await _until(func() -> bool:
+		_request_advance()
+		return director.state.phase == EventBus.Phase.HEIST))
+	Net.movement.teleport(id, bodies[1].global_position + Vector3(1.0, 0, 0))
+	await frames(20)
+	await link.ask(id, &"give", [1])
+	check("host uzadı", await _until(func() -> bool: return Net.height_of(1) > Tuning.HEIGHT_BASE + 0.1, 5.0))
+	await link.ask(id, &"give", [0])
+	await frames(20)
+	near("toplam boy değişmedi", Net.height_of(1) + Net.height_of(id), 2.0 * Tuning.HEIGHT_BASE, 0.001)
+	friend = await link.ask(id, &"report")
+	near("arkadaşın gördüğü boy aynı", friend.heights[0], Net.height_of(1), 0.001)
+
+func test_joining_during_a_heist() -> void:
+	await _host()
+	_request_advance()
+	var director: GameDirector = main.world.get_node("Director")
+	equal("soygun sürüyor", director.state.phase, EventBus.Phase.HEIST)
+	var id := await _friend_joins()
+	var friend := await _friend_in_castle(id) if id else {}
+	check("geç gelen şatoda", not friend.get("waiting", true))
+	check("geç gelen doğma yerinde", _near_a_spawn(friend.get("position", Vector3.INF)))
+
+func test_leaving_returns_to_the_menu_and_a_new_room_opens() -> void:
+	check("menüde oyun yok", main.world == null)
+	check("menüde mikrofon kapalı", not main.voice.mic_enabled)
+	await _host()
+	check("oyunda mikrofon açık", main.voice.mic_enabled)
+	check("oyunda kontroller açık", main.world.rig().controls_enabled)
+	main.ui._set_open(true)
+	check("menü açıkken kontroller kapalı", not main.world.rig().controls_enabled)
+	var path := main.world.get_path()
+
+	Net.leave()
+	check("çıkınca oyun silindi", main.world == null and not has_node(path))
+	check("çıkınca mikrofon kapandı", not main.voice.mic_enabled)
+	check("menü kamerası", main.get_viewport().get_camera_3d() == main.get_node("MenuCamera"))
+	await frames(1)
+	await _host()
+	# Yol değişirse istemciler host'u bulamaz.
+	equal("yeni odanın yolu aynı", main.world.get_path(), path)
+
+func test_next_day_rebuilds_the_castle_and_moves_everyone_back() -> void:
+	await _host()
+	var body := main.world.players.local_body()
+	body.teleport(Vector3(200, 5, 0))
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	check("yeni şato kurulurken perde kapalı", main.world.is_waiting())
+	check("beklerken gövde düşmez", not body.is_physics_processing())
+	check("ikinci günün şatosu", await _until(func() -> bool: return not main.world.is_waiting()))
+	equal("gün", main.world.castles.day, 2)
+	check("doğma yerine döndü", _near_a_spawn(body.global_position))
+	check("gövde yeniden hareketli", body.is_physics_processing())

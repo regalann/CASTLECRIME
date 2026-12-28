@@ -35,8 +35,14 @@ TURKISH = {
     "kitchen_counter": "Mutfak tezgâhı", "kitchen_stove": "Ocak", "armor_stand": "Zırh",
     "dungeon_cell_door": "Zindan parmaklığı ve kapısı", "stairs_2m": "Merdiven, 2 m yükselir",
     "stairs_4m": "Merdiven, 4 m yükselir", "stairs_rail_2m": "Korkuluk, 2 m", "stairs_rail_4m": "Korkuluk, 4 m",
-    "wall_doorway": "Kapılı duvar", "getaway_van": "Kaçış kamyoneti",
+    "wall_doorway": "Kapılı duvar", "wall_doorway_scaffold": "Kapılı duvar, ahşap destekli",
+    "wall_doorway_tsplit": "Kapı boşluğu, iki yan duvar kolu", "wall_doorway_sides": "Kapı boşluğu, yan duvarlı",
+    "wall_crawl": "Emekleme delikli duvar (1,00 x 1,00 m)", "wall_gap": "Yarıklı duvar (0,50 x 3,00 m)",
+    "ceiling_wood_large": "Kirişli ahşap tavan", "floor_grass_large": "Çim zemin", "hedge": "Budanmış çit",
+    "well": "Kuyu", "tree": "Ağaç", "getaway_van": "Kaçış kamyoneti",
 }
+# KayKit dokusunu kullanan ama projede üretilen modeller
+OWN = {"ceiling_wood_large", "floor_grass_large", "hedge", "well", "tree"}
 SOURCES = {"dungeon_texture.png": "KayKit Dungeon Remastered", "furniturebits_texture.png": "KayKit Furniture Bits",
            "palette.png": "CASTLECRIME"}
 
@@ -48,20 +54,20 @@ def number(value: float) -> str:
 def main() -> None:
     catalog, lines = {}, []
     for folder, title in FOLDERS.items():
-        lines += [f"## {title} (`{folder}/`)", "", "| Dosya | Ne | En x boy x derinlik (m) | Üçgen | Hareketli parça |",
-                  "|---|---|---|---|---|"]
+        lines += [f"## {title} (`{folder}/`)", "", "| Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |",
+                  "|---|---|---|---|---|---|"]
         for path in sorted((ASSETS / folder).glob("*.glb")):
             doc, _ = glb.load(path)
             info = glb.describe(doc)
             nodes = doc["nodes"]
             children = {c for n in nodes if "mesh" in n for c in n.get("children", [])}
-            info["moving"] = sorted(nodes[c]["name"].removesuffix("-col") for c in children if "mesh" in nodes[c])
-            info["collision"] = any(n["name"].endswith("-col") for n in nodes)
-            info["source"] = SOURCES[Path(doc["images"][0]["uri"]).name]
+            info["moving"] = sorted(nodes[c]["name"] for c in children if "mesh" in nodes[c])
+            info["shapes"] = len(doc.get("extensions", {}).get("OMI_physics_shape", {}).get("shapes", []))
+            info["source"] = "CASTLECRIME" if path.stem in OWN else SOURCES[Path(doc["images"][0]["uri"]).name]
             catalog[f"{folder}/{path.stem}"] = info
             size = " x ".join(number(v) for v in info["size"])
             lines.append(f"| `{path.stem}` | {TURKISH.get(path.stem, '')} | {size} | {info['triangles']} "
-                         f"| {', '.join(f'`{m}`' for m in info['moving'])} |")
+                         f"| {info['shapes'] or ''} | {', '.join(f'`{m}`' for m in info['moving'])} |")
         lines.append("")
     (ASSETS / "catalog.json").write_text(
         "{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in catalog.items()) + "\n}\n")

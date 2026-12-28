@@ -1,0 +1,33 @@
+CASTLECRIME
+
+AÇMAK
+1. Zip dosyasına sağ tıkla, "Tümünü ayıkla" de.
+2. Çıkan klasörde CASTLECRIME.exe dosyasına çift tıkla. Kurulum yok.
+3. "Windows bilgisayarınızı korudu" yazarsa "Ek bilgi"ye, sonra
+   "Yine de çalıştır"a bas. Oyun imzalı olmadığı için çıkar.
+4. Güvenlik duvarı sorarsa izin ver. Yoksa arkadaşların odana giremez.
+
+BİRLİKTE OYNAMAK
+- Herkeste aynı zip olsun. Dosya adındaki sürüm farklıysa oyunlar uyuşmaz.
+- Bir kişi oda kurar, ekranında yazan adresi arkadaşlarına söyler.
+  Ötekiler o adresi yazıp odaya katılır.
+- Aynı evdeyseniz bu kadarı yeter.
+- Farklı evlerdeyseniz oda kuranın modeminde UDP 24565 numaralı bağlantı
+  noktası onun bilgisayarına yönlendirilmeli. Arkadaşları da onun internet
+  adresini (IP) yazar.
+
+SES
+- Kulaklık tak. Hoparlör açıkken arkadaşların kendi sesini duyar.
+- Sesin gitmiyorsa Windows'ta Ayarlar > Gizlilik ve güvenlik > Mikrofon
+  bölümünde "Masaüstü uygulamalarının mikrofonunuza erişmesine izin verin"
+  açık olmalı.
+
+TUŞLAR
+  W A S D        yürü              Shift    koş
+  Fare           bak               Ctrl     çömel
+  Sağ tık        arkadaşına bakıp basılı tut: boyunu ona ver
+  Boşluk         zıpla             Esc      fareyi bırak
+
+SORUN ÇIKARSA
+Şu dosyayı gönder (adresi klasör çubuğuna yapıştır):
+%APPDATA%\Godot\app_userdata\CASTLECRIME\logs\godot.log
