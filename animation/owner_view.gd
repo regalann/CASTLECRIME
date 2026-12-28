@@ -11,10 +11,11 @@ const PEEK_TIME := 1.6
 const LOOK_TIME := 2.5
 const LANTERN_HANG := 0.34   # m, fenerin tabanı elin bu kadar altında
 
-## Yatak düğümü (başucu -Z). Verilirse uyurken onun üstünde yatar, uyanınca gövdesinin yanına iner.
+## Yatak düğümü (başucu -Z). Uyurken onun üstünde yatar, uyanınca gövdesinin yanına iner.
+## Boşsa şatonun sahip yatağıdır; şato da yoksa gövdesinin yerinde yatar.
 @export var bed: Node3D
 ## Yatağın, üstüne yatılan yüzünün yüksekliği (m).
-@export var bed_top := 0.6
+@export var bed_top := 0.42
 ## Kıyafetin hangi şatonunki olduğu. Boşsa günün şatosu; eklenmeden önce yazılır.
 @export var castle: StringName
 
@@ -34,6 +35,9 @@ func _ready() -> void:
 	face = FaceParts.attach(_skeleton, Vector3(0.075, 0.24, 0.177), Vector3(0.062, 0.072, 0.052),
 			Color("c98a63"), Vector3(0.0, 0.062, 0.176), Vector3(0.06, 0.05, 0.012))
 	_make_lantern()
+	if not bed:
+		var marker := get_tree().get_first_node_in_group(LevelMarker.GROUPS[LevelMarker.Kind.OWNER_BED]) as LevelMarker
+		bed = marker.model if marker else null
 	EventBus.owner_state_changed.connect(set_state)
 	# Soygun ortasında katılan oyuncu sinyali kaçırmış olabilir.
 	var now: Variant = _body.get(&"state")
@@ -104,7 +108,7 @@ func _shape_pose(delta: float) -> void:
 func _place_root(root: Transform3D) -> Transform3D:
 	if not is_instance_valid(bed) or _in_bed <= 0.0:
 		return root
-	var on_bed := bed.global_transform.orthonormalized().translated_local(Vector3(0.0, bed_top, 0.05))
+	var on_bed := bed.global_transform.orthonormalized().translated_local(Vector3(0.0, bed_top, 0.22))
 	var k := smoothstep(0.0, 1.0, _in_bed)
 	var between := root.interpolate_with(on_bed, k)
 	between.origin.y += sin(PI * k) * 0.15

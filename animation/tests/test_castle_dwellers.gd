@@ -45,6 +45,19 @@ func test_owner_sleeps_on_bed() -> void:
 	await frames(int(OwnerView.WAKE_TIME * 60.0))
 	near("uyanınca gövdesinin yerinde", view.global_position.x, 0.0, 0.01)
 
+func test_owner_finds_the_castle_bed() -> void:
+	var marker := LevelMarker.new()
+	marker.model = Node3D.new()
+	marker.model.position = Vector3(0, 0, -1.9)
+	marker.add_child(marker.model)
+	add_child(marker)
+	marker.add_to_group(LevelMarker.GROUPS[LevelMarker.Kind.OWNER_BED])
+	var view: OwnerView = _dweller(OWNER)
+	await frames(5)
+	var hips := view.global_transform * view.rig.at[HumanRig.HIPS]
+	check("şatonun yatağında değil", hips.y > view.bed_top and absf(hips.z + 1.9) < 0.4)
+	marker.free()
+
 func test_late_joiner_sees_current_state() -> void:
 	var view: OwnerView = _dweller(OWNER, EventBus.OwnerState.CHASING)
 	var cat: CatView = _dweller(CAT, EventBus.CatState.STIRRING)
