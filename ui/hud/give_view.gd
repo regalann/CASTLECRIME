@@ -93,7 +93,7 @@ func _draw() -> void:
 	elif _note_left > 0.0:
 		_hint.fill = UiPalette.GOLD
 		var grow := 100.0 * clampf(_note_left * 6.0, 0.0, 1.0)
-		StretchType.draw_centered(self, StretchType.upper(tr(_note)), Vector2(center.x, size.y * 0.71), 30.0, _hint, [grow])
+		StretchType.draw_centered(self, StretchType.upper(tr(_note)), Vector2(center.x, size.y * 0.71), 34.0, _hint, [grow])
 	elif _hint_grow.value[0] > 1.0:
 		_draw_hint(Vector2(center.x, size.y * 0.71))
 
@@ -139,9 +139,9 @@ func _draw_flow(flow: Vector2i, floor_at: Vector2) -> void:
 			(_giver.fill if i % 2 == 0 else UiPalette.CREAM), 3.0)
 	ink.flush(self)
 	_hint.fill = UiPalette.CREAM
-	StretchType.draw_centered(self, UiText.metres(giver.height), floor_at + Vector2(-gap * 0.5 - left_wide * 0.5, 36), 24.0, _hint, [100.0], [], true)
+	StretchType.draw_centered(self, UiText.metres(giver.height), floor_at + Vector2(-gap * 0.5 - left_wide * 0.5, 42), 30.0, _hint, [100.0], [], true)
 	StretchType.draw_centered(self, UiText.metres(taker.height),
-		floor_at + Vector2(gap * 0.5 + StretchType.width(right, letter, _taker) * 0.5, 36), 24.0, _hint, [100.0], [], true)
+		floor_at + Vector2(gap * 0.5 + StretchType.width(right, letter, _taker) * 0.5, 42), 30.0, _hint, [100.0], [], true)
 
 
 func _title(member: CrewBook.Member) -> String:
@@ -149,4 +149,4 @@ func _title(member: CrewBook.Member) -> String:
 
 
 static func _tall(height: float) -> float:
-	return HeightRules.curve(height, [26.0, 46.0, 118.0, 190.0, 190.0])
+	return HeightRules.curve(height, [68.0, 80.0, 111.0, 142.0, 142.0])

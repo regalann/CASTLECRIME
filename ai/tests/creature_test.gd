@@ -45,6 +45,8 @@ class Thief:
 			EventBus.noise_made.emit(body.global_position, MovementRules.step_loudness(gait, body.height),
 					EventBus.NoiseKind.STEP, body.peer_id)
 
+## Sınama başka bir şatoda geçecekse _init içinde yazılır.
+var castle_path := "res://levels/castles/castle_01.tscn"
 var level: Level
 var creatures: Creatures
 var cat: CastleCat
@@ -54,7 +56,7 @@ var log: Array = []             # [sinyal, alanlar...], sırayla
 var _links: Array = []
 
 func before_each() -> void:
-	await open_castle("res://levels/castles/castle_01.tscn")
+	await open_castle(castle_path)
 	for signal_name: StringName in [&"cat_state_changed", &"owner_state_changed", &"drop_forced", &"bait_finished", &"player_caught"]:
 		var record := func(...args: Array) -> void: log.append([signal_name] + args)
 		EventBus.connect(signal_name, record)

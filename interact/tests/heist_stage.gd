@@ -109,6 +109,10 @@ func bait() -> GameItem:
 static func is_high(i: GameItem) -> bool:
 	return i.grab_point().y - Tuning.REACH_ABOVE_HEAD > Tuning.HEIGHT_BASE + 0.01
 
+func marker_of(i: GameItem) -> LevelMarker:
+	return level.markers(LevelMarker.Kind.TOOL if i.is_bait() else LevelMarker.Kind.LOOT).filter(
+			func(m: LevelMarker) -> bool: return m.id == (i.item_id - (1000 if i.is_bait() else 1)))[0]
+
 func key_of(i: GameItem) -> StringName:
 	return StringName("item:%d" % i.item_id)
 
@@ -119,7 +123,8 @@ func spot(tag: StringName) -> HideSpot:
 	return null
 
 ## Gövdeyi, noktaya elin yetişeceği boş bir yere koyar ve ona döndürür. Yer yoksa false.
-func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3) -> bool:
+## floor_y: noktanın bulunduğu katın zemini.
+func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3, floor_y := 0.0) -> bool:
 	var probe := CylinderShape3D.new()
 	probe.radius = InteractRules.radius_of(body) + 0.03
 	probe.height = minf(body.height, 3.7) - 0.2   # alçak odada gövde tavana kadar uzar
@@ -131,7 +136,7 @@ func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3) -> bool
 	for i in 8:
 		var distance := lerpf(near, far, i / 7.0)
 		for a in 24:
-			var at := Vector3(point.x, 0.02, point.z) + Vector3.FORWARD.rotated(Vector3.UP, a * TAU / 24.0) * distance
+			var at := Vector3(point.x, floor_y + 0.02, point.z) + Vector3.FORWARD.rotated(Vector3.UP, a * TAU / 24.0) * distance
 			query.transform.origin = at + Vector3.UP * (probe.height * 0.5 + 0.1)
 			if not space.intersect_shape(query, 1).is_empty():
 				continue
@@ -148,7 +153,7 @@ func offer_for(body: PlayerBody, key: StringName) -> InteractOffer:
 
 ## Yanına gidip alır; engel varsa engelin adını, yoksa &"" döndürür.
 func grab(body: PlayerBody, i: GameItem) -> StringName:
-	if not await stand_by(body, i.grab_point()):
+	if not await stand_by(body, i.grab_point(), 0.6, 1.3, marker_of(i).floor_y):
 		return &"NO_PLACE"
 	var o := offer_for(body, key_of(i))
 	if o == null:

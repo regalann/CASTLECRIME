@@ -427,6 +427,90 @@ msgstr "Kurtar"
 msgid "ACTION_LOAD"
 msgstr "Arabaya koy"
 
+msgid "ACTION_PULL"
+msgstr "Çek"
+
+msgid "ACTION_RELEASE"
+msgstr "Geri it"
+
+msgid "ACTION_HOLD"
+msgstr "Basılı tut"
+
+msgid "ACTION_COVER"
+msgstr "Ört"
+
+msgid "ACTION_UNCOVER"
+msgstr "Örtüyü al"
+
+msgid "ACTION_MEASURE"
+msgstr "Boyunu ölç"
+
+msgid "ACTION_UNLOCK"
+msgstr "Kilidi aç"
+
+msgid "ACTION_PULL_FREE"
+msgstr "Çekip kurtar"
+
+msgid "GATE_RIGHT"
+msgstr "Boyun tam!"
+
+msgid "BLOCK_NEEDS_CLOTH"
+msgstr "örtü lazım"
+
+msgid "BLOCK_NEEDS_DEEP_VOICE"
+msgstr "kalın ses istiyor"
+
+msgid "BLOCK_NEEDS_THIN_VOICE"
+msgstr "ince ses istiyor"
+
+msgid "BLOCK_WRONG_HEIGHT"
+msgstr "boyun tutmuyor"
+
+msgid "SWITCH_GEESE"
+msgstr "kümes sürgüsü"
+
+msgid "SWITCH_CUCKOO"
+msgstr "guguklu saatin kapağı"
+
+msgid "SWITCH_GHOST"
+msgstr "avize kolu"
+
+msgid "SWITCH_PORTRAIT"
+msgstr "tablo"
+
+msgid "SWITCH_PARROT"
+msgstr "papağan kafesi"
+
+msgid "SWITCH_SOLDIERS"
+msgstr "müzik kutusu"
+
+msgid "SWITCH_FOG"
+msgstr "havalandırma kolu"
+
+msgid "GLASS"
+msgstr "cam vitrin"
+
+msgid "VOICE_DOOR"
+msgstr "ses kapısı"
+
+msgid "HEIGHT_GATE"
+msgstr "boy ölçer kapı"
+
+msgid "FRIEND"
+msgstr "arkadaşın"
+
+msgid "SOLDIER_KEY"
+msgstr "askerin anahtarı"
+
+msgid "ITEM_CLOTH"
+msgstr "örtü"
+
+msgid "ITEM_KEY"
+msgstr "anahtar"
+
+msgid "ITEM_WET_RAG"
+msgstr "ıslak bez"
+
 msgid "BLOCK_TOO_HIGH"
 msgstr "çok yüksekte"
 

@@ -55,3 +55,17 @@ func test_menu_height_is_conserved() -> void:
 				total += height
 			near("%d kelimede toplam boy" % count, total, count * StandingMenu.NORMAL, 0.01)
 			equal("seçilen en uzunu", heights[chosen], Array(heights).max())
+
+
+## Uzayıp kısalma süs değil bilgi: okunurluğu bozacak kadar büyümesin.
+func test_size_differences_stay_gentle() -> void:
+	for count in range(2, 6):
+		var heights := StandingMenu.heights_for(count, 0)
+		check("menüde en uzun, en kısanın 1,7 katını geçmez", heights[0] <= heights[1] * 1.7)
+		check("menüde hiçbir kelime ezilmez", heights[1] >= 85.0)
+	var toast := Toast.new()
+	for key: StringName in [&"TOAST_OWNER_AWAKE", &"TOAST_OWNER_ASLEEP", &"TOAST_QUOTA_REACHED", &"TOAST_GRABBED"]:
+		toast._key = key
+		for i in 24:
+			check("uyarı harfi okunur", toast._goal(i) >= 90.0 and toast._goal(i) <= 140.0)
+	toast.free()

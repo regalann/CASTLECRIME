@@ -1,14 +1,18 @@
 extends Node3D
-## Kediyi ve şato sahibini tek başına denemek için: godot --path . res://ai/demo/ai_demo.tscn
+## Canlıları tek başına denemek için: godot --path . res://ai/demo/ai_demo.tscn
+## Başka gün için sonuna: -- --day=2
 ## Üç hırsız var, Tab ile aralarında geçilir. Süt, saklanma ve zindan burada düğmeyle taklit edilir;
 ## gerçekleri interact/ klasöründedir. Yazılar geliştirici içindir, oyuna girmez.
 
 const Player := preload("res://player/player.tscn")
 const Rig := preload("res://gameplay/player_rig.tscn")
 const COLORS: Array[Color] = [Color("d9803f"), Color("4f8fc0"), Color("7aa35a")]
-const MILK_MODEL := "res://assets/props/cat_bowl_milk.glb"
+const SAVE := "user://ai_demo_save.json"
+const BAIT_MODELS: Dictionary[StringName, String] = {
+	&"milk": "res://assets/props/cat_bowl_milk.glb",
+	&"corn": "res://assets/props/corn_scattered.glb",
+}
 const HIDE_REACH := 2.2
-const SPAWN := Vector3(27.5, 0.05, 22.5)
 
 var bodies: Array[PlayerBody] = []
 var rig: PlayerRig
@@ -18,6 +22,7 @@ var _meter := 0.0
 var _events: Array[String] = []
 var _hidden: Dictionary[int, int] = {}
 var _bowls: Dictionary[int, Node3D] = {}
+var _latched := false
 var _label := Label.new()
 
 @onready var _castles: CastleLoader = $Castles
@@ -26,12 +31,16 @@ var _label := Label.new()
 func _ready() -> void:
 	_build_light()
 	var director := GameDirector.new()
-	director.save_path = "user://ai_demo_save.json"
+	director.save_path = SAVE
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--day="):
+			SaveStore.new(SAVE).write({ "day": arg.to_int(), "run_total": 0, "best_day": arg.to_int() })
 	director.castles = _castles
 	EventBus.castle_ready.connect(_on_castle_ready)
 	EventBus.noise_meter_changed.connect(func(value: float) -> void: _meter = value)
 	EventBus.cat_state_changed.connect(func(_id: int, s: EventBus.CatState) -> void: _note("Kedi: " + EventBus.CatState.find_key(s)))
 	EventBus.owner_state_changed.connect(func(s: EventBus.OwnerState) -> void: _note("Sahip: " + EventBus.OwnerState.find_key(s)))
+	EventBus.obstacle_state_changed.connect(func(_id: int, tag: StringName, s: int) -> void: _note("%s: %d" % [tag, s]))
 	EventBus.drop_forced.connect(func(id: int) -> void: _note("Kedi %d. oyuncuya elindekini düşürttü" % id))
 	EventBus.bait_finished.connect(func(id: int) -> void: _bowls[id].queue_free())
 	EventBus.player_caught.connect(_on_player_caught)
@@ -45,11 +54,12 @@ func _ready() -> void:
 	layer.add_child(_label)
 
 func _on_castle_ready(_day: int) -> void:
+	var spawns := _castles.castle.markers(LevelMarker.Kind.PLAYER_SPAWN)
 	for i in 3:
 		var body: PlayerBody = Player.instantiate()
 		body.peer_id = i + 1
-		body.position = SPAWN + Vector3(-1.2 * i, 0, 0)
-		body.rotation.y = -PI / 2.0
+		body.position = spawns[i].global_position
+		body.rotation.y = spawns[i].global_rotation.y + PI
 		add_child(body)
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = COLORS[i]
@@ -76,7 +86,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.physical_keycode:
 		KEY_TAB: _control((active + 1) % bodies.size())
 		KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		KEY_M: _put_milk()
+		KEY_M: _put_bait(&"milk")
+		KEY_C: _put_bait(&"corn")
+		KEY_G: _toggle_latch()
 		KEY_H: _toggle_hiding()
 		KEY_T: _shout()
 		KEY_K: EventBus.noise_made.emit(_me().global_position, Tuning.METER_MAX, EventBus.NoiseKind.ITEM, 0)
@@ -85,13 +97,19 @@ func _unhandled_input(event: InputEvent) -> void:
 func _me() -> PlayerBody:
 	return bodies[active]
 
-func _put_milk() -> void:
+func _put_bait(kind: StringName) -> void:
 	var id := 1000 + _bowls.size()
 	var at := _me().global_position - _me().global_basis.z
-	_bowls[id] = (load(MILK_MODEL) as PackedScene).instantiate()
+	_bowls[id] = (load(BAIT_MODELS[kind]) as PackedScene).instantiate()
 	add_child(_bowls[id])
 	_bowls[id].global_position = at
-	EventBus.bait_placed.emit(id, &"milk", at)
+	EventBus.bait_placed.emit(id, kind, at)
+
+func _toggle_latch() -> void:
+	_latched = not _latched
+	for flock in _creatures.flocks:
+		EventBus.switch_changed.emit(flock.obstacle_id, GooseFlock.TAG, _latched, 0)
+	_note("Kümes sürgüsü kapalı" if _latched else "Kümes sürgüsü açık")
 
 func _shout() -> void:
 	EventBus.noise_made.emit(_me().global_position, Tuning.VOICE_SHOUT, EventBus.NoiseKind.VOICE, _me().peer_id)
@@ -134,11 +152,13 @@ func _process(_delta: float) -> void:
 	_label.text = "\n".join([
 		"%d. oyuncu, %.2f m%s" % [me.peer_id, me.height, "  (saklanıyor)" if _hidden.has(me.peer_id) else ""],
 		"Gürültü %d / 100" % roundi(_meter),
-		"Kedi: %s   kulağı %.1f / %.1f" % [EventBus.CatState.find_key(_creatures.cats[0].state), _creatures.cats[0].ear.alert, Tuning.CAT_WAKE_AT],
+		"\n".join(_creatures.cats.map(func(c: CastleCat) -> String:
+			return "Kedi: %s   kulağı %.1f / %.1f" % [EventBus.CatState.find_key(c.state), c.ear.alert, Tuning.CAT_WAKE_AT])
+			+ _creatures.flocks.map(func(f: Flock) -> String: return "%s: %d" % [f.tag, f.state])),
 		"Sahip: %s" % EventBus.OwnerState.find_key(_creatures.castle_owner.state),
 		"\n".join(_events),
 		"WASD, Shift koş, Ctrl çömel, sağ tık boy ver, Tab oyuncu değiştir",
-		"M süt koy, H saklan veya çık, T bağır, K sahibi uyandır, F zindandan çık",
+		"M süt, C mısır koy, G kümes sürgüsü, H saklan veya çık, T bağır, K sahibi uyandır, F zindandan çık",
 	])
 
 func _build_light() -> void:

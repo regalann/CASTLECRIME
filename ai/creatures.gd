@@ -4,15 +4,29 @@ extends Node3D
 ## ve yolu her makinede aynıdır, çünkü yerler RPC ile gelir. Kullanımı: ai/README.md
 
 const CHANNEL := 4  # 0-3 net/ ve voice/ içindir
-const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"catch_player"]
+## Duruma girince her makinede çalan sesler. Bağırışlar noise_made ile, audio/ tarafından çalınır.
+const STATE_SOUNDS: Dictionary[StringName, Dictionary] = {
+	&"geese": { GooseFlock.State.ALERT: &"geese/hiss", GooseFlock.State.HERDED: &"geese/flap" },
+	&"portrait": { Portrait.State.SUSPICIOUS: &"portrait/look" },
+	&"ghost": { Ghost.State.FLEEING: &"ghost/flee" },
+	&"parrot": { Parrot.State.EATING: &"parrot/content" },
+	&"penguins": { PenguinFlock.State.CONFUSED: &"penguins/confused" },
+	&"soldiers": { SoldierSquad.State.UNWOUND: &"soldiers/unwind" },
+	&"mimic": { Mimic.State.GIGGLING: &"mimic/giggle", Mimic.State.OPENED: &"mimic/release" },
+	&"dragon": { Dragon.State.STIRRING: &"dragon/stir" },
+}
+const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"catch_player", &"honk", &"peck",
+		&"shout", &"snatch", &"trumpet", &"roar", &"soothed"]
 
 ## Boşsa yanındaki "Castles" düğümü kullanılır. O da yoksa setup() elle çağrılır.
 @export var castles: CastleLoader
 
 var level: Level
 var thieves: ThiefWatch
+var pace := PaceWatch.new()
 var cats: Array[CastleCat] = []
 var castle_owner: CastleOwner
+var flocks: Array[Flock] = []
 ## Yerde duran yemler: eşya kimliği -> { kind, position }.
 var baits: Dictionary[int, Dictionary] = {}
 ## Yalnızca soygunda düşünürler.
@@ -21,12 +35,13 @@ var active := false
 var _day := 0
 var _all: Array[Creature] = []
 var _targets: Array[Vector4] = []  # istemci: son gelen konum ve yön
-var _cat_map := RID()
+var _small_map := RID()
 var _nav_ready := false
 var _masked := false
 var _since_send := 0.0
 var _watchers: Dictionary[int, bool] = {}  # host: canlıları kurulmuş istemciler
 var _cat_states: Dictionary[int, EventBus.CatState] = {}
+var _obstacle_states: Dictionary[int, int] = {}
 var _owner_state := EventBus.OwnerState.SLEEPING
 
 func _ready() -> void:
@@ -38,7 +53,11 @@ func _ready() -> void:
 	EventBus.noise_made.connect(_on_noise_made)
 	EventBus.noise_meter_changed.connect(_on_noise_meter_changed)
 	EventBus.bait_placed.connect(func(id: int, kind: StringName, at: Vector3) -> void: baits[id] = { "kind": kind, "position": at })
-	EventBus.item_picked_up.connect(func(id: int, _peer: int) -> void: baits.erase(id))
+	EventBus.item_picked_up.connect(func(id: int, peer: int) -> void:
+		baits.erase(id)
+		thieves.loot[id] = peer)
+	EventBus.item_dropped.connect(func(id: int, _at: Vector3) -> void: thieves.loot.erase(id))
+	EventBus.item_secured.connect(func(id: int, _value: int) -> void: thieves.loot.erase(id))
 	EventBus.hide_entered.connect(func(spot: int, id: int) -> void: thieves.hidden[id] = spot)
 	EventBus.hide_exited.connect(func(_spot: int, id: int) -> void: thieves.hidden.erase(id))
 	EventBus.player_caught.connect(func(id: int) -> void: thieves.jailed[id] = true)
@@ -47,6 +66,10 @@ func _ready() -> void:
 	EventBus.player_left.connect(thieves.remove)
 	EventBus.cat_state_changed.connect(_on_cat_state_changed)
 	EventBus.owner_state_changed.connect(_on_owner_state_changed)
+	EventBus.obstacle_state_changed.connect(_on_obstacle_state_changed)
+	EventBus.switch_changed.connect(_on_switch_changed)
+	EventBus.key_pulled.connect(_on_key_pulled)
+	EventBus.castle_cycle_changed.connect(_on_castle_cycle_changed)
 	EventBus.noise_mask_changed.connect(func(on: bool) -> void: _masked = on)
 	multiplayer.peer_disconnected.connect(func(id: int) -> void: _watchers.erase(id))
 	if castles and castles.castle and castles.is_loaded(castles.day):
@@ -61,20 +84,42 @@ func _exit_tree() -> void:
 func setup(castle: Level) -> void:
 	clear()
 	level = castle
-	for marker in cat_beds(level):
+	for marker in marked(level, &"cat"):
 		var cat := CastleCat.new()
 		_spawn(cat, marker)
 		cats.append(cat)
 	for marker in level.markers(LevelMarker.Kind.OWNER_BED).slice(0, 1):
 		castle_owner = CastleOwner.new()
 		_spawn(castle_owner, marker)
+	_spawn_obstacles()
+	for creature in _all:
+		_targets.append(_place_of(creature))
 	if _is_host():
 		_prepare_navigation()
 		_cat_states.clear()
+		_obstacle_states.clear()
 		_owner_state = EventBus.OwnerState.SLEEPING
 	elif multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		_watch.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER)
 	_announce_states()
+
+func _spawn_obstacles() -> void:
+	for marker in level.markers(LevelMarker.Kind.HAZARD):
+		var flock: Flock = null
+		match marker.tag:
+			GooseFlock.TAG: flock = GooseFlock.new(self, marker)
+			PenguinFlock.TAG: flock = PenguinFlock.new(self, marker)
+			SoldierSquad.TAG: flock = SoldierSquad.new(self, marker)
+			Portrait.TAG: _spawn(Portrait.new(), marker)
+			Ghost.TAG: _spawn(Ghost.new(), marker)
+			Parrot.TAG: _spawn(Parrot.new(), marker)
+			Mimic.TAG: _spawn(Mimic.new(), marker)
+			Dragon.TAG: _spawn(Dragon.new(), marker)
+		if flock:
+			for member in flock.hatch():
+				_spawn(member, marker)
+			flock.line_up()
+			flocks.append(flock)
 
 func clear() -> void:
 	for creature in _all:
@@ -82,22 +127,20 @@ func clear() -> void:
 	_all.clear()
 	_targets.clear()
 	cats.clear()
+	flocks.clear()
 	castle_owner = null
 	level = null
 	baits.clear()
 	_nav_ready = false
-	if _cat_map.is_valid():
-		for region in NavigationServer3D.map_get_regions(_cat_map):
+	if _small_map.is_valid():
+		for region in NavigationServer3D.map_get_regions(_small_map):
 			NavigationServer3D.free_rid(region)
-		NavigationServer3D.free_rid(_cat_map)
-		_cat_map = RID()
+		NavigationServer3D.free_rid(_small_map)
+		_small_map = RID()
 
-## Kedi, etiketiyle bulunur: şatolarda yeri ayrı bir nokta türü de engel noktası da olabiliyor.
-static func cat_beds(castle: Level) -> Array[LevelMarker]:
-	var beds: Array[LevelMarker] = []
-	beds.assign(castle.find_children("*", "Marker3D", true, false).filter(func(m: Node) -> bool:
-		return m is LevelMarker and m.tag == &"cat"))
-	return beds
+## Şatoda o etiketle konmuş engel noktaları, kimlik sırasıyla.
+static func marked(castle: Level, tag: StringName) -> Array[LevelMarker]:
+	return castle.tagged(LevelMarker.Kind.HAZARD, tag)
 
 func hide_marker(spot_id: int) -> LevelMarker:
 	var spots := level.markers(LevelMarker.Kind.HIDE)
@@ -112,27 +155,31 @@ func _spawn(creature: Creature, marker: LevelMarker) -> void:
 	add_child(creature)
 	creature.setup(self, marker)
 	_all.append(creature)
-	_targets.append(Vector4(creature.global_position.x, creature.global_position.y, creature.global_position.z, creature.rotation.y))
 
-## Kedi alçak geçitlerden geçer; bu yüzden kendi haritası vardır. Yalnızca host yol sorar.
+func _place_of(creature: Creature) -> Vector4:
+	var at := creature.global_position
+	return Vector4(at.x, at.y, at.z, creature.rotation.y)
+
+## Küçükler alçak geçitlerden geçer; bu yüzden onların haritası ayrıdır. Yalnızca host yol sorar.
 func _prepare_navigation() -> void:
 	_nav_ready = true
-	if castle_owner:
-		castle_owner.use_navigation(level.get_world_3d().navigation_map)
-	if cats.is_empty():
+	var little := _all.filter(func(c: Creature) -> bool: return c.small)
+	for creature in _all:
+		creature.use_navigation(level.get_world_3d().navigation_map)
+	if little.is_empty():
 		return
-	_cat_map = NavigationServer3D.map_create()
-	NavigationServer3D.map_set_use_async_iterations(_cat_map, false)
-	NavigationServer3D.map_set_active(_cat_map, true)
+	_small_map = NavigationServer3D.map_create()
+	NavigationServer3D.map_set_use_async_iterations(_small_map, false)
+	NavigationServer3D.map_set_active(_small_map, true)
 	var region := NavigationServer3D.region_create()
 	NavigationServer3D.region_set_use_async_iterations(region, false)
 	NavigationServer3D.region_set_transform(region, level.global_transform)
 	NavigationServer3D.region_set_navigation_mesh(region,
-			level.bake_navigation(CreatureTuning.CAT_NAV_RADIUS, CreatureTuning.CAT_NAV_HEIGHT))
-	NavigationServer3D.region_set_map(region, _cat_map)
-	NavigationServer3D.map_force_update(_cat_map)
-	for cat in cats:
-		cat.use_navigation(_cat_map)
+			level.bake_navigation(CreatureTuning.SMALL_NAV_RADIUS, CreatureTuning.SMALL_NAV_HEIGHT))
+	NavigationServer3D.region_set_map(region, _small_map)
+	NavigationServer3D.map_force_update(_small_map)
+	for creature: Creature in little:
+		creature.use_navigation(_small_map)
 
 ## Host günü uyuyarak başlatır. İstemcide son bilinen durum yeniden yayılır: soygun sürerken katılana
 ## sinyal, gövdeler kurulmadan önce gelmiştir ve görüntüler onu kaçırmıştır.
@@ -140,6 +187,17 @@ func _announce_states() -> void:
 	for cat in cats:
 		cat.state = _cat_states.get(cat.cat_id, EventBus.CatState.SLEEPING)
 		EventBus.cat_state_changed.emit(cat.cat_id, cat.state)
+	for flock in flocks:
+		flock.show_state(_obstacle_states.get(flock.obstacle_id, 0))
+		if flock is SoldierSquad:
+			for soldier: ToySoldier in flock.members:
+				if _obstacle_states.has(soldier.member_id):
+					flock.show_unwound(soldier.member_id, true)
+		EventBus.obstacle_state_changed.emit(flock.obstacle_id, flock.tag, flock.state)
+	for creature in _all:
+		if creature is ObstacleCreature and _flock_of(creature.obstacle_id) == null:
+			creature.state = _obstacle_states.get(creature.obstacle_id, 0)
+			EventBus.obstacle_state_changed.emit(creature.obstacle_id, creature.tag, creature.state)
 	if castle_owner:
 		castle_owner.state = _owner_state
 		EventBus.owner_state_changed.emit(_owner_state)
@@ -160,6 +218,7 @@ func _on_phase_changed(phase: EventBus.Phase, _new_day: int) -> void:
 			clear()
 		if not _is_host():
 			_cat_states.clear()
+			_obstacle_states.clear()
 			_owner_state = EventBus.OwnerState.SLEEPING
 
 func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
@@ -186,6 +245,67 @@ func _on_owner_state_changed(state: EventBus.OwnerState) -> void:
 	if castle_owner and not _is_host():
 		castle_owner.state = state
 
+func _on_obstacle_state_changed(id: int, tag: StringName, state: int) -> void:
+	if _obstacle_states.get(id, 0) != state:
+		_sound_state(id, tag, state)
+	_obstacle_states[id] = state
+	if _is_host():
+		return
+	for flock in flocks:
+		if flock.obstacle_id == id:
+			flock.show_state(state)
+			return
+		if flock is SoldierSquad:
+			flock.show_unwound(id, true)
+	for creature in obstacle(id):
+		creature.state = state
+
+func _sound_state(id: int, tag: StringName, state: int) -> void:
+	var cue: StringName = STATE_SOUNDS.get(tag, {}).get(state, &"")
+	if cue.is_empty():
+		return
+	for creature in _all:
+		if (creature is ToySoldier and creature.member_id == id) or (creature is ObstacleCreature and creature.obstacle_id == id):
+			EventBus.sound_requested.emit(cue, creature.global_position)
+			return
+
+func _on_switch_changed(hazard_id: int, _tag: StringName, on: bool, switch_id: int) -> void:
+	if not is_deciding():
+		return
+	var flock := _flock_of(hazard_id)
+	if flock:
+		flock.on_switch(on, switch_id)
+		return
+	for creature in obstacle(hazard_id):
+		creature.on_switch(on, switch_id)
+
+func _on_castle_cycle_changed(tag: StringName, on: bool) -> void:
+	if not is_deciding():
+		return
+	for flock in flocks:
+		if flock is SoldierSquad and tag == SoldierSquad.TAG:
+			flock.on_music(on)
+	for creature in _all:
+		if creature is Dragon and tag == Dragon.TAG:
+			creature.on_snore(on)
+
+func _on_key_pulled(obstacle_id: int, member_id: int) -> void:
+	var flock := _flock_of(obstacle_id)
+	if is_deciding() and flock is SoldierSquad:
+		flock.pull_key(member_id)
+
+func _flock_of(id: int) -> Flock:
+	for flock in flocks:
+		if flock.obstacle_id == id:
+			return flock
+	return null
+
+## O engelin gövdeleri: sürüde hepsi, ötekilerde bir tane.
+func obstacle(id: int) -> Array[ObstacleCreature]:
+	var found: Array[ObstacleCreature] = []
+	found.assign(_all.filter(func(c: Creature) -> bool: return c is ObstacleCreature and c.obstacle_id == id))
+	return found
+
 # --- Yürütme ve eşitleme ---
 
 func _physics_process(delta: float) -> void:
@@ -208,6 +328,9 @@ func _physics_process(delta: float) -> void:
 func tick(delta: float) -> void:
 	if not _nav_ready:
 		_prepare_navigation()
+	pace.measure(thieves.loose(), delta)
+	for flock in flocks:
+		flock.think(delta)
 	for creature in _all:
 		if active:  # biri günü bitirdiyse ötekiler durur
 			creature.think(delta)
@@ -224,6 +347,8 @@ func _play(creature: Creature, what: StringName, args: Array) -> void:
 		if body == null:
 			return
 		args = [body]
+	elif what == &"soothed":
+		EventBus.sound_requested.emit(&"dragon/soothed", creature.global_position)
 	creature.play(what, args)
 
 ## İstemci canlılarını kurdu; daha önce gönderilen yer, sahnesi olmayan makinede hata verirdi.
@@ -260,6 +385,10 @@ func _follow_host(delta: float) -> void:
 			weight = 1.0
 		creature.global_position = creature.global_position.lerp(to, weight)
 		creature.rotation.y = lerp_angle(creature.rotation.y, _targets[i].w, weight)
+
+## Host ve soygun sürüyor: karar verilebilir.
+func is_deciding() -> bool:
+	return active and _is_host()
 
 func _is_host() -> bool:
 	return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()

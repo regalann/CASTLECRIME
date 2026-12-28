@@ -22,6 +22,7 @@ Test: `tests/run.sh audio/`. Hazır turu kaydetmek için: `godot --path . --writ
 ## Oyuncu ne duyar
 
 - **Boy:** uzunun adımı daha gür, daha kalın ve uzaktan duyulur; 1,95 m'den sonra altına gümleme biner. Kısanınki ince ve hafiftir. Düzey, `noise_made` ile gelen şiddetten hesaplanır: kedi neyi duyuyorsa oyuncu da onu duyar.
+- **An:** gövdenin `foot_down` bildiren bir görüntüsü varsa (`animation/thief_player.tscn`) adım sesi `noise_made`'i beklemez, ayak yere değince çıkar; şiddeti aynı kuraldan hesaplanır. Zıplayıp inme ve yüzme yine `noise_made` ile duyulur.
 - **Kedi:** mırlar, kıpırdanır, uyanınca tıslar, koşarken patileri duyulur, süt içer.
 - **Şato sahibi:** horlar, uyanınca bağırır, ararken homurdanır, görünce seslenir, vazgeçer. Yatınca "uyumaya gitti" müziği çalar. Saklanan oyuncunun kalbi, sahip yaklaştıkça hızlanır.
 - **Müzik:** dört katman hep birlikte döner. Sayaç doldukça gerilir, sahip ararken timpani, kovalarken tam orkestra girer.
@@ -32,7 +33,7 @@ Test: `tests/run.sh audio/`. Hazır turu kaydetmek için: `godot --path . --writ
 | Ne | Nasıl |
 |---|---|
 | Oyuncu | `players` grubu; `peer_id`, `height` |
-| Kedi, sahip | `cats` grubu ve `cat_id`; `castle_owner` grubu. Adımları hareketlerinden çıkar. |
+| Kedi, sahip | `cats` grubu ve `cat_id`; `castle_owner` grubu. Adımları görüntülerinin `foot_down` sinyalinden, o yoksa hareketlerinden çıkar. |
 | Eşya | `loot_items` grubu; `item_id`, `tag`. Malzeme etiketten bulunur (`EventSounds.MATERIALS`), tanınmayan metaldir. |
 | Saklanma yeri | `LevelMarker` HIDE kimliği ve etiketi |
 | Zemin | Modelin dosya adından (`floor_wood...`, `rug...`). Başka türlü bir zemine `surface` meta'sı yazılır: `"carpet"`. |

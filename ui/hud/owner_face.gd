@@ -181,7 +181,7 @@ func _draw_mumble(c: Vector2, breath: float) -> void:
 	for i in text.length():
 		var wave := 0.0
 		if stage == 0 and not UiSettings.reduce_motion:
-			wave = maxf(sin(_time * 1.9 - i * 0.55), -0.4) * 45.0
-		heights.append(maxf(70.0 + _noise * 70.0 + wave, 20.0))
+			wave = maxf(sin(_time * 1.9 - i * 0.55), -0.4) * 9.0
+		heights.append(96.0 + _noise * 18.0 + wave)
 	_text.fill = [UiPalette.CALM, UiPalette.CREAM, UiPalette.GOLD][stage]
-	StretchType.draw_centered(self, text, Vector2(c.x, 178.0 + breath), 24.0, _text, heights)
+	StretchType.draw_centered(self, text, Vector2(c.x, 184.0 + breath), 30.0, _text, heights)

@@ -18,6 +18,14 @@ const ALARM: Dictionary[EventBus.OwnerState, float] = {
 	EventBus.OwnerState.SEARCHING: 0.7,
 	EventBus.OwnerState.CHASING: 1.0,
 }
+## Ay gölgesinin kademesi ve uzaklığı (m). Ay gölgesi her karede yeniden çizilir, en pahalı iş odur.
+const MOON_SPLITS: Dictionary[Quality, DirectionalLight3D.ShadowMode] = {
+	Quality.LOW: DirectionalLight3D.SHADOW_ORTHOGONAL, Quality.MEDIUM: DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, Quality.HIGH: DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS,
+}
+const MOON_REACH: Dictionary[Quality, float] = { Quality.LOW: 28.0, Quality.MEDIUM: 45.0, Quality.HIGH: 60.0 }
+## Üç boyutlu görüntünün ekrana oranı; arayüz hep tam çözünürlüktedir.
+const SHARPNESS: Dictionary[Quality, float] = { Quality.LOW: 0.75, Quality.MEDIUM: 1.0, Quality.HIGH: 1.0 }
+const GROUP := &"castle_atmosphere"
 const ALARM_SPEED := 0.6   # /sn
 const UNDERWATER_FOG := 0.22
 const UNDERWATER_COLOR := Color("1c6a70")
@@ -27,7 +35,10 @@ const LIGHT_GROUP := &"level_light"
 @export var quality := Quality.MEDIUM:
 	set(value):
 		quality = value
+		_frames.restart()
 		_apply_quality()
+## Açıkken kalite ekran kartına göre başlar, oyun yavaşlarsa bir kademe iner. Oyuncu seçince kapanır.
+@export var auto_quality := true
 
 var theme: CastleTheme
 var environment := Environment.new()
@@ -36,12 +47,17 @@ var lights: CastleLights
 var zones: HazardZones
 
 var _under_water := false
+var _frames := FrameWatch.new()
 var _alarm := 0.0
 var _alarm_target := 0.0
 ## Şatoya bağlı olan her şey; şato değişince birlikte silinir.
 var _dressing: Node3D
 
 func _ready() -> void:
+	add_to_group(GROUP)
+	if auto_quality:
+		quality = quality_for(RenderingServer.get_video_adapter_type())
+	get_viewport().use_occlusion_culling = true
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
@@ -54,10 +70,26 @@ func _ready() -> void:
 	if theme == null:
 		use_theme(CastleThemes.for_day(1))
 
+## Ayar ekranı bunu çağırır.
+func choose_quality(value: Quality) -> void:
+	auto_quality = false
+	quality = value
+
+static func quality_for(adapter: RenderingDevice.DeviceType) -> Quality:
+	if adapter in [RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU, RenderingDevice.DEVICE_TYPE_CPU]:
+		return Quality.LOW
+	return Quality.MEDIUM
+
 func _on_castle_ready(day: int) -> void:
 	var castle := find_castle()
 	if castle:
 		dress(castle, day)
+		_paint_doors.call_deferred()
+
+## Kapıları etkileşim masası aynı sinyalde kurar; o bitince boyanırlar.
+func _paint_doors() -> void:
+	for door in get_tree().root.find_children("*", "Door", true, false):
+		CastlePaint.apply(door, theme)
 
 ## Yeni günde şato baştan kurulur; eskisinin ışıkları boşlukta asılı kalmasın.
 func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
@@ -86,14 +118,16 @@ func dress(castle: Level, day: int) -> void:
 	var pits: Array[Rect2] = []
 	var bounds := AABB()
 	for r in castle.layout.rooms:
-		var room := castle.global_transform * AABB(Vector3(r.rect.position.x, _floor_of(r), r.rect.position.y), Vector3(r.rect.size.x, 4, r.rect.size.y))
+		var room := castle.global_transform * AABB(Vector3(r.rect.position.x, r.floor_y(), r.rect.position.y), Vector3(r.rect.size.x, 4, r.rect.size.y))
 		bounds = room if bounds.size == Vector3.ZERO else bounds.merge(room)
 		if r.open_sky:
 			open_areas.append(room)
-		if _floor_of(r) < 0.0:
+		if r.floor_y() < 0.0:
 			pits.append(Rect2(room.position.x, room.position.z, room.size.x, room.size.z))
 	var lamps: Array[Marker3D] = []
-	lamps.assign(get_tree().get_nodes_in_group(LIGHT_GROUP).filter(castle.is_ancestor_of))
+	var switched := _switched_lights(castle)
+	lamps.assign(get_tree().get_nodes_in_group(LIGHT_GROUP).filter(func(m: Node) -> bool:
+		return castle.is_ancestor_of(m) and m.get(&"id") not in switched))
 	dress_with(castle, day, lamps, open_areas)
 	add_surroundings(bounds, pits)
 	var hazards: Array[Marker3D] = []
@@ -104,11 +138,15 @@ func dress(castle: Level, day: int) -> void:
 		for r in castle.layout.rooms:
 			if not r.open_sky:
 				var center := r.rect.get_center()
-				lights.add_lamp(&"chandelier", castle.global_transform * Transform3D(Basis.IDENTITY, Vector3(center.x, _floor_of(r) + minf(r.height - 0.6, 4.4), center.y)))
+				lights.add_lamp(&"chandelier", castle.global_transform * Transform3D(Basis.IDENTITY, Vector3(center.x, r.floor_y() + minf(r.height - 0.6, 4.4), center.y)))
 
-## Katları olmayan eski planlarda her oda yerdedir.
-static func _floor_of(room: LevelLayout.Room) -> float:
-	return room.call(&"floor_y") if room.has_method(&"floor_y") else 0.0
+## Kolla yakılan avizelerin numaraları. Onlar sönük başlar, ışıklarını etkileşim masası açar.
+func _switched_lights(castle: Level) -> Array[int]:
+	var ids: Array[int] = []
+	for lever in castle.markers(LevelMarker.Kind.SWITCH):
+		if lever.settings.has("light"):
+			ids.append(lever.settings["light"])
+	return ids
 
 ## Level olmayan sahneler için: ışık noktalarının `tag` alanı ve gökyüzüne açık kutular doğrudan verilir.
 func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Array[AABB]) -> void:
@@ -126,6 +164,9 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 	var roof := CastlePaint.roof(castle)
 	if roof:
 		_dressing.add_child(roof)
+	var occluders := CastleOccluders.build(castle)
+	if occluders:
+		_dressing.add_child(occluders)
 	var motes := CastleMotes.new()
 	motes.setup(theme)
 	_dressing.add_child(motes)
@@ -174,8 +215,6 @@ func _paint_sky() -> void:
 	moon.light_angular_distance = 0.0
 	moon.shadow_enabled = true
 	moon.shadow_blur = 1.4
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	moon.directional_shadow_max_distance = 60.0
 
 func _paint_air() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -210,6 +249,9 @@ func _apply_quality() -> void:
 	environment.volumetric_fog_enabled = quality == Quality.HIGH
 	if is_inside_tree():
 		get_viewport().msaa_3d = MSAA[quality]
+		get_viewport().scaling_3d_scale = SHARPNESS[quality]
+	moon.directional_shadow_mode = MOON_SPLITS[quality]
+	moon.directional_shadow_max_distance = MOON_REACH[quality]
 	if lights:
 		lights.shadow_count = SHADOWS[quality]
 
@@ -225,6 +267,8 @@ func _update_water_view() -> void:
 
 func _process(delta: float) -> void:
 	_update_water_view()
+	if auto_quality and _dressing and quality > Quality.LOW and _frames.is_slow(delta):
+		quality = (quality - 1) as Quality
 	if _alarm == _alarm_target:
 		return
 	_alarm = move_toward(_alarm, _alarm_target, delta * ALARM_SPEED)
