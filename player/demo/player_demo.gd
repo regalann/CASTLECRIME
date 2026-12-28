@@ -1,14 +1,14 @@
 extends Node3D
 ## Fizik deneme odası. Yalnızca geliştirme içindir; asıl tuşlar ve kamera `gameplay/` içindedir.
-## WASD yürü, Shift koş, Ctrl çömel, Boşluk zıpla, Q kısal, E uza, fare bak, Esc fareyi bırak.
+## WASD yürü, Shift koş, Ctrl çömel, Boşluk zıpla, fare bak, Esc fareyi bırak.
+## Boy yalnızca iki oyuncu arasında geçer: arkadaşın 2 m yakınındayken Q ona verir, E ondan alır.
 
 const WALL := Color(0.45, 0.47, 0.55)
 
 @onready var player: PlayerBody = $Player
+@onready var friend: PlayerBody = $Friend
 @onready var pivot: Node3D = $Pivot
 @onready var label: Label = $Label
-
-var height := Tuning.HEIGHT_BASE
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -43,16 +43,23 @@ func _physics_process(delta: float) -> void:
 	player.wants_run = Input.is_physical_key_pressed(KEY_SHIFT)
 	player.wants_crouch = Input.is_physical_key_pressed(KEY_CTRL)
 	player.wants_jump = Input.is_physical_key_pressed(KEY_SPACE)
-	var change: float = held.call(KEY_E) - held.call(KEY_Q)
-	if change != 0.0:
-		height = clampf(height + change * Tuning.TRANSFER_RATE * delta, Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX)
-		EventBus.height_changed.emit(player.peer_id, height)
+	if Input.is_physical_key_pressed(KEY_Q):
+		_give(player, friend, delta)
+	elif Input.is_physical_key_pressed(KEY_E):
+		_give(friend, player, delta)
+
+func _give(giver: PlayerBody, receiver: PlayerBody, delta: float) -> void:
+	if giver.global_position.distance_to(receiver.global_position) > Tuning.TRANSFER_RANGE:
+		return
+	var heights := HeightRules.transfer(giver.height, receiver.height, Tuning.TRANSFER_RATE * delta)
+	EventBus.height_changed.emit(giver.peer_id, heights[0])
+	EventBus.height_changed.emit(receiver.peer_id, heights[1])
 
 func _process(_delta: float) -> void:
 	pivot.global_position = player.global_position + Vector3.UP * player.eye_height()
 	pivot.rotation.y = player.rotation.y
-	label.text = "boy %.2f m   gövde %.2f m   hız %.1f m/sn   uzanma %.2f m   son ses: %s" % [
-		player.height, player.body_height, player.velocity.length(), player.reach(), label.get_meta("noise", "-")]
+	label.text = "boy %.2f m   arkadaş %.2f m   gövde %.2f m   hız %.1f m/sn   uzanma %.2f m   son ses: %s" % [
+		player.height, friend.height, player.body_height, player.velocity.length(), player.reach(), label.get_meta("noise", "-")]
 
 func _mesh(size: Vector3, color: Color) -> MeshInstance3D:
 	var view := MeshInstance3D.new()

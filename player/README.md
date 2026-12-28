@@ -1,6 +1,6 @@
 # player/: oyuncu gövdesi ve eşya fiziği
 
-Deneme odası: `player/demo/player_demo.tscn` (WASD, Shift, Ctrl, Boşluk; Q kısalır, E uzar).
+Deneme odası: `player/demo/player_demo.tscn` (WASD, Shift, Ctrl, Boşluk; arkadaşının yanında Q boy verir, E ondan alır).
 Test: `tests/run.sh test_player`
 
 ## PlayerBody (`player.tscn`)
@@ -15,6 +15,7 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 | animasyon, ses | `stepped(gait, loudness)`, `gait`, `body_height`, `velocity`. |
 
 - Adım sesi (`noise_made`, STEP) her makinede, uzaktaki kopyalar dahil, yer değişiminden hesaplanır. **Ağ katmanı STEP gürültüsünü yeniden yaymamalı**, yoksa iki kez sayılır.
+- Gövde boyu kendisi değiştirmez; yalnızca `EventBus.height_changed` ile gelen değeri uygular. Boy oyuncular arasında geçer, kimse tek başına uzayıp kısalamaz. `reset_height()` yalnızca gün başı içindir.
 - Alçak tavan altında uzayan oyuncu sığdığı kadar uzar, eğilmiş sayılır ve çömelme hızında yürür. Tavan bitince doğrulur.
 - Dar aralıkta uzayan oyuncu genişlemez; aralıktan çıkınca genişler.
 
