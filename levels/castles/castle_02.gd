@@ -45,6 +45,7 @@ func _define() -> void:
 	_north()
 	_east()
 	_outside()
+	_decor()
 	patrol([&"bedroom", &"yard", &"guard", &"coop", &"corridor", &"library", &"treasury", &"dining",
 		&"kitchen", &"barn", &"loft"])
 
@@ -187,3 +188,22 @@ func _outside() -> void:
 	place(&"furniture/crates_stacked", &"front", 33.0, 9.6)
 	torch(&"front", Wall.N, 3.6)
 	torch(&"front", Wall.N, 38.0)
+
+## Çiftliğin süsleri: saman, yalak, bostan ve korkuluğu.
+func _decor() -> void:
+	var hay := against(&"decor/hay_bale", &"barn", Wall.N, 3.0)
+	on(hay, &"decor/hay_bale", 0.45, 0.0, 0, 8.0)
+	against(&"decor/hay_bale", &"barn", Wall.N, 4.2)
+	against(&"decor/hay_bale", &"barn", Wall.W, 13.0)
+	against(&"decor/trough", &"barn", Wall.E, 8.2)
+	on(against(&"decor/hay_bale", &"loft", Wall.W, 6.0), &"decor/hay_bale", 0.1, 0.0, 0, -12.0)
+	against(&"decor/hay_bale", &"coop", Wall.S, 2.6)
+	against(&"decor/trough", &"yard", Wall.W, 13.0)
+	against(&"decor/hay_bale", &"yard", Wall.W, 14.6)
+
+	place(&"decor/scarecrow", &"front", 11.0, 7.4, 20)
+	for x: float in [10.0, 12.0]:
+		place(&"decor/fence", &"front", x, 5.4)
+		place(&"decor/fence", &"front", x, 9.4)
+	place(&"decor/fence", &"front", 8.9, 8.3, 90)
+	place(&"decor/hay_bale", &"front", 13.4, 8.4, 70)

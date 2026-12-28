@@ -50,6 +50,7 @@ func _define() -> void:
 	_north()
 	_sides()
 	_south()
+	_decor()
 	patrol([&"bedroom", &"mess", &"ward", &"gate", &"pantry", &"kitchen", &"rum", &"cave", &"cellar",
 		&"treasury", &"armory", &"guard"])
 
@@ -199,3 +200,20 @@ func _south() -> void:
 	place(&"structure/tree", &"courtyard", 4.0, 9.0, 80)
 	torch(&"courtyard", Wall.N, 15.2)
 	torch(&"courtyard", Wall.N, 21.0)
+
+## Korsanların topları, çapası, sandalı ve duvara asılmış dümenler.
+func _decor() -> void:
+	against(&"decor/cannon", &"armory", Wall.E, 6.2)
+	against(&"decor/cannonballs", &"armory", Wall.E, 7.4)
+	against(&"decor/cannon", &"armory", Wall.W, 8.6)
+	against(&"decor/cannonballs", &"armory", Wall.W, 9.4)
+	hang(&"decor/ship_wheel", &"bedroom", Wall.N, 6.0, 2.3)
+	hang(&"decor/ship_wheel", &"gate", Wall.N, 17.0, 2.4)
+	against(&"decor/anchor", &"cave", Wall.N, 12.0)
+
+	# İskele: denize bakan iki top, sandal ve paslı çapa.
+	for x: float in [11.0, 25.0]:
+		place(&"decor/cannon", &"courtyard", x, 8.6)
+		place(&"decor/cannonballs", &"courtyard", x + 1.0, 8.0)
+	place(&"decor/rowboat", &"courtyard", 26.6, 4.6, 65)
+	against(&"decor/anchor", &"courtyard", Wall.N, 10.0)

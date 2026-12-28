@@ -189,6 +189,16 @@
 <rect x="220.0" y="548.3" width="28.0" height="8.3" fill="#b08968"/>
 <rect x="444.0" y="548.3" width="28.0" height="8.3" fill="#b08968"/>
 <rect x="472.0" y="548.3" width="28.0" height="8.3" fill="#b08968"/>
+<rect x="89.8" y="228.7" width="16.6" height="16.3" fill="#b08968"/>
+<rect x="61.8" y="211.9" width="16.7" height="16.6" fill="#b08968"/>
+<rect x="305.5" y="263.1" width="16.7" height="16.6" fill="#b08968"/>
+<rect x="81.2" y="262.5" width="8.1" height="8.5" fill="#b08968"/>
+<rect x="243.6" y="150.5" width="8.1" height="8.5" fill="#b08968"/>
+<rect x="568.5" y="145.5" width="8.5" height="8.1" fill="#b08968"/>
+<rect x="258.3" y="397.0" width="8.1" height="8.5" fill="#b08968"/>
+<rect x="504.7" y="397.0" width="8.1" height="8.5" fill="#b08968"/>
+<rect x="115.5" y="397.0" width="8.1" height="8.5" fill="#b08968"/>
+<rect x="676.2" y="262.5" width="8.1" height="8.5" fill="#b08968"/>
 <line x1="24.0" y1="54.0" x2="80.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="80.0" y1="54.0" x2="136.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="136.0" y1="54.0" x2="192.0" y2="54.0" stroke="#868e96" stroke-width="10.0"/>

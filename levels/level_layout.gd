@@ -433,7 +433,17 @@ func against(model: StringName, id: StringName, side: Wall, along: float, y := 0
 		Wall.S: p = place(model, id, along, size.y - depth, 180.0, y)
 		Wall.W: p = place(model, id, depth, along, 90.0, y)
 		Wall.E: p = place(model, id, size.x - depth, along, -90.0, y)
-	_busy[_edge_behind(id, side, along)] = true
+	_busy[_edge_behind(id, side, along) + Vector4i(floori(y / STOREY), 0, 0, 0)] = true
+	return p
+
+## Duvara asılan büyük süs: dişli, kadran, sarkaç. `y` modelin başlangıç noktasınındır, kat sınırını aşabilir.
+## Kapladığı duvar parçalarının hiçbiri pencere olmaz.
+func hang(model: StringName, id: StringName, side: Wall, along: float, y: float) -> Piece:
+	var p := against(model, id, side, along, y)
+	var b := LevelKit.bounds(model)
+	for x: float in [b.position.x, b.end.x]:
+		for h: float in [b.position.y, b.end.y]:
+			_busy[_edge_behind(id, side, along + x) + Vector4i(floori((y + h) / STOREY), 0, 0, 0)] = true
 	return p
 
 ## Bir mobilyanın üstüne süs koyar. `offset` sağa, `depth` öne doğrudur.

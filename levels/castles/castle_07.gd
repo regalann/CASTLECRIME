@@ -50,6 +50,7 @@ func _define() -> void:
 	_west_wing()
 	_east_wing()
 	_outside()
+	_decor()
 	patrol([&"bedroom", &"west", &"guest", &"hall", &"kitchen", &"guard", &"ice_hall", &"cold_store",
 		&"pantry", &"east", &"vault", &"treasury", &"bridge"])
 
@@ -192,3 +193,16 @@ func _outside() -> void:
 	getaway(&"courtyard", 10.0, 32.6)
 	shelf_loot(&"globe", &"courtyard", Wall.N, 17.0, 2.65)
 	shelf_loot(&"gem_sapphire", &"courtyard", Wall.W, 30.0, 2.85)
+
+## Kar yığınları ve hırsızları izliyormuş gibi duran kardan adamlar.
+func _decor() -> void:
+	against(&"decor/snow_pile", &"courtyard", Wall.W, 9.0)
+	against(&"decor/snow_pile", &"courtyard", Wall.E, 5.0)
+	against(&"decor/snow_pile", &"courtyard", Wall.E, 19.4)
+	against(&"decor/snow_pile", &"courtyard", Wall.W, 22.4)
+	against(&"decor/snow_pile", &"courtyard", Wall.E, 32.0)
+	place(&"decor/snowman", &"courtyard", 6.2, 23.0, 40)
+	place(&"decor/snowman", &"courtyard", 14.4, 22.4, -30)
+	against(&"decor/snow_pile", &"cold_store", Wall.E, 2.0)
+	place(&"decor/snowman", &"cold_store", 10.4, 6.6, 180)
+	against(&"decor/snow_pile", &"ice_hall", Wall.S, 8.2)

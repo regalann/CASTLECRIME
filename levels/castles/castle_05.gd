@@ -55,6 +55,7 @@ func _define() -> void:
 	_sides()
 	_boxes()
 	_outside()
+	_decor()
 	patrol([&"bedroom", &"backstage", &"stage", &"auditorium", &"foyer", &"balcony", &"left_boxes",
 		&"right_boxes", &"instruments", &"buffet", &"scenery", &"costumes", &"treasury", &"guard", &"cloakroom", &"ticket"])
 
@@ -224,3 +225,21 @@ func _outside() -> void:
 		place(&"structure/hedge", &"courtyard", x, 2.6, 90)
 	torch(&"courtyard", Wall.N, 15.2)
 	torch(&"courtyard", Wall.N, 24.8)
+
+## Orkestranın çalgıları: bir kısmı sahnenin önünde, yedekleri çalgı odasında.
+func _decor() -> void:
+	place(&"decor/timpani", &"auditorium", 7.4, 1.4)
+	place(&"decor/timpani", &"auditorium", 8.4, 1.1)
+	place(&"decor/cello", &"auditorium", 16.0, 1.3, 160)
+	place(&"decor/music_stand", &"auditorium", 16.4, 2.4, 170)
+	place(&"decor/music_stand", &"auditorium", 7.8, 2.5, 190)
+
+	against(&"decor/cello", &"instruments", Wall.W, 4.6)
+	against(&"decor/cello", &"instruments", Wall.W, 5.6)
+	against(&"decor/timpani", &"instruments", Wall.S, 6.0)
+	against(&"decor/timpani", &"instruments", Wall.S, 7.0)
+	against(&"decor/music_stand", &"instruments", Wall.N, 3.4)
+	for along: float in [3.6, 20.4]:
+		against(&"decor/candelabra_floor", &"stage", Wall.N, along)
+	against(&"decor/candelabra_floor", &"foyer", Wall.N, 19.2)
+	against(&"decor/candelabra_floor", &"bedroom", Wall.N, 7.0)

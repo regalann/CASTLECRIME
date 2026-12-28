@@ -10,6 +10,7 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 - **Çıkmaz yok:** Zindan ve bilerek seçilenler dışında her odanın en az iki çıkışı, içeride en az bir saklanma yeri vardır.
 - **Boysuz yol var:** Kilitli kapıların arkasına daha uzun bir yoldan ya da anahtarla da varılır.
 - **Dev kurtulabilir:** En yüksek rafların altındaki 5,80 m'lik oyuncu, sahip uyanınca boyunu geri verip yakındaki bir dolaba yetişir (`tests/test_giant_escape.gd`). Yetişemiyorsa odaya dolap konur ya da sahibin yolu uzatılır: 1, 4, 6 ve 10. şatoda yatak odasının bir çıkışı dar yarıktır, kısalar geçer, sahip geçemez.
+- **Süsler:** Her şatonun `assets/decor/` süsleri plandaki `_decor()` işlevindedir. Kapı önlerini, dolaplara ve raflara giden yolu kapatmazlar; üstüne çıkılabilecek alçak süs boy isteyen rafın yanına konmaz. Dişliler yan yana, dişleri birbirine geçecek uzaklıkta asılır. 8. şatoda boy cetvelleri boy ölçer kapıların yanındadır.
 - **Uzun oyuncu sığar:** Boyu 4,5 m'ye kadar olan oyuncu, çömelerek, sahibin gezdiği her odaya girer. Alçak geçitlere yalnızca 1,60 m ve altı, çömelerek girer; arkadaşına 35 cm veren oyuncu 1,50 m kalır ve geçidi açmış olur.
 
 ## Şatolar

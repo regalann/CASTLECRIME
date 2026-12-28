@@ -2,6 +2,10 @@ extends LevelLayout
 ## 3. gün: Saat Kulesi. Üç katlı makine boşluğunun çevresinde halka halka odalar.
 ## Çan en tepede; kırık korkuluklardan aşağı atlayarak hızlı kaçılır.
 
+## Dişlilerin diş dibi yarıçapı ve diş boyu (`assets/_build/castle_02_03.py`).
+const GEAR_RADIUS: Dictionary[StringName, float] = { &"large": 1.0, &"medium": 0.6, &"small": 0.34 }
+const GEAR_TOOTH := 0.13
+
 func _define() -> void:
 	title = "Saat Kulesi"
 	inner_walls = [&"structure/wall", &"structure/wall_scaffold", &"structure/wall"]
@@ -60,6 +64,7 @@ func _define() -> void:
 	_machine()
 	_upper()
 	_outside()
+	_decor()
 	patrol([&"bedroom", &"passage", &"treasury", &"east", &"machine", &"library", &"pantry", &"hall",
 		&"guest", &"storage", &"kitchen", &"workshop", &"guard", &"west", &"study", &"gallery", &"belfry", &"parts"])
 
@@ -239,3 +244,31 @@ func _outside() -> void:
 	place(&"furniture/crates_stacked", &"courtyard", 30.0, 9.6)
 	torch(&"courtyard", Wall.N, 14.8)
 	torch(&"courtyard", Wall.N, 21.2)
+
+## Kulenin makinesi: birbirine değen dişliler, büyük kadran ve boşluğa sarkan sarkaç.
+func _decor() -> void:
+	hang(&"decor/clock_face_large", &"machine", Wall.N, 10.0, 10.0)
+	hang(&"decor/pendulum_great", &"machine", Wall.N, 10.0, 8.35)
+	_gears(&"machine", Wall.N, 15.8, 10.2, &"large", { &"medium": -20.0, &"small": 50.0 })
+	_gears(&"machine", Wall.N, 4.2, 9.6, &"large", { &"medium": 200.0, &"small": 110.0 })
+	against(&"decor/clockwork_box", &"machine", Wall.N, 2.95)
+	against(&"decor/clockwork_box", &"machine", Wall.S, 7.1)
+
+	against(&"decor/clockwork_box", &"workshop", Wall.S, 5.2)
+	_gears(&"workshop", Wall.S, 5.3, 2.7, &"medium", { &"small": 20.0 })
+	against(&"decor/clockwork_box", &"parts", Wall.W, 4.0)
+	_gears(&"parts", Wall.N, 3.2, 2.2, &"medium", { &"small": 30.0 })
+
+	# Kulenin dış yüzündeki kadran ve çan odasında, tam arkasındaki dişliler.
+	hang(&"decor/clock_face_large", &"courtyard", Wall.N, 18.0, 10.0)
+	_gears(&"belfry", Wall.S, 2.2, 2.4, &"large", { &"medium": -15.0, &"small": 40.0 })
+
+## Duvarda dişleri birbirine geçen dişliler. Her dişli öncekine, verilen yönden (derece) dokunur.
+func _gears(id: StringName, side: Wall, along: float, y: float, first: StringName, rest: Dictionary[StringName, float]) -> void:
+	var at := Vector2(along, y)
+	var size := first
+	hang(StringName("decor/gear_%s" % size), id, side, at.x, at.y)
+	for next in rest:
+		at += Vector2.from_angle(deg_to_rad(rest[next])) * (GEAR_RADIUS[size] + GEAR_RADIUS[next] + GEAR_TOOTH)
+		size = next
+		hang(StringName("decor/gear_%s" % size), id, side, at.x, at.y)

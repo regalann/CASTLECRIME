@@ -46,6 +46,7 @@ func _define() -> void:
 	_west()
 	_south_east()
 	_outside()
+	_decor()
 	patrol([&"bedroom", &"nursery", &"parade", &"dollhouse", &"treasury", &"theatre", &"kitchen",
 		&"workshop", &"entrance", &"storage", &"guard"])
 
@@ -190,3 +191,23 @@ func _outside() -> void:
 	place(&"furniture/box_large", &"courtyard", 33.0, 9.4, 20)
 	torch(&"courtyard", Wall.N, 15.2)
 	torch(&"courtyard", Wall.N, 21.0)
+
+## Dükün oyuncakları. Boy cetvelleri boy ölçer kapıların yanındadır: kapının istediği boy oradan okunur.
+func _decor() -> void:
+	against(&"decor/height_ruler", &"nursery", Wall.E, 4.4)
+	against(&"decor/height_ruler", &"parade", Wall.N, 4.4)
+	against(&"decor/height_ruler", &"workshop", Wall.W, 4.4)
+
+	place(&"decor/rocking_horse", &"nursery", 8.6, 4.3, -120)
+	place(&"decor/toy_train", &"nursery", 8.2, 8.0, 60)
+	var block := against(&"decor/toy_block_star", &"nursery", Wall.N, 2.6)
+	against(&"decor/toy_block_heart", &"nursery", Wall.N, 3.3)
+	on(block, &"decor/toy_block_crown", 0.3, 0.0, 0, 15.0)
+	against(&"decor/toy_ball", &"nursery", Wall.N, 4.2)
+
+	place(&"decor/rocking_horse", &"dollhouse", 8.4, 9.4, -150)
+	against(&"decor/toy_block_crown", &"dollhouse", Wall.S, 10.2)
+	against(&"decor/toy_block_star", &"dollhouse", Wall.S, 11.0)
+	on(against(&"decor/toy_block_heart", &"entrance", Wall.S, 13.0), &"decor/toy_block_star", 0.0, 0.0, 0, 25.0)
+	place(&"decor/toy_train", &"courtyard", 12.4, 4.6, 100)
+	place(&"decor/toy_ball", &"courtyard", 24.4, 5.2)
