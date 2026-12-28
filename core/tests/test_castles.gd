@@ -89,3 +89,30 @@ func test_noise_budget() -> void:
 		check("tek hata (%s) sahibi uyandırmaz" % noise, noise <= Tuning.METER_MAX / 4.0)
 	var flock := CastleTuning.GOOSE_HONK * CastleTuning.GOOSE_COUNT
 	check("susturulmayan kaz sürüsü sahibi uyandırır", flock > Tuning.METER_DECAY)
+
+## Kişi sayısına göre yükseklik: her ekip her şeye yetişir, kalabalık ekip daha yükseğe çıkmak zorundadır.
+func test_heights_follow_crew_size() -> void:
+	near("beş kişinin devi", HeightRules.tallest_possible(Tuning.MAX_PLAYERS), Tuning.HEIGHT_MAX)
+	for players in range(1, Tuning.MAX_PLAYERS + 1):
+		for planned: float in [1.2, 2.00, 2.20, 2.45, 2.65]:
+			var needed := HeightRules.needed_height(planned, players)
+			check("%d kişi %.2f m isteyen eşyaya yetişir" % [players, needed], needed <= HeightRules.tallest_possible(players) - 0.04)
+			if players >= 4:
+				check("%d kişide biri eksikken de yetişilir" % players, needed <= HeightRules.tallest_possible(players - 1) - 0.04)
+			if players == 2:
+				near("iki kişide planda yazan boy", needed, planned)
+			if players > 1 and planned > Tuning.ONE_GIVER_HEIGHT:
+				check("kalabalık ekipte daha yüksek", needed > HeightRules.needed_height(planned, players - 1))
+	check("üç kişide en yükseği iki arkadaşın boyunu ister", HeightRules.needed_height(2.65, 3) > HeightRules.tallest_possible(2))
+	check("beş kişide en yükseği üç arkadaşın boyunu ister", HeightRules.needed_height(2.65, 5) > HeightRules.tallest_possible(3))
+	near("tek arkadaşla alınan eşya kalabalıkta da öyle kalır", HeightRules.needed_height(2.00, 5), 2.00)
+	near("alçak odada tavanın altında kalır", HeightRules.reach(HeightRules.needed_height(2.65, 5, 3.4)), 3.4)
+
+func test_effects_continue_from_dwarf_to_giant() -> void:
+	var last := [INF, INF, 0.0]
+	for h: float in [Tuning.HEIGHT_MIN, 0.75, Tuning.HEIGHT_SMALL, B, Tuning.HEIGHT_TALL, 4.0, Tuning.HEIGHT_MAX]:
+		var now := [HeightRules.speed_mult(h), HeightRules.voice_pitch(h), HeightRules.step_noise_mult(h)]
+		check("%.2f m bir kısasından yavaş, kalın sesli ve gürültülü" % h, now[0] < last[0] and now[1] < last[1] and now[2] > last[2])
+		last = now
+	equal("üç değerli dizi 2,70'te durur", HeightRules.curve(4.0, [1.0, 2.0, 3.0]), 3.0)
+	equal("üç değerli dizi 1,00'da durur", HeightRules.curve(0.6, [1.0, 2.0, 3.0]), 1.0)

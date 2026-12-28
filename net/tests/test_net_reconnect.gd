@@ -32,7 +32,8 @@ func test_five_players_heights_and_reconnect() -> void:
 	EventBus.height_give_requested.emit(1, 0)
 	await link.ask(a, &"give", [0])
 	await link.ask(b, &"give", [0])
-	near("iki kişiden alan sınırda durdu", Net.height_of(d), Tuning.HEIGHT_MAX, 0.01)
+	near("iki kişiden alan, onların verdiği kadar uzadı", Net.height_of(d), Tuning.HEIGHT_BASE * 3 - Net.height_of(a) - Net.height_of(b), 0.01)
+	check("iki kişiden alan 2,70 m'yi geçti", Net.height_of(d) > Tuning.HEIGHT_TALL)
 	await _wait(0.6)
 	await _check_same_heights("üç aktarım sonrası", clients)
 

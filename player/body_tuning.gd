@@ -10,8 +10,8 @@ const LAYER_ITEM := 4
 const LAYER_DOOR := 8             # oyuncuyu ve eşyayı durdurur, kediyi ve şato sahibini durdurmaz
 const SOLID := LAYER_WORLD | LAYER_DOOR
 
-# Boyla değişenler: [en kısa, normal, en uzun]
-const RADIUS := [0.22, 0.30, 0.38]        # m
+# Boyla değişenler; dizinin anlamı HeightRules.curve'dedir
+const RADIUS := [0.13, 0.22, 0.30, 0.38, 0.38]  # m
 const ACCEL := [30.0, 20.0, 7.0]          # m/sn²
 const BRAKE := [36.0, 26.0, 9.0]          # m/sn²
 const JUMP_HEIGHT := [0.45, 0.40, 0.20]   # m

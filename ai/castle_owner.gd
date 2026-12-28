@@ -143,7 +143,7 @@ func _eye() -> Vector3:
 
 ## Kısa boylu ve çömelen daha yakından fark edilir; uzunun başı mobilyanın üstünden de görünür.
 static func sight_range(body_height: float) -> float:
-	var reach := remap(body_height, Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX, CreatureTuning.OWNER_SIGHT[0], CreatureTuning.OWNER_SIGHT[1])
+	var reach := remap(minf(body_height, Tuning.HEIGHT_TALL), Tuning.HEIGHT_SMALL, Tuning.HEIGHT_TALL, CreatureTuning.OWNER_SIGHT[0], CreatureTuning.OWNER_SIGHT[1])
 	return maxf(reach, CreatureTuning.OWNER_SIGHT_MIN)
 
 func can_see(body: PlayerBody) -> bool:
