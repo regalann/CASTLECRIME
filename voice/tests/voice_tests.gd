@@ -24,6 +24,7 @@ func _ready() -> void:
 	_test_resampler()
 	_test_pitch()
 	_test_every_centimeter()
+	_test_giant_and_dwarf()
 	_test_sender()
 	await _test_walls()
 	await _test_network()
@@ -171,42 +172,202 @@ func _test_pitch() -> void:
 				latency = maxf(latency, shifter.latency())
 			var got := pitch_of(out, rate) / hz
 			check("perde %.0f Hz, boy %.2f" % [hz, height], absf(got / ratio - 1.0) < 0.04, [got, ratio])
-			check("perde gecikmesi 25 ms altında", latency < 0.025, latency)
+			# Cüce ve dev sesinde parçalar bir periyot ileriye bakar; gecikme oradan gelir.
+			var plain := is_equal_approx(VoiceRules.formant_ratio(ratio), ratio)
+			check("perde gecikmesi %s altında" % ("25 ms" if plain else "40 ms"),
+					latency < (0.025 if plain else 0.040), latency)
 
 ## Boyun her santimi, çıkan sesin perdesini değiştirmeli (en küçük fark yaklaşık binde 3,5).
 ## 2,70 m'den sonra eğri yatıktır: orada her beş santim.
 func _test_every_centimeter() -> void:
 	var rate := VoiceCodec.SAMPLE_RATE
-	var x := PackedFloat32Array()
-	x.resize(VoiceCodec.BLOCK * 60)
-	for i in x.size():
-		x[i] = 0.3 * sin(TAU * TALK_HZ * i / rate)
+	var x := voice(TALK_HZ, VoiceCodec.BLOCK * 60.0 / rate, -14.0, rate)
 	var last := INF
 	var cms := range(roundi(Tuning.HEIGHT_MIN * 100), roundi(Tuning.HEIGHT_TALL * 100))
 	cms.append_array(range(roundi(Tuning.HEIGHT_TALL * 100), roundi(Tuning.HEIGHT_MAX * 100) + 1, 5))
+	var worst := 0.0
 	for cm: int in cms:
 		var shifter := VoicePitchShifter.new()
 		var ratio := HeightRules.voice_pitch(cm / 100.0)
+		shifter.start_at(ratio)   # boy değişimi değil, o boydaki durgun ses ölçülür
 		var out := PackedFloat32Array()
 		for b in 60:
 			out.append_array(shifter.process(x.slice(b * VoiceCodec.BLOCK, (b + 1) * VoiceCodec.BLOCK), ratio))
-		var hz := _crossing_pitch(out, rate)
+		var hz := fine_pitch(out, rate, TALK_HZ * ratio)
 		check("%d cm bir öncekinden kalın" % cm, hz < last * 0.999, [hz, last])
+		worst = maxf(worst, absf(hz / (TALK_HZ * ratio) - 1.0))
 		last = hz
+	check("her santimde perde binde 2 içinde doğru", worst < 0.002, worst)
 
-## Sıfır geçişlerinden perde; santimlik farkı ölçecek kadar hassas, yalnızca saf ses için.
-func _crossing_pitch(x: PackedFloat32Array, rate: float) -> float:
-	var first := -1.0
-	var last := 0.0
-	var cycles := 0
-	for i in range(x.size() / 4, x.size() - 1):
-		if x[i] < 0.0 and x[i + 1] >= 0.0:
-			last = i + x[i] / (x[i] - x[i + 1])
-			if first < 0.0:
-				first = last
-			else:
-				cycles += 1
-	return cycles * rate / (last - first)
+## Öz-ilintiyle ince perde: `near_hz` çevresinde, dört periyot ötedeki tepeye bakar.
+## Santimlik farkı ölçecek kadar hassastır; harmonikli seste de çalışır.
+func fine_pitch(x: PackedFloat32Array, rate: float, near_hz: float) -> float:
+	var periods := 4
+	var guess := int(rate / near_hz * periods)
+	var reach := int(guess * 0.012) + 2
+	var from := x.size() / 4
+	var best := 0
+	var scores := {}
+	for lag in range(guess - reach, guess + reach + 1):
+		var dot := 0.0
+		var near := 1e-12
+		var far := 1e-12
+		for k in range(from, from + int(rate * 0.15), 4):
+			var a := x[k]
+			var b := x[k + lag]
+			dot += a * b
+			near += a * a
+			far += b * b
+		scores[lag] = dot / sqrt(near * far)
+		if best == 0 or scores[lag] > scores[best]:
+			best = lag
+	if not scores.has(best - 1) or not scores.has(best + 1):
+		return 0.0   # tepe aralığın ucunda: perde beklenenden uzak
+	var bend: float = scores[best - 1] - 2.0 * scores[best] + scores[best + 1]
+	var vertex: float = 0.5 * (scores[best - 1] - scores[best + 1]) / bend if bend < 0.0 else 0.0
+	return rate * periods / (best + vertex)
+
+## Tek formantlı ses: `formant_hz` çevresindeki harmonikler güçlüdür (bir ünlü gibi).
+func vowel(hz: float, seconds: float, formant_hz: float, rate: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(seconds * rate))
+	var peak := 0.0
+	for k in range(1, int(5000.0 / hz)):
+		var gain := 0.05 + 1.0 / (1.0 + pow((k * hz - formant_hz) / 120.0, 2.0))
+		for i in out.size():
+			out[i] += gain * cos(TAU * k * hz * i / rate)
+	for value in out:
+		peak = maxf(peak, absf(value))
+	for i in out.size():
+		out[i] *= 0.3 / peak
+	return out
+
+## Sesin en güçlü olduğu frekans (Hz); formantın nereye kaydığını gösterir.
+func strongest_hz(x: PackedFloat32Array, rate: float, from_hz: float, to_hz: float) -> float:
+	var size := 4096
+	var start := x.size() / 2
+	var best := 0.0
+	var top := 0.0
+	var hz := from_hz
+	while hz <= to_hz:
+		var re := 0.0
+		var im := 0.0
+		var step := TAU * hz / rate
+		for i in size:
+			var value := x[start + i] * (0.5 - 0.5 * cos(TAU * i / size))
+			re += value * cos(step * i)
+			im += value * sin(step * i)
+		if re * re + im * im > top:
+			top = re * re + im * im
+			best = hz
+		hz += 10.0
+	return best
+
+func _shift(x: PackedFloat32Array, ratio: float, shifter: VoicePitchShifter = null) -> PackedFloat32Array:
+	if shifter == null:
+		shifter = VoicePitchShifter.new()
+	var out := PackedFloat32Array()
+	for b in x.size() / VoiceCodec.BLOCK:
+		out.append_array(shifter.process(x.slice(b * VoiceCodec.BLOCK, (b + 1) * VoiceCodec.BLOCK), ratio))
+	return out
+
+func _level(x: PackedFloat32Array, from := 0, to := -1) -> float:
+	var sum := 0.0
+	if to < 0:
+		to = x.size()
+	for i in range(from, to):
+		sum += x[i] * x[i]
+	return linear_to_db(sqrt(sum / maxi(to - from, 1)) + 1e-9)
+
+## Cüce ve dev: perde istenen kadar kayar ama formantlar anlaşılır aralıkta kalır.
+func _test_giant_and_dwarf() -> void:
+	var rate := VoiceCodec.SAMPLE_RATE
+	check("normal boylarda formant perdeyle aynı", VoiceRules.formant_ratio(0.70) == 0.70
+			and VoiceRules.formant_ratio(1.0) == 1.0 and VoiceRules.formant_ratio(1.45) == 1.45)
+	var last := VoiceRules.formant_ratio(0.29)
+	var steady := true
+	for i in range(30, 251):
+		var formant := VoiceRules.formant_ratio(i / 100.0)
+		steady = steady and formant > last and formant - last < 0.011
+		last = formant
+	check("formant oranı kesintisiz artar", steady)
+	check("dev sesinde formant anlaşılır kalır", VoiceRules.formant_ratio(0.45) > 0.65, VoiceRules.formant_ratio(0.45))
+	check("cüce sesinde formant anlaşılır kalır", VoiceRules.formant_ratio(1.80) < 1.55, VoiceRules.formant_ratio(1.80))
+
+	# Formantı 1200 Hz olan ünlü: perde 0,45 kata inerken formant 540 Hz'e değil 800 Hz'e iner.
+	var a := vowel(100.0, 1.2, 1200.0, rate)
+	for ratio: float in [0.45, 1.80]:
+		var out := _shift(a, ratio)
+		var formant := strongest_hz(out, rate, 300.0, 2600.0)
+		var want := 1200.0 * VoiceRules.formant_ratio(ratio)
+		check("perde %.2f: formant %.0f Hz çevresinde" % [ratio, want], absf(formant / want - 1.0) < 0.07, formant)
+		var hz := fine_pitch(out, rate, 100.0 * ratio)
+		check("perde %.2f: perde doğru" % ratio, absf(hz / (100.0 * ratio) - 1.0) < 0.003, hz)
+		check("perde %.2f: ses düzeyi korunur" % ratio, absf(_level(out, rate / 2) - _level(a, rate / 2)) < 3.0,
+				[_level(out, rate / 2), _level(a, rate / 2)])
+
+	# Papağan gibi perdesi baştan belli ses ilk anda doğru perdededir; yoksa hedefe 0,2 saniyede kayar.
+	var from_start := VoicePitchShifter.new()
+	from_start.start_at(1.3)
+	var opening := _shift(voice(TALK_HZ, 0.1, -20.0, rate), 1.3, from_start)
+	var opening_hz := pitch_of(opening, rate)
+	check("start_at ilk 0,1 saniyede doğru perde verir", absf(opening_hz / (TALK_HZ * 1.3) - 1.0) < 0.02, opening_hz)
+
+	# Boy değişirken iki yöntem arasında geçilir: ses kesilmez, çıtırtı olmaz.
+	var x := voice(TALK_HZ, 3.0, -20.0, rate)
+	var steepest := 0.0
+	for i in range(1, x.size()):
+		steepest = maxf(steepest, absf(x[i] - x[i - 1]))
+	for heights: Array in [[2.55, 2.90], [1.10, 0.85]]:
+		var shifter := VoicePitchShifter.new()
+		var out := PackedFloat32Array()
+		var blocks := x.size() / VoiceCodec.BLOCK
+		var separated := false
+		var quietest := INF
+		for b in blocks:
+			var t := 1.0 - absf(2.0 * b / blocks - 1.0)   # git ve dön
+			var height := lerpf(heights[0], heights[1], clampf(t * 1.5, 0.0, 1.0))
+			var block := shifter.process(x.slice(b * VoiceCodec.BLOCK, (b + 1) * VoiceCodec.BLOCK),
+					HeightRules.voice_pitch(height))
+			separated = separated or shifter.separates_formants()
+			if b > 3:
+				quietest = minf(quietest, _level(block))
+			out.append_array(block)
+		var jump := 0.0
+		for i in range(VoiceCodec.BLOCK * 4, out.size()):   # ilk bloklarda sesin kendi başlangıcı var
+			jump = maxf(jump, absf(out[i] - out[i - 1]))
+		var what := "%.2f m ile %.2f m arası" % [heights[0], heights[1]]
+		check(what + ": iki yöntem de kullanıldı", separated and not shifter.separates_formants())
+		check(what + ": ses kesilmez", quietest > -20.0 - 4.0, quietest)
+		check(what + ": çıtırtı yok", jump < steepest * 2.5, [jump, steepest])
+
+	# Ötümsüz ses (hışırtı) ve sessizlik bozulmadan geçer.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var hiss := PackedFloat32Array()
+	hiss.resize(rate)
+	for i in hiss.size():
+		hiss[i] = rng.randf_range(-0.05, 0.05)
+	for ratio: float in [0.45, 1.80]:
+		var out := _shift(hiss, ratio)
+		var finite := true
+		for value in out:
+			finite = finite and is_finite(value)
+		check("perde %.2f: hışırtı bozulmaz" % ratio, finite and absf(_level(out, rate / 4) - _level(hiss, rate / 4)) < 3.0,
+				[_level(out, rate / 4), _level(hiss, rate / 4)])
+	var silence := PackedFloat32Array()
+	silence.resize(rate / 2)
+	check("sessizlik sessiz kalır", _level(_shift(silence, 0.45)) < -150.0)
+
+	# İnce seste hızlı okuma: okuma kafası yazma kafasını geçmemeli (geçerse eski ses karışır).
+	for hz: float in [330.0, 375.0]:
+		var shifter := VoicePitchShifter.new()
+		var high := voice(hz, 1.0, -20.0, rate)
+		var closest := INF
+		for b in high.size() / VoiceCodec.BLOCK:
+			shifter.process(high.slice(b * VoiceCodec.BLOCK, (b + 1) * VoiceCodec.BLOCK), 1.45)
+			closest = minf(closest, shifter.latency())
+		check("%.0f Hz, perde 1,45: okuma kafası geride kalır" % hz, closest > 0.002, closest)
 
 func _test_sender() -> void:
 	var s := VoiceSender.new(RATE)
