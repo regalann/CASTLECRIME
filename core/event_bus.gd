@@ -38,6 +38,8 @@ signal owner_state_changed(state: OwnerState)
 ## Host: uyandırılan sahip yatağına döndü. wakings, o gece kaç kez uyandığıdır; her seferinde uykusu hafifler
 ## (NoiseRules.light_sleep). Yeni gün 0'dan başlar, onun için ayrıca yayılmaz.
 signal owner_sleep_changed(wakings: int)
+## Her makinede yerel, ai/ yayar: sahip sersemledi (kafasına eşya ya da kapak yedi) ve seconds saniye öyle kalacak.
+signal owner_dazed(seconds: float)
 signal item_picked_up(item_id: int, peer_id: int)
 signal item_dropped(item_id: int, position: Vector3)
 signal item_secured(item_id: int, value: int)

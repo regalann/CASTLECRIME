@@ -163,13 +163,12 @@ func test_landing_from_high_raises_dust() -> void:
 		await frames(2)
 		equal("%.1f m düşenin tozu" % drop, _bursts().size(), int(drop > 1.0))
 
-func test_a_bonk_spins_stars_until_the_daze_ends() -> void:
+func test_stars_spin_until_the_daze_ends() -> void:
 	var castle_owner := _in_group(Beast.new(), &"castle_owner")
 	var rings := func() -> Array[Node]: return castle_owner.find_children("*", "DizzyStars", true, false)
-	EventBus.sound_requested.emit(&"owner/wake", Vector3.ZERO)
-	equal("başka seste yıldız", rings.call().size(), 0)
-	for i in 2:
-		EventBus.sound_requested.emit(&"owner/bonk", Vector3.ZERO)
+	EventBus.sound_requested.emit(&"owner/bonk", Vector3.ZERO)
+	equal("sersemletmeyen eşyada yıldız", rings.call().size(), 0)
+	EventBus.owner_dazed.emit(1.2)
 	equal("yıldız halkası", rings.call().size(), 1)
 	await process_frames()
 	var stars: DizzyStars = rings.call()[0]
@@ -180,9 +179,9 @@ func test_a_bonk_spins_stars_until_the_daze_ends() -> void:
 		EventBus.hide_state_changed.emit(4, state)
 	equal("kapak çarpınca halka", rings.call().size(), 1)
 	equal("civcivler", stars.get_child_count(), 2)
-	await get_tree().create_timer(CreatureTuning.OWNER_DAZE_TIME + 0.2).timeout
+	await get_tree().create_timer(1.4).timeout
 	equal("kapağın sersemliği daha uzun sürer", rings.call().size(), 1)
-	await get_tree().create_timer(CreatureTuning.OWNER_SLAM_DAZE - CreatureTuning.OWNER_DAZE_TIME).timeout
+	await get_tree().create_timer(CreatureTuning.OWNER_SLAM_DAZE - 1.2).timeout
 	await process_frames()
 	equal("ayılınca yıldız kalmaz", rings.call().size(), 0)
 
