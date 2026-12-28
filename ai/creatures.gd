@@ -61,7 +61,7 @@ func _exit_tree() -> void:
 func setup(castle: Level) -> void:
 	clear()
 	level = castle
-	for marker in level.markers(LevelMarker.Kind.CAT_BED):
+	for marker in cat_beds(level):
 		var cat := CastleCat.new()
 		_spawn(cat, marker)
 		cats.append(cat)
@@ -91,6 +91,13 @@ func clear() -> void:
 			NavigationServer3D.free_rid(region)
 		NavigationServer3D.free_rid(_cat_map)
 		_cat_map = RID()
+
+## Kedi, etiketiyle bulunur: şatolarda yeri ayrı bir nokta türü de engel noktası da olabiliyor.
+static func cat_beds(castle: Level) -> Array[LevelMarker]:
+	var beds: Array[LevelMarker] = []
+	beds.assign(castle.find_children("*", "Marker3D", true, false).filter(func(m: Node) -> bool:
+		return m is LevelMarker and m.tag == &"cat"))
+	return beds
 
 func hide_marker(spot_id: int) -> LevelMarker:
 	var spots := level.markers(LevelMarker.Kind.HIDE)
