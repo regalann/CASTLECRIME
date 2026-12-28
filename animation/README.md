@@ -34,7 +34,7 @@ Gövdenin önü -Z, başlangıcı ayak altıdır. Yürüyüş ve koşu yalnızca
 | Kim | Çağrı |
 |---|---|
 | etkileşim | `ThiefView.hold_item(ölçü, büyük_mü, görünen_yer)`: eşya eldeyken her karede; eşyanın duracağı yeri verir, çağrı kesilince kollar iner. Küçük eşya sağ elde, büyük eşya kucakta durur. `take_from(yeri, tutma_noktası)`: eşya alınınca bir kez; el uzanır, eşya el varana kadar yerinde görünür, sonra elle gelir. `reach_to(nokta)`: kapı, kol gibi şeylere sağ eliyle uzanır (0,55 sn, en uzak anı 0,27 sn). `let_go(&"put")` / `let_go(&"throw")`: koyar, fırlatır; elinden düşende çağrılmaz. `view_scale()`: kendi gözünden, eşyanın kameraya uzaklığı ve boyu bununla çarpılır ki cücenin eli yetişsin. `hide_kind`: `hide_entered`'dan önce `chest`, `bed`, `wardrobe` veya `curtain` |
-| yapay zekâ | `OwnerView`: `look_at_point`, `peek(tür)` (ilk saniye kulpu tutar, sonra açar), `catch_player(gövde)`, `struck()`, `slammed()`; `WAKE_TIME`, `LIE_DOWN_TIME`, `PEEK_TIME`. `CatView`: `look_at_point`, `pounce()`, `WAKE_TIME` |
+| yapay zekâ | `OwnerView`: `look_at_point`, `peek(tür)` (ilk saniye kulpu tutar, sonra açar), `catch_player(gövde)`, `struck()`, `slammed()`, `dazed(saniye)` (yere oturur, başı döner; süre dolduğunda ayaktadır, bu sırada gövdesi yerinde durmalı); `WAKE_TIME`, `LIE_DOWN_TIME`, `PEEK_TIME`. `CatView`: `look_at_point`, `pounce()`, `WAKE_TIME` |
 | ses | `foot_down(ayak, konum)`: ayağın gerçekten yere değdiği an. Adım sesi bununla çalınırsa görüntüyle tam denk gelir. Gürültü sayacı buna bağlı değildir, `PlayerBody.stepped` ile sürer. |
 
 ## Öteki şatoların canlıları
@@ -56,7 +56,7 @@ Hepsi durumunu üstündeki gövdenin `state` (int) alanından her karede okur; a
 ## Hareket listesi
 
 - **Hırsız:** durma, yürüme, koşma, sinsi yürüme, yana ve geri yürüme, olduğu yerde dönme, zıplama ve iniş, boy verme ve alma, uzama yaylanması, konuşma, mırıldanma, konuşana bakma, uzanma, bırakma, fırlatma, büyük eşya taşıma, irkilme, titreme, yakalanma, zindan, sevinme, üzülme, dört saklanma duruşu, dolap aralığından bakma, yüzme, rüzgâra yatma, tutulma, dört bekleme hareketi, göz kırpma.
-- **Şato sahibi:** horlayarak uyku, uyanıp kalkma, fenerle arama, eğilip ve perde aralayıp bakma, birini görünce gösterme, kovalama, yakalama, esneyerek dönme, yatma.
+- **Şato sahibi:** horlayarak uyku, uyanıp kalkma, fenerle arama, eğilip ve perde aralayıp bakma, birini görünce gösterme, kovalama, yakalama, eşya yiyince yere oturup sersemleme, esneyerek dönme, yatma.
 - **Kedi:** kıvrılıp uyuma, kulak kabartma, sıçrayarak uyanma, yürüme, dörtnal, atılma, kaçma, tıslama, süt içme.
 
 ## Dosyalar

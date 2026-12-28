@@ -92,7 +92,7 @@ func test_head_is_at_body_height() -> void:
 
 ## Şato sahibine özel olanlar test_castle_dwellers.gd içinde onun ölçüleriyle denenir.
 func test_every_clip_stays_above_floor() -> void:
-	const OWNERS: Array[String] = ["sleep", "wake", "lie_down", "search", "chase", "spot", "tired", "peek_low", "peek_high", "catch", "struck", "slammed"]
+	const OWNERS: Array[String] = ["sleep", "wake", "lie_down", "search", "chase", "spot", "tired", "peek_low", "peek_high", "catch", "struck", "slammed", "knocked", "dazed", "get_up"]
 	const BONES: Array[int] = [HumanRig.L_HAND, HumanRig.R_HAND, HumanRig.L_FOOT, HumanRig.R_FOOT, HumanRig.HEAD, HumanRig.HIPS]
 	var methods := HumanClips.new().get_script().get_script_method_list() as Array
 	for height: float in [0.5, 1.0, 1.85, 2.7, 7.25]:
