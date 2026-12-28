@@ -1,0 +1,161 @@
+class_name HeistStage
+extends Node3D
+## Testler için küçük bir soygun: şato, boy defteri, etkileşim ve oyuncular. Eşyalar adlarıyla değil
+## özellikleriyle aranır ki seviye planı değişince testler kırılmasın.
+
+const CASTLE := "res://levels/castles/castle_01.tscn"
+
+var interaction := Interaction.new()
+var transfer := HeightTransfer.new()
+var level: Level
+var log: Array = []
+var castles: CastleLoader
+var spawner: NetPlayerSpawner
+
+func _init() -> void:
+	interaction.name = "Interaction"
+	transfer.name = "HeightTransfer"
+
+## Kendi şatosunu kurmaz, açık olan asıl oyunu kullanır. Sahneye eklenmeden önce çağrılır.
+func adopt(world: GameWorld) -> void:
+	transfer.free()
+	interaction.free()
+	interaction = world.get_node(^"Interaction")
+	level = world.castles.castle
+
+func _ready() -> void:
+	if level == null:
+		add_child(transfer)
+		add_child(interaction)
+	for name: StringName in [&"item_picked_up", &"item_dropped", &"item_secured", &"item_broken", &"bait_placed",
+			&"hide_entered", &"hide_exited", &"player_freed", &"inventory_changed", &"noise_made",
+			&"interact_target_changed", &"interact_progress_changed"]:
+		EventBus.connect(name, _record.bind(name))
+
+func _record(...args: Array) -> void:
+	log.append([args.pop_back(), args])
+
+## Ağ denemesinde gövdeleri NetPlayerSpawner açar, şatoyu CastleLoader kurar; ikisi de burada durur.
+func go_online(is_host: bool) -> void:
+	castles = CastleLoader.new()
+	castles.name = "Castles"
+	castles.scene_for_day = func(_day: int) -> String: return CASTLE
+	castles.loaded.connect(func(_day: int) -> void: level = castles.castle)
+	add_child(castles)
+	spawner = NetPlayerSpawner.new()
+	spawner.name = "Players"
+	spawner.player_scene = preload("res://player/player.tscn")
+	for i in Tuning.MAX_PLAYERS:
+		var point := Marker3D.new()
+		point.position = Vector3(12.0 + (i % 2) * 8.0, 0.0, 31.5 + i)
+		spawner.add_child(point)
+	add_child(spawner)
+	if is_host:
+		EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+		while level == null:
+			await get_tree().process_frame
+
+func open(path := CASTLE, day := 1) -> void:
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, day)
+	if level:
+		level.free()
+	level = (load(path) as PackedScene).instantiate()
+	level.day = day
+	add_child(level)
+	await level.wait_navigation()
+	EventBus.castle_ready.emit(day)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, day)
+	await steps(2)
+
+func steps(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+## Bir sinyalin kayda geçen alanları, sırayla.
+func seen(signal_name: StringName) -> Array:
+	return log.filter(func(e: Array) -> bool: return e[0] == signal_name).map(func(e: Array) -> Array: return e[1])
+
+func player(id: int, at := Vector3(0, 0, 0)) -> PlayerBody:
+	var body: PlayerBody = preload("res://player/player.tscn").instantiate()
+	body.peer_id = id
+	body.position = at
+	add_child(body)
+	return body
+
+func set_height(body: PlayerBody, value: float) -> void:
+	body.reset_height(value)
+
+func find(wanted: Callable) -> GameItem:
+	for i in interaction.items.all():
+		if i.state == GameItem.State.RESTING and wanted.call(i):
+			return i
+	return null
+
+func low_item() -> GameItem:
+	return find(func(i: GameItem) -> bool: return not i.is_bait() and not i.large and not i.fragile and not is_high(i))
+
+func high_item() -> GameItem:
+	return find(func(i: GameItem) -> bool: return is_high(i) and not i.large)
+
+func large_item() -> GameItem:
+	return find(func(i: GameItem) -> bool: return i.large and not is_high(i))
+
+func fragile_item() -> GameItem:
+	return find(func(i: GameItem) -> bool: return i.fragile and not i.large and not is_high(i))
+
+func bait() -> GameItem:
+	return find(func(i: GameItem) -> bool: return i.is_bait())
+
+static func is_high(i: GameItem) -> bool:
+	return i.grab_point().y - Tuning.REACH_ABOVE_HEAD > Tuning.HEIGHT_BASE + 0.01
+
+func key_of(i: GameItem) -> StringName:
+	return StringName("item:%d" % i.item_id)
+
+func spot(tag: StringName) -> HideSpot:
+	for m in level.markers(LevelMarker.Kind.HIDE):
+		if m.tag == tag:
+			return interaction.hiding.spot(m.id)
+	return null
+
+## Gövdeyi, noktaya elin yetişeceği boş bir yere koyar ve ona döndürür. Yer yoksa false.
+func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3) -> bool:
+	var probe := CylinderShape3D.new()
+	probe.radius = InteractRules.radius_of(body) + 0.03
+	probe.height = body.height - 0.2
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = probe
+	query.collision_mask = BodyTuning.LAYER_WORLD | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM | BodyTuning.LAYER_DOOR
+	query.exclude = [body.get_rid()]
+	var space := get_world_3d().direct_space_state
+	for i in 8:
+		var distance := lerpf(near, far, i / 7.0)
+		for a in 24:
+			var at := Vector3(point.x, 0.02, point.z) + Vector3.FORWARD.rotated(Vector3.UP, a * TAU / 24.0) * distance
+			query.transform.origin = at + Vector3.UP * (probe.height * 0.5 + 0.1)
+			if not space.intersect_shape(query, 1).is_empty():
+				continue
+			interaction.move_player(body.peer_id, at)
+			body.global_position = at
+			body.rotation.y = atan2(at.x - point.x, at.z - point.z)
+			if not InteractRules.out_of_sight(body, point) and level.room_at(at) == level.room_at(point):
+				await steps(4 if body.is_multiplayer_authority() else 30)
+				return true
+	return false
+
+func offer_for(body: PlayerBody, key: StringName) -> InteractOffer:
+	return interaction.thing(key).offer(body)
+
+## Yanına gidip alır; engel varsa engelin adını, yoksa &"" döndürür.
+func grab(body: PlayerBody, i: GameItem) -> StringName:
+	if not await stand_by(body, i.grab_point()):
+		return &"NO_PLACE"
+	var o := offer_for(body, key_of(i))
+	if o == null:
+		return &"NO_OFFER"
+	interaction.request_interact(body.peer_id, key_of(i))
+	await steps(2)
+	return o.blocker
+
+func hold_check(body: PlayerBody) -> Array:
+	return interaction.items.all_held(body.peer_id)

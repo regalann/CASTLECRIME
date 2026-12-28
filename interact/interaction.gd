@@ -1,0 +1,226 @@
+class_name Interaction
+extends Node3D
+## Eşya, saklanma, kapı ve zindan. Oyun sahnesine bir tane konur, yolu her makinede aynı olmalıdır.
+## castle_ready gelince seviyenin noktalarından kurulur, soygun sürerken çalışır. Bkz. interact/README.md.
+
+const HOST := 1
+const NEAR := 4.5   # m, bundan uzaktaki şeyler nişana bakılmadan elenir
+
+var items := ItemWorld.new()
+var hiding := Hiding.new()
+var jail := Jail.new()
+var input := Interactor.new()
+
+## Kurulu şatonun günü; kurulmadan önce 0.
+var day := 0
+## Soygun sürüyor mu? Başka evrede hiçbir şey alınmaz.
+var is_open := false
+
+var _things: Dictionary[StringName, Interactable] = {}
+var _holder := Node3D.new()
+
+func _ready() -> void:
+	_holder.name = "Things"
+	add_child(_holder)
+	for part: Array in [[items, "Items"], [hiding, "Hiding"], [jail, "Jail"], [input, "Input"]]:
+		part[0].name = part[1]
+		part[0].hub = self
+		add_child(part[0])
+	EventBus.castle_ready.connect(_on_castle_ready)
+	EventBus.phase_changed.connect(_on_phase_changed)
+
+## Kararları bu makine mi veriyor? Bağlantı yokken de doğrudur.
+func is_host() -> bool:
+	return Net.is_host()
+
+func bodies() -> Array[PlayerBody]:
+	var out: Array[PlayerBody] = []
+	for node in get_tree().get_nodes_in_group(&"players"):
+		if node is PlayerBody:
+			out.append(node)
+	return out
+
+func body_of(peer_id: int) -> PlayerBody:
+	for body in bodies():
+		if body.peer_id == peer_id:
+			return body
+	return null
+
+## Yalnızca host: oyuncuyu bir yere koyar.
+func move_player(peer_id: int, to: Vector3) -> void:
+	if Net.is_online() and Net.players.has(peer_id):
+		Net.movement.teleport(peer_id, to)
+		return
+	var body := body_of(peer_id)
+	if body:
+		body.teleport(to)
+
+# --- Şatoya göre kurulum ---
+
+func _on_phase_changed(phase: EventBus.Phase, _new_day: int) -> void:
+	var was_open := is_open
+	is_open = phase == EventBus.Phase.HEIST
+	if was_open and not is_open and is_host():
+		hiding.everyone_out()
+	if phase == EventBus.Phase.LOBBY:  # yeni gün: şato baştan kurulacak
+		hiding.clear()
+		jail.clear()
+		_remove_things()
+
+func _remove_things() -> void:
+	day = 0
+	items.clear()
+	jail.door = null
+	for thing: Interactable in _things.values():
+		thing.queue_free()
+	_things.clear()
+
+func _on_castle_ready(new_day: int) -> void:
+	_remove_things()
+	day = new_day
+	items.build()
+	hiding.build()
+	jail.build()
+	_build_doors()
+	if not is_host():
+		_ask_everything.rpc_id(HOST, day)
+
+func _build_doors() -> void:
+	for marker: LevelMarker in get_tree().get_nodes_in_group(&"level_door"):
+		if marker.tag == &"crawl":
+			continue
+		var is_cell := marker.tag == &"cell"
+		var door: Door = CellDoor.new() if is_cell else Door.new()
+		door.opens_for_creatures = not is_cell
+		door.setup(marker.opening)
+		add_thing(StringName("door:%d" % marker.id), door)
+		door.global_transform = marker.global_transform
+		if is_cell:
+			jail.door = door
+
+## key her makinede aynı olmalıdır; seviye noktasının kimliğinden türetilir.
+func add_thing(key: StringName, thing: Interactable) -> void:
+	thing.key = key
+	thing.hub = self
+	thing.name = String(key).replace(":", "_")
+	_things[key] = thing
+	_holder.add_child(thing)
+
+func thing(key: StringName) -> Interactable:
+	return _things.get(key)
+
+func things_near(at: Vector3) -> Array[Interactable]:
+	var out: Array[Interactable] = []
+	for t: Interactable in _things.values():
+		var where: Vector3 = (t as ItemHandle).item.global_position if t is ItemHandle else t.global_position
+		if t is VanLoad or InteractRules.flat_distance(where, at) < NEAR:
+			out.append(t)
+	return out
+
+# --- İstekler: istemci ister, host karar verir ---
+
+func request_interact(peer_id: int, key: StringName) -> void:
+	if is_host():
+		_interact(peer_id, key, 0.0)
+	else:
+		_ask_interact.rpc_id(HOST, key)
+
+## Eldeki yemi önüne koyar; ganimetse baktığı yöne fırlatır.
+func request_use(peer_id: int, look: Vector3) -> void:
+	if is_host():
+		_use(peer_id, look)
+	else:
+		_ask_use.rpc_id(HOST, look)
+
+func request_drop(peer_id: int) -> void:
+	if is_host():
+		_drop(peer_id)
+	else:
+		_ask_drop.rpc_id(HOST)
+
+func request_select(peer_id: int, slot: int) -> void:
+	if is_host():
+		_select(peer_id, slot)
+	else:
+		_ask_select.rpc_id(HOST, slot)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_interact(key: StringName) -> void:
+	if is_host():
+		_interact(multiplayer.get_remote_sender_id(), key, InteractTuning.HOST_SLACK)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_use(look: Vector3) -> void:
+	if is_host():
+		_use(multiplayer.get_remote_sender_id(), look)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_drop() -> void:
+	if is_host():
+		_drop(multiplayer.get_remote_sender_id())
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_select(slot: int) -> void:
+	if is_host():
+		_select(multiplayer.get_remote_sender_id(), slot)
+
+func _interact(peer_id: int, key: StringName, slack: float) -> void:
+	var target := thing(key)
+	var body := body_of(peer_id)
+	if not is_open or target == null or body == null:
+		return
+	if hiding.is_hidden(peer_id) and not (target is HideSpot and target.occupant == peer_id):
+		return
+	var o := target.offer(body, slack)
+	if o and not o.blocker:
+		target.perform(peer_id)
+
+func _can_use_hands(peer_id: int) -> bool:
+	return is_open and body_of(peer_id) != null and not hiding.is_hidden(peer_id)
+
+func _use(peer_id: int, look: Vector3) -> void:
+	if not _can_use_hands(peer_id):
+		return
+	var item := items.active_item(peer_id)
+	if item and item.is_bait():
+		items.place_bait(peer_id)
+	elif item:
+		items.throw(peer_id, look)
+
+func _drop(peer_id: int) -> void:
+	if _can_use_hands(peer_id):
+		items.put_down(peer_id)
+
+func _select(peer_id: int, slot: int) -> void:
+	if is_open and body_of(peer_id):
+		items.select(peer_id, slot)
+
+## Sesi audio/ masası çalar; sinyali de o ekler, o yüzden varlığına bakılır.
+func play(cue: StringName, at: Vector3) -> void:
+	if EventBus.has_signal(&"sound_requested"):
+		EventBus.emit_signal(&"sound_requested", cue, at)
+
+# --- Durumlar ---
+
+## Yalnızca host: bir şeyin (kapı, kol) durumunu her makinede değiştirir.
+func set_state(key: StringName, state: int) -> void:
+	_sync_state.rpc(day, key, state, false)
+
+@rpc("authority", "call_local", "reliable")
+func _sync_state(for_day: int, key: StringName, state: int, sudden: bool) -> void:
+	var target := thing(key)
+	if for_day != day or target == null or target.state == state:
+		return
+	target.state = state
+	target.on_state_changed(sudden)
+
+## Şatosunu yeni kuran istemci son durumu ister: soygunun ortasında katılmış olabilir.
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_everything(for_day: int) -> void:
+	if not is_host() or for_day != day:
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	items.send_all_to(peer_id)
+	for t: Interactable in _things.values():
+		if t.state != 0:
+			_sync_state.rpc_id(peer_id, day, t.key, t.state, true)

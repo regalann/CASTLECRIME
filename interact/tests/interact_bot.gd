@@ -1,0 +1,61 @@
+class_name InteractBot
+extends Node
+## Ayrı süreçte çalışan istemci; test_interact_net.gd açar. Adres verilmezse hiçbir şey yapmaz.
+##   godot --headless --path . res://interact/tests/interact_bot.tscn -- --address=127.0.0.1:24565 --name=Ada
+
+var stage := HeistStage.new()
+
+func _ready() -> void:
+	var options := {}
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--") and "=" in arg:
+			options[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
+	if not options.has("--address"):
+		return
+	stage.name = "Stage"
+	get_tree().root.add_child.call_deferred(stage)
+	await stage.ready
+	stage.go_online(false)
+	NetTestLink.open(get_tree(), self)
+	EventBus.session_ended.connect(func(_reason: StringName) -> void: get_tree().quit())
+	Net.identity = options.get("--name", "")
+	if Net.join(options["--address"], options.get("--name", "")) != OK:
+		get_tree().quit(1)
+
+func is_ready() -> bool:
+	return stage.interaction.day == 1 and stage.spawner.local_body() != null
+
+func interact(key: StringName) -> void:
+	stage.interaction.request_interact(Net.my_id(), key)
+
+func use(look: Vector3) -> void:
+	stage.interaction.request_use(Net.my_id(), look)
+
+func select(slot: int) -> void:
+	stage.interaction.request_select(Net.my_id(), slot)
+
+## Bu makinede görünen durum: host'unkiyle karşılaştırılır.
+func report() -> Dictionary:
+	return snapshot(stage)
+
+static func snapshot(from: HeistStage) -> Dictionary:
+	var hub := from.interaction
+	var out := {"items": {}, "doors": {}, "hidden": {}, "jailed": {}, "active": {}, "inventory": from.seen(&"inventory_changed").back()}
+	for i in hub.items.all():
+		if i.state != GameItem.State.RESTING:
+			out.items[i.item_id] = [i.state, i.holder, i.slot, i.value]
+	for id: int in Net.players:
+		out.hidden[id] = hub.hiding.is_hidden(id) and not from.spawner.bodies[id].visible
+		out.jailed[id] = hub.jail.has(id)
+		out.active[id] = hub.items.active_slot(id)
+	for m in from.level.markers(LevelMarker.Kind.DOOR):
+		var door := hub.thing(StringName("door:%d" % m.id))
+		if door and door.state != Door.CLOSED:
+			out.doors[m.id] = door.state
+	return out
+
+func place_of(item_id: int) -> Vector3:
+	return stage.interaction.items.item(item_id).global_position
+
+func where() -> Vector3:
+	return stage.spawner.local_body().global_position

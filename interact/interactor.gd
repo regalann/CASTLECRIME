@@ -1,0 +1,100 @@
+class_name Interactor
+extends Node
+## Bu makinedeki oyuncunun eli: nişandaki şeyi bulur, ipucunu yayar, tuşları host'a isteğe çevirir.
+## Yerel oyuncuyu PlayerRig'inden tanır; ayrıca bağlanması gerekmez.
+
+var hub: Interaction
+var _rig: PlayerRig
+var _shown: InteractOffer
+var _hold_key: StringName
+var _hold_time := 0.0
+var _progress := 0.0
+
+func local_body() -> PlayerBody:
+	return _rig.get_parent() as PlayerBody if is_instance_valid(_rig) and _rig.is_inside_tree() else null
+
+## Gövde yerel oyuncununsa kamerası, değilse null.
+func camera_of(body: PlayerBody) -> Camera3D:
+	return _rig.camera if local_body() == body else null
+
+func _physics_process(delta: float) -> void:
+	if local_body() == null:
+		_rig = _find_rig()
+	var body := local_body()
+	if body == null or not hub.is_open or not _rig.controls_enabled:
+		_show(null)
+		_set_progress(0.0)
+		return
+	var best := best_offer(body, _rig.camera.global_position, _rig.look_direction())
+	_show(best[1])
+	_read_keys(body, best[0], best[1], delta)
+
+func _find_rig() -> PlayerRig:
+	for body in hub.bodies():
+		for child in body.get_children():
+			if child is PlayerRig and not child.is_queued_for_deletion():
+				Controls.ensure_actions()
+				return child
+	return null
+
+## Nişana en yakın öneri: [anahtar, InteractOffer] ya da [&"", null].
+func best_offer(body: PlayerBody, eye: Vector3, look: Vector3) -> Array:
+	var best: Array = [&"", null]
+	var fallback: Array = [&"", null]
+	var best_miss := INF
+	for thing in hub.things_near(body.global_position):
+		var o := thing.offer(body)
+		if o == null:
+			continue
+		if o.anywhere:
+			fallback = [thing.key, o]
+			continue
+		var miss := InteractRules.aim_miss(eye, look, o.aim_at)
+		# Geniş hedefler (kapı) küçük eşyanın önüne geçmesin: ıskalama payına göre karşılaştırılır.
+		if miss <= o.aim_radius and miss / o.aim_radius < best_miss:
+			best_miss = miss / o.aim_radius
+			best = [thing.key, o]
+	if hub.hiding.is_hidden(body.peer_id) or best[1] == null or (fallback[1] and best[1].blocker):
+		return fallback if fallback[1] or hub.hiding.is_hidden(body.peer_id) else best
+	return best
+
+func _read_keys(body: PlayerBody, key: StringName, o: InteractOffer, delta: float) -> void:
+	var can := o != null and not o.blocker
+	if Input.is_action_just_pressed(Controls.INTERACT) and can:
+		if o.hold_time <= 0.0:
+			hub.request_interact(body.peer_id, key)
+		else:
+			_hold_key = key
+			_hold_time = 0.0
+	if _hold_key:
+		if not can or key != _hold_key or not Input.is_action_pressed(Controls.INTERACT):
+			_hold_key = &""
+			_set_progress(0.0)
+		else:
+			_hold_time += delta
+			_set_progress(minf(_hold_time / o.hold_time, 1.0))
+			if _hold_time >= o.hold_time:
+				_hold_key = &""
+				_set_progress(0.0)
+				hub.request_interact(body.peer_id, key)
+	if Input.is_action_just_pressed(Controls.USE_ITEM):
+		hub.request_use(body.peer_id, _rig.look_direction())
+	if Input.is_action_just_pressed(Controls.DROP_ITEM):
+		hub.request_drop(body.peer_id)
+	for slot in InteractTuning.POCKETS:
+		if Input.is_action_just_pressed([Controls.SLOT_1, Controls.SLOT_2, Controls.SLOT_3][slot]):
+			hub.request_select(body.peer_id, slot)
+
+func _show(o: InteractOffer) -> void:
+	if o == _shown or (o and o.same_as(_shown)):
+		return
+	_shown = o
+	if o:
+		EventBus.interact_target_changed.emit(o.action, o.subject, o.value, o.blocker, o.needed_height)
+	else:
+		EventBus.interact_target_changed.emit(&"", &"", 0, &"", 0.0)
+
+func _set_progress(ratio: float) -> void:
+	if ratio != _progress:
+		_progress = ratio
+		EventBus.interact_progress_changed.emit(ratio)
