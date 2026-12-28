@@ -22,7 +22,8 @@ enum {
 	GROUND,      ## x: 1 ise kalça yerden y metre yukarıdadır (yatmak, oturmak); 0 ise ayakta
 	COUNT,
 	## Aşağıdakiler yalnızca yazarken: iki tarafa birden aynı değeri verir.
-	SHOULDERS, HANDS, ELBOWS, WRISTS, FEET, ANKLES,
+	## Öteki canlıların kanal sayılarıyla çakışmasın diye uzaktan başlar.
+	SHOULDERS = 100, HANDS, ELBOWS, WRISTS, FEET, ANKLES,
 }
 
 const PAIRS := {

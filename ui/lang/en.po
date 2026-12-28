@@ -82,6 +82,12 @@ msgstr "You're stuck! Call for help!"
 msgid "OWNER_DEAF"
 msgstr "Can't hear a thing"
 
+msgid "MENU_HOST_STEAM"
+msgstr "Host on Steam"
+
+msgid "MENU_INVITE"
+msgstr "Invite"
+
 msgid "MENU_HOST"
 msgstr "Host"
 

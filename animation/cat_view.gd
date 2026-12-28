@@ -5,7 +5,6 @@ extends Node3D
 
 signal foot_down(leg: int, position: Vector3)
 
-const MODEL := preload("res://assets/characters/cat.glb")
 ## Uyanıp zıplaması (sn). Bu sürede gövde yerinde durmalı.
 const WAKE_TIME := 0.7
 const LOOK_TIME := 2.0
@@ -39,9 +38,10 @@ func _ready() -> void:
 	top_level = true
 	_body = get_parent() as Node3D
 	if _body == null:
-		_body = self
+		_body = BodyMotion.stand_in(self)
 	motion = BodyMotion.new(_body)
-	var model := MODEL.instantiate()
+	var home := CastleLook.castle_id(self)
+	var model := CastleLook.cat(home).instantiate()
 	add_child(model)
 	var skeleton := model.find_children("*", "Skeleton3D")[0] as Skeleton3D
 	rig = QuadRig.new(skeleton)
@@ -52,10 +52,10 @@ func _ready() -> void:
 	stepper.reach = 0.16
 	stepper.foot_down.connect(func(leg: int, at: Vector3) -> void: foot_down.emit(leg, at))
 	face = FaceParts.attach(skeleton, Vector3(0.062, 0.068, 0.174), Vector3(0.036, 0.040, 0.026),
-			Color("c9702f"), Vector3(0.0, -0.012, 0.178), Vector3(0.024, 0.026, 0.022))
+			Color("35353f") if home == CastleLook.BLACK_CAT_CASTLE else Color("c9702f"), Vector3(0.0, -0.012, 0.178), Vector3(0.024, 0.026, 0.022))
 	EventBus.cat_state_changed.connect(_on_state_changed)
 	# Soygun ortasında katılan oyuncu sinyali kaçırmış olabilir.
-	var now: Variant = _body.get(&"state") if _body != self else null
+	var now: Variant = _body.get(&"state")
 	state = now if now is int else EventBus.CatState.SLEEPING
 	_choose_clip(true)
 

@@ -33,7 +33,8 @@ func before_each() -> void:
 func after_each() -> void:
 	Engine.physics_ticks_per_second = 60
 	Controls.crouch_toggles = false
-	for action: StringName in [Controls.GIVE_HEIGHT, Controls.MOVE_BACK, Controls.JUMP, Controls.CROUCH]:
+	for action: StringName in [Controls.GIVE_HEIGHT, Controls.MOVE_BACK, Controls.JUMP, Controls.CROUCH,
+			Controls.HUM]:
 		press(action, false)
 	left_trigger(0.0)
 	await frames(2)
@@ -189,3 +190,29 @@ func test_camera_does_not_glide_on_teleport() -> void:
 	await frames(2)
 	await get_tree().process_frame
 	near("ışınlanınca kamera da orada", rig.camera.global_position.z, me.global_position.z, 0.05)
+
+func test_humming_is_heard_like_talking_until_the_key_or_the_controls_go() -> void:
+	add_child(Humming.new())
+	var heard: Array = []
+	var changes: Array = []
+	var on_noise := func(_position: Vector3, loudness: float, kind: EventBus.NoiseKind, id: int) -> void:
+		if kind == EventBus.NoiseKind.VOICE:
+			heard.append([id, loudness])
+	var on_change := func(id: int, on: bool) -> void: changes.append([id, on])
+	EventBus.noise_made.connect(on_noise)
+	EventBus.humming_changed.connect(on_change)
+	press(Controls.HUM, true)
+	await frames(35)
+	check("en az iki kez duyuldu", heard.size() >= 2)
+	check("mırıldananın sesi, konuşma şiddetinde", heard.all(func(n: Array) -> bool: return n == [1, Tuning.VOICE_NORMAL]))
+	press(Controls.HUM, false)
+	await frames(3)
+	heard.clear()
+	await frames(20)
+	equal("bırakınca susar", heard, [])
+	press(Controls.HUM, true)
+	await frames(3)
+	rig.controls_enabled = false
+	equal("menü açılınca susar", changes, [[1, true], [1, false], [1, true], [1, false]])
+	EventBus.noise_made.disconnect(on_noise)
+	EventBus.humming_changed.disconnect(on_change)

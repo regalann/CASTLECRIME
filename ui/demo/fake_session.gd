@@ -4,6 +4,10 @@ extends UiSession
 
 const NAMES: Array[String] = ["Mert", "Ayşe", "Can", "Zeynep", "Deniz"]
 
+## Steam düğmelerini denemek için.
+@export var steam := false
+
+var invites := 0
 var _active := false
 var _host := true
 var _name := NAMES[0]
@@ -29,6 +33,22 @@ func join(address: String, player_name: String) -> Error:
 func leave() -> void:
 	_active = false
 	ended.emit(&"net_left")
+
+
+func has_steam() -> bool:
+	return steam
+
+
+func host_steam() -> Error:
+	return host("Steam")
+
+
+func can_invite() -> bool:
+	return steam and _active
+
+
+func invite() -> void:
+	invites += 1
 
 
 func is_host() -> bool:

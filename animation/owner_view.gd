@@ -3,7 +3,6 @@ extends HumanView
 ## Şato sahibinin görüntüsü. Gövdesinin altına konur; durumu EventBus.owner_state_changed'den alır,
 ## yürüyüş ve koşu gövdenin yer değişiminden çıkar.
 
-const MODEL := preload("res://assets/characters/owner.glb")
 const LANTERN := preload("res://assets/props/lantern.glb")
 ## Uyanıp ayağa kalkması ve yeniden yatması (sn). Bu sürede gövde yerinde durmalı.
 const WAKE_TIME := 2.2
@@ -16,6 +15,8 @@ const LANTERN_HANG := 0.34   # m, fenerin tabanı elin bu kadar altında
 @export var bed: Node3D
 ## Yatağın, üstüne yatılan yüzünün yüksekliği (m).
 @export var bed_top := 0.6
+## Kıyafetin hangi şatonunki olduğu. Boşsa günün şatosu; eklenmeden önce yazılır.
+@export var castle: StringName
 
 var state := EventBus.OwnerState.SLEEPING
 
@@ -29,13 +30,13 @@ func _ready() -> void:
 	foot_spread = 0.12
 	bulk = 0.35
 	walk_speed = 2.4
-	_set_model(MODEL)
+	_set_model(CastleLook.owner(castle if castle else CastleLook.castle_id(self)))
 	face = FaceParts.attach(_skeleton, Vector3(0.075, 0.24, 0.177), Vector3(0.062, 0.072, 0.052),
 			Color("c98a63"), Vector3(0.0, 0.062, 0.176), Vector3(0.06, 0.05, 0.012))
 	_make_lantern()
 	EventBus.owner_state_changed.connect(set_state)
 	# Soygun ortasında katılan oyuncu sinyali kaçırmış olabilir.
-	var now: Variant = _body.get(&"state") if _body != self else null
+	var now: Variant = _body.get(&"state")
 	state = now if now is int else EventBus.OwnerState.SLEEPING
 	_in_bed = 0.0
 	match state:
