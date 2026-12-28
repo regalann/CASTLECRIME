@@ -153,7 +153,7 @@ func _draw_bars(ink: Ink, foot: Vector2, tall: float) -> void:
 
 ## Ağızdan çıkan ses: ince sesli kısa ve sık, kalın sesli iri çizgiler.
 func _draw_voice(ink: Ink, at: Vector2, height: float) -> void:
-	var deep := clampf(remap(height, Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX, 0.35, 1.5), 0.35, 1.5)
+	var deep := clampf(remap(height, Tuning.HEIGHT_SMALL, Tuning.HEIGHT_TALL, 0.35, 1.5), 0.35, 1.5)
 	for i in 3:
 		var pulse := 0.6 + 0.4 * sin(_time * 14.0 / deep - i * 1.3)
 		var tall := (0.07 + 0.07 * i) * per_metre * deep * pulse

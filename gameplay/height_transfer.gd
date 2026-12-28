@@ -83,9 +83,6 @@ func _flow(giver: int, receiver: int, bodies: Dictionary[int, Node3D], delta: fl
 	if _heights[giver] <= Tuning.HEIGHT_MIN + 0.0001:
 		_stop(giver, EventBus.HeightStop.GIVER_AT_MIN)
 		return
-	if _heights[receiver] >= Tuning.HEIGHT_MAX - 0.0001:
-		_stop(giver, EventBus.HeightStop.RECEIVER_AT_MAX)
-		return
 	var result := HeightRules.transfer(_heights[giver], _heights[receiver], Tuning.TRANSFER_RATE * delta)
 	_heights[giver] = result[0]
 	_heights[receiver] = result[1]

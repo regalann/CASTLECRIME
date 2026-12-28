@@ -122,7 +122,7 @@ func spot(tag: StringName) -> HideSpot:
 func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3) -> bool:
 	var probe := CylinderShape3D.new()
 	probe.radius = InteractRules.radius_of(body) + 0.03
-	probe.height = body.height - 0.2
+	probe.height = minf(body.height, 3.7) - 0.2   # alçak odada gövde tavana kadar uzar
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = probe
 	query.collision_mask = BodyTuning.LAYER_WORLD | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM | BodyTuning.LAYER_DOOR

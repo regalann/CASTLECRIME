@@ -38,7 +38,7 @@ func check_castle(day: int) -> void:
 
 ## Bu kadar kişi her eşyaya yetişir; kalabalık ekibin eşyaları daha yukarıdadır.
 func check_loot(players: int) -> void:
-	var tallest := Tuning.HEIGHT_BASE + (players - 1) * (Tuning.HEIGHT_BASE - Tuning.HEIGHT_MIN)
+	var tallest := HeightRules.tallest_possible(players)
 	var high := 0
 	var space := level.get_world_3d().direct_space_state
 	for m in level.markers(K.LOOT) + level.markers(K.TOOL):

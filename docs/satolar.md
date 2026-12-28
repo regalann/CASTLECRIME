@@ -23,6 +23,21 @@ Sıra ve etiketler `core/castles.gd`, sayılar `core/castle_tuning.gd`, boy hesa
 
 - **Ganimet payı:** şatodaki toplam, 1. gün hedefin 3 katı, 10. gün 2 katıdır; sonlara doğru hata payı azalır. Normal boyla alınabilenler beş kişilik hedefin 0,40-0,49'udur: tek kişi kazanabilir, iki ve daha çok kişi boy aktarmadan kazanamaz.
 - **Az kişiyle:** hedef 5, 4, 3, 2, 1 kişi için %100, 85, 70, 55 ve 35'tir. Soygun başlarken belirlenir. Biri ayrılırsa düşer, geri dönerse eski hâline gelir; hiçbir zaman soygun başındaki sayının hedefini aşmaz, yeni katılan artırmaz.
+- **Yükseklikler kişi sayısına göre [E]:** kalabalık ekipte eşyalar çok daha yukarıdadır, iki kişiyle iki kişinin yetişeceği yere iner. Sayılar varsayımdır [V]:
+
+  | Kişi | Çıkılabilen en büyük boy | En yüksek eşyanın istediği boy | En az kaç arkadaşın boyu gerekir |
+  |---|---|---|---|
+  | 1 | 1,85 m | 1,80 m | hiç |
+  | 2 | 3,20 m | 2,65 m | 1 |
+  | 3 | 4,55 m | 3,60 m | 2 |
+  | 4 | 5,90 m | 4,45 m | 2 |
+  | 5 | 7,25 m | 5,80 m | 3 |
+
+  - 4 ve 5 kişide en yüksek eşya bir kişi eksikken de alınabilir; biri zindandayken ya da gözcüyken oyun durmaz.
+  - Planlar 2,00-2,65 m arası bir boy yazar; gerçeğini `HeightRules.needed_height(plandaki, kişi, tavan)` verir. 2,00 m isteyen eşya kalabalıkta da tek arkadaşla alınır, 2,65 m isteyen en yükseğe çıkar, aradakiler oranla. Normal boyla alınan eşya hiç yükselmez.
+  - Alçak tavanlı odada eşya tavana göre kesilir. En yüksek ve en değerli eşyalar bu yüzden duvarı yüksek odalarda durur; her şatoda böyle odalar vardır.
+  - Kişi sayısı, hedefi belirleyen sayıdır ve `crew_size_changed(players)` ile duyurulur. Lobide artıp azalabilir. Soygunda yalnızca azalınca duyurulur: raflar iner, bir daha yükselmez, kalanlar her şeye yetişir.
+  - Engellerdeki boylar (2,20 / 2,35 / 1,35 m) kişi sayısıyla değişmez.
 - **Kaybedince** ekip bölümünün ilk şatosuna döner: 1-3, 4-6, 7-10. Her seferinde 1. şatoya dönülseydi son şatoları neredeyse kimse görmezdi.
 - **10. gün kazanılınca** oyun biter (`Phase.VICTORY`), sonra 1. günden yeniden başlanabilir. Sonsuz mod sonraki iş.
 - Hiçbir engel hedefi veya süreyi değiştirmez. Engeller yalnızca gürültü çıkarır, eşya düşürtür, yolu kapatır ya da gürültüyü örter.
