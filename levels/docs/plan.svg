@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 1270" font-family="sans-serif">
+<rect width="1260" height="1270" fill="#f6f2ea"/><g transform="translate(30,30)">
+<rect x="0" y="0" width="210" height="270" fill="#fffdf8" stroke="#3b3a40" stroke-width="7"/>
+<rect x="210" y="0" width="330" height="270" fill="#fffdf8" stroke="#3b3a40" stroke-width="7"/>
+<rect x="540" y="0" width="360" height="270" fill="#fffdf8" stroke="#3b3a40" stroke-width="7"/>
+<rect x="900" y="0" width="150" height="270" fill="#e3e5ea" stroke="#3b3a40" stroke-width="7"/>
+<rect x="1050" y="0" width="150" height="270" fill="#e3e5ea" stroke="#3b3a40" stroke-width="7"/>
+<rect x="0" y="270" width="1200" height="90" fill="#fffdf8" stroke="#3b3a40" stroke-width="7"/>
+<rect x="0" y="360" width="270" height="210" fill="#e3e5ea" stroke="#3b3a40" stroke-width="7"/>
+<rect x="0" y="570" width="270" height="210" fill="#fffdf8" stroke="#3b3a40" stroke-width="7"/>
+<rect x="270" y="360" width="420" height="420" fill="#fffdf8" stroke="#3b3a40" stroke-width="7"/>
+<rect x="690" y="360" width="240" height="210" fill="#fffdf8" stroke="#3b3a40" stroke-width="7"/>
+<rect x="930" y="360" width="270" height="210" fill="#fffdf8" stroke="#3b3a40" stroke-width="7"/>
+<rect x="690" y="570" width="300" height="210" fill="#fffdf8" stroke="#3b3a40" stroke-width="7"/>
+<rect x="990" y="570" width="210" height="210" fill="#e3e5ea" stroke="#3b3a40" stroke-width="7"/>
+<rect x="0" y="780" width="1200" height="360" fill="#dfe8d3" stroke="#3b3a40" stroke-width="7"/>
+<path d="M96 270L144 270" stroke="#fffdf8" stroke-width="8"/>
+<path d="M351 270L399 270" stroke="#fffdf8" stroke-width="8"/>
+<path d="M684 270L756 270" stroke="#fffdf8" stroke-width="8"/>
+<path d="M951 270L999 270" stroke="#fffdf8" stroke-width="8"/>
+<path d="M210 171L210 219" stroke="#fffdf8" stroke-width="8"/>
+<path d="M540 111L540 159" stroke="#fffdf8" stroke-width="8"/>
+<path d="M900 66L900 114" stroke="#fffdf8" stroke-width="8"/>
+<path d="M1050 156L1050 204" stroke="#7c7f88" stroke-width="8"/>
+<path d="M111 360L159 360" stroke="#fffdf8" stroke-width="8"/>
+<path d="M444 360L516 360" stroke="#fffdf8" stroke-width="8"/>
+<path d="M786 360L834 360" stroke="#fffdf8" stroke-width="8"/>
+<path d="M946 360L991 360" stroke="#fffdf8" stroke-width="8"/>
+<path d="M270 441L270 489" stroke="#fffdf8" stroke-width="8"/>
+<path d="M36 570L84 570" stroke="#fffdf8" stroke-width="8"/>
+<path d="M270 651L270 699" stroke="#fffdf8" stroke-width="8"/>
+<path d="M690 426L690 474" stroke="#fffdf8" stroke-width="8"/>
+<path d="M690 651L690 699" stroke="#fffdf8" stroke-width="8"/>
+<path d="M726 570L774 570" stroke="#fffdf8" stroke-width="8"/>
+<path d="M930 456L930 504" stroke="#fffdf8" stroke-width="8"/>
+<path d="M990 651L990 699" stroke="#fffdf8" stroke-width="8"/>
+<path d="M435 780L525 780" stroke="#fffdf8" stroke-width="8"/>
+<path d="M1035 570L1065 570" stroke="#e0407b" stroke-width="8"/>
+<path d="M45 780L75 780" stroke="#e0407b" stroke-width="8"/>
+<rect x="6" y="60" width="18" height="150" fill="#c9ad91" />
+<rect x="24" y="216" width="42" height="42" fill="#f0d48a" />
+<rect x="150" y="6" width="30" height="15" fill="#f0d48a" />
+<rect x="178" y="84" width="24" height="36" fill="#3f9c7d" />
+<rect x="322" y="114" width="105" height="42" fill="#c9ad91" />
+<rect x="261" y="6" width="78" height="27" fill="#a9adb8" />
+<rect x="420" y="6" width="90" height="18" fill="#c9ad91" />
+<rect x="521" y="210" width="15" height="30" fill="#f0d48a" />
+<rect x="216" y="54" width="21" height="42" fill="#3f9c7d" />
+<rect x="630" y="114" width="180" height="42" fill="#c9ad91" />
+<rect x="645" y="93" width="150" height="12" fill="#c9ad91" />
+<rect x="645" y="165" width="150" height="12" fill="#c9ad91" />
+<rect x="585" y="6" width="30" height="15" fill="#f0d48a" />
+<rect x="825" y="6" width="30" height="15" fill="#f0d48a" />
+<rect x="693" y="6" width="54" height="9" fill="#3f9c7d" />
+<rect x="981" y="9" width="48" height="24" fill="#c9ad91" />
+<rect x="908" y="198" width="24" height="36" fill="#3f9c7d" />
+<rect x="1170" y="60" width="24" height="60" fill="#c9ad91" />
+<rect x="232" y="274" width="15" height="15" fill="#a9adb8" />
+<rect x="548" y="341" width="15" height="15" fill="#a9adb8" />
+<rect x="878" y="341" width="15" height="15" fill="#a9adb8" />
+<rect x="273" y="339" width="24" height="15" fill="#c9ad91" />
+<rect x="6" y="300" width="15" height="30" fill="#f0d48a" />
+<rect x="594" y="276" width="42" height="21" fill="#3f9c7d" />
+<rect x="1185" y="288" width="9" height="54" fill="#3f9c7d" />
+<rect x="231" y="531" width="30" height="30" fill="#a9adb8" />
+<rect x="6" y="492" width="18" height="48" fill="#c9ad91" />
+<rect x="114" y="459" width="42" height="42" fill="#c9ad91" />
+<rect x="6" y="411" width="15" height="30" fill="#f0d48a" />
+<rect x="189" y="366" width="42" height="21" fill="#3f9c7d" />
+<rect x="159" y="708" width="72" height="60" fill="#3f9c7d" />
+<rect x="145" y="758" width="15" height="15" fill="#c9ad91" />
+<rect x="225" y="576" width="30" height="15" fill="#f0d48a" />
+<rect x="114" y="576" width="42" height="21" fill="#3f9c7d" />
+<rect x="6" y="657" width="24" height="36" fill="#3f9c7d" />
+<rect x="363" y="468" width="24" height="24" fill="#a9adb8" />
+<rect x="363" y="648" width="24" height="24" fill="#a9adb8" />
+<rect x="573" y="468" width="24" height="24" fill="#a9adb8" />
+<rect x="573" y="648" width="24" height="24" fill="#a9adb8" />
+<rect x="450" y="555" width="60" height="30" fill="#c9ad91" />
+<rect x="441" y="507" width="78" height="24" fill="#c9ad91" />
+<rect x="441" y="609" width="78" height="24" fill="#c9ad91" />
+<rect x="279" y="753" width="18" height="18" fill="#c9ad91" />
+<rect x="579" y="366" width="72" height="24" fill="#f0d48a" />
+<rect x="669" y="555" width="15" height="30" fill="#f0d48a" />
+<rect x="276" y="555" width="15" height="30" fill="#f0d48a" />
+<rect x="348" y="765" width="54" height="9" fill="#3f9c7d" />
+<rect x="588" y="765" width="54" height="9" fill="#3f9c7d" />
+<rect x="765" y="458" width="90" height="15" fill="#c9ad91" />
+<rect x="864" y="534" width="48" height="24" fill="#c9ad91" />
+<rect x="867" y="366" width="36" height="15" fill="#f0d48a" />
+<rect x="696" y="504" width="15" height="30" fill="#f0d48a" />
+<rect x="696" y="372" width="24" height="36" fill="#3f9c7d" />
+<rect x="810" y="543" width="42" height="21" fill="#3f9c7d" />
+<rect x="901" y="661" width="27" height="27" fill="#c9ad91" />
+<rect x="701" y="754" width="15" height="15" fill="#a9adb8" />
+<rect x="765" y="759" width="30" height="15" fill="#f0d48a" />
+<rect x="840" y="759" width="30" height="15" fill="#f0d48a" />
+<rect x="918" y="765" width="54" height="9" fill="#3f9c7d" />
+<rect x="1140" y="576" width="30" height="18" fill="#c9ad91" />
+<rect x="1176" y="660" width="18" height="30" fill="#f0d48a" />
+<rect x="1080" y="759" width="30" height="15" fill="#f0d48a" />
+<rect x="996" y="729" width="24" height="36" fill="#3f9c7d" />
+<rect x="1128" y="364" width="68" height="66" fill="#a9adb8" />
+<rect x="936" y="516" width="24" height="36" fill="#3f9c7d" />
+<rect x="444" y="960" width="72" height="120" fill="#c9ad91" />
+<rect x="855" y="885" width="90" height="90" fill="#a9adb8" />
+<rect x="150" y="879" width="60" height="42" fill="#c9ad91" />
+<path d="M1002 364L1002 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1012 364L1012 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1023 364L1023 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1034 364L1034 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1044 364L1044 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1055 364L1055 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1065 364L1065 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1075 364L1075 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1086 364L1086 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1096 364L1096 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1107 364L1107 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1118 364L1118 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1128 364L1128 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 431L1128 431" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 438L1128 438" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 446L1128 446" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 453L1128 453" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 461L1128 461" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 469L1128 469" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 476L1128 476" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 484L1128 484" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 491L1128 491" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 499L1128 499" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 507L1128 507" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 514L1128 514" stroke="#7c7f88" stroke-width="2"/>
+<path d="M1195 522L1128 522" stroke="#7c7f88" stroke-width="2"/>
+<text x="105" y="179" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Kiler</text>
+<text x="375" y="179" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Mutfak</text>
+<text x="720" y="179" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Yemek Odası</text>
+<text x="975" y="179" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Nöbetçi Odası</text>
+<text x="1125" y="179" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Zindan</text>
+<text x="600" y="321" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Servis Koridoru</text>
+<text x="135" y="509" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Silah Odası</text>
+<text x="135" y="719" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Misafir Odası</text>
+<text x="480" y="614" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Büyük Salon</text>
+<text x="810" y="509" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Kütüphane</text>
+<text x="1065" y="509" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Merdiven Holü</text>
+<text x="840" y="719" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Galeri</text>
+<text x="1095" y="719" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Hazine Odası</text>
+<text x="600" y="1004" font-size="20" text-anchor="middle" fill="#2b2a30" font-weight="bold">Avlu</text>
+<circle cx="16" cy="105" r="7" fill="#e9b10a"/>
+<circle cx="16" cy="165" r="7" fill="#e9b10a"/>
+<circle cx="165" cy="14" r="7" fill="#d9480f"/>
+<text x="165" y="40" font-size="14" text-anchor="middle" fill="#a8380a" >2,20</text>
+<circle cx="438" cy="15" r="7" fill="#fff" stroke="#2b6cb0" stroke-width="3"/>
+<circle cx="408" cy="135" r="7" fill="#fff" stroke="#2b6cb0" stroke-width="3"/>
+<circle cx="348" cy="135" r="7" fill="#e9b10a"/>
+<circle cx="489" cy="15" r="7" fill="#e9b10a"/>
+<circle cx="528" cy="225" r="7" fill="#d9480f"/>
+<text x="496" y="230" font-size="14" text-anchor="middle" fill="#a8380a" >2,45</text>
+<circle cx="642" cy="135" r="7" fill="#e9b10a"/>
+<circle cx="798" cy="135" r="7" fill="#e9b10a"/>
+<circle cx="600" cy="14" r="7" fill="#d9480f"/>
+<text x="600" y="40" font-size="14" text-anchor="middle" fill="#a8380a" >2,00</text>
+<circle cx="840" cy="14" r="7" fill="#d9480f"/>
+<text x="840" y="40" font-size="14" text-anchor="middle" fill="#a8380a" >2,65</text>
+<circle cx="1005" cy="21" r="7" fill="#e9b10a"/>
+<circle cx="285" cy="346" r="7" fill="#e9b10a"/>
+<circle cx="14" cy="315" r="7" fill="#d9480f"/>
+<text x="46" y="320" font-size="14" text-anchor="middle" fill="#a8380a" >2,20</text>
+<circle cx="246" cy="546" r="7" fill="#e9b10a"/>
+<circle cx="16" cy="516" r="7" fill="#e9b10a"/>
+<circle cx="14" cy="426" r="7" fill="#d9480f"/>
+<text x="46" y="431" font-size="14" text-anchor="middle" fill="#a8380a" >2,45</text>
+<circle cx="153" cy="765" r="7" fill="#e9b10a"/>
+<circle cx="240" cy="584" r="7" fill="#d9480f"/>
+<text x="240" y="610" font-size="14" text-anchor="middle" fill="#a8380a" >2,00</text>
+<circle cx="462" cy="570" r="7" fill="#e9b10a"/>
+<circle cx="288" cy="762" r="7" fill="#e9b10a"/>
+<circle cx="615" cy="378" r="7" fill="#d9480f"/>
+<text x="615" y="405" font-size="14" text-anchor="middle" fill="#a8380a" >2,65</text>
+<circle cx="676" cy="570" r="7" fill="#d9480f"/>
+<text x="644" y="575" font-size="14" text-anchor="middle" fill="#a8380a" >2,45</text>
+<circle cx="284" cy="570" r="7" fill="#d9480f"/>
+<text x="316" y="575" font-size="14" text-anchor="middle" fill="#a8380a" >2,20</text>
+<circle cx="888" cy="546" r="7" fill="#e9b10a"/>
+<circle cx="885" cy="374" r="7" fill="#d9480f"/>
+<text x="885" y="400" font-size="14" text-anchor="middle" fill="#a8380a" >2,65</text>
+<circle cx="704" cy="519" r="7" fill="#d9480f"/>
+<text x="736" y="524" font-size="14" text-anchor="middle" fill="#a8380a" >2,00</text>
+<circle cx="915" cy="675" r="13" fill="#f08a24"/><text x="915" y="657" font-size="15" text-anchor="middle" fill="#a8560a" font-weight="bold">Kedi</text>
+<circle cx="708" cy="762" r="7" fill="#e9b10a"/>
+<circle cx="780" cy="766" r="7" fill="#d9480f"/>
+<text x="780" y="750" font-size="14" text-anchor="middle" fill="#a8380a" >2,20</text>
+<circle cx="855" cy="766" r="7" fill="#d9480f"/>
+<text x="855" y="750" font-size="14" text-anchor="middle" fill="#a8380a" >2,45</text>
+<circle cx="1155" cy="585" r="7" fill="#e9b10a"/>
+<circle cx="1185" cy="675" r="7" fill="#d9480f"/>
+<text x="1153" y="680" font-size="14" text-anchor="middle" fill="#a8380a" >2,65</text>
+<circle cx="1095" cy="766" r="7" fill="#d9480f"/>
+<text x="1095" y="750" font-size="14" text-anchor="middle" fill="#a8380a" >2,45</text>
+<circle cx="966" cy="544" r="13" fill="#a01c2c"/><text x="1012" y="550" font-size="15" text-anchor="middle" fill="#a01c2c" font-weight="bold">Sahip</text>
+<circle cx="360" cy="945" r="8" fill="#2b6cb0"/>
+<circle cx="345" cy="1020" r="8" fill="#2b6cb0"/>
+<circle cx="360" cy="1095" r="8" fill="#2b6cb0"/>
+<circle cx="600" cy="945" r="8" fill="#2b6cb0"/>
+<circle cx="600" cy="1095" r="8" fill="#2b6cb0"/>
+<text x="480" y="1025" font-size="16" text-anchor="middle" fill="#2b2a30" font-weight="bold">Araba</text>
+<circle cx="8" cy="1183" r="8" fill="#e9b10a"/><text x="22" y="1188" font-size="16" fill="#2b2a30">eşya, boy istemez</text>
+<circle cx="193" cy="1183" r="8" fill="#d9480f"/><text x="207" y="1188" font-size="16" fill="#2b2a30">eşya ve gereken boy (m)</text>
+<circle cx="423" cy="1183" r="8" fill="#3f9c7d"/><text x="437" y="1188" font-size="16" fill="#2b2a30">saklanma yeri</text>
+<circle cx="583" cy="1183" r="8" fill="#e0407b"/><text x="597" y="1188" font-size="16" fill="#2b2a30">alçak geçit (en çok 1,58 m)</text>
+<circle cx="838" cy="1183" r="8" fill="#2b6cb0"/><text x="852" y="1188" font-size="16" fill="#2b2a30">başlangıç, beyazı süt</text>
+</g></svg>
