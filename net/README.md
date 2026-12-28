@@ -17,10 +17,10 @@ Testler: `tests/run.sh net/tests`. Oturum testleri (`NetSessionCase`) gerçek is
 
 ### Steam
 
-GodotSteam eklentisi depoda yok. Kurmak için Godot'da **AssetLib** sekmesinde "GodotSteam GDExtension 4.4+" aranıp indirilir ve editör yeniden başlatılır. Steam açıkken oyun kendiliğinden bağlanır; eklenti yoksa veya Steam kapalıysa her şey adresle çalışmayı sürdürür.
+GodotSteam eklentisi depoda yoktur ve `addons/godotsteam/` commit edilmez: içindeki `steam_api64.dll` Valve'ındır. Valve bunu yalnızca [Steamworks sözleşmesini](https://partner.steamgames.com/documentation/sdk_access_agreement) kabul eden geliştiricinin kendi oyunuyla birlikte dağıtmasına izin verir, depomuz ise herkese açık. Kurmak için Godot'da **AssetLib** sekmesinde "GodotSteam GDExtension 4.4+" aranıp indirilir ve editör yeniden başlatılır. Steam açıkken oyun kendiliğinden bağlanır; eklenti yoksa veya Steam kapalıysa her şey adresle çalışmayı sürdürür.
 
 - Oyun Steam'e kaydedilene kadar Valve'ın deneme numarası (480) kullanılır, arkadaşların seni "Spacewar" oynuyor görür. İki kişide de oyun açık olmalı ve iki ayrı Steam hesabı gerekir. Kendi numaramız `NetConfig.STEAM_APP_ID`'ye yazılır.
-- **Gerçek Steam ile henüz denenmedi.** Testler sahte bir Steam kullanır (`FakeSteam`); çağrılar GodotSteam belgelerine göre yazıldı.
+- **Gerçek Steam ile henüz denenmedi.** Testler sahte bir Steam kullanır (`FakeSteam`); çağrıların adı, girdileri ve sabitleri 4.24 sürümünün kendisiyle karşılaştırıldı.
 
 ## Arayüz için (`ui/`)
 

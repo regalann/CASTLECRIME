@@ -30,6 +30,7 @@ var _hiding := false    # kaçtığı yere vardı
 func setup(p_world: Creatures, marker: LevelMarker) -> void:
 	super(p_world, marker)
 	cat_id = marker.id
+	small = true
 	add_to_group(&"cats")
 	_bed = marker.global_position
 	_bed_yaw = rotation.y

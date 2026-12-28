@@ -427,6 +427,90 @@ msgstr "Free"
 msgid "ACTION_LOAD"
 msgstr "Load"
 
+msgid "ACTION_PULL"
+msgstr "Pull"
+
+msgid "ACTION_RELEASE"
+msgstr "Push back"
+
+msgid "ACTION_HOLD"
+msgstr "Hold"
+
+msgid "ACTION_COVER"
+msgstr "Cover"
+
+msgid "ACTION_UNCOVER"
+msgstr "Uncover"
+
+msgid "ACTION_MEASURE"
+msgstr "Get measured"
+
+msgid "ACTION_UNLOCK"
+msgstr "Unlock"
+
+msgid "ACTION_PULL_FREE"
+msgstr "Pull free"
+
+msgid "GATE_RIGHT"
+msgstr "Just the right height!"
+
+msgid "BLOCK_NEEDS_CLOTH"
+msgstr "you need a cloth"
+
+msgid "BLOCK_NEEDS_DEEP_VOICE"
+msgstr "wants a deep voice"
+
+msgid "BLOCK_NEEDS_THIN_VOICE"
+msgstr "wants a high voice"
+
+msgid "BLOCK_WRONG_HEIGHT"
+msgstr "wrong height"
+
+msgid "SWITCH_GEESE"
+msgstr "coop latch"
+
+msgid "SWITCH_CUCKOO"
+msgstr "cuckoo clock hatch"
+
+msgid "SWITCH_GHOST"
+msgstr "chandelier lever"
+
+msgid "SWITCH_PORTRAIT"
+msgstr "portrait"
+
+msgid "SWITCH_PARROT"
+msgstr "parrot cage"
+
+msgid "SWITCH_SOLDIERS"
+msgstr "music box"
+
+msgid "SWITCH_FOG"
+msgstr "vent lever"
+
+msgid "GLASS"
+msgstr "glass case"
+
+msgid "VOICE_DOOR"
+msgstr "voice door"
+
+msgid "HEIGHT_GATE"
+msgstr "height gate"
+
+msgid "FRIEND"
+msgstr "your friend"
+
+msgid "SOLDIER_KEY"
+msgstr "soldier's key"
+
+msgid "ITEM_CLOTH"
+msgstr "cloth"
+
+msgid "ITEM_KEY"
+msgstr "key"
+
+msgid "ITEM_WET_RAG"
+msgstr "wet rag"
+
 msgid "BLOCK_TOO_HIGH"
 msgstr "too high"
 

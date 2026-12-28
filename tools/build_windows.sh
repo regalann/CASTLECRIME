@@ -59,12 +59,13 @@ if [[ ! -f "$templates/windows_release_x86_64.exe" ]]; then
 fi
 
 # Godot'nun hataları çıkış kodunu her zaman değiştirmez, bu yüzden çıktıya da bakılır.
+allowed='^$'
 # checked <ne yapılıyor> <kayıt dosyası> <komut...>
 checked() {
 	local what=$1 log=$2 code=0
 	shift 2
 	"$@" >>"$log" 2>&1 || code=$?
-	if [[ $code != 0 ]] || grep -qE '^(SCRIPT |USER )?ERROR:' "$log"; then
+	if [[ $code != 0 ]] || grep -E '^(SCRIPT |USER )?ERROR:' "$log" | grep -qvE "$allowed"; then
 		cat "$log"
 		echo "HATA: $what (çıkış kodu $code)" >&2
 		exit 1
@@ -99,6 +100,8 @@ else
 fi
 mkdir "$work/data"
 touch "$work/run.log"
+# --quit-after oyunu birden kapatır; o an çalan sesler bırakılamadan kalır. Oyuncu böyle kapatmaz.
+allowed='^ERROR: [0-9]+ resources still in use at exit'
 checked "paket hatasız açılmadı" "$work/stdout.log" timeout 120 "${run[@]}" --headless --quit-after 600 --log-file "$work/run.log" -- --host
 checked "paket hatasız açılmadı" "$work/run.log" true
 if ! grep -q "^Godot Engine v$VERSION" "$work/run.log"; then

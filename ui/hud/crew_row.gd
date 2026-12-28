@@ -4,8 +4,8 @@ extends Control
 ## Lobi aynı satırı büyük çizer.
 
 @export var per_metre := 82.0
-@export var spacing := 92.0
-@export var name_size := 15.0
+@export var spacing := 94.0
+@export var name_size := 20.0
 ## Lobide herkesin boyu ve hazır işareti yazılır.
 @export var lobby := false
 
@@ -108,9 +108,9 @@ func _draw_labels(member: CrewBook.Member, x: float, y: float, height: float) ->
 	y -= name_size + 9.0
 	if me or lobby:
 		_mine.fill = CrewBook.color(member.slot).lightened(0.15)
-		# Kendi boyunun yazısı da kendisi kadar uzar
-		var tall := 100.0 * height / Tuning.HEIGHT_BASE
-		StretchType.draw_centered(self, UiText.metres(height), Vector2(x, y), name_size * 1.55, _mine, [tall], [], true)
+		# Kendi boyunun yazısı da onunla birlikte hafifçe uzar
+		var tall := 100.0 + 45.0 * (height / Tuning.HEIGHT_BASE - 1.0)
+		StretchType.draw_centered(self, UiText.metres(height), Vector2(x, y), name_size * 1.4, _mine, [tall], [], true)
 
 
 ## Hazır işareti.

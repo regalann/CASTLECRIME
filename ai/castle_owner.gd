@@ -216,7 +216,10 @@ func _search(delta: float) -> void:
 		Step.RISE:
 			halt(delta)
 			if _step_left <= 0.0:
-				_begin(Step.GO)
+				if flat_distance(_goal) < 1.0:
+					_choose_next()  # sesin yerini bilmiyor; yatağının başında oyalanmaz
+				else:
+					_begin(Step.GO)
 		Step.GO:
 			if _time_left <= 0.0 and not _spot_known:
 				_start_return()

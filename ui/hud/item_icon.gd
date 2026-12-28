@@ -4,7 +4,7 @@ extends SubViewport
 
 const _FOLDERS: Array[String] = ["res://assets/loot/", "res://assets/props/"]
 ## Adı dosya adından farklı olanlar.
-const _FILES := { &"ITEM_MILK": "milk_bottle" }
+const _FILES := { &"ITEM_MILK": "milk_bottle", &"ITEM_CLOTH": "cloth_folded", &"ITEM_WET_RAG": "cloth_wet" }
 const _PIXELS := 160
 
 

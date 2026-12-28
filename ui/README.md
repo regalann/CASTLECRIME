@@ -13,6 +13,8 @@ Ana fikir: **her şey boyla ölçülür.** Yazılar hırsızların bacakları gi
 | Menü | Seçilen kelime boyunu komşularından alır |
 | On gün | Lobideki merdiven; her günün basamağı istenen para kadar yüksek |
 
+Boy farkı bilgi verir ama ölçülü kalır: menü ve uyarı harfleri normal boyun %85-140'ı arasındadır (`test_ui_type.gd` denetler); daha çok uzayan yalnızca hedefe varan para ve oyunun adıdır. Canlı çizgi de yalnızca oyunun adındadır. Yeni yazıyı 1080 satırlık ekranda 24 pikselden küçük yazma.
+
 Denemek için `ui/demo/ui_demo.tscn` sahnesini aç ve F6'ya bas. Ağ ve oyun gerekmez, tuşlar ekranda yazar.
 
 ## Oyuna bağlamak

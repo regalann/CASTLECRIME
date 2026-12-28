@@ -155,3 +155,16 @@ func test_castle_picks_the_model() -> void:
 	equal("4. şatonun kedisi kara", CastleLook.cat(&"portrait_house").resource_path, CastleLook.BLACK_CAT)
 	equal("1. şatonun kedisi", CastleLook.cat(&"cat_castle").resource_path, CastleLook.CAT)
 	equal("şato yoksa ilk şato", CastleLook.castle_id(self), &"cat_castle")
+
+func test_parrot_stays_on_its_perch() -> void:
+	var view := _view("parrot", ParrotView.State.REPEATING) as ParrotView
+	var body := view.get_parent() as Node3D
+	body.position = Vector3(3, 4, -2)
+	body.rotation.y = 0.7
+	view.position.y = 1.52
+	for i in 30:
+		view.animate(DT)
+	near("tünek yüksekliği", view.global_position.y, 5.52, 0.001)
+	check("gövdesinin yönüne bakıyor", view.global_basis.z.dot(-body.global_basis.z) > 0.999)
+	var foot := view.global_transform * view.rig.at[BirdRig.L_FOOT]
+	near("ayağı tünekte", foot.y, 5.52, 0.06)

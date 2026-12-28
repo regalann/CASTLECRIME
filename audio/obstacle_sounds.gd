@@ -142,17 +142,17 @@ func _nearest(at: Vector3, limit := INF, tag := &"") -> Node3D:
 	var best: Node3D = null
 	for wanted: StringName in ([tag] if tag else _tags):
 		for node in _sources(wanted):
-			var gap := _place(node).distance_to(at)
+			var gap := _place(node, at).distance_to(at)
 			if gap < limit:
 				limit = gap
 				best = node
 	return best
 
-## Sesin çıktığı yer: alanı olan noktada alanın kulağa en yakın yeri, yoksa düğümün kendisi.
-func _place(node: Node3D) -> Vector3:
+## Sesin çıktığı yer: alanı olan noktada alanın `near`'e en yakın yeri, yoksa düğümün kendisi.
+func _place(node: Node3D, near: Vector3) -> Vector3:
 	var zone: Variant = node.get(&"zone")
 	if zone is AABB and zone.has_volume():
-		return _sfx.ear().clamp(zone.position, zone.end)
+		return near.clamp(zone.position, zone.end)
 	return node.global_position
 
 func _play(cue: StringName, tag: StringName) -> void:
@@ -160,7 +160,7 @@ func _play(cue: StringName, tag: StringName) -> void:
 		return
 	var source := _nearest(_sfx.ear(), INF, tag)
 	if source:
-		_sfx.play(cue, _place(source))
+		_sfx.play(cue, _place(source, _sfx.ear()))
 	else:
 		_sfx.play_flat(cue)
 
@@ -169,12 +169,12 @@ func _keep(tag: StringName, cue: StringName) -> void:
 	var source := _nearest(_sfx.ear(), INF, tag) if cue else null
 	if is_instance_valid(current) and not current.is_ending():
 		if current.cue == cue and current.target == source:
-			current.offset = _place(source) - source.global_position
+			current.offset = _place(source, _sfx.ear()) - source.global_position
 			return
 		current.finish()
 	_loops.erase(tag)
 	if source:
-		_loops[tag] = _sfx.loop(cue, source, _place(source) - source.global_position)
+		_loops[tag] = _sfx.loop(cue, source, _place(source, _sfx.ear()) - source.global_position)
 
 func _stop(tag: StringName) -> void:
 	if is_instance_valid(_loops[tag]):

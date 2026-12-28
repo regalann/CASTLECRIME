@@ -152,6 +152,43 @@ func test_gold_covers_the_noisy_floor() -> void:
 	check("alanın kenarı boş", covered.size.x > zone.size.x * 0.9 and covered.size.z > zone.size.z * 0.9)
 	equal("yerler her makinede aynı değil", GoldFloor.places(zone, 1), spots)
 
+func test_solid_walls_hide_rooms_but_doorways_do_not() -> void:
+	var house := Node3D.new()
+	add_child(house)
+	for model: String in ["wall_doorway", "wall_archedwindow_open", "floor_wood_large", "wall"]:
+		house.add_child((load("res://assets/structure/%s.glb" % model) as PackedScene).instantiate())
+	var occluders := CastleOccluders.build(house)
+	equal("örtü sayısı", (occluders.occluder as ArrayOccluder3D).indices.size() / 6, 2)
+	occluders.free()
+	check("parçalar boyanmadı", CastlePaint.apply(house, CastleThemes.for_day(1)) >= 4)
+
+func test_slow_machine_steps_down_once() -> void:
+	var watch := FrameWatch.new()
+	var slow := 0
+	for i in 200:
+		slow += int(watch.is_slow(1.0 / 25.0))
+	equal("ısınma süresinde karar verdi", slow, 0)
+	for i in 30:
+		slow += int(watch.is_slow(1.0 / 25.0))
+	equal("yavaş makine", slow, 1)
+	watch.restart()
+	for i in 1200:
+		slow += int(watch.is_slow(1.0 / 60.0))
+	equal("hızlı makinede düştü", slow, 1)
+	equal("tümleşik kart", CastleAtmosphere.quality_for(RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU), CastleAtmosphere.Quality.LOW)
+	atmosphere.choose_quality(CastleAtmosphere.Quality.HIGH)
+	check("oyuncunun seçimi ezilebilir", not atmosphere.auto_quality)
+
+func test_levered_chandeliers_start_dark() -> void:
+	var castle: Level = (load(CastleList.scene_for_day(4)) as PackedScene).instantiate()
+	castle.day = 4
+	add_child(castle)
+	atmosphere.dress(castle, 4)
+	var levers := castle.markers(LevelMarker.Kind.SWITCH).filter(func(m: LevelMarker) -> bool: return m.settings.has("light"))
+	check("4. şatoda avize kolu yok", not levers.is_empty())
+	equal("yanan ışık", atmosphere.lights.lamps().size(), castle.markers(LevelMarker.Kind.LIGHT).size() - levers.size())
+	castle.free()
+
 func test_ground_leaves_cellars_open() -> void:
 	var cellar := Rect2(4, 4, 8, 8)
 	for day: int in [1, 6]:

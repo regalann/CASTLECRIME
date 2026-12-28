@@ -241,8 +241,9 @@ func _build(ch: String) -> void:
 		"6":
 			_line([r, tip, r, top + c, r - c, top, l + c, top, l, top + c, l, low - c, l + c, low, r - c, low, r, low - c, r, m + c, r - c, m, l, m])
 		"7":
-			_line([0, top, r - c, top, r, top + c, r, m - 6, x + 1, m + 18, x + 1, h])
-			feet = [Vector2(x + 1, 1)]
+			# Üst köşesi keskin, bacağı solda: yuvarlak hâli soru işareti gibi okunuyordu
+			_line([0, top, r, top, r, m - 12, x - 6, m + 20, x - 6, h])
+			feet = [Vector2(x - 6, 1)]
 		"8":
 			_ring(l + 2, top, r - 2, m, c)
 			_ring(l, m, r, low, c)
