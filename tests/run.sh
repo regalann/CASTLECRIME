@@ -44,9 +44,10 @@ if [[ "$found" != "$VERSION.stable"* ]]; then
 fi
 
 # .godot/ depoya girmez; kayıtlar da orada kalır.
-logs="$root/.godot/tests"
-mkdir -p "$logs"
-find "$logs" -name '*.log' -delete
+# Her koşunun klasörü ayrı; aynı klasörde iki koşu birbirini bozmaz. Bir günden eskiler silinir.
+mkdir -p "$root/.godot/tests"
+find "$root/.godot/tests" -name '*.log' -mtime +0 -delete
+logs=$(mktemp -d "$root/.godot/tests/$(date +%H%M%S)-XXXX")
 if ! limited "$godot" --headless --path "$root" --import >"$logs/import.log" 2>&1; then
 	cat "$logs/import.log"
 	echo "HATA: proje içe aktarılamadı" >&2
@@ -94,7 +95,14 @@ export -f limited run_one
 export godot root logs filter
 
 start=$SECONDS
-echo "$files" | tr '\n' '\0' | xargs -0 -n 1 -P "$JOBS" bash -c 'run_one "$1"' _
+run_files() {
+	# GNU xargs boş girdide de bir kez çalışır.
+	[[ -n "$2" ]] || return 0
+	echo "$2" | tr '\n' '\0' | xargs -0 -n 1 -P "$1" bash -c 'run_one "$1"' _
+}
+run_files "$JOBS" "$(echo "$files" | grep -vxFf "$root/tests/solo.txt" || true)"
+# Gerçek zaman ölçen dosyalar makine boşken, sırayla.
+run_files 1 "$(echo "$files" | grep -xFf "$root/tests/solo.txt" || true)"
 
 broken=$(cat "$logs"/*.log | grep '^BOZUK' | sort || true)
 if [[ -n "$broken" ]]; then
