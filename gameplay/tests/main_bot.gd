@@ -37,3 +37,6 @@ func report() -> Dictionary:
 
 func give(target: int) -> void:
 	EventBus.height_give_requested.emit(Net.my_id(), target)
+
+func leave() -> void:
+	Net.leave()
