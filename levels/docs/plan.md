@@ -19,6 +19,10 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 | [4. Portreler Köşkü](castle_04.svg) | İç bahçeyi saran dört galeri | Galeriler kısa ama tablolu, iç bahçe ve arka odalar dolambaçlı |
 | [5. Opera Şatosu](castle_05.svg) | İki katlı salon, sahne, localar | Hazineye kulisteki kalın sesli kapıdan veya sahne ve kostüm odasından |
 | [6. Korsan Kalesi](castle_06.svg) | Avlunun altında su basan mahzen, dört merdiven | Hazineye sesli kapıdan veya su çekilince mahzenden |
+| [7. Buz Şatosu](castle_07.svg) | Avlunun iki yanında iki bina, üst katta köprü | Karşıya penguenlerin tıkadığı kapıdan veya rüzgârlı köprüden; balkonlardan avluya atlanır |
+| [8. Oyuncak Şatosu](castle_08.svg) | Tören alanının çevresinde rüzgârgülü gibi odalar | Hazineye 1,60 m'lik kapıdan veya bebek evindeki guguk kuşunun önünden |
+| [9. Simyacı Şatosu](castle_09.svg) | Basamak basamak kayan plan, altta mahzen, üstte gözlemevi | Mahzen ve laboratuvar sisli; hazinede sandıklardan biri ısırır |
+| [10. Ejderha Şatosu](castle_10.svg) | Üç katlı salonu saran iki halka | Hazineye kalın sesli kapıdan veya boy ölçer kapıdan (anahtarı sahibin odasında) |
 
 ## Noktalar
 
@@ -53,7 +57,14 @@ for m in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
 | `voice_door` | `voice`: `deep` veya `thin` |
 | `tide` | `zone` suyun dolduğu yer, yüksekliği suyun derinliği |
 | `parrot` | Konum kafes; örtüsü üstündeki `SWITCH` |
-| `creaky_floor` | `zone` gıcırdayan döşeme |
+| `creaky_floor`, `gold_floor` | `zone` ses çıkaran döşeme |
+| `wind` | `zone` köprü; noktanın +Z yönüne eser, sütunların o yanı korunaklıdır |
+| `penguins` | `path` gezdikleri yer, `zone` avlu; sürü geniş kapının önünde başlar |
+| `soldiers` | `path` tören turu, `zone` gördükleri alan; müzik kolu bir `SWITCH` |
+| `height_gate` | `height`: istenen boy, metre |
+| `fog` | `zone` yüksekliği sisin üstüdür; havalandırma kolu bir `SWITCH` |
+| `mimic` | Konum ve yön; gerçek `chest_gold` yanında durur |
+| `dragon` | `zone` duyduğu salon |
 
 ## Kullanırken
 

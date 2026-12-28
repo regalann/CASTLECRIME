@@ -18,3 +18,15 @@ func test_castle_05() -> void:
 
 func test_castle_06() -> void:
 	await check_castle(6)
+
+func test_castle_07() -> void:
+	await check_castle(7)
+
+func test_castle_08() -> void:
+	await check_castle(8)
+
+func test_castle_09() -> void:
+	await check_castle(9)
+
+func test_castle_10() -> void:
+	await check_castle(10)

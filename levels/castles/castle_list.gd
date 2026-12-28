@@ -9,6 +9,10 @@ const PATHS: Array[String] = [
 	"res://levels/castles/castle_04.tscn",
 	"res://levels/castles/castle_05.tscn",
 	"res://levels/castles/castle_06.tscn",
+	"res://levels/castles/castle_07.tscn",
+	"res://levels/castles/castle_08.tscn",
+	"res://levels/castles/castle_09.tscn",
+	"res://levels/castles/castle_10.tscn",
 ]
 
 ## Günün şatosunun sahne yolu. Şatolar bitince baştan başlar; hedef yine artar.
