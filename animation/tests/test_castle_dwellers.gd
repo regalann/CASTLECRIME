@@ -46,17 +46,32 @@ func test_owner_sleeps_on_bed() -> void:
 	near("uyanınca gövdesinin yerinde", view.global_position.x, 0.0, 0.01)
 
 func test_owner_finds_the_castle_bed() -> void:
+	var first := _bed_marker(-1.9)
+	var view: OwnerView = _dweller(OWNER)
+	await frames(5)
+	check("şatonun yatağında değil", _lies_at(view, -1.9))
+	# Yeni gün: eski şato önce ağaçtan çıkar, sonra silinir.
+	remove_child(first)
+	await frames(2)
+	check("yatak yokken gövdesinin yerinde değil", absf(view.global_position.z) < 0.01)
+	var second := _bed_marker(2.5)
+	await frames(5)
+	check("yeni şatonun yatağında değil", _lies_at(view, 2.5))
+	first.free()
+	second.free()
+
+func _bed_marker(z: float) -> LevelMarker:
 	var marker := LevelMarker.new()
 	marker.model = Node3D.new()
-	marker.model.position = Vector3(0, 0, -1.9)
+	marker.model.position.z = z
 	marker.add_child(marker.model)
 	add_child(marker)
 	marker.add_to_group(LevelMarker.GROUPS[LevelMarker.Kind.OWNER_BED])
-	var view: OwnerView = _dweller(OWNER)
-	await frames(5)
+	return marker
+
+func _lies_at(view: OwnerView, z: float) -> bool:
 	var hips := view.global_transform * view.rig.at[HumanRig.HIPS]
-	check("şatonun yatağında değil", hips.y > view.bed_top and absf(hips.z + 1.9) < 0.4)
-	marker.free()
+	return hips.y > view.bed_top and absf(hips.z - z) < 0.4
 
 func test_late_joiner_sees_current_state() -> void:
 	var view: OwnerView = _dweller(OWNER, EventBus.OwnerState.CHASING)

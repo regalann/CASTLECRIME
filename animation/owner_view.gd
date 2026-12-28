@@ -35,9 +35,6 @@ func _ready() -> void:
 	face = FaceParts.attach(_skeleton, Vector3(0.075, 0.24, 0.177), Vector3(0.062, 0.072, 0.052),
 			Color("c98a63"), Vector3(0.0, 0.062, 0.176), Vector3(0.06, 0.05, 0.012))
 	_make_lantern()
-	if not bed:
-		var marker := get_tree().get_first_node_in_group(LevelMarker.GROUPS[LevelMarker.Kind.OWNER_BED]) as LevelMarker
-		bed = marker.model if marker else null
 	EventBus.owner_state_changed.connect(set_state)
 	# Soygun ortasında katılan oyuncu sinyali kaçırmış olabilir.
 	var now: Variant = _body.get(&"state")
@@ -106,13 +103,24 @@ func _shape_pose(delta: float) -> void:
 	_in_bed = move_toward(_in_bed, 1.0 if waking or lying else 0.0, delta / 0.6)
 
 func _place_root(root: Transform3D) -> Transform3D:
-	if not is_instance_valid(bed) or _in_bed <= 0.0:
+	if _in_bed <= 0.0:
+		return root
+	# Yeni günde şato değişir; eskisinin yatağı ağaçtan çıkmış ya da silinmiş olabilir.
+	if not is_instance_valid(bed) or not bed.is_inside_tree():
+		bed = _castle_bed()
+	if not bed:
 		return root
 	var on_bed := bed.global_transform.orthonormalized().translated_local(Vector3(0.0, bed_top, 0.22))
 	var k := smoothstep(0.0, 1.0, _in_bed)
 	var between := root.interpolate_with(on_bed, k)
 	between.origin.y += sin(PI * k) * 0.15
 	return between
+
+func _castle_bed() -> Node3D:
+	for marker: LevelMarker in get_tree().get_nodes_in_group(LevelMarker.GROUPS[LevelMarker.Kind.OWNER_BED]):
+		if is_instance_valid(marker.model) and marker.model.is_inside_tree():
+			return marker.model
+	return null
 
 # --- Fener ---
 
