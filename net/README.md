@@ -71,6 +71,7 @@ Daveti kabul eden oyuncu kendiliğinden katılır, oyunu kapalıysa Steam açar;
 ## Nasıl çalışır
 
 - **Hareket:** saniyede 30 kez gider. Uzaktakiler 100 ms geriden, iki paketin arası doldurularak çizilir; paket gecikirse 80 ms daha aynı hızla yürütülür. Host, boya göre en yüksek hızın 1,25 katını (rüzgârda artı `outside_push`) aşanı geri çeker.
+- **Sürüm:** odaya yalnızca aynı paketi açan girer, farklıysa `net_version_mismatch` ile döner. Paketleme her pakete ayrı bir `application/config/version` yazar; kaynaktan çalışanlarda boştur, kendi aralarında denetlenmez, orada herkes aynı commit'i açmalıdır.
 - **Kopup dönen:** her kurulumun rastgele bir kimliği vardır (`user://net_identity`), yalnızca host'a gönderilir. Aynı kişi, host kopmayı fark etmeden dönse bile eski yerini alır ve boyunu değiştiremez.
 - **Yük:** beş kişi birden koşarken host yaklaşık 124 kbit/sn gönderir, 38 kbit/sn alır. Sesli sohbet bunun dışındadır.
 - **Kendi ENet bağlantımız (`EnetPeer`):** Godot 4.8'in `ENetMultiplayerPeer`'i yerine kullanılır, paket biçimi aynıdır. Hazır olanda iki sorun yayın sürümünde yeniden üretildi: geçersiz numarayla gelen bağlantı host'u çökertebiliyor ([#125744](https://github.com/godotengine/godot/issues/125744)) ve yollanamayan tek paket odayı kapatıyor ([#115890](https://github.com/godotengine/godot/issues/115890)). İlkini editör sürümü gizler; denemek için yayın sürümü gerekir.

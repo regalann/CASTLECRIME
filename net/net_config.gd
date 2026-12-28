@@ -2,8 +2,6 @@ class_name NetConfig
 extends RefCounted
 ## Ağ katmanının teknik sayıları. Oyun dengesi burada değil, Tuning'dedir.
 
-## Paket biçimi değişince artır; farklı sürümler birbirine bağlanamaz.
-const PROTOCOL_VERSION := 1
 const DEFAULT_PORT := 24565
 const MAX_NAME_LENGTH := 16
 const MAX_HELLO_BYTES := 1024        # odaya girerken tanıtılan ad ve kimlik bundan uzun olamaz

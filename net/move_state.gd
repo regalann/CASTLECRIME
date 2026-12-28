@@ -34,7 +34,10 @@ static func read(buffer: StreamPeerBuffer) -> MoveState:
 	s.pitch = _unpack_angle(buffer.get_16())
 	return s
 
+## Boş liste tek baytla gider: Godot boş bayt dizisini girdisiz çağrı diye yollar, karşıda işlev hiç çalışmaz.
 static func encode(states: Array) -> PackedByteArray:
+	if states.is_empty():
+		return PackedByteArray([0])
 	var buffer := StreamPeerBuffer.new()
 	for s: MoveState in states:
 		s.write(buffer)

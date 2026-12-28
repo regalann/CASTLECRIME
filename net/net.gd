@@ -140,9 +140,14 @@ func kick(peer_id: int) -> void:
 
 # --- Kabul ---
 
+## Odaya yalnızca aynı paketi açan girer. Farklı paketlerin RPC'leri birbirini tutmaz: oyuncu girer ama eşya alamaz.
+## tools/build_windows.sh her pakete ayrı sürüm yazar; kaynaktan çalışanda boştur.
+static func _version() -> String:
+	return ProjectSettings.get_setting("application/config/version", "")
+
 func _on_peer_authenticating(peer_id: int) -> void:
 	if not _api.is_server():
-		_api.send_auth(peer_id, var_to_bytes([NetConfig.PROTOCOL_VERSION, _my_name, identity]))
+		_api.send_auth(peer_id, var_to_bytes([_version(), _my_name, identity]))
 
 func _on_auth_data(peer_id: int, data: PackedByteArray) -> void:
 	if _api.is_server():
@@ -160,9 +165,9 @@ func _host_check(peer_id: int, hello: Variant) -> void:
 	if _admitted.has(peer_id):
 		return
 	var reason := &""
-	if not (hello is Array and hello.size() == 3 and hello[0] is int and hello[1] is String and hello[2] is String):
+	if not (hello is Array and hello.size() == 3 and hello[0] is String and hello[1] is String and hello[2] is String):
 		reason = REASON_VERSION
-	elif hello[0] != NetConfig.PROTOCOL_VERSION:
+	elif hello[0] != _version():
 		reason = REASON_VERSION
 	else:
 		_drop_ghosts(hello[2])
