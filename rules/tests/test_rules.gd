@@ -1,38 +1,30 @@
-extends Node
-## godot --headless --path . res://rules/tests/test_rules.tscn
-## Sahne olarak çalışır, çünkü EventBus autoload'u --script kipinde hazır olmaz.
+extends TestCase
+## Gün akışı, sayaç, kayıt ve iki oyunculu ağ. Çalıştırma: tests/run.sh rules
 
 const SAVE := "user://test_rules_save.json"
 const PORT := 24817
 const Phase := EventBus.Phase
 
-var failed := 0
-var count := 0
 var log: Array[String] = []
+var meters: Array[float] = []
+var times: Array[int] = []
+var loot: Array = []
 
 
-func check(what: String, ok: bool) -> void:
-	count += 1
-	if not ok:
-		failed += 1
-		printerr("HATA: ", what)
-
-
-func _ready() -> void:
+func before_each() -> void:
+	_clean()
 	EventBus.phase_changed.connect(func(p: Phase, d: int) -> void: log.append("%s %d" % [Phase.keys()[p], d]))
 	EventBus.toast_requested.connect(func(key: StringName) -> void: log.append(key))
-	_test_day_flow()
-	_test_jail()
-	_test_meter()
-	_test_save()
-	_test_director()
-	await _test_two_players()
+	EventBus.noise_meter_changed.connect(func(v: float) -> void: meters.append(v))
+	EventBus.heist_time_changed.connect(func(t: int) -> void: times.append(t))
+	EventBus.loot_total_changed.connect(func(t: int, q: int) -> void: loot.append([t, q]))
+
+
+func after_each() -> void:
 	_clean()
-	print("%d kontrol, %d hata" % [count, failed])
-	get_tree().quit(1 if failed else 0)
 
 
-func _test_day_flow() -> void:
+func test_day_flow() -> void:
 	var s := RunState.new()
 	check("lobide eşya sayılmaz", not s.secure_item(1, 100))
 	check("lobide süre işlemez", not s.tick(9999.0) and s.phase == Phase.LOBBY)
@@ -60,7 +52,7 @@ func _test_day_flow() -> void:
 	check("hedefe ulaşınca erken bitirilir", s.advance() and s.phase == Phase.RESULTS)
 
 
-func _test_jail() -> void:
+func test_jail() -> void:
 	var s := RunState.new()
 	s.advance()
 	s.jail(1)
@@ -87,7 +79,7 @@ func _voice_fill_time(loudness: float, hz: int) -> float:
 	return INF
 
 
-func _test_meter() -> void:
+func test_meter() -> void:
 	var m := NoiseMeter.new()
 	m.add(10.0, EventBus.NoiseKind.ITEM, 1)
 	m.add(10.0, EventBus.NoiseKind.STEP, 1)
@@ -121,8 +113,7 @@ func _write_raw(text: String) -> void:
 	f.close()
 
 
-func _test_save() -> void:
-	_clean()
+func test_save() -> void:
 	var store := SaveStore.new(SAVE)
 	check("kayıt yokken boş", store.read().is_empty())
 	var s := RunState.new()
@@ -155,15 +146,7 @@ func _noise(loudness: float) -> void:
 	EventBus.noise_made.emit(Vector3.ZERO, loudness, EventBus.NoiseKind.ITEM, 1)
 
 
-func _test_director() -> void:
-	_clean()
-	var meters: Array[float] = []
-	var times: Array[int] = []
-	var loot: Array = []
-	EventBus.noise_meter_changed.connect(func(v: float) -> void: meters.append(v))
-	EventBus.heist_time_changed.connect(func(t: int) -> void: times.append(t))
-	EventBus.loot_total_changed.connect(func(t: int, q: int) -> void: loot.append([t, q]))
-	log.clear()
+func test_director() -> void:
 	var d := _director(self)
 	d._physics_process(0.1)
 	check("açılışta lobi ve hedef duyurulur", log == ["LOBBY 1"] and loot == [[0, 500]])
@@ -202,8 +185,7 @@ func _test_director() -> void:
 
 
 ## Aynı süreçte gerçek ENet ile bir host, bir istemci.
-func _test_two_players() -> void:
-	_clean()
+func test_two_players() -> void:
 	var sides: Array[Node] = []
 	var peers: Array[ENetMultiplayerPeer] = []
 	for side: String in ["Host", "Client"]:

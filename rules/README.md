@@ -9,9 +9,9 @@ Oyun sahnesine bir `GameDirector` düğümü konur; gerisi `EventBus` üzerinden
 | `noise_meter.gd` | Gürültü sayacı |
 | `save_store.gd` | `user://save.json` kaydı |
 | `demo/rules_demo.tscn` | Düğmelerle deneme ekranı (F6) |
-| `tests/test_rules.tscn` | Testler |
+| `tests/test_rules.gd` | Testler |
 
-Test: `godot --headless --path . --import`, sonra `godot --headless --path . res://rules/tests/test_rules.tscn`
+Test: `tests/run.sh rules`
 
 ## Diğer masalarla anlaşma
 
