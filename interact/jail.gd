@@ -6,7 +6,7 @@ extends Node
 var hub: Interaction
 var door: CellDoor
 var _cell: LevelMarker
-var _places: Dictionary[int, Vector3] = {}    # host: hücrede kimin nerede durduğu
+var _places: Dictionary[int, Vector3] = {}    # host: tutsağın hücrede konduğu yer
 var _jailed: Dictionary[int, bool] = {}
 var _escaping: Dictionary[int, bool] = {}   # hücredeyken oyundan çıkanlar
 var _returning: Dictionary[int, bool] = {}  # geri dönüp gövdesi beklenenler
@@ -65,34 +65,57 @@ func _on_caught(peer_id: int) -> void:
 	if door and door.state == Door.OPEN:
 		hub.set_state(door.key, Door.CLOSED)
 
-## Hücrenin içinde, duvara ve öteki tutsaklara değmeyen bir yer. Hücreler aynı genişlikte değildir:
-## yer, hücre noktasından dışa doğru aranır ve hücrenin odasında kalır. Hiç yer yoksa noktanın kendisi.
+## Hücrenin içinde, duvara ve oradakilere değmeyen bir yer. Hücreler aynı genişlikte değildir: yer, hücre
+## noktasından dışa doğru aranır ve hücrenin odasında kalır. Hücre doluysa ötekilere en uzak yer seçilir.
 func _free_place(peer_id: int) -> Vector3:
 	var level := _cell.get_parent()
 	while level and not level is Level:
 		level = level.get_parent()
 	var body := hub.body_of(peer_id)
+	var radius := InteractRules.radius_of(body) if body else 0.3
 	var probe := CylinderShape3D.new()
-	probe.radius = (InteractRules.radius_of(body) if body else 0.3) + 0.05
+	probe.radius = radius + 0.05
 	probe.height = 1.0
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = probe
 	query.collision_mask = BodyTuning.SOLID
 	var space := _cell.get_world_3d().direct_space_state
 	var at := _cell.global_transform
+	var others := _others_in_cell(peer_id, level)
 	var best := at * Vector3(0.0, 0.05, 0.0)
+	var best_gap := -INF
 	for offset in _offsets():
 		var place := at * Vector3(offset.x, 0.05, offset.y)
 		if level and (level as Level).room_at(place) != _cell.room:
 			continue
-		if _places.values().any(func(taken: Vector3) -> bool: return taken.distance_to(place) < InteractTuning.CELL_GAP - 0.01):
-			continue
 		query.transform.origin = place + Vector3.UP * (probe.height * 0.5 + 0.35)
-		if space.intersect_shape(query, 1).is_empty():
+		if not space.intersect_shape(query, 1).is_empty():
+			continue
+		var gap := INF
+		for other in others:
+			gap = minf(gap, InteractRules.flat_distance(place, other[0]) - radius - (other[1] as float))
+		if gap > best_gap:
 			best = place
+			best_gap = gap
+		if gap >= InteractTuning.CELL_CLEARANCE:
 			break
 	_places[peer_id] = best
 	return best
+
+## Hücredeki gövdeler, tutsak olsun olmasın: [yer, yarıçap]. Kapısı yeni açılan arkadaş hâlâ içeride olabilir,
+## tutsak da konduğu yerden yürümüş olabilir. Hücreye varmamış tutsağın ayrılan yeri sayılır.
+func _others_in_cell(peer_id: int, level: Node) -> Array[Array]:
+	var out: Array[Array] = []
+	for body in hub.bodies():
+		if body.peer_id == peer_id:
+			continue
+		var at := body.global_position
+		if level == null or (level as Level).room_at(at) != _cell.room:
+			if not _places.has(body.peer_id):
+				continue
+			at = _places[body.peer_id]
+		out.append([at, InteractRules.radius_of(body)])
+	return out
 
 ## Hücre noktasının çevresindeki yerler, yakından uzağa.
 static func _offsets() -> Array[Vector2]:

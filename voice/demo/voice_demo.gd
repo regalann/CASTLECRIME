@@ -33,7 +33,7 @@ func _process(_delta: float) -> void:
 	var loudness := _chat.sender.loudness
 	_meter.value = loudness
 	var lines: Array[String] = [
-		"Boy %.2f m, perde %.2f kat" % [_height.value, HeightRules.voice_pitch(_height.value)],
+		_voice_line(_height.value),
 		"Uzaklık %.1f m" % _distance.value,
 		"Mikrofon %.0f dB, şiddet %.1f" % [_chat.sender.level_db, loudness],
 		"Bu sesle en çok %.0f m öteden duyulursun" % VoiceRules.audible_range(loudness) if loudness > 0.0 else "Şu an konuşmuyorsun",
@@ -41,3 +41,12 @@ func _process(_delta: float) -> void:
 	if _chat.mic_error:
 		lines.append("Mikrofon açılamadı: " + _chat.mic_error)
 	_info.text = "\n".join(lines)
+
+## Cüce ve dev boylarında perde ile formant ayrılır; ikisi de gösterilir.
+func _voice_line(height: float) -> String:
+	var pitch := HeightRules.voice_pitch(height)
+	var formant := VoiceRules.formant_ratio(pitch)
+	if is_equal_approx(formant, pitch):
+		return "Boy %.2f m, perde %.2f kat" % [height, pitch]
+	return "Boy %.2f m, perde %.2f kat, formant %.2f kat (%s sesi)" % [
+			height, pitch, formant, "dev" if pitch < 1.0 else "cüce"]

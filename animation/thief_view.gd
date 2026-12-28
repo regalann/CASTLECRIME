@@ -17,6 +17,10 @@ const STOOP_MAX := 0.68        # en kısa arkadaşına boy verirken ya da alırk
 const STOOP_SPEED := 0.8       # /sn
 const STOOP_BOW := Vector2(14.0, 12.0)  # derece, tam eğilince belin ve göğsün öne yatması
 const PALM := 0.12             # m, normal boyda bilekten avuca
+const ARM_NORMAL := 0.60       # m, etkileşimin görünen_yer uzaklığına (0,62 m) yetişen kol
+const REACH_TIME := 0.55       # sn, uzanıp geri çekme; ortasında el en uzaktadır
+const GRIP_TIME := 0.15        # sn, elin eşyanın yerine gelmesi ve bırakınca inmesi
+const GRIP := 0.12             # m, küçük eşya tabanından en çok bu kadar yukarıdan tutulur
 
 ## Kazağın rengi.
 @export var color := COLORS[0]: set = set_color
@@ -38,6 +42,12 @@ var _stoop := 0.0              # kısa arkadaşına eğilme, çömelmeyle aynı 
 var _reach_to := Vector3.ZERO
 var _reach_left := 0.0
 var _carry_box := Vector3.ZERO  # taşınan eşyanın ölçüsü, sıfırsa taşımıyor
+var _held_frames := 0          # hold_item bu kadar kare daha çağrılmazsa el boşalmıştır
+var _held_small := false
+var _grip := 0.0               # sağ el küçük eşyayı ne kadar tutuyor
+var _taking := false           # eşya henüz raftan ele geliyor
+var _taken_from := Transform3D.IDENTITY
+var _held_seen := Transform3D.IDENTITY  # kendi gözünden: eşyanın kameraya göre yeri
 var _still := 0.0
 var _dangle_left := 0.0
 var _swimming := false
@@ -115,21 +125,70 @@ func set_hat(value: String) -> void:
 ## Sağ eliyle dünyadaki bir noktaya uzanır: eşya alma, kapı, kol.
 func reach_to(point: Vector3) -> void:
 	_reach_to = point
-	_reach_left = 0.55
+	_reach_left = REACH_TIME
 	clips.play(&"reach")
 
-## Büyük eşyayı kucaklar. size: eşyanın ölçüsü (m); eşya carry_anchor'ın altına, ortası oraya gelecek biçimde konur.
-func start_carry(size: Vector3) -> void:
-	_carry_box = size
+## Eşya eldeyken her karede, görüntü yerini aldıktan sonra çağrılır; eşyanın duracağı yeri (tabanının ortası) verir.
+## Çağrı kesilince kollar iner. Kendi gözünden bakan oyuncuda eşya seen_at'ta kalır, eller oraya gider.
+func hold_item(item_size: Vector3, large: bool, seen_at: Transform3D) -> Transform3D:
+	_held_frames = 2
+	if large:
+		start_carry(item_size)
+	else:
+		stop_carry()
+		clips.hold(&"hold")
+	_held_small = not large
+	if _first_person:
+		_held_seen = get_viewport().get_camera_3d().global_transform.affine_inverse() * seen_at
+		return seen_at
+	var facing := global_transform.basis.orthonormalized()
+	var at := carry_anchor.global_position - Vector3.UP * item_size.y * 0.5
+	if not large:
+		at = global_transform * _palm() + facing.z * maxf(item_size.z * 0.5 - 0.05, 0.0) \
+				- Vector3.UP * minf(item_size.y * 0.5, GRIP)
+	var held := Transform3D(facing, at)
+	if _taking and _reach_left > 0.0:
+		return _taken_from.interpolate_with(held, smoothstep(0.35, 0.75, 1.0 - _reach_left / REACH_TIME))
+	_taking = false
+	return held
+
+## Eşya alındı: el grab noktasına uzanır. Eşya, el varana kadar at'ta durur, sonra elle birlikte gelir.
+func take_from(at: Transform3D, grab: Vector3) -> void:
+	reach_to(grab)
+	_taking = true
+	_taken_from = at.orthonormalized()
+
+## Kendi gözünden: eldeki eşyanın kameraya uzaklığı ve boyu bununla çarpılır. Ekranda aynı büyüklükte görünür
+## ama cücenin kısa kolu ona yetişir, devin kalın eldiveni de onu örtmez.
+func view_scale() -> float:
+	return minf(rig.arm_length / ARM_NORMAL, girth)
+
+## Eşya elden çıktı. how: put (önüne koydu), throw (fırlattı); elinden düştüyse çağrılmaz.
+func let_go(how: StringName) -> void:
+	_empty_hands()
+	clips.play(how)
+
+func _empty_hands() -> void:
+	_held_frames = 0
+	_held_small = false
+	_taking = false
+	clips.release(&"hold")
+	stop_carry()
+
+## Büyük eşyayı kucaklar. box: eşyanın ölçüsü (m); carry_anchor eşyanın ortasının yeridir.
+func start_carry(box: Vector3) -> void:
+	_carry_box = box
 	clips.hold(&"carry")
 
 func stop_carry() -> void:
+	if _carry_box == Vector3.ZERO:
+		return
 	_carry_box = Vector3.ZERO
 	clips.release(&"carry")
 
-## Küçük eşyanın elde durduğu bağlantı noktası.
-func hand_socket() -> BoneAttachment3D:
-	return bone_socket(&"RightHand")
+## Sağ avucun ortası, model uzayında.
+func _palm() -> Vector3:
+	return rig.at[HumanRig.R_HAND] + rig.turn[HumanRig.R_HAND] * (Vector3.LEFT * PALM * 0.8 * girth)
 
 # --- Olaylar ---
 
@@ -259,6 +318,10 @@ func animate(delta: float) -> void:
 	bulk = MovementRules.by_height(_shown_height, [-1.0, 0.0, 1.0])
 	walk_speed = Tuning.SPEED_WALK * HeightRules.speed_mult(_shown_height)
 	_update_first_person()
+	if _held_frames > 0:
+		_held_frames -= 1
+		if _held_frames == 0:
+			_empty_hands()
 	var springy := _stretch.update(delta, Vector3.UP * _shown_height).y
 	_apply_height(_shown_height if _first_person else springy)
 	super(delta)
@@ -363,11 +426,19 @@ func _place_hands() -> void:
 		_reach_partner()
 	if _carry_box != Vector3.ZERO or clips.is_playing(&"carry"):
 		_hold_box()
+	_grip = move_toward(_grip, 1.0 if _held_small else 0.0, get_process_delta_time() / GRIP_TIME)
+	if _grip > 0.0:
+		_hold_small()
 	if _reach_left > 0.0:
 		_reach_left -= get_process_delta_time()
-		var k := sin(PI * clampf(_reach_left / 0.55, 0.0, 1.0))
-		rig.hand_goal[1] = global_transform.affine_inverse() * _reach_to
-		rig.hand_goal_weight[1] = smoothstep(0.0, 0.7, k)
+		var k := sin(PI * clampf(_reach_left / REACH_TIME, 0.0, 1.0))
+		k = smoothstep(0.0, 0.7, k)
+		# Eli zaten bir şey tutuyorsa oradan uzanır, oraya döner.
+		var kept := rig.hand_goal_weight[1] * (1.0 - k)
+		if kept + k > 0.0:
+			var point := global_transform.affine_inverse() * _reach_to
+			rig.hand_goal[1] = (rig.hand_goal[1] * kept + point * k) / (kept + k)
+			rig.hand_goal_weight[1] = kept + k
 
 func _partner_view() -> ThiefView:
 	for child in _partner.get_children():
@@ -427,12 +498,26 @@ func _reach_partner() -> void:
 			rig.hand_goal[side] = from + way.normalized() * arm * (0.90 + 0.05 * beat * out)
 		rig.hand_goal_weight[side] = 1.0 if view else 0.75
 
+## Küçük eşya sağ elde, göğsün önünde durur; yürürken kolla birlikte sallanmaz.
+func _hold_small() -> void:
+	var wrist := rig.shoulders() + Vector3(-0.17 * girth, -0.45 * rig.arm_length, 0.60 * rig.arm_length)
+	if _first_person:
+		var seen := get_viewport().get_camera_3d().global_transform * _held_seen
+		wrist = global_transform.affine_inverse() * seen.origin - Vector3(0.0, 0.07 * view_scale(), PALM * girth)
+	rig.hand_goal[1] = wrist
+	rig.hand_goal_weight[1] = smoothstep(0.0, 1.0, _grip)
+
 func _hold_box() -> void:
 	var middle := rig.at[HumanRig.CHEST] + Vector3(0.0, -0.10 * rig.leg_length, 0.24 * girth + _carry_box.z * 0.5)
+	if _first_person and _held_frames > 0:
+		var seen := get_viewport().get_camera_3d().global_transform * _held_seen
+		middle = global_transform.affine_inverse() * (seen.origin + Vector3.UP * _carry_box.y * 0.5)
+	var grip := middle.y - minf(_carry_box.y * 0.2, 0.15 * girth)
+	middle.y = maxf(middle.y, _carry_box.y * 0.5 + 0.08)  # sarkaçlı saat gibi uzun eşya yere batmaz
 	carry_anchor.position = middle
 	for side in 2:
 		var out := 1.0 - 2.0 * side
-		rig.hand_goal[side] = middle + Vector3(out * (_carry_box.x * 0.5 + 0.03 * girth), -_carry_box.y * 0.2, -0.04)
+		rig.hand_goal[side] = Vector3(middle.x + out * (_carry_box.x * 0.5 + 0.03 * girth), grip, middle.z - 0.04)
 		rig.hand_goal_weight[side] = 1.0
 
 # --- Birinci şahıs ---
@@ -508,4 +593,4 @@ static func _without_bone(mesh: Mesh, skin: Skin, bone: StringName) -> ArrayMesh
 func _place_root(root: Transform3D) -> Transform3D:
 	if not _first_person or rig == null:
 		return root
-	return root.translated_local(Vector3.BACK * -(rig.at[HumanRig.HEAD].z + 0.14))
+	return root.translated_local(Vector3.BACK * -(rig.at[HumanRig.HEAD].z + 0.14 * girth))

@@ -92,6 +92,5 @@ func test_steal_load_hide_and_get_caught() -> void:
 	check("hücrede: %s" % me.global_position, _in_cell(me.global_position))
 	equal("kapı üstüne kapandı", cell.state, Door.CLOSED)
 
-## Hücre işareti hücrenin içindedir.
 func _in_cell(at: Vector3) -> bool:
-	return at.distance_to(stage.level.markers(LevelMarker.Kind.CELL)[0].global_position) < 1.0
+	return stage.level.room_at(at) == stage.level.markers(LevelMarker.Kind.CELL)[0].room

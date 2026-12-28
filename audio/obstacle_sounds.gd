@@ -6,6 +6,7 @@ extends Node
 
 const GROUP := &"obstacles"           # düğümde `tag` alanı vardır
 const FIND := 6.0                     # m, gürültünün hangi engelden geldiğini ararken
+const RIGHT_THERE := 1.5              # m
 const NO_LOOP := &""
 
 ## Şato saatindeki engel -> [uyarı, uyarının olaydan kaç sn önce çaldığı, açılınca, açıkken dönen, kapanınca, kapalıyken dönen].
@@ -34,12 +35,18 @@ const IDLE: Dictionary[StringName, StringName] = {
 	&"geese": &"geese/murmur", &"ghost": &"ghost/moan", &"fog": &"fog/hiss",
 }
 
+## Üstüne örtü asılınca hışırdayanlar ve örtülü durumları. Örtü geri alınırken eşya sesi çalar.
+const COVERED: Dictionary[StringName, int] = {
+	&"portrait": Portrait.State.COVERED, &"parrot": Parrot.State.COVERED,
+}
+
 var _tags: Array[StringName] = []     # bugünün engelleri
 var _on: Dictionary[StringName, bool] = {}
 var _warn_in: Dictionary[StringName, float] = {}
 var _loops: Dictionary[StringName, SoundLoop] = {}
 var _gong_wait := 0.0
 var _noise_at: Dictionary[StringName, int] = {}   # engel -> son gürültü sesinin anı (ms)
+var _cleared: Dictionary[int, bool] = {}          # dağıtılmış sislerin engel kimliği
 var _strides := Strides.new()
 var _in_heist := false
 
@@ -49,6 +56,7 @@ func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
 	EventBus.castle_cycle_changed.connect(_on_cycle_changed)
 	EventBus.noise_made.connect(_on_noise_made)
+	EventBus.obstacle_state_changed.connect(_on_state_changed)
 	EventBus.session_ended.connect(func(_reason: StringName) -> void: _on_phase_changed(EventBus.Phase.LOBBY, 1))
 
 func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
@@ -58,6 +66,7 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 	_warn_in.clear()
 	_strides.clear()
 	_noise_at.clear()
+	_cleared.clear()
 	if not _in_heist:
 		for tag in _loops:
 			_stop(tag)
@@ -121,39 +130,70 @@ func _wait_for_warning(tag: StringName) -> void:
 func _on_noise_made(at: Vector3, _loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
 	if kind != EventBus.NoiseKind.OBSTACLE:
 		return
-	var source := _nearest(at, FIND)
-	var tag: StringName = source.tag if source else &""
-	if not NOISES.has(tag):
+	var tag := _noisy(at, peer_id)
+	if not tag:
 		return
 	var now := Time.get_ticks_msec()
 	if now - _noise_at.get(tag, -100000) < NOISE_GAP.get(tag, 0.0) * 1000.0:
 		return
 	_noise_at[tag] = now
-	# Sisin gürültüsü öksüren oyuncudur; o da boyuna göre ince veya kalın öksürür.
+	# Öksüren oyuncu boyuna göre ince veya kalın öksürür.
 	var body := GameAudio.find_player(get_tree(), peer_id) if tag == &"fog" else null
 	_sfx.play(NOISES[tag], at, 0.0, HeightRules.voice_pitch(body.height) if body else 1.0)
 
+## Gürültüyü çıkaran engel. Oyuncunun kimliğiyle gelen, siste öksürendir. Ötekilerde önce tam orada duran
+## aranır: başka bir engelin geniş alanı da aynı yeri kaplıyor olabilir.
+func _noisy(at: Vector3, peer_id: int) -> StringName:
+	if peer_id:
+		return &"fog" if &"fog" in _tags else &""
+	var best := &""
+	var least := INF
+	for tag in _tags:
+		if not NOISES.has(tag) or tag == &"fog":
+			continue
+		for node in _sources(tag):
+			var gap := node.global_position.distance_to(at)
+			if gap > RIGHT_THERE:
+				gap = RIGHT_THERE + _place(node, at).distance_to(at)
+			if gap < least and gap < FIND:
+				least = gap
+				best = tag
+	return best
+
+# --- Durum ---
+
+func _on_state_changed(obstacle_id: int, tag: StringName, state: int) -> void:
+	if tag == &"fog":
+		if state:
+			_cleared[obstacle_id] = true
+		else:
+			_cleared.erase(obstacle_id)
+	elif COVERED.get(tag, -1) == state:
+		for node in _sources(tag):
+			if node.get(&"obstacle_id") == obstacle_id:
+				_sfx.play(&"hide/curtain", node.global_position)
+
 # --- Yer ---
 
-## Etiketi verilen engeller; canlısı veya düzeneği yoksa şatodaki noktası.
+## Etiketi verilen engeller; canlısı veya düzeneği yoksa şatodaki noktası. Dağıtılmış sis sayılmaz.
 func _sources(tag: StringName) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for group: StringName in [GROUP, &"level_hazard"]:
 		for node: Node3D in get_tree().get_nodes_in_group(group):
-			if node.get(&"tag") == tag:
+			if node.get(&"tag") == tag and not (node is LevelMarker and _cleared.has(node.id)):
 				out.append(node)
 		if not out.is_empty():
 			break
 	return out
 
-func _nearest(at: Vector3, limit := INF, tag := &"") -> Node3D:
+func _nearest(at: Vector3, tag: StringName) -> Node3D:
 	var best: Node3D = null
-	for wanted: StringName in ([tag] if tag else _tags):
-		for node in _sources(wanted):
-			var gap := _place(node, at).distance_to(at)
-			if gap < limit:
-				limit = gap
-				best = node
+	var least := INF
+	for node in _sources(tag):
+		var gap := _place(node, at).distance_to(at)
+		if gap < least:
+			least = gap
+			best = node
 	return best
 
 ## Sesin çıktığı yer: alanı olan noktada alanın `near`'e en yakın yeri, yoksa düğümün kendisi.
@@ -166,7 +206,7 @@ func _place(node: Node3D, near: Vector3) -> Vector3:
 func _play(cue: StringName, tag: StringName) -> void:
 	if not cue:
 		return
-	var source := _nearest(_sfx.ear(), INF, tag)
+	var source := _nearest(_sfx.ear(), tag)
 	if source:
 		_sfx.play(cue, _place(source, _sfx.ear()))
 	else:
@@ -174,7 +214,7 @@ func _play(cue: StringName, tag: StringName) -> void:
 
 func _keep(tag: StringName, cue: StringName) -> void:
 	var current: Variant = _loops.get(tag)
-	var source := _nearest(_sfx.ear(), INF, tag) if cue else null
+	var source := _nearest(_sfx.ear(), tag) if cue else null
 	if is_instance_valid(current) and not current.is_ending():
 		if current.cue == cue and current.target == source:
 			current.offset = _place(source, _sfx.ear()) - source.global_position

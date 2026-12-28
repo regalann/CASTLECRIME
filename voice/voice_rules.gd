@@ -26,6 +26,21 @@ const WALL_DB := -7.0               # her duvarın kıstığı ses
 const MIN_CUTOFF := 350.0
 const MAX_WALLS := 3
 
+# Cüce ve dev sesi: perde bu aralığın dışına çıkınca formantlar onu ancak kısmen izler.
+# Formantlar yaklaşık 0,6 katın altına ya da 2,8 katın üstüne kayınca ünlü tanıma yarıya düşüyor
+# (Smith ve ark. 2005, JASA 117, s. 305); sınıra yaklaşmamak için aralık dar tutulur.
+const FORMANT_LOW := 0.70
+const FORMANT_HIGH := 1.45
+const FORMANT_FOLLOW := 0.1         # aralığın dışında perdenin üssü
+
+## Perde oranına karşılık formant (ağız boşluğu) oranı. Normal boylarda ikisi aynıdır.
+static func formant_ratio(pitch: float) -> float:
+	if pitch < FORMANT_LOW:
+		return FORMANT_LOW * pow(pitch / FORMANT_LOW, FORMANT_FOLLOW)
+	if pitch > FORMANT_HIGH:
+		return FORMANT_HIGH * pow(pitch / FORMANT_HIGH, FORMANT_FOLLOW)
+	return pitch
+
 ## Mikrofon düzeyinden bir saniyelik konuşma şiddeti (Tuning.VOICE_*).
 ## Aradaki değerler oranla geçer; fısıltının çok altı 0'dır.
 static func loudness_from_db(db: float) -> float:

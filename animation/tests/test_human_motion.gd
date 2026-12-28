@@ -222,6 +222,81 @@ func test_carried_box_stays_between_hands() -> void:
 			check("%.2f m: bilek kutunun yanından %.2f m uzak" % [height, gap], gap > -0.02 and gap < 0.1 * BodyStretch.girth(height) + 0.05)
 		body.free()
 
+## Eşya her boyda avucun içinde durur; çağrı kesilince kollar iner.
+func test_small_item_stays_in_hand() -> void:
+	const BOTTLE := Vector3(0.11, 0.29, 0.12)
+	for height in HEIGHTS:
+		var body := _thief(height)
+		var view := _view(body)
+		var at := Transform3D.IDENTITY
+		for i in 40:
+			await get_tree().process_frame
+			at = view.hold_item(BOTTLE, false, Transform3D.IDENTITY)
+		var gap := _bone(view, HumanRig.R_HAND).distance_to(at.origin + Vector3.UP * 0.12)
+		check("%.2f m: el eşyadan %.2f m uzakta" % [height, gap], gap < 0.16 * view.girth + 0.05)
+		check("%.2f m: eşya yere battı" % height, at.origin.y > 0.0)
+		check("%.2f m: eşya arkada kaldı" % height, (body.global_transform.affine_inverse() * at.origin).z < 0.0)
+		for i in 5:
+			await get_tree().process_frame
+		check("%.2f m: el boşken kol inmedi" % height, not view.clips.is_playing(&"hold"))
+		body.free()
+
+## Uzun saat cücenin kucağında yere batmaz.
+func test_large_item_stays_above_floor() -> void:
+	const CLOCK := Vector3(0.66, 2.18, 0.41)
+	for height in HEIGHTS:
+		var body := _thief(height)
+		var view := _view(body)
+		var at := Transform3D.IDENTITY
+		for i in 40:
+			await get_tree().process_frame
+			at = view.hold_item(CLOCK, true, Transform3D.IDENTITY)
+		check("%.2f m: saat yerin %.2f m altında" % [height, -at.origin.y], at.origin.y > 0.0)
+		check("%.2f m: kollar saati tutmuyor" % height, view.clips.is_playing(&"carry"))
+		body.free()
+
+func test_taken_item_waits_for_hand() -> void:
+	const BOTTLE := Vector3(0.11, 0.29, 0.12)
+	var view := _view(_thief(1.85))
+	await get_tree().process_frame
+	var shelf := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.1, 1.2, -0.6))  # yan yatmış şişe
+	view.take_from(shelf, shelf.origin)
+	var at := view.hold_item(BOTTLE, false, Transform3D.IDENTITY)
+	check("eşya el varmadan raftan ayrıldı: %s" % at, at.is_equal_approx(shelf))
+	var before := at.origin
+	var jump := 0.0
+	var clock := 0.0
+	while clock < 0.8:
+		await get_tree().process_frame
+		clock += get_process_delta_time()
+		at = view.hold_item(BOTTLE, false, Transform3D.IDENTITY)
+		jump = maxf(jump, at.origin.distance_to(before) / maxf(get_process_delta_time(), 1.0 / 60.0))
+		before = at.origin
+	check("eşya ele %.1f m/sn ile sıçradı" % jump, jump < 6.0)
+	check("eşya elde dik durmuyor", at.basis.y.is_equal_approx(Vector3.UP))
+	check("eşya rafta kaldı: %s" % at.origin, at.origin.distance_to(_bone(view, HumanRig.R_HAND)) < 0.3)
+	view.let_go(&"throw")
+	check("fırlatma oynamadı", view.clips.is_playing(&"throw") and not view.clips.is_playing(&"hold"))
+
+## Kendi gözünden eşya verilen yerde kalır, el ona gider: cücenin kısa kolu da yetişir.
+func test_own_hand_reaches_item() -> void:
+	for height in HEIGHTS:
+		var body := _thief(height)
+		var view := _view(body)
+		var camera := Camera3D.new()
+		body.add_child(camera)
+		camera.position.y = body.eye_height()
+		camera.make_current()
+		var seen := Transform3D.IDENTITY
+		for i in 40:
+			await get_tree().process_frame
+			camera.position.y = body.eye_height()
+			seen = camera.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.36, -0.42, -0.62) * view.view_scale())
+			check("%.2f m: eşya yerinden oynadı" % height, view.hold_item(Vector3.ONE * 0.2, false, seen).is_equal_approx(seen))
+		var gap := _bone(view, HumanRig.R_HAND).distance_to(seen.origin)
+		check("%.2f m: el eşyaya %.2f m kala durdu" % [height, gap], gap < 0.2 * view.girth + 0.04)
+		body.free()
+
 func test_receives_until_last_giver_stops() -> void:
 	var taker := _thief(1.5)
 	for id: int in [2, 3]:
