@@ -2,6 +2,7 @@ class_name StepSounds
 extends Node
 ## Oyuncuların ayak sesi. Şiddet hareketin kendisinden gelir (PlayerBody), kalınlık boydan:
 ## uzunun adımı yüksek, kalın ve gümbür gümbür, kısanınki ince ve hafiftir.
+## Hareketli modeli olan oyuncunun sesi, ayağı yere değdiği anda çıkar: kısa sık sık tıpırdar, uzun ağır ağır basar.
 
 const HALF_RUG := 0.35                # m, halının üstünde sayılmak için en çok yükseklik farkı
 ## Zemin modelinin adında geçen kelime -> ses. Sıra önemlidir.
@@ -12,6 +13,8 @@ const SURFACES: Dictionary[String, StringName] = {
 
 var _rugs: Array[Node3D] = []
 var _masked := false
+var _strides := Strides.new()
+var _airborne: Dictionary[int, bool] = {}   # peer -> havada; inişin sesi ayağı beklemez
 
 @onready var _sfx: Sfx = %Sfx
 
@@ -23,10 +26,25 @@ func _ready() -> void:
 		if phase == EventBus.Phase.LOBBY:
 			_masked = false)
 
+func _physics_process(_delta: float) -> void:
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var body := node as PlayerBody
+		if body == null or not _strides.has_feet(body):
+			continue
+		_airborne[body.peer_id] = not body.is_grounded()
+		if _strides.stepped(body, 0.0) and body.is_grounded() and not body.is_swimming():
+			_step(body, body.global_position, MovementRules.step_loudness(body.gait, body.height) * _floor_mult(body))
+
 func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
 	if kind != EventBus.NoiseKind.STEP:
 		return
-	var body := GameAudio.find_player(get_tree(), peer_id)
+	var node := GameAudio.find_player(get_tree(), peer_id)
+	var body := node as PlayerBody
+	if body and _strides.has_feet(body) and not body.is_swimming() and not _airborne.get(peer_id, false):
+		return
+	_step(node, at, loudness)
+
+func _step(body: Node3D, at: Vector3, loudness: float) -> void:
 	var height: float = body.height if body else Tuning.HEIGHT_BASE
 	var volume := AudioRules.step_db(loudness) + (AudioRules.MASKED_DB if _masked else 0.0)
 	var pitch := AudioRules.step_pitch(height)
@@ -40,6 +58,15 @@ func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer
 		_sfx.play(&"step/heavy", at, volume + heavy, 1.0, reach)
 	if floor_tag == &"creaky_floor":
 		_sfx.play(&"step/creak", at, volume, pitch, reach)
+
+## Gıcırdayan veya altın zemin adımı ne kadar yükseltir; PlayerBody'nin gürültü hesabıyla aynıdır.
+func _floor_mult(body: PlayerBody) -> float:
+	var loudest := -1.0
+	for zone in body.zones:
+		var ground := zone as FloorZone
+		if ground and ground.covers(body):
+			loudest = maxf(loudest, ground.step_mult(body.height))
+	return loudest if loudest >= 0.0 else 1.0
 
 ## Ayağın altındaki zeminin sesi. Zemini tanıtmak için düğüme `surface` meta'sı da yazılabilir ("carpet").
 func surface_at(at: Vector3) -> StringName:

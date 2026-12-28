@@ -31,7 +31,13 @@ func after_each() -> void:
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
 	for child in get_children():
 		child.queue_free()
-	await frames(2)
+	await _settle()
+
+## Bilgisayar yavaşken arka arkaya fizik karesi koşabilir; her ikisinden de geçilmesini bekler.
+func _settle() -> void:
+	for i in 2:
+		await get_tree().physics_frame
+		await get_tree().process_frame
 
 func _heard(cue: StringName) -> bool:
 	return heard.any(func(h: Array) -> bool: return h[0] == cue)
@@ -57,7 +63,7 @@ func _obstacle(tag: StringName, at := Vector3.ZERO) -> FakeObstacle:
 func _start(tag: StringName) -> FakeObstacle:
 	var node := _obstacle(tag, Vector3(2, 0, 0))
 	EventBus.phase_changed.emit(EventBus.Phase.HEIST, _day_of(tag))
-	await frames(2)
+	await _settle()
 	return node
 
 func test_every_obstacle_has_a_sound() -> void:
@@ -87,10 +93,10 @@ func test_wind_warns_then_blows() -> void:
 	obstacles._process(20.0)
 	check("uyarı ıslığı", _heard(&"wind/warn"))
 	EventBus.castle_cycle_changed.emit(&"wind", true)
-	await frames(2)
+	await _settle()
 	check("esinti sürer", &"wind/gust" in _loops())
 	EventBus.castle_cycle_changed.emit(&"wind", false)
-	await frames(2)
+	await _settle()
 	check("esinti diner", &"wind/gust" not in _loops())
 
 func test_gong_strikes_while_it_masks() -> void:
@@ -103,7 +109,7 @@ func test_soldiers_march_until_the_music_stops() -> void:
 	await _start(&"soldiers")
 	check("yürürken müzik kutusu çalar", &"soldiers/music" in _loops())
 	EventBus.castle_cycle_changed.emit(&"soldiers", true)
-	await frames(2)
+	await _settle()
 	check("susunca tak diye dururlar", _heard(&"soldiers/stop"))
 	check("müzik kesilir", &"soldiers/music" not in _loops())
 
@@ -111,7 +117,7 @@ func test_dragon_snores_and_breathes() -> void:
 	await _start(&"dragon")
 	check("nefes alırken duyar", &"dragon/breathe" in _loops())
 	EventBus.castle_cycle_changed.emit(&"dragon", true)
-	await frames(2)
+	await _settle()
 	check("horlar", &"dragon/snore" in _loops())
 	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 10)
 	equal("soygun bitince susar", _loops(), [])
