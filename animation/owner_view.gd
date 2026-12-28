@@ -67,7 +67,8 @@ func set_state(value: EventBus.OwnerState) -> void:
 	match state:
 		EventBus.OwnerState.SLEEPING:
 			clips.play(&"lie_down")
-			_lie_left = LIE_DOWN_TIME - 0.3
+			# Uyku, yatış hareketi sönmeye başlamadan tam oturur; yoksa sahip yatınca bir an doğrulur.
+			_lie_left = LIE_DOWN_TIME - 0.5
 		EventBus.OwnerState.SEARCHING:
 			clips.hold(&"search")
 			# Uyanma, aramanın üstünde oynar.
@@ -112,7 +113,7 @@ func _shape_pose(delta: float) -> void:
 	var peek_now := LIGHT_SLEEP_PEEK[mini(_wakings, LIGHT_SLEEP_PEEK.size() - 1)] if asleep else 0.0
 	face.peek = move_toward(face.peek, peek_now, delta)
 	var waking := clips.time_of(&"wake") < 0.95
-	var lying := state == EventBus.OwnerState.SLEEPING and _lie_left < 0.9
+	var lying := state == EventBus.OwnerState.SLEEPING and _lie_left < 0.7
 	_in_bed = move_toward(_in_bed, 1.0 if waking or lying else 0.0, delta / 0.6)
 
 func _place_root(root: Transform3D) -> Transform3D:

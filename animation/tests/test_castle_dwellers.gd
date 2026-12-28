@@ -44,6 +44,36 @@ func test_owner_sleeps_with_one_eye_open_after_waking() -> void:
 	await frames(60)
 	equal("ayaktayken iki gözü birlikte kırpılır", view.face.peek, 0.0)
 
+## Elleri göbeğinin üstünde durur, cübbesinin içine girmez.
+func test_sleeping_hands_rest_on_belly() -> void:
+	const BELLY := 0.32  # m, cübbenin önü göğüs kemiğinden bu kadar ileridedir
+	var view: OwnerView = _dweller(OWNER)
+	await frames(5)
+	view.set_process(false)
+	for i in 80:
+		view.animate(0.05)
+		for side in 2:
+			var from_chest := view.rig.at[HumanRig.L_HAND + side * 4] - view.rig.at[HumanRig.CHEST]
+			var ahead := (view.rig.turn[HumanRig.CHEST].inverse() * from_chest).z
+			check("%.2f. saniye: el göbeğin üstünden %.2f m uzakta" % [i * 0.05, ahead - BELLY],
+					ahead > BELLY and ahead < BELLY + 0.12)
+
+## Yattıktan sonra bir an bile doğrulmaz.
+func test_owner_stays_down_after_lying_down() -> void:
+	var view: OwnerView = _dweller(OWNER, EventBus.OwnerState.RETURNING)
+	await frames(5)
+	view.set_process(false)
+	view.set_state(EventBus.OwnerState.SLEEPING)
+	var lowest := INF
+	var highest := 0.0
+	for i in 180:
+		view.animate(1.0 / 60.0)
+		var head := view.rig.at[HumanRig.HEAD].y
+		lowest = minf(lowest, head)
+		if i / 60.0 > OwnerView.LIE_DOWN_TIME - 0.1:
+			highest = maxf(highest, head)
+	check("yattıktan sonra başı %.2f m kalktı" % (highest - lowest), highest - lowest < 0.04)
+
 func test_owner_sleeps_on_bed() -> void:
 	var view: OwnerView = _dweller(OWNER)
 	var bed := Node3D.new()
