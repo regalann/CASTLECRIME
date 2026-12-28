@@ -44,6 +44,7 @@ Kendi sürecini isteyen testler (örneğin ağ) sahne olabilir. Adı `_tests.tsc
 ```
 tests/trial.sh            # on şatonun hepsi, yaklaşık 13 dakika
 tests/trial.sh 3 7        # 3. ve 7. gün
+tests/trial.sh 3 --players=2  # iki kişi oynar
 tests/trial.sh 3 --giant  # önce dört cüce ve bir dev olurlar
 tests/trial.sh 3 --pranks # hep birbirlerini iter, kafalarına eşya atar, saklananın kapağını tutarlar
 tests/trial.sh 1 --nights=5 --time=20   # oyunlar kapanmadan beş gece üst üste

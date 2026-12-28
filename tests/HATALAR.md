@@ -59,5 +59,10 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 28 Aralık | `b19dbc6` | Oyunlar kapanmadan beş gece üst üste (`--nights=5`, `--pranks`), 1 ve 2. şatolar arasında gidip gelerek | Kimse düşmedi, her gece temiz başladı, beş makine aynı. Parçacıkların birikmesi bulundu (27 numara). |
 | 28 Aralık | `b19dbc6` + PR 126, 127 | 3 ve 6. şatolar, `--pranks` | Hata yok, beş makine aynı. |
 | 28 Aralık | `e575a08` | Bütün bir akşam: oyunlar kapanmadan on iki gece, on şatonun hepsi, zafer ekranı, yeniden 1. ve 2. şato | Kimse düşmedi, her gece temiz başladı, beş makine aynı. 2. şatoya dönünce düğüm sayısı 3055'ten 3061'e, bellek 176 MB'tan 190 MB'a çıktı. |
+| 28 Aralık | `e575a08` | 3 ve 4. şatolar, kötü internette üç gece üst üste, `--pranks` | Kimse düşmedi, her gece temiz başladı, beş makine aynı. |
+| 28 Aralık | `1ce6b5a` | On şatonun hepsi: kafadaki şişlikler kalktıktan sonra | Hata yok, beş makine aynı. En uzun kare 50 ms. |
+| 28 Aralık | `abeccc4` | On şatonun hepsi: ganimet kamyonette yığılıyor, çalınanın yerinde kart kalıyor | Hata yok, beş makine aynı. En uzun kare 36 ms. |
+| 28 Aralık | `eb78331` | 1-4. şatolar iki kişiyle (`--players=2`), kötü internette | Hata yok, iki makine aynı. |
+| 28 Aralık | `4149976` | 5-10. şatolar iki kişiyle | Hata yok, iki makine aynı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
