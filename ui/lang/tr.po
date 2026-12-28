@@ -852,3 +852,9 @@ msgstr "ejderha"
 
 msgid "OBSTACLE_GOLD_FLOOR"
 msgstr "altın zemin"
+
+msgid "POSTER_WANTED"
+msgstr "Aranıyor"
+
+msgid "POSTER_REWARD"
+msgstr "Ödül"

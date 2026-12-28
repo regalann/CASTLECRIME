@@ -45,7 +45,7 @@ static func places(layout: LevelLayout, random: RandomNumberGenerator, long: flo
 	var out: Array[Transform3D] = []
 	var full := _taken(layout)
 	for room in layout.rooms:
-		if room.open_sky or room.dead_end:
+		if room.open_sky or room.dead_end or room.id in Treasury.ROOMS:
 			continue
 		var top := room.level + roundi(room.height / LevelLayout.STOREY) - 1
 		for i in clampi(roundi(room.rect.get_area() / EVERY), 1, MOST):

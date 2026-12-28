@@ -189,8 +189,8 @@ func test_levered_chandeliers_start_dark() -> void:
 	atmosphere.dress(castle, 4)
 	var levers := castle.markers(LevelMarker.Kind.SWITCH).filter(func(m: LevelMarker) -> bool: return m.settings.has("light"))
 	check("4. şatoda avize kolu yok", not levers.is_empty())
-	# Yüksek odaların dolgu ışığı ve yer şamdanları bir ışık noktasından gelmez, sayıya girmez.
-	var lit := atmosphere.lights.lamps().filter(func(l: OmniLight3D) -> bool: return String(l.get_parent().name).left(4) not in ["Fill", "Cand"])
+	# Yüksek odaların dolgu ışığı, hazinenin dev tacı ve yer şamdanları bir ışık noktasından gelmez, sayıya girmez.
+	var lit := atmosphere.lights.lamps().filter(func(l: OmniLight3D) -> bool: return String(l.get_parent().name).left(4) not in ["Fill", "Crow", "Cand"])
 	equal("yanan ışık", lit.size(), castle.markers(LevelMarker.Kind.LIGHT).size() - levers.size())
 	var tall := castle.layout.rooms.filter(func(r: LevelLayout.Room) -> bool: return r.height >= CastleAtmosphere.TALL_ROOM and not r.open_sky)
 	check("yüksek odası olan şatoda dolgu ışığı yok", tall.is_empty() or lit.size() < atmosphere.lights.lamps().size())

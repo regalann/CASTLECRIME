@@ -4,14 +4,16 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, fog_dis
 
 uniform vec3 tint : source_color = vec3(1.0, 0.65, 0.34);
 uniform float brightness = 2.4;
-instance uniform float phase = 0.0;
 // 1'e yaklaştıkça alev telaşlanır (şato sahibi ayakta).
 uniform float alarm : hint_range(0.0, 1.0) = 0.0;
+// Yan yana iki alev birbirinin aynısı yanmasın.
+varying flat float phase;
 
 void vertex() {
 	mat4 world = MODEL_MATRIX;
 	vec3 side = normalize(vec3(VIEW_MATRIX[0].x, 0.0, VIEW_MATRIX[2].x));
 	vec3 origin = world[3].xyz;
+	phase = dot(origin, vec3(1.7, 3.1, 2.9));
 	float size = length(world[0].xyz);
 	float wave = sin(TIME * 7.0 + phase) * 0.06 + sin(TIME * 12.7 + phase * 1.7) * 0.04;
 	vec3 at = origin + (side * (VERTEX.x + wave * VERTEX.y * VERTEX.y * (1.0 + alarm)) + vec3(0.0, VERTEX.y, 0.0)) * size;

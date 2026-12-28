@@ -33,7 +33,7 @@ static func places(layout: LevelLayout, random: RandomNumberGenerator) -> Array[
 	var rugs := FloorRugs.places(layout)
 	var walls: Dictionary[LevelLayout.Room, Array] = {}
 	for face in CastleWalls.faces(layout):
-		if face.front and not face.front.open_sky and face.key.x == face.front.level:
+		if face.front and not face.front.open_sky and face.front.id not in Treasury.ROOMS and face.key.x == face.front.level:
 			if not walls.has(face.front):
 				walls[face.front] = []
 			walls[face.front].append(face)

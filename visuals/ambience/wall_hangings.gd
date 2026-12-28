@@ -70,17 +70,14 @@ static func icicle_spots(layout: LevelLayout) -> Array[Transform3D]:
 			out.append(spot)
 	return out
 
-## Modelin aynısından çok sayıda; hepsi tek seferde çizilir.
+## Modelin aynısından çok sayıda.
 func _many(model: Node3D, spots: Array[Transform3D]) -> MultiMeshInstance3D:
 	var source := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = MultiMesh.new()
-	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	node.multimesh.mesh = source.mesh
-	node.multimesh.instance_count = spots.size()
-	for i in spots.size():
-		node.multimesh.set_instance_transform(i, spots[i] * source.transform)
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var places: Array[Transform3D] = []
+	for spot in spots:
+		places.append(spot * source.transform)
+	var node := LowPoly.many(source.mesh, places)
+	node.material_override = null
 	model.free()
 	return node
 

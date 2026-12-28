@@ -2,6 +2,7 @@ shader_type spatial;
 // Halı ve yolluk: saçaklı uçlar, baklava desenli kenar, ortada madalyon içinde şatonun arması.
 // Mesh 1 x 1 m'dir; gerçek boyu dönüşümünden okunur, desen her boyda aynı büyüklükte kalır.
 render_mode cull_disabled;
+#include "pattern.gdshaderinc"
 
 uniform sampler2D emblem : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 cloth : source_color = vec3(0.18, 0.35, 0.60);
@@ -14,16 +15,6 @@ varying flat vec2 size;
 void vertex() {
 	size = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz));
 	place = VERTEX.xz * size;
-}
-
-// Yumuşak kenarlı adım: `d` artıysa 1.
-float on(float d, float blur) {
-	return smoothstep(-blur, blur, d);
-}
-
-// `d` ile `at` arasındaki şerit.
-float stripe(float d, float at, float wide, float blur) {
-	return on(d - at, blur) * on(at + wide - d, blur);
 }
 
 void fragment() {

@@ -36,6 +36,7 @@ func _ready() -> void:
 	add_child(LootGlints.new())
 	add_child(LidEffects.new())
 	add_child(HiddenFriends.new())
+	add_child(Bounties.new())
 	add_child(peek)
 	add_child(shake)
 	add_child(trails)

@@ -43,7 +43,7 @@ func _scatter(mesh: Mesh, spots: Array, paint: Material, random: RandomNumberGen
 static func corners(layout: LevelLayout) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
 	for room in layout.rooms:
-		if room.open_sky:
+		if room.open_sky or room.id in Treasury.ROOMS:
 			continue
 		var top := room.level + roundi(room.height / LevelLayout.STOREY) - 1
 		for cell in room.cells:

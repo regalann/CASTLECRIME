@@ -852,3 +852,9 @@ msgstr "the dragon"
 
 msgid "OBSTACLE_GOLD_FLOOR"
 msgstr "the golden floor"
+
+msgid "POSTER_WANTED"
+msgstr "Wanted"
+
+msgid "POSTER_REWARD"
+msgstr "Reward"
