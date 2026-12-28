@@ -20,6 +20,7 @@ var voice: VoiceChat:
 	set(value):
 		voice = value
 		settings.voice = value
+		_apply_voice()
 
 ## Menü açıkken oyuncu kontrolleri kapanmalıdır.
 var menu_open := true
@@ -142,13 +143,21 @@ func _sync_roster() -> void:
 	book.set_roster(session.roster(), session.local_id())
 
 
+## Oyun sahnesi odaya girince mikrofonu açar; oyuncunun seçimi ondan sonra, aynı karede uygulanır.
+func _apply_voice() -> void:
+	settings.in_room = session != null and session.is_active()
+	UiSettings.apply_voice(voice, settings.in_room)
+
+
 func _on_session_started() -> void:
+	_apply_voice.call_deferred()
 	main_menu.show_message(&"")
 	_sync_roster()
 	_show_screen()
 
 
 func _on_session_ended(reason: StringName) -> void:
+	_apply_voice.call_deferred()
 	_phase = EventBus.Phase.LOBBY
 	_paused = false
 	_sync_roster()

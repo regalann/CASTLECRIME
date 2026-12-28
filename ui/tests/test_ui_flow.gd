@@ -207,8 +207,10 @@ func test_pockets_show_only_my_items() -> void:
 	_heist()
 	EventBus.inventory_changed.emit(FRIEND, [&"ITEM_CROWN", &"", &"", &""] as Array[StringName], 0)
 	equal("arkadaşınki karışmaz", ui.hud.pockets.items()[0], &"")
-	EventBus.inventory_changed.emit(session.local_id(), [&"", &"ITEM_MILK", &"", &"ITEM_GLOBE"] as Array[StringName], 3)
+	EventBus.inventory_changed.emit(session.local_id(), [&"", &"milk", &"", &"grandfather_clock"] as Array[StringName], 3)
 	equal("cepteki süt", ui.hud.pockets.items()[1], &"ITEM_MILK")
+	equal("eldeki saat", ui.hud.pockets.items()[3], &"ITEM_GRANDFATHER_CLOCK")
+	check("sütün resmi var", ui.hud.pockets._icons[&"ITEM_MILK"] != null)
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
 	equal("yeni günde boşalır", ui.hud.pockets.items()[1], &"")
 
@@ -304,3 +306,30 @@ func test_heist_starting_behind_settings_keeps_menu_open() -> void:
 	check("ayarlar açıkken kontroller kapalı", ui.menu_open)
 	ui.settings.close()
 	check("kapatınca oyun başlar", not ui.menu_open)
+
+
+func test_microphone_choice_survives_joining_a_room() -> void:
+	var voice := VoiceChat.new()
+	voice.mic_enabled = false
+	add_child(voice)
+	ui.voice = voice
+	# Oyun sahnesi odaya girince mikrofonu açar
+	var open_mic := func() -> void: voice.mic_enabled = true
+	session.started.connect(open_mic)
+	UiSettings.mic = UiSettings.Mic.OFF
+	session.host("Mert")
+	await frames(2)
+	check("kapalı seçen odada da kapalı", not voice.mic_enabled)
+	UiSettings.mic = UiSettings.Mic.PUSH_TO_TALK
+	UiSettings.mic_gain = 6.0
+	UiSettings.apply_voice(voice, true)
+	check("bas-konuşta mikrofon açık", voice.mic_enabled)
+	equal("bas-konuş", voice.mode, VoiceChat.Mode.PUSH_TO_TALK)
+	near("mikrofon seviyesi geri yazıldı", voice.sender.gain_db, 6.0)
+	session.leave()
+	await frames(2)
+	check("menüde mikrofon kapalı", not voice.mic_enabled)
+	UiSettings.mic = UiSettings.Mic.OPEN
+	UiSettings.mic_gain = 0.0
+	ui.voice = null
+	voice.free()

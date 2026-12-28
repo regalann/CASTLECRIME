@@ -23,6 +23,8 @@ class Row:
 	var label := Springs.new(1, 100.0)
 
 var voice: VoiceChat
+## Odada mı? Mikrofon menüde açık kalmasın.
+var in_room := false
 var title_key := &"MENU_SETTINGS"
 
 var _rows: Array[Row] = []
@@ -78,11 +80,10 @@ func _build() -> void:
 				func(v: float) -> void: UiSettings.set_volume(bus, v))
 	if voice != null:
 		_choice(1, &"SET_MIC", [&"SET_MIC_OPEN", &"SET_MIC_PUSH", &"SET_OFF"],
-			func() -> int: return 2 if not voice.mic_enabled else int(voice.mode),
+			func() -> int: return UiSettings.mic,
 			func(i: int) -> void:
-				voice.mic_enabled = i != 2
-				if i != 2:
-					voice.mode = i as VoiceChat.Mode)
+				UiSettings.mic = i
+				UiSettings.apply_voice(voice, in_room))
 		_choice(1, &"SET_MIC_LEVEL", [&"SET_CALIBRATE"], func() -> int: return 0, func(_i: int) -> void: _calibrate())
 	_choice(0, &"SET_SCREEN", [&"SET_WINDOW", &"SET_FULLSCREEN"],
 		func() -> int: return int(UiSettings.fullscreen),
@@ -142,8 +143,13 @@ func _calibrate() -> void:
 	if _calibrating or voice == null:
 		return
 	_calibrating = true
-	await voice.calibrate_mic()
+	# Menüdeyken mikrofon kapalıdır; yalnızca ölçüm süresince açılır.
+	if not voice.mic_enabled:
+		voice.mic_enabled = true
+	if await voice.calibrate_mic():
+		UiSettings.mic_gain = voice.sender.gain_db
 	_calibrating = false
+	UiSettings.apply_voice(voice, in_room)
 
 
 func rows() -> Array[Row]:

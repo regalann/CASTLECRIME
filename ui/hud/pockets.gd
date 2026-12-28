@@ -43,13 +43,20 @@ func _on_inventory(peer_id: int, carried: Array[StringName], active: int) -> voi
 	if book == null or peer_id != book.local_id:
 		return
 	for i in _items.size():
-		var now := carried[i] if i < carried.size() else &""
+		var now := _key(carried[i]) if i < carried.size() else &""
 		if now != &"" and now != _items[i]:
 			_rise.value[i] = -30.0  # yeni eşya cebe aşağıdan girer
 			_load_icon(now)
 		_items[i] = now
 	_active = clampi(active, 0, HAND)
 	_aim()
+
+
+## Etkileşim masası etiketi gönderir: "grandfather_clock". Adlar ve resimler "ITEM_GRANDFATHER_CLOCK" ile bulunur.
+static func _key(tag: StringName) -> StringName:
+	if tag == &"" or tag.begins_with("ITEM_"):
+		return tag
+	return StringName("ITEM_" + String(tag).to_upper())
 
 
 func _aim() -> void:
