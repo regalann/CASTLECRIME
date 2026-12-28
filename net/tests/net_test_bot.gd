@@ -125,21 +125,35 @@ func run(input: Vector2, seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 	body.move_input = Vector2.ZERO
 
-## Bir oyuncuyu izler: en büyük sıçrama (m, verilen hızda beklenenin üstünde) ve toplam yol.
+## Bir oyuncuyu en az bu kadar izler: en büyük sıçrama (m, verilen hızda beklenenin üstünde), yol ve geçen süre (sn).
 func watch(peer_id: int, speed: float, seconds: float) -> Dictionary:
 	var body := spawner.bodies[peer_id]
+	var began := await _steady_frame()
 	var start := body.global_position
+	var time := began
 	var last := start
 	var worst := 0.0
-	var time := Time.get_ticks_usec()
-	var end := time + int(seconds * 1e6)
-	while time < end:
-		await get_tree().process_frame
-		var now := Time.get_ticks_usec()
+	while time - began < seconds * 1e6:
+		var now := await _steady_frame()
 		worst = maxf(worst, last.distance_to(body.global_position) - speed * (now - time) / 1e6)
 		last = body.global_position
 		time = now
-	return {"worst": worst, "distance": start.distance_to(last)}
+	return {"worst": worst, "distance": start.distance_to(last), "seconds": (time - began) / 1e6}
+
+## Bir kare ilerler, saatini (µs) döndürür. Bu süreç bir an işlemci bulamazsa biriken paketler gövdelere birkaç kare
+## sonra yansır, arkadaşlar o ana dek yerinde duruyor görünür. Bu yüzden uzun süren kareden sonra 0,1 sn beklenir.
+func _steady_frame() -> int:
+	var now := Time.get_ticks_usec()
+	var steady_at := now
+	while true:
+		var before := now
+		await get_tree().process_frame
+		now = Time.get_ticks_usec()
+		if now - before > 150000:
+			steady_at = now + 100000
+		if now >= steady_at:
+			break
+	return now
 
 func wind(on: bool) -> void:
 	set_wind(spawner, on)
