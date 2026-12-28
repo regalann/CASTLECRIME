@@ -164,7 +164,6 @@
 <rect x="565.8" y="110.0" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="491.2" y="146.5" width="17.6" height="12.5" fill="#b08968"/>
 <rect x="551.8" y="198.6" width="25.2" height="23.4" fill="#b08968"/>
-<rect x="556.8" y="223.8" width="20.2" height="20.2" fill="#b08968"/>
 <rect x="539.2" y="259.8" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="564.2" y="248.4" width="12.8" height="20.0" fill="#b08968"/>
 <rect x="31.0" y="315.4" width="5.5" height="37.1" fill="#b08968"/>
@@ -442,7 +441,6 @@
 <rect x="1179.5" y="497.4" width="5.5" height="37.1" fill="#b08968"/>
 <rect x="1164.0" y="539.8" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="893.4" y="545.5" width="37.1" height="5.5" fill="#b08968"/>
-<rect x="751.0" y="487.6" width="7.7" height="7.7" fill="#b08968"/>
 <line x1="744.0" y1="166.0" x2="800.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="800.0" y1="166.0" x2="856.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="856.0" y1="166.0" x2="912.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
@@ -517,7 +515,8 @@
 <text x="1136.0" y="542.2" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
 <circle cx="1169.6" cy="545.4" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="912.0" cy="546.5" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="754.8" cy="491.5" r="4" fill="#e0a800" stroke="#fff"/>
+<circle cx="878.4" cy="550.4" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="878.4" y="544.4" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
 <text x="688.0" y="418.0" font-size="13" text-anchor="middle" fill="#212529">Sol Localar</text>
 <text x="1136.0" y="418.0" font-size="13" text-anchor="middle" fill="#212529">Sağ Localar</text>
 <text x="912.0" y="502.0" font-size="13" text-anchor="middle" fill="#212529">Balkon Fuayesi</text>

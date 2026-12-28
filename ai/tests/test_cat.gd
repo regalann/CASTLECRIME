@@ -1,7 +1,7 @@
 extends CreatureTest
 
 const S := EventBus.CatState
-const DOOR := Vector3(23.5, 0, 22.5)        # galerinin salon kapısı
+const DOOR := Vector3(23.5, 0, 26.0)        # galerinin salon kapısı
 const TREASURY := Vector3(34.5, 0, 22.5)
 
 func test_one_walker_slips_past() -> void:
@@ -64,7 +64,7 @@ func test_tires_and_goes_back_to_sleep() -> void:
 	thieves[0].body.global_position = Vector3(500, 0, 500)
 	run(60.0, func() -> bool: return cat.state == S.SLEEPING)
 	equal("durumlar", states(&"cat_state_changed"), [S.CHASING, S.STIRRING, S.SLEEPING])
-	check("yatağına dönmedi", cat.flat_distance(level.markers(K.CAT_BED)[0].position) < 0.3)
+	check("yatağına dönmedi", cat.flat_distance(level.tagged(K.HAZARD, &"cat")[0].position) < 0.3)
 
 ## 35 cm alan kediyi kaçırır; bir santim eksiği kaçırmaz.
 func test_tall_friend_scares_it() -> void:

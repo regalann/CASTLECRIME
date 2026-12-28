@@ -26,10 +26,11 @@ func test_wakes_only_when_meter_is_full() -> void:
 	equal("100'de", lord.state, S.SEARCHING)
 
 func test_gives_time_to_hide() -> void:
-	add_thief(Vector3(33, 0, 10.5))
-	wake_at(Vector3(33, 0, 10.5))
+	var corridor := level.markers(K.PATROL).filter(func(m: LevelMarker) -> bool: return m.room == &"corridor")[0].position as Vector3
+	add_thief(corridor)
+	wake_at(corridor)
 	var seconds := run(30.0, func() -> bool: return lord.state == S.CHASING)
-	print("  merdivenin dibindekini fark etmesi: %.1f sn" % seconds)
+	print("  koridorun ortasındakini fark etmesi: %.1f sn" % seconds)
 	check("%.1f sn'de geldi, saklanacak zaman yok" % seconds, seconds > 6.0)
 
 func test_goes_to_the_noise_first() -> void:
@@ -134,20 +135,21 @@ func test_feet_under_curtain() -> void:
 	hide_in(thieves[0], curtain)
 	lord.wake()
 	run(3.0)
-	lord.global_position = Vector3(24, 0, 2.6)
-	lord.rotation.y = 0.0  # perdeye bakıyor
+	lord.global_position = curtain.global_position + curtain.global_basis.z * 3.0
+	lord.rotation.y = curtain.global_rotation.y  # perdeye bakıyor
 	lord._begin(CastleOwner.Step.LOOK, CreatureTuning.OWNER_LOOK_TIME)
 	run(8.0, func() -> bool: return seen_in_log(&"player_caught") > 0)
 	equal("perdenin altındaki ayaklar", seen_in_log(&"player_caught"), 1)
 
 func test_walls_and_back_block_sight() -> void:
-	var body := add_thief(Vector3(12.5, 0, 7)).body
-	lord.global_position = Vector3(12.5, 0, 10.5)
+	var door := level.markers(K.DOOR).filter(func(m: LevelMarker) -> bool: return m.room == &"kitchen|corridor")[0].position as Vector3
+	var body := add_thief(door + Vector3(0, 0, -1.8)).body
+	lord.global_position = door + Vector3(0, 0, 1.8)
 	lord.rotation.y = 0.0
 	check("açık kapıdan görmüyor", lord.can_see(body))
-	body.global_position = Vector3(9.5, 0, 7)
+	body.global_position = door + Vector3(-3.6, 0, -1.8)
 	check("duvarın arkasını görüyor", not lord.can_see(body))
-	body.global_position = Vector3(12.5, 0, 7)
+	body.global_position = door + Vector3(0, 0, -1.8)
 	lord.rotation.y = PI
 	check("arkasını görüyor", not lord.can_see(body))
 

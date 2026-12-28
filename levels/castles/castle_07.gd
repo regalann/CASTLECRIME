@@ -134,7 +134,7 @@ func _east_wing() -> void:
 	torch(&"cold_store", Wall.N, 5.0)
 
 	place(&"structure/pillar", &"ice_hall", 7.0, 7.4)
-	loot(&"bust_marble", against(&"furniture/pedestal", &"ice_hall", Wall.E, 7.0))
+	shelf_loot(&"bust_marble", &"ice_hall", Wall.E, 7.0, 2.20)
 	shelf_loot(&"mantel_clock", &"ice_hall", Wall.E, 9.6, 2.40)
 	wall_loot(&"painting_landscape", &"ice_hall", Wall.S, 2.6, 2.25)
 	hide(&"wardrobe", &"ice_hall", Wall.W, 9.6)
@@ -152,14 +152,14 @@ func _east_wing() -> void:
 	torch(&"east", Wall.S, 6.0)
 
 	floor_loot(&"chest_gold", &"treasury", 10.2, 1.8, -45)
-	vitrine(&"treasury", 6.4, 3.6, 0, [&"crown", &"gem_ruby"])
+	vitrine(&"treasury", 6.4, 3.6, 0, [&"jewel_egg", &"gem_ruby"])
 	shelf_loot(&"scepter", &"treasury", Wall.N, 4.6, 2.65)
-	shelf_loot(&"jewel_egg", &"treasury", Wall.E, 5.6, 2.85)
+	shelf_loot(&"crown", &"treasury", Wall.E, 5.6, 2.85)
 	hide(&"chest", &"treasury", Wall.S, 6.4)
 	torch(&"treasury", Wall.S, 9.0)
 
 	vitrine(&"vault", 4.6, 0.9, 0, [&"gem_emerald"])
-	vitrine(&"vault", 6.0, 0.9, 0, [&"necklace"])
+	shelf_loot(&"gem_sapphire", &"vault", Wall.N, 8.4, 2.40)
 	shelf_loot(&"sword_jeweled", &"vault", Wall.S, 7.4, 2.65)
 	hide(&"wardrobe", &"vault", Wall.S, 2.8)
 	torch(&"vault", Wall.E, 2.0)

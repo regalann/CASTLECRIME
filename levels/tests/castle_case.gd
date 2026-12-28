@@ -62,16 +62,9 @@ func _distance(box: AABB, at: Vector2) -> float:
 func check_value(day: int) -> void:
 	var low := 0
 	var high := 0
-	# Vitrindeki eşya boysuz ancak cam fırlatılarak kırılınca, yarı değerine alınır.
-	var in_glass: Array = []
-	for glass in level.tagged(K.HAZARD, &"glass"):
-		in_glass.append_array(glass.settings["loot"])
 	for m in level.markers(K.LOOT):
 		if m.needs_transfer():
 			high += m.value
-		elif m.id in in_glass:
-			low += roundi(m.value * CastleTuning.GLASS_BREAK_VALUE)
-			high += m.value - roundi(m.value * CastleTuning.GLASS_BREAK_VALUE)
 		else:
 			low += m.value
 	near("ganimet toplamı", low + high, Castles.loot_total(day), Castles.loot_total(day) * 0.05)

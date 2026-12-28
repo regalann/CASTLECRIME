@@ -61,7 +61,7 @@ func _exit_tree() -> void:
 func setup(castle: Level) -> void:
 	clear()
 	level = castle
-	for marker in level.markers(LevelMarker.Kind.CAT_BED):
+	for marker in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
 		var cat := CastleCat.new()
 		_spawn(cat, marker)
 		cats.append(cat)
