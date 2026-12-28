@@ -25,7 +25,7 @@ func _init() -> void:
 	row.lobby = true
 	row.per_metre = 142.0
 	row.spacing = 176.0
-	row.name_size = 21.0
+	row.name_size = 25.0
 	add_child(row)
 	row.anchor_right = 1.0
 	row.anchor_top = 1.0
@@ -110,23 +110,23 @@ func _draw() -> void:
 	var x := size.x * 0.5
 	var castle := Castles.for_day(_day)
 	_big.fill = UiPalette.CREAM
-	_write(tr(&"DAY") % _day, Vector2(x, 62), 26.0, _note)
+	_write(tr(&"DAY") % _day, Vector2(x, 62), 30.0, _note)
 	_write(UiText.title("CASTLE_" + String(castle.id).to_upper()), Vector2(x, 142), 58.0, _big)
 
 	# Hedef, rafın sağında durur; boyu günle birlikte uzar
 	var goal := UiText.money(_quota)
-	var tall := DayStairs.height_of(_day) * 0.5 + 60.0
+	var tall := DayStairs.height_of(_day) * 0.5 + 55.0
 	var wide := StretchType.width(goal, 62.0, _goal)
 	var shelf_y := size.y - SHELF
 	var goal_x := x + SIDE - maxf(wide, 200.0) * 0.5
 	StretchType.draw_centered(self, goal, Vector2(goal_x, shelf_y), 62.0, _goal, [tall])
-	_write(tr(&"HUD_TARGET"), Vector2(goal_x, shelf_y - tall * 0.62 - 16.0), 22.0, _text)
+	_write(tr(&"HUD_TARGET"), Vector2(goal_x, shelf_y - tall * 0.62 - 16.0), 26.0, _text)
 
 	var names: Array[String] = []
 	for tag: StringName in castle.new:
 		names.append(UiText.title("OBSTACLE_" + String(tag).to_upper()))
-	_write(tr(&"LOBBY_BEWARE") + ": " + ", ".join(names), Vector2(x, shelf_y + 68.0), 24.0, _note)
-	_write(_status(), Vector2(x, shelf_y + 108.0), 19.0, _text)
+	_write(tr(&"LOBBY_BEWARE") + ": " + ", ".join(names), Vector2(x, shelf_y + 70.0), 30.0, _note)
+	_write(_status(), Vector2(x, shelf_y + 114.0), 26.0, _text)
 
 
 func _status() -> String:

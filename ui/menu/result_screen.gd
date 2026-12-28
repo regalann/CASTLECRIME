@@ -22,7 +22,7 @@ func _init() -> void:
 	loot.letter = 116.0
 	row.per_metre = 118.0
 	row.spacing = 132.0
-	row.name_size = 17.0
+	row.name_size = 22.0
 	for part: Control in [loot, row]:
 		add_child(part)
 		part.anchor_left = 0.5
@@ -95,8 +95,8 @@ func _process(delta: float) -> void:
 	_delay -= delta
 	if _delay <= 0.0:
 		for i in _verdict.goal.size():
-			# Kazanınca harfler zıplar, kaybedince ezilir
-			_verdict.goal[i] = (130.0 + 26.0 * (i % 2)) if won() else 58.0
+			# Kazanınca harfler uzar, kaybedince çöker
+			_verdict.goal[i] = 124.0 if won() else 88.0
 	if _verdict.step(delta):
 		queue_redraw()
 
@@ -119,9 +119,9 @@ func _draw() -> void:
 	elif _phase == EventBus.Phase.GAME_OVER:
 		line = _castle_line(&"RESULT_BACK_TO", Castles.chapter_start(_day))
 	if line != "":
-		_write(line, Vector2(x, size.y - SHELF + 68.0), 24.0, _note)
+		_write(line, Vector2(x, size.y - SHELF + 70.0), 30.0, _note)
 	if not _session.is_host():
-		_write(tr(&"LOBBY_WAIT_HOST"), Vector2(x, size.y - SHELF + 108.0), 19.0, _text)
+		_write(tr(&"LOBBY_WAIT_HOST"), Vector2(x, size.y - SHELF + 114.0), 26.0, _text)
 
 
 func _castle_line(key: StringName, day: int) -> String:

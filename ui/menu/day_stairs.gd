@@ -3,7 +3,7 @@ extends Control
 ## On gün, on basamak: her günün rakamı o günün hedefi kadar uzundur. Bölümler arasında boşluk vardır.
 ## Düğümün alt kenarı rafın üstüdür.
 
-const LETTER := 34.0
+const LETTER := 33.0
 
 var day := 1:
 	set(value):
@@ -22,7 +22,7 @@ func _init() -> void:
 
 static func height_of(for_day: int) -> float:
 	var first := float(DayRules.quota(1))
-	return 80.0 + 300.0 * (DayRules.quota(for_day) - first) / (DayRules.quota(Castles.count()) - first)
+	return 90.0 + 110.0 * (DayRules.quota(for_day) - first) / (DayRules.quota(Castles.count()) - first)
 
 
 func _draw() -> void:

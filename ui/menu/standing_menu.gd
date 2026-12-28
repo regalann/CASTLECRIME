@@ -8,8 +8,8 @@ signal selection_changed(key: StringName)
 
 const NORMAL := 100.0
 ## Seçilenin aldığı en çok boy; her komşu eşit verir ama GIVE_MAX'tan çok vermez.
-const TAKE_MAX := 96.0
-const GIVE_MAX := 40.0
+const TAKE_MAX := 40.0
+const GIVE_MAX := 14.0
 const LETTER := 92.0
 const GAP := 108.0
 
@@ -112,9 +112,7 @@ func _aim() -> void:
 	var goals := heights_for(_keys.size(), _selected)
 	for i in _heights.size():
 		for j in _heights[i].goal.size():
-			# Uzayan kelimenin harfleri tek sıra değil, dişli durur
-			var uneven := (6.0 if j % 2 == 0 else -6.0) if i == _selected and _keys.size() > 1 else 0.0
-			_heights[i].goal[j] = goals[i] + uneven
+			_heights[i].goal[j] = goals[i]
 	var spots := _layout()
 	if _selected < spots.size():
 		_candle.goal[0] = spots[_selected].position.x - 46.0 * _scale()
@@ -207,7 +205,7 @@ func _draw() -> void:
 			style = _dim
 		elif i == _selected:
 			style = _jersey
-			_jersey.fill = UiPalette.CREW[i % UiPalette.CREW.size()]
+			_jersey.fill = UiPalette.CREW[i % UiPalette.CREW.size()].lightened(0.22)
 		var text := _word(i)
 		var at := Vector2(spots[i].position.x, size.y)
 		if i != _selected:

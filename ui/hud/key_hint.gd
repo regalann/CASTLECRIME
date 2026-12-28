@@ -2,7 +2,7 @@ class_name KeyHint
 extends RefCounted
 ## Tuş ve ne yaptığı: "[E] AL: TAÇ".
 
-const LETTER := 26.0
+const LETTER := 32.0
 
 static var _key := StretchStyle.small(UiPalette.INK)
 static var _text := StretchStyle.small()

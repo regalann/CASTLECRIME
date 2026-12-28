@@ -72,15 +72,15 @@ func _start(key: StringName) -> void:
 		_key = &""
 
 
-## Her uyarının duruşu farklı: uyanınca harfler dimdik, uyuyunca birer birer çöker.
+## Her uyarının duruşu farklı: uyanınca harfler dimdik, uyuyunca hafifçe çöker.
 func _goal(i: int) -> float:
 	match _key:
 		&"TOAST_OWNER_AWAKE":
-			return 170.0 + 30.0 * (i % 2)
+			return 136.0
 		&"TOAST_OWNER_ASLEEP":
-			return maxf(135.0 - i * 3.2, 62.0)
+			return maxf(116.0 - i * 1.0, 92.0)
 		&"TOAST_QUOTA_REACHED":
-			return 105.0 + 45.0 * absf(sin(i * 0.9))
+			return 116.0
 	return 105.0
 
 
