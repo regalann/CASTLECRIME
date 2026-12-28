@@ -3,7 +3,7 @@ extends Node3D
 ## Günün şatosunu yükler. Her makinede çalışır; hangi şato olduğunu günden kendisi bulur.
 ## Şatoya bağlı her iş (doğma yeri, kedi, sahip, eşya) phase_changed'i değil EventBus.castle_ready'yi bekler.
 
-## Şato kuruldu ve gezinme haritası hazır.
+## Şato kuruldu, gezinme haritası hazır, castle_ready'yi bekleyen her iş de yapıldı.
 signal loaded(day: int)
 
 ## Şu anki şato; ilk günden önce null.
@@ -58,5 +58,7 @@ func _load(new_day: int) -> void:
 	if castle != next:
 		return
 	_is_ready = true
-	loaded.emit(new_day)
+	# Sıra önemli: host soygunu "loaded" haberiyle başlatır. İstemcinin yerleşme isteği (castle_ready) o haberden
+	# sonra giderse soygunun içine düşer ve yürümeye başlamış oyuncuyu doğma yerine geri koyar.
 	EventBus.castle_ready.emit(new_day)
+	loaded.emit(new_day)

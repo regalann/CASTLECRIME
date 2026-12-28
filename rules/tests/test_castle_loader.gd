@@ -59,6 +59,17 @@ func test_new_day_brings_new_castle() -> void:
 	check("aynı güne dönünce şato baştan kurulur", l.castle != second)
 
 
+## Host soygunu "loaded" haberiyle başlatır; castle_ready'de istenen yerleşme ondan önce yola çıkmış olmalı.
+func test_loaded_is_announced_after_castle_ready() -> void:
+	var l := _loader(self)
+	var order: Array[StringName] = []
+	EventBus.castle_ready.connect(func(_day: int) -> void: order.append(&"castle_ready"))
+	l.loaded.connect(func(_day: int) -> void: order.append(&"loaded"))
+	EventBus.phase_changed.emit(Phase.LOBBY, 1)
+	await _until(func() -> bool: return order.size() == 2)
+	equal("sıra", order, [&"castle_ready", &"loaded"] as Array[StringName])
+
+
 ## Kendi sahnemizle değil, gerçek şato listesiyle.
 func test_real_castles_load() -> void:
 	var l := CastleLoader.new()
