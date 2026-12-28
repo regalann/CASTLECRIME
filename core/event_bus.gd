@@ -8,8 +8,16 @@ enum Phase { LOBBY, HEIST, RESULTS, GAME_OVER, VICTORY }
 enum CatState { SLEEPING, STIRRING, CHASING, SCARED, DRINKING }
 enum OwnerState { SLEEPING, SEARCHING, CHASING, RETURNING }
 enum NoiseKind { STEP, VOICE, ITEM, CAT, OBSTACLE }
+enum HeightStop { RELEASED, OUT_OF_RANGE, GIVER_AT_MIN, RECEIVER_AT_MAX, UNAVAILABLE }
 
 signal height_changed(peer_id: int, height: float)
+## İstemciden host'a istek: giver_id boyunu target_id'ye vermek istiyor. target_id 0 ise bıraktı.
+## Ağ katmanı bunu host'ta yeniden yayar ve giver_id'nin gönderenle aynı olduğunu denetler.
+signal height_give_requested(giver_id: int, target_id: int)
+signal height_flow_started(giver_id: int, receiver_id: int)
+signal height_flow_stopped(giver_id: int, receiver_id: int, reason: HeightStop)
+## Yalnızca bu makine için: yerel oyuncunun boy verebileceği kişi değişti (0: kimse).
+signal height_target_changed(target_id: int)
 signal noise_made(position: Vector3, loudness: float, kind: NoiseKind, peer_id: int)
 signal noise_meter_changed(value: float)
 ## Kedi dışındaki bütün engeller. tag, core/castles.gd'deki etikettir; state'in anlamını engeli yazan masa belgeler.
