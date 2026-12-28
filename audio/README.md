@@ -22,6 +22,7 @@ Test: `tests/run.sh audio/`. Hazır turu kaydetmek için: `godot --path . --writ
 ## Oyuncu ne duyar
 
 - **Boy:** uzunun adımı daha gür, daha kalın ve uzaktan duyulur; 1,95 m'den sonra altına gümleme biner. Kısanınki ince ve hafiftir. Düzey, `noise_made` ile gelen şiddetten hesaplanır: kedi neyi duyuyorsa oyuncu da onu duyar.
+- **Cüce ve dev:** boyun sınırı yok (0,50 m - 7,25 m). Cüce minik minik tıpırdar; ayakları saniyede on beş kez bassa da ses saniyede en çok on kez çıkar. 3,2 m'den sonra her adımda yer titrer, raflardaki tabaklar şıngırdar (`step/quake`); titreme boyla artar. Dev kendi adımını da duyar: ses kulağının en çok 2 m altından gelir. Boy aktarma ve mırıldanma sesi 7 m'ye kadar kalınlaşarak sürer ve gövdenin göğsünde kalır.
 - **An:** gövdenin `foot_down` bildiren bir görüntüsü varsa (`animation/thief_player.tscn`) adım sesi `noise_made`'i beklemez, ayak yere değince çıkar; şiddeti aynı kuraldan hesaplanır. Zıplayıp inme ve yüzme yine `noise_made` ile duyulur.
 - **Kedi:** mırlar, kıpırdanır, uyanınca tıslar, koşarken patileri duyulur, süt içer.
 - **Şato sahibi:** horlar, uyanınca bağırır, ararken homurdanır, görünce seslenir, vazgeçer. Yatınca "uyumaya gitti" müziği çalar. Saklanan oyuncunun kalbi, sahip yaklaştıkça hızlanır.

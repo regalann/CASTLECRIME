@@ -2,7 +2,7 @@ class_name EventSounds
 extends Node
 ## Oyundaki olayların sesi: eşya, boy aktarımı, mırıldanma, saklanma, yakalanma, süre.
 
-const CHEST := Vector3(0, 1.0, 0)
+const CHEST := Vector3(0, 1.0, 0)     # normal boyda; boyla birlikte yükselir
 const ITEM_FIND := 1.5                # m, çarpma sesinin hangi eşyadan geldiğini ararken
 const LAST_SECONDS := 30              # sn kala saat işlemeye başlar
 const BELL_AT: Array[int] = [120, 60, 0]
@@ -136,10 +136,11 @@ func _on_humming_changed(peer_id: int, humming: bool) -> void:
 	if humming and body:
 		_hums[peer_id] = _sfx.loop(&"voice/hum", body, CHEST)
 
-## Uzunun sesi kalın, kısanınki ince: konuşmayla aynı oran.
+## Uzunun sesi kalın, kısanınki ince: konuşmayla aynı oran. Ses, uzayan gövdenin göğsünde kalır.
 func _tune_to_height(loop: Variant) -> void:
 	if is_instance_valid(loop) and is_instance_valid(loop.target):
 		loop.pitch_scale = HeightRules.voice_pitch(loop.target.height)
+		loop.offset = CHEST * loop.target.height / Tuning.HEIGHT_BASE
 
 # --- Saklanma ve yakalanma ---
 

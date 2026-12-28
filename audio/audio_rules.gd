@@ -6,11 +6,16 @@ enum Layer { CALM, SNEAK, TENSE, CHASE }
 
 const SILENT_DB := -60.0
 const STEP_DB := 5.0                  # normal boyda yürüyüşün düzeyi; müziğin üstünde kalmalı
-const STEP_RANGE_DB := [-16.0, 8.0]   # en sessiz ve en gürültülü adımın buna göre farkı
-const STEP_REACH := [7.0, 45.0]       # m, en sessiz ve en gürültülü adımın duyulduğu uzaklık
-const STEP_PITCH := [1.35, 1.0, 0.72] # [en kısa, normal, en uzun]
+const STEP_LOWEST_DB := -22.0         # en sessiz adımın buna göre farkı
+const STEP_KNEE_DB := 8.0             # bundan gürültülü adımın fazlası dörtte bir duyulur: dev koşunca kulak acımasın
+const STEP_REACH := [7.0, 60.0]       # m, en sessiz ve en gürültülü adımın duyulduğu uzaklık
+# Beş değer şu boylar içindir: [0,50 m, 1,00 m, 1,85 m, 2,70 m, 7,25 m]
+const STEP_PITCH := [1.8, 1.35, 1.0, 0.72, 0.5]
 const HEAVY_FROM := 1.95              # m, bu boydan sonra adımın altına ağır bir gümleme biner
-const HEAVY_DB := [-14.0, 0.0]
+const HEAVY_DB := [-14.0, 0.0, 1.0]   # [HEAVY_FROM, HEIGHT_TALL, HEIGHT_MAX]
+const QUAKE_FROM := 3.2               # m, bu boydan sonra her adımda yer titrer, tabaklar şıngırdar
+const QUAKE_DB := [-14.0, 0.0]        # [QUAKE_FROM, HEIGHT_MAX]
+const NEAR_CEILING_DB := 3.0          # oynatıcı yakındaki sesi bundan yükseğe çıkarmaz (AudioStreamPlayer3D.max_db)
 const IMPACT_DB := [-14.0, 6.0]       # en hafif ve en sert çarpma
 const MASKED_DB := -12.0              # çan ya da horlama sayacı örterken; oyuncu örtüldüğünü duysun
 const SMALL_ROOM := 40.0              # m2
@@ -18,10 +23,11 @@ const LARGE_ROOM := 260.0
 
 ## Adımın düzeyi. Oyunun gürültü hesabıyla aynı şiddeti kullanır.
 static func step_db(loudness: float) -> float:
-	return STEP_DB + clampf(linear_to_db(maxf(loudness, 0.001) / Tuning.STEP_WALK), STEP_RANGE_DB[0], STEP_RANGE_DB[1])
+	var db := linear_to_db(maxf(loudness, 0.001) / Tuning.STEP_WALK)
+	return STEP_DB + maxf(minf(db, STEP_KNEE_DB) + maxf(db - STEP_KNEE_DB, 0.0) * 0.25, STEP_LOWEST_DB)
 
 static func step_pitch(height: float) -> float:
-	return _by_height(height, STEP_PITCH)
+	return HeightRules.curve(height, STEP_PITCH)
 
 ## Kedinin duyduğundan biraz öteden duyulur: oyuncu arkadaşının gürültüsünü önce kendisi fark etsin.
 static func step_reach(loudness: float) -> float:
@@ -31,7 +37,17 @@ static func step_reach(loudness: float) -> float:
 static func heavy_db(height: float) -> float:
 	if height < HEAVY_FROM:
 		return SILENT_DB
-	return lerpf(HEAVY_DB[0], HEAVY_DB[1], inverse_lerp(HEAVY_FROM, Tuning.HEIGHT_TALL, minf(height, Tuning.HEIGHT_TALL)))
+	if height < Tuning.HEIGHT_TALL:
+		return remap(height, HEAVY_FROM, Tuning.HEIGHT_TALL, HEAVY_DB[0], HEAVY_DB[1])
+	return remap(minf(height, Tuning.HEIGHT_MAX), Tuning.HEIGHT_TALL, Tuning.HEIGHT_MAX, HEAVY_DB[1], HEAVY_DB[2])
+
+## Devin adımında titreyen yerin düzeyi. Adımın kendisi yakında tavana dayandığı için ona göre değil,
+## tavana göre verilir: yoksa 3,5 metrelik de 7 metrelik de aynı gürlükte titretirdi.
+static func quake_db(height: float, step_volume: float) -> float:
+	if height < QUAKE_FROM:
+		return SILENT_DB
+	var by_height := remap(minf(height, Tuning.HEIGHT_MAX), QUAKE_FROM, Tuning.HEIGHT_MAX, QUAKE_DB[0], QUAKE_DB[1])
+	return minf(step_volume, NEAR_CEILING_DB) + by_height
 
 ## Çarpmanın düzeyi; loudness 1'den 25'e kadar gelir.
 static func impact_db(loudness: float) -> float:
@@ -55,6 +71,3 @@ static func music_mix(owner: EventBus.OwnerState, cat_chasing: bool, meter: floa
 		return [0.7, 0.0, 0.4, 0.0]
 	var alarm := clampf(inverse_lerp(50.0, 100.0, meter / Tuning.METER_MAX * 100.0), 0.0, 1.0)
 	return [1.0, lerpf(0.7, 1.0, clampf(meter / 50.0, 0.0, 1.0)) * (1.0 - alarm), alarm * 0.6, 0.0]
-
-static func _by_height(height: float, v: Array) -> float:
-	return HeightRules.curve(height, v)
