@@ -123,8 +123,10 @@ func test_leaving_does_not_change_others() -> void:
 	equal("aktarım biter", stops, [Stop.UNAVAILABLE] as Array[EventBus.HeightStop])
 	near("ayrılanın boyu dağıtılmaz", host.height_of(1), giver, 0.01)
 	equal("diğeri de değişmez", host.height_of(3), Tuning.HEIGHT_BASE)
-	b = spawn(2, Vector3(1.5, 0, 0))
+	host._on_player_rejoined(2, 7)
+	b = spawn(7, Vector3(1.5, 0, 0))
 	await frames(3)
+	near("toplam korunur", host.total_height(), Tuning.HEIGHT_BASE * 3)
 	near("dönen kaldığı boydan sürer", b.height, receiver, 0.01)
 
 func test_new_day_resets() -> void:

@@ -31,7 +31,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 
 ## Diğer masalarla anlaşma
 
-- **ag:** `height_give_requested` istemciden host'a gider; host `giver_id` gönderenle aynı mı bakar ve sinyali kendinde yeniden yayar. `height_changed`, `height_flow_started`, `height_flow_stopped` host'tan herkese gider. Akış sürerken `height_changed` saniyede en çok 20 kez gelir. Sonradan katılana bütün boylar bir kez gönderilir. Kopup dönen oyuncuya eski `peer_id` değeri verilmeli; yeni kimlikle 1,85 m'den başlar ve çıkıp girerek boyunu değiştirmiş olur.
+- **ag:** `height_give_requested` istemciden host'a gider; host `giver_id` gönderenle aynı mı bakar ve sinyali kendinde yeniden yayar. `height_changed`, `height_flow_started`, `height_flow_stopped` host'tan herkese gider. Akış sürerken `height_changed` saniyede en çok 20 kez gelir. Sonradan katılana bütün boylar bir kez gönderilir. Kopup dönen oyuncu için host, gövde sahneye girmeden önce `player_rejoined(old_peer_id, new_peer_id)` yayar; saklanan boy yeni kimliğe geçer.
 - **fizik:** gövde `players` grubundadır; `peer_id`, `height`, `body_height`, `eye_height()` verir, `move_input`, `wants_run`, `wants_crouch`, `wants_jump` alır. `rotation.y` bu klasörden yazılır.
 - **etkilesim:** eşya almak için oyuncu yerde olmalı (`is_on_floor()`). Yoksa zıplamak, boy istemenin yerini tutar.
 - **hud:** `height_target_changed` boy verme ipucunu açıp kapatır; `height_flow_stopped` nedeni söyler. Menü açılınca `PlayerRig.controls_enabled = false`.
@@ -40,7 +40,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 
 ## Varsayımlar [V]
 
-- Oyundan çıkanın boyu kimseye dağıtılmaz. Aynı gün aynı `peer_id` ile dönerse kaldığı boydan sürer.
+- Oyundan çıkanın boyu kimseye dağıtılmaz. Aynı gün dönerse kaldığı boydan sürer.
 - İki kişi birbirine aynı anda boy veremez, ama birkaç kişi aynı kişiye verebilir.
 - Saklanan oyuncu boy alıp veremez.
 - Boylar `LOBBY` evresinde, yani yeni günün başında sıfırlanır.

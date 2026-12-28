@@ -18,6 +18,8 @@ func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
 	EventBus.hide_entered.connect(func(_spot: int, id: int) -> void: _hidden[id] = true)
 	EventBus.hide_exited.connect(func(_spot: int, id: int) -> void: _hidden.erase(id))
+	if EventBus.has_signal(&"player_rejoined"):  # sinyali ağ katmanı ekler
+		EventBus.connect(&"player_rejoined", _on_player_rejoined)
 
 func height_of(peer_id: int) -> float:
 	return _heights.get(peer_id, Tuning.HEIGHT_BASE)
@@ -54,7 +56,7 @@ func _bodies() -> Dictionary[int, Node3D]:
 	return found
 
 ## Boy yalnızca başkası verince değişir. Ayrılanın boyu kimseye dağıtılmaz, gün sonuna kadar saklanır:
-## aynı peer_id ile dönen kaldığı boydan sürer, çıkıp girerek uzayamaz.
+## dönen oyuncu (player_rejoined) kaldığı boydan sürer, çıkıp girerek uzayamaz.
 func _track_players(bodies: Dictionary[int, Node3D]) -> void:
 	for id in bodies:
 		if not _heights.has(id):
@@ -117,6 +119,15 @@ func _on_give_requested(giver: int, target: int) -> void:
 		return
 	_flows[giver] = target
 	EventBus.height_flow_started.emit(giver, target)
+
+## Dönen oyuncunun kimliği değişir; saklanan boyu yeni kimliğine taşınır.
+func _on_player_rejoined(old_id: int, new_id: int) -> void:
+	if not multiplayer.is_server() or not _heights.has(old_id) or old_id == new_id:
+		return
+	_heights[new_id] = _heights[old_id]
+	_heights.erase(old_id)
+	_dirty.erase(old_id)
+	_dirty[new_id] = true
 
 func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
 	if not multiplayer.is_server():
