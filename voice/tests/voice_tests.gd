@@ -93,7 +93,7 @@ func _test_rules() -> void:
 
 func _test_packet() -> void:
 	var audio := PackedByteArray([1, 2, 3])
-	for loudness: float in [0.2, 1.5, 8.0]:
+	for loudness: float in [Tuning.VOICE_WHISPER, Tuning.VOICE_NORMAL, Tuning.VOICE_SHOUT]:
 		var info := VoicePacket.decode(VoicePacket.encode(VoicePacket.FLAG_START, 70000, loudness, audio))
 		check("paket şiddeti", absf(info.loudness - loudness) < loudness * 0.05, info)
 		check("paket sırası", info.sequence == 70000 & 0xFFFF)
@@ -255,6 +255,9 @@ func _test_network() -> void:
 		for i in 3:
 			chat.register_player(ids[i], bodies[i])
 	var talker := chats[1]
+	var announced: Array = []
+	var listen := func(peer_id: int, talking: bool) -> void: announced.append([peer_id, talking])
+	EventBus.talking_changed.connect(listen)
 	var speaker := chats[2].get_speaker(ids[1])
 	var capture := AudioEffectCapture.new()
 	AudioServer.add_bus_effect(AudioServer.get_bus_index(speaker._bus), capture)
@@ -279,6 +282,8 @@ func _test_network() -> void:
 			[speaker.lost_blocks, speaker.dropped_blocks])
 	await _talk(talker, 0.6, -80.0, null)
 	check("susunca işaret kalkar", not chats[2].is_talking(ids[1]))
+	check("konuşma EventBus'tan duyurulur", announced.has([ids[1], true]) and announced.back() == [ids[1], false], announced)
+	EventBus.talking_changed.disconnect(listen)
 
 	bodies[2].position = Vector3(0, 0, 60)
 	await _talk(talker, 0.4, VoiceRules.DB_NORMAL, null)

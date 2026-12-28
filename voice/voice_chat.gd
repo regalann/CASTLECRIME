@@ -7,8 +7,6 @@ extends Node
 
 enum Mode { OPEN, PUSH_TO_TALK }
 
-signal talking_changed(peer_id: int, talking: bool)
-
 const CHANNEL := 3                  # ses, oyun paketlerini bekletmesin
 const NOISE_INTERVAL := 0.25        # sn
 const CULL_MARGIN := 1.3            # menzilin bu kadar dışındakine paket gönderilmez
@@ -160,7 +158,7 @@ func _on_height_changed(peer_id: int, height: float) -> void:
 func _set_talking(peer_id: int, value: bool) -> void:
 	if _talking.get(peer_id, false) != value:
 		_talking[peer_id] = value
-		talking_changed.emit(peer_id, value)
+		EventBus.talking_changed.emit(peer_id, value)
 
 func _connected() -> bool:
 	return multiplayer.has_multiplayer_peer() \

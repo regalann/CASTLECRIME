@@ -14,7 +14,7 @@ Mikrofon, boya göre perde, uzak/yakın ses ve konuşma şiddeti. Eklenti isteme
 | `mic_enabled` | Mikrofonu kapatma |
 | `sender.gain_db` | Mikrofon seviyesi ayarı |
 | `get_speaker(peer_id).muted`, `.user_volume_db` | Kişiyi susturma, kişi sesi |
-| `talking_changed(peer_id, talking)`, `is_talking(peer_id)` | Konuşan göstergesi |
+| `EventBus.talking_changed(peer_id, talking)`, `is_talking(peer_id)` | Konuşan göstergesi |
 
 - Boyu `EventBus.height_changed` ile öğrenir.
 - Host, konuşan herkes için saniyede en çok dört kez `EventBus.noise_made` (VOICE) yayar. Şiddet, `Tuning.VOICE_*` gibi bir saniyelik konuşma değeridir; süreye bölünmez.
