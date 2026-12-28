@@ -7,6 +7,8 @@ tests/run.sh transfer    # dosya veya fonksiyon adında "transfer" geçenler
 
 Betik Godot 4.8'i `GODOT` değişkeninde, PATH'te ve önbellekte arar; Linux'ta bulamazsa indirip doğrular. Hata varsa 0'dan farklı kodla çıkar, 300 saniyeyi aşarsa durur (`TEST_TIMEOUT` ile değişir). Windows'ta Git Bash içinde `GODOT=/c/yol/Godot_console.exe tests/run.sh` ile çalıştır.
 
+Her dosya kendi sürecinde çalışır, çekirdek sayısının yarısı kadarı aynı anda (`TEST_JOBS` ile değişir). Bu yüzden testler dosya adı ve ağ portu paylaşmamalı. En uzun dosya toplam süreyi belirler; 60 saniyeyi aşanı bölmek herkesi hızlandırır. Kayıtlar `.godot/tests/` klasöründedir.
+
 ## Kendi klasörüne test eklemek
 
 Adı `test_` ile başlayan her `.gd` dosyası kendiliğinden bulunur, kayıt gerekmez. Testlerini kendi klasöründe tut, örneğin `net/tests/test_lobby.gd`:
@@ -27,7 +29,7 @@ func test_player_falls() -> void:
 
 ### Test sahnesi
 
-Kendi sürecini isteyen testler (örneğin ağ) sahne olabilir. Adı `_tests.tscn` ile biter; iş bitince `get_tree().quit(0)`, hata varsa `quit(1)` çağırır. Motor hatası yazarsa da kalır. Sahneler aynı anda çalışır, bu yüzden her biri kendi ağ portunu kullanır.
+Kendi sürecini isteyen testler (örneğin ağ) sahne olabilir. Adı `_tests.tscn` ile biter; iş bitince `get_tree().quit(0)`, hata varsa `quit(1)` çağırır. Motor hatası yazarsa da kalır. Her sahne kendi ağ portunu kullanır.
 
 ## Herkes için çalışan kontroller
 
