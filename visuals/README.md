@@ -2,7 +2,7 @@
 
 `visuals.tscn` ana sahneye bir kez eklenir; gerisini `EventBus` ile kendisi yapar. Menüde de çalışır: gece göğü görünür. Sahnede başka `WorldEnvironment` veya yönlü ışık olmamalıdır.
 
-Denemek için `demo/visuals_demo.tscn` sahnesini aç (F6): 1-0 on şatonun havası, Q kalite, T boy aktarımı, G gürültü, K kedi, O sahip, P para.
+Denemek için `demo/visuals_demo.tscn` sahnesini aç (F6): 1-0 on şatonun havası, Q kalite, T boy aktarımı, G gürültü, K kedi, O sahip, C dönemli engel (su, rüzgâr, çan, horultu), P para.
 Test: `tests/run.sh visuals`
 
 | Dosya | İçindeki |
@@ -11,7 +11,8 @@ Test: `tests/run.sh visuals`
 | `castle_theme.gd` | Bir temanın alanları ve varsayılanları |
 | `castle_atmosphere.gd` | Şato kurulunca gökyüzü, ay, sis, alevler, hava ve malzemeyi kurar |
 | `lights/` | Alev ve titreyen ışıklar |
-| `ambience/` | Yağmur, kar, sis, kor; havada süzülen toz, tüy, konfeti |
+| `ambience/` | Yağmur, kar, deniz sisi, kor; havada süzülen toz, tüy, konfeti; duvarların dışındaki orman ve deniz |
+| `zones/` | Alanı veya zamanı olan engeller: su baskını, yer sisi, rüzgâr, altın zemin (serpili paralarla), çan ve horultu halkaları |
 | `materials/` | Duvar ve zemin modellerinin temaya göre boyanması |
 | `effects/` | Boy hortumu, gürültü halkası, canlıların baş üstü işaretleri, eşya parıltısı, para |
 
@@ -19,21 +20,23 @@ Test: `tests/run.sh visuals`
 
 `Atmosphere.quality` ayar ekranından yazılır. Işık sayısı değişmez, yalnızca pahalı işler kapanır.
 
-| | Gölge düşüren alev | Parlama ve köşe gölgesi | Hacimli sis |
-|---|---|---|---|
-| `LOW` | 1 | yok | yok |
-| `MEDIUM` (varsayılan) | 5 | var | yok |
-| `HIGH` | 9 | var | var |
+| | Gölge düşüren alev | Parlama ve köşe gölgesi | Kenar yumuşatma | Hacimli sis |
+|---|---|---|---|---|
+| `LOW` | 1 | yok | yok | yok |
+| `MEDIUM` (varsayılan) | 5 | var | 2x | yok |
+| `HIGH` | 9 | var | 4x | var |
 
 ## Diğer masalarla anlaşma
 
 - **seviye:** `level_light` grubundaki noktalara alev ve ışık konur. `tag`: `torch`, `chandelier`, `fireplace`, `candle`, `lantern`; konum alevin yeri, +Z odaya bakan yön. Hiç nokta yoksa her odaya bir avize ışığı konur. `assets/structure/` modelleri boyanır, mobilya kendi renginde kalır. Hava yalnızca `open_sky` odalara yağar.
 - **yapayzeka:** kedi `cats` grubunda ve `cat_id` alanlı, sahip `castle_owner` grubunda olunca işaretler kendiliğinden gelir. İsteğe bağlı `sign_height` işaretin yüksekliğidir. Başka canlıya `MoodSign` eklenip `mood` yazılır.
 - **etkilesim:** `loot_items` grubundaki gövdeler uzaktan parıldar; gizlenen eşya susar.
+- **Engeller:** `level_hazard` noktalarının `tag` ve `zone` alanı okunur: `tide`, `wind` (+Z esme yönü), `fog`, `gold_floor`, `clock_gong`, `dragon`. Su ve sisin yüksekliği `CastleTuning.TIDE_DEPTH` ve `FOG_TOP`'tur. Dönemler `castle_cycle_changed` ile gelir. Sis `obstacle_state_changed(id, &"fog", 1)` gelince dağılır, `0` gelince geri dolar.
 - **Sahip uyanınca** bütün alevler parlar ve kızıllaşır (`owner_state_changed`), dönüp yatınca sakinleşir.
 
 ## Varsayımlar [V]
 
 - Ay her şatoda güneydoğudadır; avluyu, güney ve doğu pencerelerini aydınlatır.
+- Su 4 saniyede kabarır ve çekilir; sis 2,5 saniyede dağılır.
 - Gürültü halkası duyulma mesafesini bire bir göstermez, yalnızca şiddeti anlatır.
 - Yalnızca dinleyen, karar vermeyen kod: ağdan hiçbir şey geçmez.
