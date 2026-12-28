@@ -1,0 +1,50 @@
+shader_type spatial;
+// Duvar, zemin ve merdiven modellerinin ortak malzemesi. Modelin kendi renk atlasını okur,
+// taşı ve ahşabı ayrı renklendirir, büyük yüzeylere leke ve diplerine kir ekler.
+
+uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 stone : source_color = vec3(1.0);
+uniform vec3 wood : source_color = vec3(1.0);
+uniform float grime : hint_range(0.0, 1.0) = 0.35;
+varying vec3 world_position;
+varying vec3 world_normal;
+
+float hash(vec3 p) {
+	p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise(vec3 x) {
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
+		f.z);
+}
+
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
+
+void fragment() {
+	vec3 base = texture(atlas, UV).rgb;
+	float high = max(base.r, max(base.g, base.b));
+	float low = min(base.r, min(base.g, base.b));
+	// Atlasta taş gri, ahşap kızıldır; doygunluk ikisini ayırır.
+	float is_wood = smoothstep(0.30, 0.55, (high - low) / max(high, 0.001)) * step(base.b, base.r);
+	vec3 color = base * mix(stone, wood, is_wood);
+
+	float patches = noise(world_position * 0.55) * 0.6 + noise(world_position * 2.3) * 0.4;
+	color *= 1.0 + (patches - 0.5) * 0.45 * mix(grime, grime * 0.5, is_wood);
+	float wall = 1.0 - abs(world_normal.y);
+	float foot = smoothstep(0.9, 0.0, world_position.y + (patches - 0.5) * 0.6) * step(-0.2, world_position.y);
+	color *= 1.0 - foot * wall * grime * 0.55;
+
+	ALBEDO = color;
+	ROUGHNESS = mix(0.92, 0.62, is_wood);
+	SPECULAR = 0.35;
+}
