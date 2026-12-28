@@ -2,3 +2,5 @@
 *.import.tmp
 build/
 .DS_Store
+# Valve'ın dosyalarını içerir, herkese açık depoya konmaz (net/README.md)
+addons/godotsteam/
