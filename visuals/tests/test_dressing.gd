@@ -166,6 +166,22 @@ func test_hanging_walls_have_a_ledge() -> void:
 		castle.free()
 	check("hiç kiriş yok", beams > 50)
 
+func test_furniture_takes_the_castles_fabric() -> void:
+	var seen: Array[String] = []
+	for day: int in [1, 4]:
+		var castle := _castle(day)
+		CastlePaint.upholster(castle, CastleThemes.for_day(day))
+		for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
+			var model := mesh.mesh.resource_path.get_file()
+			if model.begins_with("rug_") or CastlePaint.SOFT.any(model.begins_with):
+				check("%s kendi renginde kaldı" % model, mesh.material_override is ShaderMaterial)
+				seen.append(model)
+			elif model.begins_with("hide_"):
+				check("saklanma yerinin rengi değişti: %s" % model, mesh.material_override == null)
+		castle.free()
+	for model: String in CastlePaint.SOFT + ["rug_oval", "rug_rectangle"]:
+		check("%s hiç yok" % model, seen.any(func(one: String) -> bool: return one.begins_with(model)))
+
 func test_grey_castle_wears_its_dressing() -> void:
 	var castle := _castle(1)
 	atmosphere.dress(castle, 1)

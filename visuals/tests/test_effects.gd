@@ -163,27 +163,53 @@ func test_landing_from_high_raises_dust() -> void:
 		await frames(2)
 		equal("%.1f m düşenin tozu" % drop, _bursts().size(), int(drop > 1.0))
 
+func _rings(who: Node3D) -> Array[Node]:
+	return who.find_children("*", "DizzyStars", true, false)
+
 func test_stars_spin_until_the_daze_ends() -> void:
 	var castle_owner := _in_group(Beast.new(), &"castle_owner")
-	var rings := func() -> Array[Node]: return castle_owner.find_children("*", "DizzyStars", true, false)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	var mark: MoodSign = castle_owner.find_children("*", "MoodSign", false, false)[0]
 	EventBus.sound_requested.emit(&"owner/bonk", Vector3.ZERO)
-	equal("sersemletmeyen eşyada yıldız", rings.call().size(), 0)
-	EventBus.owner_dazed.emit(1.2)
-	equal("yıldız halkası", rings.call().size(), 1)
+	equal("sersemletmeyen eşyada yıldız", _rings(castle_owner).size(), 0)
+	EventBus.owner_dazed.emit(0.6)
+	EventBus.owner_dazed.emit(0.3)
+	equal("yıldız halkası", _rings(castle_owner).size(), 1)
 	await process_frames()
-	var stars: DizzyStars = rings.call()[0]
+	var stars: DizzyStars = _rings(castle_owner)[0]
 	check("yıldızlar başının üstünde değil", stars.global_position.y > castle_owner.global_position.y + 0.9)
-	equal("eşya gelince civciv olmaz", stars.get_child_count(), 1)
-	# Kapak yüzüne çarpınca aynı halkaya civcivler katılır, süresi uzar.
-	for state: int in [HideSpot.SLAMMED, HideSpot.SLAMMED | HideSpot.AJAR]:
-		EventBus.hide_state_changed.emit(4, state)
-	equal("kapak çarpınca halka", rings.call().size(), 1)
-	equal("civcivler", stars.get_child_count(), 2)
-	await get_tree().create_timer(1.4).timeout
-	equal("kapağın sersemliği daha uzun sürer", rings.call().size(), 1)
-	await get_tree().create_timer(CreatureTuning.OWNER_SLAM_DAZE - 1.2).timeout
+	equal("yıldızların yanında civcivler", stars.get_child_count(), 2)
+	check("başı dönerken soru işareti duruyor", not mark.visible)
+	await get_tree().create_timer(0.4).timeout
+	equal("kısa sersemlik uzununu kesti", _rings(castle_owner).size(), 1)
+	await get_tree().create_timer(0.3).timeout
 	await process_frames()
-	equal("ayılınca yıldız kalmaz", rings.call().size(), 0)
+	equal("ayılınca yıldız kalmaz", _rings(castle_owner).size(), 0)
+	check("ayılınca soru işareti dönmedi", mark.visible)
+
+## Otururken belli etmez; ayağa kalkınca kulaklarından buhar çıkar, beşincide başı alev alır, uyuyunca yatışır.
+func test_the_owner_gets_up_angrier_each_time() -> void:
+	var castle_owner := _in_group(Beast.new(), &"castle_owner")
+	EventBus.owner_dazed.emit(0.3)
+	var rage := OwnerRage.of(castle_owner)
+	equal("ilk sersemlik", rage.step, 1)
+	var hissed := func(seconds: float) -> bool:
+		var until := Time.get_ticks_msec() + int(seconds * 1000.0)
+		var steam := false
+		while Time.get_ticks_msec() < until:
+			await get_tree().process_frame
+			steam = steam or rage.is_hissing()
+		return steam
+	check("yerde otururken buhar çıkıyor", not await hissed.call(0.2))
+	check("kalkınca buhar çıkmıyor", await hissed.call(1.8))
+	for i in OwnerRage.STEPS - 1:
+		check("%d. basamakta başı yanıyor" % rage.step, not rage.is_burning())
+		EventBus.owner_dazed.emit(0.0)
+	check("son basamakta başı yanmıyor", rage.is_burning())
+	EventBus.owner_dazed.emit(0.0)
+	equal("en çok beş basamak", rage.step, OwnerRage.STEPS)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	check("uyuyunca öfkesi geçmiyor", not rage.is_burning() and not await hissed.call(0.8))
 
 func test_giants_shake_only_those_nearby() -> void:
 	var camera := Camera3D.new()
@@ -226,9 +252,6 @@ func test_only_flying_loot_leaves_a_trail() -> void:
 	await get_tree().create_timer(trail.lifetime + 0.1).timeout
 	await process_frames()
 	equal("eline alınanın izi kaldı", effects.trails.get_child_count(), 0)
-
-func _rings(who: Node3D) -> Array[Node]:
-	return who.find_children("*", "DizzyStars", true, false)
 
 func test_a_stunned_thief_sees_double() -> void:
 	var other: Player = _in_group(Player.new(), &"players", Vector3(3, 0, 0))

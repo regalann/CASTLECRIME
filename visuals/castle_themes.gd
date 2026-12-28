@@ -39,7 +39,7 @@ const LIST: Array[Dictionary] = [
 		"flame": Color("ffb45c"), "flame_energy": 1.2, "alarm": Color("ff3d5e"), "fog": Color("5a2a48"), "motes": M.PETALS,
 		"stone": Color("ffe4dc"), "wood": Color("c8bca8"), "grass": Color("5c7a4c") },
 	# Deniz yeşili, nemli mahzen, fener ışığı.
-	{ "id": &"pirate_fort", "litter": L.STARFISH, "hanging": H.FLOATS, "flyer": F.GULL, "flyer_color": Color("eef4f2"), "petals": [Color("ff9ab8"), Color("f4f0ff"), Color("c8e0ff")], "roof": Color("3b4751"), "roof_band": Color("2e3942"), "banner": &"banner_red", "cloth": Color("23272f"), "thread": Color("e8e4d4"), "emblem": &"skull", "outside": CastleTheme.Outside.SEA, "sky_top": Color("061a26"), "sky_horizon": Color("2f7a7a"), "hills": Color("08202a"),
+	{ "id": &"pirate_fort", "fabric": Color("8c3a2c"), "litter": L.STARFISH, "hanging": H.FLOATS, "flyer": F.GULL, "flyer_color": Color("eef4f2"), "petals": [Color("ff9ab8"), Color("f4f0ff"), Color("c8e0ff")], "roof": Color("3b4751"), "roof_band": Color("2e3942"), "banner": &"banner_red", "cloth": Color("23272f"), "thread": Color("e8e4d4"), "emblem": &"skull", "outside": CastleTheme.Outside.SEA, "sky_top": Color("061a26"), "sky_horizon": Color("2f7a7a"), "hills": Color("08202a"),
 		"moon": Color("e2fff0"), "clouds": 0.55, "moonlight": Color("8fe6d8"), "ambient": Color("4f9a98"),
 		"flame": Color("ffb04a"), "fog": Color("2a6466"), "fog_density": 0.016, "weather": T.SEA_MIST, "motes": M.SALT,
 		"stone": Color("c4e0d4"), "wood": Color("d8c4a0"), "grass": Color("7a8c58") },
@@ -61,7 +61,7 @@ const LIST: Array[Dictionary] = [
 		"ambient": Color("8a68d0"), "ambient_energy": 0.7, "flame": Color("c4ea78"), "alarm": Color("ff9a3d"), "fog": Color("4a6a4c"),
 		"fog_density": 0.014, "motes": M.BUBBLES, "stone": Color("d2dcc8"), "wood": Color("c8b4d0"), "grass": Color("6a9a3c") },
 	# Kor kızılı ve altın; büyük final.
-	{ "id": &"dragon_castle", "litter": L.BONE, "hanging": H.CAGE, "dirt": Color("120a0a", 0.7), "ears": IMP, "flyer": F.DRAKE, "flyer_color": Color("4a1614"), "eyes": Color("ff7a2a"), "bloom": B.COAL, "petals": [Color("ff5a14"), Color("ff3a10")], "bloom_glow": 0.75, "roof": Color("6a2a22"), "roof_band": Color("4d1c1a"), "banner": &"banner_red", "cloth": Color("2a2430"), "thread": Color("ff9a2e"), "emblem": &"flame", "sky_top": Color("1c0a10"), "sky_horizon": Color("b0482a"), "hills": Color("2a0e10"),
+	{ "id": &"dragon_castle", "fabric": Color("a23a1a"), "litter": L.BONE, "hanging": H.CAGE, "dirt": Color("120a0a", 0.7), "ears": IMP, "flyer": F.DRAKE, "flyer_color": Color("4a1614"), "eyes": Color("ff7a2a"), "bloom": B.COAL, "petals": [Color("ff5a14"), Color("ff3a10")], "bloom_glow": 0.75, "roof": Color("6a2a22"), "roof_band": Color("4d1c1a"), "banner": &"banner_red", "cloth": Color("2a2430"), "thread": Color("ff9a2e"), "emblem": &"flame", "sky_top": Color("1c0a10"), "sky_horizon": Color("b0482a"), "hills": Color("2a0e10"),
 		"moon": Color("ffc07a"), "clouds": 0.7, "stars": 0.4, "moonlight": Color("ff9a70"), "moonlight_energy": 0.85,
 		"ambient": Color("a47298"), "ambient_energy": 0.95, "flame": Color("ffa65c"), "flame_energy": 1.7, "alarm": Color("ff2e1a"),
 		"fog": Color("6a2a1e"), "fog_density": 0.007, "weather": T.EMBERS, "motes": M.EMBERS, "stone": Color("f0d6cc"),

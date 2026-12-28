@@ -30,8 +30,6 @@ var _signs: Dictionary[Node3D, MoodSign] = {}
 var _dressed: Dictionary[Node3D, bool] = {}
 ## Havadaki oyuncunun (peer_id) çıktığı en yüksek nokta.
 var _falls: Dictionary[int, float] = {}
-## Kapağı az önce sahibin yüzüne çarpılmış saklanma yerleri.
-var _slammed: Dictionary[int, bool] = {}
 
 func _ready() -> void:
 	add_child(rings)
@@ -53,7 +51,6 @@ func _ready() -> void:
 	EventBus.owner_state_changed.connect(_on_owner_state)
 	EventBus.obstacle_state_changed.connect(_on_obstacle_state)
 	EventBus.owner_dazed.connect(_on_owner_dazed)
-	EventBus.hide_state_changed.connect(_on_hide_state)
 	EventBus.humming_changed.connect(_on_humming)
 	EventBus.player_caught.connect(_on_player_caught)
 	EventBus.player_freed.connect(_on_player_freed)
@@ -187,24 +184,29 @@ func _on_owner_state(state: EventBus.OwnerState) -> void:
 			EventBus.OwnerState.RETURNING: MoodSign.Mood.NONE,
 		}[state], 0.5)
 
-## Her makinede gelir; sahibi sersemletmeyen eşyada gelmez.
+## Her makinede gelir; sahibi sersemletmeyen eşyada gelmez. Kalkınca bir öncekinden hızlı ve öfkelidir.
 func _on_owner_dazed(seconds: float) -> void:
-	daze(get_tree().get_first_node_in_group(&"castle_owner"), seconds)
-
-func _on_hide_state(spot_id: int, state: int) -> void:
-	var slammed := (state & HideSpot.SLAMMED) != 0
-	if slammed and not _slammed.get(spot_id, false):
-		daze(get_tree().get_first_node_in_group(&"castle_owner"), CreatureTuning.OWNER_SLAM_DAZE, true)
-	_slammed[spot_id] = slammed
+	var castle_owner := get_tree().get_first_node_in_group(&"castle_owner") as Node3D
+	if castle_owner == null:
+		return
+	var stars := daze(castle_owner, seconds)
+	stars.add_chicks()
+	OwnerRage.of(_head(castle_owner)).grow(seconds)
+	# Başı dönerken soru ya da ünlem işareti görünmez.
+	var mark: MoodSign = _signs.get(castle_owner)
+	if mark and mark.visible:
+		mark.hide()
+		stars.tree_exiting.connect(mark.show)
 
 ## Sersemleyen kendi ekranında başka bir görüntü görür, başındaki yıldızları ötekiler görür.
 func _on_player_stunned(peer_id: int, by_peer_id: int, seconds: float) -> void:
 	_laugh_soon(by_peer_id)
+	var who := body(peer_id)
 	if peer_id == Net.my_id():
 		dizzy.daze(seconds)
 		shake.kick(CameraShake.MOST)
-	else:
-		daze(body(peer_id), seconds)
+	elif who:
+		daze(who, seconds)
 
 ## Tozu ve halkayı itişin gürültüsü çıkarır; burada hız çizgileri ve savrulanın izi kalır.
 func _on_player_shoved(peer_id: int, by_peer_id: int, velocity: Vector3) -> void:
@@ -238,20 +240,19 @@ func _laugh(peer_id: int) -> void:
 	who.add_child(mark)
 	get_tree().create_timer(MoodSign.LAUGH_TIME * 2.0).timeout.connect(mark.queue_free)
 
-## Çarpma anının parlaması ve `time` saniye başında dönen yıldızlar; `chicks` ise civcivler de.
-func daze(who: Node3D, time: float, chicks := false) -> void:
-	if who == null:
-		return
-	var head := who
-	var above := _sign_height(who)
+## Çarpma anının parlaması ve `time` saniye başında dönen yıldızlar.
+func daze(who: Node3D, time: float) -> DizzyStars:
+	var head := _head(who)
+	var above := _sign_height(who) if head == who else DizzyStars.ABOVE
+	Particles.flash(self, head.global_position + Vector3.UP * above * 0.6 * head.global_basis.get_scale().y, 0.5, FLASH)
+	return DizzyStars.spin(head, time, above)
+
+## Kafasının bağlantı noktası; insan görüntüsü olmayanda gövdenin kendisi.
+func _head(who: Node3D) -> Node3D:
 	for view in who.get_children():
 		if view is HumanView:
-			head = (view as HumanView).bone_socket(&"Head")
-			above = DizzyStars.ABOVE
-	var stars := DizzyStars.spin(head, time, above)
-	if chicks:
-		stars.add_chicks()
-	Particles.flash(self, head.global_position + Vector3.UP * above * 0.6 * head.global_basis.get_scale().y, 0.5, FLASH)
+			return (view as HumanView).bone_socket(&"Head")
+	return who
 
 func _on_obstacle_state(obstacle_id: int, tag: StringName, state: int) -> void:
 	if tag == &"glass" and state == GLASS_BROKEN:
