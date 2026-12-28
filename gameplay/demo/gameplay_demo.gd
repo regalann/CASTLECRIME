@@ -47,7 +47,6 @@ func _ready() -> void:
 			EventBus.HeightStop.RELEASED: "Bırakıldı",
 			EventBus.HeightStop.OUT_OF_RANGE: "Uzaklaştınız ya da araya duvar girdi",
 			EventBus.HeightStop.GIVER_AT_MIN: "Daha fazla kısalamazsın",
-			EventBus.HeightStop.RECEIVER_AT_MAX: "Arkadaşın en uzun hâlinde",
 			EventBus.HeightStop.UNAVAILABLE: "Şu an verilemiyor",
 		}[why])
 	_control(1)

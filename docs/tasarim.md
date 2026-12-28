@@ -28,7 +28,7 @@ On gün, on şato vardır; her şatonun kendi engelleri olur. [E] Sıra, hedefle
 - Herkes 1,85 m başlar. [E] **Boy sınırı yoktur: bütün oyuncular cüceye, biri deve dönüşebilir.** [E] Tek taban 0,50 m'dir; gövde bundan küçükken yürüyemez. [V] Üst sınır konmaz, toplam boy sabit olduğu için çıkılabilen boy kişi sayısından çıkar: 2 kişi 3,20 m, 3 kişi 4,55 m, 4 kişi 5,90 m, 5 kişi 7,25 m.
 - Kapılar 3 m'dir: yaklaşık 4,8 m'ye kadar olan oyuncu çömelerek geçer, daha büyük dev bulunduğu odada kalır ve çıkmak için boyunu geri verir. [V] Bu yüzden ekip devini yüksek odanın içinde yapar; sahip gelirse dev kaçamaz.
 - **Yükseklikler kişi sayısına göre ayarlanır [E]: bazı odaların duvarları normal bir insanın yetişemeyeceği kadar yüksektir ve üstündekine ulaşmak için iki üç kişinin boyu gerekir. Beş kişi girdiyse eşyalar çok daha yukarıdadır; iki kişi girdiyse iki kişinin yetişeceği yere iner. O anki ekibin yetişemeyeceği hiçbir eşya olmaz.** Sayılar: [satolar.md](satolar.md), 1. bölüm.
-- Veren oyuncu, 2 m içindeki arkadaşına bakıp tuşa basılı tutar; saniyede 25 cm geçer. [V] Arkadaşından zorla boy alınamaz. [V]
+- Veren oyuncu, 2 m içindeki arkadaşına bakıp tuşa basılı tutar; saniyede 25 cm geçer. Normal boydan uzun olan, boyu oranında hızlı verir (5,80 m'lik dev saniyede yaklaşık 80 cm): dev, sahip gelirken boyunu çabuk geri verebilir. [V] Arkadaşından zorla boy alınamaz. [V]
 - Aktarım dışında boy yalnızca gün başında değişir: herkes 1,85 m'ye döner. Oyundan çıkanın boyu kimseye dağıtılmaz, aynı gün dönerse kaldığı boydan sürer. [V]
 
 | | Cüce (0,50 m) | 1,00 m | 2,70 m | Dev (7,25 m) |

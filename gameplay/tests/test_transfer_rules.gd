@@ -8,6 +8,18 @@ func test_body_distance() -> void:
 	near("boy farkı mesafe sayılmaz", TransferRules.body_distance(zero, 1.0, Vector3(1.5, 0, 0), 2.7), 1.5)
 	check("balkondaki arkadaş uzaktır", TransferRules.body_distance(zero, 1.85, Vector3(0, 4, 0), 1.85) > Tuning.TRANSFER_RANGE)
 
+func test_rate() -> void:
+	near("normal boyda saniyede 25 cm", TransferRules.rate(Tuning.HEIGHT_BASE), 0.25)
+	near("cüce de aynı hızda verir", TransferRules.rate(Tuning.HEIGHT_MIN), 0.25)
+	near("dev boyu oranında hızlı verir", TransferRules.rate(Tuning.HEIGHT_BASE * 3.0), 0.75)
+	# Sahip devi çoğu odada 7-11 sn'de görür; dev o sürede normal boya inebilmeli.
+	var height := 5.8
+	var seconds := 0.0
+	while height > Tuning.HEIGHT_BASE and seconds < 60.0:
+		height -= TransferRules.rate(height) * TICK
+		seconds += TICK
+	check("5,80 m'lik dev 9 sn'den önce normal boya iner (%.1f sn)" % seconds, seconds < 9.0)
+
 func test_aim() -> void:
 	var eye := Vector3(0, 2.5, 0)
 	check("uzun biri aşağı bakıp kısa arkadaşını hedefler",
