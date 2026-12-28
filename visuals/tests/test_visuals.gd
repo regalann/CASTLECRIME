@@ -352,11 +352,6 @@ func test_moods_follow_the_cat_and_the_owner() -> void:
 	EventBus.cat_state_changed.emit(3, EventBus.CatState.CHASING)
 	check("silinen kedi hata vermedi", true)
 
-## Görüntü çizilen karede değişir; yavaş makinede fizik kareleri daha sık gelir.
-func _drawn(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
-
 ## Yüksek raftaki eşya aşağıdan bakana sürekli parlar; rafın yeri değişince parıltı eşyayla gider.
 func test_high_loot_glows_from_below() -> void:
 	equal("göz hizasındaki eşyanın halesi", LootGlints.halo_strength(0.5), 0.0)
@@ -370,10 +365,10 @@ func test_high_loot_glows_from_below() -> void:
 	add_child(item)
 	item.position = Vector3(0, 6.2, -4)
 	var glints := effects.find_children("*", "LootGlints", true, false)[0] as LootGlints
-	await _drawn(2)
+	await process_frames()
 	check("tepedeki eşya parlamıyor", glints.multimesh.visible_instance_count >= 1)
 	item.position = Vector3(3, 5.0, -4)
-	await _drawn(2)
+	await process_frames()
 	check("rafı değişen eşya parlamıyor", glints.multimesh.visible_instance_count >= 1)
 	item.free()
 
@@ -394,8 +389,8 @@ func test_glints_only_on_visible_loot() -> void:
 			break
 	check("eşya hiç çakmadı", seen)
 	item.hide()
-	await _drawn(2)
+	await process_frames()
 	equal("gizli eşya çakıyor", glints.multimesh.visible_instance_count, 0)
 	item.free()
-	await _drawn(2)
+	await process_frames()
 	equal("silinen eşya çakıyor", glints.multimesh.visible_instance_count, 0)

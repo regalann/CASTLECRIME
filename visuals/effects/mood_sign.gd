@@ -61,31 +61,35 @@ func _process(delta: float) -> void:
 
 func _rising(mesh: Mesh, amount: int, lifetime: float, speed: float) -> GPUParticles3D:
 	var p := Particles.make(amount, lifetime, mesh, COLORS[mood])
-	var m: ParticleProcessMaterial = p.process_material
-	m.direction = Vector3(0.35, 1.0, 0.0)
-	m.spread = 12.0
-	m.initial_velocity_min = speed * 0.8
-	m.initial_velocity_max = speed
-	m.gravity = Vector3.ZERO
-	m.scale_min = 0.6 if mesh is TextMesh else 0.8
-	m.scale_max = 1.0
-	if mesh is TextMesh:
-		m.scale_min *= size
-		m.scale_max *= size
-	m.angle_min = -18.0
-	m.angle_max = 18.0
+	p.process_material = Particles.keep([&"rising", mesh, size], func() -> Resource:
+		var m: ParticleProcessMaterial = p.process_material
+		m.direction = Vector3(0.35, 1.0, 0.0)
+		m.spread = 12.0
+		m.initial_velocity_min = speed * 0.8
+		m.initial_velocity_max = speed
+		m.gravity = Vector3.ZERO
+		m.scale_min = 0.6 if mesh is TextMesh else 0.8
+		m.scale_max = 1.0
+		if mesh is TextMesh:
+			m.scale_min *= size
+			m.scale_max *= size
+		m.angle_min = -18.0
+		m.angle_max = 18.0
+		return m)
 	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD
 	add_child(p)
 	return p
 
 func _drops() -> GPUParticles3D:
 	var p := Particles.make(8, 0.55, Particles.puff_mesh(size * 0.10), COLORS[mood])
-	var m: ParticleProcessMaterial = p.process_material
-	m.direction = Vector3.UP
-	m.spread = 60.0
-	m.initial_velocity_min = 1.2
-	m.initial_velocity_max = 1.8
-	m.gravity = Vector3.DOWN * 7.0
+	p.process_material = Particles.keep([&"drops"], func() -> Resource:
+		var m: ParticleProcessMaterial = p.process_material
+		m.direction = Vector3.UP
+		m.spread = 60.0
+		m.initial_velocity_min = 1.2
+		m.initial_velocity_max = 1.8
+		m.gravity = Vector3.DOWN * 7.0
+		return m)
 	add_child(p)
 	return p
 

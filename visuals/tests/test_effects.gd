@@ -1,0 +1,231 @@
+extends TestCase
+## Olayların görüntüsü doğru yerde ve doğru zamanda mı: alev, su, kırıklar, nefes, notalar.
+
+const VISUALS := preload("res://visuals/visuals.tscn")
+
+class Player extends Node3D:
+	var peer_id := 3
+	var height := 1.8
+	var body_height := 1.8
+	var gait := MovementRules.Gait.WALK
+
+class Beast extends Node3D:
+	var obstacle_id := 5
+	var tag: StringName
+	var state := 0
+	var sign_height := 1.0
+
+class Hazard extends Marker3D:
+	var id := 7
+	var tag: StringName
+	var zone := AABB(Vector3.ZERO, Vector3(8, 3, 8))
+	var settings := {}
+
+class Loot extends Node3D:
+	var item_id := 9
+	var tag := &"vase_tall"
+	var size := Vector3(0.4, 0.8, 0.4)
+
+var atmosphere: CastleAtmosphere
+var effects: WorldEffects
+
+func before_each() -> void:
+	var visuals: Node3D = VISUALS.instantiate()
+	add_child(visuals)
+	atmosphere = visuals.get_node(^"Atmosphere")
+	effects = visuals.get_node(^"Effects")
+
+func _in_group(node: Node3D, group: StringName, at := Vector3.ZERO) -> Node3D:
+	node.add_to_group(group)
+	add_child(node)
+	node.position = at
+	return node
+
+func _creature(tag: StringName) -> Beast:
+	var creature := Beast.new()
+	creature.tag = tag
+	creature.add_child((load("res://assets/characters/%s.glb" % tag) as PackedScene).instantiate())
+	_in_group(creature, &"obstacles")
+	# Durum her değişimde yeniden bildirilir; görüntü bir kez takılmalı.
+	for state in [0, 1, 0]:
+		EventBus.obstacle_state_changed.emit(5, tag, state)
+	return creature
+
+## Olayın o an çıkardığı parçacıklar.
+func _bursts() -> Array[GPUParticles3D]:
+	var found: Array[GPUParticles3D] = []
+	found.assign(effects.get_children().filter(func(n: Node) -> bool: return n is GPUParticles3D and not n.is_queued_for_deletion()))
+	return found
+
+func _clear() -> void:
+	for burst in _bursts():
+		burst.free()
+
+func _color(p: GPUParticles3D) -> Color:
+	return (p.material_override as StandardMaterial3D).albedo_color
+
+func test_dragon_spits_fire_only_while_roaring() -> void:
+	var dragon := _creature(&"dragon")
+	var found := dragon.find_children("*", "DragonBreath", true, false)
+	equal("ejderhanın nefesi", found.size(), 1)
+	var breath: DragonBreath = found[0]
+	breath.set_process(false)
+	dragon.state = DragonView.State.AWAKE
+	var roared := 0
+	for i in 60:
+		breath._process(0.1)
+		roared += int(breath.is_roaring())
+		for flames in breath._fire:
+			equal("alev ağzı açıkken çıkar (%d)" % i, flames.emitting, breath.is_roaring())
+	near("alevin süresi", roared * 0.1, DragonBreath.ROAR.y - DragonBreath.ROAR.x, 0.11)
+	check("alevin ışığı sönmedi", not breath._light.visible)
+
+## Duman ve alev, canlandırma masasının hareketleriyle aynı anda çıkar.
+func test_dragon_breath_matches_its_clips() -> void:
+	check("kükreme alevden önce bitiyor", DragonBreath.ROAR.y < DragonClips.find(&"roar").length)
+	for state: DragonView.State in DragonView.CLIPS:
+		var breaths: float = DragonClips.find(DragonView.CLIPS[state]).length / DragonBreath.EXHALES[state].x
+		near("%s nefesi hareketin süresine sığmıyor" % DragonView.CLIPS[state], breaths, roundf(breaths))
+
+func test_ghost_glows_without_a_shadow() -> void:
+	var ghost := _creature(&"ghost")
+	equal("hayaletin ışığı", ghost.find_children("*", "OmniLight3D", true, false).size(), 1)
+	var veil := 0
+	for mesh: MeshInstance3D in ghost.find_children("Body", "MeshInstance3D", true, false):
+		equal("hayaletin gölgesi", mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		for i in mesh.mesh.get_surface_count():
+			veil += int(mesh.get_active_material(i) is ShaderMaterial)
+	equal("saydam yüzey", veil, 1)
+
+func test_water_splashes_at_its_surface() -> void:
+	atmosphere.dress_with(effects, 6, [], [])
+	atmosphere.add_hazards([_in_group(_hazard(&"tide"), HazardZones.GROUP)])
+	var water := atmosphere.zones.waters[0]
+	water.rising = true
+	water.level = 1.0
+	await process_frames()
+	for kind: EventBus.NoiseKind in [EventBus.NoiseKind.STEP, EventBus.NoiseKind.ITEM]:
+		_clear()
+		EventBus.noise_made.emit(Vector3(4, 0, 4), 2.0, kind, 3)
+		check("su sıçramadı", _bursts().any(func(p: GPUParticles3D) -> bool: return _color(p) == WaterSplash.DROPS))
+		for p in _bursts():
+			near("sıçrama yüzeyde değil", p.global_position.y, CastleTuning.TIDE_DEPTH, 0.01)
+	check("gürültü halkası suyun altında kaldı", effects.rings.get_children().any(func(r: Node3D) -> bool: return r.visible and r.global_position.y > CastleTuning.TIDE_DEPTH))
+	_clear()
+	EventBus.item_dropped.emit(9, Vector3(4, 0, 4))
+	equal("suyun içinde toz", _bursts().size(), 0)
+	EventBus.noise_made.emit(Vector3(20, 0, 4), 2.0, EventBus.NoiseKind.STEP, 3)
+	equal("kuru yerde su", _bursts().size(), 0)
+
+func _hazard(tag: StringName) -> Hazard:
+	var hazard := Hazard.new()
+	hazard.tag = tag
+	return hazard
+
+func test_only_giants_raise_dust() -> void:
+	var player: Player = _in_group(Player.new(), &"players")
+	for height: float in [0.5, 1.8, 5.0]:
+		_clear()
+		player.body_height = height
+		EventBus.noise_made.emit(Vector3.ZERO, 1.0, EventBus.NoiseKind.STEP, 3)
+		equal("%.1f m boyunda adımın tozu" % height, _bursts().size(), int(height > 3.0))
+
+func test_broken_loot_scatters_in_its_own_colors() -> void:
+	var loot := _in_group(Loot.new(), LootGlints.GROUP, Vector3(2, 0, 0))
+	EventBus.item_broken.emit(8, 10)
+	equal("başka eşyanın kırığı", _bursts().size(), 0)
+	EventBus.item_broken.emit(9, 10)
+	equal("kırıkların renkleri", _bursts().map(_color), Breakage.COLORS[&"vase_tall"])
+	for p in _bursts():
+		check("kırık eşyanın yerinde değil", AABB(Vector3(1.8, 0, -0.2), Vector3(0.4, 0.8, 0.4)).has_point(p.global_position))
+	_clear()
+	loot.set(&"tag", &"yeni_eşya")
+	EventBus.item_broken.emit(9, 10)
+	equal("rengi bilinmeyen eşya", _bursts().map(_color), Breakage.MARBLE)
+
+func test_glass_flies_once_when_the_case_breaks() -> void:
+	equal("kırık camın durumu", WorldEffects.GLASS_BROKEN, GlassCase.BROKEN)
+	equal("camın ölçüsü", Breakage.PANE, Vector2(GlassCase.PANE.y, GlassCase.PANE.z))
+	var case := _hazard(&"glass")
+	case.settings = { "loot": [4, 5] }
+	_in_group(case, HazardZones.GROUP, Vector3(1, 1, 1))
+	EventBus.obstacle_state_changed.emit(7, &"glass", GlassCase.RINGING)
+	EventBus.obstacle_state_changed.emit(8, &"glass", GlassCase.BROKEN)
+	equal("sağlam camın parçası", _bursts().size(), 0)
+	EventBus.obstacle_state_changed.emit(7, &"glass", GlassCase.BROKEN)
+	check("cam uçuşmadı", _bursts().size() > 0)
+	for p in _bursts():
+		near("cam vitrinin yerinde değil", p.global_position.distance_to(Vector3(1, 1.4, 1)), 0.0)
+
+func test_notes_wear_the_color_of_the_voice() -> void:
+	var player: Player = _in_group(Player.new(), &"players")
+	player.height = CastleTuning.THIN_VOICE
+	EventBus.humming_changed.emit(3, true)
+	var notes := effects.mouths.notes_of(player)
+	equal("ince sesin notası", _color(notes), MouthEffects.THIN)
+	player.height = CastleTuning.DEEP_VOICE
+	await process_frames()
+	equal("boyu uzayanın notası", _color(notes), MouthEffects.DEEP)
+	EventBus.humming_changed.emit(3, false)
+	check("susunca nota çıkıyor", not notes.emitting)
+	EventBus.humming_changed.emit(3, true)
+	player.free()
+	await process_frames()
+	equal("çıkan oyuncudan kalan", effects.mouths.get_child_count(), 0)
+
+func test_breath_shows_only_in_the_cold() -> void:
+	var player := _in_group(Player.new(), &"players")
+	var breath := effects.mouths.breath_of(player)
+	atmosphere.use_theme(CastleThemes.for_day(1))
+	await process_frames()
+	check("ılık şatoda nefes", not breath.emitting)
+	atmosphere.use_theme(CastleThemes.for_day(7))
+	await process_frames()
+	check("karda nefes yok", breath.emitting)
+	player.hide()
+	await process_frames()
+	check("saklananı nefesi ele veriyor", not breath.emitting)
+	player.show()
+	atmosphere.use_theme(CastleThemes.for_day(8))
+	await process_frames()
+	check("nefes sonraki şatoda da çıkıyor", not breath.emitting)
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		equal("%d. şatoda soğuk" % day, theme.cold, theme.weather == CastleTheme.Weather.SNOW)
+
+func test_only_a_player_coughs() -> void:
+	_in_group(Player.new(), &"players", Vector3(0, 0, 5))
+	EventBus.noise_made.emit(Vector3.ZERO, 6.0, EventBus.NoiseKind.OBSTACLE, 0)
+	equal("kazın sesi öksürük sayıldı", effects.mouths.get_child_count(), 0)
+	EventBus.noise_made.emit(Vector3(0, 0, 5), 6.0, EventBus.NoiseKind.OBSTACLE, 3)
+	equal("öksürük", effects.mouths.get_child_count(), 1)
+	var puff: GPUParticles3D = effects.mouths.get_child(0)
+	check("öksürük ağzından çıkmıyor", puff.global_position.distance_to(Vector3(0, 1.5, 5)) < 0.5)
+
+## Her çıkışta yeniden kurulan mesh ve malzeme gölgelendiricisini de yeniden derletir, oyun bir an takılır.
+func test_repeated_effects_share_their_parts() -> void:
+	var loot := _in_group(Loot.new(), LootGlints.GROUP)
+	for act: Callable in [
+		func() -> void: EventBus.item_dropped.emit(9, Vector3.ZERO),
+		func() -> void: EventBus.noise_made.emit(Vector3.ZERO, 2.0, EventBus.NoiseKind.ITEM, 0),
+		func() -> void: WaterSplash.burst(effects, Vector3.ZERO, 1.0),
+		func() -> void: Breakage.item(effects, loot),
+	]:
+		_clear()
+		act.call()
+		var first := _bursts()
+		act.call()
+		var second := _bursts().slice(first.size())
+		check("efekt çıkmadı", first.size() > 0 and first.size() == second.size())
+		for i in first.size():
+			check("mesh yeniden kuruldu", first[i].draw_pass_1 == second[i].draw_pass_1)
+			check("hareket yeniden kuruldu", first[i].process_material == second[i].process_material)
+			check("boya yeniden kuruldu", first[i].material_override == second[i].material_override)
+
+func test_rehearsal_leaves_the_stage() -> void:
+	var rehearsal := effects.find_children("*", "EffectRehearsal", true, false)[0] as EffectRehearsal
+	await process_frames()
+	check("prova oynamadı", rehearsal.get_child_count() > 10)
+	await get_tree().create_timer(EffectRehearsal.TIME + 0.2).timeout
+	await process_frames()
+	check("prova sahnede kaldı", not is_instance_valid(rehearsal))

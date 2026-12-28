@@ -39,7 +39,7 @@ const LIST: Array[Dictionary] = [
 	{ "id": &"ice_castle", "banner": &"banner_red", "cloth": Color("2f6fb8"), "thread": Color("ffffff"), "emblem": &"snowflake", "sky_top": Color("071a38"), "sky_horizon": Color("5fa8d8"), "hills": Color("a8cdea"),
 		"moon": Color("f4fbff"), "clouds": 0.2, "stars": 1.0, "aurora": 1.0, "moonlight": Color("b8e2ff"),
 		"moonlight_energy": 1.2, "ambient": Color("86bcec"), "ambient_energy": 0.5, "flame": Color("ffb765"), "flame_energy": 1.45,
-		"fog": Color("8abce0"), "fog_density": 0.007, "weather": T.SNOW, "motes": M.FROST,
+		"fog": Color("8abce0"), "fog_density": 0.007, "weather": T.SNOW, "motes": M.FROST, "cold": true,
 		"stone": Color("c8e6ff"), "wood": Color("b8cce0"), "grass": Color("e8f4ff"), "saturation": 1.0 },
 	# Şeker renkleri, en aydınlık şato.
 	{ "id": &"toy_castle", "banner": &"banner_triple_red", "cloth": Color("f0609a"), "thread": Color("fff27a"), "emblem": &"teddy", "sky_top": Color("1c1a5e"), "sky_horizon": Color("b46ad0"), "hills": Color("2c2470"),

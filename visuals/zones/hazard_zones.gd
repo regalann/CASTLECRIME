@@ -52,7 +52,14 @@ func build(hazards: Array[Marker3D], theme: CastleTheme, castle_transform := Tra
 				add_child(GoldFloor.spread(zone, theme))
 
 func is_submerged(point: Vector3) -> bool:
-	return waters.any(func(w: TideWater) -> bool: return w.covers(point))
+	return surface_over(point) > -INF
+
+## Noktanın üstündeki suyun yüzeyi; nokta su altında değilse -INF.
+func surface_over(point: Vector3) -> float:
+	for water in waters:
+		if water.covers(point):
+			return water.global_position.y
+	return -INF
 
 func _on_cycle(tag: StringName, on: bool) -> void:
 	match tag:

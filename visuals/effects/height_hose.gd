@@ -94,14 +94,17 @@ func _height(body: Node3D) -> float:
 ## Alanın çevresinde yukarı, verenin çevresinde aşağı akan oklar.
 func _sparks(color: Color, direction: float) -> GPUParticles3D:
 	var p := Particles.make(14, 0.6, Particles.arrow_mesh(direction), color)
-	var m: ParticleProcessMaterial = p.process_material
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
-	m.emission_ring_axis = Vector3.UP
-	m.gravity = Vector3.ZERO
-	m.direction = Vector3.UP * direction
-	m.spread = 0.0
-	m.initial_velocity_min = 1.6
-	m.initial_velocity_max = 2.4
+	# Halkanın ölçüsü her hortumda değişir, bu yüzden kopyası kullanılır.
+	p.process_material = Particles.keep([&"hose", direction], func() -> Resource:
+		var m: ParticleProcessMaterial = p.process_material
+		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+		m.emission_ring_axis = Vector3.UP
+		m.gravity = Vector3.ZERO
+		m.direction = Vector3.UP * direction
+		m.spread = 0.0
+		m.initial_velocity_min = 1.6
+		m.initial_velocity_max = 2.4
+		return m).duplicate()
 	p.top_level = true
 	add_child(p)
 	return p
