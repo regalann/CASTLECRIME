@@ -37,6 +37,8 @@ SAKLANMAK
 ARKADAŞINA ŞAKA
 - Kafasına eşya at (sol tık): sersemler, elindekini düşürür.
 - Elin boşken yanında sol tıkla: iteklersin. Devsen cüceyi uçurursun.
+- Dolaba saklandıysa E'yi basılı tut: kapağı açamaz. Zorlayıp açarsa kapak
+  yüzüne çarpar. Tam zorlarken bırakırsan o yere kapaklanır.
 
 SES
 - Kulaklık tak. Hoparlör açıkken arkadaşların kendi sesini duyar.

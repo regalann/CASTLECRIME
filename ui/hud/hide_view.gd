@@ -13,6 +13,7 @@ var book: CrewBook
 
 var _inside := false
 var _has_door := false
+var _shut := false     # arkadaşı kapağı dışarıdan tutuyor: aralanmaz
 var _air := 1.0
 var _holding := false
 var _winded := false
@@ -29,7 +30,8 @@ func _ready() -> void:
 	EventBus.hide_exited.connect(func(_spot: int, id: int) -> void: _set_inside(_inside and not _is_me(id)))
 	EventBus.phase_changed.connect(func(_phase: EventBus.Phase, _day: int) -> void: _set_inside(false))
 	EventBus.interact_target_changed.connect(func(action: StringName, subject: StringName, _v: int, _b: StringName, _h: float) -> void:
-		_found = action != &"ACTION_LEAVE_HIDE"
+		_shut = action == &"ACTION_FORCE_OUT"
+		_found = not _shut and action != &"ACTION_LEAVE_HIDE"
 		_has_door = subject in _WITH_DOOR)
 	EventBus.breath_changed.connect(_on_breath)
 
@@ -45,6 +47,11 @@ func is_open() -> bool:
 ## Sahip dibinde ve oyuncu nefes alıyor: hemen tutmalı.
 func is_heard() -> bool:
 	return is_open() and _threat >= 1.0 and not _holding
+
+
+## Kapağı aralayabilir mi? Arkadaşı dışarıdan tutuyorsa aralayamaz.
+func can_peek() -> bool:
+	return is_open() and _has_door and not _shut
 
 
 ## Dolu kalan kabarcık sayısı; hepsi doluysa gösterilmez.
@@ -85,11 +92,12 @@ func _draw() -> void:
 	var grow := _grow.value[0]
 	if grow <= 1.0:
 		return
-	var at := Vector2(size.x * 0.5, size.y * 0.61 + 60.0)
+	# Kapak tutulurken üstte InteractView'nin ikinci satırı da vardır.
+	var at := Vector2(size.x * 0.5, size.y * 0.61 + (108.0 if _shut else 60.0))
 	var hold := tr(&"HIDE_WINDED" if _winded else &"HIDE_HOLD_BREATH")
 	var wide := KeyHint.width(Controls.JUMP, hold)
 	var breath_at := at
-	if _has_door:
+	if _has_door and not _shut:
 		var ajar := tr(&"HIDE_AJAR")
 		var ajar_wide := KeyHint.width(Controls.MOVE_FORWARD, ajar)
 		var left := at.x - (ajar_wide + _SPACE + wide) * 0.5

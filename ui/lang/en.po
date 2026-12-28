@@ -454,6 +454,15 @@ msgstr "Slam the door"
 msgid "ACTION_LEAP"
 msgstr "Jump out at him"
 
+msgid "ACTION_HOLD_SHUT"
+msgstr "Hold it shut"
+
+msgid "ACTION_FORCE_OUT"
+msgstr "Force it open"
+
+msgid "HIDE_PUSHED"
+msgstr "They're pushing! Let go now and they fall"
+
 msgid "HIDE_NOW"
 msgstr "Now!"
 

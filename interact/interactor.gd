@@ -11,7 +11,7 @@ var _hold_time := 0.0
 var _progress := 0.0
 var _kept_key: StringName   # basılı tuttuğu şey
 var _pocket := 0            # son seçilen cep; tekerlek, host'un yanıtını beklemeden bundan devam eder
-var _pose := 0              # saklanırken yaptığı: HideSpot.AJAR, HOLDING
+var _pose := 0              # saklanırken yaptığı: HideSpot.AJAR, HOLDING, PUSHING
 var _held_since_entry := 0  # saklanmadan önce basılmış tuşlar; bırakılana kadar sayılmaz
 var _shovable := 0          # boş elle itebileceği arkadaş
 
@@ -38,7 +38,6 @@ func _physics_process(delta: float) -> void:
 	if body == null or not hub.is_open or not _rig.controls_enabled or body.is_stunned():
 		_show(null)
 		_show_friend(null)
-		_set_progress(0.0)
 		_let_go(body)
 		_set_pose(body, 0)
 		return
@@ -92,7 +91,7 @@ func _read_keys(body: PlayerBody, key: StringName, o: InteractOffer, delta: floa
 	if not Input.is_action_pressed(Controls.INTERACT):
 		_let_go(body)
 	if _hold_key:
-		if not can or key != _hold_key or not Input.is_action_pressed(Controls.INTERACT):
+		if not can or key != _hold_key:
 			_hold_key = &""
 			_set_progress(0.0)
 		else:
@@ -118,10 +117,12 @@ func _select(body: PlayerBody, slot: int) -> void:
 	_pocket = posmod(slot, InteractTuning.POCKETS)
 	hub.request_select(body.peer_id, _pocket)
 
-## Saklanırken ileri tuşu kapağı aralar, zıplama tuşu nefesini tutar.
+## Saklanırken ileri tuşu kapağı aralar, zıplama tuşu nefesini tutar. Basılı tutularak yapılan tek iş,
+## dışarıdan tutulan kapağı zorlamaktır.
 func _read_pose(body: PlayerBody) -> void:
 	var wanted := (HideSpot.AJAR if Input.is_action_pressed(Controls.MOVE_FORWARD) else 0) \
-			| (HideSpot.HOLDING if Input.is_action_pressed(Controls.JUMP) else 0)
+			| (HideSpot.HOLDING if Input.is_action_pressed(Controls.JUMP) else 0) \
+			| (HideSpot.PUSHING if _hold_key else 0)
 	if not hub.hiding.is_hidden(body.peer_id):
 		_held_since_entry = wanted
 		_pose = 0
@@ -138,6 +139,8 @@ func _let_go(body: PlayerBody) -> void:
 	if _kept_key and body:
 		hub.request_release(body.peer_id, _kept_key)
 	_kept_key = &""
+	_hold_key = &""
+	_set_progress(0.0)
 
 func _show(o: InteractOffer) -> void:
 	if o == _shown or (o and o.same_as(_shown)):

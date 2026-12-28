@@ -14,11 +14,12 @@ var _spots: Dictionary[int, HideSpot] = {}
 var _inside: Dictionary[int, int] = {}        # oyuncu -> yer
 var _came_from: Dictionary[int, Vector3] = {} # yalnızca host
 var _stowed: Dictionary[int, PlayerBody] = {} # gövdesi kapatılmış oyuncular
-var _pose: Dictionary[int, int] = {}          # oyuncu -> yapmak istediği: AJAR, HOLDING
+var _pose: Dictionary[int, int] = {}          # oyuncu -> yapmak istediği: AJAR, HOLDING, PUSHING
 var _breaths: Dictionary[int, Breath] = {}
 var _next_breath: Dictionary[int, float] = {} # oyuncu -> sıradaki nefesin sesine kalan süre
 var _checked: Dictionary[int, int] = {}       # yalnızca host: yer -> sahibin yaptığı (HANDLE, OPENED)
 var _slammed: Dictionary[int, float] = {}     # yalnızca host: yer -> kapağın açık kalacağı süre
+var _holders: Dictionary[int, int] = {}       # yalnızca host: yer -> kapağı dışarıdan tutan
 var _sway := 0.0
 
 func _ready() -> void:
@@ -39,6 +40,7 @@ func clear() -> void:
 	_came_from.clear()
 	_checked.clear()
 	_slammed.clear()
+	_holders.clear()
 
 ## _inside silinmez: soygunun ortasında katılan, kimin saklandığını şatosu kurulmadan önce öğrenir.
 func build() -> void:
@@ -56,10 +58,10 @@ func spot(id: int) -> HideSpot:
 func is_hidden(peer_id: int) -> bool:
 	return _inside.has(peer_id)
 
-## Saklananın istediği: HideSpot.AJAR kapağı aralamak, HideSpot.HOLDING nefesini tutmak.
+## Saklananın istediği: HideSpot.AJAR kapağı aralamak, HOLDING nefesini tutmak, PUSHING tutulan kapağa yüklenmek.
 func set_pose(peer_id: int, pose: int) -> void:
 	if is_hidden(peer_id):
-		_pose[peer_id] = pose & (HideSpot.AJAR | HideSpot.HOLDING)
+		_pose[peer_id] = pose & (HideSpot.AJAR | HideSpot.HOLDING | HideSpot.PUSHING)
 
 # --- Host ---
 
@@ -86,10 +88,52 @@ func leave(peer_id: int, to := Vector3.INF) -> void:
 ## Sahip kapağı açarken içerideki onu yüzüne çarpar ve fırlar.
 func slam(peer_id: int) -> void:
 	var spot_id := _inside[peer_id]
-	leave(peer_id)
+	_burst_out(peer_id)
 	_checked.erase(spot_id)
-	_slammed[spot_id] = InteractTuning.SLAM_TIME
 	EventBus.hide_slammed.emit(spot_id, peer_id)
+
+## Kapağı ardına kadar açıp çıkar.
+func _burst_out(peer_id: int, to := Vector3.INF) -> void:
+	_slammed[_inside[peer_id]] = InteractTuning.SLAM_TIME
+	leave(peer_id, to)
+
+## Arkadaşı kapağı dışarıdan tutar; bir kişi yeter.
+func hold_shut(peer_id: int, s: HideSpot) -> void:
+	_holders.get_or_add(s.spot_id, peer_id)
+
+## Tutan bıraktı. İçerideki o sırada yükleniyorsa dışarı kapaklanır.
+func let_go(peer_id: int, s: HideSpot) -> void:
+	if _holders.get(s.spot_id, 0) != peer_id:
+		return
+	_holders.erase(s.spot_id)
+	if _pose.get(s.occupant, 0) & HideSpot.PUSHING:
+		_prank(s, s.occupant, s.occupant, peer_id, InteractTuning.SHOVE_STUN_TIME)
+
+## İçerideki yeterince yüklendi: kapak, tutanın yüzüne çarpar.
+func force_out(peer_id: int) -> void:
+	var s := spot(_inside[peer_id])
+	var holder: int = _holders.get(s.spot_id, 0)
+	_holders.erase(s.spot_id)
+	_prank(s, peer_id, holder, peer_id, InteractTuning.STUN_TIME)
+
+## Kapak çarparak açılır, içerideki kapağın önüne çıkar, fooled savrulup sersemler.
+func _prank(s: HideSpot, inside: int, fooled: int, by: int, seconds: float) -> void:
+	var body := hub.body_of(inside)
+	_burst_out(inside, s.doorstep(InteractRules.radius_of(body)) if body else Vector3.INF)
+	EventBus.noise_made.emit(s.global_position, InteractTuning.LID_LOUDNESS, EventBus.NoiseKind.ITEM, inside)
+	body = hub.body_of(fooled)
+	if body:
+		hub.pranks.fling(body, by, InteractRules.shove_velocity(s.global_basis.z, 1.0))
+		hub.pranks.stun(fooled, by, seconds)
+
+## Kapağı şu an tutan. İçeridekinin çıkması ve sahibin gelmesi bıraktırır, uzaklaşan ve sersemleyen de bırakır.
+func _holder_of(s: HideSpot) -> int:
+	var id: int = _holders.get(s.spot_id, 0)
+	if id and (s.occupant == 0 or _checked.get(s.spot_id, 0)):
+		_holders.erase(s.spot_id)
+	elif id and not hub.can_keep(id, s):
+		let_go(id, s)
+	return _holders.get(s.spot_id, 0)
 
 func everyone_out() -> void:
 	for id: int in _inside.keys():
@@ -99,14 +143,15 @@ func _tell_states(delta: float) -> void:
 	for id in _slammed:
 		_slammed[id] -= delta
 	for s: HideSpot in _spots.values():
-		var now: int = _checked.get(s.spot_id, 0)
+		var holder := _holder_of(s)
+		var now: int = _checked.get(s.spot_id, 0) | holder << HideSpot.HOLDER_SHIFT
 		if _slammed.get(s.spot_id, 0.0) > 0.0:
 			now = HideSpot.SLAMMED
 		elif s.occupant:
 			var breath := _breath_of(s.occupant)
 			now |= HideSpot.HOLDING if breath.holding else 0
 			now |= HideSpot.WINDED if breath.winded else 0
-			now |= _pose.get(s.occupant, 0) & HideSpot.AJAR if s.has_door() else 0
+			now |= _pose.get(s.occupant, 0) & (HideSpot.PUSHING if holder else HideSpot.AJAR) if s.has_door() else 0
 		hub.set_state(s.key, now)
 
 func _gasp(peer_id: int, s: HideSpot) -> void:

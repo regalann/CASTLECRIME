@@ -57,6 +57,10 @@ const SHOVE_COOLDOWN := 0.7      # sn
 const SHOVE_LOUDNESS := 1.0      # eşit boyda; hızı kadar artar
 const SHOVE_STUN_RATIO := 1.8    # iten bu kadar kat uzunsa itilen sersemler de
 const SHOVE_STUN_TIME := 1.2     # sn
+const LID_TIME := 1.8            # sn, dışarıdan tutulan kapağı zorlayıp açmak; tutan kaç kat uzunsa o kadar uzar
+const LID_TIME_MIN := 0.6
+const LID_TIME_MAX := 4.0        # kimse içeride kilitli kalmasın
+const LID_LOUDNESS := 3.0        # ardına kadar çarpan kapak
 
 # Kırılma
 const BREAK_SPEED := 2.5         # m/sn, bundan sert çarpan kırılgan eşya değer kaybeder

@@ -13,7 +13,7 @@ const _VOICE_BLOCKS: Array[StringName] = [&"BLOCK_NEEDS_DEEP_VOICE", &"BLOCK_NEE
 const _DOORS: Array[StringName] = [&"DOOR", &"CELL_DOOR"]
 const _MEASURE := &"ACTION_MEASURE"
 ## Tek basışla olmayan işler; altlarında "basılı tut" yazar.
-const HELD: Array[StringName] = [&"ACTION_END_DAY", &"ACTION_FREE", &"ACTION_PULL_FREE"]
+const HELD: Array[StringName] = [&"ACTION_END_DAY", &"ACTION_FREE", &"ACTION_PULL_FREE", &"ACTION_HOLD_SHUT", &"ACTION_FORCE_OUT"]
 ## Sahip kapağı açarken; bir saniyesi vardır.
 const _URGENT: Array[StringName] = [&"ACTION_SLAM", &"ACTION_LEAP"]
 
@@ -25,6 +25,8 @@ var _value := 0
 var _blocker := &""
 var _needed := 0.0
 var _progress := 0.0
+var _held_spot := -1   # kapağını dışarıdan tuttuğu saklanma yeri
+var _pushed := false   # içerideki arkadaşı o kapağa yükleniyor
 var _grow := Springs.new(1, 0.0)
 var _note := StretchStyle.small()
 var _gap := StretchStyle.big(UiPalette.GOLD)
@@ -40,6 +42,8 @@ func _ready() -> void:
 		queue_redraw())
 	EventBus.phase_changed.connect(func(_phase: EventBus.Phase, _day: int) -> void:
 		_on_target(&"", &"", 0, &"", 0.0))
+	EventBus.hide_held.connect(_on_hide_held)
+	EventBus.hide_state_changed.connect(_on_hide_state)
 
 
 func setup(crew: CrewBook) -> void:
@@ -63,6 +67,20 @@ func _on_target(action: StringName, subject: StringName, value: int, blocker: St
 	queue_redraw()
 
 
+func _on_hide_held(spot: int, by: int, _grip: Vector3) -> void:
+	if book and by == book.local_id:
+		_held_spot = spot
+		_pushed = false
+	elif spot == _held_spot:
+		_held_spot = -1
+
+
+func _on_hide_state(spot: int, state: int) -> void:
+	if spot == _held_spot:
+		_pushed = state & HideSpot.PUSHING != 0
+		queue_redraw()
+
+
 ## Uzamak gerekiyorsa artı, kısalmak gerekiyorsa eksi santim. Boyla ilgisi yoksa 0.
 func missing_cm() -> int:
 	var me := book.local() if book else null
@@ -83,6 +101,8 @@ func note() -> StringName:
 		return &"HIDE_NOW"
 	if _DOORS.has(_subject) and book.stuck_in_room():
 		return &"GIANT_STUCK"
+	if _action == &"ACTION_HOLD_SHUT" and _pushed and _held_spot >= 0:
+		return &"HIDE_PUSHED"
 	return &"HUD_HOLD_KEY" if HELD.has(_action) else &""
 
 

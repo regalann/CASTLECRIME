@@ -8,7 +8,9 @@ const HOLDING := 2   ## saklanan nefesini tutuyor
 const WINDED := 4    ## nefesi yetmedi, soluk soluğa
 const HANDLE := 8    ## şato sahibi kapağı tuttu, açmak üzere
 const OPENED := 16   ## şato sahibi açtı
-const SLAMMED := 32  ## içerideki kapağı sahibin yüzüne çarpıp fırladı
+const SLAMMED := 32  ## içerideki kapağı sahibin ya da arkadaşının yüzüne çarpıp fırladı
+const PUSHING := 64  ## içerideki, dışarıdan tutulan kapağa yükleniyor
+const HOLDER_SHIFT := 7  ## bu bitten yukarısı: kapağı dışarıdan tutan arkadaşın kimliği
 
 ## Tür başına ölçüler (m). depth: ortasından ön yüzüne; aim: nişanın yüksekliği; top: üstünden de uzanılabilen
 ## alçak yerlerin üst yüzü, 0 ise yalnızca önden girilir; stand: gövdenin durduğu yer;
@@ -29,6 +31,8 @@ const PARTS: Dictionary[String, Array] = {
 	"chest_lid": ["rotation:x", -0.14, -0.5, -1.4],
 }
 const SWING := 1.3          # girip çıkarken kapaklar bu kadar açılır (radyan)
+const RATTLE := 0.3         # sn, içeriden yüklenilen kapağın iki sarsılması arası
+const RATTLE_FAR := Vector2(0.04, 0.3)  # radyan, ilk ve son sarsılma: tutan, ne zaman açılacağını buradan anlar
 ## Dolabın panjurunda aralıkların ortası: en alttaki ve aralarındaki uzaklık (m).
 const GAP := Vector2(0.37, 0.10)
 
@@ -53,12 +57,26 @@ func setup(from: LevelMarker) -> void:
 		var node := marker.find_child(part, true, false) as Node3D
 		if node:
 			_parts[node] = PARTS[part]
+			_leave_wall(node)
 
 func style() -> Dictionary:
 	return STYLES.get(tag, STYLES[&"wardrobe"])
 
 func has_door() -> bool:
 	return not _parts.is_empty()
+
+## Kapağı dışarıdan tutan arkadaş; yoksa 0.
+func holder() -> int:
+	return state >> HOLDER_SHIFT
+
+## Kapağı dışarıdan tutan iki elin ortası, dünyada. Alçak kapağa üstünden bastırılır.
+func grip(standing: float) -> Vector3:
+	var s := style()
+	return global_transform * Vector3(0.0, clampf(standing * 0.7, 0.3, 1.7) if s.top == 0.0 else s.top - 0.1, s.depth)
+
+## Kapağın önünde, bu genişlikteki gövdenin duracağı yer.
+func doorstep(radius: float) -> Vector3:
+	return global_transform * Vector3(0.0, 0.05, style().depth + radius + 0.05)
 
 ## Saklananın durduğu yer.
 func inside_position() -> Vector3:
@@ -87,6 +105,8 @@ func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:
 			return null
 		var out := InteractOffer.new(_way_out(), subject)
 		out.anywhere = true
+		if out.action == InteractOffer.FORCE_OUT:
+			out.hold_time = _lid_time()
 		return out
 	var s := style()
 	var at := body.global_position
@@ -103,23 +123,39 @@ func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:
 	var o := InteractOffer.new(InteractOffer.HIDE, subject)
 	o.aimed(global_transform * Vector3(0.0, s.aim, depth * 0.5), maxf(InteractTuning.AIM_SPOT, depth))
 	if occupant != 0:
-		return o.block(InteractOffer.OCCUPIED)
+		if not has_door() or state & (HANDLE | OPENED) or holder() not in [0, body.peer_id]:
+			return o.block(InteractOffer.OCCUPIED)
+		o.action = InteractOffer.HOLD_SHUT
+		o.sustained = true
+		return o
 	if body.height > max_height + 0.001:
 		return o.block(InteractOffer.TOO_TALL, max_height)
 	return o
 
 func _way_out() -> StringName:
-	if not state & (HANDLE | OPENED):
-		return InteractOffer.LEAVE_HIDE
-	return InteractOffer.SLAM if has_door() else InteractOffer.LEAP
+	if state & (HANDLE | OPENED):
+		return InteractOffer.SLAM if has_door() else InteractOffer.LEAP
+	return InteractOffer.FORCE_OUT if holder() else InteractOffer.LEAVE_HIDE
+
+func _lid_time() -> float:
+	var outside := hub.body_of(holder())
+	var inside := hub.body_of(occupant)
+	return InteractRules.lid_time(outside.height / inside.height if outside and inside else 1.0)
 
 func perform(peer_id: int) -> void:
-	if occupant != peer_id:
+	if occupant == 0:
 		hub.hiding.enter(peer_id, self)
+	elif occupant != peer_id:
+		hub.hiding.hold_shut(peer_id, self)
 	elif state & (HANDLE | OPENED):
 		hub.hiding.slam(peer_id)
+	elif holder():
+		hub.hiding.force_out(peer_id)
 	else:
 		hub.hiding.leave(peer_id)
+
+func release(peer_id: int) -> void:
+	hub.hiding.let_go(peer_id, self)
 
 # --- Her makinede ---
 
@@ -136,8 +172,12 @@ func set_occupant(peer_id: int, sudden := false) -> void:
 func on_state_changed(sudden: bool) -> void:
 	var on := state & ~_was
 	var off := _was & ~state
+	var held := _was >> HOLDER_SHIFT
 	_was = state
 	EventBus.hide_state_changed.emit(spot_id, state)
+	if holder() != held:
+		var friend := hub.body_of(holder())
+		EventBus.hide_held.emit(spot_id, holder(), grip(friend.body_height if friend else Tuning.HEIGHT_BASE))
 	if sudden:
 		_swing([[_rest(), 0.0]])
 		return
@@ -152,10 +192,16 @@ func on_state_changed(sudden: bool) -> void:
 		_swing([[_rest(), 0.22]])
 	elif off & OPENED:  # içeridekini çekip çıkarırken açık kalır
 		_swing([[SWING, 0.1], [SWING, 0.4], [_rest(), 0.35]])
+	elif on & PUSHING:
+		_rattle()
+	elif holder() != held or off & PUSHING:
+		_swing([[_rest(), 0.1 if holder() else 0.3]])
 	elif (on | off) & AJAR or off & HANDLE:
 		_swing([[_rest(), 0.3]])
 	if has_door() and (on & (AJAR | HANDLE | OPENED) or off & (AJAR | OPENED)):
 		hub.play(&"hide/creak", global_position + Vector3.UP)
+	if holder() and not held:
+		hub.play(&"door/close", global_position + Vector3.UP)
 	if on & HOLDING:
 		hub.play(&"hide/hold", eye_position(1.0))
 	if on & WINDED:
@@ -167,14 +213,30 @@ func _rest() -> float:
 		return -3.0
 	if state & AJAR:
 		return -2.0
-	return -1.0 if occupant else 0.0
+	return -1.0 if occupant and not holder() else 0.0
 
 func _angle(rule: Array, step: Array) -> float:
 	var way: float = step[0]
 	var out := signf(rule[2])
 	return (way * out if way >= 0.0 else rule[int(-way)] as float) + (step[2] * out if step.size() > 2 else 0.0)
 
-## steps: sırayla [nereye, sürede, o yerden biraz daha dışarı (radyan, isteğe bağlı)].
+## Açılan kapağın çarpışması kapalı yerinde kalır. Yoksa kapanan kapak önündekini içeri iter, o da orada kalır.
+func _leave_wall(part: Node3D) -> void:
+	for body: Node3D in part.find_children("*", "StaticBody3D", true, false):
+		var at := body.global_transform
+		body.top_level = true
+		body.global_transform = at
+
+func _rattle() -> void:
+	var steps := []
+	var times := ceili(_lid_time() / RATTLE)
+	for n in times:
+		steps.append([0.0, RATTLE * 0.3, lerpf(RATTLE_FAR.x, RATTLE_FAR.y, float(n) / times)])
+		steps.append([0.0, RATTLE * 0.3, 0.0, &"item/hit_wood"])
+		steps.append([0.0, RATTLE * 0.4])
+	_swing(steps)
+
+## steps: sırayla [nereye, sürede, o yerden biraz daha dışarı (radyan), varınca çıkan ses]; son ikisi isteğe bağlı.
 func _swing(steps: Array) -> void:
 	if _moving:
 		_moving.kill()
@@ -185,12 +247,13 @@ func _swing(steps: Array) -> void:
 		for node in _parts:
 			node.set_indexed(NodePath(_parts[node][0]), _angle(_parts[node], steps[0]))
 		return
-	_moving = create_tween()
+	_moving = create_tween().set_parallel()  # iki kanat birlikte, adımlar sırayla
 	for step: Array in steps:
-		var line := _moving
+		_moving.chain()
 		for node in _parts:
-			line.tween_property(node, NodePath(_parts[node][0]), _angle(_parts[node], step), step[1])
-			line = _moving.parallel()
+			_moving.tween_property(node, NodePath(_parts[node][0]), _angle(_parts[node], step), step[1])
+		if step.size() > 3:
+			_moving.chain().tween_callback(hub.play.bind(step[3], global_position + Vector3.UP))
 
 ## Perde yere değmez: saklananın ayakkabıları altından görünür.
 func _show_shoes(on: bool) -> void:

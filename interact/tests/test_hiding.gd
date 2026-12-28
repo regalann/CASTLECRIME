@@ -63,6 +63,7 @@ func test_hidden_player_is_out_of_the_way() -> void:
 	var before := me.global_position
 	await _hide(me, s)
 	equal("girme haberi", stage.seen(&"hide_entered"), [[s.spot_id, 1]])
+	await _check_swing("girerken", s)
 	equal("kimseye çarpmaz", me.collision_layer, 0)
 	check("panjurun ardında görünür", me.visible)
 	me.move_input = Vector2(0, -1)
@@ -71,17 +72,26 @@ func test_hidden_player_is_out_of_the_way() -> void:
 	near("içeride kıpırdamaz", me.global_position.distance_to(s.inside_position()), 0.0, 0.01)
 	check("dışarı bakar", InteractRules.forward(me).dot(s.global_basis.z) > 0.99)
 	await _go(friend, s)
-	equal("dolu yere ikinci kişi giremez", s.offer(friend).blocker, InteractOffer.OCCUPIED)
+	equal("dolu yere ikinci kişi girmez, kapağını tutar", s.offer(friend).action, InteractOffer.HOLD_SHUT)
 	friend.teleport(stage.level.markers(LevelMarker.Kind.PLAYER_SPAWN)[1].global_position)
 	await frames(3)
 	await _hide(me, s)
 	equal("çıkma haberi", stage.seen(&"hide_exited"), [[s.spot_id, 1]])
 	near("girdiği yere çıkar", me.global_position.distance_to(before), 0.0, 0.2)
+	await _check_swing("çıkarken", s)
 	check("görünür", me.visible and me.collision_layer == BodyTuning.LAYER_PLAYER)
 	me.move_input = Vector2(0, -1)
 	await frames(30)
 	check("yeniden yürür", me.global_position.distance_to(before) > 0.3)
 	equal("yer boşaldı", s.occupant, 0)
+
+func _check_swing(what: String, s: HideSpot) -> void:
+	await frames(12)
+	var doors := s._parts.keys().map(func(door: Node3D) -> float: return absf(door.rotation.y))
+	check("%s iki kanat da açılır: %s" % [what, doors], doors.min() > 1.0)
+	await frames(36)
+	doors = s._parts.keys().map(func(door: Node3D) -> float: return absf(door.rotation.y))
+	check("%s arkasından kapanır: %s" % [what, doors], doors.max() < 0.01)
 
 ## Panjurlu dolapta gövde görünür; yatağın altındaki, sandıktaki ve perdedeki görünmez.
 func test_who_can_be_seen_inside() -> void:

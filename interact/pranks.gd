@@ -2,6 +2,7 @@ class_name Pranks
 extends Node
 ## Arkadaşlar arası şakalar: attığı eşyayla sersemletmek, boş elle itmek. Host karar verir; sonucu her makinede
 ## player_stunned ve player_shoved anlatır, hareketi itilenin kendi gövdesi yapar (PlayerBody).
+## Saklananın kapağını dışarıdan tutmak Hiding'dedir, sonu burada biter.
 
 var hub: Interaction
 var _clock := 0.0
@@ -44,13 +45,15 @@ func shove(peer_id: int, look: Vector3, slack := 0.0) -> void:
 	if ahead == Vector3.ZERO:
 		ahead = InteractRules.forward(body)
 	var ratio := body.height / friend.height
-	var push := InteractRules.shove_velocity(ahead, ratio)
-	Net.movement.allow_push(friend.peer_id, BodyTuning.SHOVE_TOP, 0.0)
-	EventBus.player_shoved.emit(friend.peer_id, peer_id, push)
-	EventBus.noise_made.emit(friend.global_position, InteractTuning.SHOVE_LOUDNESS * push.length() / InteractTuning.SHOVE_SPEED,
-			EventBus.NoiseKind.ITEM, peer_id)
+	fling(friend, peer_id, InteractRules.shove_velocity(ahead, ratio))
 	if ratio >= InteractTuning.SHOVE_STUN_RATIO:
 		stun(friend.peer_id, peer_id, InteractTuning.SHOVE_STUN_TIME)
+
+func fling(friend: PlayerBody, by: int, push: Vector3) -> void:
+	Net.movement.allow_push(friend.peer_id, BodyTuning.SHOVE_TOP, 0.0)
+	EventBus.player_shoved.emit(friend.peer_id, by, push)
+	EventBus.noise_made.emit(friend.global_position, InteractTuning.SHOVE_LOUDNESS * push.length() / InteractTuning.SHOVE_SPEED,
+			EventBus.NoiseKind.ITEM, by)
 
 func stun(peer_id: int, by: int, seconds: float) -> void:
 	if _clock >= _safe_until.get(peer_id, 0.0) and hub.body_of(peer_id) and not hub.hiding.is_hidden(peer_id):

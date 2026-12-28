@@ -34,7 +34,7 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 - **Yüzen** yerde sayılmaz (`is_grounded()` false), bu yüzden eşya alamaz; yoksa su yüksek rafa boy yerine geçerdi. Büyük eşyayı `swimming_changed(true)` gelince `interact/` düşürür. Sudan merdiven veya rampayla çıkılır, kenara tırmanılmaz.
 - **Rüzgâr ve ağ:** host'un hız sınırına `outside_push.length()` eklenmeli, yoksa savrulan oyuncu geri çekilir.
 - **Sersemlemek:** `EventBus.player_stunned` gelince o kadar saniye yürüyemez ve zıplayamaz; rüzgâr ve arkadaşları yine sürükler, bakabilir ve konuşabilir. Her makinede `is_stunned()`.
-- **İtilmek:** `EventBus.player_shoved` hızı gövdenin hızına eklenir (en çok `SHOVE_TOP`). Yere basana kadar havada yavaşlamaz ve yerdeki eşyanın üstünden uçar. Host hız denetimine `SHOVE_TOP` kadar pay verir.
+- **İtilmek:** `EventBus.player_shoved` hızı gövdenin hızına eklenir (en çok `SHOVE_TOP`). Yere basana kadar havada yavaşlamaz ve yerdeki eşyanın üstünden uçar. Host hız denetimine `SHOVE_TOP` kadar pay verir. Savuranla iç içe başladıysa ikisi ayrılana kadar çarpışmaz (en çok `PASS_TIME`); yoksa biri ötekini de sürüklerdi.
 - **İçine giren eşya:** istemcide eşyalar donuktur, host onları gövdenin geriden gelen kopyasıyla iter. Gövdenin içine girmiş donuk eşyaya çarpılmaz; yoksa ikisi birbirini sürükleyip sonsuza kadar kayar.
 - **Tutulmak:** `EventBus.player_grabbed` gelince gövde o anda durur, duruşu değişmez, rüzgâr itmez; `player_released` ile çözülür. Tutulan oyuncu bakabilir, konuşabilir, boy alıp verebilir.
 

@@ -48,6 +48,8 @@ var _eye_lag := 0.0
 var _held := false     # bir engel tutuyor
 var _stun_left := 0.0  # sn, sersemliğin geçmesine kalan
 var _flung := false    # arkadaşı itti, henüz yere basmadı
+var _passing: PlayerBody  # onu savuran arkadaş; iç içe başladılarsa ayrılana kadar çarpışmazlar
+var _pass_left := 0.0
 var _crouched := false
 var _was_swimming := false
 
@@ -78,6 +80,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_stun_left = maxf(_stun_left - delta, 0.0)
+	_watch_passing(delta)
 	outside_push = _zone_push()
 	_crouched = _should_crouch()
 	_resize(delta)
@@ -150,12 +153,37 @@ func _set_held(id: int, held: bool) -> void:
 		_held = held
 
 ## Arkadaşı itti. Savrulma kendi hızına eklenir; uzaktaki kopyanın hareketi zaten ağdan gelir.
-func _on_shoved(id: int, _by: int, push: Vector3) -> void:
-	if id != peer_id or not is_multiplayer_authority() or not _is_loose():
+func _on_shoved(id: int, by: int, push: Vector3) -> void:
+	if id != peer_id:
+		return
+	_pass_through(by)
+	if not is_multiplayer_authority() or not _is_loose():
 		return
 	var flat := Vector3(velocity.x + push.x, 0.0, velocity.z + push.z).limit_length(BodyTuning.SHOVE_TOP)
 	velocity = Vector3(flat.x, maxf(velocity.y, push.y), flat.z)
 	_flung = true
+
+## Kapak çarpınca savuran ile savrulan iç içe başlayabilir; çarpışsalar biri ötekini sürüklerdi. Her makinede geçerlidir.
+func _pass_through(id: int) -> void:
+	_pass_left = 0.0
+	_watch_passing(0.0)
+	for other: PlayerBody in get_tree().get_nodes_in_group(&"players"):
+		if other.peer_id == id and other != self:
+			_passing = other
+			_pass_left = BodyTuning.PASS_TIME
+			add_collision_exception_with(other)
+			other.add_collision_exception_with(self)
+
+func _watch_passing(delta: float) -> void:
+	_pass_left -= delta
+	if not is_instance_valid(_passing):
+		_passing = null
+		return
+	var gap := _passing.global_position - global_position
+	if _pass_left <= 0.0 or Vector2(gap.x, gap.z).length() > _shape.radius + _passing._shape.radius:
+		remove_collision_exception_with(_passing)
+		_passing.remove_collision_exception_with(self)
+		_passing = null
 
 ## Rüzgâr ve arkadaşları onu yerinden oynatabilir mi? Saklananı ve tutulanı oynatamaz.
 func _is_loose() -> bool:

@@ -70,6 +70,9 @@ signal hide_entered(spot_id: int, peer_id: int)
 signal hide_exited(spot_id: int, peer_id: int)
 ## Her makinede yerel, interact/ yayar: saklanma yerinin durumu (HideSpot.AJAR, HOLDING, OPENED...) değişti.
 signal hide_state_changed(spot_id: int, state: int)
+## Her makinede yerel, interact/ yayar: by_peer_id, içinde biri olan yerin kapağını dışarıdan tutuyor; bırakınca 0.
+## grip: iki elinin ortası, dünyada.
+signal hide_held(spot_id: int, by_peer_id: int, grip: Vector3)
 ## Host, ai/ yayar: sahip saklanma yerinin başında. HideSpot.HANDLE kapağı tuttu, HideSpot.OPENED açtı, 0 bıraktı.
 signal hide_spot_checked(spot_id: int, state: int)
 ## Host, interact/ yayar: içerideki, açılan kapağı sahibin yüzüne çarpıp fırladı.

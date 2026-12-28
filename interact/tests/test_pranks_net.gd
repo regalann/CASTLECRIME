@@ -1,9 +1,13 @@
 extends InteractNetCase
-## Gerçek istemciyle: sersemlemek ve itilmek iki makinede de aynı mı, host savrulanı geri çekiyor mu?
+## Gerçek istemciyle: sersemlemek, itilmek ve tutulan kapak iki makinede de aynı mı, host savrulanı geri çekiyor mu?
 
 const EAST := Vector3.RIGHT
 
 var corrections := 0
+
+func before_each() -> void:
+	await super()
+	Net.movement.teleported.connect(func(_id: int, _at: Vector3) -> void: corrections += 1)
 
 func _stand(a: int, gap: float) -> void:
 	var yard := stage.level.markers(LevelMarker.Kind.PLAYER_SPAWN)[0].global_position
@@ -26,7 +30,6 @@ func test_pranks_reach_every_machine() -> void:
 	var me := stage.spawner.bodies[1]
 	var friend := stage.spawner.bodies[a]
 	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
-	Net.movement.teleported.connect(func(_id: int, _at: Vector3) -> void: corrections += 1)
 	await _stand(a, 2.0)
 	hub.items.take(1, stage.low_item())
 	var theirs := stage.low_item()
@@ -66,3 +69,83 @@ func _flung(what: String, a: int, least: float) -> void:
 	check("%s: %.2f m savruldu" % [what, there.x - start.x], there.x - start.x > least)
 	check("%s: iki makinede aynı yerde, fark %.2f m" % [what, there.distance_to(friend.global_position)], there.distance_to(friend.global_position) < 0.1)
 	equal("%s: host geri çekmedi" % what, corrections, 0)
+
+## İçeridekini kapak kapalıyken bir makine, tutanı öteki yürütür; ikisi de sırayla denenir.
+func test_the_lid_between_two_machines() -> void:
+	var a := await _join("Ada")
+	check("istemci girdi", a != 0)
+	if a == 0:
+		return
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	var s := stage.spot(&"wardrobe")
+
+	# İstemci içeride, host tutuyor. İstemci zorlayıp açar.
+	await _shut(s, a, 1, a)
+	equal("istemci kapağı zorlar", await link.ask(a, &"offer_of", [s.key]), InteractOffer.FORCE_OUT)
+	await link.ask(a, &"hide_pose", [HideSpot.PUSHING])
+	await _wait(0.3)
+	equal("yüklendiği iki makinede de görülür", [s.state, await link.ask(a, &"state_of", [s.key])], [_held_by(1) | HideSpot.PUSHING, _held_by(1) | HideSpot.PUSHING])
+	await link.ask(a, &"interact", [s.key])
+	await _wait(0.4)
+	equal("host sersem", [hub.hiding.is_hidden(a), stage.spawner.bodies[1].is_stunned(), await link.ask(a, &"is_stunned", [1])], [false, true, true])
+	await _apart("host", 1, a, s, a)
+
+	# Host tam yüklenirken bırakır: istemci kendi makinesinde kapaklanır, host onu geri çekmez.
+	await _shut(s, a, 1, a)
+	await link.ask(a, &"hide_pose", [HideSpot.PUSHING])
+	await _wait(0.4)
+	hub.request_release(1, s.key)
+	await _wait(0.4)
+	equal("istemci sersem", [hub.hiding.is_hidden(a), stage.spawner.bodies[a].is_stunned(), await link.ask(a, &"is_stunned", [a])], [false, true, true])
+	await _apart("istemci", a, 1, s, a)
+
+	# Host içeride, istemci tutuyor ve bırakıyor.
+	var mine := stage.low_item()
+	hub.items.take(1, mine)
+	await _shut(s, 1, a, a)
+	equal("istemcinin tuttuğu iki makinede de görülür", [s.state, await link.ask(a, &"state_of", [s.key])], [_held_by(a), _held_by(a)])
+	hub.request_hide_pose(1, HideSpot.PUSHING)
+	await _wait(0.4)
+	await link.ask(a, &"release", [s.key])
+	await _wait(0.4)
+	equal("host kapaklandı", [hub.hiding.is_hidden(1), stage.spawner.bodies[1].is_stunned(), stage.spawner.bodies[a].is_stunned()], [false, true, false])
+	equal("elindekini düşürdü", mine.state, GameItem.State.LOOSE)
+	await _apart("host", 1, a, s, a)
+	await _same("sonunda", a)
+
+func _held_by(peer_id: int) -> int:
+	return peer_id << HideSpot.HOLDER_SHIFT
+
+func _step(peer_id: int, s: HideSpot) -> void:
+	Net.movement.teleport(peer_id, s.doorstep(InteractRules.radius_of(stage.spawner.bodies[peer_id])))
+	await _wait(0.4)
+
+func _press(peer_id: int, key: StringName, client: int) -> void:
+	if peer_id == client:
+		await link.ask(client, &"interact", [key])
+	else:
+		hub.request_interact(peer_id, key)
+	await _wait(0.4)
+
+func _shut(s: HideSpot, inside: int, holder: int, client: int) -> void:
+	hub.pranks._safe_until.clear()
+	await _step(holder, s)
+	Net.movement.teleport(holder, s.global_transform * Vector3(0.0, 0.05, 3.0))
+	await _step(inside, s)
+	await _press(inside, s.key, client)
+	check("saklandı", hub.hiding.is_hidden(inside))
+	await _step(holder, s)
+	await _press(holder, s.key, client)
+	equal("tutan", s.holder(), holder)
+	corrections = 0
+
+## flung savruldu, stayed yerinde kaldı; istemci kendini host'un gördüğü yerde görüyor.
+func _apart(what: String, flung: int, stayed: int, s: HideSpot, client: int) -> void:
+	await _wait(1.6)
+	var far: Array = [flung, stayed].map(func(id: int) -> float:
+		var body := stage.spawner.bodies[id]
+		return InteractRules.flat_distance(body.global_position, s.doorstep(InteractRules.radius_of(body))))
+	check("%s savruldu, öteki yerinde: %s" % [what, far], far[0] > 1.0 and far[1] < 0.15)
+	var there: Vector3 = await link.ask(client, &"where")
+	check("iki makinede aynı yerde", there.distance_to(stage.spawner.bodies[client].global_position) < 0.1)
+	equal("host yalnızca çıkanı kapağın önüne koydu, kimseyi geri çekmedi", corrections, 1)

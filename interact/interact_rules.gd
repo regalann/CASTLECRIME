@@ -90,6 +90,10 @@ static func shove_velocity(ahead: Vector3, ratio: float) -> Vector3:
 	var speed := clampf(InteractTuning.SHOVE_SPEED * ratio, InteractTuning.SHOVE_SPEED_MIN, InteractTuning.SHOVE_SPEED_MAX)
 	return ahead * speed + Vector3.UP * minf(InteractTuning.SHOVE_LIFT * ratio, InteractTuning.SHOVE_LIFT_MAX)
 
+## Dışarıdan tutulan kapağı içeridekinin zorlayıp açması kaç saniye sürer. ratio: tutanın boyu / içeridekinin boyu.
+static func lid_time(ratio: float) -> float:
+	return clampf(InteractTuning.LID_TIME * ratio, InteractTuning.LID_TIME_MIN, InteractTuning.LID_TIME_MAX)
+
 ## Sert çarpan kırılgan eşyanın yeni değeri.
 static func value_after_impact(value: int, first_value: int, speed: float) -> int:
 	if speed < InteractTuning.BREAK_SPEED:
