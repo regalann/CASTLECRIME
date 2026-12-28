@@ -23,6 +23,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var own := (wall.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D
 	material_override = CastlePaint.material(theme, own.albedo_texture)
 	wall.free()
+	layers = CastlePaint.OUTER_LAYER
 
 ## Kirişlerin yeri ve ölçüsü; 1 m'lik küp bununla çarpılır.
 static func spots(layout: LevelLayout) -> Array[Transform3D]:

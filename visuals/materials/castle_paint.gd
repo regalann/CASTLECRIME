@@ -7,6 +7,9 @@ const FOLDER := "res://assets/structure/"
 const TILE := 4.0          # m, bir duvar ya da döşeme parçasının kenarı
 ## Tavanların çizim katmanı. Ay bu katmanı aydınlatmaz: gölgesinin payı yüzünden kirişlere testere dişi gibi sızıyordu.
 const CEILING_LAYER := 1 << 9
+## Bütün şatoyu kaplayan tek parça örneklerin (kuleler, çatı örtüsü, kirişler) çizim katmanı. Alevlerin gölgesi bu
+## katmanı saymaz: sayarsa her meşale her karede şatonun bütün kulelerini gölge haritasına yeniden çizer.
+const OUTER_LAYER := 1 << 10
 ## Bunlar kendi parlaklığını korur.
 const KEEP: Array[String] = ["metal", "glow", "gem"]
 
@@ -37,6 +40,7 @@ static func roof(castle: Node) -> MultiMeshInstance3D:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = cover
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	node.layers = OUTER_LAYER
 	return node
 
 ## Boyanan yüzey sayısını döndürür.

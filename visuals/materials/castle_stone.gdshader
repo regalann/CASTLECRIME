@@ -46,6 +46,10 @@ void fragment() {
 
 	float patches = noise(world_position * 0.55) * 0.6 + noise(world_position * 2.3) * 0.4;
 	color *= 1.0 + (patches - 0.5) * 0.45 * mix(grime, grime * 0.5, is_wood);
+	// Çimin tonu kenarları belli yamalarla değişir; yerden çıkan ot bıçakları çimle aynı ışığı alır.
+	float lawn = is_grass * step(0.9, world_normal.y);
+	color *= mix(1.0, 0.86 + floor(noise(world_position * 0.42 + 7.0) * 4.0 + 0.5) * 0.075, lawn);
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, is_grass * smoothstep(0.30, 0.12, world_position.y)));
 	float wall = 1.0 - abs(world_normal.y);
 	float foot = smoothstep(0.9, 0.0, world_position.y + (patches - 0.5) * 0.6) * step(-0.2, world_position.y);
 	color *= 1.0 - foot * wall * grime * 0.55;

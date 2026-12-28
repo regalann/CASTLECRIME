@@ -14,7 +14,8 @@ Test: `tests/run.sh visuals`
 | `lights/` | Alev ve titreyen ışıklar |
 | `castle_walls.gd` | Plandaki duvarların yüzleri ve ışığın önünün açık olup olmadığı |
 | `castle_ledges.gd` | Boşluğun üstünde duran üst kat duvarlarının altındaki taş kiriş; duvar modellerinin altı açıktır |
-| `ambience/` | Yağmur, kar, deniz sisi, kor; havada süzülen toz, tüy, konfeti; duvarların dışındaki orman ve deniz; pencerelerden süzülen ay ışığı; duvar flamaları ve saçaklardan sarkan buz |
+| `skyline/` | Şatonun göğe çizilen yüzü: mazgallar, külahlı kuleler, ışığı yanan pencereler, tüten bacalar, tepedeki flamalar |
+| `ambience/` | Yağmur, kar, deniz sisi, kor; havada süzülen toz, tüy, konfeti; duvarların dışındaki orman ve deniz; pencerelerden süzülen ay ışığı; duvar flamaları ve saçaklardan sarkan buz; armalı halılar; avlunun patikası, otu ve çiçeği |
 | `pieces/` | Modellere can veren kod: dönen dişliler, sarkaç, kule saati, kazan, şamdan, altın yığını, kamyonetin ışıkları |
 | `zones/` | Alanı veya zamanı olan engeller: su baskını, yer sisi, rüzgâr, altın zemin (serpili paralarla), çan ve horultu halkaları |
 | `materials/` | Duvar ve zemin modellerinin temaya göre boyanması, flama kumaşı ve on şatonun arması (`emblems/`) |
@@ -36,6 +37,9 @@ Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles
 
 - **seviye:** `level_light` grubundaki noktalara alev ve ışık konur. `tag`: `torch`, `chandelier`, `fireplace`, `candle`, `lantern`; konum alevin yeri, +Z odaya bakan yön. Hiç nokta yoksa her odaya bir avize ışığı konur. `assets/structure/` modelleri boyanır, mobilya kendi renginde kalır. Hava yalnızca `open_sky` odalara yağar.
 - **Flamalar ve buz** burada asılır, plana konmaz: flama her odada boş duvarlara birer atlayarak, buz yalnızca kar yağan şatoda. Önünde mobilya, raf, tablo, kol veya merdiven olan duvar boş kalır. Rengi, modeli ve arması temadadır. Koridor sonu gibi çıkmaz odalar ve mahzenler flama almaz.
+- **Halılar** da burada serilir, plana konmaz: ahşap zeminli odaların ortasına armalı halı, uzun oda ve koridorlara yolluk (`floor_rugs.gd`). Merdivenin, ağır mobilyanın, saklanma yerinin, gıcırdayan veya altınlı zeminin üstüne serilmez; mutfak, atölye ve hazine odası çıplak kalır. Rengi temadaki `rug`, boşsa flamanınkidir. Ses ve gürültü için zemin yine ahşaptır.
+- **Kuleler ve mazgallar** plandan çıkar (`castle_skyline.gd`), çarpışmaları yoktur, en üst katın tavanından yukarıda dururlar. Baca, şöminenin veya ocağın üstündeki çatıdadır. Sahip uyanınca kulelerin sönük pencereleri de yanar: avluda bekleyen bunu görür.
+- **Avlunun yeri:** her kapıdan kamyonetin yükleme alanına patika çizilir, alçak geçidinki dardır; duvar diplerinde ot, öbek öbek çiçek biter (`yard_meadow.gd`). Yürüyenin ayağının altında yatarlar, kimseyi gizlemezler. Çiçeğin türü ve rengi temadadır (`bloom`, `petals`).
 - **Canlanan modeller** dosya adından tanınır, plana koymak yeter: `gear_*`, `clockwork_box`, `pendulum_great`, `ship_wheel`, `clock_face_large`, `cauldron`, `alembic`, `cooking_pot`, `kitchen_stove`, `toy_train`, `candelabra_floor`, `gold_pile_*`, `getaway_van`. Birbirine değen dişliler kendiliğinden ters yöne döner. Yer şamdanı ışığını kendi getirir, ayrıca `candle` noktası istemez.
 - **Kule saati** soygunun kalan süresini gösterir (`heist_time_changed`): süre bitince akrep ve yelkovan 12'dedir.
 - **Gün ağarması:** aynı sinyalle, soygunun son 150 saniyesinde ayın altındaki ufuktan gün ağarır, ay ışığı ve pencere huzmeleri ısınır. Yeni günün şatosu yine geceyle başlar.

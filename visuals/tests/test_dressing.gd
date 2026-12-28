@@ -63,6 +63,33 @@ func test_dressing_fits_every_castle() -> void:
 			check("%d. şatoda korkuluk duvar sayılıyor" % day, layout.edges[face.key] != LevelLayout.Edge.RAIL)
 		castle.free()
 
+## Halı bütünüyle kendi odasının döşemesindedir; gıcırdayan zemini, merdiveni, saklanma yerini ve başka halıyı örtmez.
+func test_rugs_lie_on_free_floor() -> void:
+	for day in range(1, Castles.count() + 1):
+		var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+		var layout: LevelLayout = castle.layout_script.new()
+		var rugs := FloorRugs.places(layout)
+		check("%d. şatoda halı az: %d" % [day, rugs.size()], rugs.size() >= 2)
+		var laid: Array[AABB] = []
+		for rug in rugs:
+			var flat := (rug * AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 0, 1))).grow(0.05)
+			var room := layout.room_by_id(layout.room_at(rug.origin))
+			var where := "%d. şatoda %s odasında halı" % [day, room.id]
+			near("%s döşemede değil" % where, rug.origin.y, room.floor_y() + LevelLayout.FLOOR_TOP, 0.02)
+			check("%s duvara giriyor" % where, room.rect.grow(-0.5).encloses(Rect2(flat.position.x, flat.position.z, flat.size.x, flat.size.z)))
+			for x: float in [flat.position.x, flat.end.x]:
+				for z: float in [flat.position.z, flat.end.z]:
+					equal("%s boşluğa taşıyor" % where, layout.room_at(Vector3(x, rug.origin.y, z)), room.id)
+			check("%s başka halının üstünde" % where, not laid.any(flat.intersects))
+			laid.append(flat)
+			for p in layout.points:
+				check("%s %s alanını örtüyor" % [where, p.tag], p.kind != LevelMarker.Kind.HAZARD or not p.zone.has_volume() or not p.zone.intersects(flat))
+			for s in layout.stairs:
+				check("%s merdivenin altında" % where, not s.box().intersects(flat))
+			for p in layout.pieces:
+				check("%s saklanma yerinin altında" % where, "hide_" not in String(p.model) or not p.box().intersects(flat))
+		castle.free()
+
 ## Duvar modelinin altı açıktır: boşluğun üstünde duran her duvarın altında onu kapatan bir kiriş olmalı.
 func test_hanging_walls_have_a_ledge() -> void:
 	var beams := 0

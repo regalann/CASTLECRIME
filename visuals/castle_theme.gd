@@ -8,6 +8,8 @@ enum Motes { DUST, FEATHERS, BRASS, WISPS, PETALS, SALT, FROST, CONFETTI, BUBBLE
 
 ## Duvarların dışında görünen.
 enum Outside { FOREST, SEA }
+## Avluda öbek öbek biten.
+enum Bloom { DAISY, TULIP, MUSHROOM, CRYSTAL, COAL }
 
 @export var id: StringName
 @export var outside := Outside.FOREST
@@ -57,3 +59,17 @@ enum Outside { FOREST, SEA }
 @export var cloth := Color("2f5fa8")
 @export var thread := Color("f2e0b8")
 @export var emblem := &"paw"
+## Halının rengi; saydamsa flamanınki.
+@export var rug := Color.TRANSPARENT
+
+@export_group("Avlu")
+@export var bloom := Bloom.DAISY
+## Öbekteki çiçekler sırayla bu renkleri alır.
+@export var petals: Array[Color] = [Color("ffffff"), Color("ffe88a"), Color("ffd0dc")]
+## Karanlıkta kendi ışığı.
+@export_range(0.0, 3.0) var bloom_glow := 0.0
+
+@export_group("Kule")
+## Külahların kiremit sıraları bu iki renkle birer atlar.
+@export var roof := Color("4d6fa8")
+@export var roof_band := Color("3f5d92")
