@@ -35,6 +35,11 @@ func release(clip_name: StringName) -> void:
 		_playing[clip_name].held = false
 		_playing[clip_name].ending = true
 
+## Süren hareketi verilen saniyeye alır; yan yana duranlar böylece aynı anda aynı şeyi yapmaz.
+func seek(clip_name: StringName, time: float) -> void:
+	if clip_name in _playing:
+		_playing[clip_name].time = time
+
 func is_playing(clip_name: StringName) -> bool:
 	return clip_name in _playing and not _playing[clip_name].ending
 
