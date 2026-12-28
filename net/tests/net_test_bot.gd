@@ -75,20 +75,17 @@ func _ready() -> void:
 			options[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
 	if not options.has("--address"):
 		return
-	spawner = make_spawner()
-	add_child(spawner)
+	if not options.has("--no-body"):
+		spawner = make_spawner()
+		add_child(spawner)
 	NetTestLink.open(get_tree(), self)
 	EventBus.session_ended.connect(func(reason: StringName) -> void: get_tree().quit(exit_code(reason)))
 	for signal_name: StringName in EventRelay.RELAYED:
 		if EventBus.has_signal(signal_name):
 			EventBus.connect(signal_name, _record.bind(signal_name))
 	EventBus.noise_made.connect(_record.bind(&"noise_made"))
-	if options.has("--old-version"):
-		# Eski sürümle gelen oyuncu.
-		var api := multiplayer as SceneMultiplayer
-		api.peer_authenticating.disconnect(Net._on_peer_authenticating)
-		api.peer_authenticating.connect(func(id: int) -> void:
-			api.send_auth(id, var_to_bytes([999, "Eski", ""])))
+	if options.has("--version"):
+		ProjectSettings.set_setting("application/config/version", options["--version"])
 	Net.identity = options.get("--token", options.get("--name", ""))
 	var error: Error
 	if "--steam" in OS.get_cmdline_user_args():
@@ -113,6 +110,9 @@ func report() -> Dictionary:
 		result.heights[id] = Net.height_of(id)
 		result.positions[id] = spawner.bodies[id].global_position
 	return result
+
+func host_silence() -> float:
+	return Net.movement.silent_for(Net.HOST_ID)
 
 func run(input: Vector2, seconds: float) -> void:
 	var body := spawner.local_body()

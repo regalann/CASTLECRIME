@@ -75,25 +75,35 @@ func test_messages_leave_at_once() -> void:
 	host.close()
 	friend.destroy()
 
-func test_oversized_hello() -> void:
+func test_who_may_enter() -> void:
+	const VERSION := "application/config/version"
+	var before: String = ProjectSettings.get_setting(VERSION, "")
+	ProjectSettings.set_setting(VERSION, "2026.12.28-yeni")
 	Net.host("Host")
+	const REFUSED := "net_version_mismatch"
+	equal("aynı paket girer", await _answer_to(["2026.12.28-yeni", "Ada", ""]), "")
+	equal("başka paket giremez", await _answer_to(["2026.12.27-eski", "Ada", ""]), REFUSED)
+	equal("sürümünü yazmayan ilk paketler giremez", await _answer_to([1, "Ada", ""]), REFUSED)
+	equal("çok uzun tanıtım okunmadan reddedilir", await _answer_to(["2026.12.28-yeni", "x".repeat(5000), ""]), REFUSED)
+	ProjectSettings.set_setting(VERSION, before)
+
+## Kendini böyle tanıtana host'un cevabı; boşsa kabul.
+func _answer_to(hello: Array) -> String:
 	var peer := EnetPeer.new()
 	equal("bağlanıyor", peer.create_client("127.0.0.1", port), OK)
 	var api := SceneMultiplayer.new()
 	var answers: Array[String] = []
 	api.auth_callback = func(_id: int, data: PackedByteArray) -> void: answers.append(data.get_string_from_utf8())
-	var introduce := func(id: int) -> void:
-		api.send_auth(id, var_to_bytes([NetConfig.PROTOCOL_VERSION, "x".repeat(5000), ""]))
+	var introduce := func(id: int) -> void: api.send_auth(id, var_to_bytes(hello))
 	api.peer_authenticating.connect(introduce)
 	api.multiplayer_peer = peer
 	await _until(func() -> bool:
 		api.poll()
 		return not answers.is_empty(), 5.0)
-	equal("reddedilir", answers, ["net_version_mismatch"] as Array[String])
-	equal("odaya girmedi", Net.players.size(), 1)
 	api.peer_authenticating.disconnect(introduce)  # yoksa api kendini tutar, silinmez
 	api.multiplayer_peer = null
 	peer.close()
+	return answers[0] if answers else "cevap gelmedi"
 
 ## İnternet bir an gidince işletim sistemi yollamayı reddeder; ENet bunu her çağrıda hata olarak bildirir.
 class CutOffPeer extends EnetPeer:

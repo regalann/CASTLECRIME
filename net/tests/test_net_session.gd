@@ -74,7 +74,7 @@ func test_five_players_lobby_and_events() -> void:
 	if d == 0:
 		return
 	equal("altıncı: oda dolu", await _exit_of(_bot("Ece", port)), NetTestBot.exit_code(&"net_full"))
-	equal("eski sürüm giremez", await _exit_of(_bot("Eski", port, ["--old-version=1"])), NetTestBot.exit_code(&"net_version_mismatch"))
+	equal("başka paketi açan giremez", await _exit_of(_bot("Eski", port, ["--version=2026.12.27-eski"])), NetTestBot.exit_code(&"net_version_mismatch"))
 	equal("listede hâlâ beş kişi", Net.players.size(), 5)
 
 	var early: Dictionary = await link.ask(a, &"report")
