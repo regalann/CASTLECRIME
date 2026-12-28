@@ -2,7 +2,7 @@
 
 | Dosya | İçindeki |
 |---|---|
-| `main/main.tscn` | Oyunun açılış sahnesi (F5): menü, ses, gök. Odaya girilince `world.tscn`'i ekler, çıkılınca siler. |
+| `main/main.tscn` | Oyunun açılış sahnesi (F5): menü, ses, gök ve ışık. Odaya girilince `world.tscn`'i ekler, çıkılınca siler. |
 | `main/world.tscn` | Oda açıkken yaşayan her şey. Diğer masaların parçaları buraya takılır, bkz. "Ana sahneye parça takma". |
 | `main/plain_menu.tscn` | Geçici menü. Arayüz masasının `UiRoot`'u gelince silinir. |
 | `player_rig.tscn` | Yerel oyuncunun kamerası, girdisi ve boy verme isteği. Yalnızca bu makinedeki oyuncunun gövdesine eklenir. |
@@ -29,6 +29,7 @@ Lobide Enter "hazırım" demektir; herkes hazırken host'un Enter'ı soygunu ba�
 Main                 GameMain
 ├─ Voice             VoiceChat
 ├─ Ui                menü ve göstergeler
+├─ Visuals           gök, ay, ışık, efektler
 └─ World             yalnızca odadayken
    ├─ Castles        CastleLoader: günün şatosu (Castles.castle)
    ├─ Director       GameDirector: gün, para, gürültü, kayıt

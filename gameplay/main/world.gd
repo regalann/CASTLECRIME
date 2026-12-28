@@ -8,7 +8,6 @@ extends Node3D
 @onready var _curtain: ColorRect = $Curtain/Black
 
 var _controls_enabled := true
-var _lamps := Node3D.new()
 var _waiting := true  # şato kurulmadı ya da doğma yerine konmadık; perde kapalı
 var _fade: Tween
 
@@ -19,10 +18,7 @@ func setup(voice: VoiceChat, controls_enabled: bool, save_path: String) -> void:
 	(get_node(^"Director") as GameDirector).save_path = save_path
 
 func _ready() -> void:
-	_lamps.name = "Lamps"
-	add_child(_lamps)
 	EventBus.phase_changed.connect(_on_phase_changed)
-	EventBus.castle_ready.connect(_on_castle_ready)
 	Net.movement.teleported.connect(_on_teleported)
 	players.body_added.connect(_on_body_added)
 	for id: int in players.bodies:
@@ -57,9 +53,6 @@ func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
 		# Lobide gezenler soyguna eşit başlasın.
 		players.respawn_all()
 
-func _on_castle_ready(_day: int) -> void:
-	_light_rooms(castles.castle)
-
 ## Şato hazırken host bizi doğma yerine koydu; oyun başlayabilir.
 func _on_teleported(peer_id: int, _position: Vector3) -> void:
 	if peer_id == Net.my_id() and castles.is_loaded(castles.day):
@@ -79,18 +72,3 @@ func _set_waiting(on: bool) -> void:
 		_fade = create_tween()
 		_fade.tween_property(_curtain, ^"modulate:a", 0.0, Tuning.CURTAIN_FADE)
 		_fade.tween_callback(_curtain.hide)
-
-## Görseller masasının ışığı gelene kadar oda başına bir mum ışığı.
-func _light_rooms(level: Level) -> void:
-	for old in _lamps.get_children():
-		old.queue_free()
-	for room in level.layout.rooms:
-		if room.open_sky:
-			continue
-		var lamp := OmniLight3D.new()
-		var center := room.rect.get_center()
-		lamp.position = Vector3(center.x, minf(room.height - 0.8, 4.5), center.y)
-		lamp.omni_range = maxf(room.rect.size.x, room.rect.size.y)
-		lamp.light_color = Color(1.0, 0.86, 0.66)
-		lamp.light_energy = 1.4
-		_lamps.add_child(lamp)
