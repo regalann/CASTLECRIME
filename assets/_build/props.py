@@ -525,8 +525,8 @@ def kitchen_stove():
 
 
 def chandelier():
-    """Başlangıç noktası tavandaki kanca, 1,2 m aşağı sarkar."""
-    p = Part("chandelier")
+    """Başlangıç noktası tavandaki kanca, 1,2 m aşağı sarkar. flames gizlenirse söner."""
+    p, f = Part("chandelier"), Part("flames")
     p.add(cylinder(0.02, 0.72, (0, 0, -0.72), 6), "iron", "metal")
     p.add(lathe([(0.09, -0.04), (0.09, 0.0)], 10), "iron", "metal")
     p.add(ring(0.62, 0.035, (0, 0, -1.02), 16, tube_sides=6), "iron", "metal")
@@ -538,8 +538,8 @@ def chandelier():
             p.add(tube([(0, 0, -0.70), (x * 0.5, y * 0.5, -0.80), (x, y, -1.0)], 0.014, 5), "iron", "metal")
         p.add(lathe([(0.02, 0), (0.05, 0.02), (0.045, 0.03)], 8, (x, y, -0.99)), "gold", "metal")
         p.add(cylinder(0.026, 0.12, (x, y, -0.97), 8), "white")
-        p.add(lathe([(0, 0), (0.017, 0.022), (0, 0.07)], 6, (x, y, -0.845)), "yellow", "glow", flat=True)
-    return [p]
+        f.add(lathe([(0, 0), (0.017, 0.022), (0, 0.07)], 6, (x, y, -0.845)), "yellow", "glow", flat=True)
+    return [p, f]
 
 
 def armor_stand():

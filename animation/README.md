@@ -1,0 +1,59 @@
+# animation/: karakter hareketleri
+
+Hepsini görmek için `animation/demo/animation_demo.tscn` sahnesini aç (sağ/sol ok: bölüm, yukarı/aşağı ok: ortadaki hırsızın boyu, boşluk: durdur).
+Test: `tests/run.sh animation`
+
+Hareketler dosyada kayıtlı animasyon değildir; her karede boydan ve hızdan hesaplanır. Basılı ayak dünyada sabit durur, gövde üstünden geçer. Böylece 1,00 m ile 2,70 m arasındaki her boyda ayak kaymaz: kısa oyuncu sık ve küçük, uzun oyuncu ağır ve geniş adım atar.
+
+## Takmak
+
+| Sahne | Nereye | Ne yapmak gerekir |
+|---|---|---|
+| `thief_player.tscn` | Oyuncu sahnesi olarak `player/player.tscn` yerine | Hiçbir şey. İçinde `PlayerBody` ve `ThiefView` vardır; rengi ve şapkayı lobi sırasından alır. |
+| `owner_view.tscn` | Şato sahibinin gövdesinin altına | İsteğe bağlı `bed`: yatak düğümü, başucu -Z |
+| `cat_view.tscn` | Kedinin gövdesinin altına | `cat_id` |
+
+Gövdenin önü -Z, başlangıcı ayak altıdır. Yürüyüş ve koşu yalnızca gövdenin yer değişiminden çıkar; uzaktaki kopyada ve istemcide de çalışır, ağdan ek bir şey gitmez. Kamera oyuncu gövdesinin altındaysa birinci şahıs görünüme kendiliğinden geçilir: baş gizlenir, gölgesi kalır, aşağı bakınca gövde ve eller görünür.
+
+## Kendiliğinden gelenler (EventBus)
+
+`height_changed`, `height_flow_started/stopped`, `talking_changed`, `humming_changed`, `owner_state_changed`, `cat_state_changed`, `player_caught/freed`, `player_grabbed/released`, `hide_entered/exited`, `phase_changed`. Geç katılan için sahip ve kedi, başlangıç durumunu ebeveynin `state` alanından okur.
+
+## Çağrılacaklar
+
+| Kim | Çağrı |
+|---|---|
+| etkileşim | `ThiefView.reach_to(nokta)`: sağ eliyle uzanır (0,55 sn, en uzak anı 0,27 sn). `start_carry(ölçü)` / `stop_carry()`: büyük eşya, model `carry_anchor` altına. `hand_socket()`: küçük eşya. `hide_kind`: `hide_entered`'dan önce `chest`, `bed`, `wardrobe` veya `curtain`. `clips.play(&"throw")`, `clips.play(&"put")` |
+| yapay zekâ | `OwnerView`: `look_at_point`, `peek(tür)`, `catch_player(gövde)`; `WAKE_TIME`, `LIE_DOWN_TIME`, `PEEK_TIME`. `CatView`: `look_at_point`, `pounce()`, `WAKE_TIME` |
+| ses | `foot_down(ayak, konum)`: ayağın gerçekten yere değdiği an. Adım sesi bununla çalınırsa görüntüyle tam denk gelir. Gürültü sayacı buna bağlı değildir, `PlayerBody.stepped` ile sürer. |
+
+## Hareket listesi
+
+- **Hırsız:** durma, yürüme, koşma, sinsi yürüme, yana ve geri yürüme, olduğu yerde dönme, zıplama ve iniş, boy verme ve alma, uzama yaylanması, konuşma, mırıldanma, konuşana bakma, uzanma, bırakma, fırlatma, büyük eşya taşıma, irkilme, titreme, yakalanma, zindan, sevinme, üzülme, dört saklanma duruşu, yüzme, rüzgâra yatma, tutulma, dört bekleme hareketi, göz kırpma.
+- **Şato sahibi:** horlayarak uyku, uyanıp kalkma, fenerle arama, eğilip ve perde aralayıp bakma, birini görünce gösterme, kovalama, yakalama, esneyerek dönme, yatma.
+- **Kedi:** kıvrılıp uyuma, kulak kabartma, sıçrayarak uyanma, yürüme, dörtnal, atılma, kaçma, tıslama, süt içme.
+
+## Dosyalar
+
+| Dosya | İçindeki |
+|---|---|
+| `human_view.gd` | İki ayaklıların ortak hareketi; `thief_view.gd` ve `owner_view.gd` ondan türer |
+| `cat_view.gd` | Dört ayaklı |
+| `human_clips.gd`, `cat_clips.gd` | Kısa hareketler, duruş anahtarları olarak. Yeni hareket: bir fonksiyon ekle, adıyla çağır |
+| `stepper.gd`, `stride_rules.gd` | Ayakların yere basması, adım uzunluğu ve sıklığı |
+| `pose_rig.gd`, `human_rig.gd`, `quad_rig.gd` | Duruştan kemiklere |
+| `body_motion.gd`, `spring.gd`, `clip_player.gd`, `face_parts.gd` | Gövdeyi izleme, yaylanma, hareket karıştırma, göz kapağı ve ağız |
+
+Karakter başına yaklaşık 0,07 ms işlemci süresi (ekransız sunucuda ölçüldü).
+
+## Yeni canlılar için iskelet standardı
+
+Ortak: köken tabanın ortası, ön +Z, ölçek 1, kemiğin Y ekseni kemik boyunca, `Skeleton` altında tek ağ, köşe başına en çok 4 ağırlık. Göz tek parça elips, kafaya bağlı; kapağı kod ekler.
+
+| Tür | Kemikler |
+|---|---|
+| İki ayaklı | `thief` ile aynı, T duruşu. Kurmalı askerde ayrıca `Key` (Chest'e bağlı) |
+| Dört ayaklı | `cat` ile aynı. Ejderhada ayrıca `Neck1-4`, `Jaw`, `Tail1-6`, `LeftWing1-3` |
+| Kuş | `Hips, Chest, Neck1-3, Head, Beak` (alt gaga), `LeftWing`, `LeftWingTip`, `Tail`, `LeftUpperLeg, LeftLowerLeg, LeftFoot`; kanatlar kapalı |
+| Hayalet | `Hips, Chest, Head, Jaw, Trail1-3`, kollar `thief` gibi |
+| Taklit sandık | `Lid`, `Tongue1-4` |

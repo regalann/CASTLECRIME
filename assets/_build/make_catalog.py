@@ -10,7 +10,7 @@ ASSETS = Path(__file__).resolve().parent.parent
 FOLDERS = {
     "characters": "Karakterler ve şapkalar", "loot": "Ganimet", "hide_spots": "Saklanma yerleri",
     "props": "Etkileşim ve süs eşyaları", "furniture": "Mobilya", "structure": "Duvar, zemin, merdiven",
-    "vehicles": "Kaçış arabası",
+    "vehicles": "Kaçış arabası", "obstacles": "On şatonun engel düzenekleri", "decor": "Şatolara özgü süsler",
 }
 TURKISH = {
     "thief": "Hırsız (iskeletli, rengi değişir)", "owner": "Şato sahibi (iskeletli)", "cat": "Kedi (iskeletli)",
@@ -40,11 +40,50 @@ TURKISH = {
     "wall_crawl": "Emekleme delikli duvar (1,00 x 1,00 m)", "wall_gap": "Yarıklı duvar (0,50 x 3,00 m)",
     "ceiling_wood_large": "Kirişli ahşap tavan", "floor_grass_large": "Çim zemin", "hedge": "Budanmış çit",
     "well": "Kuyu", "tree": "Ağaç", "getaway_van": "Kaçış kamyoneti",
+    # On şato: canlılar
+    "goose": "Kaz (iskeletli)", "goose_captain": "Miğferli elebaşı kaz (iskeletli)", "cuckoo": "Guguk kuşu (iskeletli)",
+    "parrot": "Papağan (iskeletli)", "penguin": "Penguen (iskeletli)", "ghost": "Utangaç hayalet (iskeletli)",
+    "toy_soldier": "Kurmalı asker (iskeletli)", "mimic": "Taklit sandık (iskeletli), kapalıyken hide_chest gibi",
+    "dragon": "Ejderha (iskeletli)", "cat_black": "Kara kedi (iskeletli)",
+    "owner_goose_manor": "Şato sahibi, çiftçi", "owner_clock_tower": "Şato sahibi, saatçi", "owner_portrait_house": "Şato sahibi, ressam",
+    "owner_opera_castle": "Şato sahibi, opera yıldızı", "owner_pirate_fort": "Şato sahibi, korsan", "owner_ice_castle": "Şato sahibi, kalpaklı",
+    "owner_toy_castle": "Şato sahibi, soytarı", "owner_alchemist_castle": "Şato sahibi, simyacı", "owner_dragon_castle": "Şato sahibi, miğferli",
+    # On şato: engeller
+    "goose_coop": "Kümes (2. şato)", "floor_creaky": "Gıcırdayan zemin, 2 x 2 m (2. ve 3.)", "bell_great": "Büyük çan (3.)",
+    "cuckoo_clock": "Guguklu saat (3. ve 8.)", "portrait_watcher": "Gözleri oynayan tablo (4. ve 9.)", "portrait_drape": "Tablonun üstüne asılmış örtü",
+    "glass_case": "Kristal vitrin (5.)", "glass_case_ice": "Buz vitrin (7.)", "glass_broken": "Kırılmış vitrin camı",
+    "voice_door_low": "Kalın ses isteyen kapı (5. ve 10.)", "voice_door_high": "İnce ses isteyen kapı (5. ve 10.)", "voice_door_pirate": "Korsan sesli kapı (6.)",
+    "gong_stand": "Orkestra gongu (5.)", "parrot_cage": "Papağan kafesi (6. ve 9.)", "parrot_cover": "Kafesin üstüne atılmış örtü",
+    "tide_gauge": "Su cetveli (6.)", "wind_face": "Rüzgâr üfleyen yüz (7.)", "ice_bridge": "Buz köprü, 4 m (7.)", "ice_pillar": "Rüzgâr siperi sütun (7.)",
+    "music_box": "Müzik kutusu (8.)", "height_gate": "Boy ölçer kapı (8. ve 10.)", "vent_lever": "Havalandırma ve kolu (9.)",
+    "floor_gold_large": "Altın zemin (10.)",
+    # On şato: süsler
+    "fence": "Çiftlik çiti, 2 m", "hay_bale": "Saman balyası", "scarecrow": "Şato sahibine benzeyen korkuluk", "trough": "Yalak",
+    "clock_face_large": "Kule saati kadranı", "pendulum_great": "Büyük sarkaç", "clockwork_box": "Dişli tezgâhı",
+    "gear_large": "Büyük dişli", "gear_medium": "Orta dişli", "gear_small": "Küçük dişli", "candelabra_floor": "Ayaklı şamdan", "easel": "Şövale",
+    "cello": "Çello", "music_stand": "Nota sehpası", "timpani": "Timpani", "rowboat": "Kayık", "cannon": "Top", "cannonballs": "Gülle yığını",
+    "anchor": "Çapa", "ship_wheel": "Gemi dümeni", "floor_ice_large": "Buz zemin", "icicles": "Buz sarkıtları, 2 m", "snowman": "Kardan adam",
+    "snow_pile": "Kar yığını", "height_ruler": "Zürafalı boy cetveli", "toy_block_star": "Oyuncak küp, yıldız", "toy_block_crown": "Oyuncak küp, taç",
+    "toy_block_heart": "Oyuncak küp, kalp", "toy_ball": "Oyuncak top", "toy_train": "Oyuncak tren", "rocking_horse": "Sallanan at",
+    "cauldron": "Kazan", "alembic": "Damıtma takımı", "dragon_arch": "Ejder başlı kemer", "gold_pile_small": "Altın yığını, küçük", "gold_pile_large": "Altın yığını, büyük",
+    # On şato: yemler, eşyalar, ganimet
+    "corn": "Mısır koçanı", "corn_sack": "Mısır çuvalı", "corn_scattered": "Serpilmiş mısır", "biscuit": "Bisküvi", "biscuit_tin": "Bisküvi kutusu",
+    "fish": "Balık", "fish_bucket": "Balık kovası", "cloth_folded": "Katlı örtü (tablo ve kafes için)", "cloth_wet": "Yüze takılı ıslak bez",
+    "cloth_bucket": "Islak bez kovası", "toy_trumpet": "Askerin borusu", "potion_red": "Kırmızı iksir", "potion_green": "Yeşil iksir", "potion_purple": "Mor iksir",
+    "egg_golden": "Altın yumurta", "gramophone": "Gramofon (büyük)", "suit_of_armor": "Zırh (büyük)", "golden_mask": "Altın maske", "gold_bar": "Külçe altın",
+    "golden_ladle": "Altın kepçe", "dagger": "Taşlı hançer", "silver_jug": "Gümüş sürahi", "spice_box": "Baharat kutusu", "coin_pouch": "Para kesesi",
+    "jewelry_box": "Mücevher kutusu", "figurine": "Porselen biblo",
 }
 # KayKit dokusunu kullanan ama projede üretilen modeller
 OWN = {"ceiling_wood_large", "floor_grass_large", "hedge", "well", "tree"}
 SOURCES = {"dungeon_texture.png": "KayKit Dungeon Remastered", "furniturebits_texture.png": "KayKit Furniture Bits",
            "palette.png": "CASTLECRIME"}
+
+
+def _source(name: str, doc: dict) -> str:
+    """Projede üretilen modellerde ortak palet vardır; yalnız KayKit dokulu olanlar paketten gelir."""
+    images = [Path(i["uri"]).name for i in doc["images"]]
+    return SOURCES["palette.png" if name in OWN or "palette.png" in images else images[0]]
 
 
 def number(value: float) -> str:
@@ -63,7 +102,7 @@ def main() -> None:
             children = {c for n in nodes if "mesh" in n for c in n.get("children", [])}
             info["moving"] = sorted(nodes[c]["name"] for c in children if "mesh" in nodes[c])
             info["shapes"] = len(doc.get("extensions", {}).get("OMI_physics_shape", {}).get("shapes", []))
-            info["source"] = "CASTLECRIME" if path.stem in OWN else SOURCES[Path(doc["images"][0]["uri"]).name]
+            info["source"] = _source(path.stem, doc)
             catalog[f"{folder}/{path.stem}"] = info
             size = " x ".join(number(v) for v in info["size"])
             lines.append(f"| `{path.stem}` | {TURKISH.get(path.stem, '')} | {size} | {info['triangles']} "

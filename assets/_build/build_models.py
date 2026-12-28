@@ -11,14 +11,18 @@ sys.path.insert(0, str(HERE))
 
 import bpy
 
+import castle_02_03
+import castle_04_07
+import castle_08_10
 import characters
 import colliders
+import creatures
 import glb_tools as glb
 import props
 import shapes
+import treasure
 
 ASSETS = HERE.parent
-COLLIDE = {"hide_spots", "furniture", "structure", "vehicles"}
 
 
 def export(folder: str, name: str, make) -> None:
@@ -28,16 +32,17 @@ def export(folder: str, name: str, make) -> None:
         bpy.data.images.load(str(ASSETS / "textures" / f"{texture}.png")).name = texture
     parts = make()
     if parts:
-        root = parts[0].build()
+        built = {parts[0].name: parts[0].build()}
         for part in parts[1:]:
-            part.build(parent=root)
+            built[part.name] = part.build(parent=built[part.parent or parts[0].name])
+    (ASSETS / folder).mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "model.glb"
         bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True,
                                   export_animations=False, export_extras=False)
         doc, blob = glb.load(path)
     glb.share_textures(doc)
-    if folder in COLLIDE:
+    if name in colliders.COLLIDERS:
         blob = colliders.attach(name, doc, blob)
     glb.save(ASSETS / folder / f"{name}.glb", doc, blob)
 
@@ -45,10 +50,15 @@ def export(folder: str, name: str, make) -> None:
 def main() -> None:
     (ASSETS / "textures").mkdir(exist_ok=True)
     shapes.write_palette(str(ASSETS / "textures" / "palette.png"))
-    jobs = {(folder, name): make for folder, group in props.CATALOG.items() for name, make in group.items()}
+    jobs = {(folder, name): make for module in (props, castle_02_03, castle_04_07, castle_08_10, treasure)
+            for folder, group in module.CATALOG.items() for name, make in group.items()}
     jobs |= {("characters", name): make for name, make in characters.hats().items()}
     for make in (characters.thief, characters.owner, characters.cat, characters.cat_sleeping):
         jobs[("characters", make.__name__)] = make
+    jobs[("characters", "cat_black")] = lambda: characters.cat("charcoal", "black")
+    for castle in filter(None, characters.OUTFITS):
+        jobs[("characters", f"owner_{castle}")] = lambda castle=castle: characters.owner(castle)
+    jobs |= {("characters", name): make for name, make in creatures.CATALOG.items()}
     wanted = set(sys.argv[1:])
     for (folder, name), make in jobs.items():
         if not wanted or name in wanted:

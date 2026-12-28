@@ -1,0 +1,453 @@
+class_name ThiefView
+extends HumanView
+## Hırsızın görüntüsü. PlayerBody'nin altına konur (thief_view.tscn), gerisini kendisi izler:
+## yer değişimi, boy, çömelme, zıplama gövdeden; aktarım, konuşma, yakalanma, saklanma EventBus'tan gelir.
+## Yerel oyuncunun kamerası gövdenin altındaysa kendiliğinden birinci şahıs görünüme geçer.
+
+const MODEL := preload("res://assets/characters/thief.glb")
+const COLORS: Array[Color] = [
+	Color("d8433f"), Color("3f7fc4"), Color("4c9a58"), Color("f2b632"), Color("8a55b5"),
+]
+const HATS: Array[String] = ["hat_beanie", "hat_bowler", "hat_top", "hat_bandana", "hat_propeller"]
+const FIDGET_AFTER := 6.0
+const TALK_LOOK_RANGE := 7.0
+const WIND_FEEL := 2.5         # itişin, gövdenin yatmasına katkısı
+const CAUGHT_TIME := 1.2       # sn, yakalanınca havada çırpınma
+
+## Kazağın rengi.
+@export var color := COLORS[0]: set = set_color
+## assets/characters içindeki şapkanın adı; boşsa şapka yok.
+@export var hat := "": set = set_hat
+
+## Rüzgâr (dünya, m/sn). Gövde ona karşı yatar. Şatodaki rüzgâr (PlayerBody.outside_push) buna eklenir.
+var wind := Vector3.ZERO
+## Saklanınca hangi duruş: chest, bed, wardrobe, curtain. etkilesim yazar, boşsa dolap duruşu kullanılır.
+var hide_kind: StringName = &""
+
+var _player: PlayerBody
+var _shown_height := Tuning.HEIGHT_BASE
+var _stretch := Spring.new(2.6, 0.32)
+var _measured := 0.0
+var _givers: Dictionary[int, bool] = {}  # şu an bana boy verenler
+var _partner: Node3D          # boy alıp verdiği arkadaş
+var _reach_to := Vector3.ZERO
+var _reach_left := 0.0
+var _carry_box := Vector3.ZERO  # taşınan eşyanın ölçüsü, sıfırsa taşımıyor
+var _still := 0.0
+var _dangle_left := 0.0
+var _swimming := false
+var _look_body: Node3D         # konuşan arkadaş
+var _look_left := 0.0
+var _talking := false
+var _humming := false
+var _owner_awake := false
+var _first_person := false
+var _headless: MeshInstance3D
+var _mesh: MeshInstance3D
+var _hat_node: Node3D
+
+## Büyük eşya bunun altına konur; kucakta tutulan yeri izler.
+var carry_anchor := Node3D.new()
+
+static var _headless_mesh: ArrayMesh
+
+func _ready() -> void:
+	super()
+	_player = _body as PlayerBody
+	_set_model(MODEL)
+	_mesh = _skeleton.get_node("Body")
+	face = FaceParts.attach(_skeleton, Vector3(0.075, 0.25, 0.162), Vector3(0.062, 0.072, 0.052),
+			Color("c98a63"), Vector3(0.01, 0.072, 0.166), Vector3(0.055, 0.045, 0.012))
+	carry_anchor.name = "CarryAnchor"
+	add_child(carry_anchor)
+	if _player:
+		_player.get_node("Placeholder").visible = false
+		_shown_height = _player.height
+	_stretch.reset(Vector3.UP * _shown_height)
+	_apply_height(_shown_height)
+	set_color(color)
+	set_hat(hat)
+	_listen()
+	_dress_from_lobby()
+
+# --- Kılık ---
+
+## Lobi sırasına göre renk ve şapka (0-4).
+func dress(slot: int) -> void:
+	color = COLORS[slot % COLORS.size()]
+	hat = HATS[slot % HATS.size()]
+
+func _dress_from_lobby() -> void:
+	if _player and _player.peer_id in Net.players:
+		dress(Net.players[_player.peer_id].slot)
+
+func set_color(value: Color) -> void:
+	color = value
+	if _mesh == null:
+		return
+	for i in _mesh.mesh.get_surface_count():
+		var material := _mesh.mesh.surface_get_material(i) as StandardMaterial3D
+		if material.resource_name == "player_color":
+			material = material.duplicate()
+			material.albedo_color = color
+			_mesh.set_surface_override_material(i, material)
+			if _headless:
+				_headless.set_surface_override_material(i, material)
+
+func set_hat(value: String) -> void:
+	hat = value
+	if _hat_node:
+		_hat_node.queue_free()
+		_hat_node = null
+	if hat != "" and _skeleton:
+		_hat_node = (load("res://assets/characters/%s.glb" % hat) as PackedScene).instantiate()
+		bone_socket(&"Head").add_child(_hat_node)
+		_hat_node.position.y = BodyStretch.HEAD
+		_refresh_first_person()
+
+# --- Eşya masasının çağırdıkları ---
+
+## Sağ eliyle dünyadaki bir noktaya uzanır: eşya alma, kapı, kol.
+func reach_to(point: Vector3) -> void:
+	_reach_to = point
+	_reach_left = 0.55
+	clips.play(&"reach")
+
+## Büyük eşyayı kucaklar. size: eşyanın ölçüsü (m); eşya carry_anchor'ın altına, ortası oraya gelecek biçimde konur.
+func start_carry(size: Vector3) -> void:
+	_carry_box = size
+	clips.hold(&"carry")
+
+func stop_carry() -> void:
+	_carry_box = Vector3.ZERO
+	clips.release(&"carry")
+
+## Küçük eşyanın elde durduğu bağlantı noktası.
+func hand_socket() -> BoneAttachment3D:
+	return bone_socket(&"RightHand")
+
+# --- Olaylar ---
+
+func _listen() -> void:
+	EventBus.height_flow_started.connect(_on_flow_started)
+	EventBus.height_flow_stopped.connect(_on_flow_stopped)
+	EventBus.talking_changed.connect(_on_talking_changed)
+	EventBus.owner_state_changed.connect(_on_owner_state_changed)
+	EventBus.player_caught.connect(_on_player_caught)
+	EventBus.player_freed.connect(_on_player_freed)
+	EventBus.player_grabbed.connect(_on_player_grabbed)
+	EventBus.player_released.connect(_on_player_released)
+	EventBus.humming_changed.connect(_on_humming_changed)
+	EventBus.lobby_changed.connect(_dress_from_lobby)
+	EventBus.hide_entered.connect(_on_hide_entered)
+	EventBus.hide_exited.connect(_on_hide_exited)
+	EventBus.phase_changed.connect(_on_phase_changed)
+
+func _is_me(id: int) -> bool:
+	return _player != null and id == _player.peer_id
+
+func _find_player(id: int) -> Node3D:
+	for other in get_tree().get_nodes_in_group(&"players"):
+		if other.peer_id == id:
+			return other
+	return null
+
+func _on_flow_started(giver: int, receiver: int) -> void:
+	if _is_me(giver):
+		_partner = _find_player(receiver)
+		clips.hold(&"give")
+	elif _is_me(receiver):
+		_partner = _find_player(giver)
+		_givers[giver] = true
+		clips.hold(&"receive")
+
+func _on_flow_stopped(giver: int, receiver: int, _reason: EventBus.HeightStop) -> void:
+	if _is_me(giver):
+		clips.release(&"give")
+		_stretch.kick(Vector3.DOWN * 0.4)
+	elif _is_me(receiver):
+		_givers.erase(giver)
+		if not _givers.is_empty():
+			_partner = _find_player(_givers.keys()[0])
+			return
+		clips.release(&"receive")
+		_stretch.kick(Vector3.UP * 0.5)
+	else:
+		return
+	_partner = null
+
+func _on_talking_changed(id: int, talking: bool) -> void:
+	if _is_me(id):
+		_talking = talking
+	elif talking and _partner == null:
+		var speaker := _find_player(id)
+		if speaker and speaker.global_position.distance_to(_body.global_position) < TALK_LOOK_RANGE:
+			_look_body = speaker
+			_look_left = 3.0
+
+func _on_owner_state_changed(state: EventBus.OwnerState) -> void:
+	var awake := state == EventBus.OwnerState.SEARCHING or state == EventBus.OwnerState.CHASING
+	if awake and not _owner_awake:
+		clips.play(&"startle")
+	_owner_awake = awake
+
+func _on_player_caught(id: int) -> void:
+	if _is_me(id):
+		clips.hold(&"caught")
+		_dangle_left = CAUGHT_TIME
+
+func _on_player_freed(id: int) -> void:
+	if _is_me(id):
+		_dangle_left = 0.0
+		clips.release(&"caught")
+		clips.release(&"jailed")
+		clips.play(&"cheer")
+
+func _on_player_grabbed(id: int, _obstacle: int) -> void:
+	if _is_me(id):
+		clips.hold(&"grabbed")
+
+func _on_player_released(id: int) -> void:
+	if _is_me(id):
+		clips.release(&"grabbed")
+
+func _on_humming_changed(id: int, humming: bool) -> void:
+	if _is_me(id):
+		_humming = humming
+
+func _on_hide_entered(_spot: int, id: int) -> void:
+	if _is_me(id):
+		clips.hold(&"hide_%s" % (hide_kind if hide_kind != &"" else &"wardrobe"))
+
+func _on_hide_exited(_spot: int, id: int) -> void:
+	if _is_me(id):
+		for kind: String in Tuning.HIDE_MAX:
+			clips.release(&"hide_%s" % kind)
+
+func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
+	for clip_name: StringName in [&"caught", &"jailed", &"defeat", &"give", &"receive", &"grabbed"]:
+		clips.release(clip_name)
+	_owner_awake = false
+	_dangle_left = 0.0
+	_partner = null
+	_givers.clear()
+	if phase == EventBus.Phase.VICTORY:
+		clips.play(&"cheer")
+	if phase == EventBus.Phase.GAME_OVER:
+		clips.hold(&"defeat")
+
+# --- Kare kare ---
+
+func _standing_height() -> float:
+	return _shown_height
+
+func _head_height() -> float:
+	return BodyStretch.HEAD
+
+func animate(delta: float) -> void:
+	if _player:
+		_shown_height = move_toward(_shown_height, _player.height, BodyTuning.HEIGHT_SMOOTH * delta)
+		crouch = clampf(1.0 - _player.body_height / _shown_height, 0.0, 0.7)
+	bulk = MovementRules.by_height(_shown_height, [-1.0, 0.0, 1.0])
+	walk_speed = Tuning.SPEED_WALK * HeightRules.speed_mult(_shown_height)
+	_update_first_person()
+	var springy := _stretch.update(delta, Vector3.UP * _shown_height).y
+	_apply_height(_shown_height if _first_person else springy)
+	super(delta)
+
+func _apply_height(value: float) -> void:
+	if absf(value - _measured) < 0.0005:
+		return
+	_measured = value
+	BodyStretch.apply(_skeleton, value)
+	rig.measure()
+
+func _shape_pose(delta: float) -> void:
+	if _dangle_left > 0.0:
+		_dangle_left -= delta
+		if _dangle_left <= 0.0:
+			clips.release(&"caught")
+			clips.hold(&"jailed")
+	_watch_water()
+	_update_look(delta)
+	_update_fidget(delta)
+	tremble = 0.0
+	if is_instance_valid(_partner):
+		tremble = 0.5
+	elif _owner_awake:
+		tremble = 0.35 * (1.0 - _moving)
+	if _talking:
+		_talk()
+	if _humming:
+		_hum()
+	var blowing := wind + (_player.outside_push * WIND_FEEL if _player else Vector3.ZERO)
+	if blowing.length_squared() > 0.01:
+		_brace(blowing)
+
+## Yüzme gövdeden okunur.
+func _watch_water() -> void:
+	if _player == null:
+		return
+	if _player.is_swimming() != _swimming:
+		_swimming = _player.is_swimming()
+		if _swimming:
+			clips.hold(&"swim")
+		else:
+			clips.release(&"swim")
+
+func _update_look(delta: float) -> void:
+	if is_instance_valid(_partner):
+		look_at_point(_partner.global_position + Vector3.UP * (_partner.body_height - 0.2))
+		return
+	_look_left -= delta
+	if _look_left > 0.0 and is_instance_valid(_look_body):
+		look_at_point(_look_body.global_position + Vector3.UP * (_look_body.body_height - 0.2))
+	else:
+		look_ahead()
+
+func _update_fidget(delta: float) -> void:
+	var busy := _moving > 0.0 or crouch > 0.05 or _air > 0.0 or _talking or not clips.is_idle()
+	_still = 0.0 if busy else _still + delta
+	if _still < FIDGET_AFTER:
+		return
+	_still = randf_range(-4.0, 0.0)
+	var choices: Array[StringName] = [&"fidget_look", &"fidget_scratch"]
+	if bulk > 0.35:
+		choices.append(&"fidget_back")
+	elif bulk < -0.35:
+		choices.append(&"fidget_hop")
+	clips.play(choices.pick_random())
+
+## Konuşurken ağız oynar, baş ve sol el söze eşlik eder.
+func _talk() -> void:
+	var flap := absf(sin(_clock * 17.0) * sin(_clock * 6.3 + _seed))
+	pose[HumanPose.FACE].y = 0.15 + flap * 0.85
+	pose[HumanPose.HEAD] += Vector3(sin(_clock * 6.3) * 5.0 - flap * 5.0, sin(_clock * 2.1) * 6.0, sin(_clock * 3.7) * 4.0)
+	var wave := (0.5 + 0.5 * sin(_clock * 4.1)) * (1.0 - _moving) * (1.0 - minf(crouch * 3.0, 1.0))
+	HumanPose.blend(pose, HumanPose.L_HAND, Vector3(0.12, -0.35 + 0.12 * sin(_clock * 8.0), 0.55), wave * 0.8)
+
+func _hum() -> void:
+	var beat := sin(_clock * TAU * 1.1)
+	pose[HumanPose.HEAD] += Vector3(0.0, 0.0, beat * 9.0)
+	pose[HumanPose.SPINE] += Vector3(0.0, 0.0, beat * 3.0)
+	pose[HumanPose.HIPS].x += beat * 0.03
+	pose[HumanPose.FACE] = Vector3(0.55, 0.16, 0.0)
+
+func _brace(blowing: Vector3) -> void:
+	var push := motion.root.basis.inverse() * blowing
+	var force := clampf(blowing.length() / 10.0, 0.0, 1.0)
+	var against := -Vector3(push.x, 0.0, push.z).normalized() * force
+	pose[HumanPose.HIPS_TURN] += Vector3(against.z * 14.0, 0.0, -against.x * 14.0)
+	pose[HumanPose.SPINE] += Vector3(against.z * 10.0, 0.0, -against.x * 10.0)
+	pose[HumanPose.HIPS].y -= 0.10 * force
+	for side in 2:
+		var flutter := sin(_clock * 21.0 + side) * 0.05
+		HumanPose.blend(pose, HumanPose.L_HAND + side, Vector3(-0.1, 0.35 + flutter, 0.45), force * 0.8)
+
+## Eller: arkadaşına uzanma, eşyaya uzanma, kucakta taşıma. Hepsi dünyadaki yeri tutar.
+func _place_hands() -> void:
+	rig.hand_goal_weight[0] = 0.0
+	rig.hand_goal_weight[1] = 0.0
+	if is_instance_valid(_partner):
+		_reach_partner()
+	if _carry_box != Vector3.ZERO or clips.is_playing(&"carry"):
+		_hold_box()
+	if _reach_left > 0.0:
+		_reach_left -= get_process_delta_time()
+		var k := sin(PI * clampf(_reach_left / 0.55, 0.0, 1.0))
+		rig.hand_goal[1] = global_transform.affine_inverse() * _reach_to
+		rig.hand_goal_weight[1] = smoothstep(0.0, 0.7, k)
+
+func _reach_partner() -> void:
+	var inverse := global_transform.affine_inverse()
+	var chest: Vector3 = inverse * (_partner.global_position + Vector3.UP * _partner.body_height * 0.62)
+	for side in 2:
+		var out := 1.0 - 2.0 * side
+		var from := rig.at[HumanRig.CHEST] + Vector3(out * 0.19, 0.12, 0.0)
+		var way := (chest + Vector3(out * 0.10, 0.0, 0.0) - from).normalized()
+		var pulse := 0.90 + 0.05 * sin(_clock * 13.0 + side * PI)
+		rig.hand_goal[side] = from + way * rig.arm_length * pulse
+		rig.hand_goal_weight[side] = 0.75
+
+func _hold_box() -> void:
+	var middle := rig.at[HumanRig.CHEST] + Vector3(0.0, -0.10 * rig.leg_length, 0.24 + _carry_box.z * 0.5)
+	carry_anchor.position = middle
+	for side in 2:
+		var out := 1.0 - 2.0 * side
+		rig.hand_goal[side] = middle + Vector3(out * (_carry_box.x * 0.5 + 0.03), -_carry_box.y * 0.2, -0.04)
+		rig.hand_goal_weight[side] = 1.0
+
+# --- Birinci şahıs ---
+
+func _update_first_person() -> void:
+	var camera := get_viewport().get_camera_3d()
+	var mine := camera != null and _body.is_ancestor_of(camera)
+	if mine != _first_person:
+		_first_person = mine
+		_refresh_first_person()
+
+## Kameranın içinde kaldığı baş görünmez, ama gölgesi yerinde durur.
+func _refresh_first_person() -> void:
+	const SHADOW_ONLY := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	const NORMAL := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if _first_person and _headless == null:
+		_make_headless()
+	var cast := SHADOW_ONLY if _first_person else NORMAL
+	_mesh.cast_shadow = cast
+	if _headless:
+		_headless.visible = _first_person
+	if face:
+		face.set_layers(cast)
+	if _hat_node:
+		for part: GeometryInstance3D in _hat_node.find_children("*", "GeometryInstance3D"):
+			part.cast_shadow = cast
+
+func _make_headless() -> void:
+	if _headless_mesh == null:
+		_headless_mesh = _without_bone(_mesh.mesh, _mesh.skin, &"Head")
+	_headless = MeshInstance3D.new()
+	_headless.mesh = _headless_mesh
+	_headless.skin = _mesh.skin
+	_headless.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_skeleton.add_child(_headless)
+	_headless.skeleton = _headless.get_path_to(_skeleton)
+	set_color(color)
+
+## Köşeleri bütünüyle verilen kemiğe bağlı üçgenler çıkarılmış kopya.
+static func _without_bone(mesh: Mesh, skin: Skin, bone: StringName) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	var bind := -1
+	for i in skin.get_bind_count():
+		if skin.get_bind_name(i) == bone:
+			bind = i
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var per := bones.size() / vertices.size()
+		var kept := PackedInt32Array()
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for t in range(0, indices.size(), 3):
+			var all := true
+			for k in 3:
+				var share := 0.0
+				for w in per:
+					var slot := indices[t + k] * per + w
+					if bones[slot] == bind:
+						share += weights[slot]
+				all = all and share > 0.5
+			if not all:
+				kept.append_array([indices[t], indices[t + 1], indices[t + 2]])
+		if kept.is_empty():
+			kept.append_array([0, 0, 0])
+		arrays[Mesh.ARRAY_INDEX] = kept
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(surface, mesh.surface_get_material(surface))
+	return out
+
+## Birinci şahısta boyun, kameranın biraz arkasında durur; aşağı bakınca kendi gövdesini görür.
+func _place_root(root: Transform3D) -> Transform3D:
+	if not _first_person or rig == null:
+		return root
+	return root.translated_local(Vector3.BACK * -(rig.at[HumanRig.HEAD].z + 0.14))

@@ -185,12 +185,18 @@ def material(kind: str):
     tex.image = bpy.data.images[texture]
     link = mat.node_tree.links.new
     link(tex.outputs["Color"], shader.inputs["Base Color"])
-    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1)}.get(kind, (0.45 if kind == "kaykit" else 0.75, 0.0))
+    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1), "clear": (0.08, 0.1)}.get(kind, (0.45 if kind == "kaykit" else 0.75, 0.0))
     shader.inputs["Roughness"].default_value = rough
     shader.inputs["Metallic"].default_value = metal
     if kind == "glow":
         link(tex.outputs["Color"], shader.inputs["Emission Color"])
         shader.inputs["Emission Strength"].default_value = 1.0
+    if kind == "ghost":  # hafifçe kendinden ışıklı kumaş
+        link(tex.outputs["Color"], shader.inputs["Emission Color"])
+        shader.inputs["Emission Strength"].default_value = 0.35
+    if kind == "clear":  # arkası görünen cam ve hayalet
+        shader.inputs["Alpha"].default_value = 0.38
+        mat.surface_render_method = "BLENDED"
     mat.use_backface_culling = True
     MATERIALS[kind] = mat
     return mat
@@ -199,9 +205,9 @@ def material(kind: str):
 class Part:
     """Tek bir ağ nesnesi. add() ile parça eklenir, build() Blender nesnesini verir."""
 
-    def __init__(self, name, origin=(0, 0, 0), smooth=42):
-        """smooth: bu açıdan (derece) dar kenarlar yumuşak görünür."""
-        self.name, self.origin, self.smooth = name, Vector(origin), smooth
+    def __init__(self, name, origin=(0, 0, 0), smooth=42, parent=None):
+        """smooth: bu açıdan (derece) dar kenarlar yumuşak görünür. parent: bağlı olduğu hareketli parça."""
+        self.name, self.origin, self.smooth, self.parent = name, Vector(origin), smooth, parent
         self.verts, self.faces, self.uvs, self.kinds, self.weights = [], [], [], [], []
         self.mats = []
 
@@ -239,6 +245,11 @@ class Part:
         self.faces += [[base + i for i in f] for f in faces]
         self.uvs += uvs
         self.kinds += [self.mats.index(kind)] * len(faces)
+        return self
+
+    def scale(self, factor):
+        self.verts = [v * factor for v in self.verts]
+        self.origin = self.origin * factor
         return self
 
     def build(self, parent=None, armature=None):
