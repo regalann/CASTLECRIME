@@ -8,8 +8,7 @@ tools/build_windows.sh res://net/demo/net_demo.tscn    # başka bir sahneyle den
 Sonuç `build/windows/CASTLECRIME-windows-<tarih>-<commit>.zip`. İçinde tek `.exe` ve oyuncu için `OKUBENI.txt` vardır; Godot gerekmez. Linux'ta veya Windows'ta (Git Bash) çalışır; ilk seferde Godot'yu ve 1,3 GB'lık dışa aktarma şablonunu indirip doğrular.
 
 - Pakete yalnızca commit edilmiş dosyalar girer. `tests/` klasörleri ve `tools/` girmez.
-- `project.godot` içinde `run/main_scene` yazana kadar `net/demo/net_demo.tscn` paketlenir.
-- Betik paketi sonunda açar. Oyun açılırken tek bir hata yazarsa paket geçmez.
+- Betik sonunda paketi görüntüsüz açar ve `--host` ile oda kurdurur. Bu sırada tek bir hata yazılırsa paket geçmez.
 - Sürüm, oyunda `ProjectSettings.get_setting("application/config/version")` ile okunur. Birlikte oynayanların sürümü aynı olmalıdır.
 - Paket imzasızdır, Windows ilk açılışta uyarır.
 

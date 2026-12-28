@@ -7,8 +7,6 @@ set -euo pipefail
 
 VERSION=4.8
 URL="https://github.com/godotengine/godot/releases/download/$VERSION-stable"
-# Ana sahne project.godot'a yazılana kadar iki kişilik oda paketlenir.
-FALLBACK_SCENE=res://net/demo/net_demo.tscn
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/castlecrime"
@@ -78,7 +76,7 @@ project="$work/project"
 mkdir "$project"
 git -C "$root" archive HEAD | tar -x -C "$project"
 main_scene=$(sed -n 's/^run\/main_scene="\(.*\)"/\1/p' "$project/project.godot")
-scene=${1:-${main_scene:-$FALLBACK_SCENE}}
+scene=${1:-$main_scene}
 version="$(git -C "$root" log -1 --format=%cd --date=format:%Y.%m.%d)-$(git -C "$root" rev-parse --short=7 HEAD)"
 sed -i -e '/^run\/main_scene=/d' -e '/^config\/version=/d' \
 	-e "s|^\[application\]|&\n\nrun/main_scene=\"$scene\"\nconfig/version=\"$version\"|" "$project/project.godot"
@@ -91,15 +89,17 @@ mkdir -p "$out/CASTLECRIME"
 checked "proje içe aktarılamadı" "$work/import.log" "$godot" --headless --path "$project" --import
 checked "paket üretilemedi" "$work/export.log" "$godot" --headless --path "$project" --export-release Windows "$exe"
 
-# Paketi görüntüsüz açar: ana sahne yüklenir, 300 kare çalışır, hata yazarsa paket geçmez.
+# Paketi görüntüsüz açar, oda kurup şatoyu yükletir; hata yazarsa paket geçmez.
+# Kayıt klasörü geçicidir, bu bilgisayardaki oyun kaydına dokunulmaz.
 # Linux'ta .exe çalışmaz; içindeki oyun dosyaları editörle açılır.
 if [[ "$(uname -s)" == Linux ]]; then
-	run=("$godot" --main-pack "$exe")
+	run=(env XDG_DATA_HOME="$work/data" "$godot" --main-pack "$exe")
 else
-	run=("$exe")
+	run=(env APPDATA="$(cygpath -w "$work/data")" "$exe")
 fi
+mkdir "$work/data"
 touch "$work/run.log"
-checked "paket hatasız açılmadı" "$work/stdout.log" timeout 120 "${run[@]}" --headless --quit-after 300 --log-file "$work/run.log"
+checked "paket hatasız açılmadı" "$work/stdout.log" timeout 120 "${run[@]}" --headless --quit-after 600 --log-file "$work/run.log" -- --host
 checked "paket hatasız açılmadı" "$work/run.log" true
 if ! grep -q "^Godot Engine v$VERSION" "$work/run.log"; then
 	echo "HATA: paket hiç çalışmadı" >&2
