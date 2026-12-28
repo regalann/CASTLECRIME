@@ -33,6 +33,11 @@ signal owner_state_changed(state: OwnerState)
 signal item_picked_up(item_id: int, peer_id: int)
 signal item_dropped(item_id: int, position: Vector3)
 signal item_secured(item_id: int, value: int)
+## Host: kedi veya başka bir engel, oyuncuya elindekini düşürttü.
+signal drop_forced(peer_id: int)
+## Host: yem yere kondu (kind: milk, corn, fish, biscuit). Yiyen canlı bitirince bait_finished yayar.
+signal bait_placed(item_id: int, kind: StringName, position: Vector3)
+signal bait_finished(item_id: int)
 # Ağ (net/)
 signal session_started()  # odaya girildi; Net.players dolu
 signal session_ended(reason_key: StringName)
@@ -44,6 +49,16 @@ signal hide_entered(spot_id: int, peer_id: int)
 signal hide_exited(spot_id: int, peer_id: int)
 signal player_caught(peer_id: int)
 signal player_freed(peer_id: int)
+# Etkileşim (interact/); her makinede yerel yayılır, ağ katmanı taşımaz
+## Yalnızca bu makine için: nişandaki şey. action boşsa hiçbir şey yok; blocker doluysa neden yapılamadığıdır.
+## Anahtarlar interact/interact_offer.gd içinde. needed_height boyun engel olduğu durumda gereken boydur, yoksa 0.
+signal interact_target_changed(action: StringName, subject: StringName, value: int, blocker: StringName, needed_height: float)
+## Yalnızca bu makine için: basılı tutulan işin ilerlemesi, 0-1.
+signal interact_progress_changed(ratio: float)
+## Dört eleman: 0-2 cepler, 3 eldeki büyük eşya. Boş yer &"". active, eldekinin sırasıdır.
+signal inventory_changed(peer_id: int, items: Array[StringName], active: int)
+## Kırılgan eşya çarpınca değer kaybetti; value yeni değeridir.
+signal item_broken(item_id: int, value: int)
 signal talking_changed(peer_id: int, talking: bool)
 signal phase_changed(phase: Phase, day: int)
 signal loot_total_changed(total: int, quota: int)
