@@ -26,8 +26,8 @@ func after_each() -> void:
 	Engine.physics_ticks_per_second = 60
 	Engine.max_physics_steps_per_frame = 8
 
-func _place(key: String) -> Node3D:
-	var model := (load("res://assets/structure/%s.glb" % key) as PackedScene).instantiate() as Node3D
+func _place(key: String, folder := "structure") -> Node3D:
+	var model := (load("res://assets/%s/%s.glb" % [folder, key]) as PackedScene).instantiate() as Node3D
 	_world.add_child(model)
 	return model
 
@@ -62,6 +62,17 @@ func test_doorways() -> void:
 		await frames(2)
 		for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_BASE, Tuning.HEIGHT_MAX]:
 			check("%s açıkken %.2f m geçer" % [key, height], await _crosses(height))
+		model.free()
+
+func test_obstacle_doors() -> void:
+	for info: Array in [["voice_door_low", {"voice_door_leaf": -1.6}], ["height_gate", {"gate_left": 1.6, "gate_right": -1.6}]]:
+		var model := _place(info[0], "obstacles")
+		check("%s kapalıyken geçilmez" % info[0], not await _crosses(1.85))
+		for leaf: String in info[1]:
+			(model.find_child(leaf) as Node3D).rotation.y = info[1][leaf]
+		await frames(2)
+		for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX]:
+			check("%s açıkken %.2f m geçer" % [info[0], height], await _crosses(height))
 		model.free()
 
 func test_crawl_hole_is_for_short_players() -> void:
