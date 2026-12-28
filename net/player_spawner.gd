@@ -20,6 +20,7 @@ var bodies: Dictionary[int, PlayerBody] = {}
 
 var _castle_day := 0                      # bu makinede kurulu şatonun günü, yoksa 0
 var _placed: Dictionary[int, bool] = {}   # host: bu şatoda kendi isteğiyle yerine konanlar
+var _captive: Dictionary[int, bool] = {}  # host: zindandakiler
 
 func _ready() -> void:
 	if spawn_points.is_empty():
@@ -29,6 +30,8 @@ func _ready() -> void:
 	EventBus.session_started.connect(_request_placing)
 	Net.movement.placing_requested.connect(_on_placing_requested)
 	EventBus.castle_ready.connect(use_castle)
+	EventBus.player_caught.connect(func(id: int) -> void: _captive[id] = true)
+	EventBus.player_freed.connect(func(id: int) -> void: _captive.erase(id))
 	for id: int in Net.players:
 		_spawn(id)
 
@@ -49,6 +52,7 @@ func respawn_all() -> void:
 func use_castle(day: int) -> void:
 	_castle_day = day
 	_placed.clear()
+	_captive.clear()
 	spawn_points.assign(get_tree().get_nodes_in_group(LevelMarker.GROUPS[LevelMarker.Kind.PLAYER_SPAWN]))
 	spawn_points.sort_custom(func(a: LevelMarker, b: LevelMarker) -> bool: return a.id < b.id)
 	var body := local_body()
@@ -64,11 +68,13 @@ func _request_placing() -> void:
 	if _castle_day > 0:
 		Net.movement.request_placing(_castle_day)
 
-## Şato başına bir kez: istek, zindandan kaçış yolu olmasın.
+## Şato başına bir kez: istek, zindandan kaçış yolu olmasın. Çıkıp giren tutsak, şatosu kurulmadan hücresine
+## konmuştur; o yine hücresine konur. Haber yine de gider, istemcinin perdesi bununla açılır.
 func _on_placing_requested(peer_id: int, day: int) -> void:
 	if day == _castle_day and not _placed.has(peer_id):
 		_placed[peer_id] = true
-		Net.movement.teleport(peer_id, spawn_position(Net.players[peer_id].slot))
+		Net.movement.teleport(peer_id, Net.movement.position_of(peer_id) if _captive.has(peer_id)
+				else spawn_position(Net.players[peer_id].slot))
 
 func _face_spawn(body: PlayerBody) -> void:
 	if spawn_points:
@@ -111,4 +117,5 @@ func _despawn(peer_id: int) -> void:
 		bodies[peer_id].queue_free()
 		bodies.erase(peer_id)
 		_placed.erase(peer_id)
+		_captive.erase(peer_id)
 		body_removed.emit(peer_id)

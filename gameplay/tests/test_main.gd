@@ -104,6 +104,36 @@ func test_joining_during_a_heist() -> void:
 	check("geç gelen şatoda", not friend.get("waiting", true))
 	check("geç gelen doğma yerinde", _near_a_spawn(friend.get("position", Vector3.INF)))
 
+## Dönen oyuncunun şatosu kurulunca yerleşme isteği gelir; tutsağı doğma yerine değil hücresine koymalı.
+func test_rejoining_does_not_escape_the_dungeon() -> void:
+	await _host()
+	var id := await _friend_joins()
+	if id == 0:
+		check("arkadaş katıldı", false)
+		return
+	await _friend_in_castle(id)
+	var director: GameDirector = main.world.get_node("Director")
+	check("soygun başladı", await _until(func() -> bool:
+		_request_advance()
+		return director.state.phase == EventBus.Phase.HEIST))
+	EventBus.player_caught.emit(id)
+	await frames(20)
+	check("yakalanan hücrede", _in_cell((await link.ask(id, &"report")).position))
+	link.ask(id, &"leave", [], 0.1)
+	check("arkadaş çıktı", await _until(func() -> bool: return Net.players.size() == 1))
+	id = await _friend_joins()
+	var friend := await _friend_in_castle(id) if id else {}
+	check("arkadaş döndü, şatosu kuruldu", not friend.get("waiting", true))
+	check("hâlâ tutsak", (main.world.get_node("Interaction") as Interaction).jail.has(id))
+	await frames(20)
+	friend = await link.ask(id, &"report")
+	check("kendi oyununda da hücrede: %s" % friend.position, _in_cell(friend.position))
+	check("host'ta da hücrede", _in_cell(Net.movement.position_of(id)))
+
+func _in_cell(position: Vector3) -> bool:
+	var castle := main.world.castles.castle
+	return castle.room_at(position) == castle.markers(LevelMarker.Kind.CELL)[0].room
+
 func test_leaving_returns_to_the_menu_and_a_new_room_opens() -> void:
 	check("menüde oyun yok", main.world == null)
 	check("menüde mikrofon kapalı", not main.voice.mic_enabled)
