@@ -1,0 +1,13 @@
+"""Ses tariflerinin listesi. Tarifler sfx_house.py ve sfx_obstacles.py içindedir."""
+
+#: Dosya adı -> (yapan, çeşit, düzey dB, ogg kalitesi, düzey penceresi sn, dönüyor mu)
+RECIPES = {}
+
+
+def cue(name, count=1, db=-18.0, quality=3, window=0.08, looped=False):
+    """Tarifi kaydeder. db: en yüksek anın düzeyi; döngüler ve hafif sesler daha düşüktür."""
+    def register(make):
+        for i in range(count):
+            RECIPES[f"{name}_{i + 1}" if count > 1 else name] = (make, i, db, quality, window, looped)
+        return make
+    return register

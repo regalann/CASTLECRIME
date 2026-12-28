@@ -63,6 +63,8 @@ signal talking_changed(peer_id: int, talking: bool)
 signal phase_changed(phase: Phase, day: int)
 signal loot_total_changed(total: int, quota: int)
 signal toast_requested(text_key: StringName)
+## Sinyali olmayan bir olayın sesi (kapı, kırılma, süt). cue: audio/sound_bank.gd. Her makinede yerel yayılır.
+signal sound_requested(cue: StringName, position: Vector3)
 ## Soygunda kalan süre, saniyede bir.
 signal heist_time_changed(seconds_left: int)
 ## Host'un "başla / devam" düğmesi. İstemciden gelirse yok sayılır.
