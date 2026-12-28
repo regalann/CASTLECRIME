@@ -17,10 +17,6 @@ func before_each() -> void:
 	for child in main.get_children():
 		if child is GameAudio:
 			audio = child
-	# Ana sahneye takılana kadar burada eklenir.
-	if audio == null:
-		audio = preload("res://audio/game_audio.tscn").instantiate()
-		main.add_child(audio)
 	(audio.get_node("%Sfx") as Sfx).played.connect(func(cue: StringName, _at: Vector3, _volume: float, _pitch: float) -> void: heard.append(cue))
 	await frames(2)
 
