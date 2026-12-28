@@ -11,7 +11,10 @@ godot --path . res://net/demo/net_demo.tscn -- --host --name=Ada
 godot --path . res://net/demo/net_demo.tscn -- --join=127.0.0.1 --name=Bora
 ```
 
-Aynı evdeki başka bilgisayardan, host'un ekranında yazan adresle katılınır. İnternetten adresle katılmak için host'un modeminde UDP 24565 yönlendirilmelidir; Steam odasında buna gerek yoktur.
+Aynı evdeki başka bilgisayardan, host'un ekranında yazan adresle katılınır. İnternetten adresle katılmanın iki yolu vardır, Steam odasında ikisi de gerekmez:
+
+- Herkes [Radmin VPN](https://www.radmin-vpn.com/) gibi ücretsiz bir sanal ağ programında aynı ağa girer, host'un oradaki adresi yazılır.
+- Host'un modeminde UDP 24565 yönlendirilir, host'un internet adresi yazılır. İnternet sağlayıcısı bir adresi birkaç eve paylaştırıyorsa çalışmaz.
 
 Testler: `tests/run.sh net/tests`. Oturum testleri (`NetSessionCase`) gerçek istemciler için ayrı Godot süreçleri açar; çoğu 80-110 ms gecikme ve %5 paket kaybı ekler. Kötü ağda bir haberin varması saniyeler sürebilir, sabit süre yerine sonucu bekle.
 
@@ -29,6 +32,7 @@ GodotSteam eklentisi depoda yoktur ve `addons/godotsteam/` commit edilmez: için
 | `host(ad)`, `join(adres, ad)`, `leave()` | `host` ve `join` hata kodu döndürür; `join` sonucu sonra sinyalle gelir |
 | `set_ready(bool)`, `everyone_ready()` | Lobi |
 | `kick(peer_id)` | Yalnızca host |
+| `NetAddress.home()`, `NetAddress.away()` | Host'un okuyacağı adres: aynı evdekilere ve sanal ağdan gelenlere. Yoksa boş |
 | `players[peer_id]` | `name`, `slot` (0-4, renk için), `ready` |
 | `state`, `is_online()`, `is_host()`, `my_id()` | `is_host()` bağlantı yokken de doğrudur |
 | `steam.is_ready()` | Steam düğmeleri yalnızca bu doğruyken gösterilir |
@@ -73,6 +77,7 @@ Daveti kabul eden oyuncu kendiliğinden katılır, oyunu kapalıysa Steam açar;
 - **Hareket:** saniyede 30 kez gider. Uzaktakiler 100 ms geriden, iki paketin arası doldurularak çizilir; paket gecikirse 80 ms daha aynı hızla yürütülür. Host, boya göre en yüksek hızın 1,25 katını (rüzgârda artı `outside_push`) aşanı geri çeker.
 - **Sürüm:** odaya yalnızca aynı paketi açan girer, farklıysa `net_version_mismatch` ile döner. Paketleme her pakete ayrı bir `application/config/version` yazar; kaynaktan çalışanlarda boştur, kendi aralarında denetlenmez, orada herkes aynı commit'i açmalıdır.
 - **Kopup dönen:** her kurulumun rastgele bir kimliği vardır (`user://net_identity`), yalnızca host'a gönderilir. Aynı kişi, host kopmayı fark etmeden dönse bile eski yerini alır ve boyunu değiştiremez.
+- **Günlük:** `NetLog`, bağlantının adımlarını oyunun günlüğüne (`user://logs/godot.log`) yazar: oda, kapıya gelen, neden alınmadığı, çıkan, donma ve 30 saniyede bir gecikme ile kayıp. Uzaktaki arkadaş giremezse iki tarafın dosyasına bakılır. Host'ta "kapıda" satırı yoksa paketler ona hiç ulaşmamıştır: adres yanlıştır ya da güvenlik duvarı kesiyordur.
 - **Yük:** beş kişi birden koşarken host yaklaşık 124 kbit/sn gönderir, 38 kbit/sn alır. Sesli sohbet bunun dışındadır.
 - **Kendi ENet bağlantımız (`EnetPeer`):** Godot 4.8'in `ENetMultiplayerPeer`'i yerine kullanılır, paket biçimi aynıdır. Hazır olanda iki sorun yayın sürümünde yeniden üretildi: geçersiz numarayla gelen bağlantı host'u çökertebiliyor ([#125744](https://github.com/godotengine/godot/issues/125744)) ve yollanamayan tek paket odayı kapatıyor ([#115890](https://github.com/godotengine/godot/issues/115890)). İlkini editör sürümü gizler; denemek için yayın sürümü gerekir.
 - **Bağlantı yolu:** `NetTransport`'un iki alt sınıfı vardır, doğrudan adres (`EnetTransport`) ve Steam (`SteamTransport`). Oyunun gerisi hangisi olduğunu bilmez. Steam lobisini ve daveti `SteamLink` yürütür.

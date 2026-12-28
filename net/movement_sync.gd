@@ -117,6 +117,8 @@ func send_all_to(peer_id: int) -> void:
 func _advance_clock(delta: float) -> void:
 	_tick_time += delta * 1000.0
 	var error := _now() - _tick_time
+	if error > 1000.0 and Net.is_online():
+		NetLog.write("Bu bilgisayarda oyun %.1f sn dondu" % (error / 1000.0))
 	_tick_time += error if absf(error) > 200.0 else error * 0.05
 
 func _physics_process(delta: float) -> void:

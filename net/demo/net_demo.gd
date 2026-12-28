@@ -83,13 +83,9 @@ func _process(_delta: float) -> void:
 	if Net.steam.can_invite():
 		lines.append("I: Steam'den arkadaş davet et")
 	elif Net.is_host():
-		lines.append("Arkadaşların bağlanacağı adres: %s" % ", ".join(_local_addresses()))
+		lines.append("Arkadaşların bağlanacağı adres: %s" % ", ".join(NetAddress.all()))
 	lines.append("WASD yürü, Shift koş, Ctrl çömel, Boşluk zıpla\nArkadaşına bak, sağ tıkı basılı tut: boyunu ver\nEsc fareyi bırakır, ikinci Esc odadan çıkar")
 	_info.text = "\n".join(lines)
-
-func _local_addresses() -> Array:
-	return Array(IP.get_local_addresses()).filter(func(a: String) -> bool:
-		return a.begins_with("192.168.") or a.begins_with("10.") or a.begins_with("172."))
 
 func _add_loot(marker: LevelMarker) -> void:
 	const SIZE := 0.25

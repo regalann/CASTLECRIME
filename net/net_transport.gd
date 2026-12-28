@@ -17,6 +17,10 @@ func create_client(_address: String) -> MultiplayerPeer:
 func configure_peer(_peer: MultiplayerPeer, _peer_id: int) -> void:
 	pass
 
+## Bağlantının gecikmesi ve kaybı, günlük için. Bilinmiyorsa boş.
+func quality(_peer: MultiplayerPeer, _peer_id: int) -> String:
+	return ""
+
 ## Oturum bitti veya katılmaktan vazgeçildi.
 func close() -> void:
 	pass
