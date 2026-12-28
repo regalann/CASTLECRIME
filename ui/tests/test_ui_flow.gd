@@ -241,8 +241,31 @@ func test_giving_height() -> void:
 	equal("başkalarının akışı bana görünmez", ui.hud.give.my_flow(), Vector2i.ZERO)
 	EventBus.height_flow_started.emit(me, FRIEND)
 	equal("benim akışım", ui.hud.give.my_flow(), Vector2i(me, FRIEND))
-	EventBus.height_flow_stopped.emit(me, FRIEND, EventBus.HeightStop.RECEIVER_AT_MAX)
-	equal("neden durdu", ui.hud.give.note(), &"GIVE_RECEIVER_MAX")
+	EventBus.height_flow_stopped.emit(me, FRIEND, EventBus.HeightStop.GIVER_AT_MIN)
+	equal("neden durdu", ui.hud.give.note(), &"GIVE_GIVER_MIN")
+
+
+func test_giant_and_dwarfs() -> void:
+	_heist()
+	var me := session.local_id()
+	near("aradaki boylar gerçek oranında", ui.hud.crew.shown_height(1.35), 1.35)
+	check("dev herkesten çok uzun", ui.hud.crew.shown_height(Tuning.HEIGHT_MAX) > ui.hud.crew.shown_height(Tuning.HEIGHT_TALL) * 1.5)
+	check("dev ekranın yarısını geçmez", ui.hud.crew.shown_height(Tuning.HEIGHT_MAX) * ui.hud.crew.per_metre < UiRoot.DESIGN_HEIGHT * 0.5)
+	check("cücenin kazağı görünür", ui.hud.crew.shown_height(Tuning.HEIGHT_MIN) >= 0.65)
+	EventBus.interact_target_changed.emit(&"ACTION_TAKE", &"ITEM_CROWN", 900, &"BLOCK_TOO_HIGH", 5.80)
+	equal("üç arkadaş gerekir", ui.book.friends_needed(5.80), 3)
+	equal("bir arkadaş yeter", ui.book.friends_needed(3.20), 1)
+	equal("ekip yetmez", ui.book.friends_needed(8.0), 0)
+	equal("santimle", ui.hud.interact.gap_text(40).contains("40 cm"), true)
+	equal("metreyle", ui.hud.interact.gap_text(ui.hud.interact.missing_cm()).contains("3%s95 m" % ("," if UiText._turkish() else ".")), true)
+	# Dev odadan çıkamaz: akış durunca söylenir
+	EventBus.height_flow_started.emit(FRIEND, me)
+	EventBus.height_changed.emit(me, 4.5)
+	EventBus.height_flow_stopped.emit(FRIEND, me, EventBus.HeightStop.RELEASED)
+	equal("çömelince geçer", ui.hud.give.note(), &"")
+	EventBus.height_changed.emit(me, 6.0)
+	EventBus.height_flow_stopped.emit(FRIEND, me, EventBus.HeightStop.RELEASED)
+	equal("kapıya sığmaz", ui.hud.give.note(), &"GIANT_STUCK")
 
 
 func test_crew_marks_follow_events() -> void:

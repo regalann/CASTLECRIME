@@ -5,7 +5,6 @@ extends Control
 const _STOP_KEYS := {
 	EventBus.HeightStop.OUT_OF_RANGE: &"GIVE_TOO_FAR",
 	EventBus.HeightStop.GIVER_AT_MIN: &"GIVE_GIVER_MIN",
-	EventBus.HeightStop.RECEIVER_AT_MAX: &"GIVE_RECEIVER_MAX",
 }
 const _NOTE_TIME := 2.2
 
@@ -62,6 +61,9 @@ func _on_stopped(giver: int, receiver: int, reason: EventBus.HeightStop) -> void
 	if giver == book.local_id and _STOP_KEYS.has(reason):
 		_note = _STOP_KEYS[reason]
 		_note_left = _NOTE_TIME
+	elif receiver == book.local_id and book.stuck_in_room():
+		_note = &"GIANT_STUCK"
+		_note_left = _NOTE_TIME * 1.5
 	_refresh()
 
 
