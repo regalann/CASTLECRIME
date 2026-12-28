@@ -182,7 +182,7 @@ func _host_check(peer_id: int, hello: Variant) -> void:
 func _drop_ghosts(token: String) -> void:
 	for key: String in _seats:
 		var old := _seats[key]
-		if key.get_slice("#", 0) == token and players.has(old) and movement.silent_for(old) > NetConfig.GHOST_AFTER:
+		if key.get_slice("#", 0) == token and players.has(old) and movement.is_ghost(old):
 			_drop(old)
 
 ## Aynı bilgisayarda açılan ikinci oyun aynı kimliği taşır; ona "#2" diye ayrı yer verilir.

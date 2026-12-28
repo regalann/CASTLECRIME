@@ -73,3 +73,23 @@ func test_five_players_heights_and_reconnect() -> void:
 	check("yeni günde herkes normal boyda", _heights().values().all(func(h: float) -> bool: return h == Tuning.HEIGHT_BASE))
 	await _wait(0.5)
 	await _check_same_heights("yeni gün", [c_again, d])
+
+## İnterneti gidip gelen, döndükten sonra daha ilk haberi varmadan yeniden kopabilir.
+func test_drops_again_before_first_news() -> void:
+	Net.host("Host")
+	EventBus.player_joined.connect(func(_id: int) -> void: OS.kill(pids.pop_back()), CONNECT_ONE_SHOT)
+	_bot("Ada", port)
+	check("istemci girdi", await _until(func() -> bool: return Net.players.size() == 2))
+	var first: int = Net.players.keys().back()
+	var rejoined: Array = []
+	var note := func(old_id: int, new_id: int) -> void: rejoined.append([old_id, new_id])
+	EventBus.player_rejoined.connect(note)
+
+	Net.movement._silence[first] += 3.0
+	var second := await _join("Ada", port)
+	check("3 sn susan daha yükleniyor olabilir, aynı bilgisayardaki ikinci oyun onu atmaz", second != 0 and Net.players.has(first))
+	Net.movement._silence[first] += 7.5
+	var third := await _join_again("Ada", port, first)
+	equal("10 sn sonra dönen eski yerini alır", rejoined, [[first, third]])
+	check("öteki oyun odada kaldı", Net.players.has(second))
+	EventBus.player_rejoined.disconnect(note)

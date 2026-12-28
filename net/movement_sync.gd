@@ -50,6 +50,14 @@ func silent_for(peer_id: int) -> float:
 func expect(peer_id: int) -> void:
 	_silence[peer_id] = NetConfig.SILENCE_LIMIT - NetConfig.FIRST_MOVE_LIMIT
 
+## Aynı kişi geri gelince: eski hâli kopmuş mu? Daha hiç haber vermeyenin (sessizliği eksidir) oyunu yükleniyor
+## olabilir; o, istemcinin kendisinin de vazgeçtiği süreden önce kopmuş sayılmaz.
+func is_ghost(peer_id: int) -> bool:
+	var silence := silent_for(peer_id)
+	if silence < 0.0:
+		return silence + NetConfig.FIRST_MOVE_LIMIT - NetConfig.SILENCE_LIMIT > NetConfig.SILENCE_LIMIT
+	return silence > NetConfig.GHOST_AFTER
+
 ## Yalnızca host: oyuncuyu bir yere koyar. Hız denetimine takılmaz.
 func teleport(peer_id: int, position: Vector3) -> void:
 	if not Net.is_host() or not Net.players.has(peer_id):
