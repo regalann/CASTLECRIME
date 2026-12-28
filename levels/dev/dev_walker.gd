@@ -41,7 +41,7 @@ func _ready() -> void:
 
 func _apply_height() -> void:
 	var body := height * (CROUCH if crouching else 1.0)
-	_capsule.radius = remap(height, Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX, RADIUS[0], RADIUS[1])
+	_capsule.radius = remap(clampf(height, Tuning.HEIGHT_SMALL, Tuning.HEIGHT_TALL), Tuning.HEIGHT_SMALL, Tuning.HEIGHT_TALL, RADIUS[0], RADIUS[1])
 	_capsule.height = body
 	_shape.position.y = body / 2.0
 	_camera.position.y = body - 0.12

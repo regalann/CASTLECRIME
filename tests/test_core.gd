@@ -22,7 +22,7 @@ func test_transfer() -> void:
 	near("veren kısalır", r[0], B - 0.3)
 	near("alan uzar", r[1], B + 0.3)
 	near("veren alt sınırda durur", HeightRules.transfer(1.1, 2.0, 5.0)[0], Tuning.HEIGHT_MIN)
-	near("alan üst sınırda durur", HeightRules.transfer(B, 2.6, 5.0)[1], Tuning.HEIGHT_MAX)
+	near("alanın üst sınırı yok", HeightRules.transfer(B, 5.90, 5.0)[1], Tuning.HEIGHT_MAX)
 	r = HeightRules.transfer(1.5, 2.0, -0.5)
 	check("eksi miktarla boy çalınamaz", r[0] == 1.5 and r[1] == 2.0)
 

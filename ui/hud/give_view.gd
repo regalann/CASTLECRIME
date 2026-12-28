@@ -149,4 +149,4 @@ func _title(member: CrewBook.Member) -> String:
 
 
 static func _tall(height: float) -> float:
-	return remap(height, Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX, 80.0, 142.0)
+	return HeightRules.curve(height, [72.0, 82.0, 111.0, 142.0, 176.0])

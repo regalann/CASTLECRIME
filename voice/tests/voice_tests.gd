@@ -57,7 +57,7 @@ func pitch_of(x: PackedFloat32Array, rate: float) -> float:
 	var best := 0
 	var scores := {}
 	var top := 0.0
-	for lag in range(int(rate / 500.0), int(rate / 60.0)):
+	for lag in range(int(rate / 500.0), int(rate / 40.0)):
 		var dot := 0.0
 		var energy := 1e-9
 		for k in range(from, from + int(rate * 0.04)):
@@ -174,6 +174,7 @@ func _test_pitch() -> void:
 			check("perde gecikmesi 25 ms altında", latency < 0.025, latency)
 
 ## Boyun her santimi, çıkan sesin perdesini değiştirmeli (en küçük fark yaklaşık binde 3,5).
+## 2,70 m'den sonra eğri yatıktır: orada her beş santim.
 func _test_every_centimeter() -> void:
 	var rate := VoiceCodec.SAMPLE_RATE
 	var x := PackedFloat32Array()
@@ -181,7 +182,9 @@ func _test_every_centimeter() -> void:
 	for i in x.size():
 		x[i] = 0.3 * sin(TAU * TALK_HZ * i / rate)
 	var last := INF
-	for cm in range(roundi(Tuning.HEIGHT_MIN * 100), roundi(Tuning.HEIGHT_MAX * 100) + 1):
+	var cms := range(roundi(Tuning.HEIGHT_MIN * 100), roundi(Tuning.HEIGHT_TALL * 100))
+	cms.append_array(range(roundi(Tuning.HEIGHT_TALL * 100), roundi(Tuning.HEIGHT_MAX * 100) + 1, 5))
+	for cm: int in cms:
 		var shifter := VoicePitchShifter.new()
 		var ratio := HeightRules.voice_pitch(cm / 100.0)
 		var out := PackedFloat32Array()

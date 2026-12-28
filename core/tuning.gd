@@ -7,8 +7,11 @@ const MAX_PLAYERS := 5
 
 # Boy (metre)
 const HEIGHT_BASE := 1.85
-const HEIGHT_MIN := 1.00
-const HEIGHT_MAX := 2.70
+const HEIGHT_MIN := 0.50         # cüce; tek sınır budur, gövdenin var olup yürüyebildiği en küçük boy
+const HEIGHT_SMALL := 1.00       # etki eğrilerinin ara noktası
+const HEIGHT_TALL := 2.70        # etki eğrilerinin ara noktası
+## Sınır değil, sonuç: beş kişilik ekipte dört arkadaşın verebildiği bütün boy (7,25 m).
+const HEIGHT_MAX := HEIGHT_BASE + (MAX_PLAYERS - 1) * (HEIGHT_BASE - HEIGHT_MIN)
 const TRANSFER_RATE := 0.25      # m/sn, tuş basılıyken
 const TRANSFER_RANGE := 2.0      # m
 const TRANSFER_KEEP_RANGE := 2.6 # m, aktarım bu mesafede kopar; aradaki pay ağ gecikmesi için
@@ -17,17 +20,22 @@ const TRANSFER_KEEP_AIM_RADIUS := 1.2  # m, başlamış aktarımda daha hoşgör
 const TRANSFER_SYNC_INTERVAL := 0.05   # sn, akarken yeni boyların bildirilme aralığı
 const REACH_ABOVE_HEAD := 0.35   # uzanma yüksekliği = boy + bu
 
-# Boyun etkisi: [en kısa, normal, en uzun]
-const SPEED_MULT := [1.25, 1.0, 0.65]
-const STEP_NOISE_MULT := [0.5, 1.0, 1.8]
-const VOICE_PITCH := [1.45, 1.0, 0.70]
+# En yüksek eşyanın istediği boy: 1, 2, 3, 4, 5 kişi. 4 ve 5 kişide biri eksikken de alınabilir.
+const TOP_NEEDED_HEIGHT := [1.80, 2.65, 3.60, 4.45, 5.80]
+const PLAN_TOP_HEIGHT := 2.65     # şato planlarında en yüksek eşyaya yazılan boy
+const ONE_GIVER_HEIGHT := 2.00     # bu kadar isteyen eşya kalabalık ekipte de yükselmez, tek arkadaş yeter
 
-# Bakışın hantallığı ve baş sallanması: [en kısa, normal, en uzun]
-const TURN_LAG := [0.0, 0.0, 0.16]            # sn, gövdenin fareyi izleme gecikmesi
-const TURN_RATE_MAX := [1440.0, 1440.0, 160.0]  # derece/sn
+# Boyun etkisi: [0,50 m, 1,00 m, 1,85 m, 2,70 m, 7,25 m]. Okuyan: HeightRules.curve
+const SPEED_MULT := [1.30, 1.25, 1.0, 0.65, 0.40]
+const STEP_NOISE_MULT := [0.35, 0.5, 1.0, 1.8, 3.0]
+const VOICE_PITCH := [1.80, 1.45, 1.0, 0.70, 0.45]
+
+# Bakışın hantallığı ve baş sallanması, aynı beş boyda
+const TURN_LAG := [0.0, 0.0, 0.0, 0.16, 0.30]  # sn, gövdenin fareyi izleme gecikmesi
+const TURN_RATE_MAX := [1440.0, 1440.0, 1440.0, 160.0, 90.0]  # derece/sn
 const TURN_BACKLOG_MAX := 100.0               # derece, fare gövdeden en çok bu kadar önde
-const HEAD_BOB := [0.012, 0.025, 0.06]        # m
-const STRIDE_LENGTH := [1.0, 1.5, 2.2]        # m, iki sallanma arası
+const HEAD_BOB := [0.006, 0.012, 0.025, 0.06, 0.12]  # m
+const STRIDE_LENGTH := [0.6, 1.0, 1.5, 2.2, 4.0]  # m, iki sallanma arası
 const PITCH_LIMIT := 85.0                     # derece
 const CAMERA_FOV := 75.0                      # derece, dikey; oyuncu ayarlardan değiştirebilir
 const CAMERA_SNAP_DISTANCE := 1.0             # m, tek karede bundan büyük yer değişimi ışınlanmadır
