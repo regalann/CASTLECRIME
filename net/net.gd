@@ -25,6 +25,7 @@ var movement: MovementSync
 var events: EventRelay
 var items: ItemSync
 var steam: SteamLink
+var door := NetDoor.new()
 
 var _api: SceneMultiplayer
 var _link: NetTransport  # bu oturumun yolu
@@ -66,6 +67,9 @@ func _ready() -> void:
 		part[0].name = part[1]
 		add_child(part[0])
 
+func _exit_tree() -> void:
+	door.close_for_good()
+
 # --- Oturumu kullananlar için ---
 
 func host(player_name: String, via: NetTransport = transport) -> Error:
@@ -80,6 +84,8 @@ func host(player_name: String, via: NetTransport = transport) -> Error:
 	_api.multiplayer_peer = peer
 	_hosting = true
 	state = State.ONLINE
+	if via is EnetTransport:
+		door.open((via as EnetTransport).port)
 	_add_player(HOST_ID, player_name)
 	EventBus.session_started.emit()
 	return OK
@@ -331,6 +337,7 @@ func _end(reason: StringName) -> void:
 	_closed_peer.close()
 	_api.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_link.close()
+	door.close()
 	_admitted.clear()
 	_seats.clear()
 	_hats.clear()
