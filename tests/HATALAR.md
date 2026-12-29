@@ -122,5 +122,6 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | `c08866b` | İki ayrı ev (`--keys --homes`): arkadaş ekranda yazan adresi yazıp girdi | 74 işin hepsi oldu, 4757 paketten hiçbiri ev yönlendiricisinin kapasitesini aşmadı. |
 | 29 Aralık | `c08866b` | Yavaş bilgisayar (`--slow=20 --nights=2`): üssü ve şatoyu ilk kez çizerken 20 sn donmak | Hata yok, kimse düşmedi. |
 | 29 Aralık | `c08866b` | Kötü internet ve düşüp dönmek (`8 --bad-net --rejoin --nights=2 --talk --hideout`), yoldayken dönmek (`5 --rejoin --nights=2`), bağlantının yolda ve soygunda 8 sn kesilmesi (`2 --outage=8 --nights=3`) | Hata yok, makineler aynı. |
+| 29 Aralık | PR 235 (`194bce6`) | Bağlantı donma sırasında ayrı iş parçacığında: `1 --slow=25 --rejoin --players=2 --nights=2 --time=3`, `1 --nights=12 --wins --talk`, `2 --outage=8 --nights=3`, `8 --bad-net --rejoin --nights=2 --talk --hideout`, `--keys --homes` | Hepsi 0 bozuk; tuşlarla 74 işin hepsi oldu, 4765 paketten hiçbiri ev yönlendiricisinin kapasitesini aşmadı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
