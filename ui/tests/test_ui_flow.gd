@@ -191,6 +191,14 @@ func test_leaving_during_the_last_scene_opens_the_menu() -> void:
 	equal("ana menü", _shown(), [ui.main_menu] as Array[Control])
 
 
+## Kaybedince de onuncu şatodan sonra da üsse dönülür; düğme her şey silinecekmiş gibi konuşmaz.
+func test_every_result_leads_back_to_the_hideout() -> void:
+	_heist()
+	for phase: EventBus.Phase in [EventBus.Phase.RESULTS, EventBus.Phase.GAME_OVER, EventBus.Phase.VICTORY]:
+		EventBus.phase_changed.emit(phase, 10)
+		equal("%s: düğmeler" % EventBus.Phase.find_key(phase), ui.results.menu._keys, [&"MENU_HIDEOUT", &"MENU_LEAVE"] as Array[StringName])
+
+
 ## Zıplarken ya da filmi geçerken üst üste basılan tuş, konuğu odadan çıkarmasın.
 func test_results_menu_ignores_the_first_moment() -> void:
 	_heist()
