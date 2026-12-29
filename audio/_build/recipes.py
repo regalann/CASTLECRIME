@@ -1,4 +1,4 @@
-"""Ses tariflerinin listesi. Tarifler sfx_house.py, sfx_obstacles.py ve sfx_finale.py içindedir."""
+"""Ses tariflerinin listesi. Tarifler sfx_house.py, sfx_obstacles.py, sfx_finale.py ve sfx_emotes.py içindedir."""
 
 #: Dosya adı -> (yapan, çeşit, düzey dB, ogg kalitesi, düzey penceresi sn, dönüyor mu)
 RECIPES = {}
