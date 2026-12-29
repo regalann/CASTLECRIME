@@ -3,11 +3,14 @@ extends Node
 ## Oyuncular üst üste gelince kamera arkadaşının gövdesine girer ve kafasının içini görür: kaşların, ağzın ve şapkanın
 ## arkası ekranı kaplar. O gövde bu ekranda kısa sürede saydamlaşır, ayrılınca geri gelir. Gölgesi hep yerdedir.
 
-## Kalçadan başın tepesine giden çizgiye uzaklık, normal enli gövdede (m): saydamlaşmaya başladığı ve bittiği yer.
-## Kafanın yarıçapı 0,17 m'dir; burun buruna duran, sarılan ya da itişen arkadaş saydamlaşmaz.
-const EDGE := 0.27
-const INSIDE := 0.19
-const HEAD := 0.24   # m, boyundan başın ortasının üstüne
+## Kalçadan şapkanın içine giden çizgiye uzaklık, normal enli gövdede (m): saydamlaşmaya başladığı ve bittiği yer.
+## Kafanın yarıçapı 0,2 m'dir, kamera önündeki 9 cm'yi keser; burun buruna duran, sarılan ya da itişen arkadaş
+## saydamlaşmaz.
+const EDGE := 0.31
+const INSIDE := 0.23
+const HEAD := 0.24       # m, şapkasız başta çizginin boyunun üstünde bittiği yer
+const HAT := 0.37        # şapkalıda
+const TALL_HAT := 0.53   # silindir şapkalıda
 const TIME := 0.12   # sn
 
 var _clear: Dictionary[HumanView, float] = {}
@@ -33,7 +36,10 @@ func _process(delta: float) -> void:
 
 func _gap(view: HumanView, eye: Vector3) -> float:
 	var hips := view.global_transform * view.rig.at[HumanRig.HIPS]
-	var head := view.global_transform * view.rig.head_top(HEAD * view.girth)
+	var up := HEAD
+	if view is ThiefView:
+		up = TALL_HAT if (view as ThiefView).hat == "hat_top" else HAT
+	var head := view.global_transform * view.rig.head_top(up * view.girth)
 	return Geometry3D.get_closest_point_to_segment(eye, hips, head).distance_to(eye)
 
 static func paint(view: HumanView, clear: float) -> void:

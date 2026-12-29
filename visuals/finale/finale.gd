@@ -118,7 +118,7 @@ func open(new_stage: FinaleStage, layout: LevelLayout, theme: CastleTheme, crew:
 	stage.cue.connect(_on_cue)
 	stage.setup(layout, theme, crew)
 	stage.camera.make_current()
-	_match_quality()
+	match_quality()
 	_fit()
 	_iris.show()
 	show()
@@ -188,8 +188,10 @@ func _fit() -> void:
 func _ports() -> Array[SubViewport]:
 	return [_port, stage.window] if stage.window else [_port]
 
-## Seçilen görüntü kalitesi burada da geçer.
-func _match_quality() -> void:
+## Görüntü kalitesi filmde de geçer; film sürerken değişirse şatonun havası burayı çağırır.
+func match_quality() -> void:
+	if stage == null:
+		return
 	var main := get_viewport()
 	for port in _ports():
 		port.msaa_3d = main.msaa_3d

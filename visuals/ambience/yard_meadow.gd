@@ -43,12 +43,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 func _lay(roads: Array[PackedVector3Array], theme: CastleTheme, random: RandomNumberGenerator) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = MeadowMesh.road(roads, DIRT.lerp(theme.grass, 0.34), DIRT.lerp(theme.grass.darkened(0.22), 0.55), random)
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	paint.roughness = 1.0
-	paint.metallic_specular = 0.1
-	node.material_override = paint
+	node.material_override = LowPoly.earth()
 	node.position.y = GROUND
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
