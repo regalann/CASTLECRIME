@@ -3,6 +3,8 @@ shader_type spatial;
 // böylece kenarları yumuşaktır ve kamera huzmenin içindeyken de doğru görünür.
 render_mode unshaded, blend_add, cull_front, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
+#include "res://visuals/materials/depth.gdshaderinc"
+
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 uniform vec3 tint : source_color = vec3(0.62, 0.72, 1.0);
 // Bir metrelik huzmenin parlaklığı.
@@ -18,9 +20,7 @@ void vertex() {
 void fragment() {
 	// Işının birimi: 0 kamera, 1 kutunun arka yüzü.
 	vec3 ray = local - eye;
-	float depth = texture(depth_texture, SCREEN_UV).r;
-	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
-	float solid = view.z / view.w / VERTEX.z;
+	float solid = solid_at(SCREEN_UV, texture(depth_texture, SCREEN_UV).r, INV_PROJECTION_MATRIX).z / VERTEX.z;
 
 	vec3 inverse_ray = 1.0 / (ray + vec3(1e-6));
 	vec3 low = min((-0.5 - eye) * inverse_ray, (0.5 - eye) * inverse_ray);

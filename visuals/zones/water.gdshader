@@ -2,6 +2,8 @@ shader_type spatial;
 // Köşeli dalgalı su: kıyıda köpük, dipte koyuluk. Mahzen baskını ve denizde kullanılır.
 render_mode cull_disabled, depth_draw_always, shadows_disabled;
 
+#include "res://visuals/materials/depth.gdshaderinc"
+
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 uniform vec3 shallow : source_color = vec3(0.22, 0.66, 0.64);
 uniform vec3 deep : source_color = vec3(0.03, 0.17, 0.25);
@@ -33,9 +35,8 @@ void fragment() {
 		// Yüzey düz üçgenlerden oluşsun diye normal, komşu piksellerden alınır.
 		vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 		NORMAL = dot(face, VIEW) < 0.0 ? -face : face;
-		float depth = texture(depth_texture, SCREEN_UV).r;
-		vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
-		float below = max(VERTEX.z - view.z / view.w, 0.0);
+		vec3 bottom = solid_at(SCREEN_UV, texture(depth_texture, SCREEN_UV).r, INV_PROJECTION_MATRIX);
+		float below = max(VERTEX.z - bottom.z, 0.0);
 		float murk = 1.0 - exp(-below * 1.1);
 		float edge = smoothstep(0.30 + 0.10 * sin(TIME * 1.6 + at.x * 3.0 + at.z * 2.0), 0.0, below);
 		vec3 color = mix(shallow, deep, murk);

@@ -286,6 +286,69 @@ func test_the_owners_steps_are_felt_nearby() -> void:
 	equal("uzaktaki sahip", felt.call(6.0, 12.0), 0.0)
 	camera.free()
 
+## Feneri görüntüsü takar; ışığı burada ayarlanır: gölge düşürür, düşük kalitede düşürmez.
+func test_the_owner_carries_a_real_light() -> void:
+	var castle_owner := _in_group(Node3D.new(), &"castle_owner")
+	var view := _with_view(castle_owner, "owner_view")
+	atmosphere.quality = CastleAtmosphere.Quality.MEDIUM
+	for state in [EventBus.OwnerState.SEARCHING, EventBus.OwnerState.CHASING]:
+		EventBus.owner_state_changed.emit(state)
+	await process_frames(2)
+	var lamps := view.find_children("*", "OmniLight3D", true, false)
+	equal("fener sayısı", lamps.size(), 1)
+	equal("ışığı ayarlayan", get_tree().get_nodes_in_group(OwnerLantern.GROUP).size(), 1)
+	var lamp: OmniLight3D = lamps[0]
+	check("eşyaların gölgesi düşmüyor", lamp.shadow_enabled)
+	for part: GeometryInstance3D in lamp.get_parent().find_children("*", "GeometryInstance3D", true, false):
+		equal("%s ışığı örtüyor" % part.name, part.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	atmosphere.quality = CastleAtmosphere.Quality.LOW
+	await process_frames(2)
+	check("düşük kalitede de gölge çiziliyor", not lamp.shadow_enabled)
+	atmosphere.quality = CastleAtmosphere.Quality.MEDIUM
+
+## Kapalı kapının altından, fenerin olmadığı yana ışık sızar. Açık kapıda, uzakta ve arada duvar varken sızmaz.
+func test_the_lantern_leaks_under_closed_doors() -> void:
+	var door := Door.new()
+	door.setup(Vector2(1.6, 3.0))
+	door.opens_for_creatures = false
+	add_child(door)
+	var lamp := OmniLight3D.new()
+	add_child(lamp)
+	var lantern := OwnerLantern.new()
+	lantern.light = lamp
+	lantern.holder = _with_view(_in_group(Node3D.new(), &"castle_owner", Vector3(0, 0, -1)), "owner_view")
+	lamp.add_child(lantern)
+	var glow: DoorGlow = lantern.find_children("*", "DoorGlow", true, false)[0]
+	var leak := func(at: Vector3) -> float:
+		lamp.position = at
+		await get_tree().create_timer(2.0 / DoorGlow.PACE).timeout
+		return glow.strength(door)
+	var close: float = await leak.call(Vector3(0.3, 1.1, -1.5))
+	check("kapının dibindeki fener sızmıyor", close > 0.8)
+	var strip: MeshInstance3D = glow.find_children("*", "MeshInstance3D", true, false)[0]
+	check("ışık fenerin olduğu yana düşüyor", strip.visible and strip.global_transform.basis.z.z > 0.0)
+	var further: float = await leak.call(Vector3(0.3, 1.1, 3.2))
+	check("uzaklaşınca kısılmıyor", further < close * 0.7 and further > 0.0)
+	check("öbür yana geçince dönmüyor", strip.global_transform.basis.z.z < 0.0)
+	near("uzaktaki fener", await leak.call(Vector3(0, 1.1, 8)), 0.0)
+	check("sönen şerit gizlenmiyor", not strip.visible)
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(6, 6, 0.2)
+	wall.add_child(shape)
+	add_child(wall)
+	wall.position = Vector3(0, 0, -1)
+	near("arada duvar var", await leak.call(Vector3(0, 1.1, -1.6)), 0.0)
+	wall.free()
+	check("duvar kalkınca sızmıyor", await leak.call(Vector3(0, 1.1, -1.6)) > 0.8)
+	door.state = Door.OPEN
+	near("açık kapı", await leak.call(Vector3(0, 1.1, -1.6)), 0.0)
+	# Şato kalkarken kapı fenerden önce silinebilir.
+	door.free()
+	glow._process(0.1)
+	check("silinen kapıdan sonra şerit kaldı", not strip.visible)
+
 ## Kamera arkadaşının kafasına girince içini değil arkasındakini görür; burun buruna duran arkadaş görünür kalır.
 func test_a_friend_around_the_eye_turns_clear() -> void:
 	var eye := Camera3D.new()

@@ -110,6 +110,40 @@ func test_the_frame_beats_with_the_heart() -> void:
 	heart.free()
 	equal("kalp sustu, çerçeve atıyor", peek._pulse(), 0.0)
 
+## Ev sahibinin feneri aralığın kenarını aydınlatır; arada duvar varken veya arkadayken aydınlatmaz.
+func test_the_lantern_lights_the_frame() -> void:
+	var eye := Camera3D.new()
+	add_child(eye)
+	eye.make_current()
+	_spot(&"chest", 4)
+	EventBus.hide_entered.emit(4, Net.my_id())
+	var lamp := OmniLight3D.new()
+	add_child(lamp)
+	var lantern := OwnerLantern.new()
+	lantern.light = lamp
+	lamp.add_child(lantern)
+	lamp.position = Vector3(0.5, 0, -2)
+	await _settle()
+	var near_glow := peek._lamp.y
+	check("yakındaki fener ışımıyor", near_glow > 0.5)
+	check("ışık fenerin olduğu yanda değil", peek._lamp.x > 0.05)
+	lamp.position = Vector3(0, 0, -5)
+	await _settle()
+	check("uzaktaki fener de yakındaki kadar ışıyor", peek._lamp.y < near_glow * 0.6 and peek._lamp.y > 0.0)
+	lamp.position = Vector3(0, 0, 2)
+	await _settle()
+	near("arkadaki fener", peek._lamp.y, 0.0)
+	lamp.position = Vector3(0, 0, -2)
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	wall.add_child(shape)
+	add_child(wall)
+	wall.position = Vector3(0, 0, -1)
+	await _settle()
+	near("duvarın ardındaki fener", peek._lamp.y, 0.0)
+	eye.free()
+
 func test_new_phase_opens_the_view() -> void:
 	_spot(&"bed", 1)
 	EventBus.hide_entered.emit(1, Net.my_id())

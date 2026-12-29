@@ -57,7 +57,7 @@ var _dressing: Node3D
 func _ready() -> void:
 	add_to_group(GROUP)
 	if auto_quality:
-		quality = quality_for(RenderingServer.get_video_adapter_type())
+		quality = Quality.LOW if CastleAir.is_old_card() else quality_for(RenderingServer.get_video_adapter_type())
 	get_viewport().use_occlusion_culling = true
 	add_child(air)
 	EventBus.castle_ready.connect(_on_castle_ready)
@@ -160,7 +160,7 @@ func _furnish(castle: Level) -> void:
 	prints.zones = zones
 	var riches := Treasury.new()
 	riches.lights = lights
-	for part: Node3D in [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), WantedPosters.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), skyline, prints]:
+	for part: Node3D in [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), WantedPosters.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), ShootingStars.new(), skyline, prints]:
 		_dressing.add_child(part)
 		part.global_transform = castle.global_transform
 		part.call(&"setup", castle.layout, theme)

@@ -137,6 +137,44 @@ func test_night_creatures_stay_outdoors() -> void:
 		for fly in NightLife.fireflies(layout, random):
 			check("%d. şatoda ateş böceği avluda değil: %s" % [day, fly], yards.any(func(yard: LevelLayout.Room) -> bool: return yard.rect.has_point(Vector2(fly.x, fly.z))))
 
+## Her makine aynı yıldızı aynı saniyede, göğün aynı yerinde görür. Kapalı gökte ve gün ağarırken kaymaz.
+func test_everyone_sees_the_same_shooting_star() -> void:
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		var skies: Array[ShootingStars] = [ShootingStars.new(), ShootingStars.new()]
+		for sky in skies:
+			add_child(sky)
+			sky.setup(_layout(day), theme)
+		var seen := 0
+		for left in range(int(Tuning.HEIST_TIME), -1, -1):
+			EventBus.heist_time_changed.emit(left)
+			equal("%d. gün, %d. saniye: yalnızca bir oyuncu gördü" % [day, left], skies[0].visible, skies[1].visible)
+			if skies[0].visible:
+				seen += 1
+				check("%d. gün: yıldız iki oyuncuda ayrı yerde" % day, skies[0].transform.is_equal_approx(skies[1].transform))
+				var along := skies[0].basis.x * ShootingStars.SIZE.x / 2.0
+				check("%d. gün: yıldız yukarı gidiyor" % day, along.y < 0.0)
+				check("%d. gün: yıldız yere iniyor: %s" % [day, skies[0].position + along], (skies[0].position + along).y > 20.0)
+				check("%d. gün: gün ağarırken kaydı" % day, left >= CastleAtmosphere.DAWN_TIME / 2.0)
+			for sky in skies:
+				sky.hide()
+		if theme.stars < ShootingStars.STARRY:
+			equal("%d. gün: kapalı gökte kayan yıldız" % day, seen, 0)
+		else:
+			var night := (Tuning.HEIST_TIME - CastleAtmosphere.DAWN_TIME / 2.0) / ShootingStars.EVERY
+			check("%d. gün: kayan yıldız sayısı %d" % [day, seen], absf(seen - night) <= 1.0)
+		for sky in skies:
+			sky.free()
+
+func test_a_shooting_star_burns_out() -> void:
+	var star := ShootingStars.new()
+	add_child(star)
+	check("yıldız kaymadan görünüyor", not star.visible)
+	star.fly(0.6, 0.0, -0.4)
+	check("yıldız görünmedi", star.visible)
+	await get_tree().create_timer(ShootingStars.SECONDS + 0.2).timeout
+	check("yıldız gökte kaldı", not star.visible)
+
 func test_watchers_know_where_the_players_are() -> void:
 	var player := Node3D.new()
 	player.add_to_group(&"players")
