@@ -160,15 +160,15 @@ static func _once(parent: Node, at: Vector3, p: GPUParticles3D) -> GPUParticles3
 	return p
 
 ## Bir kez fışkırıp süzülerek inen renkli kâğıtlar. `way`: fışkırdığı yön.
-static func confetti(parent: Node, at: Vector3, amount: int, way: Vector3, speed: float) -> GPUParticles3D:
-	return _once(parent, at, _node(amount, 3.4, _paper(), paper_paint(), keep([&"confetti", way, speed], func() -> Resource:
+static func confetti(parent: Node, at: Vector3, amount: int, way: Vector3, speed: float, spread := 28.0) -> GPUParticles3D:
+	return _once(parent, at, _node(amount, 3.4, _paper(), paper_paint(), keep([&"confetti", way, speed, spread], func() -> Resource:
 		var m := ParticleProcessMaterial.new()
 		m.color_initial_ramp = mixed(CONFETTI)
 		m.scale_curve = _curve([Vector2(0.0, 1.0), Vector2(0.8, 1.0), Vector2(1.0, 0.0)])
 		m.scale_min = 0.7
 		m.scale_max = 1.3
 		m.direction = way
-		m.spread = 28.0
+		m.spread = spread
 		m.initial_velocity_min = speed * 0.4
 		m.initial_velocity_max = speed
 		m.damping_min = speed * 0.45
