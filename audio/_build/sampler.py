@@ -194,7 +194,7 @@ class Track:
         need = seconds((hold + release) * max(ratio, 1) * 1.3) + 100
         x = x[:need]
         curve = ratio if bend is None else ratio * 2 ** (np.array(bend) / 12)
-        x = np.stack([pitch(x[:, 0], curve), pitch(x[:, 1], curve)], axis=1)
+        x = np.stack([pitch(x[:, 0], curve, hold), pitch(x[:, 1], curve, hold)], axis=1)
         n = min(len(x), seconds(hold + release))
         x = x[:n].copy()
         r = min(seconds(release), n)
