@@ -21,7 +21,10 @@ const LABEL_SIZE := 4               # host'un dağıttığı paketin başındaki
 @export var hear_self := false
 
 var sender: VoiceSender
-var mic_error := ""
+var mic := VoiceMic.new()
+var mic_error: String:
+	get:
+		return "" if mic.error == OK else error_string(mic.error)
 var memory := VoiceMemory.new()     # yalnızca host'ta dolar
 
 var _bodies: Dictionary[int, Node3D] = {}
@@ -41,7 +44,7 @@ func _ready() -> void:
 	set_mic_enabled(mic_enabled)
 
 func _exit_tree() -> void:
-	AudioServer.set_input_device_active(false)
+	mic.close()
 
 func register_player(peer_id: int, body: Node3D) -> void:
 	unregister_player(peer_id)
@@ -98,26 +101,27 @@ func set_mic_enabled(value: bool) -> void:
 	if not is_inside_tree():
 		return
 	if value:
-		ProjectSettings.set_setting("audio/driver/enable_input", true)
-		var error := AudioServer.set_input_device_active(true)
-		mic_error = "" if error == OK else error_string(error)
+		mic.open()
 		var gain := sender.gain_db if sender else 0.0
-		sender = VoiceSender.new(AudioServer.get_input_mix_rate())
+		sender = VoiceSender.new(mic.rate)
 		sender.gain_db = gain
 		sender.height = _heights.get(_my_id(), Tuning.HEIGHT_BASE)
 	else:
 		if sender:
 			_send(sender.stop())
 			_set_talking(_my_id(), false)
-		AudioServer.set_input_device_active(false)
+		mic.close()
 
 func _process(delta: float) -> void:
 	for peer_id in _budget:
 		_budget[peer_id] = minf(_budget[peer_id] + MAX_PACKETS_PER_SECOND * delta, MAX_PACKETS_PER_SECOND)
 	if mic_enabled and sender:
-		var available := AudioServer.get_input_frames_available()
-		if available > 0:
-			feed(AudioServer.get_input_frames(available))
+		var rate := mic.rate
+		var frames := mic.read(delta)
+		if mic.rate != rate:
+			sender.set_input_rate(mic.rate)
+		if frames:
+			feed(frames)
 	_end_silent(Time.get_ticks_msec())
 	_noise_timer += delta
 	if _noise_timer >= NOISE_INTERVAL:

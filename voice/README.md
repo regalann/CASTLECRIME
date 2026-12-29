@@ -48,6 +48,7 @@ Mikrofon, 24 kHz'e indirme, şiddet ölçümü ve konuşma algılama, perde, IMA
 - **Şiddet perdeden önce ölçülür.** Boy, konuşmanın gürültüsünü değiştirmez.
 - **Sesi host dağıtır.** Konuşan, kaç kişi duyarsa duysun yalnızca host'a bir kopya yollar (paket başlıklarıyla 117 kbit/sn). Host onu menzilin en çok 2 m dışında duranlara kadar iletir. Beş kişi yan yana ve hepsi aynı anda konuşurken host 1,9 Mbit/sn yükler, 0,5 Mbit/sn indirir; tek kişi konuşurken en çok 0,5 ve 0,1.
 - **Kaybolan paket iz bırakmaz.** "Konuşma bitti" paketi tek ve güvenilmezdir; 0,4 saniye paketi gelmeyen kişi susmuş sayılır (`VoicePacket.SILENCE_MSEC`). Yeni konuşma her sıra numarasından başlayabilir, bu yüzden mikrofonunu kapatıp açan hemen duyulur.
+- **Mikrofon oyun sürerken takılıp çıkarılabilir** (`voice/voice_mic.gd`). Godot, bağlantısı kopan ya da oda açılırken takılı olmayan mikrofona bir daha bağlanmaz. Üç saniye hiç kare gelmezse mikrofon yeniden açılır; açılamıyorsa en çok 30 saniyede bir denenir, yeni bir aygıt takılınca hemen. Kulaklık değişip mikrofonun hızı değişirse perde bozulmaz. Oyun takılınca biriken sesin son 0,2 saniyesi yollanır, eskisi atılır.
 - **Menzil, kedinin duyma yarıçapıyla aynı kuraldan gelir** (`NoiseRules.hear_radius`), 5 ile 45 m arasında tutulur. Uzak ses kısılır ve boğuklaşır; her duvar 7 dB kısar ve tizleri keser. Bu denge sayıları şimdilik `voice_rules.gd` içindedir.
 
 ## Perde ölçümü
@@ -100,7 +101,9 @@ Kulakla deneme: örnek dev sesini bir kişi dinledi ve sözü anladı. Daha geni
 
 ## Canlı ölçüm
 
-Linux'ta sanal mikrofon ve gerçek ses sürücüsüyle, ağ olmadan: ağızdan kulağa yaklaşık 120 ms, kayıp blok yok. Bunun 60 ms'i ağ dalgalanmasına karşı tampondur. Windows'ta ve gerçek mikrofonla henüz ölçülmedi.
+Linux'ta sanal mikrofon ve gerçek ses sürücüsüyle, ağ olmadan: ağızdan kulağa yaklaşık 120 ms, kayıp blok yok. Bunun 60 ms'i ağ dalgalanmasına karşı tampondur. Gerçek mikrofonla ve gerçek Windows'ta henüz ölçülmedi.
+
+Godot'nun Windows sürümü Wine'da, sanal mikrofonla denendi: mikrofon açılıyor (WASAPI, 48 kHz), bağlantısı koparılınca üç saniyede geri geliyor.
 
 `session_tests.tscn` ağ dahil ölçer (ses sürücüsünün gecikmesi hariç): düz ağda 60-130 ms, kötü ağda 150-250 ms, kesinti en çok %4. Konuşma, dinleyen hazır olunca başlar. Makinenin takıldığı süre gecikmeden ve kesintiden düşülür.
 

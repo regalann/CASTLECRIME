@@ -38,6 +38,9 @@ var _quiet_blocks := 0
 var _sequence := 0
 
 func _init(input_rate: float) -> void:
+	set_input_rate(input_rate)
+
+func set_input_rate(input_rate: float) -> void:
 	_resampler = VoiceResampler.new(input_rate, VoiceCodec.SAMPLE_RATE)
 
 ## Mikrofondan gelen kareleri alır, gönderilecek paketleri döndürür.
