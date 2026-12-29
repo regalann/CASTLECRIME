@@ -101,15 +101,11 @@ func _play() -> void:
 func _refresh() -> void:
 	if _session == null:
 		return
-	if not _session.is_host():
-		menu.set_items([&"MENU_LEAVE"])
-	else:
-		var next := &"MENU_NEXT_DAY"
-		if _phase == EventBus.Phase.GAME_OVER:
-			next = &"MENU_RETRY"
-		elif _phase == EventBus.Phase.VICTORY:
-			next = &"MENU_NEW_RUN"
-		menu.set_items([next, &"MENU_LEAVE"])
+	# Sonuç ne olursa olsun üsse dönülür; kasa ve geliştirmeler yerinde kalır.
+	var items: Array[StringName] = [&"MENU_LEAVE"]
+	if _session.is_host():
+		items.push_front(&"MENU_HIDEOUT")
+	menu.set_items(items)
 	queue_redraw()
 
 

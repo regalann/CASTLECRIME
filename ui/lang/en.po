@@ -157,14 +157,8 @@ msgstr "Leave"
 msgid "MENU_RESUME"
 msgstr "Resume"
 
-msgid "MENU_NEXT_DAY"
-msgstr "Next castle"
-
-msgid "MENU_RETRY"
-msgstr "Try again"
-
-msgid "MENU_NEW_RUN"
-msgstr "New run"
+msgid "MENU_HIDEOUT"
+msgstr "To the hideout"
 
 msgid "LABEL_NAME"
 msgstr "Your name"

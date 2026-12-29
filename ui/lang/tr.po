@@ -157,14 +157,8 @@ msgstr "Ayrıl"
 msgid "MENU_RESUME"
 msgstr "Devam"
 
-msgid "MENU_NEXT_DAY"
-msgstr "Sıradaki şato"
-
-msgid "MENU_RETRY"
-msgstr "Bir daha"
-
-msgid "MENU_NEW_RUN"
-msgstr "Baştan"
+msgid "MENU_HIDEOUT"
+msgstr "Üsse dön"
 
 msgid "LABEL_NAME"
 msgstr "Adın"
