@@ -24,6 +24,9 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | owl-1 | howebzar | <https://freesound.org/s/415153/> |
 | drip-1 | Iamgiorgio | <https://freesound.org/s/371830/> |
 | gate-1 | jaava73 | <https://freesound.org/s/54269/> |
+| chicken-1 | JarredGibb | <https://freesound.org/s/233093/> |
+| chicken-2 | JarredGibb | <https://freesound.org/s/233092/> |
+| chicken-3 | JarredGibb | <https://freesound.org/s/233097/> |
 | Church Clock Strikes 12.wav | JarredGibb | <https://freesound.org/people/JarredGibb/sounds/219044/> |
 | Cat wants something | Jeanine2012 | <https://freesound.org/people/Jeanine2012/sounds/149940/> |
 | bookClose | Kenney | <https://kenney.nl/assets/rpg-audio> |
@@ -106,7 +109,12 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | impactPlate_heavy_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactPlate_heavy_003 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactPunch_heavy_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| impactPunch_heavy_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactPunch_heavy_003 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| impactPunch_medium_000 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| impactPunch_medium_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| impactPunch_medium_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| impactPunch_medium_003 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactSoft_heavy_000 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactSoft_heavy_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactSoft_heavy_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
@@ -152,6 +160,8 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | campfire-1 | OpenGameArt | <https://opengameart.org/content/fireplace-sound-loop> |
 | chain-1 | OpenGameArt | <https://opengameart.org/content/58-random-sound-effects> |
 | chain-2 | OpenGameArt | <https://opengameart.org/content/80-cc0-rpg-sfx> |
+| clock_tick-1 | OpenGameArt | <https://opengameart.org/content/ticking-clock-0> |
+| clock_tick-2 | OpenGameArt | <https://opengameart.org/content/sound-effects-pack> |
 | clock_tick-3 | OpenGameArt | <https://opengameart.org/content/ticking-clock> |
 | clock_tick-4 | OpenGameArt | <https://opengameart.org/content/ticking-clock> |
 | crickets-2 | OpenGameArt | <https://opengameart.org/content/cricket-sounds> |
@@ -175,9 +185,12 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | slap-1 | OpenGameArt | <https://opengameart.org/content/sound-effects-pack> |
 | splash-1 | OpenGameArt | <https://opengameart.org/content/6-short-water-splashes> |
 | splash-3 | OpenGameArt | <https://opengameart.org/content/tiny-naval-battle-sounds-set> |
+| spring-4 | OpenGameArt | <https://opengameart.org/content/100-cc0-sfx> |
 | spring-5 | OpenGameArt | <https://opengameart.org/content/18-random-video-game-sound-effects> |
 | squish-1 | OpenGameArt | <https://opengameart.org/content/squish-sounds-effects> |
 | squish-2 | OpenGameArt | <https://opengameart.org/content/80-cc0-rpg-sfx> |
+| squish-3 | OpenGameArt | <https://opengameart.org/content/squish-sounds-effects> |
+| squish-4 | OpenGameArt | <https://opengameart.org/content/squish-sounds-effects> |
 | squish-5 | OpenGameArt | <https://opengameart.org/content/squish-sounds-effects> |
 | swim-1 | OpenGameArt | <https://opengameart.org/content/various-sound-effects-0> |
 | unlock-1 | OpenGameArt | <https://opengameart.org/content/100-cc0-sfx-2> |
@@ -204,6 +217,7 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | CrDr_005.wav | tec studios | <https://freesound.org/people/tec%20studios/sounds/107120/> |
 | MAD CAT !.wav | temawas | <https://freesound.org/people/temawas/sounds/133047/> |
 | gasp-3 | thatkellytrna | <https://freesound.org/s/425782/> |
+| Clap.mp3 | therabidfrog | <https://freesound.org/people/therabidfrog/sounds/76408/> |
 | snoring 04.01.11.wav | toiletrolltube | <https://freesound.org/people/toiletrolltube/sounds/183882/> |
 | Man Snoring - Freesound.wav | trentbh | <https://freesound.org/people/trentbh/sounds/233312/> |
 | breath.wav | UncleSigmund | <https://freesound.org/people/UncleSigmund/sounds/30709/> |

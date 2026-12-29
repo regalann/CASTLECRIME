@@ -55,7 +55,7 @@ func test_day_flow() -> void:
 	s.tick(Tuning.HEIST_TIME)
 	check("1 eksikle oyun biter", s.phase == Phase.GAME_OVER)
 	s.advance()
-	check("1. güne dönülür, rekor kalır", s.day == 1 and s.run_total == 0 and s.best_day == 2)
+	check("kaybeden aynı şatoda kalır, açılan kapanmaz", s.day == 2 and s.run_total == quota and s.best_day == 2)
 	s.advance()
 	s.secure_item(1, s.quota())
 	check("hedefe ulaşınca erken bitirilir", s.advance() and s.phase == Phase.RESULTS)
@@ -78,24 +78,30 @@ func test_all_days_to_victory() -> void:
 			check("%d. gün kazanılır" % day, s.phase == Phase.RESULTS)
 			s.advance()
 	check("son şatodan sonra zafer", s.phase == Phase.VICTORY and s.run_total == expected)
-	equal("zafer kaydı baştan başlar, rekor kalır", s.to_save(), { "day": 1, "run_total": 0, "best_day": Castles.count() })
 	s.advance()
-	check("zaferden sonra 1. gün", s.phase == Phase.LOBBY and s.day == 1 and s.run_total == 0)
-
-
-func test_losing_returns_to_chapter_start() -> void:
-	for day in range(1, Castles.count() + 1):
-		var s := RunState.from_save({ "day": day, "run_total": 9000, "best_day": day })
-		s.advance()
-		s.tick(Tuning.HEIST_TIME)
-		var start := Castles.chapter_start(day)
-		check("%d. gün kaybedilir" % day, s.phase == Phase.GAME_OVER)
-		equal("%d. günde kaybedip çıkan" % day, s.to_save().day, start)
-		s.advance()
-		equal("%d. günde kaybeden" % day, s.day, start)
-		equal("%d. günde kaybedenin toplamı" % day, s.run_total, 0 if start == 1 else 9000)
-		equal("%d. gün rekoru kalır" % day, s.best_day, day)
+	check("zaferden sonra ilk şato seçili, hepsi açık", s.phase == Phase.LOBBY and s.day == 1 and s.last_open() == Castles.count())
+	check("son şato da artık soyulmuş sayılır", s.choose_castle(Castles.count()) and s.is_robbed())
 	equal("kayıttaki gün son şatoyu aşmaz", RunState.from_save({ "day": 40 }).day, Castles.count())
+
+
+func test_choosing_a_castle() -> void:
+	var s := RunState.from_save({ "day": 3, "run_total": 0, "best_day": 3 })
+	check("sıradaki kapalı", not s.choose_castle(4) and s.day == 3)
+	check("0 ve eksi gün yok", not s.choose_castle(0) and not s.choose_castle(-1))
+	check("sıradaki şato soyulmamış", not s.is_robbed())
+	check("eskisi seçilir", s.choose_castle(1) and s.quota() == quota and s.is_robbed())
+	check("aynısı değişiklik değildir", not s.choose_castle(1))
+	check("yola çıkılır", s.depart() and s.phase == Phase.TRAVEL and not s.depart())
+	check("yolda şato değişmez", not s.choose_castle(2))
+	s.set_player_count(2)
+	equal("yolda katılan da ayrılan da hedefi değiştirir", s.quota(), DayRules.quota(1, 2))
+	s.advance()
+	check("varınca soygun başlar", s.phase == Phase.HEIST and s.time_left == Tuning.HEIST_TIME)
+	check("soygunda şato değişmez", not s.choose_castle(2))
+	s.secure_item(1, s.quota())
+	s.advance()
+	s.advance()
+	check("eski şatoyu geçmek yeni şato açmaz", s.day == 2 and s.best_day == 3)
 
 
 func test_quota_follows_player_count() -> void:
@@ -242,7 +248,7 @@ func test_save() -> void:
 	check("sonuçta çıkan ertesi günden başlar", loaded.day == 2 and loaded.run_total == quota + 200 and loaded.phase == Phase.LOBBY)
 	loaded.advance()
 	loaded.tick(Tuning.HEIST_TIME)
-	check("yenilgi kaydı 1. gün", loaded.to_save() == { "day": 1, "run_total": 0, "best_day": 2 })
+	equal("yenilen aynı şatodan başlar", loaded.to_save().day, 2)
 	for bad: String in ["", "{yarım", "[]", '{"version":1}', '{"version":99,"day":1,"run_total":0,"best_day":1}',
 			'{"version":1,"day":"üç","run_total":0,"best_day":1}', '{"version":1,"day":-4,"run_total":0,"best_day":1}']:
 		_write_raw(bad)

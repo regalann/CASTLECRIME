@@ -1,17 +1,20 @@
 class_name RunState
 extends RefCounted
-## Gün akışı: lobi, soygun, sonuç. Yalnızca host'ta tutulur, sinyal yaymaz; onu GameDirector yapar.
-## Kuralların gerekçesi: docs/satolar.md, 1. bölüm.
+## Gecenin akışı: üs (lobi), yol, soygun, sonuç. Yalnızca host'ta tutulur, sinyal yaymaz; onu GameDirector yapar.
+## Kuralların gerekçesi: docs/us.md ve docs/satolar.md, 1. bölüm.
 
 const Phase := EventBus.Phase
 
 var phase := Phase.LOBBY
+## Gecenin şatosu; lobide haritadan seçilir.
 var day := 1
 ## Bugün arabaya konan eşyaların değeri.
 var total := 0
-## 1. günden beri başarıyla biten soygunların toplamı.
+## Bugüne kadar hedefi tutan soygunların toplamı.
 var run_total := 0
+## Açık olan son şato: geçilenlerin bir fazlası. On şato da geçildiyse 11.
 var best_day := 1
+var hideout := Hideout.new()
 var time_left := 0.0
 ## Rafların yüksekliğini belirleyen kişi sayısı. Lobide hedefle birlikte değişir; soygunda yalnızca düşer,
 ## çünkü ayrılan geri dönünce raflar yeniden yükselirse eşyalar kalanların elinden kaçar.
@@ -38,7 +41,7 @@ func quota_met() -> bool:
 func set_player_count(count: int) -> bool:
 	var before := quota()
 	_players = count
-	if phase == Phase.LOBBY:
+	if phase in [Phase.LOBBY, Phase.TRAVEL]:
 		_counted = count
 		crew = count
 	elif phase == Phase.HEIST:
@@ -47,11 +50,39 @@ func set_player_count(count: int) -> bool:
 	return quota() != before
 
 
+func is_open(for_day: int) -> bool:
+	return for_day >= 1 and for_day <= last_open()
+
+
+func last_open() -> int:
+	return mini(best_day, Castles.count())
+
+
+## Hedefi daha önce tutmuş şato: sahibi artık tetiktedir.
+func is_robbed() -> bool:
+	return day < best_day
+
+
+func choose_castle(new_day: int) -> bool:
+	if phase != Phase.LOBBY or new_day == day or not is_open(new_day):
+		return false
+	day = new_day
+	return true
+
+
+## Üsten yola çıkılır; şato kurulunca advance() soygunu başlatır.
+func depart() -> bool:
+	if phase != Phase.LOBBY:
+		return false
+	phase = Phase.TRAVEL
+	return true
+
+
 ## Host "devam" dediğinde sıradaki evreye geçer. Geçiş yoksa false döner.
 ## Soygun, süre dolmadan yalnızca hedefe ulaşıldıysa bitirilebilir.
 func advance() -> bool:
 	match phase:
-		Phase.LOBBY:
+		Phase.LOBBY, Phase.TRAVEL:
 			_clear_day()
 			_players_at_start = _counted
 			time_left = Tuning.HEIST_TIME
@@ -62,8 +93,6 @@ func advance() -> bool:
 			_end_heist()
 		_:
 			day = _next_day()
-			if day == 1:
-				run_total = 0
 			_clear_day()
 			_counted = _players
 			crew = _players
@@ -71,14 +100,11 @@ func advance() -> bool:
 	return true
 
 
-## Sonuç ekranından sonra oynanacak gün: kazanan ilerler, kaybeden bölümünün başına döner,
-## son şatoyu geçen baştan başlar.
+## Sonuç ekranından sonra haritada seçili gelen şato: kazanana sıradaki, kaybedene aynısı, son şatoyu geçene ilki.
 func _next_day() -> int:
 	match phase:
 		Phase.RESULTS:
 			return day + 1
-		Phase.GAME_OVER:
-			return Castles.chapter_start(day)
 		Phase.VICTORY:
 			return 1
 	return day
@@ -130,11 +156,11 @@ func end_if_all_jailed(players: Array[int]) -> bool:
 ## Kayıt her zaman "bir sonraki lobi"yi gösterir: soygunun ortasında çıkan o güne baştan başlar,
 ## sonuç ekranında çıkan ne kazandığını kaybeder ne de yenilgiden kaçar.
 func to_save() -> Dictionary:
-	var next_day := _next_day()
 	return {
-		"day": next_day,
-		"run_total": 0 if next_day == 1 else run_total,
+		"day": _next_day(),
+		"run_total": run_total,
 		"best_day": best_day,
+		"hideout": hideout.to_dict(),
 	}
 
 
@@ -143,6 +169,7 @@ static func from_save(data: Dictionary) -> RunState:
 	s.day = mini(data.get("day", 1), Castles.count())
 	s.run_total = data.get("run_total", 0)
 	s.best_day = maxi(data.get("best_day", 1), s.day)
+	s.hideout = Hideout.from_dict(data.get("hideout", {}))
 	return s
 
 
@@ -150,9 +177,11 @@ func _end_heist() -> void:
 	time_left = 0.0
 	if quota_met():
 		run_total += total
-		best_day = maxi(best_day, mini(day + 1, Castles.count()))
+		hideout.win_night(total - quota())
+		best_day = maxi(best_day, day + 1)
 		phase = Phase.VICTORY if Castles.is_last_day(day) else Phase.RESULTS
 	else:
+		hideout.lose_night()
 		phase = Phase.GAME_OVER
 
 

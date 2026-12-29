@@ -4,7 +4,9 @@ extends RefCounted
 ## Her gün bir şatodur; phase_changed günü taşıdığı için her makine şatoyu buradan bulur.
 ## Sahne yolu levels/ içindedir: CastleList.scene_for_day(gün).
 
-## Yeni bir bölümün başladığı günler. Kaybeden ekip bölümünün başına döner.
+## CastleLoader.day ve castle_ready, üs kuruluyken bu değeri taşır.
+const HIDEOUT := 0
+## Yeni bir bölümün başladığı günler.
 const CHAPTER_STARTS := [1, 4, 7]
 
 ## "new" o şatoda tanıtılan, "back" önceki şatolardan geri gelen engellerdir.
@@ -37,14 +39,6 @@ static func obstacles(day: int) -> Array[StringName]:
 
 static func is_last_day(day: int) -> bool:
 	return day >= LIST.size()
-
-## Bu günde kaybeden ekibin döneceği gün.
-static func chapter_start(day: int) -> int:
-	var start := 1
-	for first: int in CHAPTER_STARTS:
-		if day >= first:
-			start = first
-	return start
 
 ## O günün şatosundaki bütün eşyaların toplam değeri, beş kişiye göre.
 static func loot_total(day: int) -> int:

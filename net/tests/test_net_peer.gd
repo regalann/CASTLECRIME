@@ -167,6 +167,7 @@ func test_send_failure_keeps_the_room() -> void:
 	link.ask(a, &"run", [Vector2(0, -1), 1.0])
 	await _wait(1.5)
 	check("oyuncu yürüyor", spawner.bodies[a].global_position.distance_to(Vector3(10, 0, 0)) > 3.0)
+	NetTestLink.settle(a)
 	peer.cut = true
 	check("dönmeyince oyuncu düşer", await _until(func() -> bool: return not Net.players.has(a), NetConfig.SILENCE_LIMIT + 3.0))
 	equal("host'un odası yine açık", ended, [])

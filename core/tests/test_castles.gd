@@ -22,11 +22,7 @@ func test_every_castle_is_different() -> void:
 			check("%s daha önce tanıtılmıştır" % tag, tag in seen)
 		seen.append_array(castle.new)
 
-func test_chapters() -> void:
-	equal("3. günde kaybeden", Castles.chapter_start(3), 1)
-	equal("4. günde kaybeden", Castles.chapter_start(4), 4)
-	equal("6. günde kaybeden", Castles.chapter_start(6), 4)
-	equal("10. günde kaybeden", Castles.chapter_start(10), 7)
+func test_last_day() -> void:
 	check("yalnızca 10. gün sondur", Castles.is_last_day(10) and not Castles.is_last_day(9))
 
 func test_quota_grows_and_scales() -> void:
