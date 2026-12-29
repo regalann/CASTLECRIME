@@ -25,6 +25,8 @@ func _ready() -> void:
 	_test_every_centimeter()
 	_test_giant_and_dwarf()
 	_test_sender()
+	_test_mic()
+	_test_changed_mic()
 	await _test_speaker()
 	await _test_walls()
 	await _test_network()
@@ -116,11 +118,12 @@ func _test_calibration() -> void:
 func _test_packet() -> void:
 	var audio := PackedByteArray([1, 2, 3])
 	for loudness: float in [Tuning.VOICE_WHISPER, Tuning.VOICE_NORMAL, Tuning.VOICE_SHOUT]:
-		var info := VoicePacket.decode(VoicePacket.encode(VoicePacket.FLAG_START, 70000, loudness, audio))
+		var info := VoicePacket.decode(VoicePacket.encode(VoicePacket.FLAG_START, 70000, loudness, Tuning.VOICE_NORMAL, audio))
 		check("paket şiddeti", absf(info.loudness - loudness) < loudness * 0.05, info)
+		check("paket erimi", absf(info.reach - Tuning.VOICE_NORMAL) < Tuning.VOICE_NORMAL * 0.05, info)
 		check("paket sırası", info.sequence == 70000 & 0xFFFF)
 	check("kısa paket atılır", VoicePacket.decode(PackedByteArray([1, 2])).is_empty())
-	check("boş ses atılır", VoicePacket.decode(PackedByteArray([0, 0, 0, 0])).is_empty())
+	check("boş ses atılır", VoicePacket.decode(PackedByteArray([0, 0, 0, 0, 0])).is_empty())
 	var huge := PackedByteArray()
 	huge.resize(5000)
 	check("dev paket atılır", VoicePacket.decode(huge).is_empty())
@@ -404,6 +407,123 @@ func _test_sender() -> void:
 	s.force_open = true
 	check("bas-konuşta tuşla gönderilir", s.push(stereo(voice(TALK_HZ, 0.5, -20.0))).size() > 20)
 
+## AudioServer'ın mikrofon tarafının taklidi. Gerçeği gibi, kopan mikrofona kendiliğinden bağlanmaz.
+class FakeMicDriver:
+	var rate := 48000.0
+	var plugged := true
+	var allowed := true            # Windows'ta mikrofon izni kapalıysa liste dolu ama açılmaz
+	var tries := 0
+	var _active := false
+	var _heard := PackedVector2Array()
+	var _time := 0.0
+
+	func set_input_device_active(on: bool) -> Error:
+		tries += int(on)
+		_active = on and plugged and allowed
+		_heard.clear()
+		return OK if _active == on else FAILED
+
+	func lose() -> void:
+		_active = false
+
+	func get_input_mix_rate() -> float:
+		return rate
+
+	func get_input_device_list() -> PackedStringArray:
+		return ["Default", "Kulaklık"] if plugged else ["Default"]
+
+	func get_input_frames_available() -> int:
+		return _heard.size()
+
+	func get_input_frames(frames: int) -> PackedVector2Array:
+		var out := _heard.slice(0, frames)
+		_heard = _heard.slice(frames)
+		return out
+
+	func pass_time(seconds: float) -> void:
+		for i in int(rate * seconds) if _active else 0:
+			_time += 1.0 / rate
+			_heard.append(Vector2.ONE * sin(_time * TALK_HZ * TAU) * 0.1)
+
+## Mikrofonu saniyede 20 kareyle okur, gelen kare sayısını döndürür.
+func _listen(mic: VoiceMic, driver: FakeMicDriver, seconds: float) -> int:
+	var got := 0
+	for i in roundi(seconds * 20.0):
+		driver.pass_time(0.05)
+		got += mic.read(0.05).size()
+	return got
+
+func _test_mic() -> void:
+	var driver := FakeMicDriver.new()
+	var mic := VoiceMic.new(driver)
+	mic.open()
+	check("mikrofonun her karesi gelir", _listen(mic, driver, 2.0) == 96000)
+	driver.pass_time(3.0)
+	var late := mic.read(3.0)
+	check("oyun takılınca eski ses atılır", late.size() == int(driver.rate * VoiceMic.FRESH_SECONDS)
+			and is_equal_approx(late[-1].x, sin(driver._time * TALK_HZ * TAU) * 0.1), late.size())
+
+	driver.lose()
+	check("kopan mikrofon yeniden açılır", _listen(mic, driver, 5.0) > 48000)
+	driver.lose()
+	driver.plugged = false
+	driver.tries = 0
+	_listen(mic, driver, 120.0)
+	check("mikrofon yokken gittikçe seyrek dener", driver.tries >= 4 and driver.tries <= 8 and mic.error != OK, driver.tries)
+	driver.plugged = true
+	check("takılınca hemen açılır", _listen(mic, driver, 5.0) > 48000 and mic.error == OK)
+
+	driver.allowed = false
+	driver.lose()
+	_listen(mic, driver, 60.0)
+	driver.allowed = true
+	check("izin verilince açılır", _listen(mic, driver, VoiceMic.RETRY_MAX + 2.0) > 48000 and mic.error == OK)
+
+	var closed := VoiceMic.new(FakeMicDriver.new())
+	closed._driver.plugged = false
+	closed.open()
+	check("oyun mikrofonsuz açılırsa hata görünür", closed.error != OK)
+	closed._driver.plugged = true
+	check("sonradan takılan mikrofon açılır", _listen(closed, closed._driver, 5.0) > 48000 and closed.error == OK)
+
+## Bluetooth kulaklık takılınca mikrofonun hızı 48'den 16 kHz'e iner; ses hızlanıp incelmemeli.
+func _test_changed_mic() -> void:
+	var driver := FakeMicDriver.new()
+	var chat := PacketTap.new()
+	chat.mic = VoiceMic.new(driver)
+	add_child(chat)
+	chat.set_process(false)
+	for rate: float in [48000.0, 16000.0]:
+		driver.rate = rate
+		for i in 40:
+			if i == 20:
+				chat.packets.clear()
+			driver.pass_time(0.05)
+			chat._process(0.05)
+		var heard := PackedFloat32Array()
+		for packet in chat.packets:
+			heard.append_array(VoiceCodec.decode(packet, VoicePacket.HEADER_SIZE))
+		var pitch := pitch_of(heard, VoiceCodec.SAMPLE_RATE)
+		check("%.0f Hz mikrofonda perde değişmez" % rate, chat.packets.size() == 50 and absf(pitch / TALK_HZ - 1.0) < 0.02,
+				[chat.packets.size(), pitch])
+	chat.free()
+
+## Yollanacak paketleri tutar.
+class PacketTap extends VoiceChat:
+	var packets: Array[PackedByteArray] = []
+
+	func _send(new_packets: Array[PackedByteArray]) -> void:
+		packets.append_array(new_packets)
+
+## Gelen paketlerin sıra numaralarını tutar.
+class Recorder extends VoiceSpeaker:
+	var sequences: Array = []
+
+	func receive(packet: PackedByteArray) -> void:
+		if packet.size() >= VoicePacket.HEADER_SIZE:
+			sequences.append(packet.decode_u16(1))
+		super(packet)
+
 ## Hoparlör, paketlerin bir kısmı hiç gelmese de konuşmanın başını ve sonunu doğru anlar.
 func _test_speaker() -> void:
 	var speaker := VoiceSpeaker.new()
@@ -508,9 +628,23 @@ func _test_network() -> void:
 	var announced: Array = []
 	var listen := func(peer_id: int, talking: bool) -> void: announced.append([peer_id, talking])
 	EventBus.talking_changed.connect(listen)
-	var speaker := chats[2].get_speaker(ids[1])
+	var speaker := Recorder.new()
+	speaker.peer_id = ids[1]
+	speaker.body = bodies[1]
+	chats[2].get_speaker(ids[1]).queue_free()
+	chats[2]._speakers[ids[1]] = speaker
+	chats[2].add_child(speaker)
 	var capture := AudioEffectCapture.new()
 	AudioServer.add_bus_effect(AudioServer.get_bus_index(speaker._bus), capture)
+
+	# İki dinleyen var, konuşan yalnızca host'a yollar: ses kaç kişiyle oynanırsa oynansın bir kopya yükler.
+	var line: ENetConnection = (talker.multiplayer.multiplayer_peer as ENetMultiplayerPeer).host
+	line.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA)
+	var first_block := talker.sender._sequence
+	await _talk(talker, 0.6, VoiceRules.DB_NORMAL, null)
+	var copies := line.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA) \
+			/ float((talker.sender._sequence - first_block) * (VoicePacket.HEADER_SIZE + VoiceCodec.BLOCK_BYTES))
+	check("istemci tek kopya yollar", copies > 0.9 and copies < 1.4, copies)
 
 	for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX]:
 		EventBus.height_changed.emit(ids[1], height)
@@ -554,10 +688,12 @@ func _test_network() -> void:
 
 	# Menzilin ucuna yakın dinleyici ilk heceyi de almalı.
 	bodies[2].position = bodies[1].position + Vector3(0, 0, VoiceRules.audible_range(Tuning.VOICE_NORMAL) * 0.9)
-	var first_missing := speaker._expected
+	var next := talker.sender._sequence
+	speaker.sequences.clear()
 	await _talk(talker, 0.1, VoiceRules.DB_NORMAL, null)
-	check("uzaktaki dinleyici ilk heceyi kaçırmaz", chats[2].is_talking(ids[1])
-			and speaker._expected > first_missing and speaker.lost_blocks == 0, [first_missing, speaker._expected])
+	await get_tree().create_timer(0.05).timeout
+	check("uzaktaki dinleyici ilk heceyi kaçırmaz", speaker.sequences == range(next, talker.sender._sequence),
+			[next, speaker.sequences])
 	check("menzil ilk hecede açılır", speaker._range > VoiceRules.audible_range(Tuning.VOICE_NORMAL) * 0.8, speaker._range)
 	await _talk(talker, 0.6, -80.0, null)
 
@@ -566,7 +702,8 @@ func _test_network() -> void:
 	check("menzil dışına paket gitmez, host yine duyar",
 			not chats[2].is_talking(ids[1]) and chats[0].is_talking(ids[1]))
 	var before := speaker._expected
-	chats[2]._speakers[ids[1]].receive(PackedByteArray([9, 9]))
+	speaker.receive(PackedByteArray([9, 9]))
+	chats[2]._receive_from_host(PackedByteArray([9, 9]))
 	check("bozuk paket hoparlörü etkilemez", speaker._expected == before)
 	bodies[2].position = Vector3.ZERO
 	await _test_echo(chats, ids)
@@ -670,7 +807,7 @@ func _loud(x: PackedFloat32Array) -> bool:
 func _test_memory() -> void:
 	var memory := VoiceMemory.new()
 	memory.listeners = 1
-	var packet := VoicePacket.encode(0, 0, 1.0, PackedByteArray([1, 2, 3, 4]))
+	var packet := VoicePacket.encode(0, 0, 1.0, 1.0, PackedByteArray([1, 2, 3, 4]))
 	for t in range(0, 8000, 1000):
 		memory.add(5, t, packet)
 	memory.forget_old(8000)

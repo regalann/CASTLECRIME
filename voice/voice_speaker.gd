@@ -104,14 +104,8 @@ func receive(packet: PackedByteArray) -> void:
 		for i in REFILL_BLOCKS:
 			_queue(silence)
 	_last_block = block
-	_range = maxf(_range, VoiceRules.audible_range(maxf(loudness, _block_loudness(block))))
+	_range = maxf(_range, VoiceRules.audible_range(info.reach))
 	_queue(block)
-
-func _block_loudness(block: PackedFloat32Array) -> float:
-	var sum := 0.0
-	for s in block:
-		sum += s * s
-	return VoiceRules.loudness_from_db(linear_to_db(sqrt(sum / block.size() + 1e-12)))
 
 func _queued_frames() -> int:
 	return _capacity - _playback.get_frames_available()

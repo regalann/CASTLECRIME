@@ -142,7 +142,7 @@ func _finish() -> void:
 
 func _send(flags: int, audio: PackedByteArray) -> void:
 	var loudness := 0.0 if flags & VoicePacket.FLAG_END else Tuning.VOICE_SHOUT
-	var packet := VoicePacket.encode(flags, _sequence, loudness, audio)
+	var packet := VoicePacket.encode(flags, _sequence, loudness, loudness, audio)
 	_sequence = (_sequence + 1) & 0xFFFF
 	speaker.receive(packet)
 	if is_instance_valid(chat) and chat.is_connected_to_peers():
