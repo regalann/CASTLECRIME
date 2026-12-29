@@ -55,8 +55,8 @@ func _until(condition: Callable, seconds := 15.0) -> bool:
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
-func _exit_of(pid: int) -> int:
-	await _until(func() -> bool: return not OS.is_process_running(pid))
+func _exit_of(pid: int, seconds := 15.0) -> int:
+	await _until(func() -> bool: return not OS.is_process_running(pid), seconds)
 	return OS.get_process_exit_code(pid)
 
 ## Girenin numarası, giremezse 0. İlk hareketine kadar bekler: istemci girdiğini öğrenmeden baştan bağlanırsa

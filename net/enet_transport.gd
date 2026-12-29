@@ -3,8 +3,9 @@ extends NetTransport
 ## Doğrudan IP ile bağlantı. Geliştirme ve yerel ağ için.
 
 ## Fazladan bağlantı yeri. Dolu odaya gelen "oda dolu" cevabını alabilsin diye; bir de yarım kalan her deneme,
-## ENet vazgeçene kadar yarım dakika yer tutar.
-const SPARE_CONNECTIONS := 28
+## ENet vazgeçene kadar yarım dakika yer tutar. Oda 25 saniye donarken dört arkadaş 36 kez dener; 28 yetmedi, host
+## uyanınca kimse giremedi.
+const SPARE_CONNECTIONS := 120
 
 var port: int
 

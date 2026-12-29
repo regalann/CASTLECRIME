@@ -8,7 +8,9 @@ const MAX_HELLO_BYTES := 1024        # odaya girerken tanıtılan ad ve kimlik b
 ## Valve'ın herkese açık deneme numarası (Spacewar). Oyun Steam'e kaydedilince kendi numarası yazılır.
 const STEAM_APP_ID := 480
 
-const JOIN_TIMEOUT := 10.0           # sn, host'tan hiç cevap gelmezse istemci bu sürede vazgeçer
+# sn, host'tan hiç cevap gelmezse istemci bu sürede vazgeçer. Kısaltma: odayı o an kuran bilgisayar donmuş olabilir,
+# "kapıyı açan olmadı" yazısı da boşuna adres ve güvenlik duvarı arattırır. Beklemek istemeyen "Vazgeç"e basar.
+const JOIN_TIMEOUT := 30.0
 # sn, yavaş bilgisayar bir şatoyu ilk kez çizerken bu kadar donabilir: ekran kartı olmayanda ilk şato 47, ikinci günün
 # şatosu 13 sn sürdü. Kapıda cevap vermiş host, odaya yeni giren ve yeni şatoya yeni geçen bu kadar beklenir.
 const FIRST_RUN_LIMIT := 60.0

@@ -145,7 +145,8 @@ class LogCatcher extends Logger:
 
 func test_nobody_there() -> void:
 	var pid := _bot("Ada", port)
-	equal("oda yoksa vazgeçer", await _exit_of(pid), NetTestBot.exit_code(&"net_connect_failed"))
+	equal("oda yoksa vazgeçer", await _exit_of(pid, NetConfig.JOIN_TIMEOUT + 5.0),
+			NetTestBot.exit_code(&"net_connect_failed"))
 	check("bozuk adres hemen döner", Net.join("127.0.0.1:abc", "Ada") == ERR_CANT_CONNECT and Net.state == Net.State.OFFLINE)
 
 ## Steam'in yerine aynı bilgisayarda ENet açan sahtesi durur; geri kalan yol gerçektir.
