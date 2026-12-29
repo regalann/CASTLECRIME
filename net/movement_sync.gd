@@ -55,9 +55,9 @@ func expect(peer_id: int) -> void:
 	_silence[peer_id] = 0.0
 	_castle_ages[peer_id] = 0.0
 
-## Yeni şatoyu ilk kez çizen de donabilir, odaya yeni girmiş gibi beklenir.
+## Yeni şatoyu ya da üssü ilk kez çizen de donabilir, odaya yeni girmiş gibi beklenir.
 func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
-	if phase == EventBus.Phase.LOBBY:
+	if phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL]:
 		for id: int in _castle_ages:
 			_castle_ages[id] = 0.0
 

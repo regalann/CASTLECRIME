@@ -2,10 +2,12 @@ class_name NetPlayerSpawner
 extends Node3D
 ## Odadaki her oyuncu için bir gövde açar, ayrılanınkini siler. Oyun sahnesine bir tane konur.
 ## Doğma noktası oyuncunun slot'una göre seçilir; oyuncu noktanın +Z yönüne bakar.
-## Yeni şato kurulunca (EventBus.castle_ready) herkesi o şatonun doğma noktalarına koyar.
+## Şato ya da üs kurulunca (EventBus.castle_ready) herkesi oranın doğma noktalarına koyar.
 
 signal body_added(peer_id: int, body: PlayerBody)
 signal body_removed(peer_id: int)
+
+const NO_CASTLE := -1
 
 ## Kökü PlayerBody olan sahne. Yetkisi ve NetBody'si burada verilir.
 @export var player_scene: PackedScene
@@ -18,7 +20,7 @@ signal body_removed(peer_id: int)
 
 var bodies: Dictionary[int, PlayerBody] = {}
 
-var _castle_day := 0                      # bu makinede kurulu şatonun günü, yoksa 0
+var _castle_day := NO_CASTLE              # bu makinede kurulu şatonun günü, üsteyse Castles.HIDEOUT
 var _placed: Dictionary[int, bool] = {}   # host: bu şatoda kendi isteğiyle yerine konanlar
 var _captive: Dictionary[int, bool] = {}  # host: zindandakiler
 
@@ -65,7 +67,7 @@ func use_castle(day: int) -> void:
 
 ## Şatosunu host'tan geç kuran ya da sonradan katılan istemci, hazır olunca yerine konmak ister.
 func _request_placing() -> void:
-	if _castle_day > 0:
+	if _castle_day != NO_CASTLE:
 		Net.movement.request_placing(_castle_day)
 
 ## Şato başına bir kez: istek, zindandan kaçış yolu olmasın. Çıkıp giren tutsak, şatosu kurulmadan hücresine
