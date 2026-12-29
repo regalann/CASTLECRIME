@@ -105,6 +105,8 @@ signal talking_changed(peer_id: int, talking: bool)
 signal phase_changed(phase: Phase, day: int)
 signal loot_total_changed(total: int, quota: int)
 signal toast_requested(text_key: StringName)
+## Yalnızca bu makine için uyarı. toast_requested host'tan herkese gider; bu, oyuncunun kendi işiyle ilgilidir.
+signal own_toast_requested(text_key: StringName)
 ## Sinyali olmayan bir olayın sesi (kapı, kırılma, süt). cue: audio/sound_bank.gd. Her makinede yerel yayılır.
 signal sound_requested(cue: StringName, position: Vector3)
 # Üs (rules/hideout.gd); host karar verir. Tasarımı: docs/us.md

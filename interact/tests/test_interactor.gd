@@ -16,7 +16,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	for action: StringName in [Controls.INTERACT, Controls.USE_ITEM, Controls.DROP_ITEM, Controls.SLOT_2,
-			Controls.SLOT_5, Controls.SLOT_NEXT, Controls.SLOT_PREVIOUS]:
+			Controls.SLOT_5, Controls.SLOT_NEXT, Controls.SLOT_PREVIOUS, Controls.EMOTE]:
 		Input.action_release(action)
 
 func _look_at(point: Vector3) -> void:
@@ -55,6 +55,39 @@ func test_look_and_take() -> void:
 	for row: Array in [[Controls.SLOT_5, 4], [Controls.SLOT_NEXT, 0], [Controls.SLOT_PREVIOUS, 4], [Controls.SLOT_PREVIOUS, 3]]:
 		await _tap(row[0])
 		equal("%s ile gelinen cep" % row[0], stage.interaction.items.active_slot(1), row[1])
+
+## Çark açıkken sol tık seçim yapar; elindeki ganimet uçup gitmez.
+func test_click_in_the_emote_wheel_does_not_throw() -> void:
+	stage.add_child(Emoting.new())
+	var i := stage.low_item()
+	stage.interaction.items.take(1, i)
+	Input.action_press(Controls.EMOTE)
+	await frames(18)
+	await _tap(Controls.USE_ITEM)
+	equal("çark açıkken tık fırlatmaz", i.state, GameItem.State.HELD)
+	Input.action_release(Controls.EMOTE)
+	await frames(3)
+	await _tap(Controls.USE_ITEM)
+	check("çark kapanınca fırlatır", i.state != GameItem.State.HELD)
+
+## Kendini dışarıdan görürken eşya gözün önünde küçücük asılı kalmaz, gövdesinin yanında gerçek boyundadır.
+func test_held_loot_goes_to_the_body_while_seen_from_outside() -> void:
+	var i := stage.low_item()
+	stage.interaction.items.take(1, i)
+	await frames(5)
+	var small := i._model.scale.x
+	check("gözün önünde küçültülür", small < 1.0)
+	EventBus.player_emoted.emit(1, &"twerk")
+	await frames(ceili(OutsideCamera.MOVE_TIME * 60.0) + 5)
+	await process_frames(2)
+	near("dışarıdan gerçek boyunda", i._model.scale.x, 1.0, 0.001)
+	var gap := i.global_position - me.global_position
+	near("belinin hizasında", gap.y, me.body_height * 0.5, 0.1)
+	check("elinin uzağında değil: %.2f m" % Vector2(gap.x, gap.z).length(), Vector2(gap.x, gap.z).length() < 0.8)
+	EventBus.player_emoted.emit(1, &"")
+	await frames(ceili(OutsideCamera.MOVE_TIME * 60.0) + 5)
+	await process_frames(2)
+	near("bitince yine gözünün önünde", i._model.scale.x, small, 0.001)
 
 func test_too_high_tells_needed_height() -> void:
 	var i := stage.high_item()

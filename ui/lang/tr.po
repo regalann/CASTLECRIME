@@ -88,6 +88,9 @@ msgstr "Hedef tamam!"
 msgid "TOAST_GRABBED"
 msgstr "Tutuldun! Yardım çağır!"
 
+msgid "TOAST_EMOTE_HANDS_FULL"
+msgstr "Ellerin dolu"
+
 msgid "OWNER_LIGHT_SLEEP"
 msgstr "Uykusu hafif"
 
