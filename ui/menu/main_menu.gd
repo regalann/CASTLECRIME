@@ -19,6 +19,23 @@ var name_edit := StretchEdit.new()
 var address_edit := StretchEdit.new()
 ## Sol üst köşede; dil ayarlara girmeden değişsin.
 var language := LanguagePick.new()
+## Açılış resminin aynısı: kelimeler yok, mum ortada. Arkadaki gece ilk kez çizilirken oyun donabilir; oyuncu o sırada
+## hazır görünen ama kıpırdamayan bir menüye değil buna bakar.
+var asleep := false:
+	set(value):
+		if asleep == value:
+			return
+		asleep = value
+		for part: Control in [menu, name_edit, language]:
+			part.visible = not value
+		_candle.visible = value
+		backdrop.per_metre = 0.0 if value else 68.0   # rakamlar dile göre yazılır
+		title.set_process(not value)
+		if value:
+			backdrop.jump_light(_candle_foot() - Vector2(0.0, 90.0))
+		_refresh()
+		if visible and not value:
+			menu.grab_focus()
 ## Arkada menünün gecesi var.
 var over_scene := false:
 	set(value):
@@ -38,6 +55,7 @@ var _joining := false
 var _message := &""
 var _connect_began := 0
 var _fade: Tween
+var _candle := Control.new()
 
 
 func _init() -> void:
@@ -59,6 +77,9 @@ func _init() -> void:
 	address_edit.text_submitted.connect(func(address: String) -> void:
 		if address.strip_edges() != "":
 			_on_chosen(&"MENU_CONNECT"))
+	_candle.hide()
+	_candle.draw.connect(_draw_candle)
+	add_child(_candle)
 	add_child(language)
 	language.offset_left = 60.0
 	language.offset_top = 12.0
@@ -93,7 +114,7 @@ func show_message(key: StringName) -> void:
 
 
 func _refresh() -> void:
-	address_edit.visible = _joining
+	address_edit.visible = _joining and not asleep
 	menu.focus_neighbor_top = menu.get_path_to(address_edit if _joining else name_edit)
 	name_edit.focus_neighbor_bottom = name_edit.get_path_to(address_edit if _joining else menu)
 	if _message == &"MENU_CONNECTING":
@@ -106,6 +127,21 @@ func _refresh() -> void:
 			items.push_front(&"MENU_HOST_STEAM")
 		menu.set_items(items)
 	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if not asleep:
+		super(delta)
+
+
+func _candle_foot() -> Vector2:
+	return Vector2(size.x * 0.5, size.y - FLOOR + 6.0)
+
+
+func _draw_candle() -> void:
+	var ink := Ink.new(4.0)
+	Candle.draw(ink, _candle_foot(), 52.0, 26.0, 0.0)
+	ink.flush(_candle)
 
 
 func _on_chosen(key: StringName) -> void:
