@@ -29,6 +29,8 @@ AYRI EVLERDEN OYNAMAK
 4. Ötekiler oyunda "Katıl"a basıp oda kuranın ekranında "Uzaktakiler için
    adres" diye yazan adresi yazsın. Bu adres 26 ile başlar, oda kuranın
    Radmin penceresinde de yazar.
+Odayı, internetinin yükleme hızı en yüksek olan kursun. Beş kişi için en az
+3 Mbit/sn gerekir, azsa sesler kesilir. İki kişiye her internet yeter.
 Radmin kurmak istemezseniz oda kuranın modeminde UDP 24565 numaralı bağlantı
 noktası onun bilgisayarına yönlendirilmeli. Ötekiler onun internet adresini
 (IP) yazar.
@@ -37,6 +39,8 @@ GÜNÜ BİTİRMEK
 - Çaldıklarını arabanın arkasına götür, E ile yükle.
 - Hedef dolunca arabanın şoför kapısına git, E'yi basılı tut. Günü oda
   kuran da arkadaşları da bitirebilir.
+- Gecenin başındaki ve sonundaki filmi bir tuşa basıp geçersin. V geçmez,
+  film sürerken konuşabilirsiniz.
 
 SAKLANMAK
 - Dolaba, sandığa, yatağın altına ve perdeye E ile girip çıkarsın.
