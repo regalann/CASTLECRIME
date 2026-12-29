@@ -100,6 +100,24 @@ func test_every_mechanism_can_be_reached() -> void:
 		me.free()
 		friend.free()
 
+## Odanın köşesindeki kapının kanadı, açılınca yan duvara paralel durur; içine girmez.
+func test_open_leaves_stay_out_of_the_walls() -> void:
+	for day: int in [6, 7]:
+		await _open(day)
+		var space := stage.get_world_3d().direct_space_state
+		var query := PhysicsPointQueryParameters3D.new()
+		query.collision_mask = BodyTuning.LAYER_WORLD
+		for marker in stage.level.markers(LevelMarker.Kind.DOOR):
+			var door := _thing("door", marker) as Door
+			if door == null:
+				continue
+			door.start_open()
+			for hinge in door._hinges:
+				var width: float = door.opening.x / door._leaf_count() * hinge.get_meta(&"side")
+				for part: float in [0.5, 0.7, 0.95]:
+					query.position = hinge.global_transform * Vector3(width * part, 1.5, 0.0)
+					check("%d. şato, %s: kanat duvarın içinde" % [day, door.name], space.intersect_point(query, 1).is_empty())
+
 func test_chandelier_burns_for_a_while() -> void:
 	await _open(4)
 	await _tall(me)
