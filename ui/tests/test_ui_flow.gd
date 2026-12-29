@@ -752,6 +752,21 @@ func test_way_out_is_told_until_the_first_trip() -> void:
 	check("yeni odada yine yazar", ui.hud.hideout.shows_way_out)
 
 
+## Askıdan şapka seçen, göstergelerde de onunla görünür; kazağının rengi değişmez.
+func test_chosen_hat_reaches_the_crew_book() -> void:
+	_heist()
+	equal("seçmeyen kendi sırasının şapkasını takar", ui.book.local().hat, ui.book.local().slot)
+	session.hats[1] = 4
+	session.roster_changed.emit()
+	equal("seçilen şapka", ui.book.local().hat, 4)
+	equal("kazak aynı", ui.book.local().slot, 0)
+	Net.players[7] = NetPlayer.new(7, "Ada", 3, false, 1)
+	var roster := NetSession.new()
+	equal("gerçek ağdan da gelir", [roster.roster()[7].slot, roster.roster()[7].hat], [3, 1])
+	Net.players.erase(7)
+	roster.free()
+
+
 func test_result_tells_what_the_stash_got() -> void:
 	_heist()
 	_hideout(200)

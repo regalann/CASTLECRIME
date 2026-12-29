@@ -86,11 +86,12 @@ func _draw() -> void:
 		_slice(ink, i, _outer(i))
 	ink.flush(self)
 	var me := book.local() if book else null
-	var slot := me.slot if me else 0
+	if me == null:
+		me = CrewBook.Member.new()
 	for i in Emotes.ALL.size():
-		_content(i, slot)
+		_content(i, me)
 	var face := Ink.new(4.0)
-	ThiefFigure.head(face, Vector2(0.0, 42.0) + _look * 10.0, 190.0 * minf(grown, 100.0) / 100.0, slot, 0.5 if picked() != &"" else 0.0,
+	ThiefFigure.head(face, Vector2(0.0, 42.0) + _look * 10.0, 190.0 * minf(grown, 100.0) / 100.0, me.hat, 0.5 if picked() != &"" else 0.0,
 		_look)
 	face.flush(self)
 
@@ -114,7 +115,7 @@ func _slice(ink: Ink, slice: int, outer: float) -> void:
 
 
 ## Resim ve ad. Üst dilimlerde ad resmin üstünde, ötekilerde altındadır: dilimin geniş yerine düşer.
-func _content(slice: int, slot: int) -> void:
+func _content(slice: int, me: CrewBook.Member) -> void:
 	var tall := _slices.value[slice]
 	if tall < 30.0:
 		return
@@ -131,7 +132,7 @@ func _content(slice: int, slot: int) -> void:
 	var ink := Ink.new(0.0)
 	ink.disc(art, Vector2.ONE * _ART * grow, UiPalette.CREAM if chosen else UiPalette.CREAM_DIM, 12, false)
 	ink.flush(self)
-	EmoteArt.draw(self, Emotes.ALL[slice], art, _ART * 0.92 * grow, slot, _time if chosen else 0.0)
+	EmoteArt.draw(self, Emotes.ALL[slice], art, _ART * 0.92 * grow, me, _time if chosen else 0.0)
 	_name.fill = UiPalette.INK if chosen else UiPalette.CREAM
 	_name.edge_width = 0.0 if chosen else 3.0
 	var y := art.y - _ART * grow - text_tall + step - 8.0 if up else art.y + _ART * grow + step

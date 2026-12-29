@@ -85,14 +85,14 @@ func _draw_member(ink: Ink, member: CrewBook.Member, foot: Vector2) -> void:
 		mouth = 0.35 + 0.65 * absf(sin(_time * 9.0 * HeightRules.voice_pitch(height)))
 	var look := Vector2(roundf(sin(_time * 0.7 + seed)), 0.0)
 	var blink := fmod(_time + seed * 0.9, 4.3) < 0.13 and not UiSettings.reduce_motion
-	var top := foot.y - (shown + _hat_height(member.slot)) * per_metre
+	var top := foot.y - (shown + _hat_height(member.hat)) * per_metre
 	if member.hidden:
 		_draw_hidden(ink, member, foot, look, blink)
-		top = foot.y - (0.82 + _hat_height(member.slot)) * per_metre
+		top = foot.y - (0.82 + _hat_height(member.hat)) * per_metre
 	else:
 		if member.grabbed and not UiSettings.reduce_motion:
 			foot.x += sin(_time * 40.0) * 0.03 * per_metre
-		ThiefFigure.draw(ink, foot, per_metre, shown, member.slot, mouth, look, blink)
+		ThiefFigure.draw(ink, foot, per_metre, shown, member.slot, member.hat, mouth, look, blink)
 		ink.flush(self)
 	if member.caught:
 		top = minf(top, foot.y - 1.95 * per_metre)
@@ -105,8 +105,8 @@ func _draw_member(ink: Ink, member: CrewBook.Member, foot: Vector2) -> void:
 		StretchType.draw(self, "!", foot + Vector2(0.34, -shown * 0.5) * per_metre, per_metre * 0.5, _name, [130.0])
 
 
-static func _hat_height(slot: int) -> float:
-	return [0.15, 0.14, 0.30, 0.09, 0.22][posmod(slot, 5)]
+static func _hat_height(hat: int) -> float:
+	return [0.15, 0.14, 0.30, 0.09, 0.22][posmod(hat, 5)]
 
 
 func _draw_labels(member: CrewBook.Member, x: float, y: float) -> void:
@@ -148,7 +148,7 @@ func _fit(text: String, room: float) -> String:
 
 ## Sandığın arkasından bakan gözler.
 func _draw_hidden(ink: Ink, member: CrewBook.Member, foot: Vector2, look: Vector2, blink: bool) -> void:
-	ThiefFigure.head(ink, foot + Vector2(0, -0.42) * per_metre, per_metre, member.slot, 0.0, look, blink)
+	ThiefFigure.head(ink, foot + Vector2(0, -0.42) * per_metre, per_metre, member.hat, 0.0, look, blink)
 	ink.flush(self)
 	var box := Rect2(foot.x - 0.38 * per_metre, foot.y - 0.56 * per_metre, 0.76 * per_metre, 0.56 * per_metre)
 	ink.box(box, UiPalette.WOOD, 0.04 * per_metre)

@@ -6,7 +6,8 @@ extends Node
 class Member:
 	var peer_id := 0
 	var name := ""
-	var slot := 0
+	var slot := 0             # kazağın rengi
+	var hat := 0              # ThiefView.HATS'taki sırası; üsteki askıdan değişir
 	var ready := false
 	var height := Tuning.HEIGHT_BASE
 	var talking := false
@@ -42,7 +43,7 @@ func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
 
 
-## roster: peer_id -> { name, slot, ready }
+## roster: peer_id -> { name, slot, hat, ready }
 func set_roster(roster: Dictionary, my_id: int) -> void:
 	local_id = my_id
 	for id: int in _known.keys():
@@ -53,6 +54,7 @@ func set_roster(roster: Dictionary, my_id: int) -> void:
 		var member := _member(id)
 		member.name = roster[id].name
 		member.slot = roster[id].slot
+		member.hat = roster[id].hat
 		member.ready = roster[id].ready
 		members.append(member)
 	members.sort_custom(func(a: Member, b: Member) -> bool: return a.slot < b.slot)

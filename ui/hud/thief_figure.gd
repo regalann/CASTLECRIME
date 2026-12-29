@@ -9,7 +9,7 @@ const _ANKLE := 0.10
 
 
 ## foot: iki ayağın ortası. mouth: 0 kapalı, 1 açık. look: bakış yönü, -1..1.
-static func draw(ink: Ink, foot: Vector2, per_metre: float, height: float, slot: int,
+static func draw(ink: Ink, foot: Vector2, per_metre: float, height: float, slot: int, hat: int,
 		mouth := 0.0, look := Vector2.ZERO, blink := false) -> void:
 	var k := (height - _HEAD - _ANKLE) / (Tuning.HEIGHT_BASE - _HEAD - _ANKLE)
 	var at := Transform2D(0.0, Vector2(per_metre, -per_metre), 0.0, foot)
@@ -40,11 +40,11 @@ static func draw(ink: Ink, foot: Vector2, per_metre: float, height: float, slot:
 			Vector2(b.x, y.call(b.y)), Vector2(-b.x, y.call(b.y))]), jersey if i % 2 == 0 else UiPalette.CREAM)
 	ink.box(_rect(at, -0.075, y.call(1.33), 0.15, maxf(y.call(1.45) - y.call(1.33), 0.02) + 0.03), UiPalette.SKIN)
 
-	head(ink, at * Vector2(0.0, height - _HEAD), per_metre, slot, mouth, look, blink)
+	head(ink, at * Vector2(0.0, height - _HEAD), per_metre, hat, mouth, look, blink)
 
 
-## chin: çenenin orta noktası.
-static func head(ink: Ink, chin: Vector2, per_metre: float, slot: int, mouth := 0.0, look := Vector2.ZERO,
+## chin: çenenin orta noktası. hat: CrewBook.Member.hat.
+static func head(ink: Ink, chin: Vector2, per_metre: float, hat: int, mouth := 0.0, look := Vector2.ZERO,
 		blink := false) -> void:
 	var at := Transform2D(0.0, Vector2(per_metre, -per_metre), 0.0, chin)
 	for side: float in [-1.0, 1.0]:
@@ -62,11 +62,11 @@ static func head(ink: Ink, chin: Vector2, per_metre: float, slot: int, mouth := 
 	var open := 0.012 + 0.06 * mouth
 	ink.box(_rect(at, -0.06, 0.075 - open, 0.12, open * 2.0), UiPalette.SHOE, open * per_metre * 0.6, false)
 	ink.disc(at * Vector2(0.0, 0.165), Vector2(0.045, 0.04) * per_metre, UiPalette.SKIN_DARK, 6, false)
-	_hat(ink, at, per_metre, slot)
+	_hat(ink, at, per_metre, hat)
 
 
-static func _hat(ink: Ink, at: Transform2D, per_metre: float, slot: int) -> void:
-	match posmod(slot, 5):
+static func _hat(ink: Ink, at: Transform2D, per_metre: float, hat: int) -> void:
+	match posmod(hat, 5):
 		0:  # bere
 			ink.shape(at * PackedVector2Array([Vector2(-0.19, 0.40), Vector2(0.19, 0.40), Vector2(0.15, 0.51),
 				Vector2(0.06, 0.55), Vector2(-0.06, 0.55), Vector2(-0.15, 0.51)]), UiPalette.CHARCOAL)

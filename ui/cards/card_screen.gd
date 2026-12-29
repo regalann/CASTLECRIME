@@ -472,7 +472,7 @@ func _draw_badge(player: int) -> void:
 		CardArt.draw_guest(self, chair, at, BADGE * 0.62 * grow)
 	else:
 		var member := book.by_id(id)
-		ThiefFigure.head(ink, at + Vector2(0, 40.0 * grow), 190.0 * grow, member.slot if member else 0)
+		ThiefFigure.head(ink, at + Vector2(0, 40.0 * grow), 190.0 * grow, member.hat if member else 0)
 	if active:
 		var left := clampf(1.0 - _turn_for / CardTable.PLAYER_THINKS, 0.0, 1.0)
 		Candle.draw(ink, at + Vector2(-92.0 * outward, 46.0), 14.0 + 62.0 * left, 18.0, _time)

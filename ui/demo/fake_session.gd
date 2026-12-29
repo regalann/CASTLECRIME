@@ -11,6 +11,8 @@ const NAMES: Array[String] = ["Mert", "Ayşe", "Can", "Zeynep", "Deniz"]
 var crew := NAMES.size()
 var away := ""
 var invites := 0
+## Askıdan şapka seçenler: kimlik -> şapka.
+var hats: Dictionary[int, int] = {}
 var _active := false
 var _host := true
 var _name := NAMES[0]
@@ -66,7 +68,7 @@ func roster() -> Dictionary:
 	var out := {}
 	if _active:
 		for i in crew:
-			out[i + 1] = { "name": _name if i == 0 else NAMES[i], "slot": i, "ready": _ready_ids.get(i + 1, i % 2 == 0) }
+			out[i + 1] = { "name": _name if i == 0 else NAMES[i], "slot": i, "hat": hats.get(i + 1, i), "ready": _ready_ids.get(i + 1, i % 2 == 0) }
 	return out
 
 
