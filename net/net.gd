@@ -38,7 +38,9 @@ var _seats: Dictionary[String, int] = {}    # host: kimlik -> o kişinin son pee
 var _windows: Dictionary[int, int] = {}     # host: oyun penceresi -> son bağlantısının peer_id'si
 var _attempt := 0
 var _join_time := 0.0                       # sn, katılmak istenen andan beri
+var _answered := false                      # katılırken host bir kez olsun cevap verdi
 var _unanswered := 0.0                      # sn, girerken host'tan gelen son haberden beri
+var _patience := 0.0                        # sn, _unanswered bunu geçince baştan bağlanılır; 0 ise bağlanılmaz
 var _hosting := false
 var _in_join := false
 var _since_note := 0.0
@@ -46,7 +48,7 @@ var _since_note := 0.0
 func _ready() -> void:
 	_api = multiplayer as SceneMultiplayer
 	_api.auth_callback = _on_auth_data
-	_api.auth_timeout = NetConfig.JOIN_TIMEOUT
+	_api.auth_timeout = NetConfig.FIRST_RUN_LIMIT
 	_api.peer_authenticating.connect(_on_peer_authenticating)
 	_api.peer_authentication_failed.connect(_on_peer_authentication_failed)
 	_api.peer_connected.connect(_on_peer_connected)
@@ -89,6 +91,8 @@ func join(address: String, player_name: String, via: NetTransport = transport) -
 	_my_name = player_name
 	_address = address
 	_join_time = 0.0
+	_answered = false
+	_patience = via.retry_after
 	state = State.CONNECTING
 	_attempt += 1
 	_in_join = true
@@ -115,10 +119,12 @@ func _connect_to(address: String, attempt: int) -> void:
 func _watch_join(delta: float) -> void:
 	_join_time += delta
 	_unanswered += delta
-	if _join_time > NetConfig.JOIN_TIMEOUT:
+	if _join_time > (NetConfig.FIRST_RUN_LIMIT if _answered else NetConfig.JOIN_TIMEOUT):
 		_end(REASON_FAILED)
-	elif _link.retry_after > 0.0 and _unanswered > _link.retry_after:
+	elif _patience > 0.0 and _unanswered > _patience:
 		NetLog.write("Cevap gelmedi, yeniden bağlanılıyor")
+		if _answered:
+			_patience *= 2.0
 		_api.multiplayer_peer.close()
 		_connect_to(_address, _attempt)
 
@@ -175,6 +181,7 @@ func _on_peer_authenticating(peer_id: int) -> void:
 		NetLog.write("%d kapıda" % peer_id)
 	else:
 		NetLog.write("Odayı kuran cevap verdi")
+		_answered = true
 		_unanswered = 0.0
 		_api.send_auth(peer_id, var_to_bytes([_version(), _my_name, identity, _window]))
 
@@ -184,7 +191,8 @@ func _on_auth_data(peer_id: int, data: PackedByteArray) -> void:
 		return
 	var answer := data.get_string_from_utf8()
 	if answer.is_empty():
-		_unanswered = -_link.retry_after  # yavaş bilgisayar bizi odaya eklerken donabilir, iki kat beklenir
+		_unanswered = 0.0
+		_patience *= 2.0  # yavaş bilgisayar bizi odaya eklerken donabilir
 		_api.complete_auth(peer_id)
 	else:
 		# Çağrının içinde bağlantı kapatılmaz.
@@ -283,12 +291,12 @@ func _physics_process(delta: float) -> void:
 		return
 	_note_quality(delta)
 	if not _hosting:
-		if movement.silent_for(HOST_ID) > NetConfig.SILENCE_LIMIT:
+		if movement.is_lost(HOST_ID):
 			NetLog.write("Odayı kurandan haber gelmiyor")
 			_end(REASON_HOST_LOST)
 		return
 	for id: int in players.keys():
-		if movement.silent_for(id) > NetConfig.SILENCE_LIMIT:
+		if movement.is_lost(id):
 			NetLog.write("%s adlı oyuncudan haber gelmiyor" % players[id].name)
 			_drop(id)
 
