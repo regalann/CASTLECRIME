@@ -11,7 +11,7 @@ var port := 0
 var pids: Array[int] = []
 
 func before_each() -> void:
-	port = randi_range(20000, 40000)
+	port = NetTestLink.free_port()
 	Net.transport = EnetTransport.new(port)
 	link = NetTestLink.open(get_tree())
 	main = MainBot.open_main(get_tree())

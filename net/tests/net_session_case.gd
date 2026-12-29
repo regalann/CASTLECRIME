@@ -13,8 +13,8 @@ var spawner: NetPlayerSpawner
 var noises: Array = []
 
 func before_each() -> void:
-	port = randi_range(20000, 40000)
-	bad_port = port + 1
+	port = NetTestLink.free_port()
+	bad_port = NetTestLink.free_port()
 	Net.transport = EnetTransport.new(port)
 	link = NetTestLink.open(get_tree())
 	spawner = NetTestBot.make_spawner()
@@ -59,12 +59,20 @@ func _exit_of(pid: int) -> int:
 	await _until(func() -> bool: return not OS.is_process_running(pid))
 	return OS.get_process_exit_code(pid)
 
+## Girenin numarası, giremezse 0. İlk hareketine kadar bekler: istemci girdiğini öğrenmeden baştan bağlanırsa
+## numarası değişir.
 func _join(bot_name: String, to_port: int) -> int:
 	var before := Net.players.keys()
-	_bot(bot_name, to_port)
-	if not await _until(func() -> bool: return Net.players.size() > before.size()):
+	var pid := _bot(bot_name, to_port)
+	var arrived := func() -> int:
+		for id: int in Net.players:
+			if id not in before and Net.movement.silent_for(id) >= 0.0:
+				return id
 		return 0
-	return Net.players.keys().back()
+	if not await _until(func() -> bool: return arrived.call() != 0):
+		print("  %s giremedi: %s" % [bot_name, "hâlâ deniyor" if OS.is_process_running(pid)
+				else NetTestBot.reason_of(OS.get_process_exit_code(pid))])
+	return arrived.call()
 
 func _total() -> float:
 	var t := 0.0

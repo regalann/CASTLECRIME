@@ -5,6 +5,8 @@ extends Node
 var delay_ms := 80.0   # tek yön
 var jitter_ms := 30.0
 var loss := 0.05
+## Bu paket kaybolsun mu? Test kendi kuralını koyabilir: func(kaçıncı bağlantı, host'tan mı) -> bool
+var loses := func(_link: int, _from_host: bool) -> bool: return randf() < loss
 
 var _server := UDPServer.new()
 var _target_port: int
@@ -21,9 +23,9 @@ func _process(_delta: float) -> void:
 		var upstream := PacketPeerUDP.new()
 		upstream.connect_to_host("127.0.0.1", _target_port)
 		_links.append([_server.take_connection(), upstream])
-	for link: Array in _links:
-		_carry(link[0], link[1])
-		_carry(link[1], link[0])
+	for i in _links.size():
+		_carry(i, _links[i][0], _links[i][1], false)
+		_carry(i, _links[i][1], _links[i][0], true)
 	var now := Time.get_ticks_msec()
 	var waiting: Array = []
 	for item: Array in _queue:
@@ -33,8 +35,8 @@ func _process(_delta: float) -> void:
 			waiting.append(item)
 	_queue = waiting
 
-func _carry(from: PacketPeerUDP, to: PacketPeerUDP) -> void:
+func _carry(link: int, from: PacketPeerUDP, to: PacketPeerUDP, from_host: bool) -> void:
 	while from.get_available_packet_count() > 0:
 		var packet := from.get_packet()
-		if randf() >= loss:
+		if not loses.call(link, from_host):
 			_queue.append([Time.get_ticks_msec() + delay_ms + randf() * jitter_ms, to, packet])

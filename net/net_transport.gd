@@ -5,6 +5,8 @@ extends RefCounted
 
 ## create_client null döndürünce session_ended ile bildirilecek neden.
 var failure := &"net_connect_failed"
+## Girerken host'tan bu kadar sn haber gelmezse bağlantı baştan kurulur. 0 ise kurulmaz.
+var retry_after := 0.0
 
 func create_host() -> MultiplayerPeer:
 	return null

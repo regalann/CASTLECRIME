@@ -65,10 +65,9 @@ func test_blackout_on_a_fast_network() -> void:
 func test_player_who_never_moved() -> void:
 	Net.host("Host")
 	EventBus.player_joined.connect(func(_id: int) -> void: OS.kill(pids.pop_back()), CONNECT_ONE_SHOT)
-	var a := await _join("Ada", port)
-	check("istemci girdi", a != 0)
-	if a == 0:
-		return
+	_bot("Ada", port)
+	check("istemci girdi", await _until(func() -> bool: return Net.players.size() == 2))
+	var a: int = Net.players.keys().back()
 	near("ilk hareketine kadar tanınan süre", NetConfig.SILENCE_LIMIT - Net.movement.silent_for(a), NetConfig.FIRST_MOVE_LIMIT, 1.0)
 	Net.movement._silence[a] = NetConfig.SILENCE_LIMIT - 0.5
 	check("süresi dolunca düşer", await _until(func() -> bool: return not Net.players.has(a), 2.0))

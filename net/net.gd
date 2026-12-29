@@ -31,9 +31,14 @@ var _link: NetTransport  # bu oturumun yolu
 ## Oturum bir paketin ya da sinyalin içinde kapatılabilir; motor bu nesneyi o sırada hâlâ kullanıyor, silinmesin.
 var _closed_peer: MultiplayerPeer
 var _my_name := ""
+var _address := ""
+var _window := randi()                      # bu oyun penceresinin numarası, yalnızca host'a gönderilir
 var _admitted: Dictionary[int, Array] = {}  # kabul edilmiş, bağlantısı tamamlanmamış: id -> [ad, kimlik]
 var _seats: Dictionary[String, int] = {}    # host: kimlik -> o kişinin son peer_id'si
+var _windows: Dictionary[int, int] = {}     # host: oyun penceresi -> son bağlantısının peer_id'si
 var _attempt := 0
+var _join_time := 0.0                       # sn, katılmak istenen andan beri
+var _unanswered := 0.0                      # sn, girerken host'tan gelen son haberden beri
 var _hosting := false
 var _in_join := false
 var _since_note := 0.0
@@ -82,17 +87,17 @@ func join(address: String, player_name: String, via: NetTransport = transport) -
 	NetLog.write("Bağlanılıyor: %s. %s" % [address, _about_me()])
 	_link = via
 	_my_name = player_name
+	_address = address
+	_join_time = 0.0
 	state = State.CONNECTING
 	_attempt += 1
 	_in_join = true
 	_connect_to(address, _attempt)
 	_in_join = false
-	if state == State.OFFLINE:
-		return ERR_CANT_CONNECT
-	get_tree().create_timer(NetConfig.JOIN_TIMEOUT).timeout.connect(_on_join_timeout.bind(_attempt))
-	return OK
+	return ERR_CANT_CONNECT if state == State.OFFLINE else OK
 
 func _connect_to(address: String, attempt: int) -> void:
+	_unanswered = 0.0
 	var peer: MultiplayerPeer = await _link.create_client(address)
 	if state != State.CONNECTING or attempt != _attempt:
 		if peer:
@@ -103,6 +108,19 @@ func _connect_to(address: String, attempt: int) -> void:
 		state = State.OFFLINE  # hatayı join döndürür
 	else:
 		_end(_link.failure)
+
+## ENet cevapsız her paketi öncekinin iki katı bekleyip yineler. Art arda birkaç kayıpta ya da sanal ağ henüz
+## kurulurken sıradaki deneme saniyeler sonraya kalır; onu beklemek yerine bağlantı baştan kurulur.
+## Süreler fizik adımlarıyla sayılır: kendi oyunumuz donarken gelen cevaplar gecikmiş görünmez.
+func _watch_join(delta: float) -> void:
+	_join_time += delta
+	_unanswered += delta
+	if _join_time > NetConfig.JOIN_TIMEOUT:
+		_end(REASON_FAILED)
+	elif _link.retry_after > 0.0 and _unanswered > _link.retry_after:
+		NetLog.write("Cevap gelmedi, yeniden bağlanılıyor")
+		_api.multiplayer_peer.close()
+		_connect_to(_address, _attempt)
 
 func leave(reason := REASON_LEFT) -> void:
 	_end(reason)
@@ -157,7 +175,8 @@ func _on_peer_authenticating(peer_id: int) -> void:
 		NetLog.write("%d kapıda" % peer_id)
 	else:
 		NetLog.write("Odayı kuran cevap verdi")
-		_api.send_auth(peer_id, var_to_bytes([_version(), _my_name, identity]))
+		_unanswered = 0.0
+		_api.send_auth(peer_id, var_to_bytes([_version(), _my_name, identity, _window]))
 
 func _on_auth_data(peer_id: int, data: PackedByteArray) -> void:
 	if _api.is_server():
@@ -165,6 +184,7 @@ func _on_auth_data(peer_id: int, data: PackedByteArray) -> void:
 		return
 	var answer := data.get_string_from_utf8()
 	if answer.is_empty():
+		_unanswered = -_link.retry_after  # yavaş bilgisayar bizi odaya eklerken donabilir, iki kat beklenir
 		_api.complete_auth(peer_id)
 	else:
 		# Çağrının içinde bağlantı kapatılmaz.
@@ -175,11 +195,13 @@ func _host_check(peer_id: int, hello: Variant) -> void:
 	if _admitted.has(peer_id):
 		return
 	var reason := &""
-	if not (hello is Array and hello.size() == 3 and hello[0] is String and hello[1] is String and hello[2] is String):
+	if not (hello is Array and hello.size() == 4 and hello[0] is String and hello[1] is String and hello[2] is String
+			and hello[3] is int):
 		reason = REASON_VERSION
 	elif hello[0] != _version():
 		reason = REASON_VERSION
 	else:
+		_drop_earlier(hello[3])
 		_drop_ghosts(hello[2])
 	if not reason and players.size() + _admitted.size() >= Tuning.MAX_PLAYERS:
 		reason = REASON_FULL
@@ -189,7 +211,18 @@ func _host_check(peer_id: int, hello: Variant) -> void:
 		NetLog.write("%d alınmadı: %s, sürümü: %s" % [peer_id, reason, theirs.c_escape().left(40)])
 	else:
 		_admitted[peer_id] = [hello[1], hello[2]]
+		_windows[hello[3]] = peer_id
 		_api.complete_auth(peer_id)
+
+## Baştan bağlananın önceki denemesi host'a girmiş olabilir. Hemen çıkarılır: yoksa aynı kişi odada iki kez görünür,
+## beşinci gelense kendi eski yeri yüzünden "oda dolu" cevabı alır.
+func _drop_earlier(window: int) -> void:
+	var old: int = _windows.get(window, 0)
+	if _admitted.erase(old):
+		_api.disconnect_peer(old)
+	elif players.has(old):
+		NetLog.write("%s yeniden bağlandı" % players[old].name)
+		_drop(old)
 
 ## Bağlantısı kopan oyuncu, host bunu fark etmeden geri gelebilir. Susan eski hâli hemen çıkarılır.
 func _drop_ghosts(token: String) -> void:
@@ -243,6 +276,8 @@ func _drop(peer_id: int) -> void:
 
 ## Çökeni ve interneti kesileni ENet'in cevapsız paketlerinden değil, kesilen hareketinden anlarız.
 func _physics_process(delta: float) -> void:
+	if state == State.CONNECTING:
+		_watch_join(delta)
 	if state != State.ONLINE:
 		return
 	_note_quality(delta)
@@ -270,10 +305,6 @@ func _note_quality(delta: float) -> void:
 	if parts.size() > 1:
 		NetLog.write(", ".join(parts))
 
-func _on_join_timeout(attempt: int) -> void:
-	if state == State.CONNECTING and attempt == _attempt:
-		_end(REASON_FAILED)
-
 func _end(reason: StringName) -> void:
 	if state == State.OFFLINE:
 		return
@@ -287,6 +318,7 @@ func _end(reason: StringName) -> void:
 	_link.close()
 	_admitted.clear()
 	_seats.clear()
+	_windows.clear()
 	for id: int in players.keys():
 		_remove_player(id)
 	movement.reset()

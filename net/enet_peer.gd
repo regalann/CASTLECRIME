@@ -15,6 +15,10 @@ const SEND_PAUSE_MS := 100
 const NO_ID := 0
 const ID_KEY := &"enet_id"
 
+## İstemci odaya alındı mı? "Kabul bitti" haberi yolda kaybolursa hareket ve ses paketleri ondan önce varır. Motor o
+## ana kadar gelenleri zaten atar, ama her biri için günlüğe bir hata yazar; onun yerine burada atılırlar.
+var admitted := false
+
 var _socket: ENetConnection
 var _peers: Dictionary[int, ENetPacketPeer] = {}
 var _packets: Array[Array] = []  # [gönderen, kanal, kip, veri]
@@ -130,6 +134,8 @@ func _on_receive(peer: ENetPacketPeer, channel: int) -> void:
 		mode = TRANSFER_MODE_RELIABLE
 	elif flags & ENetPacketPeer.FLAG_UNSEQUENCED:
 		mode = TRANSFER_MODE_UNRELIABLE
+	if mode != TRANSFER_MODE_RELIABLE and not admitted and not _is_server():
+		return
 	_packets.append([id, maxi(channel - RESERVED_CHANNELS + 1, 0), mode, data])
 
 func _put_packet_script(data: PackedByteArray) -> Error:

@@ -9,6 +9,9 @@ const MAX_HELLO_BYTES := 1024        # odaya girerken tanıtılan ad ve kimlik b
 const STEAM_APP_ID := 480
 
 const JOIN_TIMEOUT := 10.0           # sn, istemci bu sürede giremezse vazgeçer
+# sn, girerken host'tan bu kadar haber gelmezse bağlantı baştan kurulur; kabul haberinden sonra iki katı beklenir.
+# Kısaltma: odayı kuran bilgisayar yavaşsa her deneme bitmeden kesilir ve kimse giremez.
+const JOIN_RETRY := 3.0
 const GHOST_AFTER := 2.0             # sn, bu kadar susanın yerine kendisi geri gelebilir
 const SILENCE_LIMIT := 10.0          # sn, hareket paketi bu kadar kesilen düşer
 const FIRST_MOVE_LIMIT := 30.0       # sn, odaya yeni girene ilk hareketine kadar tanınan; oyunu ilk kez yükler
