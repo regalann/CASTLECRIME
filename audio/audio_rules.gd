@@ -6,12 +6,21 @@ enum Layer { CALM, SNEAK, TENSE, CHASE }
 
 const SILENT_DB := -60.0
 const STEP_DB := 5.0                  # normal boyda yürüyüşün düzeyi; müziğin üstünde kalmalı
-const RUN_DB := -6.0                  # koşu bu kadar kısık çalınır, kaydı zaten gürdür: yakında yürüyüşle birlikte tavana dayanmasın
+## Koşma > yürüme > sessiz yürüme. Asıl fark kayıtlardadır (`_build/sfx_house.py`), bu onun üstüne biner: böylece
+## yakındaki adım tavana dayansa da, dev de yürüse cüce de, üçü birbirinden aynı kadar ayrı duyulur.
+const GAIT_DB: Dictionary[MovementRules.Gait, float] = {
+	MovementRules.Gait.CROUCH: -1.5, MovementRules.Gait.WALK: 0.0, MovementRules.Gait.RUN: 1.5,
+}
+## Gümlemenin, titremenin ve gıcırtının yürüyüşe göre ayrı kaydı yoktur; fark hem düzeylerine hem tavanlarına biner.
+const GAIT_LAYER_DB: Dictionary[MovementRules.Gait, float] = {
+	MovementRules.Gait.CROUCH: -8.0, MovementRules.Gait.WALK: 0.0, MovementRules.Gait.RUN: 5.0,
+}
+const LAYER_CEILING_DB := 0.0         # yürüyenin gümlemesi yakında en çok bu kadar
 # Kendi ayağı kulağa çok yakındır, uzaklıkla hesaplansa yürüyüş de koşu da tavana dayanır, cüce de gümbürderdi.
-const OWN_STEP_DB := 0.0              # normal boyda yürüyenin kendi adımının kulaktaki düzeyi
+const OWN_STEP_DB := 1.5              # normal boyda yürüyenin kendi adımının kulaktaki düzeyi
 const OWN_SQUEEZE := 0.75             # sessiz ve gürültülü adımın buna uzaklığı bu oranla küçülür
 const STEP_LOWEST_DB := -22.0         # en sessiz adımın buna göre farkı
-const STEP_KNEE_DB := 8.0             # bundan gürültülü adımın fazlası dörtte bir duyulur: dev koşunca kulak acımasın
+const STEP_KNEE_DB := 8.0             # normalden bu kadar gürültülü adımın fazlası dörtte bir duyulur: dev altında yürüyünce kulak acımasın
 const STEP_REACH := [7.0, 60.0]       # m, en sessiz ve en gürültülü adımın duyulduğu uzaklık
 # Beş değer şu boylar içindir: [0,50 m, 1,00 m, 1,85 m, 2,70 m, 7,25 m]
 const STEP_PITCH := [1.8, 1.35, 1.0, 0.72, 0.5]
@@ -25,10 +34,13 @@ const MASKED_DB := -12.0              # çan ya da horlama sayacı örterken; oy
 const SMALL_ROOM := 40.0              # m2
 const LARGE_ROOM := 260.0
 
-## Adımın düzeyi. Oyunun gürültü hesabıyla aynı şiddeti kullanır.
-static func step_db(loudness: float) -> float:
-	var db := linear_to_db(maxf(loudness, 0.001) / Tuning.STEP_WALK)
-	return STEP_DB + maxf(minf(db, STEP_KNEE_DB) + maxf(db - STEP_KNEE_DB, 0.0) * 0.25, STEP_LOWEST_DB)
+## Adımın düzeyi. Oyunun gürültü hesabıyla aynı şiddeti kullanır; boy ve zemin eğriden, yürüyüş GAIT_DB'den gelir.
+static func step_db(loudness: float, gait := MovementRules.Gait.WALK) -> float:
+	var usual := Tuning.STEP_WALK
+	if GAIT_DB.has(gait):
+		usual = MovementRules.step_loudness(gait, Tuning.HEIGHT_BASE)
+	var db := linear_to_db(maxf(loudness, 0.001) / usual)
+	return STEP_DB + GAIT_DB.get(gait, 0.0) + maxf(minf(db, STEP_KNEE_DB) + maxf(db - STEP_KNEE_DB, 0.0) * 0.25, STEP_LOWEST_DB)
 
 ## Kendi adımının kulaktaki düzeyi; step: aynı adımın `step_db` düzeyi.
 static func own_step_db(step: float) -> float:
