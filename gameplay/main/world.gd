@@ -12,7 +12,8 @@ const WARM_UP_FRAMES := 5
 var _controls_enabled := true
 var _phase := EventBus.Phase.LOBBY
 var _placed := false   # kurulu şatoda ya da üste doğma yerine konduk
-var _waiting := true   # konmadık ya da yoldayız; perde kapalı, gövde durur
+var _drawn := false    # kurulan yer perdenin arkasında birkaç kare çizildi
+var _waiting := true   # yer hazır değil ya da yoldayız; perde kapalı, gövde durur
 var _fade: Tween
 var _seen_frames := 0  # perde açıldıktan sonra çizilen kare
 
@@ -24,6 +25,7 @@ func setup(voice: VoiceChat, controls_enabled: bool, save_path: String) -> void:
 
 func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
+	castles.loaded.connect(_on_castle_loaded)
 	Net.movement.teleported.connect(_on_teleported)
 	players.body_added.connect(_on_body_added)
 	for id: int in players.bodies:
@@ -73,19 +75,26 @@ func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
 	_phase = phase
 	if phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL]:
 		_placed = false
+		_drawn = false
 		_set_waiting(true)
-	elif _placed:
-		_set_waiting(false)
+	_open_if_ready()
 	if phase == EventBus.Phase.HEIST and Net.is_host() and not has_hideout():
 		# Lobide gezenler soyguna eşit başlasın.
 		players.respawn_all()
 
-## Şato hazırken host bizi doğma yerine koydu; yolda değilsek oyun başlayabilir.
+## Şato hazırken host bizi doğma yerine koydu.
 func _on_teleported(peer_id: int, _position: Vector3) -> void:
 	if peer_id == Net.my_id() and castles.is_loaded(castles.day):
 		_placed = true
-		if _phase != EventBus.Phase.TRAVEL:
-			_set_waiting(false)
+		_open_if_ready()
+
+func _on_castle_loaded(_day: int) -> void:
+	_drawn = true
+	_open_if_ready()
+
+func _open_if_ready() -> void:
+	if _placed and _drawn and _phase != EventBus.Phase.TRAVEL:
+		_set_waiting(false)
 
 func _set_waiting(on: bool) -> void:
 	if _waiting == on:
