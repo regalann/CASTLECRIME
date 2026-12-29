@@ -1,7 +1,7 @@
 class_name EventRelay
 extends Node
 ## Host'un verdiği kararları (EventBus sinyalleri) istemcilerde yeniden yayar,
-## istemcinin boy verme ve mırıldanma isteğini host'a taşır, sonradan gelene son durumu anlatır.
+## istemcinin boy verme, mırıldanma ve emote isteğini host'a taşır, sonradan gelene son durumu anlatır.
 
 ## İletilen sinyal -> [grup, hangi alanı kimlik]. Aynı grup ve kimlikte yalnızca son olay saklanır,
 ## sonradan gelene o anlatılır. Grubu boş olan anlık olaydır, saklanmaz.
@@ -34,16 +34,20 @@ const RELAYED: Dictionary[StringName, Array] = {
 	&"humming_changed": [&"humming", 0],
 	&"player_stunned": [&"", -1],
 	&"player_shoved": [&"", -1],
+	&"player_emoted": [&"emote", 0],
 }
 ## Durumu bitiren olaylar: saklanan kaydı siler. Sonradan gelen için zaten hiç başlamamıştır.
 const ENDINGS: Array[StringName] = [&"height_flow_stopped", &"hide_exited", &"player_freed", &"player_released"]
 ## Sonradan gelene bu sırayla önce anlatılanlar. Şato evreyi duyunca kurulur ve rafları kişi sayısına göre
 ## yerleştirir, sayı ondan önce bilinmeli. Öteki sistemler de evre değişince kendini sıfırlayabilir.
 const FIRST_GROUPS: Array[StringName] = [&"crew", &"phase"]
-const PEER_GROUPS: Array[StringName] = [&"height", &"flow", &"hide", &"caught", &"grabbed", &"humming"]
+const PEER_GROUPS: Array[StringName] = [&"height", &"flow", &"hide", &"caught", &"grabbed", &"humming", &"emote"]
 const DAILY_GROUPS: Array[StringName] = [&"sleep", &"cat", &"item", &"hide", &"caught", &"obstacle", &"mask", &"cycle", &"grabbed"]
+## Bir oyuncunun saniyede başlatabileceği en çok emote. Bırakma isteği sayılmaz: atılsa hareket hiç bitmezdi.
+const MAX_EMOTES := 10
 
 var _state: Dictionary[Array, Array] = {}  # [grup, kimlik] -> [sinyal, alanlar]
+var _emotes: Dictionary[int, Array] = {}   # host: oyuncu -> [hangi saniye, o saniyede kaç emote]
 
 func _ready() -> void:
 	for signal_name: StringName in RELAYED:
@@ -52,6 +56,7 @@ func _ready() -> void:
 			EventBus.connect(signal_name, _on_decision.bind(signal_name))
 	EventBus.noise_made.connect(_on_noise_made)
 	EventBus.height_give_requested.connect(_on_give_requested)
+	EventBus.emote_requested.connect(_on_emote_requested)
 
 ## Bir gruptaki son olayın alanları; yoksa missing.
 func last(group: StringName, id: Variant, missing: Array) -> Array:
@@ -64,18 +69,19 @@ func reset() -> void:
 func remove_player(peer_id: int) -> void:
 	for group in PEER_GROUPS:
 		_state.erase([group, peer_id])
+	_emotes.erase(peer_id)
 
 # --- Host -> istemciler ---
 
 func _on_decision(...args: Array) -> void:
 	var signal_name: StringName = args.pop_back()
-	if signal_name == &"phase_changed" and args[0] == EventBus.Phase.LOBBY:
+	if signal_name == &"phase_changed" and args[0] in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL]:
 		for old: Array in _state.keys():
 			if old[0] in DAILY_GROUPS:
 				_state.erase(old)
 	var rule: Array = RELAYED[signal_name]
 	var key := [rule[0], args[rule[1]] if rule[1] >= 0 else 0]
-	if signal_name in ENDINGS:
+	if signal_name in ENDINGS or (signal_name == &"player_emoted" and not args[1]):
 		_state.erase(key)
 	elif rule[0]:
 		_state[key] = [signal_name, args]
@@ -120,6 +126,26 @@ func _request_humming(on: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if Net.is_online() and Net.is_host() and Net.players.has(sender) and EventBus.has_signal(&"humming_changed"):
 		EventBus.emit_signal(&"humming_changed", sender, on)
+
+func _on_emote_requested(peer_id: int, emote: StringName) -> void:
+	if Net.is_online() and not Net.is_host() and peer_id == Net.my_id():
+		_request_emote.rpc_id(Net.HOST_ID, emote)
+
+## Yapan her zaman gönderendir. Kesinti bitince birikenler bir anda gelir; aralarındaki süreye değil sayılarına bakılır.
+@rpc("any_peer", "call_remote", "reliable")
+func _request_emote(emote: StringName) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if not Net.is_online() or not Net.is_host() or not Net.players.has(sender):
+		return
+	if emote:
+		var second := Time.get_ticks_msec() / 1000
+		var count: Array = _emotes.get_or_add(sender, [second, 0])
+		if count[0] != second:
+			count.assign([second, 0])
+		count[1] += 1
+		if emote not in Emotes.ALL or count[1] > MAX_EMOTES:
+			return
+	EventBus.emote_requested.emit(sender, emote)
 
 # --- Gürültü ---
 # STEP iletilmez: her makine adımları gövdelerin hareketinden kendisi hesaplar (player/).

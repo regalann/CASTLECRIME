@@ -210,6 +210,11 @@ func use_castle(day: int) -> void:
 func hum(on: bool) -> void:
 	EventBus.emit_signal(&"humming_changed", Net.my_id(), on)
 
+## Oyuncunun kendisi (0) ya da başkası adına ister.
+func emote(emotes: Array, as_peer := 0) -> void:
+	for wanted: StringName in emotes:
+		EventBus.emote_requested.emit(as_peer if as_peer else Net.my_id(), wanted)
+
 func set_item_synced(on: bool) -> void:
 	spawner.get_node("Item").find_children("*", "NetItemBody", true, false)[0].synced = on
 
