@@ -2,13 +2,15 @@ class_name EnetTransport
 extends NetTransport
 ## Doğrudan IP ile bağlantı. Geliştirme ve yerel ağ için.
 
-## Dolu odaya gelen, "oda dolu" cevabını alabilsin diye fazladan bağlantı yeri.
-const SPARE_CONNECTIONS := 4
+## Fazladan bağlantı yeri. Dolu odaya gelen "oda dolu" cevabını alabilsin diye; bir de yarım kalan her deneme,
+## ENet vazgeçene kadar yarım dakika yer tutar.
+const SPARE_CONNECTIONS := 28
 
 var port: int
 
 func _init(p_port: int = NetConfig.DEFAULT_PORT) -> void:
 	port = p_port
+	retry_after = NetConfig.JOIN_RETRY
 
 func create_host() -> MultiplayerPeer:
 	var peer := EnetPeer.new()
@@ -33,6 +35,7 @@ func create_client(address: String) -> MultiplayerPeer:
 	return peer
 
 func configure_peer(peer: MultiplayerPeer, peer_id: int) -> void:
+	(peer as EnetPeer).admitted = true
 	var enet_peer := (peer as EnetPeer).get_peer(peer_id)
 	if enet_peer:
 		enet_peer.set_timeout(0, NetConfig.PEER_TIMEOUT_MS, NetConfig.PEER_TIMEOUT_MS)

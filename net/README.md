@@ -16,7 +16,7 @@ Aynı evdeki başka bilgisayardan, host'un ekranında yazan adresle katılınır
 - Herkes [Radmin VPN](https://www.radmin-vpn.com/) gibi ücretsiz bir sanal ağ programında aynı ağa girer, host'un oradaki adresi yazılır.
 - Host'un modeminde UDP 24565 yönlendirilir, host'un internet adresi yazılır. İnternet sağlayıcısı bir adresi birkaç eve paylaştırıyorsa çalışmaz.
 
-Testler: `tests/run.sh net/tests`. Oturum testleri (`NetSessionCase`) gerçek istemciler için ayrı Godot süreçleri açar; çoğu 80-110 ms gecikme ve %5 paket kaybı ekler. Kötü ağda bir haberin varması saniyeler sürebilir, sabit süre yerine sonucu bekle.
+Testler: `tests/run.sh net/tests`. Oturum testleri (`NetSessionCase`) gerçek istemciler için ayrı Godot süreçleri açar; çoğu 80-110 ms gecikme ve %5 paket kaybı ekler. Kötü ağda bir haberin varması saniyeler sürebilir, sabit süre yerine sonucu bekle. Bağlantı noktasını `NetTestLink.free_port()` seçer; rastgele sayı, yan yana çalışan başka bir testinkine denk gelebilir.
 
 ### Steam
 
@@ -76,6 +76,7 @@ Daveti kabul eden oyuncu kendiliğinden katılır, oyunu kapalıysa Steam açar;
 
 - **Hareket:** saniyede 30 kez gider. Uzaktakiler 100 ms geriden, iki paketin arası doldurularak çizilir; paket gecikirse 80 ms daha aynı hızla yürütülür. Host, boya göre en yüksek hızın 1,25 katını (rüzgârda artı `outside_push`) aşanı geri çeker.
 - **Sürüm:** odaya yalnızca aynı paketi açan girer, farklıysa `net_version_mismatch` ile döner. Paketleme her pakete ayrı bir `application/config/version` yazar; kaynaktan çalışanlarda boştur, kendi aralarında denetlenmez, orada herkes aynı commit'i açmalıdır.
+- **Girerken cevap gelmezse:** ENet cevapsız paketi her seferinde iki kat bekleyip yineler; art arda birkaç kayıpta ya da sanal ağ yeni kurulurken sıradaki deneme saniyeler sonraya kalır. Bu yüzden host'tan 3 saniye haber gelmezse istemci bağlantıyı kendiliğinden baştan kurar, toplam 10 saniyede giremezse vazgeçer. Host, aynı oyun penceresinin önceki denemesini hemen çıkarır.
 - **Kopup dönen:** her kurulumun rastgele bir kimliği vardır (`user://net_identity`), yalnızca host'a gönderilir. Aynı kişi, host kopmayı fark etmeden dönse bile eski yerini alır ve boyunu değiştiremez.
 - **Günlük:** `NetLog`, bağlantının adımlarını oyunun günlüğüne (`user://logs/godot.log`) yazar: oda, kapıya gelen, neden alınmadığı, çıkan, donma ve 30 saniyede bir gecikme ile kayıp. Uzaktaki arkadaş giremezse iki tarafın dosyasına bakılır. Host'ta "kapıda" satırı yoksa paketler ona hiç ulaşmamıştır: adres yanlıştır ya da güvenlik duvarı kesiyordur.
 - **Yük:** beş kişi birden koşarken host yaklaşık 124 kbit/sn gönderir, 38 kbit/sn alır. Sesli sohbet bunun dışındadır.

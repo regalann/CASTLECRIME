@@ -75,16 +75,42 @@ func test_messages_leave_at_once() -> void:
 	host.close()
 	friend.destroy()
 
+## "Kabul bitti" haberi kaybolunca hareket paketleri ondan önce varır. Motor her biri için günlüğe hata yazardı.
+func test_movement_before_admission() -> void:
+	var host := EnetPeer.new()
+	var friend := EnetPeer.new()
+	equal("oda açıldı", host.create_server(port, 4), OK)
+	equal("bağlanıyor", friend.create_client("127.0.0.1", port), OK)
+	var arrived := func(count: int) -> bool:
+		host.poll()
+		friend.poll()
+		return friend.get_available_packet_count() == count
+	await _until(func() -> bool: return arrived.call(1) or host.get_peer(friend.get_unique_id()) != null, 3.0)
+	host.set_target_peer(friend.get_unique_id())
+	for mode: MultiplayerPeer.TransferMode in [MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED,
+			MultiplayerPeer.TRANSFER_MODE_UNRELIABLE, MultiplayerPeer.TRANSFER_MODE_RELIABLE]:
+		host.transfer_mode = mode
+		host.put_packet(PackedByteArray([mode]))
+	check("bir paket geldi", await _until(arrived.bind(1), 3.0))
+	equal("gelen, önemli olandı", friend.get_packet(), PackedByteArray([MultiplayerPeer.TRANSFER_MODE_RELIABLE]))
+	friend.admitted = true
+	host.transfer_mode = MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
+	host.put_packet(PackedByteArray([7]))
+	check("odaya alınınca hareket de gelir", await _until(arrived.bind(1), 3.0))
+	friend.close()
+	host.close()
+
 func test_who_may_enter() -> void:
 	const VERSION := "application/config/version"
 	var before: String = ProjectSettings.get_setting(VERSION, "")
 	ProjectSettings.set_setting(VERSION, "2026.12.28-yeni")
 	Net.host("Host")
 	const REFUSED := "net_version_mismatch"
-	equal("aynı paket girer", await _answer_to(["2026.12.28-yeni", "Ada", ""]), "")
-	equal("başka paket giremez", await _answer_to(["2026.12.27-eski", "Ada", ""]), REFUSED)
-	equal("sürümünü yazmayan ilk paketler giremez", await _answer_to([1, "Ada", ""]), REFUSED)
-	equal("çok uzun tanıtım okunmadan reddedilir", await _answer_to(["2026.12.28-yeni", "x".repeat(5000), ""]), REFUSED)
+	equal("aynı paket girer", await _answer_to(["2026.12.28-yeni", "Ada", "", 7]), "")
+	equal("başka paket giremez", await _answer_to(["2026.12.27-eski", "Ada", "", 7]), REFUSED)
+	equal("tanıtımı kısa olan eski paketler giremez", await _answer_to(["2026.12.28-yeni", "Ada", ""]), REFUSED)
+	equal("sürümünü yazmayan ilk paketler giremez", await _answer_to([1, "Ada", "", 7]), REFUSED)
+	equal("çok uzun tanıtım okunmadan reddedilir", await _answer_to(["2026.12.28-yeni", "x".repeat(5000), "", 7]), REFUSED)
 	ProjectSettings.set_setting(VERSION, before)
 
 ## Kendini böyle tanıtana host'un cevabı; boşsa kabul.

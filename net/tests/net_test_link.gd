@@ -4,6 +4,8 @@ extends Node
 
 const NODE_NAME := "NetTestLink"
 
+static var _given_ports: Array[int] = []
+
 ## Botta komutları yapan nesne; testte boş.
 var worker: Object
 var _answers: Dictionary[int, Variant] = {}
@@ -15,6 +17,17 @@ static func open(tree: SceneTree, p_worker: Object = null) -> NetTestLink:
 	link.worker = p_worker
 	tree.root.add_child.call_deferred(link)
 	return link
+
+## Boş bir bağlantı noktası. Rastgele seçilen, yan yana çalışan başka bir testinkine denk gelebilir. 32768'den
+## yukarısını Linux kendisi dağıtır, orada boş olan az sonra dolabilir.
+static func free_port() -> int:
+	var probe := PacketPeerUDP.new()  # UDPServer olmaz: başka bir UDPServer'ın dinlediği noktayı da açar
+	var port := 0
+	while port == 0 or port in _given_ports or probe.bind(port) != OK:
+		port = randi_range(20000, 32000)
+	probe.close()
+	_given_ports.append(port)
+	return port
 
 ## Cevap gelmezse null.
 func ask(peer_id: int, method: StringName, args: Array = [], wait := 10.0) -> Variant:

@@ -13,6 +13,9 @@ var events: Array = []
 static func exit_code(reason: StringName) -> int:
 	return 10 + REASONS.find(reason)
 
+static func reason_of(code: int) -> String:
+	return REASONS[code - 10] if code - 10 in range(REASONS.size()) else "çıkış kodu %d" % code
+
 ## Zemin, boy defteri, doğma noktaları ve yüksekte duran bir eşya; test ve bot aynı bölümü kurar.
 static func make_spawner() -> NetPlayerSpawner:
 	var s := NetPlayerSpawner.new()
