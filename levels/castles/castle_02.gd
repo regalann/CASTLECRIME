@@ -127,6 +127,7 @@ func _north() -> void:
 	wall_loot(&"painting_portrait", &"library", Wall.S, 5.6, 2.40)
 	torch(&"library", Wall.S, 4.0)
 	shelf_loot(&"necklace", &"library", Wall.E, 2.0, 2.65)
+	treasure(&"invitation", &"library", Wall.E, 4.0)
 
 	hide(&"curtain", &"corridor", Wall.N, 17.0)
 	shelf_loot(&"goblet_gold", &"corridor", Wall.S, 6.6, 2.20)

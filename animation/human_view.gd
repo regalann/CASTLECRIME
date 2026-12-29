@@ -139,6 +139,10 @@ func _standing_height() -> float:
 func _head_height() -> float:
 	return 0.42
 
+## Bakışın çıktığı yer, model uzayında.
+func _eye_at() -> Vector3:
+	return Vector3.UP * (_standing_height() - 0.2)
+
 # --- Bir çizim karesi ---
 
 func animate(delta: float) -> void:
@@ -314,8 +318,7 @@ func _look(delta: float) -> void:
 	var want := Vector2.ZERO
 	var weight := look_weight * (1.0 - pose[HumanPose.FACE].z)
 	if weight > 0.0:
-		var eye := Vector3.UP * (_standing_height() - 0.2)
-		var way := global_transform.affine_inverse() * look_point - eye
+		var way := global_transform.affine_inverse() * look_point - _eye_at()
 		var yaw := rad_to_deg(atan2(way.x, way.z))
 		var pitch := -rad_to_deg(atan2(way.y, Vector2(way.x, way.z).length()))
 		if absf(yaw) < 120.0:
@@ -363,6 +366,7 @@ func _solve(delta: float) -> void:
 		# Kalça öne yatınca bu yön bacağın doğrultusuna yaklaşır ve diz geriye kırılabilir;
 		# gövde dikken diz hep öne ve yukarı bakar. Yatan gövdede (uyku, yatak altı) dokunulmaz.
 		knee.y = lerpf(knee.y, maxf(knee.y, 0.25), upright)
+		knee += pose[HumanPose.L_KNEE + side] * Vector3(out, 1.0, 1.0)
 		var ankle := ankles[side]
 		if free > 0.0:
 			var foot_free := pose[HumanPose.L_FOOT + side] * Vector3(out, 1.0, 1.0) * leg

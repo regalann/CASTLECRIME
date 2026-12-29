@@ -532,6 +532,21 @@ msgstr "Load"
 msgid "ACTION_END_DAY"
 msgstr "End the day"
 
+msgid "ACTION_CHOOSE_CASTLE"
+msgstr "Tonight"
+
+msgid "ACTION_BUY"
+msgstr "Buy"
+
+msgid "ACTION_PACK"
+msgstr "Pack"
+
+msgid "ACTION_PUT_BACK"
+msgstr "Put back"
+
+msgid "ACTION_DEPART"
+msgstr "Drive off"
+
 msgid "ACTION_PULL"
 msgstr "Pull"
 
@@ -661,6 +676,21 @@ msgstr "can't open it from inside"
 msgid "BLOCK_QUOTA_LEFT"
 msgstr "target not reached yet"
 
+msgid "BLOCK_CASTLE_LOCKED"
+msgstr "beat the next castle first"
+
+msgid "BLOCK_CASTLE_CHOSEN"
+msgstr "we hit this one tonight"
+
+msgid "BLOCK_TOO_EXPENSIVE"
+msgstr "not enough money"
+
+msgid "BLOCK_MAXED"
+msgstr "as good as it gets"
+
+msgid "BLOCK_TOOLS_FULL"
+msgstr "no room left in the van"
+
 msgid "HIDE_CHEST"
 msgstr "chest"
 
@@ -684,6 +714,15 @@ msgstr "van"
 
 msgid "VAN_DOOR"
 msgstr "driver's door"
+
+msgid "UPGRADE_FELT_SOLES"
+msgstr "felt soles"
+
+msgid "UPGRADE_TOOL_RACK"
+msgstr "tool rack"
+
+msgid "UPGRADE_CARRY_STRAP"
+msgstr "carrying strap"
 
 msgid "ITEM_MILK"
 msgstr "milk"

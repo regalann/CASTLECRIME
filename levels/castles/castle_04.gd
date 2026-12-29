@@ -157,6 +157,7 @@ func _rooms() -> void:
 	hide(&"wardrobe", &"library", Wall.S, 11.4)
 	torch(&"library", Wall.S, 9.0)
 	shelf_loot(&"ring_box", &"library", Wall.N, 8.6, 2.85)
+	treasure(&"pirate_map", &"library", Wall.E, 4.0)
 
 	var table := place(&"furniture/table_long_tablecloth", &"dining", 6.0, 3.6, 90)
 	loot(&"tray_silver", table, -0.4, 0.8)

@@ -43,8 +43,9 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 37 | `seslisohbet` | düzeltildi (PR 162) | Ayarlardan mikrofonunu kapatıp açan oyuncuyu, o odada daha önce konuştuğu süre kadar kimse duymuyordu: ses paketlerinin sayacı baştan başlıyor, dinleyen onları geç kalmış sayıp atıyordu. `2f8e851` paketinde ve öncekilerde var. | `tests/trial.sh 1 --talk` |
 | 38 | `seslisohbet` | düzeltildi (PR 162) | Susan arkadaş, HUD'da ve başındaki ses çizgilerinde bir sonraki cümlesini bitirene kadar konuşuyor görünebiliyordu: "sustu" haberi yolda kaybolabilen tek bir paketti. | `tests/trial.sh 1 --talk --bad-net` |
 | 39 | `ag` | düzeltildi (PR 168) | Alınıp hemen atılan eşya, interneti o an bir iki saniye takılan arkadaşta havada asılı kalıyor ve bir daha düzelmiyor. Eşyanın durduğu yer "alındı" ve "bırakıldı" haberlerinden ayrı kanaldan gittiği için onlardan önce varabiliyor, geç işlenen "alındı" da onu siliyor. | Eşya atılırken host'tan giden olay paketlerini 2 saniye düşürmek: 6 atışın 6'sı |
-| 40 | `gorseller` | açık | Birinin başına çuval inerken oda kapanırsa günlüğe birkaç hata yazılıyor (`bagged_thief.gd`, `!is_inside_tree()`). Oyuncu bir şey görmez. | Biri yakalandığı anda odayı kapatmak |
-| 41 | `ag` | açık | Oyunu ilk kez açan yavaş bilgisayar, şatoyu ilk çizerken 10 saniyeden uzun donarsa odadan düşüyor; odayı kuran donarsa arkadaşı hiç giremiyor. Yayın masası Wine'da buldu. | `tests/trial.sh 1 --players=2 --slow=20` |
+| 40 | `gorseller` | düzeltildi (PR 176) | Birinin başına çuval inerken oda kapanırsa günlüğe birkaç hata yazılıyordu (`bagged_thief.gd`, `!is_inside_tree()`). Oyuncu bir şey görmez. | Biri yakalandığı anda odayı kapatmak |
+| 41 | `ag` | düzeltildi (PR 183) | Oyunu ilk kez açan yavaş bilgisayar, şatoyu ilk çizerken 10 saniyeden uzun donarsa odadan düşüyordu; odayı kuran donarsa arkadaşı hiç giremiyordu. Yayın masası Wine'da buldu. | `tests/trial.sh 1 --players=2 --slow=20` |
+| 42 | `seslisohbet` | açık | Papağanın tekrarı, soygun sürerken odaya giren arkadaşa o daha şatoyu kurmadan gidiyor; günlüğe "Node not found" yazılıyor. Oyuncu bir şey fark etmez. | `tests/trial.sh 9 --bad-net --rejoin --players=3 --talk --time=40` |
 
 ## Elle yapılan denemeler
 
@@ -104,5 +105,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | `3140204` | On şatonun hepsi konuşarak, Windows paketinden önce; 8 ve 9. şatolar kötü internette, biri çöküp döndü, ikisi sonradan girdi | Hata yok, beş makine aynı. Atılıp duran eşya herkeste aynı yerde. |
 | 29 Aralık | `3140204` + PR 169 | Ev sahibinin feneri resimle, 1. şato: sandıktan, dolaptan, yataktan, perdeden, kapalı kapının ardından; hem Vulkan'la hem eski kartların çizicisiyle (`--rendering-method gl_compatibility`) | Sahneler doğru, ilk çizilişte derlenen bir şey yok. |
 | 29 Aralık | `1669815` | On şatonun hepsi konuşarak | Hata yok, beş makine aynı. |
+| 29 Aralık | `f646eb9` | On şatonun hepsi konuşarak | Hata yok, beş makine aynı. |
+| 29 Aralık | `a67b24e` | Windows paketinden önce: on şatonun hepsi konuşarak; beş yavaş bilgisayar (her yeni şatoda 20 sn donma) iki gece; kötü internette 7 ve 10. şatolar arası, biri çöküp döndü, ikisi sonradan girdi | Kimse düşmedi, beş makine aynı. Papağanın sözü daha şatosunu kuran arkadaşa boşuna gidiyor (42). |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.

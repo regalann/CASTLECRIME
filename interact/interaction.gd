@@ -1,9 +1,10 @@
 class_name Interaction
 extends Node3D
 ## Eşya, saklanma, kapı ve zindan. Oyun sahnesine bir tane konur, yolu her makinede aynı olmalıdır.
-## castle_ready gelince seviyenin noktalarından kurulur, soygun sürerken çalışır. Bkz. interact/README.md.
+## castle_ready gelince seviyenin noktalarından kurulur, soygunda ve üste çalışır. Bkz. interact/README.md.
 
 const HOST := 1
+const NOTHING := -1
 const NEAR := 4.5   # m, bundan uzaktaki şeyler nişana bakılmadan elenir
 
 var items := ItemWorld.new()
@@ -12,14 +13,16 @@ var jail := Jail.new()
 var input := Interactor.new()
 var obstacles := Obstacles.new()
 var pranks := Pranks.new()
+var stations := Stations.new()
 
-## Kurulu şatonun günü; kurulmadan önce 0.
-var day := 0
-## Soygun sürüyor mu? Başka evrede hiçbir şey alınmaz.
+## Kurulu şatonun günü, üste Castles.HIDEOUT; kurulmadan önce NOTHING.
+var day := NOTHING
+## Soygun sürüyor mu ya da üste miyiz? Başka zaman hiçbir şeye dokunulmaz.
 var is_open := false
 ## Günün hedefi doldu mu? Sonradan katılanın şatosu bu haberden sonra kurulur; o yüzden şoför kapısı değil burası dinler.
 var quota_met := false
 
+var _phase := EventBus.Phase.LOBBY
 var _things: Dictionary[StringName, Interactable] = {}
 var _holder := Node3D.new()
 
@@ -27,7 +30,7 @@ func _ready() -> void:
 	_holder.name = "Things"
 	add_child(_holder)
 	for part: Array in [[items, "Items"], [hiding, "Hiding"], [jail, "Jail"], [input, "Input"],
-			[obstacles, "Obstacles"], [pranks, "Pranks"]]:
+			[obstacles, "Obstacles"], [pranks, "Pranks"], [stations, "Stations"]]:
 		part[0].name = part[1]
 		part[0].hub = self
 		add_child(part[0])
@@ -64,21 +67,29 @@ func move_player(peer_id: int, to: Vector3) -> void:
 
 # --- Şatoya göre kurulum ---
 
+func in_hideout() -> bool:
+	return day == Castles.HIDEOUT
+
 func _on_phase_changed(phase: EventBus.Phase, _new_day: int) -> void:
-	var was_open := is_open
-	is_open = phase == EventBus.Phase.HEIST
-	if was_open and not is_open and is_host():
+	_phase = phase
+	if is_open and is_host() and phase != EventBus.Phase.HEIST:
 		hiding.everyone_out()
-	if phase == EventBus.Phase.LOBBY:  # yeni gün: şato baştan kurulacak
+	if phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL]:  # şato ya da üs baştan kurulacak
 		hiding.clear()
 		jail.clear()
 		_remove_things()
+	_update_open()
+
+## Üs yokken lobide günün şatosu kurulur; o, soygun başlayana kadar kapalıdır.
+func _update_open() -> void:
+	is_open = _phase == EventBus.Phase.HEIST or (_phase == EventBus.Phase.LOBBY and in_hideout())
 
 func _remove_things() -> void:
-	day = 0
+	day = NOTHING
 	items.clear()
 	jail.door = null
 	obstacles.clear()
+	stations.clear()
 	for thing: Interactable in _things.values():
 		thing.queue_free()
 	_things.clear()
@@ -90,7 +101,10 @@ func _on_castle_ready(new_day: int) -> void:
 	hiding.build()
 	jail.build()
 	_build_doors()
-	obstacles.build()
+	if not in_hideout():
+		obstacles.build()
+	stations.build()
+	_update_open()
 	if _can_ask():
 		_ask_everything.rpc_id(HOST, day)
 
@@ -287,6 +301,7 @@ func _ask_everything(for_day: int) -> void:
 	if not is_host() or for_day != day:
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
+	stations.send_packed_to(peer_id)
 	items.send_all_to(peer_id)
 	for t: Interactable in _things.values():
 		if t.state != t.first_state:

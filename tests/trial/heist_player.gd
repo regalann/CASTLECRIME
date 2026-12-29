@@ -40,7 +40,7 @@ var _money := Vector2i.ZERO   # arabadaki ganimet ve günün hedefi
 var _used: Dictionary[StringName, int] = {}
 var _visited: Dictionary[StringName, bool] = {}
 var _frame_ms: Array[float] = []
-var _walked := 0.0            # m, bu gece kendi yürüdüğü yol
+var _walked := INF            # m, bu gece kendi yürüdüğü yol; hiç oynamadıysa sonsuz
 var _last_at := Vector3.ZERO
 var _random := RandomNumberGenerator.new()
 var _end := 0
@@ -88,10 +88,15 @@ func forget_events() -> void:
 func seen(event: StringName) -> int:
 	return _seen.get(event, 0)
 
+## Şatoda ya da üste miyiz? Yolda ve şato kurulurken değiliz.
 func is_in_castle() -> bool:
-	return main.world != null and not main.world.is_waiting() and _hub().day > 0
+	return main.world != null and not main.world.is_waiting() and _hub().day != Interaction.NOTHING
 
 func is_heist_open() -> bool:
+	return is_open() and not _hub().in_hideout()
+
+## Soygunda ya da üste: bir şeylere dokunulabilir.
+func is_open() -> bool:
 	return is_in_castle() and _hub().is_open
 
 # --- Oynamak ---
@@ -102,9 +107,8 @@ func is_heist_open() -> bool:
 func play(seconds: float, giant: int, tall: int, mischief: float, talks := false) -> void:
 	playing = true
 	_mischief = mischief
-	if talks and _chatter == null:
-		_chatter = Chatter.open(main.voice, _random.randf_range(100.0, 240.0))
-	if _chatter:
+	if talks:
+		_open_mouth()
 		_chatter.start()
 	_frame_ms.clear()
 	_walked = 0.0
@@ -132,7 +136,7 @@ func _body() -> PlayerBody:
 	return main.world.players.local_body()
 
 func _is_on() -> bool:
-	return Time.get_ticks_msec() < _end and is_heist_open()
+	return Time.get_ticks_msec() < _end and is_open()
 
 func _is_free() -> bool:
 	return not _hub().hiding.is_hidden(Net.my_id()) and not _hub().jail.has(Net.my_id()) and not _body().is_stunned()
@@ -152,17 +156,17 @@ func _stand_still() -> void:
 func _pour_into(friend: int, until: float) -> void:
 	var me := Net.my_id()
 	var limit := Time.get_ticks_msec() + POUR_LIMIT * 1000.0
-	while Time.get_ticks_msec() < limit and is_heist_open() and Net.players.has(friend) and Net.height_of(friend) < until - 0.01:
+	while Time.get_ticks_msec() < limit and is_open() and Net.players.has(friend) and Net.height_of(friend) < until - 0.01:
 		var before := Net.height_of(me)
 		if me != friend and before > Tuning.HEIGHT_MIN + 0.001:
 			await _walk_to(main.world.players.bodies[friend].global_position, true, GIVE_RANGE * 0.65)
 			EventBus.height_give_requested.emit(me, friend)
 			await _wait(1.0)
-			while is_heist_open() and Net.height_of(me) < before and Net.height_of(friend) < until:  # akış sürüyor
+			while is_open() and Net.height_of(me) < before and Net.height_of(friend) < until:  # akış sürüyor
 				before = Net.height_of(me)
 				await _wait(0.3)
 		await _wait(0.1)
-	if is_heist_open():
+	if is_open():
 		_stand_still()
 
 func _do_something() -> void:
@@ -307,7 +311,7 @@ func _stay_hidden(spot: HideSpot) -> void:
 		await _wait(0.1)
 		if away > SAFE_FROM:
 			patience -= 0.1
-	if is_heist_open() and hub.hiding.is_hidden(me) and (_is_on() or _chance(0.5)):
+	if is_open() and hub.hiding.is_hidden(me) and (_is_on() or _chance(0.5)):
 		hub.request_interact(me, spot.key)
 	await _wait(0.5)
 
@@ -324,7 +328,7 @@ func _push_lid(spot: HideSpot) -> void:
 	var until := Time.get_ticks_msec() + int(offer.hold_time * 1000.0)
 	while Time.get_ticks_msec() < until and _is_on() and spot.holder() and hub.hiding.is_hidden(me):
 		await get_tree().physics_frame
-	if is_heist_open() and hub.hiding.is_hidden(me):
+	if is_open() and hub.hiding.is_hidden(me):
 		if spot.holder():
 			hub.request_interact(me, spot.key)
 			await _wait(0.5)
@@ -407,7 +411,7 @@ func _use(thing: Interactable) -> bool:
 		_count(&"sesli kilide mırıldanma")
 		await _hum(CastleTuning.VOICE_LOCK_TIME + 1.0)
 		return true
-	if offer == null or offer.blocker or offer.passive or offer.action == InteractOffer.END_DAY:
+	if offer == null or offer.blocker or offer.passive or offer.action in [InteractOffer.END_DAY, InteractOffer.DEPART]:
 		return false
 	var hub := _hub()
 	var key := thing.key
@@ -418,7 +422,7 @@ func _use(thing: Interactable) -> bool:
 		return true
 	hub.request_interact(Net.my_id(), key)
 	await _wait(_random.randf_range(1.0, 3.0) if offer.sustained else 0.3)
-	if offer.sustained and is_heist_open():
+	if offer.sustained and is_open():
 		hub.request_release(Net.my_id(), key)
 	return true
 
@@ -483,9 +487,14 @@ func _nearest_friend(within: float) -> int:
 			best = id
 	return best
 
+func _open_mouth() -> void:
+	if _chatter == null:
+		_chatter = Chatter.open(main.voice, _random.randf_range(100.0, 240.0))
+
 ## Mikrofonunu ayarlardan kapatıp açar, sonra bağırır.
 func call_out() -> void:
 	_heard.clear()
+	_open_mouth()
 	await _chatter.switch_mic()
 	_chatter.shout(1.5)
 	await _wait(2.5)
@@ -521,7 +530,7 @@ func report() -> Dictionary:
 		creatures["%s %d" % [kind, creatures.size()]] = { "durum": creature.get(&"state"), "yer": creature.global_position }
 	var talking := Net.players.keys().filter(main.voice.is_talking)
 	talking.sort()
-	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "film": _is_film_open(), "ganimet ve hedef": _money, "oyuncu": players, "eşya": items, "kapı ve kol": things,
+	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "üs": hub.stations.state, "film": _is_film_open(), "ganimet ve hedef": _money, "oyuncu": players, "eşya": items, "kapı ve kol": things,
 			"canlı": creatures, "konuşan": talking, "olay sayısı": _seen }
 
 ## Yeni geceye önceki geceden kalanlar; hiçbiri olmamalı. Her makine bütün oyunculara kendi gözüyle bakar.

@@ -15,6 +15,8 @@
 #   tests/trial.sh 3 --rejoin      ortasında birinin oyunu kapanır, yeniden açıp döner; --players=4 ile yeni biri de gelir,
 #                                  --players=3 --nights=2 ile biri de tam güne geçilirken girer, --players=2 ile biri de
 #                                  sıradaki şatonun varış sahnesi sürerken
+#   tests/trial.sh 3 --hideout     soygundan önce üste gezer, haritaya, tezgâha, rafa dokunur, sonra yola çıkarlar;
+#                                  --nights ile gece bitince üsse dönerler
 #   tests/trial.sh 3 --dawn        süre, herkes bir işin ortasındayken dolar; --nights ile sonraki geceye bakılır
 #   tests/trial.sh --keys          iki oyun, menüden başlayıp yalnızca klavye ve fareyle oynanır; yaklaşık bir dakika
 #   tests/trial.sh 3 --nights=4    dört gece üst üste, oyunlar kapanmadan: bir gece kazanır, bir gece kaybederler
@@ -65,7 +67,7 @@ run_one() {
 		echo "BOZUK" >>"$log"
 	fi
 	rm -rf "$logs/$day.data"
-	if ! grep '^DENEME\|^HATA\|^  Kullan\|^  Odayı' "$log"; then
+	if ! grep '^DENEME\|^ÜS\|^HATA\|^  Kullan\|^  Odayı' "$log"; then
 		echo "HATA: $day. gün sonuna kadar çalışmadı, kaydı: $log"
 	fi
 }

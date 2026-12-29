@@ -133,7 +133,7 @@
 <rect x="189.2" y="61.0" width="33.6" height="22.4" fill="#b08968"/>
 <rect x="255.4" y="61.0" width="23.4" height="25.2" fill="#b08968"/>
 <rect x="239.6" y="144.4" width="16.8" height="14.6" fill="#b08968"/>
-<rect x="309.2" y="61.0" width="17.6" height="12.5" fill="#b08968"/>
+<rect x="309.2" y="61.0" width="17.6" height="12.4" fill="#b08968"/>
 <rect x="294.0" y="146.2" width="20.0" height="12.8" fill="#b08968"/>
 <rect x="203.2" y="332.9" width="33.6" height="17.9" fill="#b08968"/>
 <rect x="203.2" y="369.3" width="33.6" height="17.9" fill="#b08968"/>
@@ -151,17 +151,17 @@
 <rect x="361.0" y="453.0" width="37.1" height="5.5" fill="#b08968"/>
 <rect x="74.4" y="540.9" width="28.0" height="10.1" fill="#b08968"/>
 <rect x="31.0" y="511.6" width="12.8" height="20.0" fill="#b08968"/>
-<rect x="31.0" y="414.8" width="12.5" height="17.6" fill="#b08968"/>
+<rect x="31.0" y="414.8" width="12.4" height="17.6" fill="#b08968"/>
 <rect x="529.8" y="517.8" width="7.7" height="7.7" fill="#b08968"/>
 <rect x="495.6" y="538.2" width="20.0" height="12.8" fill="#b08968"/>
 <rect x="84.5" y="97.8" width="7.7" height="7.7" fill="#b08968"/>
 <rect x="89.6" y="146.2" width="20.0" height="12.8" fill="#b08968"/>
-<rect x="31.0" y="204.8" width="12.5" height="17.6" fill="#b08968"/>
-<rect x="85.2" y="258.5" width="17.6" height="12.5" fill="#b08968"/>
+<rect x="31.0" y="204.8" width="12.4" height="17.6" fill="#b08968"/>
+<rect x="85.2" y="258.6" width="17.6" height="12.4" fill="#b08968"/>
 <rect x="31.0" y="230.7" width="9.8" height="10.7" fill="#b08968"/>
 <rect x="524.6" y="61.0" width="34.7" height="33.6" fill="#b08968"/>
 <rect x="565.8" y="110.0" width="11.2" height="11.2" fill="#b08968"/>
-<rect x="491.2" y="146.5" width="17.6" height="12.5" fill="#b08968"/>
+<rect x="491.2" y="146.6" width="17.6" height="12.4" fill="#b08968"/>
 <rect x="551.8" y="198.6" width="25.2" height="23.4" fill="#b08968"/>
 <rect x="539.2" y="259.8" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="564.2" y="248.4" width="12.8" height="20.0" fill="#b08968"/>
@@ -170,7 +170,7 @@
 <rect x="564.0" y="299.8" width="13.0" height="17.9" fill="#b08968"/>
 <rect x="566.9" y="322.8" width="10.1" height="28.0" fill="#b08968"/>
 <rect x="566.9" y="350.8" width="10.1" height="28.0" fill="#b08968"/>
-<rect x="510.8" y="426.5" width="17.6" height="12.5" fill="#b08968"/>
+<rect x="510.8" y="426.6" width="17.6" height="12.4" fill="#b08968"/>
 <rect x="288.5" y="647.7" width="31.1" height="65.8" fill="#b08968"/>
 <rect x="119.5" y="643.4" width="33.0" height="25.2" fill="#b08968"/>
 <rect x="44.0" y="618.3" width="60.6" height="59.5" fill="#b08968"/>
@@ -567,4 +567,6 @@
 <text x="783.8" y="748.0" font-size="11" text-anchor="start" fill="#212529">geniş geçiş</text>
 <circle cx="875.0" cy="744.0" r="5" fill="#37b24d"/>
 <text x="884.0" y="748.0" font-size="11" text-anchor="start" fill="#212529">alçak geçit</text>
+<circle cx="975.2" cy="744.0" r="5" fill="#0c8599"/>
+<text x="984.2" y="748.0" font-size="11" text-anchor="start" fill="#212529">giriş eşyası</text>
 </svg>
