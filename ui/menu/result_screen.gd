@@ -148,7 +148,7 @@ func _draw() -> void:
 	if _phase == EventBus.Phase.RESULTS:
 		line = _castle_line(&"RESULT_NEXT", _day + 1)
 	elif _phase == EventBus.Phase.GAME_OVER:
-		line = _castle_line(&"RESULT_BACK_TO", Castles.chapter_start(_day))
+		line = _castle_line(&"RESULT_BACK_TO", _day)
 	var host := _session.is_host()
 	var y := size.y - SHELF + 70.0
 	if backdrop.see_through:

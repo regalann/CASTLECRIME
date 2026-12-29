@@ -1,15 +1,18 @@
 class_name CastleLoader
 extends Node3D
-## Günün şatosunu yükler. Her makinede çalışır; hangi şato olduğunu günden kendisi bulur.
+## Üssü ve günün şatosunu yükler. Her makinede çalışır; hangisi olduğunu evreden ve günden kendisi bulur.
 ## Şatoya bağlı her iş (doğma yeri, kedi, sahip, eşya) phase_changed'i değil EventBus.castle_ready'yi bekler.
 
 ## Şato kuruldu, gezinme haritası hazır, castle_ready'yi bekleyen her iş de yapıldı.
 signal loaded(day: int)
 
-## Şu anki şato; ilk günden önce null.
+## Üssün sahnesi. Boşsa üs yoktur: lobide günün şatosu kurulur, soygun yola çıkmadan başlar.
+@export_file("*.tscn") var hideout_scene := ""
+
+## Şu anki şato ya da üs; ilk günden önce null.
 var castle: Level
-## castle hangi günün şatosu.
-var day := 0
+## castle hangi günün şatosu; üs ise Castles.HIDEOUT.
+var day := Castles.HIDEOUT
 ## Yeni şatonun raflarını belirleyen kişi sayısı. Kurulu şato sayı değişince kendini uydurur.
 var players := Tuning.MAX_PLAYERS
 ## Günü sahne yoluna çevirir. Testler kendi sahnesini verir.
@@ -33,12 +36,14 @@ func _on_crew_size_changed(count: int) -> void:
 
 ## Lobi yeni gündür: aynı şato bile olsa baştan kurulur. Sonradan katılan oyuncu lobiyi kaçırmış olabilir.
 func _on_phase_changed(phase: EventBus.Phase, new_day: int) -> void:
-	if phase == EventBus.Phase.LOBBY or new_day != day:
+	if phase == EventBus.Phase.LOBBY and hideout_scene:
+		_load(Castles.HIDEOUT)
+	elif phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL] or new_day != day:
 		_load(new_day)
 
 
 func _load(new_day: int) -> void:
-	var path: String = scene_for_day.call(new_day)
+	var path: String = hideout_scene if new_day == Castles.HIDEOUT else scene_for_day.call(new_day)
 	var scene := load(path) as PackedScene
 	if scene == null:
 		push_error("%d. günün şatosu yüklenemedi: %s" % [new_day, path])

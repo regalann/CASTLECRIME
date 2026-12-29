@@ -1,15 +1,16 @@
-# rules: gün, para, gürültü sayacı, şato geçişi, şato saati, kayıt
+# rules: gün, para, üs, gürültü sayacı, şato geçişi, şato saati, kayıt
 
 Oyun sahnesine iki düğüm konur, gerisi `EventBus` üzerinden yürür:
 
-- `CastleLoader`: günün şatosunu yükler. Her makinede çalışır.
+- `CastleLoader`: günün şatosunu ve üssü yükler. Her makinede çalışır. `hideout_scene` boşsa üs yoktur, lobide günün şatosu kurulur.
 - `GameDirector`: oyunu yürütür. Yalnızca host'ta çalışır, istemcide susar. `castles` alanına yükleyici verilir. Yolu her makinede aynı olmalıdır, çünkü istemci "yükledim" haberini RPC ile gönderir.
 
 | Dosya | İçindeki |
 |---|---|
 | `game_director.gd` | Sinyalleri dinler ve yayar |
-| `castle_loader.gd` | Gün değişince şatoyu değiştirir |
-| `run_state.gd` | Evreler, bölümler, hedef, toplam, zindan |
+| `castle_loader.gd` | Üssü ve günün şatosunu kurar |
+| `run_state.gd` | Evreler, açık şatolar, hedef, toplam, zindan |
+| `hideout.gd` | Üssün kasası, geliştirmeleri, geceye alınan aletler ([docs/us.md](../docs/us.md)); fiyatlar `core/hideout_catalog.gd` |
 | `castle_clock.gd` | Çan, gelgit, rüzgâr, asker müziği ve horlamanın zamanı |
 | `noise_meter.gd` | Gürültü sayacı |
 | `save_store.gd` | `user://save.json` kaydı |
@@ -30,6 +31,8 @@ Test: `tests/run.sh rules`
 | `owner_state_changed` | `yapayzeka`: sahip yatağına varınca `SLEEPING`. Sayaç o an sıfırlanır. Sayaç dolmadan uyanırsa (üstüne eşya atıldı) sayacı doldurur ve uyarıyı gösteririz. |
 | `player_caught`, `player_freed` | Zindana giren ve çıkan oyuncu. |
 | `player_rejoined` | `ag`: zindandayken çıkıp dönen oyuncu zindanda kalır. |
+| `hideout_upgrade_requested`, `hideout_tool_requested`, `hideout_castle_requested` | `etkilesim`: üsteki duraklar. Yalnızca `LOBBY`'de işler, olmayacak istek yok sayılır. |
+| `hideout_tool_spent` | `etkilesim`: üsten getirilen alet soygunda kullanılınca. |
 | `castle_cycle_hold_requested` | `yapayzeka`, `etkilesim`: `true` geldiği sürece engel kapalı kalır, `false` gelince dönemi baştan başlar. Müzik kutusunun kolu müziği böyle uzatır, uyanan ejderha horlamayı böyle keser. |
 
 **Yaydıklarımız**
@@ -38,24 +41,29 @@ Test: `tests/run.sh rules`
 |---|---|
 | `phase_changed` | `LOBBY` yeni günün başıdır: boylar, eşyalar, kedi, sahip ve zindan burada başa alınır. Şatoya bağlı işler bunu değil `castle_ready`'yi bekler, çünkü bu anda eski şato hâlâ sahnede olabilir. |
 | `crew_size_changed` | Rafların yüksekliğini belirleyen kişi sayısı. Lobide iki yöne değişir, soygunda yalnızca düşer: ayrılan dönünce hedef eski hâline gelir ama raflar yükselmez. Yeni günde `phase_changed`'den önce gelir; sonradan katılana da önce bu anlatılmalı. |
-| `castle_ready` | Günün şatosu bu makinede kuruldu. Oyuncular doğma yerine, kedi ve sahip yatağına şimdi konur. Ağdan geçmez, her makine kendisi yayar. |
+| `hideout_changed` | Kasa, basamaklar, aletler, seçili ve açık olan son şato. Her evre değişiminden sonra da gelir. |
+| `castle_ready` | Günün şatosu bu makinede kuruldu; üs kurulduysa gün `Castles.HIDEOUT`'tur. Oyuncular doğma yerine, kedi ve sahip yatağına şimdi konur. Ağdan geçmez, her makine kendisi yayar. |
 | `loot_total_changed` | Bugünkü toplam ve hedef; her evre değişiminden sonra da gelir. |
 | `heist_time_changed` | Kalan saniye, saniyede bir. |
 | `castle_cycle_changed` | Dönemli engel açıldı veya kapandı. Etiketler: `clock_gong` (çalıyor), `tide` (su yüksek), `wind` (esiyor), `soldiers` (müzik sustu, kıpırdayan yakalanır), `dragon` (horluyor). Soygun başında hepsi kapalıdır ve bu ayrıca duyurulmaz. |
 | `noise_mask_changed` | Çan veya horlama gürültüyü örtüyor. Açıkken sayaca hiçbir şey eklenmez. |
 | `noise_meter_changed` | En çok saniyede 10 kez. `Tuning.METER_MAX` değeri bir kez gelir ve **sahibi uyandırma işaretidir**. |
-| `owner_sleep_changed` | Uyandırılan sahip yatağına döndü; `wakings` o gece kaç kez uyandığıdır, uykusu o kadar hafiftir. Yeni gün 0'dan başlar, ayrıca duyurulmaz: dinleyen `phase_changed`'de sıfırlar. |
+| `owner_sleep_changed` | Uyandırılan sahip yatağına döndü; `wakings` o gece kaç kez uyandığıdır, uykusu o kadar hafiftir. Yeni gün 0'dan başlar, ayrıca duyurulmaz: dinleyen `phase_changed`'de sıfırlar. Daha önce soyulan şatoda soygun 1 ile başlar ve hemen duyurulur. |
 | `toast_requested` | `TOAST_OWNER_AWAKE`, `TOAST_OWNER_ASLEEP`, `TOAST_QUOTA_REACHED`, `TOAST_STILL_LOADING`. Başka masa bunları ayrıca yaymaz. |
 
 ## Akış
 
-`LOBBY` → `HEIST` → sonuç → `LOBBY`
+`LOBBY` → (`TRAVEL`) → `HEIST` → sonuç → `LOBBY`
 
-| Sonuç | Sonraki gün |
-|---|---|
-| Hedef tuttu: `RESULTS` | Ertesi gün |
-| 10. gün hedef tuttu: `VICTORY` | 1. gün |
-| Hedef tutmadı: `GAME_OVER` | Bölümün başı: 1, 4 veya 7 |
+`TRAVEL` yalnızca üs varken vardır: şato yolda kurulur, herkes kurunca soygun kendiliğinden başlar.
+
+| Sonuç | Sonraki gün | Üs |
+|---|---|---|
+| Hedef tuttu: `RESULTS` | Ertesi gün | Hedefi aşan para kasaya girer |
+| 10. gün hedef tuttu: `VICTORY` | 1. gün | Aynı |
+| Hedef tutmadı: `GAME_OVER` | Aynı gün | Aletler gider, kasanın beşte biri kefalet olur |
+
+Sonraki gün üsteki haritadan değiştirilebilir: açık olan her şato seçilir (`RunState.best_day`).
 
 Hedef oyundaki kişi sayısına göredir ve soygun başlarken kesinleşir. Ayrılan olursa düşer, aynı sayıya dönülürse eski hâline gelir, yeni katılan artırmaz.
 
@@ -65,6 +73,6 @@ Soygun şu hâllerde biter: süre dolar, herkes zindana düşer, ya da hedef tut
 
 Ortak belgelerde olmayan varsayımlar [V]:
 
-- Hedefi aşan para ertesi güne taşınmaz.
+- Hedefi aşan para ertesi günün hedefine sayılmaz, üssün kasasına girer.
 - Herkes yakalandığında hedef zaten tutmuşsa gün başarılı sayılır.
 - Kayıt gün başınadır: soygun ortasında çıkan o güne baştan başlar.

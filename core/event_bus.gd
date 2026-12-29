@@ -4,7 +4,8 @@ extends Node
 ## Sinyaller yereldir. Host karar verir, ağ katmanı sonucu her makinede yeniden yayar.
 
 @warning_ignore_start("unused_signal")
-enum Phase { LOBBY, HEIST, RESULTS, GAME_OVER, VICTORY }
+## LOBBY üstür. TRAVEL: yola çıkıldı, şato kuruluyor; herkes kurunca host soygunu başlatır.
+enum Phase { LOBBY, HEIST, RESULTS, GAME_OVER, VICTORY, TRAVEL }
 enum CatState { SLEEPING, STIRRING, CHASING, SCARED, DRINKING }
 enum OwnerState { SLEEPING, SEARCHING, CHASING, RETURNING }
 enum NoiseKind { STEP, VOICE, ITEM, CAT, OBSTACLE }
@@ -100,11 +101,24 @@ signal loot_total_changed(total: int, quota: int)
 signal toast_requested(text_key: StringName)
 ## Sinyali olmayan bir olayın sesi (kapı, kırılma, süt). cue: audio/sound_bank.gd. Her makinede yerel yayılır.
 signal sound_requested(cue: StringName, position: Vector3)
+# Üs (rules/hideout.gd); host karar verir. Tasarımı: docs/us.md
+## Host: üssün son hâli. money; upgrades {geliştirme: basamak}; tools [etiket]; castle: gecenin şatosu; open: açık
+## olan son şato. Her evre değişiminde ve üste bir şey değişince yayılır, sonradan katılana da anlatılır.
+signal hideout_changed(state: Dictionary)
+## Host'ta: atölye tezgâhından geliştirmenin sıradaki basamağı isteniyor. Yalnızca lobide işler.
+signal hideout_upgrade_requested(id: StringName)
+## Host'ta: alet rafından geceye bir alet alınıyor (take) ya da geri konuyor. Yalnızca lobide işler.
+signal hideout_tool_requested(tag: StringName, take: bool)
+## Host'ta: harita masasında gecenin şatosu seçildi. Yalnızca lobide işler.
+signal hideout_castle_requested(day: int)
+## Host'ta: üsten getirilen alet şatoda kullanıldı, bir daha gelmez.
+signal hideout_tool_spent(tag: StringName)
 ## Soygunda kalan süre, saniyede bir.
 signal heist_time_changed(seconds_left: int)
 ## Host'un "başla / devam" düğmesi; soygunda arabanın şoför kapısı. İstemciden gelirse yok sayılır.
 signal phase_advance_requested()
 ## Günün şatosu bu makinede kuruldu; doğma yerleri ve gezinme haritası hazır. Her makinede yerel yayılır.
+## Üs kurulduysa day, Castles.HIDEOUT'tur.
 signal castle_ready(day: int)
 ## Hedefi ve eşya yüksekliklerini belirleyen kişi sayısı. Host yayar. Soygunda ayrılan olunca düşer.
 signal crew_size_changed(players: int)
