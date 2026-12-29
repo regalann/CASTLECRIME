@@ -24,6 +24,7 @@ GodotSteam eklentisi depoda yoktur ve `addons/godotsteam/` commit edilmez: için
 
 - Oyun Steam'e kaydedilene kadar Valve'ın deneme numarası (480) kullanılır, arkadaşların seni "Spacewar" oynuyor görür. İki kişide de oyun açık olmalı ve iki ayrı Steam hesabı gerekir. Kendi numaramız `NetConfig.STEAM_APP_ID`'ye yazılır.
 - **Gerçek Steam ile henüz denenmedi.** Testler sahte bir Steam kullanır (`FakeSteam`); çağrıların adı, girdileri, sabitleri ve `getFriendGamePlayed` cevabının alanları 4.24 sürümünün kendisiyle karşılaştırıldı.
+- Eklenti kendiliğinden 4 kanal açar. Bizde 5 kanal var, `project.godot`taki `steam/multiplayer_peer/max_channels` bunun içindir.
 - 480 numarasını başka oyunlar da dener; odamızın üstüne `game=CASTLECRIME` yazılır, listeye yalnızca böyle odalar girer.
 
 ## Arayüz için (`ui/`)
