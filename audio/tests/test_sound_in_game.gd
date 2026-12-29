@@ -44,8 +44,7 @@ func _loops() -> Array:
 
 func test_a_heist_sounds_alive() -> void:
 	equal("oda kuruldu", Net.host("Ada"), OK)
-	check("host şatoda", await _until(func() -> bool: return not main.world.is_waiting()))
-	EventBus.phase_advance_requested.emit()
+	check("soygun başladı", await MainBot.start_heist(main))
 	await frames(10)
 	var music: MusicDirector = audio.get_node("Music")
 	check("soygun müziği", music.is_heist_playing())

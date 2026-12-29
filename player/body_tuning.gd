@@ -24,6 +24,7 @@ const JUMP_HEIGHT := [0.35, 0.45, 0.40, 0.20, 0.20]  # m
 const CROUCH_RATIO := 0.6         # çömelince boyun kaçta kaçı kalır
 const BENT_RATIO := 0.9           # gövde boyun bu oranından kısaysa eğilmiş sayılır
 const HEIGHT_SMOOTH := 1.0        # m/sn, görünen boyun gerçek boya yaklaşması
+const AT_ONCE := 1000.0           # sn, perde kapalıyken boy bu kadar süre geçmiş gibi tamamlanır
 const WIDEN_SPEED := 0.4          # m/sn, gövde yarıçapının büyümesi
 const POSE_SPEED := 4.0           # m/sn, çömelme ve doğrulma
 const EYE_BELOW_TOP := 0.12       # m

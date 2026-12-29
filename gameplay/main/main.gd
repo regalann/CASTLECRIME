@@ -35,6 +35,7 @@ func _on_session_started() -> void:
 	world.name = "World"
 	world.setup(voice, not ui.menu_open, save_path)
 	add_child(world)
+	ui.hideout = world.has_hideout()
 	voice.mic_enabled = true
 
 func _on_session_ended(_reason: StringName) -> void:

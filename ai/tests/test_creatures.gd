@@ -27,9 +27,8 @@ func test_full_heist_loop() -> void:
 	world.add_child(director)
 	await frames(1)
 	director.set_physics_process(false)
-	if not castles.is_loaded(1):
-		await EventBus.castle_ready
-	await frames(1)
+	while not director._everyone_loaded():  # şato perdenin arkasında birkaç kare çizilir
+		await process_frames()
 	level = castles.castle
 	equal("kedi doğdu", creatures.cats.size(), 1)
 	equal("lobide uyumazlar", creatures.active, false)

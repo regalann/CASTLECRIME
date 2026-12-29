@@ -19,8 +19,8 @@ PLAYING TOGETHER
 - One player clicks "Host". The others click "Join" and type the host's
   address.
 - In the same house, the address is on the host's screen under
-  "Address for friends on your network". In different houses, see below.
-- The others click "Ready", then the host clicks "Start heist".
+  "Address for friends on your network". Once a friend joins, it moves to the
+  Esc menu. In different houses, see below.
 
 PLAYING FROM DIFFERENT HOUSES
 1. Everyone installs the free program Radmin VPN: www.radmin-vpn.com
@@ -35,6 +35,17 @@ The player with the fastest upload should host. Five players need at least
 3 Mbit/s, or voices cut out. For two players any connection will do.
 If you don't want Radmin, the host's router must forward UDP port 24565 to
 the host's computer. The others type the host's internet (IP) address.
+
+THE MILL
+- This is your hideout. The game starts here and you come back after every
+  heist.
+- To set off, hold E at the van's driver's door.
+- Pick tonight's castle on the table inside. You can go back to a castle you
+  have already beaten.
+- Loot above the target goes into your shared stash. Spend it on lasting
+  upgrades at the workbench and on tools for the night at the shelf.
+- If you lose a heist, a fifth of the stash is gone and you try the same
+  castle again.
 
 ENDING THE DAY
 - Take what you steal to the back of the van and press E to load it.

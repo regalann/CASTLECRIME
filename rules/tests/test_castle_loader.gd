@@ -137,13 +137,29 @@ func test_solo_start_waits_for_castle() -> void:
 	check("lobi açıldı", await _until(func() -> bool: return phases == [Phase.LOBBY]))
 	EventBus.phase_advance_requested.emit()
 	check("şato yüklenmeden başlamaz", d.state.phase == Phase.LOBBY and toasts == [&"TOAST_STILL_LOADING"])
-	await _until(func() -> bool: return d.castles.is_loaded(1))
+	await d.castles.loaded
 	EventBus.phase_advance_requested.emit()
 	check("yüklenince başlar", d.state.phase == Phase.HEIST)
 	EventBus.player_caught.emit(1)
 	EventBus.phase_advance_requested.emit()
 	EventBus.phase_advance_requested.emit()
 	check("1. günü kaybedince de yeniden yükleme beklenir", d.state.phase == Phase.LOBBY and toasts.size() == 2)
+
+
+## Yükleyici yolda da şatoyu kurduktan sonra da birkaç kare bekler; o sırada odadan çıkılabilir.
+func test_leaving_the_room_on_the_road() -> void:
+	for built: bool in [false, true]:
+		var l := _loader(self)
+		EventBus.phase_changed.emit(Phase.TRAVEL, 1)
+		if built:
+			await _until(func() -> bool: return l.is_loaded(1))
+		else:
+			await process_frames(1)
+		l.loaded.connect(func(_day: int) -> void: check("odadan çıkana haber gelmez", false))
+		remove_child(l)
+		await process_frames(10)
+		equal("çıkınca şato kurulmaz", ready_days.size(), int(built))
+		l.free()
 
 
 ## Aynı süreçte gerçek ENet ile bir host, bir istemci; her birinin kendi 3B dünyası var. Boş portu işletim sistemi seçer.

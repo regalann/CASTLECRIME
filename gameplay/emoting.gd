@@ -48,9 +48,9 @@ func blocker(body: PlayerBody) -> StringName:
 		return BUSY
 	return &""
 
-## Bütün gövdeyle yapılanlar için: ayağı yerde ve yürümüyor.
+## Bütün gövdeyle yapılanlar için: ayağı yerde, yürümüyor ve oturmuyor.
 static func stands_still(body: PlayerBody) -> bool:
-	return Vector2(body.velocity.x, body.velocity.z).length() < WALK_SPEED and body.is_grounded()
+	return Vector2(body.velocity.x, body.velocity.z).length() < WALK_SPEED and body.is_grounded() and body.movement_enabled
 
 func _on_requested(peer_id: int, emote: StringName) -> void:
 	if not multiplayer.is_server():
