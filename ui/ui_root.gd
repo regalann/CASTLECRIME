@@ -168,7 +168,9 @@ func _show_screen() -> void:
 	hud.visible = _in_heist() and not _arriving
 	hud.set_paused(_paused)
 	# Lobide "şato daha hazır değil" gibi uyarılar da çıkar.
-	toast.visible = _in_heist() and not _paused or wanted == lobby
+	toast.visible = _in_heist() and not _paused and not _arriving or wanted == lobby
+	# Film sırasında gelen uyarı kaybolmaz, film bitince çıkar.
+	toast.set_process(not _arriving)
 	for screen: MenuScreen in [main_menu, lobby, results, pause]:
 		if screen == wanted:
 			screen.open()
@@ -229,6 +231,7 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 	# Film bu haberi arayüzden sonra alabilir; süresine _process bakar.
 	_in_film = _finale() != null and phase != EventBus.Phase.LOBBY and phase != EventBus.Phase.HEIST
 	_film_time = 0.0
+	toast.clear()
 	_watch_finale()
 	_show_screen()
 	_play_results()

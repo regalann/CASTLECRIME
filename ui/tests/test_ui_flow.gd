@@ -151,6 +151,26 @@ func test_arrival_scene_hides_the_hud() -> void:
 	check("sonra Esc duraklatır", ui.pause.visible)
 
 
+func test_toasts_stay_off_the_arrival_scene() -> void:
+	var finale := _finale()
+	session.host("Mert")
+	EventBus.toast_requested.emit(&"TOAST_STILL_LOADING")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	equal("lobide uyarı", ui.toast.current(), &"TOAST_STILL_LOADING")
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	equal("eskiyen uyarı silinir", ui.toast.current(), &"")
+	EventBus.toast_requested.emit(&"TOAST_OWNER_AWAKE")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("filmin üstüne yazılmaz", not ui.toast.visible)
+	finale.hide()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("film bitince görünür", ui.toast.visible)
+	equal("filmde gelen uyarı bekler", ui.toast.current(), &"TOAST_OWNER_AWAKE")
+
+
 func test_castle_name_leaves_before_the_scene_changes() -> void:
 	ui.castle_card.play(1)
 	ui.castle_card._process(CastleCard.RISES)
