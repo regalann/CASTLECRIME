@@ -17,6 +17,7 @@ var _book: CrewBook
 var _day := 1
 var _quota := 0
 var _inviting := false
+var _copying := false
 var _goal := StretchStyle.big(UiPalette.GOLD)
 
 
@@ -44,6 +45,7 @@ func _init() -> void:
 	stairs.offset_bottom = -SHELF
 	add_child(address_row)
 	address_row.anchor_right = 1.0
+	address_row.has_button = true
 	address_row.offset_top = 180.0
 	address_row.offset_bottom = 260.0
 	menu.chosen.connect(_on_chosen)
@@ -79,16 +81,19 @@ func _refresh() -> void:
 	_inviting = _session.can_invite()
 	if _inviting:
 		items.insert(1, &"MENU_INVITE")
+	_copying = address_row.can_copy()
+	if _copying:
+		items.insert(1, &"MENU_COPY_ADDRESS")
 	menu.set_items(items)
 	queue_redraw()
 
 
-## Steam odası hazır olunca davet kendiliğinden çıkar.
+## Steam odası ya da modemin kapısı hazır olunca düğmesi kendiliğinden çıkar.
 func _process(delta: float) -> void:
 	super(delta)
 	if not visible or _session == null:
 		return
-	if _session.can_invite() != _inviting:
+	if _session.can_invite() != _inviting or address_row.can_copy() != _copying:
 		_refresh()
 
 
@@ -111,6 +116,8 @@ func _on_chosen(key: StringName) -> void:
 			_session.set_ready(false)
 		&"MENU_INVITE":
 			_session.invite()
+		&"MENU_COPY_ADDRESS":
+			address_row.copy()
 		&"MENU_SETTINGS":
 			settings_requested.emit()
 		&"MENU_LEAVE":

@@ -29,7 +29,7 @@ Ana sahneye bir `res://ui/ui_root.tscn` koymak yeter. Hangi ekranın açılacağ
 
 - `menu_open` ve `menu_open_changed(open)`: menü açıkken oyuncunun kontrollerini kapat. Duraklatma oyunu durdurmaz.
 - Steam açıksa menüde "Steam'de kur", oda hazır olunca lobide "Davet et" kendiliğinden çıkar.
-- `hideout`: üs sahnesi kuruluysa (`CastleLoader.hideout_scene`) `true` ver. O zaman lobi ekranı açılmaz: `LOBBY`'de kontroller açık, üssün göstergeleri görünür; Esc mola menüsünü açar, adresler ve davet oradadır; oda kuran tek başınayken adresi üstte de görür. Oda ilk kez yola çıkana kadar üstte şoför kapısına gidileceği yazar. `TRAVEL` ekranını arayüz çizer.
+- `hideout`: üs sahnesi kuruluysa (`CastleLoader.hideout_scene`) `true` ver. O zaman lobi ekranı açılmaz: `LOBBY`'de kontroller açık, üssün göstergeleri görünür; Esc mola menüsünü açar, adresler ve davet oradadır; oda kuran tek başınayken adresi üstte de görür. İnternet adresinin (`Net.door`) rakamları hiçbir ekrana yazılmaz, "Adresi kopyala" panoya alır; açılmazsa nedeni yazar. Oda ilk kez yola çıkana kadar üstte şoför kapısına gidileceği yazar. `TRAVEL` ekranını arayüz çizer.
 - Kâğıt masası: üs kurulunca sahnedeki `CardTable` düğümünü arayüz kendisi bulur. Oyuncu oturunca ekran açılır, fare serbest kalır, `menu_open` kapalı kalır.
 - `voice`: oyuncunun `VoiceChat` düğümünü ver; vermezsen mikrofon ayarları görünmez.
 - Görüntü kalitesi: `castle_atmosphere` grubundaki düğüme uygulanır (`UiSettings.apply_quality`). "Otomatik" varsayılandır ve seçimi görsel masasına bırakır.
