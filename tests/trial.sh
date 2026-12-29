@@ -10,15 +10,14 @@
 #   tests/trial.sh 3 --bad-net     kötü internet: 80-110 ms gecikme, %5 kayıp; --bad-net=200 daha uzak
 #   tests/trial.sh 3 --homes       her oyun ayrı evdedir: ayrı ağ, Radmin'deki gibi 26'lı adres, 20-28 ms, %0,5 kayıp;
 #                                  --homes=1 odayı kuranın yüklemesini 1 Mbit/sn yapar (yazılmazsa 5). Linux ve root ister
-#   tests/trial.sh 3 --slow=20     hepsi oyunu ilk kez açan yavaş bilgisayarda: her yeni şatoyu çizerken 20 saniye donarlar
-#   tests/trial.sh 3 --outage=8    ortasında bağlantı 8 saniye kesilir; --nights ile sıradaki şato kurulurken de
+#   tests/trial.sh 3 --slow=20     hepsi oyunu ilk kez açan yavaş bilgisayarda: üssü ve her yeni şatoyu ilk kez çizerken 20 saniye donarlar
+#   tests/trial.sh 3 --outage=8    ortasında bağlantı 8 saniye kesilir; --nights ile üsse dönerken ve yolda da
 #   tests/trial.sh 3 --rejoin      ortasında birinin oyunu kapanır, yeniden açıp döner; --players=4 ile yeni biri de gelir,
-#                                  --players=3 --nights=2 ile biri de tam güne geçilirken girer, --players=2 ile biri de
-#                                  sıradaki şatonun varış sahnesi sürerken
-#   tests/trial.sh 3 --hideout     soygundan önce üste gezer, haritaya, tezgâha, rafa dokunur, sonra yola çıkarlar;
-#                                  --nights ile gece bitince üsse dönerler
+#                                  --players=3 --nights=2 ile biri de tam gece biterken girer, --players=2 ile biri de
+#                                  ekip sıradaki şatoya giderken
+#   tests/trial.sh 3 --hideout     soygundan önce üste gezer, haritaya, tezgâha, rafa dokunur, kâğıt oynarlar
 #   tests/trial.sh 3 --dawn        süre, herkes bir işin ortasındayken dolar; --nights ile sonraki geceye bakılır
-#   tests/trial.sh --keys          iki oyun, menüden başlayıp yalnızca klavye ve fareyle oynanır; yaklaşık bir dakika
+#   tests/trial.sh --keys          iki oyun, menüden başlayıp üste ve şatoda yalnızca klavye ve fareyle oynanır; iki dakika
 #   tests/trial.sh 3 --nights=4    dört gece üst üste, oyunlar kapanmadan: bir gece kazanır, bir gece kaybederler
 #   tests/trial.sh 1 --nights=12 --wins --time=15   bütün bir akşam: hep kazanırlar, on şato, zafer, yeniden 1. şato
 set -euo pipefail

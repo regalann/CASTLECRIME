@@ -25,6 +25,7 @@ const SHARED_EVENTS: Array[StringName] = [
 	&"item_picked_up", &"item_dropped", &"item_secured",
 	&"hide_entered", &"hide_exited", &"hide_state_changed", &"hide_held", &"height_flow_started",
 	&"player_caught", &"player_freed", &"player_grabbed", &"player_released", &"player_stunned", &"player_shoved",
+	&"player_emoted",
 	&"cat_state_changed", &"owner_state_changed", &"owner_sleep_changed", &"owner_dazed",
 	&"obstacle_state_changed", &"castle_cycle_changed",
 ]
@@ -36,6 +37,7 @@ var playing := false
 var _mischief := 0.0          # sıradaki hedefin bir arkadaş olma olasılığı
 var _seen: Dictionary[StringName, int] = {}
 var _money := Vector2i.ZERO   # arabadaki ganimet ve günün hedefi
+var _emotes: Dictionary[int, StringName] = {}   # oyuncu -> süren emote
 ## Neyi kaç kez kullandı: hangi şeylerin hiç denenmediğini gösterir.
 var _used: Dictionary[StringName, int] = {}
 var _visited: Dictionary[StringName, bool] = {}
@@ -59,6 +61,14 @@ func _ready() -> void:
 		EventBus.connect(event, _on_shared_event.bind(event))
 	EventBus.loot_total_changed.connect(func(total: int, quota: int) -> void: _money = Vector2i(total, quota))
 	EventBus.phase_changed.connect(_on_phase_changed)
+	EventBus.player_emoted.connect(_on_player_emoted)
+	EventBus.player_left.connect(func(peer_id: int) -> void: _emotes.erase(peer_id))
+
+func _on_player_emoted(peer_id: int, emote: StringName) -> void:
+	if emote:
+		_emotes[peer_id] = emote
+	else:
+		_emotes.erase(peer_id)
 
 func _process(delta: float) -> void:
 	if _chatter:
@@ -139,7 +149,7 @@ func _is_on() -> bool:
 	return Time.get_ticks_msec() < _end and is_open()
 
 func _is_free() -> bool:
-	return not _hub().hiding.is_hidden(Net.my_id()) and not _hub().jail.has(Net.my_id()) and not _body().is_stunned()
+	return not _hub().is_settled(Net.my_id()) and not _hub().jail.has(Net.my_id()) and not _body().is_stunned()
 
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
@@ -175,6 +185,9 @@ func _do_something() -> void:
 		if spot.occupant == me:
 			await _stay_hidden(spot)
 			return
+	if _hub().seats.is_seated(me):
+		await _play_cards()
+		return
 	if not _is_free():
 		await _wait(0.5)
 		return
@@ -334,6 +347,43 @@ func _push_lid(spot: HideSpot) -> void:
 			await _wait(0.5)
 		hub.request_hide_pose(me, 0)
 
+## Oyun başlatır, sırası gelince kâğıt atar. Kimi oyunun ortasında kalkar, kimi yola çıkılırken hâlâ oturur.
+func _play_cards() -> void:
+	var me := Net.my_id()
+	var hub := _hub()
+	var table := _table()
+	var limit := Time.get_ticks_msec() + _random.randf_range(4.0, 12.0) * 1000.0
+	while Time.get_ticks_msec() < limit and _is_on() and hub.seats.is_seated(me):
+		if table.view.get("turn", -1) < 0:
+			_count(&"kâğıt oyunu")
+			table.ask(CardTable.GAMES.keys().pick_random())
+		elif table.view.moves:
+			_count(&"kâğıt atma")
+			table.ask(&"play", table.view.moves.pick_random())
+		await _wait(0.5)
+	if is_open() and hub.seats.is_seated(me) and (_is_on() or _chance(0.5)):
+		_count(&"masadan kalkma")
+		hub.request_interact(me, StringName("seat:%d" % hub.seats.chair_of(me)))
+		await _wait(0.5)
+
+## Atış çizgisinin biraz gerisi.
+func _dart_line() -> Vector3:
+	return _hub().darts.to_global(Vector3(_random.randf_range(-0.4, 0.4), 0.0, _hub().darts._line + 0.3))
+
+## Sırası gelen üç oku da atar; kimi atmadan gider.
+func _throw_darts() -> void:
+	var me := Net.my_id()
+	var darts := _hub().darts
+	while _is_on() and _is_free() and darts.thrower == me and darts.darts_left() > 0 and _chance(0.9):
+		var way := darts.global_position - _body().global_position - Vector3.UP * _body().eye_height()
+		_face(way)
+		_count(&"dart atma")
+		_hub().request_use(me, way.normalized() + Vector3(0.0, _random.randf_range(0.0, 0.1), 0.0))
+		await _wait(0.8)
+
+func _table() -> CardTable:
+	return main.world.get_node(^"CardTable")
+
 func _count(what: StringName) -> void:
 	_used[what] = _used.get(what, 0) + 1
 
@@ -347,6 +397,8 @@ func _can_take(item: GameItem) -> bool:
 	return item.is_free()
 
 func _place_of(goal: Node3D) -> Vector3:
+	if goal is DartBoard:
+		return _dart_line()
 	if goal is VanLoad:  # alanın kendisi şatonun köşesindedir, şekli arabanın yanında
 		return (get_tree().get_first_node_in_group(&"level_extraction").get_child(0) as Node3D).global_position
 	return (goal as ItemHandle).item.global_position if goal is ItemHandle else goal.global_position
@@ -422,6 +474,8 @@ func _use(thing: Interactable) -> bool:
 		return true
 	hub.request_interact(Net.my_id(), key)
 	await _wait(_random.randf_range(1.0, 3.0) if offer.sustained else 0.3)
+	if thing is DartBoard:
+		await _throw_darts()
 	if offer.sustained and is_open():
 		hub.request_release(Net.my_id(), key)
 	return true
@@ -456,7 +510,7 @@ func _prank(victim: Node3D) -> void:
 	if is_in_castle():
 		_body().move_input = Vector2.ZERO
 
-## Yandaki arkadaşa boy vermek ya da şaka yapmak, eşya fırlatmak, bırakmak, mırıldanmak.
+## Yandaki arkadaşa boy vermek ya da şaka yapmak, eşya fırlatmak, bırakmak, mırıldanmak, emote yapmak.
 func _fool_around() -> void:
 	var me := Net.my_id()
 	var hub := _hub()
@@ -477,6 +531,12 @@ func _fool_around() -> void:
 			var friend := _nearest_friend(THROW_RANGE)
 			if friend:
 				await _prank(main.world.players.bodies[friend])
+		7, 8:
+			_count(&"emote")
+			EventBus.emote_requested.emit(me, Emotes.ALL.pick_random())
+			await _wait(_random.randf_range(0.5, 3.0))
+			if _chance(0.5):  # yoksa süresi dolunca ya da yürüyünce biter
+				EventBus.emote_requested.emit(me, &"")
 
 func _nearest_friend(within: float) -> int:
 	var best := 0
@@ -513,7 +573,8 @@ func report() -> Dictionary:
 	# Herkes yakalanınca soygun hemen biter; host sonuncuyu hücreye koymaz, ama artık bir önemi yoktur.
 	for id: int in main.world.players.bodies:
 		players[id] = { "boy": Net.height_of(id), "yer": main.world.players.bodies[id].global_position,
-				"saklı": hub.hiding.is_hidden(id), "tutsak": hub.is_open and hub.jail.has(id) }
+				"saklı": hub.hiding.is_hidden(id), "tutsak": hub.is_open and hub.jail.has(id),
+				"oturuyor": hub.seats.is_seated(id), "şapka": Net.players[id].hat if Net.players.has(id) else -1 }
 	var items := {}
 	for item in hub.items.all():
 		if item.state != GameItem.State.RESTING:
@@ -530,11 +591,22 @@ func report() -> Dictionary:
 		creatures["%s %d" % [kind, creatures.size()]] = { "durum": creature.get(&"state"), "yer": creature.global_position }
 	var talking := Net.players.keys().filter(main.voice.is_talking)
 	talking.sort()
-	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "üs": hub.stations.state, "film": _is_film_open(), "ganimet ve hedef": _money, "oyuncu": players, "eşya": items, "kapı ve kol": things,
-			"canlı": creatures, "konuşan": talking, "olay sayısı": _seen }
+	var cards := _table().view.duplicate()
+	for own: String in ["me", "hand", "moves"]:  # herkes kendi elini görür
+		cards.erase(own)
+	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "üs": hub.stations.state, "masa": cards,
+			"dart": [hub.darts.thrower, hub.darts.total, hub.darts.throws, hub.darts.best] if hub.in_hideout() else [],
+			"film": _is_film_open(), "ganimet ve hedef": _money, "oyuncu": players, "eşya": items, "kapı ve kol": things,
+			"canlı": creatures, "konuşan": talking, "emote": _emotes, "olay sayısı": _seen }
 
 ## Yeni geceye önceki geceden kalanlar; hiçbiri olmamalı. Her makine bütün oyunculara kendi gözüyle bakar.
 func leftovers() -> Array[String]:
+	var out := stuck_bodies()
+	if _is_film_open():
+		out.append("film kapanmamış")
+	return out
+
+func stuck_bodies() -> Array[String]:
 	var out: Array[String] = []
 	for id: int in main.world.players.bodies:
 		var body: PlayerBody = main.world.players.bodies[id]
@@ -543,9 +615,7 @@ func leftovers() -> Array[String]:
 		if body.carried_mass > 0.0:
 			out.append("%s eli boşken yük taşıyor" % Net.players[id].name)
 	if not is_nan(main.world.rig()._nook):
-		out.append("kendi kamerası saklandığı yerde kalmış")
-	if _is_film_open():
-		out.append("film kapanmamış")
+		out.append("kendi kamerası saklandığı ya da oturduğu yerde kalmış")
 	return out
 
 func _is_film_open() -> bool:

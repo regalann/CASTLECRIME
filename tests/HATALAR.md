@@ -45,7 +45,11 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 39 | `ag` | düzeltildi (PR 168) | Alınıp hemen atılan eşya, interneti o an bir iki saniye takılan arkadaşta havada asılı kalıyor ve bir daha düzelmiyor. Eşyanın durduğu yer "alındı" ve "bırakıldı" haberlerinden ayrı kanaldan gittiği için onlardan önce varabiliyor, geç işlenen "alındı" da onu siliyor. | Eşya atılırken host'tan giden olay paketlerini 2 saniye düşürmek: 6 atışın 6'sı |
 | 40 | `gorseller` | düzeltildi (PR 176) | Birinin başına çuval inerken oda kapanırsa günlüğe birkaç hata yazılıyordu (`bagged_thief.gd`, `!is_inside_tree()`). Oyuncu bir şey görmez. | Biri yakalandığı anda odayı kapatmak |
 | 41 | `ag` | düzeltildi (PR 183) | Oyunu ilk kez açan yavaş bilgisayar, şatoyu ilk çizerken 10 saniyeden uzun donarsa odadan düşüyordu; odayı kuran donarsa arkadaşı hiç giremiyordu. Yayın masası Wine'da buldu. | `tests/trial.sh 1 --players=2 --slow=20` |
-| 42 | `seslisohbet` | açık | Papağanın tekrarı, soygun sürerken odaya giren arkadaşa o daha şatoyu kurmadan gidiyor; günlüğe "Node not found" yazılıyor. Oyuncu bir şey fark etmez. | `tests/trial.sh 9 --bad-net --rejoin --players=3 --talk --time=40` |
+| 42 | `seslisohbet` | düzeltildi (PR 201) | Papağanın tekrarı, soygun sürerken odaya giren arkadaşa o daha şatoyu kurmadan gidiyor, günlüğe "Node not found" yazılıyordu. Oyuncu bir şey fark etmez. | `tests/trial.sh 9 --bad-net --rejoin --players=3 --talk --time=40` |
+| 43 | `oynanis` | düzeltildi (PR 204) | Üs açılınca kedi testi kalıyordu: şato artık perdenin arkasında beş kare çizilip hazır oluyor, test soygunu ondan önce başlatıyordu. | `tests/run.sh test_creatures` |
+| 44 | `animasyon` | düzeltildi (PR 211) | `test_hands_ride_on_moving_door` tam takımda bir kez kaldı. El, kapağa `animate()`e verilen süreyle değil motorun son karesinin süresiyle uzanıyor, makine doluyken varmamış oluyordu. Oyunda ikisi aynıdır. | Makine doluyken `tests/run.sh test_human_motion` |
+| 45 | `animasyon` | açık | `test_knees_bend_forward` tam takımda bir kez kaldı: çömelerek yürüyen 0,50 m boyundaki hırsızın dizi 0,034 bacak boyu geride (sınır 0,02). Makine doluydu; tek başına ve sabit 12-45 karede geçti. Oyunda birkaç milimetredir. | Makine doluyken `tests/run.sh test_knees_bend` |
+| 46 | `animasyon` | açık | `test_played_card_reaches_the_table` tam takımda bir kez kaldı: masadaki kazın gagası yerinden 0,1225 m uzakta (sınır 0,12). Boş duran kaz başını rastgele çevirdiği için; ardından 86 koşunun hepsi geçti. | `tests/run.sh test_card_guests`, çok kez |
 
 ## Elle yapılan denemeler
 
@@ -107,5 +111,8 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | `1669815` | On şatonun hepsi konuşarak | Hata yok, beş makine aynı. |
 | 29 Aralık | `f646eb9` | On şatonun hepsi konuşarak | Hata yok, beş makine aynı. |
 | 29 Aralık | `a67b24e` | Windows paketinden önce: on şatonun hepsi konuşarak; beş yavaş bilgisayar (her yeni şatoda 20 sn donma) iki gece; kötü internette 7 ve 10. şatolar arası, biri çöküp döndü, ikisi sonradan girdi | Kimse düşmedi, beş makine aynı. Papağanın sözü daha şatosunu kuran arkadaşa boşuna gidiyor (42). |
+| 29 Aralık | `97130ea` | Üs açıldıktan sonra beş kişi, iki gece, konuşarak (`--hideout`): alışveriş, kâğıt masasında pişti ve batak, hareket çekmek, yola çıkıp dönmek | Hata yok, beş makine aynı. Üste uzayan herkes soyguna 1,85 m başladı, masada oturan ayağa kalktı. |
+| 29 Aralık | `6826e2a` | `--keys`: üste tezgâh, şapka askısı, dart, alet rafı, pişti; arkadaş şoför kapısından yola çıkardı, soygun, üsse dönüş | 74 işin hepsi oldu. |
+| 29 Aralık | `6826e2a` | Üsten başlayarak 1, 2, 3 ve 10. şatolar, beş kişi, konuşarak. İşlemci yükü `a67b24e` ile yan yana ölçüldü | Hata yok, beş makine aynı, yük aynı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
