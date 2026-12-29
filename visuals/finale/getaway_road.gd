@@ -13,6 +13,7 @@ const TREES := 30
 const TREE_NEAR := 7.5     # m, yolun ortasına en yakın ağaç; kamera arada kalan yerden bakar
 const TREE_FAR := 32.0
 const TUFTS := 70
+const PUDDLES := 4         # yağmurda, bir parçada
 const BLOOMS := 14
 const DIRT := YardMeadow.DIRT
 const PEBBLE := Color("8f8a96")
@@ -120,6 +121,11 @@ func _line_with(part: Node3D) -> void:
 	part.add_child(LowPoly.many(tree, _trees(), leaves, [], true))
 	part.add_child(LowPoly.many(MeadowMesh.drift() if snowy else MeadowMesh.tuft(), _tufts(TUFTS / (3 if snowy else 1)), meadow, [YardMeadow.SNOW]))
 	part.add_child(LowPoly.many(MeadowMesh.bloom(_theme.bloom), _tufts(BLOOMS), meadow, _theme.petals))
+	if _theme.weather == CastleTheme.Weather.DRIZZLE:
+		var hollows: Array[Transform3D] = []
+		for i in PUDDLES:
+			hollows.append(Puddles.pool(Vector3(_random.randf_range(-1.0, 1.0) * HALF, 0.05, (i + _random.randf_range(0.2, 0.8)) * PART / PUDDLES), _random))
+		part.add_child(Puddles.pools(hollows))
 	for i in 3:
 		_stand(part, Vector3(_random.randf_range(4.2, 5.6), 0.0, 9.5 + i * 5.5 + _random.randf_range(-1.2, 1.2)), -PI / 2.0 + _random.randf_range(-0.5, 0.5))
 

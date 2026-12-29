@@ -164,6 +164,10 @@ static func drift() -> ArrayMesh:
 			_triangle(tool, [at.call(end, row), at.call(end, row + 1), at.call(end, 0) * Vector3(1, 0, 1)], PETAL, [0.9, 0.9, 0.85], 1000.0)
 	return tool.commit()
 
+## `k`. yolun çimden yüksekliği (m). Üst üste binen yollar titremesin diye her biri bir öncekinden az yüksektir.
+static func road_lift(k: int) -> float:
+	return 0.008 + 0.003 * k
+
 ## Yolların şeridi: ortası toprak, iki yanı çime karışan, kenarları düzensiz. Yolun noktalarında y enidir.
 static func road(roads: Array[PackedVector3Array], dirt: Color, verge: Color, random: RandomNumberGenerator) -> ArrayMesh:
 	var tool := _begin()
@@ -175,8 +179,7 @@ static func road(roads: Array[PackedVector3Array], dirt: Color, verge: Color, ra
 			var ahead := points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]
 			var side := Vector3(-ahead.z, 0.0, ahead.x).normalized()
 			var middle := Vector3(points[i].x, 0.0, points[i].z)
-			# Üst üste binen yollar titremesin diye her biri bir öncekinden az yüksektir.
-			var lift := Vector3.UP * (0.008 + 0.003 * k)
+			var lift := Vector3.UP * road_lift(k)
 			var half := points[i].y / 2.0
 			var row := PackedVector3Array()
 			for reach: float in [-1.0, -0.66, 0.66, 1.0]:

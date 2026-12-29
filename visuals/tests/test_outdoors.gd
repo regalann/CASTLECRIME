@@ -145,6 +145,26 @@ func test_night_creatures_stay_outdoors() -> void:
 		for fly in NightLife.fireflies(layout, random):
 			check("%d. şatoda ateş böceği avluda değil: %s" % [day, fly], yards.any(func(yard: LevelLayout.Room) -> bool: return yard.rect.has_point(Vector2(fly.x, fly.z))))
 
+## Su yalnız yağmurlu şatonun avlusunda birikir; duvarın, eşyanın ve kamyonetin altına girmez.
+func test_puddles_gather_only_in_the_rain() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var theme := CastleThemes.for_day(day)
+		var puddles := Puddles.new()
+		add_child(puddles)
+		puddles.setup(layout, theme)
+		var rainy := theme.weather == CastleTheme.Weather.DRIZZLE
+		check("%d. şatoda birikinti sayısı: %d" % [day, puddles._spots.size()], puddles._spots.size() > 8 if rainy else puddles._spots.is_empty())
+		equal("%d. şatoda yere çarpan damlalar" % day, not puddles.find_children("*", "GPUParticles3D", true, false).is_empty(), rainy)
+		for spot in puddles._spots:
+			var at := spot.origin
+			var yard := layout.room_by_id(layout.room_at(at))
+			check("birikinti avluda değil: %s" % at, yard != null and yard.open_sky)
+			check("birikinti duvara veya eşyaya biniyor: %s" % at, YardMeadow.is_free(layout, yard, Vector2(at.x, at.z), [], 0.3))
+			check("birikintinin ortası kuru: %s" % at, puddles.is_wet(at))
+			check("birikintinin dışı ıslak: %s" % at, not puddles.is_wet(at + spot.basis.x * 0.45))
+		puddles.free()
+
 ## Her makine aynı yıldızı aynı saniyede, göğün aynı yerinde görür. Kapalı gökte ve gün ağarırken kaymaz.
 func test_everyone_sees_the_same_shooting_star() -> void:
 	for day in range(1, Castles.count() + 1):

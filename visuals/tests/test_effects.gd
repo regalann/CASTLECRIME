@@ -497,6 +497,28 @@ func test_dirty_shoes_leave_prints_indoors() -> void:
 	walker.foot_down.emit(0, inside)
 	check("sudan çıkanın izi ıslak değil", prints.coats.size() == 1 and Footprints.is_wet(prints.coats[0]))
 
+func test_a_step_in_a_puddle_splashes() -> void:
+	var castle: Level = (load(CastleList.scene_for_day(2)) as PackedScene).instantiate()
+	var layout: LevelLayout = castle.layout_script.new()
+	castle.free()
+	var ground := Node3D.new()
+	add_child(ground)
+	var prints := Footprints.new()
+	prints.puddles = Puddles.new()
+	for part: Node3D in [prints.puddles, prints]:
+		ground.add_child(part)
+		part.call(&"setup", layout, CastleThemes.for_day(2))
+	var player: Player = _in_group(Player.new(), &"players")
+	var walker := Walker.new()
+	player.add_child(walker)
+	await process_frames()
+	var before := ground.get_child_count()
+	var puddle := prints.puddles._spots[0]
+	walker.foot_down.emit(0, puddle.origin + puddle.basis.x)
+	equal("kuru yere basınca su sıçradı", ground.get_child_count(), before)
+	walker.foot_down.emit(1, puddle.origin)
+	check("birikintiye basınca su sıçramadı", ground.get_child_count() > before)
+
 func test_broken_loot_scatters_in_its_own_colors() -> void:
 	var loot := _in_group(Loot.new(), LootGlints.GROUP, Vector3(2, 0, 0))
 	EventBus.item_broken.emit(8, 10)
