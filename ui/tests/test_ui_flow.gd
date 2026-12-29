@@ -737,6 +737,21 @@ func test_lone_host_reads_the_address_in_the_hideout() -> void:
 	check("arkadaş gelince üstten kalkar", not ui.hud.address_row.visible)
 
 
+## Oyunu ilk açan, yola nereden çıkılacağını okur; bir kez çıkınca satır kalkar, yeni odada geri gelir.
+func test_way_out_is_told_until_the_first_trip() -> void:
+	ui.hideout = true
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	check("ilk gece yazar", ui.hud.hideout.shows_way_out)
+	for phase: EventBus.Phase in [EventBus.Phase.TRAVEL, EventBus.Phase.HEIST, EventBus.Phase.RESULTS, EventBus.Phase.LOBBY]:
+		EventBus.phase_changed.emit(phase, 1)
+	check("dönünce yazmaz", not ui.hud.hideout.shows_way_out)
+	session.leave()
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	check("yeni odada yine yazar", ui.hud.hideout.shows_way_out)
+
+
 func test_result_tells_what_the_stash_got() -> void:
 	_heist()
 	_hideout(200)
