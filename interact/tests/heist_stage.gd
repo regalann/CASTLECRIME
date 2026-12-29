@@ -17,21 +17,27 @@ var spawner: NetPlayerSpawner
 var path := CASTLE
 var save_path := ""      ## verilirse oyun üsten, gerçek kasa ve kurallarla yürür
 var rules: GameDirector
+var cards := CardTable.new()
+var treasures: Dictionary[StringName, Vector3] = {}   ## her şatoya konacak özel eşyalar, plandakilerden ayrı
 
 func _init() -> void:
 	interaction.name = "Interaction"
 	transfer.name = "HeightTransfer"
+	cards.name = "CardTable"
 
 ## Kendi şatosunu kurmaz, açık olan asıl oyunu kullanır. Sahneye eklenmeden önce çağrılır.
 func adopt(world: GameWorld) -> void:
 	transfer.free()
 	interaction.free()
+	cards.free()
 	interaction = world.get_node(^"Interaction")
 	level = world.castles.castle
 
 func _ready() -> void:
+	EventBus.castle_ready.connect(_put_treasures)   # Interaction'dan önce duyar
 	if level == null:
 		add_child(transfer)
+		add_child(cards)
 		add_child(interaction)
 	for name: StringName in [&"item_picked_up", &"item_dropped", &"item_secured", &"item_broken", &"bait_placed",
 			&"hide_entered", &"hide_exited", &"player_freed", &"inventory_changed", &"noise_made",
@@ -43,6 +49,8 @@ func _record(...args: Array) -> void:
 
 ## Ağ denemesinde gövdeleri NetPlayerSpawner açar, şatoyu CastleLoader kurar; ikisi de burada durur.
 func go_online(is_host: bool) -> void:
+	if not is_host:  # oyunda sahne odaya girince kurulur, masa kendini o zaman ister
+		EventBus.session_started.connect(func() -> void: cards.ask(&"look"))
 	castles = CastleLoader.new()
 	castles.name = "Castles"
 	castles.scene_for_day = func(_day: int) -> String: return path
@@ -58,6 +66,7 @@ func go_online(is_host: bool) -> void:
 		spawner.add_child(point)
 	add_child(spawner)
 	if save_path:
+		treasures = { &"invitation": Vector3(12.0, 0.6, 31.0), &"pirate_map": Vector3(20.0, 0.6, 31.0) }
 		rules = GameDirector.new()
 		rules.name = "Rules"
 		rules.save_path = save_path
@@ -98,9 +107,26 @@ func _build(scene: String, day: int) -> void:
 	await level.wait_navigation()
 	EventBus.castle_ready.emit(day)
 
+func _put_treasures(day: int) -> void:
+	var castle := castles.castle if castles else level
+	for tag in treasures if day != Castles.HIDEOUT else {}:
+		var marker := LevelMarker.new()
+		marker.kind = LevelMarker.Kind.TREASURE
+		marker.tag = tag
+		marker.id = 50 + treasures.keys().find(tag)
+		castle.add_child(marker)
+		marker.global_position = treasures[tag]
+		marker.add_to_group(LevelMarker.GROUPS[marker.kind])
+
+func treasure(tag: StringName) -> GameItem:
+	for i in interaction.items.all():
+		if i.item_id == ItemWorld.SOURCES[&"level_treasure"] + 50 + treasures.keys().find(tag):
+			return i
+	return null
+
 ## hideout_changed'in taşıdığı; verilmeyenler yeni başlamış ekibinki.
 static func hideout_state(over := {}) -> Dictionary:
-	var state := { "money": 0, "upgrades": {}, "tools": [], "castle": 1, "open": 1 }
+	var state := { "money": 0, "upgrades": {}, "tools": [], "treasures": [], "castle": 1, "open": 1, "needs": [] }
 	state.merge(over, true)
 	return state
 

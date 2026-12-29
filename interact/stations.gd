@@ -15,6 +15,8 @@ var tools: Array = []
 var upgrades: Dictionary = {}
 var castle := 0   # bu gece gidilecek
 var open := 0     # açık olan son şato
+var needs: Array = []      # onun kapısının istediği ama üste olmayanlar
+var treasures: Array = []  # şatolardan getirilen özel eşyalar
 
 var _pieces: Array[StationPiece] = []
 var _packed: Array[StringName] = []   # bu şatoya getirilenler
@@ -51,6 +53,8 @@ func build() -> void:
 			&"rack":
 				var tags := HideoutCatalog.TOOLS.keys()
 				_lay(marker, tags.size(), tags.size(), func(i: int) -> StationPiece: return RackPiece.new(tags[i]))
+			&"cards":
+				hub.seats.build(marker)
 	var places := _hang_shelf()
 	for i in places.size():
 		_put(StringName("packed:%d" % i), PackedPiece.new(i), places[i])
@@ -129,5 +133,7 @@ func _on_hideout_changed(now: Dictionary) -> void:
 	tools = state.tools
 	castle = state.castle
 	open = state.open
+	needs = state.needs
+	treasures = state.treasures
 	for piece in _pieces:
 		piece.refresh(false)

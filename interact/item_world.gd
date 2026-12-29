@@ -6,6 +6,7 @@ extends Node3D
 ## Seviye noktası grubu -> eşya numarasının başlangıcı. Numara her makinede aynıdır.
 const SOURCES: Dictionary[StringName, int] = {
 	&"level_loot": 1,
+	&"level_treasure": 900,
 	&"level_milk": 1000,
 	&"level_tool": 1000,
 }
@@ -45,6 +46,10 @@ func build() -> void:
 	for group in SOURCES:
 		for marker: LevelMarker in get_tree().get_nodes_in_group(group):
 			_add(SOURCES[group] + marker.id, marker)
+	if hub.is_host():
+		for i: GameItem in _items.values():
+			if i.tag in hub.stations.treasures:  # üste zaten var
+				_change(i, GameItem.State.USED, 0, -1, 0, i.global_transform)
 	for area: Area3D in get_tree().get_nodes_in_group(&"level_extraction"):
 		var van := VanLoad.new(area)
 		_zones.append(van)
@@ -215,14 +220,23 @@ func place_bait(peer_id: int) -> void:
 func loot_value(peer_id: int) -> int:
 	return all_held(peer_id).reduce(func(sum: int, i: GameItem) -> int: return sum + i.value, 0)
 
+## Üstünde arabaya konacak bir şey var mı? Aletler konmaz.
+func has_haul(peer_id: int) -> bool:
+	return all_held(peer_id).any(func(i: GameItem) -> bool: return i.is_haul())
+
 func load_van(peer_id: int) -> void:
 	for i in all_held(peer_id):
-		if i.value > 0:
+		if i.is_haul():
 			secure(i)
 
+## Özel eşya hedefe sayılmaz; elden çıktığı ayrıca söylenir.
 func secure(i: GameItem) -> void:
 	_change(i, GameItem.State.SECURED, 0, -1, i.value, i.global_transform)
-	EventBus.item_secured.emit(i.item_id, i.value)
+	if i.is_treasure():
+		EventBus.item_dropped.emit(i.item_id, i.global_position)
+		EventBus.hideout_treasure_secured.emit(i.tag)
+	else:
+		EventBus.item_secured.emit(i.item_id, i.value)
 
 ## Örtü asıldı: envanterden çıkar, geri alınana kadar görünmez.
 func use_up(i: GameItem) -> void:
@@ -296,7 +310,7 @@ func _physics_process(_delta: float) -> void:
 			continue
 		if i.thrower and i.get_contact_count() > 0 and i.linear_velocity.length() < BodyTuning.IMPACT_MIN_SPEED:
 			i.forget_thrower()
-		if i.value > 0 and _zones.any(func(z: VanLoad) -> bool: return z.contains(i.global_position + Vector3.UP * 0.1)):
+		if i.is_haul() and _zones.any(func(z: VanLoad) -> bool: return z.contains(i.global_position + Vector3.UP * 0.1)):
 			secure(i)
 		elif i.global_position.y < InteractTuning.FALL_LIMIT:
 			i.release(i.home.origin)
@@ -328,6 +342,8 @@ func _sync_item(day: int, id: int, data: Array, late: bool) -> void:
 			hub.play(&"item/break", i.global_position)
 		elif i.state == GameItem.State.PLACED:
 			hub.play(StringName("item/pour_%s" % i.tag), i.global_position)
+		elif i.state == GameItem.State.SECURED and i.is_treasure():
+			hub.play(&"item/secure", i.global_position)
 	for peer_id: int in ([before] if before == i.holder else [before, i.holder]):
 		if peer_id != 0:
 			_announce(peer_id)

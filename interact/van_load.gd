@@ -21,8 +21,7 @@ func contains(point: Vector3) -> bool:
 	return false
 
 func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:
-	var total := hub.items.loot_value(body.peer_id)
-	if total <= 0:
+	if not hub.items.has_haul(body.peer_id):
 		return null
 	# Sınırda duran oyuncu, elini uzatınca yetişir.
 	var at := body.global_position + Vector3.UP * 0.5
@@ -30,7 +29,7 @@ func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:
 	if not contains(at) and not contains(ahead):
 		return null
 	var o := InteractOffer.new(InteractOffer.LOAD, &"VAN")
-	o.value = total
+	o.value = hub.items.loot_value(body.peer_id)
 	o.anywhere = true
 	# Arabaya bakması gerekmez; eli önüne uzanır.
 	o.aim_at = body.global_position + Vector3.UP * body.body_height * InteractTuning.HAND_RATIO + InteractRules.forward(body) * 0.6
