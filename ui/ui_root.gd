@@ -9,7 +9,8 @@ signal menu_open_changed(open: bool)
 const DESIGN_HEIGHT := 1080.0
 ## Bundan dar ekranda (4:3, 16:10) yanlar sığsın diye her şey biraz küçülür.
 const DESIGN_WIDTH_MIN := 1900.0
-## Gün sonu filmini oynatan düğümün grubu (visuals/finale/finale.gd). Yoksa sonuç ekranı hemen açılır.
+## Gecenin başındaki varış ve gün sonu filmini oynatan düğümün grubu (visuals/finale/finale.gd). Film sürerken
+## görünürdür. Yoksa gösterge ve sonuç ekranı hemen açılır.
 const FINALE := &"finale"
 ## Soygun biterken basılan son tuşlar filmi geçmesin.
 const SKIP_AFTER := 0.7   # sn
@@ -31,6 +32,7 @@ var menu_open := true
 
 var book := CrewBook.new()
 var hud := Hud.new()
+var castle_card := CastleCard.new()
 var toast := Toast.new()
 var main_menu := MainMenu.new()
 var lobby := LobbyScreen.new()
@@ -46,6 +48,8 @@ var _paused := false
 ## Gün bitti, sonuç ekranı filmin bitmesini bekliyor.
 var _in_film := false
 var _film_time := 0.0
+## Soygun başladı, ekranda şatoya varış filmi var. Kontroller açıktır.
+var _arriving := false
 
 
 func _ready() -> void:
@@ -60,7 +64,7 @@ func _ready() -> void:
 	add_child(book)
 	add_child(_stage)
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for screen: Control in [main_menu, lobby, results, pause, hud, toast, settings, keys]:
+	for screen: Control in [main_menu, lobby, results, pause, hud, castle_card, toast, settings, keys]:
 		_stage.add_child(screen)
 	toast.anchor_right = 1.0
 	toast.offset_top = 230.0
@@ -133,7 +137,25 @@ func _process(delta: float) -> void:
 		_play_results()
 
 
+## Varış filmi açılınca ve bitince. Film düğümü odayla birlikte kurulur, o yüzden evre değişirken aranır.
+func _watch_finale() -> void:
+	var finale := _finale()
+	if finale and not finale.visibility_changed.is_connected(_show_screen):
+		finale.visibility_changed.connect(_show_screen)
+
+
+func _show_arrival() -> void:
+	var finale := _finale()
+	var arriving := _in_heist() and finale != null and finale.visible
+	if arriving and not _arriving:
+		castle_card.play(_day)
+	elif not arriving:
+		castle_card.stop()
+	_arriving = arriving
+
+
 func _show_screen() -> void:
+	_show_arrival()
 	var wanted: Control = main_menu
 	if session.is_active():
 		match _phase:
@@ -143,7 +165,7 @@ func _show_screen() -> void:
 				wanted = pause if _paused else null
 			_:
 				wanted = null if _in_film else results
-	hud.visible = _in_heist()
+	hud.visible = _in_heist() and not _arriving
 	hud.set_paused(_paused)
 	# Lobide "şato daha hazır değil" gibi uyarılar da çıkar.
 	toast.visible = _in_heist() and not _paused or wanted == lobby
@@ -207,6 +229,7 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 	# Film bu haberi arayüzden sonra alabilir; süresine _process bakar.
 	_in_film = _finale() != null and phase != EventBus.Phase.LOBBY and phase != EventBus.Phase.HEIST
 	_film_time = 0.0
+	_watch_finale()
 	_show_screen()
 	_play_results()
 
@@ -233,6 +256,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_finale().call(&"skip")
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(Controls.PAUSE) and _in_heist() and not settings.visible:
+	# Varış filminde Esc yalnızca filmi geçer.
+	if event.is_action_pressed(Controls.PAUSE) and _in_heist() and not _arriving and not settings.visible:
 		set_paused(not _paused)
 		get_viewport().set_input_as_handled()

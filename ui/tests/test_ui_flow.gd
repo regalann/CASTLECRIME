@@ -127,6 +127,41 @@ func test_any_key_skips_the_last_scene() -> void:
 		check("sonuç açılır", ui.results.visible)
 
 
+func test_arrival_scene_hides_the_hud() -> void:
+	var finale := _finale()
+	finale.hide()
+	# Film düğümü evreyi arayüzden önce de duyabilir, sonra da.
+	for finale_first: bool in [true, false]:
+		session.host("Mert")
+		EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 3)
+		if finale_first:
+			finale.show()
+		EventBus.phase_changed.emit(EventBus.Phase.HEIST, 3)
+		finale.show()
+		equal("varışta gösterge yok", _shown(), [] as Array[Control])
+		check("şatonun adı yazar", ui.castle_card.visible)
+		equal("saat kulesi", ui.castle_card._castle(), StretchType.upper(tr(&"CASTLE_CLOCK_TOWER")))
+		check("oyuncu yürüyebilir", not ui.menu_open)
+		get_viewport().push_input(_action(Controls.PAUSE))
+		check("Esc duraklatmaz", not ui.pause.visible)
+		finale.hide()
+		equal("bitince gösterge gelir", _shown(), [ui.hud] as Array[Control])
+		check("ad gider", not ui.castle_card.visible)
+	get_viewport().push_input(_action(Controls.PAUSE))
+	check("sonra Esc duraklatır", ui.pause.visible)
+
+
+func test_castle_name_leaves_before_the_scene_changes() -> void:
+	ui.castle_card.play(1)
+	ui.castle_card._process(CastleCard.RISES)
+	for i in 60:
+		ui.castle_card._process(1.0 / 60.0)
+	check("harfler ayakta", ui.castle_card._name.value[0] > 85.0)
+	for i in 80:
+		ui.castle_card._process(1.0 / 60.0)
+	check("yazı gitti", not ui.castle_card.visible)
+
+
 func test_leaving_during_the_last_scene_opens_the_menu() -> void:
 	_finale()
 	_heist()
