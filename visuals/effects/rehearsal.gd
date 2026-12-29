@@ -51,6 +51,10 @@ func _play() -> void:
 	var head := MeshInstance3D.new()
 	head.mesh = ThiefHead.mesh()
 	add_child(head)
+	var halo := MeshInstance3D.new()
+	halo.mesh = OwnerLantern.halo()
+	add_child(halo)
+	add_child(DoorGlow.strip())
 	# Kameranın içine girdiği arkadaşın hâli (BodyFade).
 	var friend: HumanView = (load("res://animation/thief_view.tscn") as PackedScene).instantiate()
 	add_child(friend)

@@ -191,6 +191,8 @@ func _on_owner_state(state: EventBus.OwnerState) -> void:
 	if castle_owner:
 		if state == EventBus.OwnerState.SLEEPING and view_of(castle_owner):
 			SleepBubble.on_owner(view_of(castle_owner))
+		elif view_of(castle_owner):
+			OwnerLantern.tend(view_of(castle_owner))
 		if state == EventBus.OwnerState.CHASING:
 			ChaseDust.behind(castle_owner)
 		_feel_steps(castle_owner)
