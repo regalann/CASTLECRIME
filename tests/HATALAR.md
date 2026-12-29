@@ -128,3 +128,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | PR 238 + PR 240'ın ayarı | Gerçek GodotSteam 4.24 eklentisi, altında sahte bir Steam kitaplığı (45 ms gecikme, %2 kayıp): oda listesi, `1 --players=5 --talk --hideout`, `5 --players=3 --rejoin --nights=2 --talk --hideout`, `1 --slow=20 --players=3 --nights=2`, odayı kuranın çökmesi, çıkıp dönmek | Hepsi 0 bozuk. Çöken odadan arkadaş 10 sn'de menüye döndü; çıkıp dönen 3 sn'de içerideydi, boyu durdu. Gerçek Steam denenmedi. Dört kanal sorunu (50) burada çıktı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, gerçek bir ev modemi, gerçek Steam, gerçek ekran kartı.
+| 29 Aralık | PR 242 + 243 + 244 | `1 --players=5 --talk --hideout --pranks`, `--keys` | 0 bozuk; tuşlarla 74 iş, 0 sorun |
+| 29 Aralık | PR 245 | 1. ve 8. şatonun bütün odalarına asıl oyunda resimle bakmak | Duvar kaplamaları düzgün; yazılımla çizimde kare süresi %7 uzadı |
+| 29 Aralık | PR 247 + 246 | Otuz ayrı gecede on şatonun ganimeti (`test_every_night_can_be_played`, başka sayılarla) | 4,7 milyon kontrol, 0 hata: hepsine yetişiliyor, duvara ve mobilyaya giren yok |
+| 29 Aralık | PR 247 + 246 | Seçilmiş gecelerle: elektrik kesintisi `1 --time=110 --rejoin --bad-net`, yavru kediler `4 --time=75 --talk --rejoin`, misafir `3 --time=75 --talk --hideout --pranks`; ayrıca `--keys` | 0 bozuk. Beşi de, çıkıp dönen de aynı geceyi, aynı gözdeyi ve raflarda aynı eşyaları gördü; deneme artık bunları da karşılaştırır |
