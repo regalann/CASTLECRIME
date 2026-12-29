@@ -12,15 +12,19 @@ var standing := false
 var hush := 0.0
 ## Baktığı yer (dünya); INF ise önüne bakar.
 var target := Vector3.INF
-var slot := 0
 var tall := Tuning.HEIGHT_BASE
+
+## Sahneye konmadan önce çağrılır.
+func act_as(actor: FinaleStage.Actor) -> void:
+	dress(actor.slot)
+	hat = HATS[actor.hat % HATS.size()]
+	tall = actor.tall
 
 func _ready() -> void:
 	super()
 	_shown_height = tall
 	_stretch.reset(Vector3.UP * tall)
 	_apply_height(tall)
-	dress(slot)
 
 func _is_seated() -> bool:
 	return mount != null and not standing

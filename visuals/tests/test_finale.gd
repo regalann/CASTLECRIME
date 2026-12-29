@@ -25,7 +25,7 @@ func after_each() -> void:
 func _crew(heights: Array, late: Array[int] = []) -> Array[FinaleStage.Actor]:
 	var out: Array[FinaleStage.Actor] = []
 	for i in heights.size():
-		out.append(FinaleStage.Actor.make(i, heights[i], i in late))
+		out.append(FinaleStage.Actor.make(i, i, heights[i], i in late))
 	return out
 
 func _open(stage: FinaleStage, day: int, crew: Array[FinaleStage.Actor]) -> void:
@@ -112,6 +112,24 @@ func test_only_those_left_behind_run() -> void:
 	equal("kamyonetin yanındaki, hücredeki, uzaktaki geç kaldı mı", finale._crew(van).map(late), [false, true, true])
 	bodies[0].global_position.x = Finale.VAN_REACH * 3.0
 	equal("hepsi uzaktayken kamyoneti süren yok", finale._crew(van).map(late), [true, false, true])
+
+func test_everyone_wears_the_chosen_hat_in_the_films() -> void:
+	var before := Net.players
+	Net.players = {1: NetPlayer.new(1, "Ada", 0, false, 3), 2: NetPlayer.new(2, "Can", 1)}
+	for peer_id: int in Net.players:
+		var body: PlayerBody = PLAYER.instantiate()
+		body.peer_id = peer_id
+		add_child(body)
+	var crew := finale._crew(null)
+	Net.players = before
+	for stage: FinaleStage in [Getaway.new(), Dungeon.new()]:
+		_open(stage, 2, crew)
+		var riders := stage.find_children("*", "VanRider", true, false)
+		equal("sahnedeki hırsız sayısı", riders.size(), 2)
+		for rider: VanRider in riders:
+			var ada := rider.color == ThiefView.COLORS[0]
+			equal("seçtiği şapka, seçmediyse sırasınınki", rider.hat, ThiefView.HATS[3 if ada else 1])
+			check("şapka başında değil", rider._hat_node and rider._hat_node.scene_file_path.contains(rider.hat))
 
 func test_every_sound_exists() -> void:
 	for what in Finale.SOUNDS:
