@@ -1,0 +1,90 @@
+extends TestCase
+## Duvar askıları, masa örtüleri, sarmaşık ve pencere kutuları: yerlerini plandan bulur, hiçbir şeyin önünü kapatmaz.
+
+func _castle(day: int) -> Level:
+	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+	castle.day = day
+	add_child(castle)
+	return castle
+
+func test_pegs_hang_on_free_walls() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _castle(day).layout
+		var theme := CastleThemes.for_day(day)
+		var spots := WallPegs.places(layout, theme)
+		var flags := WallHangings.banner_spots(layout, LevelKit.bounds(StringName("props/%s" % theme.banner)))
+		var kept := WallHangings.kept_clear(layout)
+		var count := 0
+		for kind: WallPegs.Kind in spots:
+			for spot: Transform3D in spots[kind]:
+				count += 1
+				var room := layout.occupant(floori(spot.origin.y / LevelLayout.STOREY), floori((spot * Vector3(0, 0, 1)).x / LevelLayout.CELL), floori((spot * Vector3(0, 0, 1)).z / LevelLayout.CELL))
+				var what := "%d. şato, %s, %s" % [day, WallPegs.Kind.keys()[kind], room.id if room else &"dışarısı"]
+				check(what + ": bu odaya yakışmıyor", room != null and kind in WallPegs.kinds_of(room))
+				var box := spot * AABB(Vector3(-0.7, 1.4, 0.0), Vector3(1.4, 1.2, 0.2))
+				check(what + ": eşyanın, kolun ya da mobilyanın üstünde", not kept.any(func(b: AABB) -> bool: return b.intersects(box)))
+				check(what + ": flamayla üst üste", not flags.any(func(flag: Transform3D) -> bool: return flag.origin.distance_to(spot.origin) < 1.5))
+		check("%d. şatoda duvarlar boş: %d" % [day, count], count >= 4)
+
+func test_pegs_are_thin_and_out_of_the_way() -> void:
+	var theme := CastleThemes.for_day(1)
+	for kind: WallPegs.Kind in WallPegs.Kind.values():
+		for day: int in [1, 7]:
+			var box := WallPegsMesh.build(kind, CastleThemes.for_day(day)).get_aabb()
+			var what: String = WallPegs.Kind.keys()[kind]
+			check("%s duvardan çok çıkıyor: %.2f" % [what, box.end.z], box.end.z < 0.26)
+			check("%s yere iniyor: %.2f" % [what, box.position.y], box.position.y > 1.2)
+			check("%s tavana giriyor: %.2f" % [what, box.end.y], box.end.y < 2.85)
+			check("%s duvardan geniş: %s" % [what, box], box.size.x < 2.6)
+	check("bayrağı siyah olan şatonun kumaşı seçilmiyor", WallPegsMesh.soft(CastleThemes.for_day(10).cloth).v > 0.35)
+	check("rengi değişti", absf(WallPegsMesh.soft(theme.cloth).h - theme.cloth.h) < 0.01)
+
+## Eşya örtünün içine girmiş gibi durmasın.
+func test_runners_lie_flat_on_the_table() -> void:
+	for model: StringName in TableRunners.TABLES:
+		var table := LevelKit.bounds(StringName("furniture/%s" % model))
+		var box := TableRunners.build(table, CastleThemes.for_day(3)).get_aabb()
+		check("%s: örtü kalın, %.3f m" % [model, box.end.y - table.end.y], box.end.y - table.end.y < 0.012)
+		check("%s: örtü masanın altında kaldı" % model, box.end.y > table.end.y)
+		check("%s: örtü yere değiyor" % model, box.position.y > 0.03)
+		var over := box.size - table.size
+		check("%s: örtü masadan taşıyor: %s" % [model, over], maxf(over.x, over.z) < 0.08)
+		check("%s: örtü masayı bütünüyle kapatıyor" % model, minf(over.x, over.z) < -0.2)
+
+func test_ivy_and_boxes_stay_in_the_yard() -> void:
+	var climbed := 0
+	var planted := 0
+	for day in range(1, Castles.count() + 1):
+		var layout := _castle(day).layout
+		var theme := CastleThemes.for_day(day)
+		var random := RandomNumberGenerator.new()
+		random.seed = day
+		var ivy := YardWalls.ivy_spots(layout, theme, random)
+		climbed += ivy.size()
+		var boxes := YardWalls.box_spots(layout)
+		planted += boxes.size()
+		for spot in ivy + boxes:
+			var at := spot * Vector3(0, 0, 1.0)
+			var below := layout.occupant(0, floori(at.x / LevelLayout.CELL), floori(at.z / LevelLayout.CELL))
+			check("%d. şatoda bitki evin içinde: %s" % [day, at], below != null and below.open_sky)
+	check("hiçbir duvara sarmaşık tırmanmamış: %d" % climbed, climbed >= 10)
+	check("pencerelerde çiçek yok: %d" % planted, planted >= 20)
+
+func test_cold_castle_has_no_ivy() -> void:
+	for day: int in [1, 7]:
+		var walls := YardWalls.new()
+		add_child(walls)
+		walls.setup(_castle(day).layout, CastleThemes.for_day(day))
+		equal("%d. şatoda sarmaşık parçaları" % day, walls.get_child_count() > 2, day != 7)
+
+func test_details_stay_light() -> void:
+	for day in range(1, Castles.count() + 1):
+		var castle := _castle(day)
+		var triangles := 0
+		for part: Node3D in [WallPegs.new(), TableRunners.new(), YardWalls.new()]:
+			add_child(part)
+			part.call(&"setup", castle.layout, CastleThemes.for_day(day))
+			for many: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):
+				triangles += many.multimesh.mesh.get_faces().size() / 3 * many.multimesh.instance_count
+			part.free()
+		check("%d. şatoda küçük süsler ağır: %d üçgen" % [day, triangles], triangles < 60000)

@@ -188,7 +188,7 @@ func _furnish(castle: Level) -> void:
 	riches.lights = lights
 	var storm := FarLightning.new()
 	storm.air = air
-	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), WantedPosters.new(), MouseHouse.new(), YardMeadow.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
+	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), WantedPosters.new(), WallPegs.new(), TableRunners.new(), MouseHouse.new(), YardMeadow.new(), YardWalls.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
 	_let_live(castle, puddles)
 
 ## Üs şato değildir: kulesi, hazinesi, zindanı yoktur; dışını değirmen ve kır tamamlar.
@@ -196,7 +196,7 @@ func _furnish_hideout(castle: Level) -> void:
 	var country := Countryside.new()
 	_trophies = Trophies.new()
 	_shopping = ShoppingSparks.new()
-	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), Cobwebs.new(), CeilingHangings.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), ShootingStars.new(), MillHouse.new(), FairyLights.new(), TableCards.new(), DartHits.new(), _trophies, _shopping, country])
+	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), Cobwebs.new(), CeilingHangings.new(), MouseHouse.new(), YardMeadow.new(), YardWalls.new(), NightLife.new(), ShootingStars.new(), MillHouse.new(), FairyLights.new(), TableCards.new(), DartHits.new(), _trophies, _shopping, country])
 	_let_live(castle, null)
 	if _hideout:
 		country.show_castle(_hideout.get("castle", 0))

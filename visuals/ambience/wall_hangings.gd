@@ -21,14 +21,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 ## Flamaların yerleri: her odada boş duvarlara birer atlayarak, bir de avluya bakan cepheye.
 ## `size` flamanın kutusudur; modelin başlangıcı duvarın ortasıdır.
 static func banner_spots(layout: LevelLayout, size: AABB) -> Array[Transform3D]:
-	var taken := DoorLeaf.when_open(layout)
-	for p in layout.pieces:
-		taken.append(_reach_of(p.box(), layout.room_by_id(p.room)))
-	for p in layout.points:
-		if p.kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.SWITCH, LevelMarker.Kind.HAZARD, LevelMarker.Kind.STATION]:
-			taken.append(_reach_of(AABB(p.pos, Vector3.ZERO).grow(0.5), layout.room_by_id(p.room)))
-	for s in layout.stairs:
-		taken.append(s.box())
+	var taken := kept_clear(layout)
 	var out: Array[Transform3D] = []
 	var hung: Dictionary[Array, bool] = {}
 	for face in CastleWalls.faces(layout):
@@ -41,6 +34,18 @@ static func banner_spots(layout: LevelLayout, size: AABB) -> Array[Transform3D]:
 			continue
 		hung[place] = true
 		out.append(face.at.translated_local(Vector3(0, 0, OFF_WALL)))
+	return out
+
+## Duvara bir şey asılınca kapanmaması gereken yerler: mobilya, eşya, kol, merdiven, açılan kapının kanadı.
+static func kept_clear(layout: LevelLayout) -> Array[AABB]:
+	var out := DoorLeaf.when_open(layout)
+	for p in layout.pieces:
+		out.append(_reach_of(p.box(), layout.room_by_id(p.room)))
+	for p in layout.points:
+		if p.kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.SWITCH, LevelMarker.Kind.HAZARD, LevelMarker.Kind.STATION]:
+			out.append(_reach_of(AABB(p.pos, Vector3.ZERO).grow(0.5), layout.room_by_id(p.room)))
+	for s in layout.stairs:
+		out.append(s.box())
 	return out
 
 static func _deserves_banner(layout: LevelLayout, face: CastleWalls.Face) -> bool:
