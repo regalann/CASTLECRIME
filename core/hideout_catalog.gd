@@ -9,6 +9,7 @@ const UPGRADES: Dictionary[StringName, Array] = {
 	&"felt_soles": [300, 900, 2200],
 	&"tool_rack": [350, 1100, 2400],
 	&"carry_strap": [400, 1200],
+	&"snow_chain": [800],
 }
 ## Geceye götürülen, kullandıkça biten aletler. Etiketler şatolardaki araçlarla aynıdır.
 const TOOLS: Dictionary[StringName, int] = {
@@ -21,7 +22,8 @@ const TREASURES: Dictionary[StringName, int] = {
 }
 ## Şato -> kapısının istedikleri: özel eşyalar ya da geliştirmeler.
 const ENTRY: Dictionary[int, Array] = {
-	4: [&"invitation"], 6: [&"pirate_map"], 10: [&"dragon_key_1", &"dragon_key_2", &"dragon_key_3"],
+	4: [&"invitation"], 6: [&"pirate_map"], 7: [&"snow_chain"],
+	10: [&"dragon_key_1", &"dragon_key_2", &"dragon_key_3"],
 }
 
 ## tool_rack basamağına göre bir geceye götürülebilen alet sayısı.

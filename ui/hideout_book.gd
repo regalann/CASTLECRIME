@@ -95,6 +95,8 @@ func _upgrade_note(id: StringName) -> String:
 			effect = tr(&"HIDEOUT_TOOL_RACK") % HideoutCatalog.TOOL_SLOTS[step]
 		&"carry_strap":
 			effect = tr(&"HIDEOUT_CARRY_STRAP") % _less(HideoutCatalog.STRAP_SLOWDOWN[step])
+		&"snow_chain":
+			effect = tr(&"HIDEOUT_SNOW_CHAIN")
 	var count := tr(&"HIDEOUT_LEVEL") % [step, steps]
 	return count if effect == "" else "%s: %s" % [count, effect]
 

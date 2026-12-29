@@ -50,6 +50,7 @@ Hiçbir şey boy vermez [E], hedefi ya da süreyi değiştirmez. Tabloya yalnız
 | `felt_soles` keçe tabanlar | 300, 900, 2.200 | Adım sesi %10, 20, 30 azalır |
 | `tool_rack` alet rafı | 350, 1.100, 2.400 | Geceye 3, 4, 5 alet (başta 2) |
 | `carry_strap` taşıma kayışı | 400, 1.200 | Büyük eşyanın yavaşlatması dörtte bir, yarı azalır |
+| `snow_chain` kar zinciri | 800 | Buz Şatosu'nun yolunu açar |
 
 Aletler kullandıkça biter: süt 40, mısır 40, bisküvi 60, bez 60, balık 80, ıslak bez 80. Kullanılmayan, kazanılan geceden sonra kamyonette kalır.
 
@@ -59,13 +60,13 @@ Aletler kullandıkça biter: süt 40, mısır 40, bisküvi 60, bez 60, balık 80
 
 Planda `LevelMarker.Kind.TREASURE` türünde bir noktadır: `tag` özel eşyanın adıdır, modeli `assets/loot/<tag>.glb`. Yüksekliği öteki eşyalar gibi kişi sayısıyla değişir, tek kişi de yetişir. Küçük eşya gibi cebe girer, değeri 0'dır. Üste zaten olan (`hideout_changed`, `treasures`) o gece konmaz.
 
-Kuralları hazırdır ama kapalıdır: `GameDirector.entry_items`, eşyalar şatolara konunca açılır. Kar zinciri o zaman tezgâha eklenir.
+Anahtarı `GameDirector.entry_items`'tır, `world.tscn` içinde açıktır. Kar zinciri tezgâhta satılır. Her gece yalnızca hedefi ve bir değerli eşya fazlasını alan iki kişi, 7. şatoya kadar 1.025 biriktiriyor (`test_campaign.gd`); fiyatı bu yüzden 800'dür.
 
 | Şato | İstediği | Nerede |
 |---|---|---|
 | 4. Portreler Köşkü | `invitation` mühürlü davetiye | Kaz Malikânesi |
 | 6. Korsan Kalesi | `pirate_map` korsan haritası | Portreler Köşkü |
-| 7. Buz Şatosu | `snow_chain` kar zinciri | Atölye tezgâhı, 1.500 |
+| 7. Buz Şatosu | `snow_chain` kar zinciri | Atölye tezgâhı, 800 |
 | 10. Ejderha Şatosu | `dragon_key_1`, `_2`, `_3` ejderha anahtarının parçaları | 7, 8 ve 9. şatolar |
 
 ## 5. Oyun köşesi
@@ -102,7 +103,7 @@ Uygulananlar: soygun bölümden bölüme kısalır (10, 9, 8 dakika), soyulmuş 
 
 | Sinyal | Kim yayar | Anlamı |
 |---|---|---|
-| `hideout_changed(state)` | `mantik` (host) | Kasa, basamaklar, aletler, özel eşyalar, seçili ve açık olan son şato, onun kapısının eksikleri. Her evre değişiminde ve üste bir şey değişince gelir; ağdan geçer, sonradan katılana anlatılır |
+| `hideout_changed(state)` | `mantik` (host) | Kasa, basamaklar, aletler, özel eşyalar, seçili ve açık olan son şato, onun kapısının eksikleri, geçilen şato sayısı, sıradaki şato. Her evre değişiminde ve üste bir şey değişince gelir; ağdan geçer, sonradan katılana anlatılır |
 | `hideout_upgrade_requested(id)` | `etkilesim` (host) | Tezgâhtan sıradaki basamak |
 | `hideout_tool_requested(tag, take)` | `etkilesim` (host) | Raftan alet alma, geri koyma. Geri konanın parası döner |
 | `hideout_castle_requested(day)` | `etkilesim` (host) | Haritadan şato seçme |

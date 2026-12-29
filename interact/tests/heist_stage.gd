@@ -179,6 +179,8 @@ func marker_of(i: GameItem) -> LevelMarker:
 	var tools: int = ItemWorld.SOURCES[&"level_tool"]
 	if i.item_id >= tools:
 		return level.markers(LevelMarker.Kind.TOOL)[i.item_id - tools]
+	if i.is_treasure():
+		return level.markers(LevelMarker.Kind.TREASURE)[i.item_id - ItemWorld.SOURCES[&"level_treasure"]]
 	return level.markers(LevelMarker.Kind.LOOT)[i.item_id - ItemWorld.SOURCES[&"level_loot"]]
 
 func key_of(i: GameItem) -> StringName:
