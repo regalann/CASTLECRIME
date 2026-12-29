@@ -36,7 +36,8 @@ func _ready() -> void:
 		if arg.begins_with("--day="):
 			SaveStore.new(SAVE).write({ "day": arg.to_int(), "run_total": 0, "best_day": arg.to_int() })
 	director.castles = _castles
-	EventBus.castle_ready.connect(_on_castle_ready)
+	# Ertelenir: soygunu başlatacak olan GameDirector aynı haberi bizden sonra alır.
+	_castles.loaded.connect(_on_castle_loaded, CONNECT_DEFERRED)
 	EventBus.noise_meter_changed.connect(func(value: float) -> void: _meter = value)
 	EventBus.cat_state_changed.connect(func(_id: int, s: EventBus.CatState) -> void: _note("Kedi: " + EventBus.CatState.find_key(s)))
 	EventBus.owner_state_changed.connect(func(s: EventBus.OwnerState) -> void: _note("Sahip: " + EventBus.OwnerState.find_key(s)))
@@ -53,7 +54,7 @@ func _ready() -> void:
 	_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	layer.add_child(_label)
 
-func _on_castle_ready(_day: int) -> void:
+func _on_castle_loaded(_day: int) -> void:
 	var spawns := _castles.castle.markers(LevelMarker.Kind.PLAYER_SPAWN)
 	for i in 3:
 		var body: PlayerBody = Player.instantiate()

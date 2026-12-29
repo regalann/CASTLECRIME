@@ -54,7 +54,7 @@ Main                 GameMain
 
 ### Üs, yol, soygun
 
-`LOBBY` üste geçer (`docs/us.md`), şoför kapısı `TRAVEL`'ı, herkesin şatosu kurulunca host `HEIST`'i başlatır. Üs ya da şato kurulurken perde kapalıdır ve gövdeler `PlayerBody.waiting` ile olduğu yerde tutulur; yolda şatosu önce kurulan ötekileri bekler. Boylar hem `LOBBY`'de hem `TRAVEL`'da 1,85 m'ye döner: üste denenen boy soyguna taşınmaz.
+`LOBBY` üste geçer (`docs/us.md`), şoför kapısı `TRAVEL`'ı, herkesin şatosu kurulunca host `HEIST`'i başlatır. Üs ya da şato kurulup birkaç kare çizilene kadar perde kapalıdır ve gövdeler `PlayerBody.waiting` ile olduğu yerde tutulur; yolda şatosu önce kurulan ötekileri bekler. Boylar hem `LOBBY`'de hem `TRAVEL`'da 1,85 m'ye döner: üste denenen boy soyguna taşınmaz.
 
 Test ana sahnede soygun istiyorsa `await MainBot.start_heist(main)` çağırır.
 
@@ -85,7 +85,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 
 - **ag:** `height_give_requested` istemciden host'a gider; host `giver_id` gönderenle aynı mı bakar ve sinyali kendinde yeniden yayar. `height_changed`, `height_flow_started`, `height_flow_stopped` host'tan herkese gider. Akış sürerken `height_changed` saniyede en çok 20 kez gelir. Sonradan katılana bütün boylar bir kez gönderilir. Kopup dönen oyuncu için host, gövde sahneye girmeden önce `player_rejoined(old_peer_id, new_peer_id)` yayar; saklanan boy yeni kimliğe geçer.
 - **fizik:** gövde `players` grubundadır; `peer_id`, `height`, `body_height`, `eye_height()` verir, `move_input`, `wants_run`, `wants_crouch`, `wants_jump` alır. `rotation.y` bu klasörden yazılır.
-- **etkilesim:** eşya almak için oyuncu yerde olmalı (`PlayerBody.is_grounded()`; `is_on_floor()` uzak oyuncuların kopyasında hep `false` döner). Yoksa zıplamak, boy istemenin yerini tutar. Saklanınca gövdenin `movement_enabled` alanı kapatılır, `controls_enabled` açık kalır ki oyuncu etrafına bakabilsin; `PlayerRig.tuck_in()` kamerayı içeri alır ve bakışı sınırlar, `step_out()` bırakır.
+- **etkilesim:** eşya almak için oyuncu yerde olmalı (`PlayerBody.is_grounded()`; `is_on_floor()` uzak oyuncuların kopyasında hep `false` döner). Yoksa zıplamak, boy istemenin yerini tutar. Saklanınca gövdenin `movement_enabled` alanı kapatılır, `controls_enabled` açık kalır ki oyuncu etrafına bakabilsin; `PlayerRig.tuck_in()` kamerayı içeri alır ve bakışı sınırlar, `step_out()` bırakır. Kâğıt masasında oturan için `pitch` kamerayı eğik başlatır, `shows_body` kendi ellerini gösterir.
 - **ses, seviye:** mırıldanma `humming_changed` ile başlar ve biter; host saniyede dört kez `noise_made` (VOICE, `VOICE_NORMAL`) yayar. Sesle açılan engel konuşmayla mırıldanmayı ayırmaz.
 - **Emote:** adlar, sıra ve süreler `animation/emotes.gd` içindedir. Yerel oyuncu `emote_requested` yayar, ağ bunu host'a taşır; `Emoting` kabul ederse `player_emoted` herkese gider, boş ad hareketin bittiğini söyler. Kucağında büyük eşya olan, sersem, tutulmuş, saklanan, yüzen, boy alıp veren ve dolabın kapağını tutan yapamaz; küçük eşya engel değildir, zindanda beklerken de yapılır. Twerk ve tavuk yürüyünce ya da zıplayınca biter; yürürken seçilen, oyuncu 1,5 sn içinde durursa başlar. Çarkın durumu `emote_wheel_changed(open, pick)` ile, büyük eşya uyarısı `own_toast_requested` ile yalnızca bu makinede yayılır.
 - **Twerk kamerası:** `PlayerRig.camera` hep gözdür; nişan, elin yetişmesi ve kafanın yönü ondan okunur. Ekranda görünen kamera twerkte `PlayerRig.outside` olur (`get_viewport().get_camera_3d()`).
@@ -101,7 +101,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 - Aktarım saniyede 25 cm'dir; normal boydan uzun veren, boyu oranında hızlı verir (`TransferRules.rate`). Dev 5,80 m'den 1,85 m'ye 8,5 sn'de iner, sahip onu çoğu odada 7-11 sn'de görür.
 - İki kişi birbirine aynı anda boy veremez, ama birkaç kişi aynı kişiye verebilir.
 - Saklanan oyuncu boy alıp veremez.
-- Boylar `LOBBY` evresinde, yani yeni günün başında sıfırlanır.
+- Boylar üsse dönünce (`LOBBY`) ve yola çıkınca (`TRAVEL`) sıfırlanır.
 
 ## Gürültü dengesi
 
