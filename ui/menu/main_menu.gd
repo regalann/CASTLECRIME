@@ -6,6 +6,8 @@ signal settings_requested
 signal quit_requested
 
 const SHELF := 546.0
+## Enter'a üst üste basan, başlayan bağlantıyı hemen iptal etmesin.
+const DEAF := 600   # ms
 
 var title := TitleSign.new()
 var name_edit := StretchEdit.new()
@@ -16,6 +18,7 @@ var language := LanguagePick.new()
 var _session: UiSession
 var _joining := false
 var _message := &""
+var _connect_began := 0
 
 
 func _init() -> void:
@@ -36,6 +39,9 @@ func _init() -> void:
 		edit.offset_top = -SHELF + 92.0
 		edit.offset_bottom = -SHELF + 154.0
 		edit.text_submitted.connect(func(_text: String) -> void: menu.grab_focus())
+	address_edit.text_submitted.connect(func(address: String) -> void:
+		if address.strip_edges() != "":
+			_on_chosen(&"MENU_CONNECT"))
 	add_child(language)
 	language.offset_left = 60.0
 	language.offset_top = 12.0
@@ -87,6 +93,8 @@ func _refresh() -> void:
 
 
 func _on_chosen(key: StringName) -> void:
+	if key == &"MENU_CANCEL" and Time.get_ticks_msec() - _connect_began < DEAF:
+		return
 	_message = &""
 	match key:
 		&"MENU_HOST":
@@ -105,6 +113,7 @@ func _on_chosen(key: StringName) -> void:
 				_message = &"MENU_BAD_ADDRESS"
 			else:
 				_message = &"MENU_CONNECTING"
+				_connect_began = Time.get_ticks_msec()
 		&"MENU_CANCEL":
 			_session.leave()
 		&"MENU_BACK":

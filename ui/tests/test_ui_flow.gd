@@ -274,6 +274,26 @@ func test_name_box_takes_letters_right_after_the_arrow() -> void:
 	check("oda kurulmaz", not session.is_active())
 
 
+func test_enter_in_the_address_box_connects() -> void:
+	var menu := ui.main_menu
+	menu._on_chosen(&"MENU_JOIN")
+	await frames(2)
+	menu.address_edit.text = ""
+	await _tap(KEY_ENTER)
+	equal("boş adresle denemez", menu.menu.selected(), &"MENU_CONNECT")
+	check("odak menüde", menu.menu.has_focus())
+	menu.address_edit.grab_focus()
+	menu.address_edit.text = "192.168.1.20"
+	await _tap(KEY_ENTER)
+	equal("Enter bağlanır", menu._message, &"MENU_CONNECTING")
+	equal("adres saklanır", UiSettings.last_address, "192.168.1.20")
+	await _tap(KEY_ENTER)
+	equal("ikinci Enter iptal etmez", menu._message, &"MENU_CONNECTING")
+	menu._connect_began -= MainMenu.DEAF
+	menu.menu.chosen.emit(&"MENU_CANCEL")
+	check("sonra iptal edilir", menu._message != &"MENU_CONNECTING")
+
+
 func test_settings_return_focus() -> void:
 	ui.main_menu.settings_requested.emit()
 	await frames(2)

@@ -26,7 +26,7 @@ func _init() -> void:
 	_style.edge_width = 7.0
 	_style.gap = 18.0
 	for i in START.size():
-		_heights.value[i] = 0.0
+		_heights.value[i] = START[i]   # açılış resmindeki (ui/splash.png) gibi dursun
 		_heights.goal[i] = START[i]
 		_colors.append(UiPalette.CREW[(i * 2) % 5])
 
