@@ -391,6 +391,18 @@ func test_nothing_flat_covers_the_eye() -> void:
 		check("silinmesi kameranın kestiği yerden önce bitmiyor", paint.distance_fade_min_distance >= Particles.CLIP)
 		check("bir adım ötede de soluk", paint.distance_fade_max_distance < 1.0)
 
+func test_entry_items_shine_in_their_own_color() -> void:
+	var loot: Loot = _in_group(Loot.new(), LootGlints.GROUP)
+	check("sıradan eşya özel sanılıyor", not LootGlints.is_rare(loot))
+	loot.set(&"tag", HideoutCatalog.TREASURES.keys()[0])
+	check("özel eşya sıradan sanılıyor", LootGlints.is_rare(loot))
+	check("etiketi olmayan eşya", not LootGlints.is_rare(_bare()))
+
+func _bare() -> Node3D:
+	var bare := Node3D.new()
+	add_child(bare)
+	return bare
+
 func test_only_flying_loot_leaves_a_trail() -> void:
 	var loot: Loot = _in_group(Loot.new(), LootGlints.GROUP)
 	EventBus.item_dropped.emit(loot.item_id, Vector3.ZERO)
