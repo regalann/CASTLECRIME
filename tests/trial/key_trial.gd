@@ -114,8 +114,7 @@ func _be_the_friend(address: String) -> void:
 	await _write_name("Şükrü")
 	await _choose(menu, &"MENU_JOIN")
 	await _check("adres kutusu yazmaya hazır", menu.address_edit.is_editing)
-	await _type(address)
-	await _choose(menu, &"MENU_CONNECT")
+	await _type(address)  # sondaki Enter bağlanır
 	await _check("odaya girdi", is_in_lobby, LOAD_LIMIT)
 	await _choose(_main.ui.lobby, &"MENU_READY")
 	var me: NetPlayer = Net.players[Net.my_id()]

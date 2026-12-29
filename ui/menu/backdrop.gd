@@ -92,7 +92,7 @@ func _draw_watchers() -> void:
 		var at := size * WATCHERS[i]
 		var dark := clampf((((at - center) / Vector2(1.25, 1.0)).length() - 760.0) / 160.0, 0.0, 1.0)
 		var blink := fposmod(_time + i * 1.7, 5.0 + i) < 0.16
-		if dark <= 0.0 or blink:
+		if dark < 0.2 or blink:
 			continue
 		var cat := i % 2 == 0
 		var gaze := (center - at).normalized() * 3.0
