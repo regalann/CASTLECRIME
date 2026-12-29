@@ -73,6 +73,14 @@ func skip() -> void:
 		_play(tick)
 	set_block_signals(false)
 
+## Sahnenin ardında şimşek çakar, biraz sonra gürler. `at` derece: çıktığı bulutun yüksekliği ve +Z'ye göre yönü; z'si
+## çizginin biçimidir.
+func _strike(at: Vector3) -> void:
+	if is_blocking_signals():   # film geçiliyor
+		return
+	air.strike(FarLightning.way(deg_to_rad(at.x), deg_to_rad(at.y)), at.z)
+	cue.emit(&"thunder")
+
 func _physics_process(delta: float) -> void:
 	_clock += delta
 	_step(delta)

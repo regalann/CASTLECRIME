@@ -3,6 +3,14 @@ extends TestCase
 
 const VISUALS := preload("res://visuals/visuals.tscn")
 
+## Çakan şimşekleri yazan gök.
+class NightAir extends CastleAir:
+	var strikes: Array[Vector3] = []
+
+	func strike(way: Vector3, crooked: float) -> void:
+		strikes.append(way * (1.0 + crooked))
+		super(way, crooked)
+
 func _layout(day: int) -> LevelLayout:
 	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
 	var layout: LevelLayout = castle.layout_script.new()
@@ -158,7 +166,7 @@ func test_everyone_sees_the_same_shooting_star() -> void:
 				check("%d. gün: gün ağarırken kaydı" % day, left >= CastleAtmosphere.DAWN_TIME / 2.0)
 			for sky in skies:
 				sky.hide()
-		if theme.stars < ShootingStars.STARRY:
+		if not ShootingStars.are_over(theme):
 			equal("%d. gün: kapalı gökte kayan yıldız" % day, seen, 0)
 		else:
 			var night := (Tuning.HEIST_TIME - CastleAtmosphere.DAWN_TIME / 2.0) / ShootingStars.EVERY
@@ -174,6 +182,67 @@ func test_a_shooting_star_burns_out() -> void:
 	check("yıldız görünmedi", star.visible)
 	await get_tree().create_timer(ShootingStars.SECONDS + 0.2).timeout
 	check("yıldız gökte kaldı", not star.visible)
+
+## Her makine aynı şimşeği aynı saniyede, göğün aynı yerinde görür; gök her birinin ardından bir kez gürler.
+func test_everyone_sees_the_same_lightning() -> void:
+	var rumbles := [0]
+	var hear := func(cue: StringName, _at: Vector3) -> void: rumbles[0] += int(cue == FarLightning.THUNDER)
+	EventBus.sound_requested.connect(hear)
+	var struck := 0
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		var skies: Array[NightAir] = [NightAir.new(), NightAir.new()]
+		var storms: Array[FarLightning] = [FarLightning.new(), FarLightning.new()]
+		for i in 2:
+			add_child(skies[i])
+			skies[i].use_theme(theme)
+			storms[i].air = skies[i]
+			add_child(storms[i])
+			storms[i].setup(null, theme)
+		for left in range(int(Tuning.HEIST_TIME), -1, -1):
+			EventBus.heist_time_changed.emit(left)
+			equal("%d. gün, %d. saniye: şimşek iki oyuncuda ayrı" % [day, left], skies[0].strikes, skies[1].strikes)
+			if left < SkyMoment.LAST:
+				check("%d. gün: gün ağarırken şimşek çaktı" % day, skies[0].strikes.size() == struck or not theme.storm)
+			else:
+				struck = skies[0].strikes.size()
+		var night := (Tuning.HEIST_TIME - SkyMoment.LAST) / FarLightning.EVERY if theme.storm else 0.0
+		check("%d. gün: şimşek sayısı %d" % [day, struck], absf(struck - night) <= 1.0)
+		var moon := skies[0].moon.global_basis.z
+		for way in skies[0].strikes:
+			var up := rad_to_deg(way.angle_to(Vector3(way.x, 0.0, way.z)))
+			check("%d. gün: şimşek çok alçak veya yüksek: %s" % [day, up], up > FarLightning.HEIGHT.x - 0.1 and up < FarLightning.HEIGHT.y + 0.1)
+			var aside := rad_to_deg(absf(Vector2(way.x, way.z).angle_to(Vector2(moon.x, moon.z))))
+			check("%d. gün: şimşek ayın önünde: %s" % [day, aside], aside > FarLightning.OFF_MOON - 0.1)
+		if theme.storm:
+			await get_tree().create_timer(FarLightning.LATE.y + 0.2).timeout
+		equal("%d. gün: gök gürültüsü" % day, rumbles[0], struck * 2)
+		rumbles[0] = 0
+		for i in 2:
+			storms[i].free()
+			skies[i].free()
+	EventBus.sound_requested.disconnect(hear)
+
+## Işık iki yumuşak vuruşla yükselir, sonra gece eski karanlığına döner.
+func test_a_strike_lights_the_night_and_passes() -> void:
+	var air := CastleAir.new()
+	add_child(air)
+	air.use_theme(CastleThemes.for_day(4))
+	var before := [air.moon.light_energy, air.moon.light_color, air.environment.ambient_light_energy]
+	air.strike(Vector3(0.0, 0.6, 0.8), 0.3)
+	var brightest := 0.0
+	var rises := 0
+	var rising := false
+	while brightest == 0.0 or air.flash > 0.0:
+		var last := air.flash
+		await process_frames()
+		brightest = maxf(brightest, air.moon.light_energy)
+		if air.flash > last and not rising:
+			rises += 1
+		rising = air.flash > last
+	check("avlu aydınlanmadı", brightest > before[0] * 1.5)
+	equal("ışığın yükselişi", rises, 2)
+	equal("gece eski haline dönmedi", [air.moon.light_energy, air.moon.light_color, air.environment.ambient_light_energy], before)
 
 func test_watchers_know_where_the_players_are() -> void:
 	var player := Node3D.new()

@@ -32,6 +32,8 @@ const PILE: Array[float] = [0.0, 0.9, 0.5, 1.7, 1.3, 1.4, 2.8, 2.5, 2.0, 3.5]   
 const TUMBLE := Vector2(1.0, 0.75)   # m, ilkinin üstünden uçuşları: bu kadar gerisinde başlar, en çok bu kadar yükselir
 const LANTERNS := 3        # kalabalıkta bu kadarının feneri çevresini aydınlatır, yoksa hepsi birden göz alır
 const FIREWORKS := 0.75    # sn, iki havai fişeğin arası
+const BOLT := 5.35         # sn, fırtınalı gecede yolun ucunda şimşek çakar
+const BOLT_AT := Vector3(34.0, 8.0, 0.45)       # `_strike`
 const UPROAR := 1.6        # sn, kalabalığın sesi bu anda yükselir
 const TOWARDS_SUN := 3.2   # sn, zaferde sonuç ekranı bu kadar geç gelir
 
@@ -76,6 +78,7 @@ var _now := 0.0
 var _z := NAN              # gösterildiği yer
 var _started := false
 var _roared := false
+var _storm := false        # şimşek henüz çakmadı
 var _burst := false
 var _hit := false
 var _boom_in := 0.0        # sıradaki havai fişeğe kalan süre
@@ -91,6 +94,7 @@ func setup(layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void:
 	if grand:   # güneş yolun ucundadır
 		air.sunrise()
 		air.moon.rotation_degrees = Vector3(-8.5, 6.0, 0.0)
+	_storm = theme.storm and not grand
 	_x = layout.extraction.get_center().x
 	add_child(_castle)
 	_castle.setup(layout, theme, _x)
@@ -222,6 +226,9 @@ func _act() -> void:
 	if grand and not _roared and time > UPROAR:
 		_roared = true
 		cue.emit(&"crowd")
+	if _storm and time > BOLT:
+		_storm = false
+		_strike(BOLT_AT)
 	var head := _head(0.2)
 	for chaser in _chasers:
 		if chaser.fallen and not chaser.dazed and chaser.is_grounded():

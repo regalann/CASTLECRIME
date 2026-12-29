@@ -167,17 +167,21 @@ func test_the_whole_crew_comes_along() -> void:
 		for tall: float in heights:
 			crew.append(FinaleStage.Actor.make(crew.size(), tall))
 		var film := Arrival.new()
+		var theme := CastleThemes.for_day(1 + heights.size())
+		var cues: Array[StringName] = []
 		add_child(film)
-		film.setup(finale._layout(1 + heights.size()), CastleThemes.for_day(1 + heights.size()), crew)
+		film.setup(finale._layout(1 + heights.size()), theme, crew)
+		film.cue.connect(cues.append)
 		equal("gelenler", film._van.riders.size() + film._giants.size(), heights.size())
 		var start := film._van.position.z
-		var starry := CastleThemes.for_day(1 + heights.size()).stars >= ShootingStars.STARRY
+		var starry := ShootingStars.are_over(theme)
 		equal("yıldızlı gecede yıldız bekliyor", film._star != null, starry)
 		while film._clock < film.length():
 			film._physics_process(TICK)
 			film._process(TICK)
 		check("yıldız kaymadı", film._star == null)
 		equal("kayan yıldız", film.get_children().any(func(n: Node) -> bool: return n is ShootingStars and (n as ShootingStars).visible), starry)
+		equal("fırtınalı gecenin şimşeği", cues.count(&"thunder"), int(theme.storm))
 		var gap := film._van.position.z - Getaway.NOSE - film._gate
 		check("kamyonet yanaşmadı: %s" % (start - film._van.position.z), start - film._van.position.z > 10.0)
 		check("kamyonet duvara çarptı: %s" % gap, gap > 2.0)

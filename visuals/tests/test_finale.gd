@@ -132,7 +132,7 @@ func test_the_owner_eats_the_pillow_and_stays_behind() -> void:
 	check("sahip kamyonetin içinden geçti: %s" % closest[0], closest[0] > 3.2)
 	check("sahip hiç yaklaşmadı: %s" % closest[0], closest[0] < 7.5)
 	_play(ride, ride.length() + 4.0)
-	equal("sahnenin anları", _cues, [&"drive", &"crash", &"throw", &"hit"] as Array[StringName])
+	equal("yağmurlu gecedeki sahnenin anları", _cues, [&"drive", &"crash", &"throw", &"hit", &"thunder"] as Array[StringName])
 	check("yastığı yiyen sahip düşmedi", ride._chasers[0].dazed)
 	check("düşen sahip kamyonetin peşinde", ride._van.position.z - ride._chasers[0].position.z > 30.0)
 
@@ -222,7 +222,7 @@ func test_the_owner_laughs_and_goes_to_bed() -> void:
 	var cell := Dungeon.new()
 	_open(cell, 1, _crew([1.85, 1.2]))
 	_play(cell, 7.0)
-	equal("kahkahalar", _cues, [&"laugh", &"laugh", &"laugh"] as Array[StringName])
+	equal("kahkahalar, ilkinde şimşek", _cues, [&"laugh", &"thunder", &"laugh", &"laugh"] as Array[StringName])
 	check("sahip gülerken gitti", cell._owner.visible)
 	_play(cell, 30.0)
 	check("sahip yatmaya gitmedi", not cell._owner.visible)

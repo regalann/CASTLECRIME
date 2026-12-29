@@ -160,7 +160,9 @@ func _furnish(castle: Level) -> void:
 	prints.zones = zones
 	var riches := Treasury.new()
 	riches.lights = lights
-	for part: Node3D in [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), WantedPosters.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), ShootingStars.new(), skyline, prints]:
+	var storm := FarLightning.new()
+	storm.air = air
+	for part: Node3D in [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), WantedPosters.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), ShootingStars.new(), storm, skyline, prints]:
 		_dressing.add_child(part)
 		part.global_transform = castle.global_transform
 		part.call(&"setup", castle.layout, theme)

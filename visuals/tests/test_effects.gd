@@ -626,7 +626,9 @@ func test_the_sack_leaves_with_its_owner() -> void:
 	friend.add_child((load("res://animation/thief_view.tscn") as PackedScene).instantiate())
 	_in_group(friend, &"players")
 	EventBus.player_caught.emit(friend.peer_id)
-	castle_owner.queue_free()
+	var bag: BaggedThief = _bags()[0]
+	castle_owner.free()
+	check("çuval sahnede olmayan elleri arıyor", not bag.is_processing())
 	await process_frames()
 	equal("sahipsiz çuval", _bags().size(), 0)
 
