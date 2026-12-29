@@ -79,7 +79,8 @@ func _hold_trial(day: int, homes: bool) -> void:
 		if await _check("arkadaş adresi yazıp girdi", func() -> bool: return Net.players.size() == 2, LOAD_LIMIT):
 			await _play_together(day)
 	Net.leave()
-	await _until(func() -> bool: return _pid == 0 or not OS.is_process_running(_pid), 5.0)
+	if _pid and not await _until(func() -> bool: return not OS.is_process_running(_pid), 5.0):
+		OS.kill(_pid)  # odaya hiç girememiştir; açık kalırsa sonraki testlerin kapısını tutar
 	DirAccess.remove_absolute(_main.save_path)
 	for error in _errors.take():
 		_problems.append("motor hatası: " + error)
