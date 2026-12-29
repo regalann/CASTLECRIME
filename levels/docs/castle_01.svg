@@ -107,7 +107,7 @@
 <rect x="185.0" y="61.0" width="28.0" height="10.1" fill="#b08968"/>
 <rect x="213.0" y="61.0" width="28.0" height="10.1" fill="#b08968"/>
 <rect x="203.2" y="101.6" width="33.6" height="22.4" fill="#b08968"/>
-<rect x="143.0" y="70.4" width="12.5" height="17.6" fill="#b08968"/>
+<rect x="143.0" y="70.4" width="12.4" height="17.6" fill="#b08968"/>
 <rect x="256.4" y="147.8" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="371.6" y="61.0" width="32.9" height="10.9" fill="#b08968"/>
 <rect x="343.2" y="101.6" width="44.8" height="22.4" fill="#b08968"/>
@@ -116,13 +116,13 @@
 <rect x="372.6" y="91.1" width="8.4" height="8.4" fill="#b08968"/>
 <rect x="395.0" y="91.1" width="8.4" height="8.4" fill="#b08968"/>
 <rect x="417.4" y="91.1" width="8.4" height="8.4" fill="#b08968"/>
-<rect x="435.2" y="146.5" width="17.6" height="12.5" fill="#b08968"/>
+<rect x="435.2" y="146.6" width="17.6" height="12.4" fill="#b08968"/>
 <rect x="417.0" y="61.0" width="37.1" height="5.5" fill="#b08968"/>
-<rect x="311.0" y="76.0" width="12.5" height="17.6" fill="#b08968"/>
+<rect x="311.0" y="76.0" width="12.4" height="17.6" fill="#b08968"/>
 <rect x="504.2" y="61.0" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="479.0" y="107.0" width="12.8" height="20.0" fill="#b08968"/>
 <rect x="556.0" y="61.0" width="16.8" height="33.6" fill="#b08968"/>
-<rect x="379.2" y="173.0" width="17.6" height="12.5" fill="#b08968"/>
+<rect x="379.2" y="173.0" width="17.6" height="12.4" fill="#b08968"/>
 <rect x="571.5" y="175.4" width="5.5" height="37.1" fill="#b08968"/>
 <rect x="160.2" y="207.3" width="7.7" height="7.7" fill="#b08968"/>
 <rect x="155.6" y="173.0" width="16.8" height="3.5" fill="#b08968"/>
@@ -131,7 +131,7 @@
 <rect x="31.0" y="297.4" width="8.1" height="11.7" fill="#b08968"/>
 <rect x="77.2" y="315.8" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="71.7" y="323.2" width="25.0" height="3.8" fill="#b08968"/>
-<rect x="48.8" y="229.0" width="17.6" height="12.5" fill="#b08968"/>
+<rect x="48.8" y="229.0" width="17.6" height="12.4" fill="#b08968"/>
 <rect x="73.4" y="403.7" width="29.9" height="35.3" fill="#b08968"/>
 <rect x="31.0" y="401.2" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="31.0" y="371.6" width="12.8" height="20.0" fill="#b08968"/>
@@ -147,19 +147,19 @@
 <rect x="276.4" y="229.0" width="32.9" height="10.9" fill="#b08968"/>
 <rect x="159.4" y="433.5" width="37.1" height="5.5" fill="#b08968"/>
 <rect x="271.4" y="433.5" width="37.1" height="5.5" fill="#b08968"/>
-<rect x="340.5" y="328.0" width="12.5" height="17.6" fill="#b08968"/>
+<rect x="340.6" y="328.0" width="12.4" height="17.6" fill="#b08968"/>
 <rect x="415.2" y="229.0" width="24.1" height="7.0" fill="#b08968"/>
 <rect x="440.4" y="229.0" width="24.1" height="7.0" fill="#b08968"/>
 <rect x="413.2" y="272.4" width="22.4" height="22.4" fill="#b08968"/>
-<rect x="415.6" y="314.5" width="17.6" height="12.5" fill="#b08968"/>
+<rect x="415.6" y="314.6" width="17.6" height="12.4" fill="#b08968"/>
 <rect x="452.2" y="251.2" width="12.8" height="20.0" fill="#b08968"/>
 <rect x="543.4" y="255.0" width="33.6" height="34.7" fill="#b08968"/>
 <rect x="565.8" y="294.8" width="11.2" height="11.2" fill="#b08968"/>
-<rect x="538.8" y="314.5" width="17.6" height="12.5" fill="#b08968"/>
+<rect x="538.8" y="314.6" width="17.6" height="12.4" fill="#b08968"/>
 <rect x="505.6" y="266.8" width="33.6" height="22.4" fill="#ead7c3"/>
 <rect x="459.5" y="399.4" width="5.5" height="37.1" fill="#b08968"/>
 <rect x="498.4" y="426.2" width="20.0" height="12.8" fill="#b08968"/>
-<rect x="564.5" y="367.2" width="12.5" height="17.6" fill="#b08968"/>
+<rect x="564.6" y="367.2" width="12.4" height="17.6" fill="#b08968"/>
 <rect x="260.5" y="532.9" width="31.1" height="65.8" fill="#b08968"/>
 <rect x="119.5" y="531.4" width="33.0" height="25.2" fill="#b08968"/>
 <rect x="463.0" y="531.9" width="45.6" height="40.3" fill="#b08968"/>
@@ -449,4 +449,6 @@
 <text x="783.8" y="636.0" font-size="11" text-anchor="start" fill="#212529">geniş geçiş</text>
 <circle cx="875.0" cy="632.0" r="5" fill="#37b24d"/>
 <text x="884.0" y="636.0" font-size="11" text-anchor="start" fill="#212529">alçak geçit</text>
+<circle cx="975.2" cy="632.0" r="5" fill="#0c8599"/>
+<text x="984.2" y="636.0" font-size="11" text-anchor="start" fill="#212529">giriş eşyası</text>
 </svg>

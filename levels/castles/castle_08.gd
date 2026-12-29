@@ -96,6 +96,8 @@ func _parade() -> void:
 	torch(&"parade", Wall.E, 11.8)
 	shelf_loot(&"necklace", &"parade", Wall.S, 2.0, 2.85)
 	shelf_loot(&"ring_box", &"parade", Wall.S, 14.0, 2.65)
+	# Askerlerin tören turunun tam karşısında.
+	treasure(&"dragon_key_2", &"parade", Wall.S, 12.6)
 
 func _north() -> void:
 	owner_bed(against(&"furniture/bed_double_a", &"bedroom", Wall.W, 3.4))

@@ -8,13 +8,14 @@ const COLORS: Dictionary[LevelMarker.Kind, String] = {
 	LevelMarker.Kind.LOOT: "#e0a800", LevelMarker.Kind.HIDE: "#2f9e44", LevelMarker.Kind.HAZARD: "#e03131",
 	LevelMarker.Kind.SWITCH: "#9c36b5", LevelMarker.Kind.TOOL: "#1c7ed6", LevelMarker.Kind.PLAYER_SPAWN: "#495057",
 	LevelMarker.Kind.OWNER_BED: "#862e9c", LevelMarker.Kind.CELL: "#212529", LevelMarker.Kind.STATION: "#d9480f",
+	LevelMarker.Kind.TREASURE: "#0c8599",
 }
 const PASSAGE_COLORS: Dictionary[LevelLayout.Edge, String] = {
 	LevelLayout.Edge.DOOR: "#a5673f", LevelLayout.Edge.WIDE: "#d9b382", LevelLayout.Edge.CRAWL: "#37b24d",
 	LevelLayout.Edge.GAP: "#66d9e8", LevelLayout.Edge.CELL: "#495057",
 }
 const LEGEND := [["eşya", "#e0a800"], ["boy isteyen eşya (gereken boy)", "#e0a800"], ["saklanma", "#2f9e44"], ["engel", "#e03131"],
-	["yüksek kol", "#9c36b5"], ["çare", "#1c7ed6"], ["sahibin yatağı", "#862e9c"], ["kapı", "#a5673f"], ["geniş geçiş", "#d9b382"], ["alçak geçit", "#37b24d"]]
+	["yüksek kol", "#9c36b5"], ["çare", "#1c7ed6"], ["sahibin yatağı", "#862e9c"], ["kapı", "#a5673f"], ["geniş geçiş", "#d9b382"], ["alçak geçit", "#37b24d"], ["giriş eşyası", "#0c8599"]]
 const HIDEOUT_LEGEND := [["durak", "#d9480f"], ["doğma yeri", "#495057"], ["kapı", "#a5673f"], ["geniş geçiş", "#d9b382"], ["çit", "#c9a26b"]]
 
 var _out: PackedStringArray = []

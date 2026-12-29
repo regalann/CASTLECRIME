@@ -19,7 +19,7 @@ func test_every_station_is_there() -> void:
 ## Üssün ötesi şatodur: eşya, engel, sahip ve zindan orada kalır.
 func test_nothing_from_the_castles() -> void:
 	await open(CastleList.HIDEOUT, 0)
-	for kind: K in [K.LOOT, K.HIDE, K.OWNER_BED, K.HAZARD, K.SWITCH, K.TOOL, K.CELL]:
+	for kind: K in [K.LOOT, K.HIDE, K.OWNER_BED, K.HAZARD, K.SWITCH, K.TOOL, K.CELL, K.TREASURE]:
 		equal("üste %s noktası" % K.find_key(kind), level.markers(kind).size(), 0)
 
 func test_everyone_can_walk_everywhere() -> void:
