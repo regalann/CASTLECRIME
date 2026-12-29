@@ -107,6 +107,60 @@ func test_movement_before_admission() -> void:
 	friend.close()
 	host.close()
 
+## Oyunu donan arkadaşa bakan olmazsa hareket ve ses kutusunu doldurur, önemli haber dışarıda kalır; açılınca da gecikmesi
+## saniyelerce görünür ve ENet haberi ancak dakikaya yakın bir süre sonra yineler. poll() çağrılmaması donmadır.
+func test_frozen_game_keeps_the_line() -> void:
+	var host := EnetPeer.new()
+	var friend := EnetPeer.new()
+	equal("oda açıldı", host.create_server(port, 4), OK)
+	equal("bağlanıyor", friend.create_client("127.0.0.1", port), OK)
+	var me := friend.get_unique_id()
+	check("bağlandılar", await _until(func() -> bool:
+		host.poll()
+		friend.poll()
+		return host.get_peer(me) != null and friend.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED, 3.0))
+	friend.admit(1)
+	host.set_target_peer(me)
+	var news := func(number: int) -> void:
+		host.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE
+		host.put_packet(PackedByteArray([number]))
+	var voice := PackedByteArray()
+	voice.resize(400)
+	news.call(1)
+	for i in 100:
+		host.transfer_mode = MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
+		for j in 10:
+			voice[0] = 100 + i
+			host.put_packet(voice)
+		if i == 98:
+			news.call(2)
+		host.poll()
+		await _wait(0.02)
+	news.call(3)
+	await _wait(0.1)
+	friend.poll()
+	var got: Array = []
+	while friend.get_available_packet_count() > 0:
+		got.append(friend.get_packet()[0])
+	equal("donarken gelen haberlerin hepsi durur, ses paketlerinden sonuncusu", got, [1, 2, 199, 3])
+	host.poll()
+	check("gecikmesi şişmedi: %s" % [host.quality(me)], host.quality(me)[0] < 200.0)
+
+	# Host donarken biri bağlanıp vazgeçer, içerideki de çıkar.
+	var seen: Array = []
+	host.peer_connected.connect(func(id: int) -> void: seen.append(["girdi", id]))
+	host.peer_disconnected.connect(func(id: int) -> void: seen.append(["çıktı", id]))
+	await _wait(0.8)
+	var passer := _stranger(777)
+	check("donan host'a da bağlanılır", not (await _event(passer, ENetConnection.EVENT_CONNECT)).is_empty())
+	passer.get_peers()[0].peer_disconnect_now()
+	friend.close()
+	await _wait(0.2)
+	host.poll()
+	equal("vazgeçen hiç görünmez, çıkan bir kez bildirilir", seen, [["çıktı", me]])
+	passer.destroy()
+	host = null  # kapatılmadan bırakılan da iş parçacığını durdurur
+
 func test_who_may_enter() -> void:
 	const VERSION := "application/config/version"
 	var before: String = ProjectSettings.get_setting(VERSION, "")

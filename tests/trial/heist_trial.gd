@@ -165,6 +165,7 @@ func _open_room(day: int) -> bool:
 	_join_port = port
 	if _options.has("--bad-net") or _options.has("--outage"):
 		_network = BadNetwork.new()
+		_network.own_thread = true  # --slow bu oyunu dondurur, interneti değil
 		if not _options.has("--bad-net"):
 			_network.delay_ms = 5.0
 			_network.jitter_ms = 5.0

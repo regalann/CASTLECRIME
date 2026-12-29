@@ -17,6 +17,7 @@ const ID_KEY := &"enet_id"
 const ADMITTED_KEY := &"admitted"
 
 var _socket: ENetConnection
+var _watch: EnetWatch  # oyun donunca _socket'e o bakar; ENet'e dokunan her iş onun kilidiyle sarılır
 var _peers: Dictionary[int, ENetPacketPeer] = {}
 var _packets: Array[Array] = []  # [gönderen, kanal, kip, veri]
 var _status := CONNECTION_DISCONNECTED
@@ -32,7 +33,7 @@ func create_server(port: int, max_clients: int) -> Error:
 	var socket := ENetConnection.new()
 	var error := socket.create_host_bound("*", port, max_clients)
 	if error == OK:
-		_socket = socket
+		_open(socket)
 		_my_id = TARGET_PEER_SERVER
 		_status = CONNECTION_CONNECTED
 	return error
@@ -50,10 +51,18 @@ func create_client(address: String, port: int) -> Error:
 		socket.destroy()
 		return ERR_CANT_CREATE
 	server.set_meta(ID_KEY, TARGET_PEER_SERVER)
-	_socket = socket
 	_peers[TARGET_PEER_SERVER] = server
 	_status = CONNECTION_CONNECTING
+	_open(socket)
 	return OK
+
+func _open(socket: ENetConnection) -> void:
+	_socket = socket
+	_watch = EnetWatch.new(socket)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _watch:
+		_watch.stop()
 
 ## Yoksa null.
 func get_peer(id: int) -> ENetPacketPeer:
@@ -63,8 +72,29 @@ func get_peer(id: int) -> ENetPacketPeer:
 ## daha önce varır. Motor o ana kadar gelenleri zaten atar, ama her biri için günlüğe bir hata yazar; onun yerine
 ## burada atılırlar.
 func admit(id: int) -> void:
-	if _peers.has(id):
-		_peers[id].set_meta(ADMITTED_KEY, true)
+	var peer := get_peer(id)
+	if peer == null:
+		return
+	peer.set_meta(ADMITTED_KEY, true)
+	_watch.lock()
+	if peer.get_state() == ENetPacketPeer.STATE_CONNECTED:
+		# ENet gecikme oynayınca hareket ve ses paketlerini kendiliğinden atar, sonra 5 saniyede bir azar azar açılır.
+		# Gönderdiğimiz az ve sabit olduğu için kısmanın yararı yok: yavaşlama 0.
+		peer.throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0)
+	_watch.unlock()
+
+## Gecikme (ms) ve kayıp (0-1); bağlı değilse boş.
+func quality(id: int) -> Array:
+	var peer := get_peer(id)
+	if peer == null:
+		return []
+	_watch.lock()
+	var out := []
+	if peer.get_state() == ENetPacketPeer.STATE_CONNECTED:
+		out = [peer.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME),
+				peer.get_statistic(ENetPacketPeer.PEER_PACKET_LOSS) / ENetPacketPeer.PACKET_LOSS_SCALE]
+	_watch.unlock()
+	return out
 
 func _poll() -> void:
 	var failures := 0
@@ -72,6 +102,7 @@ func _poll() -> void:
 		# Sinyali dinleyen, bağlantıyı kapatmış olabilir.
 		if _socket == null:
 			return
+		_watch.visit()
 		var event := _next_event()
 		var peer: ENetPacketPeer = event[1]
 		match event[0]:
@@ -80,7 +111,7 @@ func _poll() -> void:
 			ENetConnection.EVENT_DISCONNECT:
 				_on_disconnect(peer)
 			ENetConnection.EVENT_RECEIVE:
-				_on_receive(peer, event[3])
+				_on_receive(peer, event[3], event[4], event[5])
 			ENetConnection.EVENT_ERROR:
 				if _status == CONNECTION_CONNECTING:
 					_close()
@@ -96,11 +127,19 @@ func _poll() -> void:
 
 ## Testler yollama hatasını buradan taklit eder.
 func _next_event() -> Array:
-	return _socket.service()
+	return _watch.next_event()
 
 func _on_connect(peer: ENetPacketPeer, id: int) -> void:
-	# ENet'in kendi sınırı yakındaki arkadaşta 5 saniyedir; host odaya alırken ondan uzun donabilir.
-	peer.set_timeout(0, NetConfig.PEER_TIMEOUT_MS, NetConfig.PEER_TIMEOUT_MS)
+	_watch.lock()
+	var still_here := peer.get_state() == ENetPacketPeer.STATE_CONNECTED
+	if still_here:
+		# ENet'in kendi sınırı yakındaki arkadaşta 5 saniyedir; interneti ondan uzun kesilebilir.
+		peer.set_timeout(0, NetConfig.PEER_TIMEOUT_MS, NetConfig.PEER_TIMEOUT_MS)
+	_watch.unlock()
+	if not still_here:
+		if _is_server():
+			NetLog.write("%d kapıya geldi, bizim oyun donmuşken vazgeçti" % id)
+		return
 	if not _is_server():
 		_status = CONNECTION_CONNECTED
 		peer_connected.emit(TARGET_PEER_SERVER)
@@ -128,9 +167,7 @@ func _forget(id: int) -> void:
 	_peers.erase(id)
 	_packets = _packets.filter(func(packet: Array) -> bool: return packet[0] != id)
 
-func _on_receive(peer: ENetPacketPeer, channel: int) -> void:
-	var flags := peer.get_packet_flags()
-	var data := peer.get_packet()
+func _on_receive(peer: ENetPacketPeer, channel: int, flags: int, data: PackedByteArray) -> void:
 	var id: int = peer.get_meta(ID_KEY, NO_ID)
 	# Boş paket MultiplayerPeerExtension'da hata sayılır ve arkasındakileri bekletir.
 	if _peers.get(id) != peer or data.is_empty():
@@ -156,6 +193,7 @@ func _put_packet_script(data: PackedByteArray) -> Error:
 	var channel := 0 if _mode == TRANSFER_MODE_RELIABLE else 1
 	if _channel > 0:
 		channel = RESERVED_CHANNELS + _channel - 1
+	_watch.lock()
 	if _target > 0:
 		# Az önce ayrılmışsa söylenecek kimse yok, hata değil.
 		_send(_peers.get(_target), channel, data, flags)
@@ -166,6 +204,7 @@ func _put_packet_script(data: PackedByteArray) -> Error:
 	# Kare sonu beklenmez: yeni gün haberini yazan host, hemen ardından şatosunu kurarken yarım saniye donabilir.
 	if Time.get_ticks_msec() - _send_failed_at >= SEND_PAUSE_MS:
 		_socket.flush()
+	_watch.unlock()
 	return OK
 
 ## Ayrılmakta olana yollamak motor hatası verir ve belleği geri bırakmaz (godot #126923).
@@ -183,19 +222,24 @@ func _disconnect_peer(id: int, _force: bool) -> void:
 		_close()
 
 func _say_goodbye(peer: ENetPacketPeer) -> void:
-	peer.peer_disconnect()
-	peer.set_timeout(0, NetConfig.GOODBYE_MS, NetConfig.GOODBYE_MS)
-	_socket.flush()
+	_watch.lock()
+	if peer.is_active():
+		peer.peer_disconnect()
+		peer.set_timeout(0, NetConfig.GOODBYE_MS, NetConfig.GOODBYE_MS)
+		_socket.flush()
+	_watch.unlock()
 
 func _close() -> void:
 	if _socket == null:
 		return
+	_watch.stop()
 	_socket.flush()
 	for id in _peers:
 		if _peers[id].get_state() == ENetPacketPeer.STATE_CONNECTED:
 			_peers[id].peer_disconnect_now()
 	_socket.destroy()
 	_socket = null
+	_watch = null
 	_peers.clear()
 	_packets.clear()
 	_status = CONNECTION_DISCONNECTED
