@@ -141,6 +141,7 @@ func _be_the_friend(address: String) -> void:
 
 func _write_name(text: String) -> void:
 	var edit := _main.ui.main_menu.name_edit
+	await get_tree().process_frame  # menü bu karede uyur, arkasındaki gece hazır olunca kelimeleri çıkar
 	await _until(edit.is_visible_in_tree, ANSWER_LIMIT)
 	await _click(MOUSE_BUTTON_LEFT, 0.07, edit.get_global_transform_with_canvas() * (edit.size / 2.0))
 	await _check("tıklanan ad kutusu yazmaya hazır", edit.is_editing)
