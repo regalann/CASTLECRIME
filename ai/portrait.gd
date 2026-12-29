@@ -54,8 +54,10 @@ func think(delta: float) -> void:
 func _eyes() -> Vector3:
 	return Vector3(global_position.x, _floor_y + EYE, global_position.z) - global_basis.z * 0.3
 
-## Gördüğü en yakın hırsız.
+## Gördüğü en yakın hırsız. Işıklar sönükken kimseyi görmez.
 func _in_sight() -> PlayerBody:
+	if world.dark:
+		return null
 	var best: PlayerBody = null
 	for body in world.thieves.loose():
 		var at := body.global_position

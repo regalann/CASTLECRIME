@@ -23,13 +23,19 @@ const NOISES: Dictionary[StringName, StringName] = {
 	&"geese": &"geese/honk", &"cuckoo": &"cuckoo/call", &"portrait": &"portrait/scream", &"ghost": &"ghost/boo",
 	&"glass": &"item/break", &"parrot": &"parrot/squawk", &"penguins": &"penguins/chatter", &"soldiers": &"soldiers/horn",
 	&"fog": &"fog/cough", &"mimic": &"mimic/bite", &"dragon": &"dragon/roar",
+	&"guest": &"portrait/scream", &"kittens": &"cat/meow",
 }
+## Aynı kaydı başka biri de kullanıyorsa ayırt edilsin diye perdesi.
+const PITCH: Dictionary[StringName, float] = { &"guest": 1.22, &"kittens": 1.7 }
+## Hangi şatoda olursa olsun gelebilenler (core/night_rules.gd).
+const NIGHT_VISITORS: Array[StringName] = [&"guest", &"kittens"]
 ## Art arda gürültü çıkaran engelin sesi en az bu aralıkla çalar (sn). Penguen sürüsü yürürken yarım saniyede bir
 ## duyurur; pay, her ikinci duyurunun kare kaymasıyla kaçmaması içindir.
 const NOISE_GAP: Dictionary[StringName, float] = { &"penguins": 0.9 }
 ## Yürüyen engeller: [adım sesi, adım boyu (m)].
 const STEPS: Dictionary[StringName, Array] = {
 	&"geese": [&"step/goose", 0.35], &"penguins": [&"step/penguin", 0.4], &"soldiers": [&"step/soldier", 0.4],
+	&"guest": [&"step/owner", 0.7],
 }
 ## Kendi halindeyken dönen ses; aynı engelden en yakındaki çalar.
 const IDLE: Dictionary[StringName, StringName] = {
@@ -58,6 +64,7 @@ func _ready() -> void:
 	EventBus.castle_cycle_changed.connect(_on_cycle_changed)
 	EventBus.noise_made.connect(_on_noise_made)
 	EventBus.obstacle_state_changed.connect(_on_state_changed)
+	EventBus.power_changed.connect(func(on: bool) -> void: _sfx.play_flat(&"night/power_on" if on else &"night/power_off"))
 	EventBus.session_ended.connect(func(_reason: StringName) -> void: _on_phase_changed(EventBus.Phase.LOBBY, 1))
 
 func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
@@ -73,7 +80,7 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 			_stop(tag)
 		_loops.clear()
 		return
-	_tags = Castles.obstacles(day)
+	_tags = Castles.obstacles(day) + NIGHT_VISITORS
 	for tag in _tags:
 		if CYCLES.has(tag):
 			_wait_for_warning(tag)
@@ -105,7 +112,7 @@ func _physics_process(_delta: float) -> void:
 	for body: Node3D in get_tree().get_nodes_in_group(GROUP):
 		var tag: Variant = body.get(&"tag")
 		if tag != null and STEPS.has(tag) and _strides.stepped(body, STEPS[tag][1]):
-			_sfx.play(STEPS[tag][0], body.global_position)
+			_sfx.play(STEPS[tag][0], body.global_position, 0.0, PITCH.get(tag, 1.0))
 
 # --- Şato saati ---
 
@@ -141,7 +148,7 @@ func _on_noise_made(at: Vector3, _loudness: float, kind: EventBus.NoiseKind, pee
 	_quiet[tag] = NOISE_GAP.get(tag, 0.0)
 	# Öksüren oyuncu boyuna göre ince veya kalın öksürür.
 	var body := GameAudio.find_player(get_tree(), peer_id) if tag == &"fog" else null
-	_sfx.play(NOISES[tag], at, 0.0, HeightRules.voice_pitch(body.height) if body else 1.0)
+	_sfx.play(NOISES[tag], at, 0.0, HeightRules.voice_pitch(body.height) if body else PITCH.get(tag, 1.0))
 
 ## Gürültüyü çıkaran engel. Oyuncunun kimliğiyle gelen, siste öksürendir. Ötekilerde önce tam orada duran
 ## aranır: başka bir engelin geniş alanı da aynı yeri kaplıyor olabilir.

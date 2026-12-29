@@ -54,6 +54,10 @@ signal item_snatched(peer_id: int, obstacle_id: int)
 signal snatch_ended(obstacle_id: int, position: Vector3)
 ## Host: fırlatılan eşya şato sahibine çarptı. from, fırlatanın durduğu yerdir.
 signal owner_struck(peer_id: int, from: Vector3)
+## Host: fırlatılan eşya sahibin misafirine çarptı (NightRules.GUEST).
+signal guest_struck(peer_id: int)
+## Her makinede yerel, rules/night_events.gd yayar: şatonun ışıkları söndü (false) ya da geri geldi (true).
+signal power_changed(on: bool)
 # Arkadaşlar arası şakalar (interact/pranks.gd); host karar verir, her makinede yayılır
 ## Kafasına eşya geldi ya da dev itti: seconds kadar sersem, yürüyemez, eli tutmaz. by_peer_id yapandır, kendi
 ## attığı kendine düştüyse 0.

@@ -1,9 +1,10 @@
 # rules: gün, para, üs, gürültü sayacı, şato geçişi, şato saati, kayıt
 
-Oyun sahnesine iki düğüm konur, gerisi `EventBus` üzerinden yürür:
+Oyun sahnesine üç düğüm konur, gerisi `EventBus` üzerinden yürür:
 
 - `CastleLoader`: günün şatosunu ve üssü yükler. Her makinede çalışır. `hideout_scene` boşsa üs yoktur, lobide günün şatosu kurulur.
 - `GameDirector`: oyunu yürütür. Yalnızca host'ta çalışır, istemcide susar. `castles` alanına yükleyici verilir. Yolu her makinede aynı olmalıdır, çünkü istemci "yükledim" haberini RPC ile gönderir.
+- `NightEvents`: gecenin sürprizi. Her makinede kendi başına çalışır; `night_rolled` ile `heist_time_changed` ona yeter, ağdan başka haber geçmez.
 
 | Dosya | İçindeki |
 |---|---|
@@ -13,6 +14,7 @@ Oyun sahnesine iki düğüm konur, gerisi `EventBus` üzerinden yürür:
 | `hideout.gd` | Üssün kasası, geliştirmeleri, geceye alınan aletler ([docs/us.md](../docs/us.md)); fiyatlar `core/hideout_catalog.gd` |
 | `cards/` | Üsteki pişti ve batak: `CardTable` masayı ve ağı, `Pisti` ile `Batak` kuralları yürütür |
 | `castle_clock.gd` | Çan, gelgit, rüzgâr, asker müziği ve horlamanın zamanı |
+| `night_events.gd` | Gecenin sürprizini her makinede duyurur, ışıkları söndürüp yakar. Seçimi `core/night_rules.gd` yapar |
 | `noise_meter.gd` | Gürültü sayacı |
 | `save_store.gd` | `user://save.json` kaydı |
 | `demo/rules_demo.tscn` | Düğmelerle deneme ekranı (F6) |

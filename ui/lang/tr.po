@@ -91,6 +91,18 @@ msgstr "Özel eşya arabada!"
 msgid "TOAST_NIGHT_STAR"
 msgstr "Gecenin gözdesi: %s"
 
+msgid "TOAST_LIGHTS_OUT"
+msgstr "Işıklar gitti!"
+
+msgid "TOAST_LIGHTS_BACK"
+msgstr "Işıklar geldi"
+
+msgid "TOAST_GUEST"
+msgstr "Sahibin misafiri var!"
+
+msgid "TOAST_KITTENS"
+msgstr "Kedi yavrulamış!"
+
 msgid "TOAST_QUOTA_REACHED"
 msgstr "Hedef tamam!"
 

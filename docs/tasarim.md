@@ -70,6 +70,14 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 - Gördüğünü kovalar; hırsızdan yalnızca biraz hızlı koşar. [E] Önce onu gösterir, 4 saniyede hızlanır, sonra kovaladığının koşusundan 0,5 m/sn hızlıdır: uzunun ve yüklünün peşinden de fırlamaz. [V] Yakaladığını zindana atar; bir arkadaşı kapıyı açınca çıkar. Herkes zindandaysa gün biter. [V]
 - Kimseyi bulamayınca döner, "Ev sahibi uyumaya gitti" uyarısı çıkar [E] ve sayaç sıfırlanır, ama artık daha hafif uyur (bkz. Gürültü sayacı). [V]
 
+### Gecenin sürprizi
+
+Bazı gecelerde bir şey farklıdır; hangisi olduğunu soygun başlayınca kısa bir yazı söyler, kesinti habersiz gelir. [E] On gecenin altısında bir sürpriz olur, bir gecede en çok bir tane. [V] Hiçbiri kimsenin boyunu değiştirmez.
+
+- **Elektrik kesilir:** soygunda iki kez, 40'ar saniye. Şömineler ve ay kalır, sahip ve misafir yarı uzağı görür, tablolar hiç görmez: kaçırılmayacak bir fırsat. [V]
+- **Sahibin misafiri gelir:** elinde mumla gezer, gördüğü hırsıza çığlık atıp kaçar. Cüceyi çocuk sanıp el sallar, devi görünce veya kafasına eşya yiyince bayılır. [V]
+- **Kedi yavrulamıştır:** üç yavru uyanınca en yakındakinin peşine takılıp miyavlar. Annelerine geri götürülür, sütle oyalanır ya da uzun biri korkutur. Yalnızca kedili şatolarda. [V]
+
 ### Eşyalar
 - Her eşyanın değeri, ağırlığı ve durduğu yükseklik vardır. Yüksekteki değerli eşya boy ister. [E]
 - Envanter: 5 küçük eşya. [E] Büyük eşya elde taşınır ve yavaşlatır; bazıları iki kişi ister. [V]

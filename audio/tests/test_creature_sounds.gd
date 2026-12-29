@@ -33,12 +33,14 @@ func _settle() -> void:
 		await get_tree().process_frame
 
 ## Şatoyu gerçek canlılarıyla kurar. Canlılar karar vermez; test onları kendisi oynatır.
-func _open(day: int) -> void:
+func _open(day: int, visitor := NightRules.NONE) -> void:
 	if level:
 		creatures.free()
 		level.free()
 	level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
 	level.day = day
+	while NightRules.surprise(level.night_seed, day) != visitor:
+		level.night_seed += 1
 	add_child(level)
 	await level.wait_navigation()
 	creatures = Creatures.new()
@@ -108,7 +110,8 @@ func test_real_creatures_sound_from_where_they_are() -> void:
 
 func test_walking_creatures_are_heard_step_by_step() -> void:
 	for tag: StringName in ObstacleSounds.STEPS:
-		await _open(CREATURES[tag])
+		var visitor := tag if tag in ObstacleSounds.NIGHT_VISITORS else NightRules.NONE
+		await _open(CREATURES.get(tag, 1), visitor)
 		var body: Node3D = _alive(tag)[0]
 		camera.global_position = body.global_position + Vector3(0, 1.6, 2)
 		await frames(20)

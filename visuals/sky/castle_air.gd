@@ -18,6 +18,7 @@ const FLASH: Array[Vector2] = [Vector2(1.0, 0.06), Vector2(0.22, 0.14), Vector2(
 const FLASH_LIGHT := Color("dfe7ff")
 const FLASH_MOON := 1.6    # ay ışığı en çok bu kadar katı artar
 const FLASH_AIR := 0.9
+const BLACKOUT_AIR := 0.55
 
 var theme: CastleTheme
 var environment := Environment.new()
@@ -31,6 +32,11 @@ var dawn := 0.0:
 var alarm := 0.0:
 	set(value):
 		alarm = value
+		_mix()
+## 1 evin ışıkları yanıyor, 0 elektrik kesik: evin içinden yansıyan ışık da azalır, ay kalır.
+var power := 1.0:
+	set(value):
+		power = value
 		_mix()
 ## Bakanın gözü suyun ne kadar altında, 0-1.
 var sunk := 0.0:
@@ -129,6 +135,6 @@ func _mix() -> void:
 	moon.light_color = theme.moonlight.lerp(DAWN_LIGHT, dawn).lerp(FLASH_LIGHT, flash * 0.6)
 	moon.light_energy = theme.moonlight_energy * _moon_share * lerpf(1.0, 1.5, dawn) * (1.0 + FLASH_MOON * flash)
 	environment.ambient_light_color = theme.ambient.lerp(DAWN_AIR, dawn * 0.55)
-	environment.ambient_light_energy = theme.ambient_energy * lerpf(1.0, 1.25, alarm) * lerpf(1.0, 1.3, dawn) * (1.0 + FLASH_AIR * flash)
+	environment.ambient_light_energy = theme.ambient_energy * lerpf(1.0, 1.25, alarm) * lerpf(1.0, 1.3, dawn) * lerpf(BLACKOUT_AIR, 1.0, power) * (1.0 + FLASH_AIR * flash)
 	environment.fog_light_color = theme.fog.lerp(DAWN_FOG, dawn * 0.6).lerp(UNDERWATER_COLOR, sunk)
 	environment.fog_density = lerpf(theme.fog_density, UNDERWATER_FOG, sunk)

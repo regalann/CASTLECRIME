@@ -13,9 +13,11 @@ const MOODS: Dictionary[StringName, Array] = {
 	&"soldiers": [M.NONE, M.CURIOUS, M.ANGRY, M.NONE],
 	&"mimic": [M.NONE, M.NONE, M.ANGRY, M.NONE],
 	&"dragon": [M.NONE, M.SLEEP, M.CURIOUS, M.ANGRY],
+	&"guest": [M.NONE, M.HAPPY, M.SCARED, M.SCARED, M.NONE],
+	&"kittens": [M.SLEEP, M.HAPPY, M.HAPPY, M.NONE],
 }
 const SIZE := 0.32         # m
-const SIZES: Dictionary[StringName, float] = { &"dragon": 0.9 }
+const SIZES: Dictionary[StringName, float] = { &"dragon": 0.9, &"kittens": 0.16 }
 
 static func mood_of(tag: StringName, state: int) -> MoodSign.Mood:
 	var moods: Array = MOODS.get(tag, [])
