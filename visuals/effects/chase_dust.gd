@@ -8,12 +8,15 @@ const FEEL := 8.0                   # /sn, ölçülen hızın yumuşaması
 
 var speed := 0.0
 
-var _smoke := Particles.smoke(18, 0.9, 0.62, WorldEffects.DUST)
+var _smoke: GPUParticles3D
 var _last := Vector3.INF
 
-static func behind(castle_owner: Node3D) -> void:
+func _init(color := WorldEffects.DUST, amount := 18) -> void:
+	_smoke = Particles.smoke(amount, 0.9, 0.62, color)
+
+static func behind(castle_owner: Node3D, color := WorldEffects.DUST, amount := 18) -> void:
 	if not castle_owner.has_node(^"ChaseDust"):
-		var dust := ChaseDust.new()
+		var dust := ChaseDust.new(color, amount)
 		dust.name = "ChaseDust"
 		dust.position = HEELS
 		castle_owner.add_child(dust)

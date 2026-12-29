@@ -23,10 +23,10 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var first := absi(hash(theme.id))
 	for i in spots.size():
 		if i == 0:
-			_draw(spots[i], load("res://visuals/materials/emblems/%s.svg" % theme.emblem), CHALKS[0])
-			_draw(spots[i], CROSS, RED)
+			add_child(mark(spots[i], load("res://visuals/materials/emblems/%s.svg" % theme.emblem), CHALKS[0]))
+			add_child(mark(spots[i], CROSS, RED))
 		else:
-			_draw(spots[i], DRAWINGS[(first + i) % DRAWINGS.size()], CHALKS[(first / 7 + i) % CHALKS.size()])
+			add_child(mark(spots[i], DRAWINGS[(first + i) % DRAWINGS.size()], CHALKS[(first / 7 + i) % CHALKS.size()]))
 
 ## Resimlerin ortası; +Y'si duvardan odaya, +Z'si aşağı bakar. Önünde boylu mobilya olan yere çizilmez.
 static func places(layout: LevelLayout) -> Array[Transform3D]:
@@ -38,20 +38,24 @@ static func places(layout: LevelLayout) -> Array[Transform3D]:
 				continue
 			for side: float in [-1.0, 1.0]:
 				var tilt := TILT * (float(absi(hash([face.key, side])) % 100) / 50.0 - 1.0)
-				var spot := face.at * Transform3D(Basis(Vector3.BACK, tilt) * Basis(Vector3.RIGHT, PI / 2.0), Vector3(ASIDE * side, HEIGHT, OFF_WALL))
+				var spot := face.at * on_wall(ASIDE * side, tilt)
 				var needed := spot * AABB(Vector3(-SIZE, -DEEP, -SIZE) / 2.0, Vector3(SIZE, DEEP, SIZE))
 				if not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return p.box().intersects(needed)):
 					out.append(spot)
 	return out
 
-func _draw(spot: Transform3D, drawing: Texture2D, color: Color) -> void:
-	var mark := Decal.new()
-	mark.size = Vector3(SIZE, DEEP, SIZE)
-	mark.texture_albedo = drawing
-	mark.modulate = color
-	mark.normal_fade = 0.3
-	mark.distance_fade_enabled = true
-	mark.distance_fade_begin = 14.0
-	mark.distance_fade_length = 4.0
-	mark.transform = spot
-	add_child(mark)
+## Resmin, +Z'si odaya bakan duvara göre yeri: ortasından `aside` metre yanda, `tilt` radyan eğik.
+static func on_wall(aside: float, tilt: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.BACK, tilt) * Basis(Vector3.RIGHT, PI / 2.0), Vector3(aside, HEIGHT, OFF_WALL))
+
+static func mark(spot: Transform3D, drawing: Texture2D, color: Color) -> Decal:
+	var chalk := Decal.new()
+	chalk.size = Vector3(SIZE, DEEP, SIZE)
+	chalk.texture_albedo = drawing
+	chalk.modulate = color
+	chalk.normal_fade = 0.3
+	chalk.distance_fade_enabled = true
+	chalk.distance_fade_begin = 14.0
+	chalk.distance_fade_length = 4.0
+	chalk.transform = spot
+	return chalk

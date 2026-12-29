@@ -122,6 +122,25 @@ func _ready() -> void:
 func count() -> int:
 	return _count
 
+## Yığının şu anki görüntüsünün kopyası; havada olanlar yerine varmış sayılır.
+func copy() -> Node3D:
+	var out := Node3D.new()
+	for child in get_children():
+		if child is GPUParticles3D:
+			continue
+		var twin: Node3D = child.duplicate()
+		out.add_child(twin)
+		for flight in _flights + _settling:
+			if flight.node == child:
+				twin.transform = flight.to
+				twin.show()
+	return out
+
+## Tavandaki yükün `at` (x, z) noktasındaki yüksekliği (m).
+func roof_load(at: Vector2) -> float:
+	var spot := ((at - Vector2(ROOF.position.x, ROOF.position.z)) / Heap.STEP).floor()
+	return _roof.tops[clampi(int(spot.y), 0, _roof.rows - 1) * _roof.cols + clampi(int(spot.x), 0, _roof.cols - 1)]
+
 func _collect(item_id: int, value: int) -> bool:
 	var found := get_tree().root.find_children("Item%d" % item_id, "GameItem", true, false)
 	if found.is_empty():
@@ -263,7 +282,7 @@ func _fly(flight: Flight, delta: float) -> void:
 	var at := to_global(flight.to.origin)
 	Particles.puff(self, at, 6, snappedf(0.35 + 0.3 * flight.power, 0.1), WorldEffects.DUST, 1.0)
 	if flight.coins:
-		Particles.burst(self, at + Vector3.UP * 0.3, flight.coins, 1.2, Particles.coin_mesh(), Color("ffc928"), 4.6, 9.0)
+		Particles.coin_burst(self, at + Vector3.UP * 0.3, flight.coins, 4.6)
 	_glitter.emitting = true
 	if flight.to.origin.y >= ROOF.position.y:
 		_tie_down()

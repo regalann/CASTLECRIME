@@ -1,0 +1,189 @@
+class_name GetawayRoad
+extends Node3D
+## Şatodan ormana giden yol ve iki yanı: ağaçlar, ot, şatonun kendine özgü eşyaları, fener direkleri. Birkaç parçadır;
+## arkada kalan parça öne taşınır, yol bitmez. Yol +Z'ye gider; kamera -X yanından bakar, uzun şeyler +X yanındadır.
+
+const PART := 24.0         # m, bir parçanın boyu
+const PARTS := 7
+const BEHIND := 2          # kamyonetin arkasında kalan parça sayısı
+const HALF := 2.3          # m, yolun yarı eni
+const ROW := 1.5           # m, yolun bir sırası
+const RUT := Vector2(0.62, 1.06)   # m, tekerlek izinin iç ve dış kenarı
+const TREES := 30
+const TREE_NEAR := 7.5     # m, yolun ortasına en yakın ağaç; kamera arada kalan yerden bakar
+const TREE_FAR := 32.0
+const TUFTS := 70
+const BLOOMS := 14
+const DIRT := YardMeadow.DIRT
+const PEBBLE := Color("8f8a96")
+const POST := Vector3(2.9, 2.05, 6.0)   # m, fener direğinin yeri ve boyu
+const POST_WOOD := Color("5a4632")
+const AIR := Vector3(26.0, 9.0, 44.0)   # m, kamyonetin çevresinde yağan havanın kutusu
+const BREATH := 3.0        # sn, bir kar tanesinin en uzun ömrü
+## Yol kenarındaki eşyalar; ilk sıradaki sık, sonraki seyrek çıkar.
+const ROADSIDE: Dictionary[StringName, Array] = {
+	&"cat_castle": [&"decor/fence", &"decor/hay_bale"],
+	&"goose_manor": [&"decor/scarecrow", &"decor/hay_bale", &"decor/fence"],
+	&"clock_tower": [&"decor/gear_large", &"decor/clock_face_large", &"decor/gear_medium"],
+	&"portrait_house": [&"decor/easel", &"decor/candelabra_floor"],
+	&"opera_castle": [&"decor/timpani", &"decor/cello", &"decor/music_stand"],
+	&"pirate_fort": [&"decor/rowboat", &"decor/ship_wheel"],
+	&"ice_castle": [&"decor/snowman", &"decor/snow_pile"],
+	&"toy_castle": [&"decor/toy_train", &"decor/rocking_horse", &"decor/toy_ball", &"decor/toy_block_heart"],
+	&"alchemist_castle": [&"decor/cauldron", &"furniture/barrel_large"],
+	&"dragon_castle": [&"decor/cannonballs", &"decor/gold_pile_small"],
+}
+
+var _theme: CastleTheme
+var _parts: Array[Node3D] = []
+var _ground: MeshInstance3D
+var _weather: CastleWeather
+var _random := RandomNumberGenerator.new()
+
+func setup(theme: CastleTheme) -> void:
+	_theme = theme
+	_random.seed = theme.id.hash()
+	_ground = _land()
+	_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_ground)
+	for i in PARTS:
+		var part := Node3D.new()
+		add_child(part)
+		_parts.append(part)
+		var way := MeshInstance3D.new()
+		way.mesh = _pave()
+		way.material_override = LowPoly.paint()
+		part.add_child(way)
+		_line_with(part)
+		_light(part)
+	_blow()
+	follow(0.0)
+
+## `z`: kamyonetin yolda geldiği yer.
+func follow(z: float) -> void:
+	var first := floori(z / PART) - BEHIND
+	for k in range(first, first + PARTS):
+		var part := _parts[posmod(k, PARTS)]
+		part.position.z = k * PART
+		part.visible = k >= 0
+	_ground.position.z = snappedf(z, PART) + 40.0
+	if _weather:
+		_weather.position.z = z + 8.0
+
+# ---- Ormanda ayrı, denizde ayrı olanlar ---------------------------------------------
+
+## Yolun altındaki geniş zemin.
+func _land() -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(260.0, 320.0)
+	var node := MeshInstance3D.new()
+	node.mesh = plane
+	node.material_override = CastleSurroundings.soil(_theme)
+	return node
+
+## Bir parçanın yolu: ortası, tekerlek izleri, çime karışan kenarları ve taşları.
+func _pave() -> Mesh:
+	var pen := LowPoly.new()
+	var dirt := DIRT.lerp(_theme.grass, 0.30)
+	var verge := DIRT.lerp(_theme.grass.darkened(0.22), 0.55)
+	var lines: Array[float] = [-HALF, -1.45, -RUT.y, -RUT.x, RUT.x, RUT.y, 1.45, HALF]
+	var paints: Array[Color] = [verge, dirt, dirt.darkened(0.28), dirt.lightened(0.05), dirt.darkened(0.28), dirt, verge]
+	var rows := roundi(PART / ROW)
+	var before := PackedVector3Array()
+	for row in rows + 1:
+		# Parçaların uçları düzdür, birbirine uyar.
+		var loose := 0.0 if row == 0 or row == rows else 1.0
+		var points := PackedVector3Array()
+		for i in lines.size():
+			var edge := i == 0 or i == lines.size() - 1
+			var stray := (0.42 if edge else 0.09) * loose
+			points.append(Vector3(lines[i] + _random.randf_range(-stray, stray), 0.02 if edge else 0.035, row * ROW))
+		if row > 0:
+			for i in lines.size() - 1:
+				var color := paints[i].lightened(_random.randf_range(0.0, 0.08))
+				pen.triangle(before[i], points[i + 1], points[i], color)
+				pen.triangle(before[i], before[i + 1], points[i + 1], color)
+		before = points
+	for i in 26:
+		var at := Vector2(_random.randf_range(-HALF, HALF) * 1.25, _random.randf_range(0.4, PART - 0.4))
+		var size := _random.randf_range(0.05, 0.15)
+		pen.slab(LowPoly.disc(at, size, 6, 0.2), 0.0, 0.035 + size * 0.45, PEBBLE.lerp(dirt, _random.randf_range(0.2, 0.7)))
+	return pen.commit()
+
+## Yolun iki yanı.
+func _line_with(part: Node3D) -> void:
+	var tree := DistantCastle.mesh_in(CastleSurroundings.TREE.instantiate())
+	var leaves := CastlePaint.material(_theme, (tree.surface_get_material(0) as BaseMaterial3D).albedo_texture)
+	var meadow := YardMeadow.paint(_theme)
+	meadow.set_shader_parameter(&"feet", YardMeadow.feet(get_tree()))
+	var snowy := _theme.weather == CastleTheme.Weather.SNOW
+	part.add_child(LowPoly.many(tree, _trees(), leaves, [], true))
+	part.add_child(LowPoly.many(MeadowMesh.drift() if snowy else MeadowMesh.tuft(), _tufts(TUFTS / (3 if snowy else 1)), meadow, [YardMeadow.SNOW]))
+	part.add_child(LowPoly.many(MeadowMesh.bloom(_theme.bloom), _tufts(BLOOMS), meadow, _theme.petals))
+	for i in 3:
+		_stand(part, Vector3(_random.randf_range(4.2, 5.6), 0.0, 9.5 + i * 5.5 + _random.randf_range(-1.2, 1.2)), -PI / 2.0 + _random.randf_range(-0.5, 0.5))
+
+func _trees() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for i in TREES:
+		var side := -1.0 if i % 2 else 1.0
+		var away := lerpf(TREE_NEAR, TREE_FAR, pow(_random.randf(), 1.4))
+		var size := _random.randf_range(1.0, 1.7) + away * 0.02
+		out.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), Vector3(side * (away + size), 0.0, _random.randf() * PART)))
+	return out
+
+func _tufts(count: int) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for i in count:
+		var side := -1.0 if i % 2 else 1.0
+		var at := Vector3(side * (HALF + 0.1 + pow(_random.randf(), 1.8) * 6.0), 0.0, _random.randf() * PART)
+		out.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(0.9, 1.7)), at))
+	return out
+
+# ---- Ortak --------------------------------------------------------------------------
+
+## Yol kenarına şatonun eşyalarından birini koyar.
+func _stand(part: Node3D, at: Vector3, turn: float) -> void:
+	var choices := ROADSIDE[_theme.id]
+	var pick := 0 if _random.randf() < 0.5 else _random.randi() % choices.size()
+	var piece := LevelKit.create(choices[pick])
+	piece.position = at
+	piece.rotation.y = turn
+	part.add_child(piece)
+
+## Yolun kenarında, ucundan fener sarkan eğri direk; kamyonet geçerken ışığı üstünden kayar.
+func _light(part: Node3D) -> void:
+	var pen := LowPoly.new()
+	pen.place = Transform3D(Basis(Vector3.BACK, 0.06), Vector3.ZERO)
+	pen.lathe(PackedVector2Array([Vector2(0.0, POST.y + 0.3), Vector2(0.055, POST.y + 0.3), Vector2(0.09, -0.1)]), 6, POST_WOOD)
+	pen.place = Transform3D(Basis.IDENTITY, Vector3(-0.13, POST.y, 0.0))
+	pen.strip(Vector2.ZERO, Vector2(-0.62, 0.0), 0.08, 0.0, 0.08, POST_WOOD)
+	var post := MeshInstance3D.new()
+	post.mesh = pen.commit()
+	post.material_override = LowPoly.paint()
+	post.position = Vector3(POST.x, 0.0, POST.z)
+	part.add_child(post)
+	var lantern: Node3D = OwnerView.LANTERN.instantiate()
+	lantern.position = Vector3(-0.68, POST.y - 0.36, 0.0)
+	lantern.scale = Vector3.ONE * 1.25
+	post.add_child(lantern)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = _theme.flame
+	lamp.light_energy = 1.7
+	lamp.omni_range = 7.5
+	lamp.position = lantern.position + Vector3.UP * 0.2
+	post.add_child(lamp)
+
+## Kar, yağmur ve kor kamyonetin çevresinin her yerinde belirir, kısa yaşar; kamyonet hızlıdır, yukarıdan inmesi beklenmez.
+func _blow() -> void:
+	if not CastleWeather.KINDS.has(_theme.weather):
+		return
+	_weather = CastleWeather.new()
+	add_child(_weather)
+	_weather.setup(_theme, AABB(Vector3(-AIR.x / 2.0, 0.0, 0.0), AIR))
+	_weather.position = Vector3(0.0, AIR.y / 2.0, 0.0)
+	_weather.lifetime = minf(_weather.lifetime, BREATH)
+	_weather.preprocess = _weather.lifetime
+	var m: ParticleProcessMaterial = _weather.process_material
+	m.emission_box_extents = AIR / 2.0
+	m.color_ramp = Particles.ramp([0.0, 0.15, 0.8, 1.0], [Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])

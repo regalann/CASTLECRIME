@@ -9,6 +9,8 @@ const UNDERWATER_COLOR := Color("1c6a70")
 const DAWN_LIGHT := Color("ffb084")
 const DAWN_AIR := Color("c98ba0")
 const DAWN_FOG := Color("b97f86")
+const SUN := Color("ffd98a")
+const SUN_SIZE := 0.10     # rad, yarıçapı
 
 var theme: CastleTheme
 var environment := Environment.new()
@@ -84,6 +86,13 @@ func use_theme(value: CastleTheme) -> void:
 	environment.volumetric_fog_density = theme.fog_density * 1.6
 	environment.volumetric_fog_albedo = theme.fog.lerp(Color.WHITE, 0.6)
 	dawn = 0.0
+
+## Gün doğdu: ayın yerinde güneş.
+func sunrise() -> void:
+	dawn = 1.0
+	_sky.set_shader_parameter(&"sun", 1.0)
+	_sky.set_shader_parameter(&"moon_color", SUN)
+	_sky.set_shader_parameter(&"moon_size", SUN_SIZE)
 
 func _mix() -> void:
 	if theme == null:

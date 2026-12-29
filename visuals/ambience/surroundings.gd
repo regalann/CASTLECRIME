@@ -22,7 +22,7 @@ func setup(theme: CastleTheme, bounds: AABB, pits: Array[Rect2] = []) -> void:
 		for piece in pieces:
 			rest.append_array(without(piece, pit))
 		pieces = rest
-	var paint: Material = _sea(theme) if sea_around else _soil(theme)
+	var paint: Material = sea(theme) if sea_around else soil(theme)
 	for piece in pieces:
 		var plane := PlaneMesh.new()
 		plane.size = piece.size
@@ -51,18 +51,19 @@ static func without(piece: Rect2, pit: Rect2) -> Array[Rect2]:
 	]
 	return rest.filter(func(r: Rect2) -> bool: return r.has_area())
 
-func _sea(theme: CastleTheme) -> ShaderMaterial:
-	var sea := TideWater.paint(theme)
-	sea.set_shader_parameter(&"wave_height", 0.22)
-	sea.set_shader_parameter(&"wave_scale", 0.45)
-	return sea
+## Açık denizin boyası; `GRID` aralıklı bir ağ ister.
+static func sea(theme: CastleTheme) -> ShaderMaterial:
+	var water := TideWater.paint(theme)
+	water.set_shader_parameter(&"wave_height", 0.22)
+	water.set_shader_parameter(&"wave_scale", 0.45)
+	return water
 
-func _soil(theme: CastleTheme) -> StandardMaterial3D:
-	var soil := StandardMaterial3D.new()
-	soil.albedo_color = theme.grass.darkened(0.35)
-	soil.roughness = 1.0
-	soil.metallic_specular = 0.0
-	return soil
+static func soil(theme: CastleTheme) -> StandardMaterial3D:
+	var earth := StandardMaterial3D.new()
+	earth.albedo_color = theme.grass.darkened(0.35)
+	earth.roughness = 1.0
+	earth.metallic_specular = 0.0
+	return earth
 
 ## Ağaçlar her makinede aynı yerdedir, tohumu temanın adıdır.
 func _plant(theme: CastleTheme, bounds: AABB) -> void:
