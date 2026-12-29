@@ -48,8 +48,12 @@ func rig() -> PlayerRig:
 
 func set_controls_enabled(on: bool) -> void:
 	_controls_enabled = on
+	_update_controls()
+
+## Perde kapalıyken bakış da kilitlidir: yeni yere, doğma noktasının gösterdiği yöne bakarak varılır.
+func _update_controls() -> void:
 	if rig():
-		rig().controls_enabled = on
+		rig().controls_enabled = _controls_enabled and not _waiting
 
 func is_waiting() -> bool:
 	return _waiting
@@ -61,7 +65,7 @@ func has_hideout() -> bool:
 func _on_body_added(peer_id: int, body: PlayerBody) -> void:
 	body.waiting = _waiting
 	if peer_id == Net.my_id():
-		set_controls_enabled(_controls_enabled)
+		_update_controls()
 
 ## Üs de şato da baştan kurulur. O sırada gövde boşluğa düşmesin, ekran da kurulumu göstermesin.
 ## Yolda şatosu önce kurulan ötekileri bekler: soygun herkese aynı anda açılır.
@@ -89,6 +93,9 @@ func _set_waiting(on: bool) -> void:
 	_waiting = on
 	for body: PlayerBody in players.bodies.values():
 		body.waiting = on
+	_update_controls()
+	if on and rig():
+		rig().look_ahead()
 	if _fade:
 		_fade.kill()
 	_curtain.show()

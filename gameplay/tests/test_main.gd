@@ -228,8 +228,9 @@ func test_curtain_between_the_hideout_and_the_castle() -> void:
 	EventBus.height_changed.emit(1, 3.0)
 	await _until(func() -> bool: return body.body_height > 2.9, 5.0)
 	body.teleport(Vector3(200, 5, 0))
-	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 2)
+	main.world.rig()._add_look(Vector2(0.0, 300.0))
 	EventBus.player_stunned.emit(1, 0, 60.0)
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 2)
 	check("yola çıkınca perde kapanır", _is_held(body))
 	check("ikinci günün şatosu kuruldu", await _until(func() -> bool: return main.world.castles.is_loaded(2)))
 	await frames(5)
@@ -237,6 +238,8 @@ func test_curtain_between_the_hideout_and_the_castle() -> void:
 	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 2)
 	check("soygun açılınca perde açılır", not main.world.is_waiting() and not body.waiting)
 	check("şatonun doğma yerinde", _near_a_spawn(body.global_position))
+	var ahead := main.world.players.spawn_points[0].global_basis.z
+	near("doğma noktasının gösterdiği yöne, karşıya bakar", main.world.rig().look_direction().angle_to(ahead), 0.0, 0.01)
 	near("dev yolda normal boyuna döner", body.body_height, Tuning.HEIGHT_BASE, 0.001)
 	check("yolda ayılır", not body.is_stunned())
 
@@ -249,4 +252,5 @@ func test_curtain_between_the_hideout_and_the_castle() -> void:
 	check("gövde yeniden hareketli", not body.waiting)
 
 func _is_held(body: PlayerBody) -> bool:
-	return main.world.is_waiting() and body.waiting and body.velocity.is_zero_approx()
+	return main.world.is_waiting() and body.waiting and body.velocity.is_zero_approx() \
+			and not main.world.rig().controls_enabled
