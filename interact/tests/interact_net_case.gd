@@ -14,7 +14,7 @@ var castle := HeistStage.CASTLE
 var save_path := ""
 
 func before_each() -> void:
-	port = randi_range(40001, 60000)
+	port = NetTestLink.free_port()
 	Net.transport = EnetTransport.new(port)
 	link = NetTestLink.open(get_tree())
 	stage = HeistStage.new()
