@@ -25,8 +25,10 @@ func _ready() -> void:
 	_test_every_centimeter()
 	_test_giant_and_dwarf()
 	_test_sender()
+	_test_level()
 	_test_mic()
 	_test_changed_mic()
+	_test_chat_level()
 	await _test_speaker()
 	await _test_walls()
 	await _test_network()
@@ -407,6 +409,80 @@ func _test_sender() -> void:
 	s.force_open = true
 	check("bas-konuşta tuşla gönderilir", s.push(stereo(voice(TALK_HZ, 0.5, -20.0))).size() > 20)
 
+## Sohbet gibi beş saniye: hecelenen söz, sonra susma. Sözün düzeyi normal konuşmadır.
+func _chatter() -> Array[PackedFloat32Array]:
+	var rate := VoiceCodec.SAMPLE_RATE
+	var words := voice(TALK_HZ, 3.0, VoiceRules.DB_NORMAL - 1.76, rate)
+	for i in words.size():
+		words[i] *= 1.0 - cos(TAU * 4.0 * i / rate)
+	words.resize(rate * 5)
+	var out: Array[PackedFloat32Array] = []
+	for from in range(0, words.size(), VoiceCodec.BLOCK):
+		out.append(words.slice(from, from + VoiceCodec.BLOCK))
+	return out
+
+## `level`, `db` düzeyinde konuşan birini `seconds` saniye dinler.
+func _teach(level: VoiceLevel, blocks: Array[PackedFloat32Array], db: float, seconds: float, own := true) -> void:
+	for i in int(seconds * VoiceCodec.SAMPLE_RATE / VoiceCodec.BLOCK):
+		var block := blocks[i % blocks.size()]
+		level.hear(block, maxf(_level(block) + db - VoiceRules.DB_NORMAL, -70.0), own)
+
+func _test_level() -> void:
+	var chat := _chatter()
+	for db: float in [-42.0, -28.0, -12.0]:
+		var level := VoiceLevel.new()
+		_teach(level, chat, db, 60.0)
+		var normal := db + level.gain_db
+		check("%.0f dB mikrofonda normal konuşma normal sayılır" % db, absf(normal - VoiceRules.DB_NORMAL) < 3.0, normal)
+		_teach(level, chat, db + 14.0, 5.0)
+		check("%.0f dB mikrofonda bağırış normal olmaz" % db, absf(db + level.gain_db - normal) < 3.0, db + level.gain_db)
+		_teach(level, chat, db - 12.0, 240.0)
+		check("%.0f dB mikrofonda uzun süren alçak ses normal olmaz" % db,
+				db - 12.0 + level.gain_db < VoiceRules.DB_NORMAL - 6.0, db - 12.0 + level.gain_db)
+		level.relearn()
+		_teach(level, chat, -20.0, 60.0)
+		check("mikrofon değişince yeniden öğrenir", absf(-20.0 + level.gain_db - VoiceRules.DB_NORMAL) < 3.0, [db, level.gain_db])
+
+	var excited := VoiceLevel.new()
+	_teach(excited, chat, VoiceRules.DB_NORMAL, 15.0)
+	var calm := excited.gain_db
+	_teach(excited, chat, VoiceRules.DB_SHOUT, 5.0)
+	check("ilk sözlerin arasına giren bağırış normal olmaz", absf(excited.gain_db - calm) < 4.0, [calm, excited.gain_db])
+
+	var other := VoiceLevel.new()
+	_teach(other, chat, -44.0, 60.0, false)
+	check("arkadaşın hoparlörden sızan sesinden öğrenmez", other.gain_db == 0.0, other.gain_db)
+	_teach(other, chat, -44.0, 120.0)
+	check("kısık sesi yükseltir", other.gain_db > 10.0, other.gain_db)
+	_teach(other, chat, VoiceRules.DB_NORMAL, 40.0)
+	check("önce odadaki başka bir sesi öğrendiyse oyuncu konuşunca düzelir", absf(other.gain_db) < 3.0, other.gain_db)
+
+	var hiss := VoiceLevel.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for i in 1000:
+		var block := PackedFloat32Array()
+		block.resize(VoiceCodec.BLOCK)
+		for k in block.size():
+			block[k] = rng.randf_range(-1.0, 1.0)
+		hiss.hear(block, VoiceRules.DB_WHISPER if i % 50 < 30 else -70.0)
+	check("fısıltıdan öğrenmez", hiss.gain_db == 0.0, hiss.gain_db)
+
+	# Mikrofondan pakete kadar: normali -42 dB olan kısık mikrofon
+	var s := VoiceSender.new(VoiceCodec.SAMPLE_RATE)
+	check("istenmedikçe öğrenmez", s.level == null)
+	s.level = VoiceLevel.new()
+	_teach(s.level, chat, -42.0, 60.0)
+	var heard: Array[float] = []
+	for db: float in [-59.0, -42.0, -26.0]:
+		s.push(stereo(voice(TALK_HZ, 1.0, db, VoiceCodec.SAMPLE_RATE)))
+		heard.append(s.loudness)
+	check("kısık mikrofonda fısıltı, normal ve bağırma ayrılır", heard[0] > 0.0 and heard[0] < 0.4
+			and heard[1] > 0.7 and heard[1] < 1.5 and heard[2] > 6.0, heard)
+	s.gain_db = 6.0
+	s.push(stereo(voice(TALK_HZ, 1.0, VoiceRules.DB_NORMAL - 6.0, VoiceCodec.SAMPLE_RATE)))
+	check("elle yapılan ayar geçerlidir", absf(s.loudness - Tuning.VOICE_NORMAL) < 0.2, s.loudness)
+
 ## AudioServer'ın mikrofon tarafının taklidi. Gerçeği gibi, kopan mikrofona kendiliğinden bağlanmaz.
 class FakeMicDriver:
 	var rate := 48000.0
@@ -456,15 +532,22 @@ func _listen(mic: VoiceMic, driver: FakeMicDriver, seconds: float) -> int:
 func _test_mic() -> void:
 	var driver := FakeMicDriver.new()
 	var mic := VoiceMic.new(driver)
+	var gaps := [0]
+	mic.interrupted.connect(func() -> void: gaps[0] += 1)
 	mic.open()
 	check("mikrofonun her karesi gelir", _listen(mic, driver, 2.0) == 96000)
 	driver.pass_time(3.0)
 	var late := mic.read(3.0)
 	check("oyun takılınca eski ses atılır", late.size() == int(driver.rate * VoiceMic.FRESH_SECONDS)
 			and is_equal_approx(late[-1].x, sin(driver._time * TALK_HZ * TAU) * 0.1), late.size())
+	check("oyunun takılması mikrofonun kesilmesi sayılmaz", gaps[0] == 0, gaps)
+	for i in 6:
+		mic.read(0.05)
+	_listen(mic, driver, 1.0)
+	check("motor başka mikrofona geçince anlaşılır", gaps[0] == 1, gaps)
 
 	driver.lose()
-	check("kopan mikrofon yeniden açılır", _listen(mic, driver, 5.0) > 48000)
+	check("kopan mikrofon yeniden açılır", _listen(mic, driver, 5.0) > 48000 and gaps[0] == 2, gaps)
 	driver.lose()
 	driver.plugged = false
 	driver.tries = 0
@@ -507,6 +590,38 @@ func _test_changed_mic() -> void:
 		check("%.0f Hz mikrofonda perde değişmez" % rate, chat.packets.size() == 50 and absf(pitch / TALK_HZ - 1.0) < 0.02,
 				[chat.packets.size(), pitch])
 	chat.free()
+
+func _test_chat_level() -> void:
+	var driver := FakeMicDriver.new()
+	var chat := PacketTap.new()
+	chat.mic = VoiceMic.new(driver)
+	add_child(chat)
+	chat.set_process(false)
+	var level := chat.sender.level
+	check("oyun mikrofon düzeyini öğrenir", level != null)
+	level.gain_db = 9.0
+	chat.mic_enabled = false
+	chat.mic_enabled = true
+	check("mikrofonu kapatıp açan düzeyini yitirmez", chat.sender.level == level and level.gain_db == 9.0, level.gain_db)
+
+	var friend := Node3D.new()
+	add_child(friend)
+	chat.register_player(2, friend)
+	var speaker := chat.get_speaker(2)
+	var alone: Array[bool] = []
+	for step: Array in [[false, 0.0], [true, 0.0], [false, 0.0], [true, VoiceRules.SILENT_DB]]:
+		speaker.talking = step[0]
+		speaker._db = step[1]
+		driver.pass_time(0.05)
+		chat._process(0.05)
+		alone.append(chat.sender.alone)
+		for i in 20:
+			driver.pass_time(0.05)
+			chat._process(0.05)
+		alone.append(chat.sender.alone)
+	check("arkadaşı duyulurken ve hemen sonra düzey öğrenilmez", alone == [true, true, false, false, false, true, true, true], alone)
+	chat.free()
+	friend.free()
 
 ## Yollanacak paketleri tutar.
 class PacketTap extends VoiceChat:

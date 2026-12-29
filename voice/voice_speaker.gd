@@ -10,6 +10,7 @@ const MAX_CONCEAL := 4              # kayıp paketlerin yerine en çok bu kadar 
 const WALL_CHECK_SECONDS := 0.1
 const RANGE_FALL := 1.0             # /sn; menzil hemen açılır, hece aralarında kapanmaz
 const SETTLE := 12.0                # /sn; ses düzeyi ve boğukluk yumuşak değişir
+const HEARD_DB := -25.0             # bundan kısık çalan ses hoparlörden mikrofona sızmaz
 
 var peer_id := 0
 var height := Tuning.HEIGHT_BASE
@@ -106,6 +107,9 @@ func receive(packet: PackedByteArray) -> void:
 	_last_block = block
 	_range = maxf(_range, VoiceRules.audible_range(info.reach))
 	_queue(block)
+
+func is_heard() -> bool:
+	return talking and _db > HEARD_DB
 
 func _queued_frames() -> int:
 	return _capacity - _playback.get_frames_available()

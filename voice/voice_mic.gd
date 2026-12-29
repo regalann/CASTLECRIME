@@ -3,6 +3,9 @@ extends RefCounted
 ## Mikrofonu açar ve karelerini verir.
 ## Motor kopan mikrofona bir daha bağlanmaz: çıkarılıp takılan ya da oyun sürerken takılan mikrofon burada yeniden açılır.
 
+signal interrupted            # ses kesilip geri geldi: belki başka bir mikrofona geçildi
+
+const GAP_SECONDS := 0.15     # çalışan mikrofon hiç bu kadar susmaz
 const DEAD_SECONDS := 3.0     # bu kadar süre hiç kare gelmezse bağlantı kopmuştur
 const RETRY_MAX := 30.0       # sn; açılamayan mikrofon gittikçe seyrek denenir, yeni bir aygıt takılınca hemen
 const REST_SECONDS := 0.2     # kapatınca hemen açılmaz: motorun ses iş parçacığı eskisini okuyor olabilir
@@ -39,6 +42,7 @@ func read(delta: float) -> PackedVector2Array:
 		_rest -= delta
 		if _rest <= 0.0:
 			open()
+			interrupted.emit()
 		return nothing
 	if _driver.get_input_mix_rate() != rate:
 		_reopen()
@@ -47,6 +51,8 @@ func read(delta: float) -> PackedVector2Array:
 	if available == 0:
 		_wait_for_mic(delta)
 		return nothing
+	if _silence > GAP_SECONDS:
+		interrupted.emit()
 	_silence = 0.0
 	_since_look = 0.0
 	_patience = DEAD_SECONDS

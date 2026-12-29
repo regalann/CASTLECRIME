@@ -12,8 +12,8 @@ Mikrofon, boya göre perde, uzak/yakın ses ve konuşma şiddeti. Eklenti isteme
 | `unregister_player(peer_id)` | Oyuncu ayrılınca |
 | `mode`, `push_to_talk(basili)` | Açık mikrofon veya bas-konuş |
 | `mic_enabled` | Mikrofonu kapatma |
-| `await calibrate_mic(4.0)` | Ayarlarda "normal konuş" düğmesi; mikrofon seviyesini kendisi bulur |
-| `sender.gain_db` | Mikrofon seviyesi (dB). Oyun yeniden açılınca ayar ekranı geri yazar |
+| `await calibrate_mic(4.0)` | Ayarlarda "normal konuş" düğmesi; mikrofon seviyesini dört saniyede bulur |
+| `sender.gain_db` | Düğmeyle bulunan seviye (dB). Oyun yeniden açılınca ayar ekranı geri yazar. 0 ise düzeyi oyun kendisi öğrenir |
 | `get_speaker(peer_id).muted`, `.user_volume_db` | Kişiyi susturma, kişi sesi |
 | `EventBus.talking_changed(peer_id, talking)`, `is_talking(peer_id)` | Konuşan göstergesi |
 
@@ -49,7 +49,29 @@ Mikrofon, 24 kHz'e indirme, şiddet ölçümü ve konuşma algılama, perde, IMA
 - **Sesi host dağıtır.** Konuşan, kaç kişi duyarsa duysun yalnızca host'a bir kopya yollar (paket başlıklarıyla 117 kbit/sn). Host onu menzilin en çok 2 m dışında duranlara kadar iletir. Beş kişi yan yana ve hepsi aynı anda konuşurken host 1,9 Mbit/sn yükler, 0,5 Mbit/sn indirir; tek kişi konuşurken en çok 0,5 ve 0,1.
 - **Kaybolan paket iz bırakmaz.** "Konuşma bitti" paketi tek ve güvenilmezdir; 0,4 saniye paketi gelmeyen kişi susmuş sayılır (`VoicePacket.SILENCE_MSEC`). Yeni konuşma her sıra numarasından başlayabilir, bu yüzden mikrofonunu kapatıp açan hemen duyulur.
 - **Mikrofon oyun sürerken takılıp çıkarılabilir** (`voice/voice_mic.gd`). Godot, bağlantısı kopan ya da oda açılırken takılı olmayan mikrofona bir daha bağlanmaz. Üç saniye hiç kare gelmezse mikrofon yeniden açılır; açılamıyorsa en çok 30 saniyede bir denenir, yeni bir aygıt takılınca hemen. Kulaklık değişip mikrofonun hızı değişirse perde bozulmaz. Oyun takılınca biriken sesin son 0,2 saniyesi yollanır, eskisi atılır.
+- **Mikrofonun düzeyini oyun kendisi ayarlar** (`voice/voice_level.gd`); ayrıntısı aşağıda.
 - **Menzil, kedinin duyma yarıçapıyla aynı kuraldan gelir** (`NoiseRules.hear_radius`), 5 ile 45 m arasında tutulur. Uzak ses kısılır ve boğuklaşır; her duvar 7 dB kısar ve tizleri keser. Bu denge sayıları şimdilik `voice_rules.gd` içindedir.
+
+## Mikrofon düzeyi
+
+Fısıltı, normal konuşma ve bağırma düzeyle ayrılır, ama her mikrofonun düzeyi başkadır. Ayar yapılmazsa aynı konuşma kısık mikrofonda (-40 dB) 5 m'den, çok açık mikrofonda (-16 dB) 44 m'ye kadar duyulur ve kediyi uyandırır. `VoiceLevel` oyuncunun alışılmış konuşma düzeyini öğrenip farkı kapatır (en çok 18 dB yükseltir, 20 dB kısar).
+
+- Yalnızca ünlülerden öğrenir: titreşimli, 100 ms'den uzun ve odanın sessizliğinden 20 dB yüksek ses. Arkadaşlardan biri duyulurken öğrenmez, çünkü o ses hoparlörden mikrofona sızıyor olabilir.
+- İlk 15-20 saniyelik sözden çabuk öğrenir, sonra tutar. Tutmasaydı kedinin yanında uzun süre alçak sesle konuşan bir süre sonra normal sayılırdı.
+- Mikrofon kapatılıp açılınca ya da başka bir mikrofona geçilince (ses 0,15 saniyeden uzun kesilince) eski düzeyle başlar ve yeniden öğrenir.
+- Ayarlardaki düğmeyle bulunan seviye bunun yerine geçer.
+
+Ölçümler, sohbet gibi 3 saniye söz ve 4 saniye susmayla:
+
+| Durum | Sonuç |
+|---|---|
+| 12 konuşmacı, normal konuşması -46 ile -10 dB arasında yedi mikrofon, 40 saniye sonra | 84 denemenin 79'unda normalden en çok 4,5 dB uzak (ayarsız 18 dB'e kadar) |
+| Bir dakika normal, sonra dört dakika 12 dB alçak konuşma | Alçak konuşma en çok 4 dB yüksek sayılır |
+| Bir dakika normal, sonra yarım dakika bağırma | Normal konuşma en çok 1,5 dB alçak sayılır; kısık mikrofonda 10 dB, bir dakika normal konuşunca 3,5 dB |
+| Fısıltı, tuş sesi, nefes, masaya vurma, vantilatör, şebeke uğultusu (40'ar saniye) | Hiç değişmez |
+| Oyunun dört müziği hoparlörden mikrofona -48 ya da -38 dB sızarken birer dakika | En çok 3 dB |
+
+Yanıldığı yerler: oyuncu hiç konuşmadan odada başka biri uzun süre konuşursa onun sesi öğrenilir ve oyuncunun ilk 20-40 saniyesi fazla yüksek sayılır. Odaya bağırarak giren (ilk sözlerinin çoğu bağırma olan) uzun süre alçak sayılır; mikrofonunu kapatıp açması yeter. Ölçümler kayıtlı seslerle yapıldı, gerçek mikrofonlarla henüz denenmedi.
 
 ## Perde ölçümü
 

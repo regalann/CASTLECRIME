@@ -14,6 +14,7 @@ const NOISE_INTERVAL := 0.25        # sn
 const RANGE_MARGIN := 2.0           # m; menzilin bu kadar dışına da yollanır, koşan arkadaş host'ta biraz geriden görünür
 const MAX_PACKETS_PER_SECOND := 80  # 50 normal; fazlasını gönderen bozuktur
 const LABEL_SIZE := 4               # host'un dağıttığı paketin başındaki kimlik
+const ECHO_SECONDS := 0.5           # arkadaşın sesi hoparlörden mikrofona bu kadar sonra da sızabilir
 
 @export var mode := Mode.OPEN
 @export var mic_enabled := true: set = set_mic_enabled
@@ -35,12 +36,15 @@ var _last_packet: Dictionary[int, int] = {}   # ms
 var _heard: Dictionary[int, float] = {}     # host: son aralıktaki en yüksek şiddet
 var _budget: Dictionary[int, float] = {}
 var _noise_timer := 0.0
+var _level := VoiceLevel.new()
+var _echo := 0.0                    # sn
 
 func _enter_tree() -> void:
 	add_to_group(GROUP)
 
 func _ready() -> void:
 	EventBus.height_changed.connect(_on_height_changed)
+	mic.interrupted.connect(_on_mic_interrupted)
 	set_mic_enabled(mic_enabled)
 
 func _exit_tree() -> void:
@@ -105,6 +109,8 @@ func set_mic_enabled(value: bool) -> void:
 		var gain := sender.gain_db if sender else 0.0
 		sender = VoiceSender.new(mic.rate)
 		sender.gain_db = gain
+		sender.level = _level
+		_level.relearn()
 		sender.height = _heights.get(_my_id(), Tuning.HEIGHT_BASE)
 	else:
 		if sender:
@@ -115,11 +121,12 @@ func set_mic_enabled(value: bool) -> void:
 func _process(delta: float) -> void:
 	for peer_id in _budget:
 		_budget[peer_id] = minf(_budget[peer_id] + MAX_PACKETS_PER_SECOND * delta, MAX_PACKETS_PER_SECOND)
+	_echo -= delta
+	for peer_id in _speakers:
+		if peer_id != _my_id() and _speakers[peer_id].is_heard():
+			_echo = ECHO_SECONDS
 	if mic_enabled and sender:
-		var rate := mic.rate
 		var frames := mic.read(delta)
-		if mic.rate != rate:
-			sender.set_input_rate(mic.rate)
 		if frames:
 			feed(frames)
 	_end_silent(Time.get_ticks_msec())
@@ -131,6 +138,7 @@ func _process(delta: float) -> void:
 
 ## Mikrofon karelerini işler ve gönderir. Testler mikrofon yerine bunu çağırır.
 func feed(frames: PackedVector2Array) -> void:
+	sender.alone = _echo <= 0.0
 	sender.allow_auto = mode == Mode.OPEN
 	if mode == Mode.OPEN:
 		sender.force_open = false
@@ -210,6 +218,10 @@ func _publish_noise() -> void:
 				EventBus.noise_made.emit(_bodies[peer_id].global_position, _heard[peer_id],
 						EventBus.NoiseKind.VOICE, peer_id)
 	_heard.clear()
+
+func _on_mic_interrupted() -> void:
+	sender.set_input_rate(mic.rate)
+	_level.relearn()
 
 func _on_height_changed(peer_id: int, height: float) -> void:
 	_heights[peer_id] = height
