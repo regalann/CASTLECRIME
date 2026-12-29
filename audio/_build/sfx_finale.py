@@ -1,9 +1,10 @@
-"""Soygunun sonundaki kısa sahneler: kamyonetle kaçış, zindan, zafer. Hepsi yönsüz çalar."""
+"""Soygunun başındaki ve sonundaki kısa sahneler: varış, kamyonetle kaçış, zindan, zafer. Hepsi yönsüz çalar."""
 import numpy as np
 
 from dsp import *
 from recipes import cue
 from sfx_house import _wah
+from sfx_obstacles import _piece
 from sources import esc, kit
 
 
@@ -94,3 +95,57 @@ def finale_pillow(i):
     down = highpass(kit(f"rpg-audio/cloth{i + 1}"), 1500)[: seconds(0.3)]
     grunt = lowpass(_wah([[(52, 46, 0.28, 0, 0.1, 0)], [(55, 47, 0.32, 0, 0.12, 0)]][i]), 900)
     return fade(mix((level(puff, -14), 0, 0), (level(slap, -19), 0, 0), (level(fade(down, 0.01, 0.15), -27), 0.03, 0), (level(grunt, -19), 0.13, 0))[: seconds(0.46)], 0.001, 0.06)
+
+
+# --- Şatoya varış ---
+
+@cue("finale/arrive", db=-17, window=0.2)
+def finale_arrive(_):
+    """Kamyonet 0,5. saniyede dibinden geçer, 1,15'te motor susar, gerisi çakılda süzülmedir."""
+    n, t = seconds(2.6), np.arange(seconds(2.6)) / SR
+    # Yaklaşan araç ince, uzaklaşan kalın duyulur; sönen motor tekleyerek durur.
+    passing = 1 - 0.13 * np.tanh((t - 0.5) / 0.12)
+    curve = passing * np.interp(t, [0, 1.13, 1.45], [1.25, 1.15, 0.3])
+    hum = pitch(kit("freesound/generator-2", 1.0, 6.0), curve, 2.6)[:n]
+    putt = tone(curve * 38, 2.6, (1, 0.7, 0.5, 0.35))[:n]
+    engine = level(np.tanh(level(hum, -14) * 3) * (0.6 + 0.4 * np.clip(putt, -1, 1)), -18) + level(lowpass(np.tanh(putt * 2), 900), -24)
+    engine = shape(engine, [(0, 0.15), (0.3, 0.5), (0.5, 1), (0.75, 0.75), (1.13, 0.6), (1.3, 0.4), (1.45, 0)])
+    air = shape(bandpass(noise(2.6, 21), 250, 2500), [(0, 0), (0.3, 0.2), (0.5, 1), (0.8, 0.15), (1.2, 0)])
+    pebbles = [esc("4-117627-A", a, a + 0.05) for a in (0.38, 0.45, 1.45, 1.52, 1.6, 3.72, 3.8, 3.88)]
+    rng = np.random.default_rng(22)
+    at = np.sort(np.r_[rng.uniform(0.1, 1.2, 90), 1.2 + rng.beta(1.0, 1.7, 75) * 1.15])
+    loud = np.interp(at, [0.1, 0.5, 0.8, 1.2, 2.0, 2.35], [-40, -29, -32, -29, -32, -40]) + rng.uniform(-4, 2, len(at))
+    gravel = _scatter(pebbles, at, loud, (0.7, 1.3), 23, 0.05)
+    roll = shape(bandpass(noise(2.6, 24), 200, 1200), [(0, 0), (0.5, 1), (1.2, 0.7), (2.35, 0), (2.6, 0)])
+    creak = fade(highpass(pitch(esc("1-51805-C", 3.53, 3.95), 0.95), 400), 0.05, 0.15)
+    x = mix((engine, 0, 0), (level(air, -25), 0, 0), (gravel, 0, 0), (level(roll, -33), 0, 0), (level(creak, -31), 1.85, 0))[:n]
+    return fade(x, 0.05, 0.2)
+
+
+@cue("finale/shush", 2, -21)
+def finale_shush(i):
+    """İki hırsız birbirini susturur: biri ince, öteki kalın 'şşş'."""
+    def shh(low, high, duration, seed):
+        x = noise(duration, seed)
+        x = bandpass(x, low, high) + 0.35 * bandpass(x, high, min(high * 1.9, 11000))
+        return shape(x, [(0, 0), (0.035, 1), (duration * 0.6, 0.75), (duration, 0)])
+    small, tall = [shh(2700, 4600, 0.3, 31 + i), shh(1700, 3100, 0.38, 41 + i)][:: 1 - 2 * i]
+    return mix((level(small, -21), 0, 0), (level(tall, -21), 0.2, 0))
+
+
+@cue("finale/peek", db=-15, window=0.15)
+def finale_peek(_):
+    """Şatonun nöbetçisi göründü: parmak ucunda yükselen, cevapsız kalan dört nota."""
+    notes = [("viola_pizz", key, beat, 0.4, 0.75, 0) for key, beat in (("G#3", 0), ("B3", 0.5), ("D4", 1), ("F4", 2))]
+    notes += [("violin_pizz", "F5", 2, 0.5, 0.6, -4), ("bassoon", "D3", 2, 0.3, 0.7, -5), ("glock", "G#5", 2.5, 1, 0.3, -14)]
+    return fade(_piece(notes, 260, 3, 1.0)[: seconds(1.2)], 0.0, 0.35)
+
+
+@cue("finale/snore", db=-14, window=0.2)
+def finale_snore(_):
+    """Sahip bir kez, uzun uzun horlar; burnunun ucundan ıslıkla verir."""
+    inhale = pitch(esc("4-183882-B", 0.6, 1.62), [0.8, 0.95, 1.2])
+    inhale = shape(inhale, [(0, 0), (0.15, 0.4), (0.85, 1), (len(inhale) / SR, 0)])
+    whistle = tone([900, 1500, 1350, 640], 0.46, (1, 0.12)) * (1 + 0.25 * np.sin(2 * np.pi * 9 * np.arange(seconds(0.46)) / SR))
+    whistle = shape(whistle, [(0, 0), (0.06, 1), (0.3, 0.7), (0.46, 0)])
+    return mix((level(inhale, -14, window=0.2), 0, 0), (level(whistle, -25), 1.03, 0))[: seconds(1.5)]
