@@ -2,7 +2,7 @@
 
 Bütün modeller: [ASSET_LISTESI.md](ASSET_LISTESI.md). Lisanslar: [LISANSLAR.md](LISANSLAR.md).
 Hepsini görmek için `assets/showcase/showcase.tscn` sahnesini aç (sağ/sol ok: bölüm, yukarı/aşağı ok: oyuncunun boyu).
-Test: `tests/run.sh test_assets` (dosyalar) ve `tests/run.sh test_passages` (kim nereden geçer)
+Test: `tests/run.sh test_assets` (dosyalar), `tests/run.sh test_passages` (kim nereden geçer) ve `tests/run.sh test_hideout_models` (üs)
 
 ## Herkes için
 
@@ -68,6 +68,28 @@ Boyla ilgili düzeneklerin başlangıç noktası **yerdedir**: y = 0'a koyunca t
 
 Yemler: `milk_bottle` (kedi), `corn`, `corn_sack`, `corn_scattered` (kaz), `biscuit`, `biscuit_tin` (papağan), `fish`, `fish_bucket` (penguen). Örtü `cloth_folded`; ıslak bez `cloth_wet` (`Head` kemiğine), kovası `cloth_bucket`.
 
+## Hırsızların üssü
+
+Tasarımı `docs/us.md`, modelleri `hideout/` içindedir. Üstüne bir şey konan yerler boş `Node3D` düğümleridir: `model.find_child("slot_1", true, false)`. Konan şeyin taban ortası düğüme gelir. Durak mobilyalarının çarpışması vardır, gözlerin önü açıktır; üstlerine konanların çarpışması yoktur.
+
+| Model | Yerleri ve kullanımı |
+|---|---|
+| `map_table` | `slot_1..10`: 1. şatodan 10. şatoya, parşömendeki yolun sırasıyla, en az 0,50 m arayla. Seçilen maketin yanına `map_flag` |
+| `workbench` | `slot_1..4`: `upgrade_<geliştirme>` modelleri, 0,46 m arayla |
+| `tool_shelf` | `slot_1..4` üst sıra, `5..8` alt sıra; göz 0,52 x 0,52 m |
+| `van_shelf` | Üstü y = 0'dadır, arkası z = 0'da kamyonete dayanır. `slot_1..5`, 0,32 m arayla |
+| `hat_rack` | `slot_1..5`: şapka olduğu gibi konur |
+| `trophy_wall` | Arkası duvara. `slot_1..5` üst, `6..10` alt sıra: `trophy_<şato kimliği>` |
+| `dart_board` | Arkası duvara. `bull`: tahtanın yüzünün ortası, y = 1,73. Oku çarpışması tam çizilen yüzde durdurur. `at = bull.to_local(isabet)` ise puan `DartFace.score(Vector2(at.x, at.y))`. `dart_line` 2,37 m uzağa |
+| `dart` | Ucu başlangıç noktasındadır, `look_at` ile -Z'ye uçar. Tüyü `player_color` malzemesidir |
+| `card_table` | `seat_1..4` (+Z, +X, -Z, -X; masaya bakar), `hand_1..4` oturanın kâğıtları, `pile` orta, `deck` kapalı deste |
+| `card`, `card_deck` | Yatıktır, kâğıdın başı -Z'ye bakar. Yüzü `CardFace.apply(card, rank, suit)`; ekran aynı dokudan `CardFace.region(rank, suit)` ile çizer. Sayılar `Cards.rank` ve `Cards.suit` ile aynıdır |
+| `score_board` | Arkası duvara. `text`: 0,80 x 0,42 m yazı alanının sol üst köşesi |
+| `mill_gears`, `millstones` | Kanat mili `t` radyan dönünce dişler `wind_shaft.rotation.z = t`, `main_shaft.rotation.y = 2 t`, `lay_shaft.rotation.x = -6 t`, `runner_stone.rotation.y = 3 t` ile birbirine geçer. İkisi de döndürülmeden durur, taşlar dişlilerin tam 4,60 m doğusundadır (+X) |
+| `chandelier_long` | `props/` içinde; `chandelier` ile aynıdır, zinciri 4 m uzundur |
+
+Kapı açan özel eşyalar `loot/` içindedir: `invitation`, `pirate_map`, `dragon_key_1..3`. Anahtarın parçaları 0,36 m arayla yan yana konunca tek anahtar olur. Yüksek rafta öne yakın dursunlar: yerden bakan yalnızca üst yarılarını görür.
+
 ## Canlılar
 
 - Kuşlar (`goose`, `goose_captain`, `cuckoo`, `parrot`, `penguin`): `Hips, Chest, Neck1.., Head, Beak` (alt gaga), `Tail, LeftWing, LeftWingTip` ve thief ile aynı bacak adları. Kanatlar kapalı duruştadır.
@@ -104,4 +126,6 @@ python assets/_build/make_catalog.py
 
 İki parçanın yüzleri aynı düzleme gelmesin, arada en az 3 mm kalsın; yoksa iki renk ekranda kırpışır. `tests/test_flicker.gd` bütün modellerde bunu denetler.
 
-Betikler: `props.py` ortak eşyalar, `characters.py` insanlar ve kedi, `creatures.py` öteki canlılar, `castle_*.py` şatoların düzenekleri ve süsleri, `treasure.py` ek ganimetler, `colliders.py` çarpışma.
+Betikler: `props.py` ortak eşyalar, `characters.py` insanlar ve kedi, `creatures.py` öteki canlılar, `castle_*.py` şatoların düzenekleri ve süsleri, `treasure.py` ek ganimetler, `entry_items.py` kapı açan eşyalar, `colliders.py` çarpışma. Üs: `hideout.py` duraklar, `mill.py` değirmen, `game_corner.py` dart ve kart masası, `trophies.py` hatıralar.
+
+`cards.py` iskambil kâğıtlarının dokusunu çizer. Resimli kâğıtlardaki yüzler oyunun kendi modelleridir; onlar değişince elle çalıştırılır.
