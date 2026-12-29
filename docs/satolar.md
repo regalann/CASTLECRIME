@@ -6,7 +6,7 @@ Sıra ve etiketler `core/castles.gd`, sayılar `core/castle_tuning.gd`, boy hesa
 
 ## 1. Günler, hedef ve kaybetmek
 
-**Her gün bir şato; bir şato geçilince sıradaki açılır.** Gün geçtikçe hedef 1,35 kat artar. Süre hep 10 dakikadır; eşya sayısı değil, eşyaların değeri büyür.
+**Her gün bir şato; bir şato geçilince sıradaki açılır.** Gün geçtikçe hedef 1,35 kat artar. Soygun ilk üç şatoda 10, sonraki üçünde 9, son dördünde 8 dakikadır (`DayRules.heist_time`); eşya sayısı değil, eşyaların değeri büyür.
 
 | Gün | Şato | Kimlik | Hedef | Şatodaki toplam |
 |---|---|---|---|---|

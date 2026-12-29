@@ -99,6 +99,8 @@ func _next_event() -> Array:
 	return _socket.service()
 
 func _on_connect(peer: ENetPacketPeer, id: int) -> void:
+	# ENet'in kendi sınırı yakındaki arkadaşta 5 saniyedir; host odaya alırken ondan uzun donabilir.
+	peer.set_timeout(0, NetConfig.PEER_TIMEOUT_MS, NetConfig.PEER_TIMEOUT_MS)
 	if not _is_server():
 		_status = CONNECTION_CONNECTED
 		peer_connected.emit(TARGET_PEER_SERVER)

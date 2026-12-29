@@ -71,6 +71,7 @@ func _ready() -> void:
 	toast.offset_bottom = 400.0
 
 	hud.setup(book)
+	hud.own_toast.connect(toast.show_toast)
 	main_menu.setup(session)
 	lobby.setup(session, book)
 	results.setup(session, book)

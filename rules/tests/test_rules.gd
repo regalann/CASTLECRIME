@@ -101,7 +101,7 @@ func test_choosing_a_castle() -> void:
 	s.secure_item(1, s.quota())
 	s.advance()
 	s.advance()
-	check("eski şatoyu geçmek yeni şato açmaz", s.day == 2 and s.best_day == 3)
+	check("eski şatoyu geçmek yeni şato açmaz, geçilmemiş olan seçili gelir", s.day == 3 and s.best_day == 3)
 
 
 func test_quota_follows_player_count() -> void:

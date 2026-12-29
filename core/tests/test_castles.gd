@@ -40,6 +40,10 @@ func test_quota_grows_and_scales() -> void:
 		print("  %3d | %5d / %d / %d | %d" % [day, DayRules.quota(day), DayRules.quota(day, 2), DayRules.quota(day, 1), Castles.loot_total(day)])
 
 ## Zorunlu engeller iki kişiyle, tek aktarımla aşılabilir.
+func test_heists_shorten_by_chapter() -> void:
+	equal("soygunun dakikası", range(1, 11).map(func(day: int) -> float: return DayRules.heist_time(day) / 60.0),
+			[10.0, 10.0, 10.0, 9.0, 9.0, 9.0, 8.0, 8.0, 8.0, 8.0])
+
 func test_two_players_are_enough() -> void:
 	var r := HeightRules.transfer(B, B, 0.5)
 	check("50 cm: biri ince, öbürü kalın sesli", ObstacleRules.is_thin_voice(r[0]) and ObstacleRules.is_deep_voice(r[1]))

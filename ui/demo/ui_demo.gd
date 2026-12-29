@@ -3,7 +3,7 @@ extends Node3D
 ## Diğer masaların yayacağı sinyalleri burası taklit eder.
 
 const HELP := """1/2 gürültü -/+   3 sahip uyanır   4 sahip kovalar   5 uyumaya döner   B sersemler   6 çan (gürültü örtülür)
-7 para   8 süreyi atla   9 zindan   0 saklan   H arkadaş bul   J boy ver/bırak   T konuş   G tutul   E nişan   R basılı tut   I eşya   D dev ve cüceler   N sonraki evre   P açılış resmini ve simgeyi çizer"""
+7 para   8 süreyi atla   9 zindan   0 saklan   H arkadaş bul   J boy ver/bırak   T konuş   G tutul   E nişan   R basılı tut   I eşya   D dev ve cüceler   N sonraki evre   M emote çarkı   P açılış resmini ve simgeyi çizer"""
 
 ## E tuşunun sırayla gösterdiği nişanlar: eylem, konu, değer, engel, gereken boy.
 const TARGETS := [
@@ -40,6 +40,7 @@ var _target := -1
 var _load := -1
 var _giant := 0
 var _hold := 0.0
+var _emote := -2     # -2: çark kapalı
 
 
 func _ready() -> void:
@@ -206,6 +207,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			var items: Array[StringName] = []
 			items.assign(LOADS[_load][0])
 			EventBus.inventory_changed.emit(1, items, LOADS[_load][1])
+		KEY_M:
+			# Sırayla: boş çark, sekiz dilim, kapalı
+			_emote = _emote + 1 if _emote < Emotes.ALL.size() - 1 else -2
+			EventBus.emote_wheel_changed.emit(_emote > -2, maxi(_emote, -1))
 		KEY_P:
 			add_child(preload("splash_art.gd").new())
 			add_child(preload("icon_art.gd").new())

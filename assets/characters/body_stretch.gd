@@ -41,6 +41,14 @@ const ENDS: Array[StringName] = [
 const SLEEVES: Array[StringName] = [
 	&"LeftUpperArm", &"RightUpperArm", &"LeftLowerArm", &"RightLowerArm",
 ]
+# Parmakların yeri de ağı da el gibi her yönde eşit büyür; yoksa cücede ve devde elden koparlar
+const FINGERS: Array[StringName] = [
+	&"LeftThumbProximal", &"LeftThumbDistal", &"RightThumbProximal", &"RightThumbDistal",
+	&"LeftIndexProximal", &"LeftIndexDistal", &"RightIndexProximal", &"RightIndexDistal",
+	&"LeftMiddleProximal", &"LeftMiddleDistal", &"RightMiddleProximal", &"RightMiddleDistal",
+	&"LeftRingProximal", &"LeftRingDistal", &"RightRingProximal", &"RightRingDistal",
+	&"LeftLittleProximal", &"LeftLittleDistal", &"RightLittleProximal", &"RightLittleDistal",
+]
 const SOURCE := &"stretch_source"
 
 ## Bu boyda başın yüksekliği (m).
@@ -73,6 +81,8 @@ static func apply(skeleton: Skeleton3D, height: float) -> void:
 	for bone in ARMS:
 		_move(skeleton, bone, Vector3(wide, arm, wide))
 	for bone in SIDES:
+		_move(skeleton, bone, Vector3.ONE * wide)
+	for bone in FINGERS:
 		_move(skeleton, bone, Vector3.ONE * wide)
 	# Baş, altında kemik olmadığı için kemiğiyle birlikte büyür; şapka ve yüz de onu izler.
 	skeleton.set_bone_pose_scale(skeleton.find_bone(&"Head"), Vector3.ONE * _shape(height, 1))
@@ -107,7 +117,7 @@ static func _thicken(mesh: MeshInstance3D, skeleton: Skeleton3D, wide: float, bo
 		var size := Vector3(wide, body, wide)
 		if bone == &"Head":
 			size = Vector3.ONE
-		elif bone in ENDS:
+		elif bone in ENDS or bone in FINGERS:
 			size.y = wide
 		elif bone in SLEEVES:
 			size.y = arm

@@ -33,6 +33,8 @@ var look_weight := 0.0
 ## Karakterin yürüme hızı; koşu bunun üstünde başlar.
 var walk_speed := 3.2
 var foot_spread := 0.10
+## Ayakların fazladan açılması, bacak boyu cinsinden.
+var stance := 0.0
 
 var _body: Node3D
 var _model: Node3D
@@ -170,7 +172,7 @@ func _step(delta: float) -> void:
 	stepper.reach = leg * 0.95
 	stepper.slack = leg * 0.16
 	stepper.step_time = lerpf(0.16, 0.34, (bulk + 1.0) * 0.5) + giant * 0.3
-	var spread := foot_spread * girth * (1.15 + maxf(bulk, 0.0) * 0.4) + leg * crouch * 0.25
+	var spread := foot_spread * girth * (1.15 + maxf(bulk, 0.0) * 0.4) + leg * (crouch * 0.25 + stance)
 	stepper.feet[0].home.x = spread
 	stepper.feet[1].home.x = -spread
 	var walking := speed > 0.12 * walk_speed and _air < 0.5
@@ -232,6 +234,8 @@ func _base_pose(delta: float) -> void:
 		pose[HumanPose.L_ELBOW + side] = Vector3(0.35 + short * 0.4, -0.2 * _running, -1.0)
 		pose[HumanPose.L_WRIST + side] = Vector3(0.0, 0.0, -8.0 - 10.0 * _running)
 		pose[HumanPose.L_SHOULDER + side] = Vector3(0.0, -swing * 6.0, breath * 1.2 - tall * 5.0 + short * 5.0)
+		pose[HumanPose.L_FINGERS + side] += Vector3(0.03, 0.04, 0.05) * breath
+		HumanPose.put_fingers(pose, side, HumanPose.FIST, _running * 0.85)
 	_crouch_pose(bounce, ahead, breath)
 	_sway_pose(delta)
 
@@ -252,6 +256,9 @@ func _crouch_pose(bounce: float, ahead: float, breath: float) -> void:
 				Vector3(-0.02, -0.40 + swing * 0.14 + breath * 0.015, 0.56 + swing * 0.12), hold)
 		HumanPose.blend(pose, HumanPose.L_ELBOW + side, Vector3(0.8, -0.7, -0.6), hold)
 		HumanPose.blend(pose, HumanPose.L_WRIST + side, Vector3(0.0, 0.0, -55.0 - swing * 15.0), hold)
+		# Parmak ucunda yürüyen hırsızın parmakları da piyano çalar gibi oynar.
+		var tap := _clock * 7.0 + side * 1.7
+		HumanPose.blend(pose, HumanPose.L_FINGERS + side, Vector3(0.30 + 0.16 * sin(tap), 0.36 + 0.16 * sin(tap - 0.9), 0.42 + 0.16 * sin(tap - 1.8)), hold)
 
 ## Gövdenin gecikmesi: hızlanınca geride kalır, durunca öne savrulur. Uzunlarda yavaş ve belirgindir.
 func _sway_pose(delta: float) -> void:
@@ -299,6 +306,7 @@ func _air_pose(delta: float) -> void:
 	for side in 2:
 		HumanPose.blend(pose, HumanPose.L_HAND + side, Vector3(0.72, 0.05 - rising * 0.35 + flap, 0.10), _air)
 		HumanPose.blend(pose, HumanPose.L_ELBOW + side, Vector3(0.2, -1.0, -0.4), _air)
+		HumanPose.put_fingers(pose, side, HumanPose.FAN, _air)
 
 # --- Bakış ve yüz ---
 
@@ -351,7 +359,7 @@ func _solve(delta: float) -> void:
 	var upright := clampf((rig.turn[HumanRig.HIPS] * Vector3.UP).y, 0.0, 1.0)
 	for side in 2:
 		var out := 1.0 - 2.0 * side
-		var knee := rig.turn[HumanRig.HIPS] * Vector3(out * (0.12 + crouch * 0.9), 0.0, 1.0)
+		var knee := rig.turn[HumanRig.HIPS] * Vector3(out * (0.12 + crouch * 0.9 + stance * 4.0), 0.0, 1.0)
 		# Kalça öne yatınca bu yön bacağın doğrultusuna yaklaşır ve diz geriye kırılabilir;
 		# gövde dikken diz hep öne ve yukarı bakar. Yatan gövdede (uyku, yatak altı) dokunulmaz.
 		knee.y = lerpf(knee.y, maxf(knee.y, 0.25), upright)
@@ -365,6 +373,7 @@ func _solve(delta: float) -> void:
 			soles[side] = soles[side].slerp(rig.turn[HumanRig.HIPS] * HumanRig.angles(ankle_free), free)
 		rig.solve_leg(side, ankle, soles[side], knee)
 	rig.write()
+	rig.fingers.write(pose)
 	_after_solve()
 
 ## Basılı ve havadaki ayakların bilek yeri ve açısı, model uzayında.

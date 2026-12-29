@@ -105,11 +105,13 @@ signal talking_changed(peer_id: int, talking: bool)
 signal phase_changed(phase: Phase, day: int)
 signal loot_total_changed(total: int, quota: int)
 signal toast_requested(text_key: StringName)
+## Yalnızca bu makine için uyarı. toast_requested host'tan herkese gider; bu, oyuncunun kendi işiyle ilgilidir.
+signal own_toast_requested(text_key: StringName)
 ## Sinyali olmayan bir olayın sesi (kapı, kırılma, süt). cue: audio/sound_bank.gd. Her makinede yerel yayılır.
 signal sound_requested(cue: StringName, position: Vector3)
 # Üs (rules/hideout.gd); host karar verir. Tasarımı: docs/us.md
-## Host: üssün son hâli. money; upgrades {geliştirme: basamak}; tools [etiket]; castle: gecenin şatosu; open: açık
-## olan son şato. Her evre değişiminde ve üste bir şey değişince yayılır, sonradan katılana da anlatılır.
+## Host: üssün son hâli. money; upgrades {geliştirme: basamak}; tools [etiket]; treasures [özel eşya]; castle: gecenin
+## şatosu; open: açık olan son şato; needs [etiket]: onun kapısının istediği ama üste olmayanlar, doluysa kilitlidir. Her evre değişiminde ve üste bir şey değişince yayılır, sonradan katılana da anlatılır.
 signal hideout_changed(state: Dictionary)
 ## Host'ta: atölye tezgâhından geliştirmenin sıradaki basamağı isteniyor. Yalnızca lobide işler.
 signal hideout_upgrade_requested(id: StringName)
@@ -119,6 +121,8 @@ signal hideout_tool_requested(tag: StringName, take: bool)
 signal hideout_castle_requested(day: int)
 ## Host'ta: üsten getirilen alet şatoda kullanıldı, bir daha gelmez.
 signal hideout_tool_spent(tag: StringName)
+## Host'ta: özel eşya (HideoutCatalog.TREASURES) arabaya kondu. Hedefe sayılmaz; hedef tutarsa üssün olur.
+signal hideout_treasure_secured(tag: StringName)
 ## Soygunda kalan süre, saniyede bir.
 signal heist_time_changed(seconds_left: int)
 ## Host'un "başla / devam" düğmesi; soygunda arabanın şoför kapısı. İstemciden gelirse yok sayılır.

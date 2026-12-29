@@ -151,6 +151,16 @@ def tube(points, radii, sides=8, squash=1.0, closed=False):
     return verts, faces
 
 
+def loft(sections):
+    """Aynı sayıda köşesi olan kesitleri sırayla birleştirir; tek köşeli kesit sivri uçtur. İki uç kapalıdır."""
+    verts, faces, rings = [], [], []
+    for section in sections:
+        rings.append(list(range(len(verts), len(verts) + len(section))))
+        verts += section
+    _skin(rings, faces, max(map(len, rings)))
+    return verts, faces
+
+
 def ring(radius, thick, at=(0, 0, 0), sides=16, rot=(0, 0, 0), tube_sides=6, squash=(1, 1)):
     m = Matrix.Translation(at) @ Euler(rot).to_matrix().to_4x4()
     pts = [m @ Vector((cos(2 * pi * i / sides) * radius * squash[0],

@@ -79,7 +79,7 @@ func _games() -> void:
 	# Oturma sırası güneyden başlar, saat yönünün tersine döner; sıra da böyle geçer.
 	for turn: float in [0.0, 90.0, 180.0, -90.0]:
 		var out := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(turn)) * 1.15
-		place(&"furniture/chair_rustic", &"games", 3.6 + out.x, 7.4 + out.z, turn + 180.0)
+		place(&"furniture/chair_rustic", &"games", 3.6 + out.x, 7.4 + out.z, turn - 90.0)
 		seats.append(spot(&"games", 3.6 + out.x, 7.4 + out.z))
 	station(&"cards", table, 0.0, Vector2(1.2, 1.2)).settings["seats"] = seats
 	chandelier(&"games", 3.6, 7.4)

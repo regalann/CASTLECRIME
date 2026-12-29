@@ -15,20 +15,28 @@ var _buffers: Dictionary[int, Array] = {}         # uzaktakiler: eskiden yeniye 
 var _clock_offsets: Dictionary[int, float] = {}   # gönderenin saati - bizim saatimiz, ms
 var _epochs: Dictionary[int, int] = {}
 var _guards: Dictionary[int, MoveGuard] = {}      # yalnızca host
-## Son hareket paketinden beri geçen süre, sn. İstemci yalnızca host'unkini tutar. Fizik adımlarıyla sayılır:
-## kendi oyunumuz donunca herkes susmuş görünmez.
+## Son hareket paketinden, hiç gelmediyse odaya girdiğinden beri geçen süre, sn. İstemci yalnızca host'unkini tutar.
+## Fizik adımlarıyla sayılır: kendi oyunumuz donunca herkes susmuş görünmez.
 var _silence: Dictionary[int, float] = {}
+var _castle_ages: Dictionary[int, float] = {}     # odaya gireli ya da yeni şatoya geçeli kaç sn oldu
+var _heard: Dictionary[int, bool] = {}            # hareketi en az bir kez gelenler
 var _pushes: Dictionary[int, float] = {}          # yalnızca host, rüzgârın kattığı hız
 var _since_send := 0.0
 var _tick_time := _now()                          # fizik adımlarıyla ilerleyen saat, ms
 
+func _ready() -> void:
+	EventBus.phase_changed.connect(_on_phase_changed)
+
 func reset() -> void:
-	for d: Dictionary in [_latest, _buffers, _clock_offsets, _epochs, _guards, _silence, _pushes]:
+	for d in _all_records():
 		d.clear()
 
 func remove_player(peer_id: int) -> void:
-	for d: Dictionary in [_latest, _buffers, _clock_offsets, _epochs, _guards, _silence, _pushes]:
+	for d in _all_records():
 		d.erase(peer_id)
+
+func _all_records() -> Array[Dictionary]:
+	return [_latest, _buffers, _clock_offsets, _epochs, _guards, _silence, _castle_ages, _heard, _pushes]
 
 func has_position(peer_id: int) -> bool:
 	return _latest.has(peer_id)
@@ -42,21 +50,37 @@ func top_speed(peer_id: int) -> float:
 	var gait := _latest[peer_id].gait if _latest.has(peer_id) else MovementRules.Gait.WALK as int
 	return MovementRules.top_speed(clampi(gait, 0, MovementRules.Gait.size() - 1), Net.height_of(peer_id))
 
-## Oyuncudan (istemcide yalnızca host'tan) kaç saniyedir hareket paketi gelmiyor. Yeni gelende eksiden başlar.
+## Odaya girdi, sessizliği sayılmaya başlar.
+func expect(peer_id: int) -> void:
+	_silence[peer_id] = 0.0
+	_castle_ages[peer_id] = 0.0
+
+## Yeni şatoyu ya da üssü ilk kez çizen de donabilir, odaya yeni girmiş gibi beklenir.
+func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
+	if phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL]:
+		for id: int in _castle_ages:
+			_castle_ages[id] = 0.0
+
+func has_heard(peer_id: int) -> bool:
+	return _heard.has(peer_id)
+
+## Oyuncudan (istemcide yalnızca host'tan) kaç saniyedir hareket paketi gelmiyor.
 func silent_for(peer_id: int) -> float:
 	return _silence.get(peer_id, 0.0)
 
-## Odaya yeni giren, oyunu ilk kez yüklerken uzun donabilir; ilk hareketine kadar daha çok beklenir.
-func expect(peer_id: int) -> void:
-	_silence[peer_id] = NetConfig.SILENCE_LIMIT - NetConfig.FIRST_MOVE_LIMIT
+func _hear(peer_id: int) -> void:
+	_silence[peer_id] = 0.0
+	_heard[peer_id] = true
 
-## Aynı kişi geri gelince: eski hâli kopmuş mu? Daha hiç haber vermeyenin (sessizliği eksidir) oyunu yükleniyor
-## olabilir; o, istemcinin kendisinin de vazgeçtiği süreden önce kopmuş sayılmaz.
-func is_ghost(peer_id: int) -> bool:
+## Kopmuş sayılır mı? Şatoya yeni gelmişken susan, onu ilk kez çizerken donmuş olabilir; o daha çok beklenir.
+func is_lost(peer_id: int) -> bool:
 	var silence := silent_for(peer_id)
-	if silence < 0.0:
-		return silence + NetConfig.FIRST_MOVE_LIMIT - NetConfig.SILENCE_LIMIT > NetConfig.SILENCE_LIMIT
-	return silence > NetConfig.GHOST_AFTER
+	var new_here: bool = _castle_ages.get(peer_id, 0.0) - silence < NetConfig.FIRST_RUN_LIMIT
+	return silence > (NetConfig.FIRST_RUN_LIMIT if new_here else NetConfig.SILENCE_LIMIT)
+
+## Aynı kişi geri gelince: eski hâli kopmuş mu? Daha hiç haber vermeyenin oyunu yükleniyor olabilir, o daha çok beklenir.
+func is_ghost(peer_id: int) -> bool:
+	return silent_for(peer_id) > (NetConfig.GHOST_AFTER if has_heard(peer_id) else NetConfig.SILENCE_LIMIT)
 
 ## Yalnızca host: oyuncuyu bir yere koyar. Hız denetimine takılmaz.
 func teleport(peer_id: int, position: Vector3) -> void:
@@ -129,8 +153,9 @@ func _physics_process(delta: float) -> void:
 	_advance_clock(delta)
 	if not Net.is_online():
 		return
-	for id: int in _silence:
-		_silence[id] += delta
+	for clock: Dictionary in [_silence, _castle_ages]:
+		for id: int in clock:
+			clock[id] += delta
 	_since_send += delta
 	if _since_send < 1.0 / NetConfig.MOVE_SEND_RATE - 0.001:
 		return
@@ -149,7 +174,7 @@ func _submit(data: PackedByteArray) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if not Net.is_host() or not Net.players.has(sender):
 		return
-	_silence[sender] = 0.0
+	_hear(sender)
 	var states := MoveState.decode(data)
 	if states.size() != 1:
 		return
@@ -176,7 +201,7 @@ func allow_push(peer_id: int, speed: float, delta: float) -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered", NetConfig.CHANNEL_MOVE)
 func _broadcast(data: PackedByteArray) -> void:
-	_silence[Net.HOST_ID] = 0.0
+	_hear(Net.HOST_ID)
 	for s in MoveState.decode(data):
 		if s.peer_id != Net.my_id() and Net.players.has(s.peer_id):
 			_store_remote(s)

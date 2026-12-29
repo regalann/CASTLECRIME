@@ -57,6 +57,10 @@ func is_idle() -> bool:
 func time_of(clip_name: StringName) -> float:
 	return _playing[clip_name].time if clip_name in _playing else INF
 
+## Hareketin duruşa ne kadar karıştığı, 0-1.
+func weight_of(clip_name: StringName) -> float:
+	return smoothstep(0.0, 1.0, _playing[clip_name].weight) if clip_name in _playing else 0.0
+
 func apply(delta: float, pose: PackedVector3Array) -> void:
 	for clip_name: StringName in _playing.keys():
 		var item := _playing[clip_name]

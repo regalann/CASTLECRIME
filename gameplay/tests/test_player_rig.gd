@@ -172,6 +172,19 @@ func test_stunned_drops_the_hose_and_sees_the_world_spin() -> void:
 	Controls.head_bob_scale = 1.0
 	near("baş sallanması kapalıysa dünya dönmez", roll, 0.0, 0.0001)
 
+func test_sway_moves_the_eye_but_not_the_look() -> void:
+	await seen()
+	var before := rig.look_direction()
+	rig.sway = Vector2(0.1, 0.05)
+	await process_frames(2)
+	var swayed := rig.camera.global_transform.basis.inverse() * before
+	near("sağa kayar", atan2(swayed.x, -swayed.z), -0.1, 0.002)
+	near("yukarı kayar", atan2(swayed.y, -swayed.z), -0.05, 0.002)
+	near("gövde dönmez", me.rotation.y, 0.0, 0.0001)
+	rig.sway = Vector2.ZERO
+	await process_frames(2)
+	near("bitince eski yerine bakar", rig.look_direction().angle_to(before), 0.0, 0.001)
+
 func test_one_press_one_jump() -> void:
 	await frames(20)
 	press(Controls.JUMP, true)

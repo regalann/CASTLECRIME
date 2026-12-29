@@ -6,12 +6,23 @@ extends RefCounted
 var money := 0
 ## Geliştirme -> alınan basamak sayısı. Hiç alınmamış olan yazmaz.
 var upgrades: Dictionary[StringName, int] = {}
+## Şatolardan getirilen özel eşyalar; hiç kaybolmaz.
+var treasures: Array[StringName] = []
 ## Geceye götürülen aletler; aynısından birkaç tane olabilir.
 var tools: Array[StringName] = []
 
 
 func level(id: StringName) -> int:
 	return upgrades.get(id, 0)
+
+
+func owns(tag: StringName) -> bool:
+	return treasures.has(tag) or level(tag) > 0
+
+
+## O şatonun kapısının istediği ama üste olmayanlar.
+func missing_for(day: int) -> Array:
+	return HideoutCatalog.ENTRY.get(day, []).filter(func(tag: StringName) -> bool: return not owns(tag))
 
 
 func tool_slots() -> int:
@@ -49,19 +60,21 @@ func spend_tool(tag: StringName) -> bool:
 	return true
 
 
-## Hedefi aşan ganimet kasaya girer, kullanılmayan aletler ertesi geceye kalır.
-func win_night(surplus: int) -> void:
+## Hedefi aşan ganimet kasaya, bulunan özel eşyalar üsse girer; kullanılmayan aletler ertesi geceye kalır.
+func win_night(surplus: int, found: Array[StringName] = []) -> void:
 	money += surplus
+	treasures.append_array(found)
 
 
-## Götürülen aletler gider, kasadan kefalet ödenir; geliştirmeler kalır.
+## Götürülen aletler gider, kasadan kefalet ödenir; geliştirmeler ve özel eşyalar kalır.
 func lose_night() -> void:
 	tools.clear()
 	money -= int(money * HideoutCatalog.BAIL_SHARE)
 
 
 func to_dict() -> Dictionary:
-	return { "money": money, "upgrades": upgrades.duplicate(), "tools": tools.duplicate() }
+	return { "money": money, "upgrades": upgrades.duplicate(), "tools": tools.duplicate(),
+			"treasures": treasures.duplicate() }
 
 
 ## Kayıttan okur. Artık satılmayan şeyler ve bozuk alanlar atlanır; üs yüzünden oyuncunun günü kaybolmasın.
@@ -78,6 +91,9 @@ static func from_dict(data: Dictionary) -> Hideout:
 			if (tag is String or tag is StringName) and HideoutCatalog.TOOLS.has(StringName(tag)) \
 					and h.tools.size() < h.tool_slots():
 				h.tools.append(StringName(tag))
+	if data.get("treasures") is Array:
+		h.treasures.assign(HideoutCatalog.TREASURES.keys().filter(
+				func(tag: StringName) -> bool: return data.treasures.has(String(tag)) or data.treasures.has(tag)))
 	return h
 
 

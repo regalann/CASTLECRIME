@@ -76,6 +76,58 @@ func test_night_pays_the_hideout() -> void:
 	equal("tutmayan hedefin ganimeti girmez", s.hideout.money, 130 - int(130 * HideoutCatalog.BAIL_SHARE))
 
 
+func _win(s: RunState) -> void:
+	s.secure_item(1, s.quota())
+	s.advance()
+	s.advance()
+
+
+func test_every_door_can_be_opened() -> void:
+	var asked: Array[StringName] = []
+	for day in HideoutCatalog.ENTRY:
+		for tag: StringName in HideoutCatalog.ENTRY[day]:
+			asked.append(tag)
+			check("%s, istendiği şatodan önce bulunur" % tag, HideoutCatalog.TREASURES[tag] < day)
+	asked.sort()
+	var treasures := HideoutCatalog.TREASURES.keys()
+	treasures.sort()
+	equal("her özel eşyanın bir kapısı var", asked, treasures)
+
+
+func test_treasure_opens_the_next_castle() -> void:
+	var s := RunState.from_save({ "day": 2, "run_total": 0, "best_day": 2 }, true)
+	s.advance()
+	check("başka şatonun eşyası burada bulunmaz", not s.find_treasure(&"pirate_map"))
+	check("bir kez bulunur", s.find_treasure(&"invitation") and not s.find_treasure(&"invitation"))
+	s.tick(Tuning.HEIST_TIME)
+	equal("hedef tutmazsa eşya da gider", s.hideout.treasures, [] as Array[StringName])
+	s.advance()
+	s.advance()
+	_win(s)
+	equal("eşyasız da sıradaki şatoya geçilir", s.day, 3)
+	s.advance()
+	_win(s)
+	equal("kapı kilitliyse eksik eşyanın şatosu seçili gelir", [s.last_open(), s.needs(), s.day], [4, [&"invitation"], 2])
+	check("kilitli şato seçilmez, geçilmiş olan seçilir", not s.choose_castle(4) and s.choose_castle(3) and s.choose_castle(2))
+	s.advance()
+	s.find_treasure(&"invitation")
+	_win(s)
+	equal("eşya gelince kapı açılır ve o şato seçili gelir", [s.needs(), s.day, s.hideout.treasures],
+			[[], 4, [&"invitation"] as Array[StringName]])
+	s.hideout.lose_night()
+	check("kaybedince özel eşya kalır", s.hideout.owns(&"invitation"))
+
+
+func test_old_saves_with_locked_doors() -> void:
+	var save := { "day": 6, "run_total": 0, "best_day": 6 }
+	equal("eşyalar açılmadan önceki kayıt olduğu yerden sürer", RunState.from_save(save).day, 6)
+	var s := RunState.from_save(save, true)
+	check("kilitli şatoda kalan kayıt eksik eşyanın şatosuna gider", s.day == 4 and s.needs() == [&"pirate_map"])
+	check("geçilmiş şatoların kapısı açıktır", s.choose_castle(5) and not s.choose_castle(6))
+	s = RunState.from_save({ "day": 1, "run_total": 0, "best_day": 11 }, true)
+	check("bütün şatoları geçene kapı kapanmaz", s.needs().is_empty() and s.choose_castle(10))
+
+
 func test_save() -> void:
 	var store := SaveStore.new(save_path)
 	var s := RunState.from_save({ "day": 2, "run_total": 700, "best_day": 5 })
@@ -90,11 +142,13 @@ func test_save() -> void:
 	loaded = RunState.from_save(store.read())
 	check("üs yokken yazılmış kayıt açılır", loaded.day == 4 and loaded.hideout.to_dict() == Hideout.new().to_dict())
 	store.write({ "day": 4, "run_total": 0, "best_day": 4, "hideout": { "money": -5, "upgrades": { "ladder": 2,
-			"felt_soles": 99, "tool_rack": "iki" }, "tools": ["milk", 7, "jetpack", "corn", "fish"] } })
+			"felt_soles": 99, "tool_rack": "iki" }, "tools": ["milk", 7, "jetpack", "corn", "fish"],
+			"treasures": ["crown", "pirate_map", 3, "pirate_map"] } })
 	loaded = RunState.from_save(store.read())
 	equal("bozuk üs günü götürmez", loaded.day, 4)
 	equal("bozuk alanlar atlanır", loaded.hideout.to_dict(), { "money": 0,
-			"upgrades": { &"felt_soles": HideoutCatalog.max_level(&"felt_soles") }, "tools": [&"milk", &"corn"] })
+			"upgrades": { &"felt_soles": HideoutCatalog.max_level(&"felt_soles") }, "tools": [&"milk", &"corn"],
+			"treasures": [&"pirate_map"] })
 
 
 func _director() -> GameDirector:
@@ -109,13 +163,15 @@ func test_director() -> void:
 	SaveStore.new(save_path).write({ "day": 3, "run_total": 0, "best_day": 3, "hideout": { "money": 1000 } })
 	var d := _director()
 	d._physics_process(0.1)
-	equal("açılışta duyurulur", states, [{ "money": 1000, "upgrades": {}, "tools": [], "castle": 3, "open": 3 }])
+	equal("açılışta duyurulur", states, [{ "money": 1000, "upgrades": {}, "tools": [], "treasures": [], "castle": 3, "open": 3,
+			"needs": [] }])
 	EventBus.hideout_upgrade_requested.emit(&"felt_soles")
 	EventBus.hideout_tool_requested.emit(&"milk", true)
 	EventBus.hideout_castle_requested.emit(1)
 	var money: int = 1000 - HideoutCatalog.UPGRADES[&"felt_soles"][0] - HideoutCatalog.TOOLS[&"milk"]
 	equal("alınanlar ve seçilen şato duyurulur", states.back(),
-			{ "money": money, "upgrades": { &"felt_soles": 1 }, "tools": [&"milk"], "castle": 1, "open": 3 })
+			{ "money": money, "upgrades": { &"felt_soles": 1 }, "tools": [&"milk"], "treasures": [],
+			"castle": 1, "open": 3, "needs": [] })
 	var count := states.size()
 	EventBus.hideout_castle_requested.emit(4)
 	EventBus.hideout_upgrade_requested.emit(&"ladder")
@@ -124,7 +180,8 @@ func test_director() -> void:
 	d = _director()
 	d._physics_process(0.1)
 	equal("üste alınan hemen kaydedilir", states.back(),
-			{ "money": money, "upgrades": { &"felt_soles": 1 }, "tools": [&"milk"], "castle": 1, "open": 3 })
+			{ "money": money, "upgrades": { &"felt_soles": 1 }, "tools": [&"milk"], "treasures": [],
+			"castle": 1, "open": 3, "needs": [] })
 	var sleeps: Array[int] = []
 	EventBus.owner_sleep_changed.connect(func(wakings: int) -> void: sleeps.append(wakings))
 	EventBus.phase_advance_requested.emit()
@@ -132,6 +189,10 @@ func test_director() -> void:
 	EventBus.hideout_upgrade_requested.emit(&"tool_rack")
 	EventBus.hideout_tool_requested.emit(&"milk", false)
 	check("soygunda alışveriş yok", states.back().tools == [&"milk"] and states.back().money == money)
+	var toasts: Array[StringName] = []
+	EventBus.toast_requested.connect(func(key: StringName) -> void: toasts.append(key))
+	EventBus.hideout_treasure_secured.emit(&"invitation")
+	equal("bu şatonun olmayan özel eşya sayılmaz", toasts, [] as Array[StringName])
 	EventBus.hideout_tool_spent.emit(&"milk")
 	check("kullanılan alet düşer", states.back().tools == [])
 	d.free()

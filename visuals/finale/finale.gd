@@ -91,7 +91,7 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 func _on_heist_time(seconds_left: int) -> void:
 	var day := _arriving
 	_arriving = 0
-	if day == 0 or _visited.has(day) or seconds_left < Tuning.HEIST_TIME - FRESH:
+	if day == 0 or _visited.has(day) or seconds_left < DayRules.heist_time(day) - FRESH:
 		return
 	var castle := _find_castle()
 	if castle:
@@ -202,12 +202,7 @@ func match_quality() -> void:
 ## O günün planı; şato bu makinede duruyorsa ondan alınır.
 func _layout(day: int) -> LevelLayout:
 	var castle := _find_castle()
-	if castle:
-		return castle.layout
-	castle = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
-	var layout: LevelLayout = castle.layout_script.new()
-	castle.free()
-	return layout
+	return castle.layout if castle else DistantCastle.plan_of(day)
 
 func _atmosphere() -> CastleAtmosphere:
 	return get_tree().get_first_node_in_group(CastleAtmosphere.GROUP)

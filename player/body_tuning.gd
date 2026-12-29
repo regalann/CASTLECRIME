@@ -69,3 +69,8 @@ const IMPACT_MIN_SPEED := 1.0     # m/sn, bundan hafif çarpma sessizdir
 const IMPACT_LOUDNESS := 0.9      # 1 kg, 1 m/sn çarpmanın şiddeti
 const IMPACT_LOUDNESS_MAX := 25.0
 const IMPACT_COOLDOWN := 0.15     # sn
+
+# Dart (dart_flight.gd). Çizgi tahtadan 2,4 m uzaktadır.
+const DART_SPEED := [8.0, 11.0, 15.0, 20.0, 28.0]        # m/sn
+const DART_SWAY := [0.005, 0.009, 0.018, 0.04, 0.09]     # radyan, elin bakıştan en çok sapması
+const DART_MAX_TIME := 3.0        # sn, hiçbir şeye değmeyen ok bundan sonra yok sayılır

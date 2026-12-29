@@ -6,6 +6,10 @@ extends Node3D
 ## Şato kuruldu, gezinme haritası hazır, castle_ready'yi bekleyen her iş de yapıldı.
 signal loaded(day: int)
 
+## Şato kurulurken oyun donar. Yol ekranı o donmadan önce çizilsin diye bu kadar kare beklenir. Çizim sinyali
+## beklenmez: penceresi küçültülmüş oyun hiç çizmez, ekibi yolda bırakır.
+const FRAMES_TO_DRAW_TRAVEL := 3
+
 ## Üssün sahnesi. Boşsa üs yoktur: lobide günün şatosu kurulur, soygun yola çıkmadan başlar.
 @export_file("*.tscn") var hideout_scene := ""
 
@@ -19,6 +23,8 @@ var players := Tuning.MAX_PLAYERS
 var scene_for_day: Callable = CastleList.scene_for_day
 
 var _is_ready := false
+## Her yükleme isteğinde artar; bekleyen eski istek böyle vazgeçer.
+var _requests := 0
 
 
 func _ready() -> void:
@@ -36,13 +42,25 @@ func _on_crew_size_changed(count: int) -> void:
 
 ## Lobi yeni gündür: aynı şato bile olsa baştan kurulur. Sonradan katılan oyuncu lobiyi kaçırmış olabilir.
 func _on_phase_changed(phase: EventBus.Phase, new_day: int) -> void:
-	if phase == EventBus.Phase.LOBBY and hideout_scene:
+	if phase == EventBus.Phase.TRAVEL:
+		_load_behind_travel_screen(new_day)
+	elif phase == EventBus.Phase.LOBBY and hideout_scene:
 		_load(Castles.HIDEOUT)
-	elif phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL] or new_day != day:
+	elif phase == EventBus.Phase.LOBBY or new_day != day:
+		_load(new_day)
+
+
+func _load_behind_travel_screen(new_day: int) -> void:
+	_requests += 1
+	var request := _requests
+	for i in FRAMES_TO_DRAW_TRAVEL:
+		await get_tree().process_frame
+	if request == _requests:
 		_load(new_day)
 
 
 func _load(new_day: int) -> void:
+	_requests += 1
 	var path: String = hideout_scene if new_day == Castles.HIDEOUT else scene_for_day.call(new_day)
 	var scene := load(path) as PackedScene
 	if scene == null:

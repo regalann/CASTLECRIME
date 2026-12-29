@@ -8,8 +8,11 @@ extends Node3D
 const GLIDE_TIME := 0.5     # sn, saklanma yerine girerken ve çıkarken kameranın yolu
 const GLIDE_FAR := 3.5      # m, bundan uzağa (zindana) kayarak gidilmez
 const NOOK_PITCH := 40.0    # derece, saklanırken başın yukarı ve aşağı dönüşü
+const EMOTE_WAIT := 1.5     # sn, yürürken seçilen twerk oyuncunun durmasını en çok bu kadar bekler
 
+## Oyuncunun gözü. Twerkte ekranda outside görünür, göz yine buradadır.
 @onready var camera: Camera3D = $Camera
+@onready var outside: OutsideCamera = $Outside
 
 ## Menü açılınca kapatılır: gövde durur, bakış kilitlenir, aktarım biter.
 ## Saklanırken kapatma; orada gövdenin movement_enabled alanı yeter, oyuncu etrafına bakabilsin.
@@ -21,6 +24,9 @@ var controls_enabled := true:
 
 ## Saklanırken gözün gövdenin gözünden uzaklığı (dünya, m). Hiding yazar.
 var lean := Vector3.ZERO
+## Nişan alırken elin titremesi (radyan; x sağa, y yukarı). Interaction yazar. Yalnızca göze eklenir: gövde dönmez,
+## sıfırlanınca bakış eski yerindedir.
+var sway := Vector2.ZERO
 
 var _body: PlayerBody
 var _nook := NAN        # saklanma yerinin baktığı yön; baş bunun iki yanına _nook_turn kadar döner
@@ -44,6 +50,10 @@ var _humming := false
 var _hidden: Dictionary[int, bool] = {}
 var _dizzy_for := 0.0   # sn, kafasına eşya geleli
 var _dizzy_left := 0.0  # sn, ayılmasına kalan
+var _picker := EmotePicker.new()
+var _emote := &""       # host'un kabul ettiği, süren hareket
+var _next_emote := &""  # seçildi, host'a henüz sorulmadı
+var _next_left := 0.0
 
 func _ready() -> void:
 	Controls.ensure_actions()
@@ -62,6 +72,9 @@ func _ready() -> void:
 		if id == _body.peer_id:
 			_dizzy_for = 0.0
 			_dizzy_left = seconds)
+	EventBus.player_emoted.connect(func(id: int, emote: StringName) -> void:
+		if id == _body.peer_id:
+			_set_emote(emote))
 	camera.make_current()
 
 func _exit_tree() -> void:
@@ -75,6 +88,10 @@ func _notification(what: int) -> void:
 
 func look_direction() -> Vector3:
 	return -camera.global_basis.z
+
+## Fare tuşu emote çarkında seçim yapıyor; elindeki eşya fırlamasın.
+func takes_click() -> bool:
+	return _picker.state == EmotePicker.State.OPEN or _picker.state == EmotePicker.State.DONE
 
 # --- Saklanma yerinin içi ---
 
@@ -110,18 +127,30 @@ func _start_glide() -> void:
 ## bir arayüz öğesi (nişan noktası gibi) hareketi yutabilirdi.
 func _input(event: InputEvent) -> void:
 	if controls_enabled and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_add_look(event.screen_relative * deg_to_rad(Controls.mouse_sensitivity))
+		_mouse_moved(event.screen_relative)
+
+func _mouse_moved(by: Vector2) -> void:
+	if _picker.is_open():
+		_picker.move(by)
+	else:
+		_add_look(by * deg_to_rad(Controls.mouse_sensitivity))
 
 func _add_look(turn: Vector2) -> void:
+	var up := turn.y if Controls.invert_y else -turn.y
+	if outside.is_shown():
+		outside.orbit(Vector2(turn.x, up))
+		return
 	var backlog := deg_to_rad(Tuning.TURN_BACKLOG_MAX)
 	_turn_left = clampf(_turn_left - turn.x, -backlog, backlog)
 	var limit := deg_to_rad(Tuning.PITCH_LIMIT)
-	_pitch = clampf(_pitch + (turn.y if Controls.invert_y else -turn.y), -limit, limit)
+	_pitch = clampf(_pitch + up, -limit, limit)
 
 func _process(delta: float) -> void:
 	if controls_enabled:
 		var stick := Input.get_vector(Controls.LOOK_LEFT, Controls.LOOK_RIGHT, Controls.LOOK_UP, Controls.LOOK_DOWN)
-		if stick != Vector2.ZERO:
+		if _picker.is_open():
+			_picker.push_stick(stick)
+		elif stick != Vector2.ZERO:
 			_add_look(stick * stick.length() * deg_to_rad(Tuning.GAMEPAD_LOOK_SPEED) * delta)
 	var step := LookRules.turn_step(_turn_left, _body.height, delta)
 	_turn_left -= step
@@ -131,6 +160,7 @@ func _process(delta: float) -> void:
 		_pitch = clampf(_pitch, -deg_to_rad(NOOK_PITCH), deg_to_rad(NOOK_PITCH))
 	# Gövde saniyede 60 kez yer değiştirir. Göz iki kare arasında kaydırılır ki hızlı ekranlarda titremesin.
 	var eye := _eye_from.lerp(_eye_to, Engine.get_physics_interpolation_fraction())
+	var middle := eye + Vector3.DOWN * (_body.eye_height() - _body.body_height * OutsideCamera.MIDDLE)
 	eye += lean
 	eye.y += _head_bob(delta)
 	var look := Vector2(_pitch, _body.global_rotation.y)
@@ -142,7 +172,9 @@ func _process(delta: float) -> void:
 		if _glide_left <= 0.0 and is_nan(_nook):
 			_body.show()
 	camera.fov = Controls.fov
+	look += Vector2(sway.y, -sway.x)
 	camera.global_transform = Transform3D(Basis.from_euler(Vector3(look.x, look.y, 0.0) + _dizziness(delta)), eye)
+	outside.follow(camera, _body, middle, delta)
 
 func _dizziness(delta: float) -> Vector3:
 	if _dizzy_left <= 0.0:
@@ -186,10 +218,13 @@ func _physics_process(delta: float) -> void:
 		_update_target()
 		_update_giving()
 	_set_humming(Input.is_action_pressed(Controls.HUM))
+	_update_emote(delta)
 
 func _release_all() -> void:
 	_stop_giving()
 	_set_humming(false)
+	_picker.cancel()
+	_next_emote = &""
 	_wants_give = false
 	_turn_left = 0.0
 	_jump_left = 0.0
@@ -204,6 +239,62 @@ func _set_humming(on: bool) -> void:
 	if on != _humming:
 		_humming = on
 		EventBus.humming_changed.emit(_body.peer_id, on)
+
+# --- Emote ---
+
+func _update_emote(delta: float) -> void:
+	if _emote in Emotes.WHOLE_BODY and _is_leaving():
+		_stop_emote()
+	var rules := get_tree().get_first_node_in_group(Emoting.GROUP) as Emoting
+	if rules == null:  # deneme sahnesi
+		return
+	var blocker := rules.blocker(_body)
+	if Input.is_action_just_pressed(Controls.EMOTE):
+		if not blocker:
+			_picker.press()
+		elif blocker == Emoting.HANDS_FULL:
+			EventBus.own_toast_requested.emit(blocker)
+	if blocker:
+		_picker.cancel()
+		_next_emote = &""
+	elif _picker.state != EmotePicker.State.IDLE:
+		_read_picker(delta)
+	if _next_emote:
+		_next_left -= delta
+		if _next_emote not in Emotes.WHOLE_BODY or (not _is_leaving() and Emoting.stands_still(_body)):
+			EventBus.emote_requested.emit(_body.peer_id, _next_emote)
+			_next_emote = &""
+		elif _next_left <= 0.0:
+			_next_emote = &""
+
+func _read_picker(delta: float) -> void:
+	if not Input.is_action_pressed(Controls.EMOTE):
+		var tapped := _picker.state == EmotePicker.State.PRESSED
+		var chosen := _picker.release()
+		if tapped and _emote and not Emotes.SECONDS.has(_emote):  # kendiliğinden bitmeyeni dokunuş bitirir
+			_stop_emote()
+		elif chosen:
+			_choose(chosen)
+	elif _picker.is_open() and Input.is_action_just_pressed(Controls.USE_ITEM):
+		_choose(_picker.click())
+	else:
+		_picker.hold(delta)
+
+func _choose(emote: StringName) -> void:
+	_next_emote = emote
+	_next_left = EMOTE_WAIT
+
+func _is_leaving() -> bool:
+	return _body.move_input != Vector2.ZERO or _body.wants_jump
+
+## Host'u beklemez: tuşa basan hemen kendi gözüne döner.
+func _stop_emote() -> void:
+	_set_emote(&"")
+	EventBus.emote_requested.emit(_body.peer_id, &"")
+
+func _set_emote(emote: StringName) -> void:
+	_emote = emote
+	outside.show_body(emote in Emotes.WHOLE_BODY)
 
 # --- Boy verme ---
 

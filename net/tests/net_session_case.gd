@@ -55,24 +55,29 @@ func _until(condition: Callable, seconds := 15.0) -> bool:
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
-func _exit_of(pid: int) -> int:
-	await _until(func() -> bool: return not OS.is_process_running(pid))
+func _exit_of(pid: int, seconds := 15.0) -> int:
+	await _until(func() -> bool: return not OS.is_process_running(pid), seconds)
 	return OS.get_process_exit_code(pid)
 
 ## Girenin numarası, giremezse 0. İlk hareketine kadar bekler: istemci girdiğini öğrenmeden baştan bağlanırsa
 ## numarası değişir.
-func _join(bot_name: String, to_port: int) -> int:
+func _join(bot_name: String, to_port: int, seconds := 15.0) -> int:
 	var before := Net.players.keys()
 	var pid := _bot(bot_name, to_port)
 	var arrived := func() -> int:
 		for id: int in Net.players:
-			if id not in before and Net.movement.silent_for(id) >= 0.0:
+			if id not in before and Net.movement.has_heard(id):
 				return id
 		return 0
-	if not await _until(func() -> bool: return arrived.call() != 0):
+	if not await _until(func() -> bool: return arrived.call() != 0, seconds):
 		print("  %s giremedi: %s" % [bot_name, "hâlâ deniyor" if OS.is_process_running(pid)
 				else NetTestBot.reason_of(OS.get_process_exit_code(pid))])
 	return arrived.call()
+
+## İki taraf da birbirini çoktan bu şatoda bilir. İstemciye ulaşılamadıysa false.
+func _settle(id: int) -> bool:
+	NetTestLink.settle(id)
+	return await link.ask(id, &"settle", [], 16.0) != null
 
 func _total() -> float:
 	var t := 0.0

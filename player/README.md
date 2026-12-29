@@ -1,7 +1,7 @@
 # player/: oyuncu gövdesi ve eşya fiziği
 
 Deneme odası: `player/demo/player_demo.tscn` (WASD, Shift, Ctrl, Boşluk; arkadaşının yanında Q boy verir, E ondan alır; 1 su, 2 rüzgâr, 3 tutulma).
-Test: `tests/run.sh test_player`, `tests/run.sh test_zones`, `tests/run.sh test_dwarf_and_giant`, `tests/run.sh test_dungeon` (on şatonun zindanı), `tests/run.sh test_shared_spot` (aynı yere konan oyuncular)
+Test: `tests/run.sh test_player`, `tests/run.sh test_zones`, `tests/run.sh test_dwarf_and_giant`, `tests/run.sh test_dungeon` (on şatonun zindanı), `tests/run.sh test_shared_spot` (aynı yere konan oyuncular), `tests/run.sh test_felt_soles`, `tests/run.sh test_dart_flight`
 
 ## PlayerBody (`player.tscn`)
 
@@ -12,9 +12,10 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 | gameplay | Her fizik karesinde `move_input` (y geri), `wants_run`, `wants_crouch`, `wants_jump` ve `rotation.y` yazar. Kamera için `eye_height()`, erişim için `reach()` okur. |
 | ağ | `peer_id` ve düğümün yetkisini verir. Konum, `rotation.y` ve `gait` eşitlenir; başka alan gerekmez. Boy `EventBus.height_changed` ile gelir. Host hızı `MovementRules.top_speed` ile denetler. İstemcide `push_requested` sinyalini host'a iletir, host eşyaya `apply_impulse` uygular. |
 | etkileşim | Saklanınca `movement_enabled = false`, büyük eşyada `carried_mass` (kg), doğma ve zindan için `teleport()`. Host, başka oyuncunun yerde olup olmadığını `is_grounded()` ile sorar; `is_on_floor()` uzaktaki kopyada hep false döner. |
-| animasyon, ses | `stepped(gait, loudness)`, `gait`, `body_height`, `velocity`, `is_grounded()`; hepsi uzaktaki kopyada da doğrudur. |
+| animasyon, ses | `stepped(gait, loudness)`, `step_loudness(gait)`, `gait`, `body_height`, `velocity`, `is_grounded()`; hepsi uzaktaki kopyada da doğrudur. |
 
 - Adım sesi (`noise_made`, STEP) her makinede, uzaktaki kopyalar dahil, yer değişiminden hesaplanır. **Ağ katmanı STEP gürültüsünü yeniden yaymamalı**, yoksa iki kez sayılır. Konum saniyede 20 kez gelse de adım sayısı değişmez.
+- **Keçe tabanlar:** `step_loudness(gait)` boyu, basılan zemini ve üste alınan `felt_soles` basamağını (`HideoutCatalog.SOLES_STEP_NOISE`) hesaba katar. Basamak `EventBus.hideout_changed` ile gelir; sonradan katılanın gövdesi onu arkadaşından okur. Yere inişi de hafifletir, kulacı ve düşen eşyayı değiştirmez.
 - Gövde boyu kendisi değiştirmez; yalnızca `EventBus.height_changed` ile gelen değeri uygular. Boy oyuncular arasında geçer, kimse tek başına uzayıp kısalamaz. `reset_height()` yalnızca gün başı içindir.
 - Alçak tavan altında uzayan oyuncu sığdığı kadar uzar. Gövdesi boyunun %90'ından kısa kalırsa eğilmiş sayılır: çömelme hızında ve sessizliğinde yürür, koşamaz, zıplayamaz. Tavan bitince doğrulur.
 - `teleport()` ile alçak bir yere konan uzun oyuncu (zindana atılan dev) o anda tavana sığacak kadar kısalır; her makinede aynı olur.
@@ -42,6 +43,24 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 ## LootBody (`loot_body.gd`)
 
 `RigidBody3D`; altına bir `CollisionShape3D` ve model eklenir, `mass` verilir. Çarpınca `impacted(speed)` ve ITEM gürültüsü yayar; oyuncuya ya da, maskesinde `LAYER_CREATURE` varsa, canlıya çarpınca `struck(gövde, hız)` yayar. Bırakmak veya fırlatmak için `release(konum, hız)`. Yalnızca host'ta serbesttir, istemcide `freeze = true` olur ve itilince yerinden oynamaz, `push_requested` ile host'tan istenir; ITEM gürültüsünü istemcilere ağ katmanı taşır.
+
+## Dart oku (`dart_flight.gd`)
+
+Ok `RigidBody3D` değildir, yolu kapalı bir formüldür: aynı `from`, `velocity` ve süre her makinede aynı yeri verir.
+
+1. Eldeki ok `DartFlight.velocity(bakış, boy, süre)` yönüne bakar; süre, oku eline alalı geçen saniyedir. Titreme bunun içindedir.
+2. Atınca host `DartFlight.trace(world, göz, velocity, [atanın RID'i])` çağırır: `points`, `time`, `hit`, `normal`, `collider`. Duvar, kapı ve oyuncu oku durdurur; hiçbir şeye değmezse `collider` null olur.
+3. Host `from`, `velocity` ve `time` yollar. Her makine oku `position_at()` ile uçurur, burnunu `velocity_at()` yönüne çevirir ve `time` dolunca durdurur.
+
+| Boy | Hız | 2,4 m'de düşüş | 2,4 m'de elin en çok sapması |
+|---|---|---|---|
+| 0,50 m | 8 m/sn | 44 cm | 1 cm |
+| 1,00 m | 11 m/sn | 23 cm | 2 cm |
+| 1,85 m | 15 m/sn | 13 cm | 4 cm |
+| 2,70 m | 20 m/sn | 7 cm | 10 cm |
+| 7,25 m | 28 m/sn | 4 cm | 22 cm |
+
+Sayılar, çizgisi tahtadan 2,4 m uzakta ve ortası yerden 1,73 m yukarıda olan tahtaya göredir; her boy ortayı bulabilir.
 
 ## Seviye için ölçüler
 

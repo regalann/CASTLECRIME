@@ -2,6 +2,9 @@ class_name Hud
 extends Control
 ## Soygun sırasındaki ekran. Her şey boyla ölçülür ve ekranın tabanında dikilir; şato sahibi üst kattadır.
 
+## Yalnızca bu oyuncunun göreceği uyarı. EventBus.toast_requested host'tan herkese gider.
+signal own_toast(key: StringName)
+
 var crew := CrewRow.new()
 var owner_face := OwnerFace.new()
 var candle := CandleClock.new()
@@ -10,16 +13,20 @@ var give := GiveView.new()
 var interact := InteractView.new()
 var hiding := HideView.new()
 var pockets := Pockets.new()
+var wheel := EmoteWheel.new()
+
+var _paused := false
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for part: Control in [give, interact, hiding, crew, pockets, loot, candle, owner_face]:
+	for part: Control in [give, interact, hiding, crew, pockets, loot, candle, wheel, owner_face]:
 		add_child(part)
 	give.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	interact.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	hiding.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	wheel.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	pockets.size = Vector2(Pockets.LEFT + Pockets.RIGHT, 200)
 	_place(crew, Vector2(0, 1), Rect2(20, -330, 480, 330))
 	_place(candle, Vector2(1, 1), Rect2(-260, -330, 240, 330))
@@ -28,6 +35,7 @@ func _ready() -> void:
 	resized.connect(_make_room)
 	_make_room()
 	_place(owner_face, Vector2(0.5, 0), Rect2(-420, 0, 840, 220))
+	EventBus.emote_wheel_changed.connect(func(_open: bool, _pick: int) -> void: _show_parts())
 
 
 func setup(book: CrewBook) -> void:
@@ -35,18 +43,27 @@ func setup(book: CrewBook) -> void:
 	give.setup(book)
 	interact.setup(book)
 	hiding.setup(book)
+	wheel.setup(book)
 	pockets.setup(book)
 	book.changed.connect(_make_room)
 	_make_room()
 	EventBus.player_grabbed.connect(func(id: int, _obstacle: int) -> void:
 		if id == book.local_id:
-			EventBus.toast_requested.emit(&"TOAST_GRABBED"))
+			own_toast.emit(&"TOAST_GRABBED"))
 
 
 ## Duraklatmada yalnızca şato sahibi görünür: oyun sürüyor, uyanıp uyanmadığı bilinsin.
 func set_paused(on: bool) -> void:
-	for part: Control in [crew, loot, candle, give, interact, hiding, pockets]:
-		part.visible = not on
+	_paused = on
+	_show_parts()
+
+
+## Emote çarkı ortadaki ipuçlarının yerine açılır.
+func _show_parts() -> void:
+	for part: Control in [crew, loot, candle, pockets, wheel]:
+		part.visible = not _paused
+	for part: Control in [give, interact, hiding]:
+		part.visible = not _paused and not wheel.is_open()
 
 
 ## Cepler ortada durur. Gösterge boyu büyükken ekip ile para arasına sığsınlar diye sola kayar ve küçülürler.

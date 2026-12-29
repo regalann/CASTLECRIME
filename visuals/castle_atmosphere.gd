@@ -133,11 +133,14 @@ func dress(castle: Level, day: int) -> void:
 	lamps.assign(get_tree().get_nodes_in_group(LIGHT_GROUP).filter(func(m: Node) -> bool:
 		return castle.is_ancestor_of(m) and m.get(&"id") not in switched))
 	dress_with(castle, day, lamps, open_areas)
-	add_surroundings(bounds, pits)
+	add_surroundings(bounds, pits, day != Castles.HIDEOUT)
 	var hazards: Array[Marker3D] = []
 	hazards.assign(get_tree().get_nodes_in_group(HazardZones.GROUP).filter(castle.is_ancestor_of))
 	add_hazards(hazards, castle.global_transform)
-	_furnish(castle)
+	if day == Castles.HIDEOUT:
+		_furnish_hideout(castle)
+	else:
+		_furnish(castle)
 	var lamp_spots: Array[Vector3] = []
 	for m in lamps:
 		lamp_spots.append(castle.to_local(m.global_position))
@@ -156,17 +159,31 @@ func dress(castle: Level, day: int) -> void:
 ## gece canlıları, ayak izleri, pencerelerden süzülen ay ve kımıldayan süsler.
 func _furnish(castle: Level) -> void:
 	skyline = CastleSkyline.new()
-	var prints := Footprints.new()
-	prints.zones = zones
-	prints.puddles = Puddles.new()
+	var puddles := Puddles.new()
 	var riches := Treasury.new()
 	riches.lights = lights
 	var storm := FarLightning.new()
 	storm.air = air
-	for part: Node3D in [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), WantedPosters.new(), MouseHouse.new(), YardMeadow.new(), prints.puddles, NightLife.new(), ShootingStars.new(), storm, skyline, prints]:
+	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), WantedPosters.new(), MouseHouse.new(), YardMeadow.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
+	_let_live(castle, puddles)
+
+## Üs şato değildir: kulesi, hazinesi, zindanı yoktur; dışını değirmen ve kır tamamlar.
+func _furnish_hideout(castle: Level) -> void:
+	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), Cobwebs.new(), CeilingHangings.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), ShootingStars.new(), MillHouse.new(), FairyLights.new(), Countryside.new()])
+	_let_live(castle, null)
+
+func _put(castle: Level, parts: Array[Node3D]) -> void:
+	for part in parts:
 		_dressing.add_child(part)
 		part.global_transform = castle.global_transform
 		part.call(&"setup", castle.layout, theme)
+
+## Ayak izleri, pencerelerden süzülen ışık ve kımıldayan süsler.
+func _let_live(castle: Level, puddles: Puddles) -> void:
+	var prints := Footprints.new()
+	prints.zones = zones
+	prints.puddles = puddles
+	_put(castle, [prints])
 	var shafts := MoonShafts.new()
 	_dressing.add_child(shafts)
 	shafts.global_transform = castle.global_transform
@@ -241,10 +258,10 @@ func _drop_shadow(torch: Node3D) -> void:
 		for mesh: MeshInstance3D in torch.find_children("*", "MeshInstance3D", true, false):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-func add_surroundings(bounds: AABB, pits: Array[Rect2] = []) -> void:
+func add_surroundings(bounds: AABB, pits: Array[Rect2] = [], forest := true) -> void:
 	var outside := CastleSurroundings.new()
 	_dressing.add_child(outside)
-	outside.setup(theme, bounds, pits)
+	outside.setup(theme, bounds, pits, forest)
 
 func add_hazards(hazards: Array[Marker3D], castle_transform := Transform3D.IDENTITY) -> void:
 	zones = HazardZones.new()

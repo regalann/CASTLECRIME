@@ -25,7 +25,7 @@ static func banner_spots(layout: LevelLayout, size: AABB) -> Array[Transform3D]:
 	for p in layout.pieces:
 		taken.append(_reach_of(p.box(), layout.room_by_id(p.room)))
 	for p in layout.points:
-		if p.kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.SWITCH, LevelMarker.Kind.HAZARD]:
+		if p.kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.SWITCH, LevelMarker.Kind.HAZARD, LevelMarker.Kind.STATION]:
 			taken.append(_reach_of(AABB(p.pos, Vector3.ZERO).grow(0.5), layout.room_by_id(p.room)))
 	for s in layout.stairs:
 		taken.append(s.box())

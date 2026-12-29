@@ -7,6 +7,9 @@
 | `player_rig.tscn` | Yerel oyuncunun kamerası, girdisi ve boy verme isteği. Yalnızca bu makinedeki oyuncunun gövdesine eklenir. |
 | `height_transfer.gd` | Boy defteri. Oyun sahnesine bir tane konur, yalnızca host'ta çalışır. |
 | `humming.gd` | Mırıldanmanın gürültüsü. Oyun sahnesine bir tane konur, yalnızca host'ta çalışır. |
+| `emoting.gd` | Emote kuralı: kim yapabilir, ne zaman biter. Oyun sahnesine bir tane konur, kararı host verir. |
+| `emote_picker.gd` | Emote çarkının seçimi (basılı tutma, dilim, kısa dokunuş). Çizimi `ui/` yapar. |
+| `outside_camera.gd` | Twerk ve tavukta oyuncunun kendini gördüğü kamera; `player_rig.tscn` içindedir. |
 | `transfer_rules.gd`, `look_rules.gd` | Mesafe, nişan ve dönüş hesapları |
 | `controls.gd` | Tuş düzeni ve oyuncu ayarları (hassasiyet, ters eksen, görüş açısı, çömelme/koşma aç-kapa, baş sallanması) |
 | `demo/gameplay_demo.tscn` | Tek kişilik deneme odası (F6). Tab ile oyuncular arasında geçilir. |
@@ -35,6 +38,7 @@ Main                 GameMain
    ├─ Director       GameDirector: gün, para, gürültü, kayıt
    ├─ HeightTransfer boy defteri
    ├─ Humming        mırıldanmanın gürültüsü
+   ├─ Emoting        emote kuralı
    ├─ Players        NetPlayerSpawner: oyuncu gövdeleri
    ├─ Creatures      kedi ve şato sahibi
    └─ Interaction    eşya, saklanma, kapı, zindan
@@ -66,6 +70,7 @@ Main                 GameMain
 | Envanter | 1-5, tekerlek | Yön tuşları sola, sağa |
 | Bas-konuş | V | LB |
 | Mırıldan (basılı tut) | H | Yön tuşu aşağı |
+| Emote çarkı (basılı tut, seç, bırak); kısa dokunuş sonuncuyu tekrarlar | T | Yön tuşu yukarı |
 | Menü | Esc | Start |
 
 Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` çağırır. Harfler fiziksel konumdur, Q ve F klavyede aynı yerdedir.
@@ -76,6 +81,8 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 - **fizik:** gövde `players` grubundadır; `peer_id`, `height`, `body_height`, `eye_height()` verir, `move_input`, `wants_run`, `wants_crouch`, `wants_jump` alır. `rotation.y` bu klasörden yazılır.
 - **etkilesim:** eşya almak için oyuncu yerde olmalı (`PlayerBody.is_grounded()`; `is_on_floor()` uzak oyuncuların kopyasında hep `false` döner). Yoksa zıplamak, boy istemenin yerini tutar. Saklanınca gövdenin `movement_enabled` alanı kapatılır, `controls_enabled` açık kalır ki oyuncu etrafına bakabilsin; `PlayerRig.tuck_in()` kamerayı içeri alır ve bakışı sınırlar, `step_out()` bırakır.
 - **ses, seviye:** mırıldanma `humming_changed` ile başlar ve biter; host saniyede dört kez `noise_made` (VOICE, `VOICE_NORMAL`) yayar. Sesle açılan engel konuşmayla mırıldanmayı ayırmaz.
+- **Emote:** adlar, sıra ve süreler `animation/emotes.gd` içindedir. Yerel oyuncu `emote_requested` yayar, ağ bunu host'a taşır; `Emoting` kabul ederse `player_emoted` herkese gider, boş ad hareketin bittiğini söyler. Kucağında büyük eşya olan, sersem, tutulmuş, saklanan, yüzen, boy alıp veren ve dolabın kapağını tutan yapamaz; küçük eşya engel değildir, zindanda beklerken de yapılır. Twerk ve tavuk yürüyünce ya da zıplayınca biter; yürürken seçilen, oyuncu 1,5 sn içinde durursa başlar. Çarkın durumu `emote_wheel_changed(open, pick)` ile, büyük eşya uyarısı `own_toast_requested` ile yalnızca bu makinede yayılır.
+- **Twerk kamerası:** `PlayerRig.camera` hep gözdür; nişan, elin yetişmesi ve kafanın yönü ondan okunur. Ekranda görünen kamera twerkte `PlayerRig.outside` olur (`get_viewport().get_camera_3d()`).
 - **Sersemleyen** (`player_stunned`) boy veremez, sürmekte olan aktarımı da kesilir; alabilir. Ekranı `LookRules.dizziness` kadar döner; "Baş sallanması" ayarı kapalıysa dönmez.
 - **hud:** `height_target_changed` boy verme ipucunu açıp kapatır; `height_flow_stopped` nedeni söyler. Menü açılınca `PlayerRig.controls_enabled = false`; fareyi yakalayıp bırakmak da menünün işidir. Ayar ekranı `Controls` içindeki değişkenleri yazar.
 

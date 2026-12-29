@@ -7,6 +7,7 @@ Ana sahneye tek düğüm konur: `audio/game_audio.tscn`, `Main`'in altına (men�
 | `step_sounds.gd` | Ayak sesi: yürüyüş, şiddet, boya göre kalınlık, zemin |
 | `creature_sounds.gd` | Kedi ve şato sahibi |
 | `event_sounds.gd` | Eşya, boy aktarımı, mırıldanma, saklanma, yakalanma, süre |
+| `emote_sounds.gd` | Kışkırtıcı hareketler: vuruşların anı, ezgisi, boya göre perdesi |
 | `obstacle_sounds.gd` | 2-10. şatoların engelleri |
 | `ambience.gd` | Gece, ateş, saatler, ev gıcırtısı, odaya göre yankı |
 | `music_director.gd` | Katmanlı soygun müziği, lobi müziği, kısa müzikler |
@@ -23,6 +24,7 @@ Test: `tests/run.sh audio/`. Hazır turu kaydetmek için: `godot --path . --writ
 
 - **Boy:** uzunun adımı daha gür, daha kalın ve uzaktan duyulur; 1,95 m'den sonra altına gümleme biner. Kısanınki ince ve hafiftir. Düzey, `noise_made` ile gelen şiddetten hesaplanır: kedi neyi duyuyorsa oyuncu da onu duyar.
 - **Yürüyüş:** her zeminin üç ayrı kaydı var. Yürüyen topuk ve burun basar (`step/stone`), koşan sert vurur ve sürter (`step/stone_run`), çömelen parmak ucunda süzülür, pantolonu hışırdar (`step/stone_sneak`). Zıplayan koşan ayak gibi iner. Kendi ayağının düzeyi uzaklıktan değil `AudioRules.own_step_db`'den gelir; yoksa kulağa yakın olduğu için yürüyüş de koşu da tavana dayanır ve aynı duyulurdu.
+- **Keçe taban:** üste alınınca taş ve tahta, halıya basar gibi tok duyulur (`step/carpet`); her basamak adımı biraz daha kısar. Kısılma tek başına en çok 3 dB'dir, kulak onu zor seçer.
 - **Cüce ve dev:** boyun sınırı yok (0,50 m - 7,25 m). Cüce minik minik tıpırdar; ayakları saniyede on beş kez bassa da ses saniyede en çok on kez çıkar. 3,2 m'den sonra her adımda yer titrer, raflardaki tabaklar şıngırdar (`step/quake`); titreme boyla artar. Dev kendi adımını da duyar: ses kulağının en çok 2 m altından gelir. Boy aktarma ve mırıldanma sesi 7 m'ye kadar kalınlaşarak sürer ve gövdenin göğsünde kalır.
 - **An:** gövdenin `foot_down` bildiren bir görüntüsü varsa (`animation/thief_player.tscn`) adım sesi `noise_made`'i beklemez, ayak yere değince çıkar; şiddeti aynı kuraldan hesaplanır. Zıplayıp inme ve yüzme yine `noise_made` ile duyulur.
 - **Kedi:** mırlar, kıpırdanır, uyanınca tıslar, koşarken patileri duyulur, süt içer.
@@ -54,6 +56,8 @@ Dolap ve sahip için hazır, çağıranın `sound_requested` ile istediği sesle
 | `owner/bonk` | Sahibin kafasına eşya çarpınca |
 
 Nefes sesleri, konumun 3 m yakınındaki oyuncunun boyuna göre incelir veya kalınlaşır.
+
+Hareketlerin (`Emotes`) sesi `player_emoted` ile kendiliğinden çalar, boş emote gelince kesilir. Vuruşların anı `EmoteSounds.hits` tablosundadır ve animasyonla aynıdır: birini değiştiren ötekini de değiştirir. Gürültü sayılmaz.
 
 `weather/thunder` uzak gök gürlemesidir: yönsüz, dört çeşit, 4-5 sn, patlaması yok, 1. saniyeye doğru kabarır. Çağıran, şimşeğin ışığından birkaç saniye sonra ister. Kısıktır ve kalındır; ayak sesinin ve fısıltının tizini örtmez. Gürültü sayılmaz.
 

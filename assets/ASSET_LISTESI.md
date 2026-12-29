@@ -32,7 +32,7 @@
 | `owner_toy_castle` | Şato sahibi, soytarı | 2,02 x 2,23 x 0,73 | 3176 |  |  |
 | `parrot` | Papağan (iskeletli) | 0,30 x 0,79 x 0,49 | 1570 |  |  |
 | `penguin` | Penguen (iskeletli) | 0,58 x 0,81 x 0,56 | 1756 |  |  |
-| `thief` | Hırsız (iskeletli, rengi değişir) | 1,86 x 1,85 x 0,45 | 2332 |  |  |
+| `thief` | Hırsız (iskeletli, rengi değişir) | 1,89 x 1,85 x 0,45 | 6536 |  |  |
 | `toy_soldier` | Kurmalı asker (iskeletli) | 1,86 x 2,23 x 0,69 | 3508 |  |  |
 
 ## Ganimet (`loot/`)

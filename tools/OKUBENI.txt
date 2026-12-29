@@ -67,6 +67,7 @@ TUŞLAR
   E              al, aç, saklan    G        eşyayı usulca bırak
   Sol tık        eşya at, itekle   1-5      cepler (tekerlek)
   Boşluk         zıpla             H        mırıldan
+  T              basılı tut: hareket seç (nanik, twerk...), dokun: tekrarla
   V              bas-konuş         Esc      menü
 Tuşlar oyunun "Ayarlar" ekranından değişir.
 

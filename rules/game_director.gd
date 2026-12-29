@@ -10,10 +10,15 @@ const TOAST_OWNER_AWAKE := &"TOAST_OWNER_AWAKE"
 const TOAST_OWNER_ASLEEP := &"TOAST_OWNER_ASLEEP"
 const TOAST_QUOTA_REACHED := &"TOAST_QUOTA_REACHED"
 const TOAST_STILL_LOADING := &"TOAST_STILL_LOADING"
+const TOAST_TREASURE := &"TOAST_TREASURE"
 
 @export var save_path := SaveStore.DEFAULT_PATH
 ## Verilirse herkes günün şatosunu yüklemeden soygun başlamaz. Üssü de varsa lobi üstür, şato yolda yüklenir.
 @export var castles: CastleLoader
+## Yol en az bu kadar sürer (sn); hızlı bilgisayarda yol ekranı parlayıp kaybolmasın.
+@export var travel_time := 2.5
+## Bazı şatoların kapısı özel eşya ister. Eşyalar şatolara konmadan açılmaz, yoksa ekip 4. şatoya giremez.
+@export var entry_items := false
 
 var state := RunState.new()
 var meter := NoiseMeter.new()
@@ -27,6 +32,8 @@ var _emitted_crew := 0
 var _since_meter_emit := 0.0
 ## Oyuncunun en son yüklediği şatonun günü. Yalnızca host'ta dolar.
 var _loaded_day: Dictionary[int, int] = {}
+## Yola çıkılan an, ms. Kare sayılmaz: şato kurulurken oyun donar.
+var _departed_at := 0
 
 
 func _ready() -> void:
@@ -43,6 +50,7 @@ func _ready() -> void:
 	EventBus.hideout_castle_requested.connect(_on_hideout_castle_requested)
 	EventBus.hideout_tool_requested.connect(_on_hideout_tool_requested)
 	EventBus.hideout_tool_spent.connect(_on_hideout_tool_spent)
+	EventBus.hideout_treasure_secured.connect(_on_hideout_treasure_secured)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	if castles:
@@ -54,6 +62,9 @@ func _physics_process(delta: float) -> void:
 	if host and not _was_host:
 		_start_from_save()
 	_was_host = host
+	if host and state.phase == EventBus.Phase.TRAVEL and _has_arrived():
+		state.advance()
+		_after_phase_change()
 	if not host or state.phase != EventBus.Phase.HEIST:
 		return
 
@@ -100,12 +111,12 @@ func _players() -> Array[int]:
 	return players
 
 
-func _everyone_loaded(players := _players()) -> bool:
-	return castles == null or players.all(func(id: int) -> bool: return _loaded_day.get(id, 0) == state.day)
+func _everyone_loaded() -> bool:
+	return castles == null or _players().all(func(id: int) -> bool: return _loaded_day.get(id, 0) == state.day)
 
 
 func _start_from_save() -> void:
-	state = RunState.from_save(_store.read())
+	state = RunState.from_save(_store.read(), entry_items)
 	state.set_player_count(_players().size())
 	_emitted_crew = 0
 	_announce_phase()
@@ -153,6 +164,7 @@ func _emit_hideout() -> void:
 	var info := state.hideout.to_dict()
 	info["castle"] = state.day
 	info["open"] = state.last_open()
+	info["needs"] = state.needs()
 	EventBus.hideout_changed.emit(info)
 
 
@@ -178,6 +190,7 @@ func _on_phase_advance_requested() -> void:
 	match state.phase:
 		EventBus.Phase.LOBBY when castles and castles.hideout_scene:
 			state.depart()
+			_departed_at = Time.get_ticks_msec()
 			_after_phase_change()
 		EventBus.Phase.LOBBY when not _everyone_loaded():
 			EventBus.toast_requested.emit(TOAST_STILL_LOADING)
@@ -188,10 +201,8 @@ func _on_phase_advance_requested() -> void:
 				_after_phase_change()
 
 
-func _arrive_if_everyone_loaded(players := _players()) -> void:
-	if state.phase == EventBus.Phase.TRAVEL and _everyone_loaded(players):
-		state.advance()
-		_after_phase_change()
+func _has_arrived() -> bool:
+	return _everyone_loaded() and Time.get_ticks_msec() - _departed_at >= travel_time * 1000.0
 
 
 func _on_castle_cycle_hold_requested(tag: StringName, held: bool) -> void:
@@ -214,6 +225,11 @@ func _on_hideout_tool_spent(tag: StringName) -> void:
 		_emit_hideout()
 
 
+func _on_hideout_treasure_secured(tag: StringName) -> void:
+	if _is_host() and state.find_treasure(tag):
+		EventBus.toast_requested.emit(TOAST_TREASURE)
+
+
 func _on_hideout_castle_requested(day: int) -> void:
 	if _in_hideout() and state.choose_castle(day):
 		_after_hideout_change()
@@ -232,7 +248,6 @@ func _after_hideout_change() -> void:
 func _on_castle_loaded(day: int) -> void:
 	if _is_host():
 		_loaded_day[multiplayer.get_unique_id()] = day
-		_arrive_if_everyone_loaded()
 	elif multiplayer.has_multiplayer_peer() \
 			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		_report_castle_loaded.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, day)
@@ -242,7 +257,6 @@ func _on_castle_loaded(day: int) -> void:
 func _report_castle_loaded(day: int) -> void:
 	if _is_host():
 		_loaded_day[multiplayer.get_remote_sender_id()] = day
-		_arrive_if_everyone_loaded()
 
 
 func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
@@ -325,7 +339,6 @@ func _on_peer_disconnected(peer_id: int) -> void:
 	var players := _players()
 	players.erase(peer_id)
 	_set_player_count(players.size())
-	_arrive_if_everyone_loaded(players)
 	_end_if_all_jailed(players)
 
 

@@ -23,6 +23,9 @@ var _sections: Array[Array] = [
 	["Dev, cüceye boy verir", 9.0, _show_giant_transfer],
 	["Ev sahibi uyandı!", 2.5, _show_clips.bind([&"startle"])],
 	["Taşıma, uzanma, fırlatma", 4.0, _show_items],
+	["Orta parmak, nanik, nah", 3.2, _show_emotes.bind([&"middle_finger", &"nose_thumb", &"fig"])],
+	["Alay alkışı, ezik, gel gel", 3.8, _show_emotes.bind([&"slow_clap", &"loser", &"come_on"])],
+	["Korkak tavuk ve twerk", 5.0, _show_emotes.bind([&"chicken", &"twerk", &"twerk"])],
 	["Saklanma: sandık, yatak altı, dolap", 4.0, _show_clips.bind([&"hide_chest", &"hide_bed", &"hide_wardrobe"])],
 	["Yakalandı, zindanda, kurtuldu", 4.0, _show_clips.bind([&"caught", &"jailed", &"cheer"])],
 	["Yüzme, tutulma, rüzgâr", 4.0, _show_zones],
@@ -185,6 +188,14 @@ func _show_clips(names: Array) -> void:
 			_view(all[i]).clips.play(clip_name)
 		else:
 			_view(all[i]).clips.hold(clip_name)
+
+## Host'un kararı gibi EventBus'tan başlar. Bütün gövdeyle yapılanlara yandan bakılır.
+func _show_emotes(names: Array) -> void:
+	_three(PI * (0.25 if names[0] in Emotes.WHOLE_BODY else 0.95))
+	if not await _wait(0.4):
+		return
+	for i in 3:
+		EventBus.player_emoted.emit(i + 1, names[i])
 
 func _show_items() -> void:
 	var all := _three(PI * 0.8)
