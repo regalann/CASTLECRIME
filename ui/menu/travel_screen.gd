@@ -86,7 +86,7 @@ func _draw() -> void:
 		_draw_road()
 	var castle := StretchType.upper(UiText.title("CASTLE_" + String(Castles.for_day(_day).id).to_upper()))
 	var x := size.x * 0.5
-	StretchType.draw_centered(self, StretchType.upper(tr(&"TRAVEL_TO")), Vector2(x, size.y - 112.0), 30.0, _note)
+	StretchType.draw_centered(self, StretchType.upper(tr(&"TRAVEL_TO")), Vector2(x, size.y - 134.0), 30.0, _note)
 	StretchType.draw_centered(self, castle, Vector2(x, size.y - 40.0), 56.0, _big, _name.value)
 
 
