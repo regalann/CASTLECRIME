@@ -90,15 +90,17 @@ func test_the_film_ends_or_is_skipped() -> void:
 func test_only_those_left_behind_run() -> void:
 	var van := VanBody.new()
 	add_child(van)
+	var bodies: Array[PlayerBody] = []
 	for i in 3:
-		var body: PlayerBody = PLAYER.instantiate()
-		body.peer_id = i + 1
-		add_child(body)
-		body.global_position = Vector3(Finale.VAN_REACH * [0.5, 0.6, 1.5][i], 0.0, 0.0)
+		bodies.append(PLAYER.instantiate())
+		bodies[i].peer_id = i + 1
+		add_child(bodies[i])
+		bodies[i].global_position = Vector3(Finale.VAN_REACH * [0.5, 0.6, 1.5][i], 0.0, 0.0)
 	EventBus.player_caught.emit(2)
-	var crew := finale._crew(van)
-	equal("ekip", crew.size(), 3)
-	equal("kamyonetin yanındaki, hücredeki, uzaktaki geç kaldı mı", crew.map(func(a: FinaleStage.Actor) -> bool: return a.late), [false, true, true])
+	var late := func(a: FinaleStage.Actor) -> bool: return a.late
+	equal("kamyonetin yanındaki, hücredeki, uzaktaki geç kaldı mı", finale._crew(van).map(late), [false, true, true])
+	bodies[0].global_position.x = Finale.VAN_REACH * 3.0
+	equal("hepsi uzaktayken kamyoneti süren yok", finale._crew(van).map(late), [true, false, true])
 
 func test_every_sound_exists() -> void:
 	for what in Finale.SOUNDS:

@@ -150,9 +150,13 @@ func _find_van() -> VanBody:
 ## Oyuncuların o anki boyu, kılığı ve kamyonete yetişip yetişmediği.
 func _crew(van: VanBody) -> Array[FinaleStage.Actor]:
 	var out: Array[FinaleStage.Actor] = []
+	var gaps: Array[float] = []
 	for body: PlayerBody in get_tree().get_nodes_in_group(&"players"):
 		var slot: int = Net.players[body.peer_id].slot if body.peer_id in Net.players else out.size()
-		var away := body.global_position.distance_to(van.global_position) if van else 0.0
-		out.append(FinaleStage.Actor.make(slot, body.height, away > VAN_REACH or _jailed.has(body.peer_id)))
+		gaps.append(body.global_position.distance_to(van.global_position) if van else 0.0)
+		out.append(FinaleStage.Actor.make(slot, body.height, gaps[-1] > VAN_REACH or _jailed.has(body.peer_id)))
+	# Kamyoneti biri sürmeli: hepsi geride kaldıysa en yakındaki yetişmiştir.
+	if out and out.all(func(a: FinaleStage.Actor) -> bool: return a.late):
+		out[gaps.find(gaps.min())].late = false
 	out.sort_custom(func(a: FinaleStage.Actor, b: FinaleStage.Actor) -> bool: return a.slot < b.slot)
 	return out
