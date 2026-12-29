@@ -49,9 +49,9 @@
 | `coin_stack_small` | Az altın | 0,48 x 0,24 x 0,45 | 416 |  |  |
 | `crown` | Taç | 0,26 x 0,15 x 0,27 | 1010 |  |  |
 | `dagger` | Taşlı hançer | 0,10 x 0,04 x 0,36 | 320 |  |  |
-| `dragon_key_1` | Ejderha anahtarı, halkası (10.) | 0,40 x 0,44 x 0,14 | 1976 |  |  |
-| `dragon_key_2` | Ejderha anahtarı, sapı (10.) | 0,40 x 0,43 x 0,25 | 2518 |  |  |
-| `dragon_key_3` | Ejderha anahtarı, dişi (10.) | 0,40 x 0,37 x 0,09 | 1472 |  |  |
+| `dragon_key_1` | Ejderha anahtarının sapı (10.) | 0,40 x 0,44 x 0,14 | 1976 |  |  |
+| `dragon_key_2` | Ejderha anahtarının gövdesi (10.) | 0,40 x 0,43 x 0,25 | 2518 |  |  |
+| `dragon_key_3` | Ejderha anahtarının dişi (10.) | 0,40 x 0,37 x 0,09 | 1472 |  |  |
 | `egg_golden` | Altın yumurta | 0,36 x 0,24 x 0,36 | 420 |  |  |
 | `figurine` | Porselen biblo | 0,14 x 0,28 x 0,20 | 554 |  |  |
 | `gem_emerald` | Zümrüt | 0,14 x 0,12 x 0,14 | 48 |  |  |

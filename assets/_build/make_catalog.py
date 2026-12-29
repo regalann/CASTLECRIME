@@ -75,8 +75,8 @@ TURKISH = {
     "golden_ladle": "Altın kepçe", "dagger": "Taşlı hançer", "silver_jug": "Gümüş sürahi", "spice_box": "Baharat kutusu", "coin_pouch": "Para kesesi",
     "jewelry_box": "Mücevher kutusu", "figurine": "Porselen biblo",
     # Kapı açan özel eşyalar
-    "invitation": "Mühürlü davetiye (4. şato)", "pirate_map": "Korsan haritası (6.)", "dragon_key_1": "Ejderha anahtarı, halkası (10.)",
-    "dragon_key_2": "Ejderha anahtarı, sapı (10.)", "dragon_key_3": "Ejderha anahtarı, dişi (10.)",
+    "invitation": "Mühürlü davetiye (4. şato)", "pirate_map": "Korsan haritası (6.)", "dragon_key_1": "Ejderha anahtarının sapı (10.)",
+    "dragon_key_2": "Ejderha anahtarının gövdesi (10.)", "dragon_key_3": "Ejderha anahtarının dişi (10.)",
     # Üs: duraklar
     "map_table": "Harita masası", "map_flag": "Seçilen şatonun bayrağı", "workbench": "Atölye tezgâhı", "tool_shelf": "Alet rafı",
     "van_shelf": "Kamyonetin alet rafı", "hat_rack": "Şapka askısı",
