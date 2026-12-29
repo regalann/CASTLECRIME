@@ -32,11 +32,14 @@ var _chairs: Array[int] = []
 var _thought := 0.0
 ## Masası kurulmuş makineler; ötekilere daha gönderilmez.
 var _watchers: Array[int] = []
+## Oyunun ortasında bağlantısı kopan -> sandalyesi; dönerse elini misafirden geri alır.
+var _dropped: Dictionary[int, int] = {}
 var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
+	EventBus.player_rejoined.connect(_on_player_rejoined)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	ask(&"look")
 
@@ -106,6 +109,7 @@ func _do(peer_id: int, what: StringName, value: int) -> bool:
 
 
 func _start(game: StringName) -> bool:
+	_dropped.clear()
 	for chair in CHAIRS:
 		if _seats[chair] == GUEST:
 			_seats[chair] = EMPTY
@@ -139,6 +143,7 @@ func _stand(chair: int) -> void:
 
 func _clear() -> void:
 	_seats.fill(EMPTY)
+	_dropped.clear()
 	_game = null
 	_name = &""
 
@@ -151,8 +156,27 @@ func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	_watchers.erase(peer_id)
-	if _is_host() and _do(peer_id, &"stand", 0):
+	if not _is_host():
+		return
+	var chair := _seats.find(peer_id)
+	if _do(peer_id, &"stand", 0):
+		if _seats[chair] == GUEST:
+			_dropped[peer_id] = chair
 		_send_all()
+
+
+## Dönenin kimliği değişmiştir: kazandıkları ve yeri boş durduysa sandalyesi yeni kimliğine geçer.
+func _on_player_rejoined(old_id: int, new_id: int) -> void:
+	if not _is_host():
+		return
+	if _wins.has(old_id):
+		_wins[new_id] = _wins[old_id]
+		_wins.erase(old_id)
+	var chair: int = _dropped.get(old_id, -1)
+	_dropped.erase(old_id)
+	if chair >= 0 and _seats[chair] == GUEST and not _seats.has(new_id):
+		_seats[chair] = new_id
+	_send_all()
 
 
 func _send_all() -> void:

@@ -215,6 +215,26 @@ func test_table_shows_only_your_own_hand() -> void:
 		root.multiplayer.multiplayer_peer = null
 
 
+func test_a_returning_player_gets_the_hand_back() -> void:
+	var t := CardTable.new()
+	add_child(t)
+	t.answer(1, &"sit", 0)
+	t.answer(5, &"sit", 2)
+	t.answer(1, &"pisti")
+	t._wins[5] = 3
+	t._on_peer_disconnected(5)
+	equal("kopanın yerine misafir oynar", t.view.seats, [1, 0, CardTable.GUEST, 0])
+	EventBus.player_rejoined.emit(5, 9)
+	equal("dönen yerine ve kazandıklarına kavuşur", [t.view.seats, t.view.wins], [[1, 0, 9, 0], { 9: 3 }])
+	t._on_peer_disconnected(9)
+	t.answer(7, &"sit", 2)
+	EventBus.player_rejoined.emit(9, 11)
+	equal("yeri dolduysa ayakta kalır", t.view.seats, [1, 0, 7, 0])
+	t._on_peer_disconnected(7)
+	t.answer(1, &"stand")
+	equal("oynayan kalmayınca oyun biter", [t.view.game, t.view.seats], [&"", [0, 0, 0, 0]])
+
+
 func _until(condition: Callable) -> bool:
 	for i in 300:
 		if condition.call():
