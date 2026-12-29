@@ -1,6 +1,6 @@
 extends TestCase
-## Asıl oyunda raflar ve üstlerindeki eşyalar her makinede aynı yükseklikte durur: lobide kişi sayısı
-## değişince, soygunda biri çıkınca, soyguna sonradan girilince. Test host olur, arkadaşlar ayrı Godot süreçleridir.
+## Asıl oyunda raflar ve üstlerindeki eşyalar her makinede aynı yükseklikte durur: ekip soyguna gelince,
+## soygunda biri çıkınca, soyguna sonradan girilince. Test host olur, arkadaşlar ayrı Godot süreçleridir.
 
 const SAVE := "user://test_net_shelves_save.json"
 const BOT := "res://net/tests/net_game_bot.tscn"
@@ -42,7 +42,7 @@ func _mine() -> Dictionary:
 
 func _host() -> void:
 	equal("oda kuruldu", Net.host("Host"), OK)
-	check("host şatoda", await _until(func() -> bool: return _mine().ready))
+	check("host üste", await _until(func() -> bool: return _mine().ready))
 
 ## Arkadaşın peer_id'si; gelemezse 0.
 func _join(bot_name: String) -> int:
@@ -57,11 +57,7 @@ func _crew_is(count: int) -> bool:
 	return await _until(func() -> bool: return _mine().crew == count)
 
 func _start_heist() -> bool:
-	var director: GameDirector = main.world.get_node(^"Director")
-	return await _until(func() -> bool:
-		if director.state.phase != EventBus.Phase.HEIST:
-			EventBus.phase_advance_requested.emit()
-		return director.state.phase == EventBus.Phase.HEIST)
+	return await MainBot.start_heist(main)
 
 func _same(a: Dictionary, b: Dictionary, tolerance: float) -> bool:
 	if a.is_empty() or a.keys() != b.keys():
@@ -106,19 +102,17 @@ func _check_same(when: String, ids: Array) -> Dictionary:
 
 func test_two_machines() -> void:
 	await _host()
-	var alone := _mine()
-	equal("host tek başına", alone.crew, 1)
 	var a := await _join("Ada")
 	if a == 0:
 		return
-	check("host rafları iki kişiye göre yerleştirdi", await _crew_is(2))
-	await _check_same("lobiye biri girdi", [a])
-	check("iki kişide raflar yükseldi", _top(_mine().shelves) > _top(alone.shelves) + 0.1)
-
-	# Arkadaş lobide çıkar, host soygunu tek başına başlatır, başka biri soyguna girer.
-	await link.ask(a, &"leave", [], 0.5)
-	check("çıkınca raflar indi", await _crew_is(1) and Net.players.size() == 1)
 	check("soygun başladı", await _start_heist())
+	await _check_same("iki kişi yola çıktı", [a])
+	var pair := _mine()
+	equal("raflar iki kişiye göre", pair.crew, 2)
+
+	# Arkadaş soygunda çıkar, başka biri girer.
+	await link.ask(a, &"leave", [], 0.5)
+	check("çıkınca raflar indi", await _crew_is(1) and _top(_mine().shelves) < _top(pair.shelves) - 0.1)
 	var b := await _join("Bora")
 	if b == 0:
 		return
@@ -133,11 +127,11 @@ func test_five_machines() -> void:
 		ids.append(await _join(bot_name))
 	if 0 in ids:
 		return
-	check("host rafları beş kişiye göre yerleştirdi", await _crew_is(5))
-	await _check_same("lobide beş kişi", ids)
-	var five := _mine()
-
 	check("soygun başladı", await _start_heist())
+	await _check_same("beş kişi yola çıktı", ids)
+	var five := _mine()
+	equal("raflar beş kişiye göre", five.crew, 5)
+
 	await link.ask(ids[0], &"leave", [], 0.5)
 	check("soygunda biri çıkınca raflar indi", await _crew_is(4) and _top(_mine().shelves) < _top(five.shelves) - 0.1)
 	await _check_same("soygunda biri çıktı", ids.slice(1))

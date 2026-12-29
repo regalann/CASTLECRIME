@@ -36,7 +36,10 @@ func _until(condition: Callable, seconds := 20.0) -> bool:
 
 func _host() -> void:
 	equal("oda kuruldu", Net.host("Ada"), OK)
-	check("host şatoda", await _until(func() -> bool: return not main.world.is_waiting()))
+	check("host üste", await _until(func() -> bool: return not main.world.is_waiting()))
+
+func _start_heist() -> void:
+	check("soygun başladı", await MainBot.start_heist(main))
 
 ## Arkadaşın peer_id'si; gelemezse 0.
 func _friend_joins() -> int:
@@ -48,7 +51,7 @@ func _friend_joins() -> int:
 	return Net.players.keys().back()
 
 ## Arkadaşın raporu; doğma yerine konana kadar bekler.
-func _friend_in_castle(id: int) -> Dictionary:
+func _friend_placed(id: int) -> Dictionary:
 	var end := Time.get_ticks_msec() + 20000
 	var report: Dictionary = {}
 	while Time.get_ticks_msec() < end:
@@ -63,35 +66,41 @@ func _near_a_spawn(position: Vector3) -> bool:
 	return main.world.castles.castle.markers(LevelMarker.Kind.PLAYER_SPAWN).any(
 			func(m: LevelMarker) -> bool: return m.global_position.distance_to(position) < 0.6)
 
-func _request_advance() -> void:
-	EventBus.phase_advance_requested.emit()
-
-func test_two_friends_start_a_heist_and_share_height() -> void:
+## Üste buluşur, boy vermeyi dener, birlikte yola çıkarlar. Soyguna herkes kendi boyuyla başlar.
+func test_two_friends_meet_in_the_hideout_and_start_a_heist() -> void:
 	await _host()
 	var id := await _friend_joins()
 	if id == 0:
 		check("arkadaş katıldı", false)
 		return
-	var friend := await _friend_in_castle(id)
-	check("arkadaş şatoda", not friend.get("waiting", true))
-	equal("ikisi de aynı günün şatosunda", friend.get("day"), main.world.castles.day)
-	var bodies := main.world.players.bodies
-	check("host doğma yerinde", _near_a_spawn(bodies[1].global_position))
-	check("arkadaş doğma yerinde", _near_a_spawn(friend.get("position", Vector3.INF)))
-	check("üst üste doğmadılar", bodies[1].global_position.distance_to(friend.get("position", Vector3.INF)) > 0.8)
+	await _both_at_the_spawns(id, Castles.HIDEOUT)
+	check("üs çizilir", not get_viewport().disable_3d)
+	await _share_height(id)
 
-	var director: GameDirector = main.world.get_node("Director")
-	check("soygun başladı", await _until(func() -> bool:
-		_request_advance()
-		return director.state.phase == EventBus.Phase.HEIST))
-	Net.movement.teleport(id, bodies[1].global_position + Vector3(1.0, 0, 0))
+	await _start_heist()
+	await _both_at_the_spawns(id, 1)
+	equal("üste denenen boylar soyguna taşınmaz", [Net.height_of(1), Net.height_of(id)], [Tuning.HEIGHT_BASE, Tuning.HEIGHT_BASE])
+	await _share_height(id)
+
+func _both_at_the_spawns(id: int, day: int) -> void:
+	var friend := await _friend_placed(id)
+	check("%d: arkadaş yerine kondu" % day, not friend.get("waiting", true))
+	equal("%d: ikisi de aynı yerde" % day, [main.world.castles.day, friend.get("day")], [day, day])
+	var here := main.world.players.bodies[1].global_position
+	var there: Vector3 = friend.get("position", Vector3.INF)
+	check("%d: host doğma yerinde" % day, _near_a_spawn(here))
+	check("%d: arkadaş doğma yerinde" % day, _near_a_spawn(there))
+	check("%d: üst üste doğmadılar" % day, here.distance_to(there) > 0.8)
+
+func _share_height(id: int) -> void:
+	Net.movement.teleport(id, main.world.players.bodies[1].global_position + Vector3(1.0, 0, 0))
 	await frames(20)
 	await link.ask(id, &"give", [1])
 	check("host uzadı", await _until(func() -> bool: return Net.height_of(1) > Tuning.HEIGHT_BASE + 0.1, 5.0))
 	await link.ask(id, &"give", [0])
 	await frames(20)
 	near("toplam boy değişmedi", Net.height_of(1) + Net.height_of(id), 2.0 * Tuning.HEIGHT_BASE, 0.001)
-	friend = await link.ask(id, &"report")
+	var friend: Dictionary = await link.ask(id, &"report")
 	near("arkadaşın gördüğü boy aynı", friend.heights[0], Net.height_of(1), 0.001)
 
 ## Hareket herkeste başlar ve biter. Twerk yapan kendini dışarıdan görür; yürüyünce ya da kucağına büyük eşya alınca biter.
@@ -101,9 +110,9 @@ func test_emotes_are_seen_by_everyone() -> void:
 	EventBus.player_emoted.connect(on_emote)
 	await _host()
 	var id := await _friend_joins()
-	await _friend_in_castle(id)
-	_request_advance()
-	await frames(30)
+	await _friend_placed(id)
+	await _start_heist()
+	await _friend_placed(id)
 	await link.ask(id, &"emote", [&"twerk"])
 	check("host arkadaşının twerkini görür", await _until(func() -> bool: return seen.get(id) == &"twerk", 5.0))
 	await frames(40)
@@ -134,11 +143,11 @@ func test_emotes_are_seen_by_everyone() -> void:
 ## Hedef dolunca günü host olmayan oyuncu da şoför kapısından bitirir; dolduktan sonra katılan da bunu bilir.
 func test_friend_ends_the_day_at_the_drivers_door() -> void:
 	await _host()
-	_request_advance()
+	await _start_heist()
 	var director: GameDirector = main.world.get_node("Director")
 	EventBus.item_secured.emit(9999, director.state.quota())
 	var id := await _friend_joins()
-	var friend := await _friend_in_castle(id) if id else {}
+	var friend := await _friend_placed(id) if id else {}
 	check("arkadaş şatoda", not friend.get("waiting", true))
 	equal("uzaktan önerilmez", await link.ask(id, &"use", [&"van_door"]), [])
 	await frames(10)
@@ -151,12 +160,10 @@ func test_friend_ends_the_day_at_the_drivers_door() -> void:
 
 func test_joining_during_a_heist() -> void:
 	await _host()
-	_request_advance()
-	var director: GameDirector = main.world.get_node("Director")
-	equal("soygun sürüyor", director.state.phase, EventBus.Phase.HEIST)
+	await _start_heist()
 	EventBus.emote_requested.emit(1, &"twerk")
 	var id := await _friend_joins()
-	var friend := await _friend_in_castle(id) if id else {}
+	var friend := await _friend_placed(id) if id else {}
 	check("geç gelen şatoda", not friend.get("waiting", true))
 	check("geç gelen doğma yerinde", _near_a_spawn(friend.get("position", Vector3.INF)))
 	equal("geç gelen, host'un süren twerkini görür", friend.get("emotes", {}).get(1), &"twerk")
@@ -168,18 +175,15 @@ func test_rejoining_does_not_escape_the_dungeon() -> void:
 	if id == 0:
 		check("arkadaş katıldı", false)
 		return
-	await _friend_in_castle(id)
-	var director: GameDirector = main.world.get_node("Director")
-	check("soygun başladı", await _until(func() -> bool:
-		_request_advance()
-		return director.state.phase == EventBus.Phase.HEIST))
+	await _friend_placed(id)
+	await _start_heist()
 	EventBus.player_caught.emit(id)
 	await frames(20)
 	check("yakalanan hücrede", _in_cell((await link.ask(id, &"report")).position))
 	link.ask(id, &"leave", [], 0.1)
 	check("arkadaş çıktı", await _until(func() -> bool: return Net.players.size() == 1))
 	id = await _friend_joins()
-	var friend := await _friend_in_castle(id) if id else {}
+	var friend := await _friend_placed(id) if id else {}
 	check("arkadaş döndü, şatosu kuruldu", not friend.get("waiting", true))
 	check("hâlâ tutsak", (main.world.get_node("Interaction") as Interaction).jail.has(id))
 	await frames(20)
@@ -196,9 +200,8 @@ func test_leaving_returns_to_the_menu_and_a_new_room_opens() -> void:
 	check("menüde mikrofon kapalı", not main.voice.mic_enabled)
 	await _host()
 	check("oyunda mikrofon açık", main.voice.mic_enabled)
-	check("lobi ekranında kontroller kapalı", not main.world.rig().controls_enabled)
-	check("lobinin arkasında şato çizilmez", await _until(func() -> bool: return get_viewport().disable_3d, 3.0))
-	_request_advance()
+	check("üste kontroller açık", main.world.rig().controls_enabled)
+	await _start_heist()
 	(main.get_node(^"Visuals/Finale") as Finale).skip()   # şatoya varış filmi
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -218,14 +221,32 @@ func test_leaving_returns_to_the_menu_and_a_new_room_opens() -> void:
 	# Yol değişirse istemciler host'u bulamaz.
 	equal("yeni odanın yolu aynı", main.world.get_path(), path)
 
-func test_next_day_rebuilds_the_castle_and_moves_everyone_back() -> void:
+## Üs de şato da kurulurken perde kapalıdır, gövde boşluğa düşmez. Yolda şatosu önce kurulan ötekileri bekler.
+func test_curtain_between_the_hideout_and_the_castle() -> void:
 	await _host()
 	var body := main.world.players.local_body()
+	EventBus.height_changed.emit(1, 3.0)
+	await _until(func() -> bool: return body.body_height > 2.9, 5.0)
 	body.teleport(Vector3(200, 5, 0))
-	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
-	check("yeni şato kurulurken perde kapalı", main.world.is_waiting())
-	check("beklerken gövde düşmez", not body.is_physics_processing())
-	check("ikinci günün şatosu", await _until(func() -> bool: return not main.world.is_waiting()))
-	equal("gün", main.world.castles.day, 2)
-	check("doğma yerine döndü", _near_a_spawn(body.global_position))
-	check("gövde yeniden hareketli", body.is_physics_processing())
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 2)
+	EventBus.player_stunned.emit(1, 0, 60.0)
+	check("yola çıkınca perde kapanır", _is_held(body))
+	check("ikinci günün şatosu kuruldu", await _until(func() -> bool: return main.world.castles.is_loaded(2)))
+	await frames(5)
+	check("soygun açılana kadar bekler", _is_held(body))
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 2)
+	check("soygun açılınca perde açılır", not main.world.is_waiting() and not body.waiting)
+	check("şatonun doğma yerinde", _near_a_spawn(body.global_position))
+	near("dev yolda normal boyuna döner", body.body_height, Tuning.HEIGHT_BASE, 0.001)
+	check("yolda ayılır", not body.is_stunned())
+
+	body.teleport(Vector3(200, 5, 0))
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 3)
+	check("üs kurulurken perde kapalı", _is_held(body))
+	check("üsse döndü", await _until(func() -> bool: return not main.world.is_waiting()))
+	equal("yine üs", main.world.castles.day, Castles.HIDEOUT)
+	check("üssün doğma yerinde", _near_a_spawn(body.global_position))
+	check("gövde yeniden hareketli", not body.waiting)
+
+func _is_held(body: PlayerBody) -> bool:
+	return main.world.is_waiting() and body.waiting and body.velocity.is_zero_approx()

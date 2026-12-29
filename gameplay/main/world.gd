@@ -10,10 +10,11 @@ const WARM_UP_FRAMES := 5
 @onready var _curtain: ColorRect = $Curtain/Black
 
 var _controls_enabled := true
-var _waiting := true  # şato kurulmadı ya da doğma yerine konmadık; perde kapalı
+var _phase := EventBus.Phase.LOBBY
+var _placed := false   # kurulu şatoda ya da üste doğma yerine konduk
+var _waiting := true   # konmadık ya da yoldayız; perde kapalı, gövde durur
 var _fade: Tween
-var _in_lobby := true
-var _seen_frames := 0  # şato kurulduktan sonra çizilen kare
+var _seen_frames := 0  # perde açıldıktan sonra çizilen kare
 
 ## Sahneye eklenmeden önce çağrılır.
 func setup(voice: VoiceChat, controls_enabled: bool, save_path: String) -> void:
@@ -31,11 +32,11 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	get_viewport().disable_3d = false
 
-## Lobi ekranı şatoyu bütünüyle örter; arkada boşuna çizilmesin. İlk birkaç kare yine de çizilir ki
+## Üs yoksa lobi ekranı şatoyu bütünüyle örter; arkada boşuna çizilmesin. İlk birkaç kare yine de çizilir ki
 ## ekran kartı hazırlığını orada yapsın, soygunun ilk anı takılmasın.
 func _process(_delta: float) -> void:
 	_seen_frames = 0 if _waiting else _seen_frames + 1
-	get_viewport().disable_3d = _in_lobby and _seen_frames > WARM_UP_FRAMES
+	get_viewport().disable_3d = _phase == EventBus.Phase.LOBBY and not has_hideout() and _seen_frames > WARM_UP_FRAMES
 
 func rig() -> PlayerRig:
 	var body := players.local_body()
@@ -53,31 +54,41 @@ func set_controls_enabled(on: bool) -> void:
 func is_waiting() -> bool:
 	return _waiting
 
+## Soygunlar arasında gezilen bir üs var mı? Yoksa lobi yalnızca bir ekrandır.
+func has_hideout() -> bool:
+	return not castles.hideout_scene.is_empty()
+
 func _on_body_added(peer_id: int, body: PlayerBody) -> void:
+	body.waiting = _waiting
 	if peer_id == Net.my_id():
 		set_controls_enabled(_controls_enabled)
-		body.set_physics_process(not _waiting)
 
-## Yeni günde şato baştan kurulur. O sırada gövde boşluğa düşmesin, ekran da kurulumu göstermesin.
+## Üs de şato da baştan kurulur. O sırada gövde boşluğa düşmesin, ekran da kurulumu göstermesin.
+## Yolda şatosu önce kurulan ötekileri bekler: soygun herkese aynı anda açılır.
 func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
-	_in_lobby = phase == EventBus.Phase.LOBBY
-	if phase == EventBus.Phase.LOBBY:
+	_phase = phase
+	if phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL]:
+		_placed = false
 		_set_waiting(true)
-	elif phase == EventBus.Phase.HEIST and Net.is_host():
+	elif _placed:
+		_set_waiting(false)
+	if phase == EventBus.Phase.HEIST and Net.is_host() and not has_hideout():
 		# Lobide gezenler soyguna eşit başlasın.
 		players.respawn_all()
 
-## Şato hazırken host bizi doğma yerine koydu; oyun başlayabilir.
+## Şato hazırken host bizi doğma yerine koydu; yolda değilsek oyun başlayabilir.
 func _on_teleported(peer_id: int, _position: Vector3) -> void:
 	if peer_id == Net.my_id() and castles.is_loaded(castles.day):
-		_set_waiting(false)
+		_placed = true
+		if _phase != EventBus.Phase.TRAVEL:
+			_set_waiting(false)
 
 func _set_waiting(on: bool) -> void:
 	if _waiting == on:
 		return
 	_waiting = on
-	if players.local_body():
-		players.local_body().set_physics_process(not on)
+	for body: PlayerBody in players.bodies.values():
+		body.waiting = on
 	if _fade:
 		_fade.kill()
 	_curtain.show()

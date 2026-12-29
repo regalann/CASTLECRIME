@@ -30,11 +30,11 @@ godot --path . -- --join=127.0.0.1 --name=Bora
 ```
 Main                 GameMain
 ├─ Voice             VoiceChat
-├─ Ui                UiRoot: menü, lobi, göstergeler
+├─ Ui                UiRoot: menü, göstergeler
 ├─ Visuals           gök, ay, ışık, efektler
 ├─ Audio             ses efektleri ve müzik
 └─ World             yalnızca odadayken
-   ├─ Castles        CastleLoader: günün şatosu (Castles.castle)
+   ├─ Castles        CastleLoader: üs ya da günün şatosu (Castles.castle)
    ├─ Director       GameDirector: gün, para, gürültü, kayıt
    ├─ HeightTransfer boy defteri
    ├─ Humming        mırıldanmanın gürültüsü
@@ -47,10 +47,16 @@ Main                 GameMain
 ### Ana sahneye parça takma
 
 1. Parçan tek bir sahne ya da betikse `world.tscn`'e `World`'ün altına tek düğüm olarak eklenir. Adı her makinede aynı olur; RPC'ler ona yoluyla ulaşır.
-2. Şatoya bağlı işe `EventBus.castle_ready(day)` gelince başla; şato `../Castles`.castle. Her yeni günde şato baştan kurulur: önceki günden kalanı `phase_changed(LOBBY, ...)` gelince sil.
+2. Şatoya bağlı işe `EventBus.castle_ready(day)` gelince başla; şato `../Castles`.castle. Üs kurulunca gün `Castles.HIDEOUT`'tur, şatoya özgü iş o gün yapılmaz. Üs de şato da her gece baştan kurulur: öncekinden kalanı `phase_changed` `LOBBY` ya da `TRAVEL` olunca sil.
 3. Odadan çıkılınca `World` ağaçtan çıkar ve silinir. Autoload'da ya da statik değişkende iz bırakma.
 4. Kararı yalnızca host verir (`Net.is_host()`), sonucu `EventBus` ya da kendi RPC'n ile duyurur. Soygun sürerken katılan oyuncu da son durumu almalıdır.
 5. Oyuncu gövdesini `Players.local_body()` ya da `players` grubuyla bul; gövdeyi yalnızca host, `Net.movement.teleport(peer_id, yer)` ile taşır.
+
+### Üs, yol, soygun
+
+`LOBBY` üste geçer (`docs/us.md`), şoför kapısı `TRAVEL`'ı, herkesin şatosu kurulunca host `HEIST`'i başlatır. Üs ya da şato kurulurken perde kapalıdır ve gövdeler `PlayerBody.waiting` ile olduğu yerde tutulur; yolda şatosu önce kurulan ötekileri bekler. Boylar hem `LOBBY`'de hem `TRAVEL`'da 1,85 m'ye döner: üste denenen boy soyguna taşınmaz.
+
+Test ana sahnede soygun istiyorsa `await MainBot.start_heist(main)` çağırır.
 
 ## Tuşlar
 

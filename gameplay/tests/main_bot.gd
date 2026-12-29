@@ -13,6 +13,19 @@ static func open_main(tree: SceneTree) -> GameMain:
 	tree.root.add_child(game)
 	return game
 
+## Ekibi yola çıkarır, soygun bu makinede açılana kadar bekler. Yalnızca host'ta çağrılır.
+static func start_heist(game: GameMain, seconds := 30.0) -> bool:
+	var director: GameDirector = game.world.get_node(^"Director")
+	director.travel_time = 0.0
+	var end := Time.get_ticks_msec() + seconds * 1000.0
+	while Time.get_ticks_msec() < end:
+		if not game.world.is_waiting():
+			if director.state.phase == EventBus.Phase.HEIST:
+				return true
+			EventBus.phase_advance_requested.emit()
+		await game.get_tree().process_frame
+	return false
+
 func _ready() -> void:
 	var port := 0
 	for arg in OS.get_cmdline_user_args():

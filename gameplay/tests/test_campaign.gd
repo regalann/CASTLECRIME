@@ -97,13 +97,10 @@ func test_giant_leaves_during_the_heist() -> void:
 	stage.queue_free()
 
 func _start_heist(director: GameDirector, day: int) -> bool:
-	check("%d. gün: şato kuruldu" % day, await _until(func() -> bool:
-		return main.world.castles.is_loaded(day) and not main.world.is_waiting()))
-	# Host'un isteği, arkadaş da şatoyu yükleyene kadar geri çevrilir.
-	var started := await _until(func() -> bool:
-		EventBus.phase_advance_requested.emit()
-		return director.state.phase == EventBus.Phase.HEIST)
-	check("%d. gün: soygun başladı" % day, started and director.state.day == day)
+	check("%d. gün: üsteler" % day, await _until(func() -> bool:
+		return main.world.castles.is_loaded(Castles.HIDEOUT) and not main.world.is_waiting()))
+	var started := await MainBot.start_heist(main)
+	check("%d. gün: soygun başladı" % day, started and director.state.day == day and main.world.castles.is_loaded(day))
 	return started
 
 func _win_all_days(players: int) -> void:

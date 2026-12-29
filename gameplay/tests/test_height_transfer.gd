@@ -189,10 +189,13 @@ func test_leaving_giver_stays_short() -> void:
 	near("dönen kaldığı boydan sürer", a.height, giver, 0.01)
 	near("toplam korunur", host.total_height(), Tuning.HEIGHT_BASE * 3)
 
-func test_new_day_resets() -> void:
-	give(1, 2)
-	await frames(30)
-	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
-	await frames(5)
-	for body: PlayerBody in [a, b, c]:
-		equal("yeni günde boy başa döner", body.height, Tuning.HEIGHT_BASE)
+## Soygundan üsse dönünce de üste denenen boylarla yola çıkınca da herkes 1,85 m olur.
+func test_new_day_and_the_road_reset() -> void:
+	for phase: EventBus.Phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL]:
+		give(1, 2)
+		await frames(30)
+		check("boy geçti", b.height > Tuning.HEIGHT_BASE)
+		EventBus.phase_changed.emit(phase, 2)
+		await frames(5)
+		for body: PlayerBody in [a, b, c]:
+			equal("%s: boy başa döner" % EventBus.Phase.find_key(phase), body.height, Tuning.HEIGHT_BASE)

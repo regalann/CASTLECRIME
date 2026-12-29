@@ -37,8 +37,7 @@ func _host_on(day: int) -> Creatures:
 	main.save_path = SAVE
 	await frames(2)
 	Net.host("Ada")
-	check("host şatoda", await _until(func() -> bool: return not main.world.is_waiting()))
-	EventBus.phase_advance_requested.emit()
+	check("soygun başladı", await MainBot.start_heist(main))
 	return main.world.get_node("Creatures")
 
 ## Arkadaşın oyununu açar; canlıları kurunca gördüklerini döndürür, olmazsa boş.
