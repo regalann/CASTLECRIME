@@ -565,6 +565,7 @@ func test_hands_ride_on_moving_door() -> void:
 	view.set_process(false)
 	EventBus.hide_held.emit(4, 1, Vector3(0, 1.3, -0.48))
 	_animate(view, 1.0)
+	near("eller motorun kare hızına bakmadan kapağa varır", view._shut, 1.0, 0.001)
 	var before := [_bone(view, HumanRig.L_HAND), _bone(view, HumanRig.R_HAND)]
 	leaves[0].rotation.y = -0.3
 	view.animate(0.001)
@@ -604,6 +605,22 @@ func test_hides_upright_in_wardrobe() -> void:
 		_animate(view, 1.0)
 		check("%.2f m: çıkınca yine çömelik" % height, view.crouch > 0.2)
 		body.free()
+
+## Askıdan seçilen şapka kazağın rengini değiştirmez; aynı şapka yeniden kurulmaz.
+func test_wears_the_hat_from_the_rack() -> void:
+	var view := _view(_thief(1.75))
+	view.dress(1)
+	equal("seçmeyen kendi sırasının şapkasını takar", view.hat, ThiefView.HATS[1])
+	var first := view._hat_node
+	EventBus.lobby_changed.emit()
+	view.dress(1)
+	check("lobide başka bir şey değişince şapkası yerinde kalır", view._hat_node == first)
+	view.dress(1, 4)
+	equal("askıdan seçilen", view.hat, ThiefView.HATS[4])
+	equal("rengi aynı", view.color, ThiefView.COLORS[1])
+	equal("başında tek şapka var", view.bone_socket(&"Head").get_children(), [view._hat_node])
+	await get_tree().create_timer(ThiefView.HAT_POP + 0.2).timeout
+	near("başına oturur", view._hat_node.scale.x, 1.0, 0.01)
 
 ## Yatağın altında her boyda yere serilir, başı gövdenin durduğu noktadadır. Bakınırken yalnızca başı döner, şapkası oraya sığmaz.
 func test_lies_flat_under_the_bed() -> void:
