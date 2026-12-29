@@ -12,6 +12,8 @@ const DESIGN_WIDTH_MIN := 1900.0
 ## Gecenin başındaki varış ve gün sonu filmini oynatan düğümün grubu (visuals/finale/finale.gd). Film sürerken
 ## görünürdür. Yoksa gösterge ve sonuç ekranı hemen açılır.
 const FINALE := &"finale"
+## Ana menünün arkasındaki gecenin grubu (visuals/). Sahnesi hazır olunca görünür, oda açılınca kapanır.
+const MENU_VIEW := &"menu_view"
 ## Soygun biterken basılan son tuşlar filmi geçmesin.
 const SKIP_AFTER := 0.7   # sn
 
@@ -110,9 +112,11 @@ func _ready() -> void:
 		_find_table())
 	hud.cards.seated_changed.connect(_show_screen)
 
+	settings.visibility_changed.connect(_watch_menu_view)
 	_fit()
 	_sync_roster()
 	_show_screen()
+	_watch_menu_view.call_deferred()
 
 
 ## Pencere kipi değişince açılış resmi silinir. Menünün uzun süren ilk karesi çizilmeden değiştirilirse
@@ -185,6 +189,18 @@ func _watch_finale() -> void:
 	var finale := _finale()
 	if finale and not finale.visibility_changed.is_connected(_show_screen):
 		finale.visibility_changed.connect(_show_screen)
+
+
+## Duvarın yerine geçen gece. Ayarlar onun üstüne perdeyle açılır, o sırada menünün kelimeleri araya karışmaz.
+func _watch_menu_view() -> void:
+	var view := get_tree().get_first_node_in_group(MENU_VIEW) as CanvasLayer
+	if view and not view.visibility_changed.is_connected(_watch_menu_view):
+		view.visibility_changed.connect(_watch_menu_view)
+	var over := view != null and view.visible
+	main_menu.over_scene = over
+	settings.over_scene = over
+	keys.over_scene = over
+	main_menu.modulate.a = 0.0 if over and settings.visible else 1.0
 
 
 func _show_arrival() -> void:

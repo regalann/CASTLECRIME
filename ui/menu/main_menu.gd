@@ -1,11 +1,13 @@
 class_name MainMenu
 extends MenuScreen
-## Açılış: raftaki başlık, ipte sallanan ad levhası, altta seçenekler.
+## Açılış: raftaki başlık, ipte sallanan ad levhası, altta seçenekler. Menünün gecesi (visuals/) hazır olunca duvar
+## silinir, hazır değilse ya da hiç yoksa duvar kalır.
 
 signal settings_requested
 signal quit_requested
 
-const SHELF := 546.0
+const SHELF := 350.0       # rafın ekranın tepesinden uzaklığı; altındaki geniş yer arkadaki sahnenindir
+const WALL_FADE := 0.7     # sn
 ## Enter'a üst üste basan, başlayan bağlantıyı hemen iptal etmesin.
 const DEAF := 600   # ms
 
@@ -14,30 +16,40 @@ var name_edit := StretchEdit.new()
 var address_edit := StretchEdit.new()
 ## Sol üst köşede; dil ayarlara girmeden değişsin.
 var language := LanguagePick.new()
+## Arkada menünün gecesi var.
+var over_scene := false:
+	set(value):
+		if over_scene == value:
+			return
+		over_scene = value
+		if _fade:
+			_fade.kill()
+		if value and visible:
+			_fade = create_tween()
+			_fade.tween_property(backdrop, ^"wall", 0.0, WALL_FADE)
+		else:
+			backdrop.wall = 0.0 if value else 1.0
 
 var _session: UiSession
 var _joining := false
 var _message := &""
 var _connect_began := 0
+var _fade: Tween
 
 
 func _init() -> void:
 	super()
-	backdrop.shelf_height = SHELF
+	resized.connect(func() -> void: backdrop.shelf_height = size.y - SHELF)
 	title.anchor_right = 1.0
-	title.anchor_top = 1.0
-	title.anchor_bottom = 1.0
-	title.offset_top = -SHELF - 370.0
-	title.offset_bottom = -SHELF
+	title.offset_top = SHELF - 270.0
+	title.offset_bottom = SHELF
 	add_child(title)
 	for edit: StretchEdit in [name_edit, address_edit]:
 		add_child(edit)
 		edit.anchor_left = 0.5
 		edit.anchor_right = 0.5
-		edit.anchor_top = 1.0
-		edit.anchor_bottom = 1.0
-		edit.offset_top = -SHELF + 92.0
-		edit.offset_bottom = -SHELF + 154.0
+		edit.offset_top = SHELF + 92.0
+		edit.offset_bottom = SHELF + 154.0
 		edit.text_submitted.connect(func(_text: String) -> void: menu.grab_focus())
 	address_edit.text_submitted.connect(func(address: String) -> void:
 		if address.strip_edges() != "":
@@ -150,4 +162,4 @@ func _draw() -> void:
 	var version := StretchType.upper(version_text())
 	StretchType.draw(self, version, Vector2(size.x - 40.0 - StretchType.width(version, 24.0, _text), size.y - 24.0), 24.0, _text)
 	if _message != &"":
-		_write(tr(_message), Vector2(size.x * 0.5, size.y - SHELF + 208.0), 32.0, _note)
+		_write(tr(_message), Vector2(size.x * 0.5, SHELF + 208.0), 32.0, _note)
