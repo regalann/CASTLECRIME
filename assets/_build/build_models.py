@@ -11,17 +11,22 @@ sys.path.insert(0, str(HERE))
 
 import bpy
 
+import birds
 import castle_02_03
 import castle_04_07
 import castle_08_10
+import cats
 import characters
 import colliders
 import creatures
+import dragon
 import entry_items
 import game_corner
 import glb_tools as glb
 import hideout
 import mill
+import mouse
+import pelt
 import props
 import shapes
 import treasure
@@ -33,6 +38,7 @@ ASSETS = HERE.parent
 def export(folder: str, name: str, make) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     shapes.MATERIALS.clear()
+    pelt.TEXTURES = ASSETS / "textures"
     for texture in ("palette", "dungeon_texture", "cards"):
         bpy.data.images.load(str(ASSETS / "textures" / f"{texture}.png")).name = texture
     parts = make()
@@ -58,12 +64,12 @@ def main() -> None:
     jobs = {(folder, name): make for module in (props, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, entry_items)
             for folder, group in module.CATALOG.items() for name, make in group.items()}
     jobs |= {("characters", name): make for name, make in characters.hats().items()}
-    for make in (characters.thief, characters.owner, characters.cat, characters.cat_sleeping):
+    for make in (characters.thief, characters.owner, cats.cat, cats.cat_sleeping):
         jobs[("characters", make.__name__)] = make
-    jobs[("characters", "cat_black")] = lambda: characters.cat("charcoal", "black")
+    jobs[("characters", "cat_black")] = lambda: cats.cat(cats.TUXEDO, "cat_black")
     for castle in filter(None, characters.OUTFITS):
         jobs[("characters", f"owner_{castle}")] = lambda castle=castle: characters.owner(castle)
-    jobs |= {("characters", name): make for name, make in creatures.CATALOG.items()}
+    jobs |= {("characters", name): make for name, make in (creatures.CATALOG | birds.CATALOG | dragon.CATALOG | mouse.CATALOG).items()}
     wanted = set(sys.argv[1:])
     for (folder, name), make in jobs.items():
         if not wanted or name in wanted:
