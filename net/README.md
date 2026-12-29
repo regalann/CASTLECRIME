@@ -20,10 +20,11 @@ Testler: `tests/run.sh net/tests`. Oturum testleri (`NetSessionCase`) gerçek is
 
 ### Steam
 
-GodotSteam eklentisi depoda yoktur ve `addons/godotsteam/` commit edilmez: içindeki `steam_api64.dll` Valve'ındır. Valve bunu yalnızca [Steamworks sözleşmesini](https://partner.steamgames.com/documentation/sdk_access_agreement) kabul eden geliştiricinin kendi oyunuyla birlikte dağıtmasına izin verir, depomuz ise herkese açık. Kurmak için Godot'da **AssetLib** sekmesinde "GodotSteam GDExtension 4.4+" aranıp indirilir ve editör yeniden başlatılır. Steam açıkken oyun kendiliğinden bağlanır; eklenti yoksa veya Steam kapalıysa her şey adresle çalışmayı sürdürür.
+GodotSteam eklentisi depoda yoktur ve `addons/godotsteam/` commit edilmez: içindeki `steam_api64.dll` Valve'ındır. Valve bunu yalnızca [Steamworks sözleşmesini](https://partner.steamgames.com/documentation/sdk_access_agreement) kabul eden geliştiricinin kendi oyunuyla birlikte dağıtmasına izin verir, depomuz ise herkese açık. Kurmak için Godot'da **AssetLib** sekmesinde "GodotSteam GDExtension 4.4+" aranıp indirilir ve editör yeniden başlatılır. Steam açıkken (oyundan sonra açılsa da) oyun kendiliğinden bağlanır; eklenti yoksa veya Steam kapalıysa her şey adresle çalışmayı sürdürür.
 
 - Oyun Steam'e kaydedilene kadar Valve'ın deneme numarası (480) kullanılır, arkadaşların seni "Spacewar" oynuyor görür. İki kişide de oyun açık olmalı ve iki ayrı Steam hesabı gerekir. Kendi numaramız `NetConfig.STEAM_APP_ID`'ye yazılır.
-- **Gerçek Steam ile henüz denenmedi.** Testler sahte bir Steam kullanır (`FakeSteam`); çağrıların adı, girdileri ve sabitleri 4.24 sürümünün kendisiyle karşılaştırıldı.
+- **Gerçek Steam ile henüz denenmedi.** Testler sahte bir Steam kullanır (`FakeSteam`); çağrıların adı, girdileri, sabitleri ve `getFriendGamePlayed` cevabının alanları 4.24 sürümünün kendisiyle karşılaştırıldı.
+- 480 numarasını başka oyunlar da dener; odamızın üstüne `game=CASTLECRIME` yazılır, listeye yalnızca böyle odalar girer.
 
 ## Arayüz için (`ui/`)
 
@@ -38,7 +39,9 @@ GodotSteam eklentisi depoda yoktur ve `addons/godotsteam/` commit edilmez: için
 | `state`, `is_online()`, `is_host()`, `my_id()` | `is_host()` bağlantı yokken de doğrudur |
 | `steam.is_ready()` | Steam düğmeleri yalnızca bu doğruyken gösterilir |
 | `steam.host()` | Steam'de oda kurar; ad Steam'den gelir, sonrası `host(ad)` ile aynıdır |
-| `steam.can_invite()`, `steam.invite()` | Odadayken Steam'in arkadaş davet penceresi |
+| `steam.rooms`, `steam.rooms_changed`, `steam.join(lobi)` | Steam arkadaşlarının girilebilecek odaları (lobi kimliği -> arkadaşın adı), iki saniyede bir tazelenir; girmek için davet gerekmez. Durumu gizli veya çevrimdışı görünen arkadaşınki listelenmez |
+| `steam.is_closed()` | Eklenti var ama Steam kapalı; Steam açılınca oyun kendiliğinden bağlanır |
+| `steam.can_invite()`, `steam.invite()` | Odadayken Steam'in arkadaş davet penceresi; Steam oyunun üstüne çizemiyorsa `can_invite()` yanlıştır |
 
 | `EventBus` sinyali | |
 |---|---|
