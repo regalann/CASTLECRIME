@@ -9,7 +9,7 @@ import numpy as np
 
 import glb_tools as glb
 from props import ASSETS
-from shapes import Part, ball, cylinder
+from shapes import Part, Vector, ball, cylinder
 
 HALF = pi / 2
 HIGH = 2.55
@@ -18,6 +18,14 @@ HIGH = 2.55
 def disc(radius, thick, at, sides=20, bevel=0.0):
     """Yüzü -Y'ye bakan yuvarlak; at, arka yüzün ortasıdır."""
     return cylinder(radius, thick, at, sides, (HALF, 0, 0), bevel)
+
+
+def hoop(profile, sides=16):
+    """Ortası boş çember: kapalı (yarıçap, yükseklik) kesitini Z çevresinde döndürür."""
+    n = len(profile)
+    verts = [Vector((cos(a) * r, sin(a) * r, z)) for a in (2 * pi * k / sides for k in range(sides)) for r, z in profile]
+    faces = [[n * k + i, n * j + i, n * j + (i + 1) % n, n * k + (i + 1) % n] for k in range(sides) for j in ((k + 1) % sides,) for i in range(n)]
+    return verts, faces
 
 
 def gear_shape(teeth, radius, tooth):

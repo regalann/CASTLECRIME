@@ -530,21 +530,25 @@ def kitchen_stove():
     return [p]
 
 
-def chandelier():
-    """Başlangıç noktası tavandaki kanca, 1,2 m aşağı sarkar. flames gizlenirse söner."""
-    p, f = Part("chandelier"), Part("flames")
-    p.add(cylinder(0.02, 0.72, (0, 0, -0.72), 6), "iron", "metal")
+def chandelier(name="chandelier", drop=0.0):
+    """Başlangıç noktası tavandaki kanca, 1,05 m aşağı sarkar; drop: zincirin fazladan boyu. flames gizlenirse söner."""
+    p, f = Part(name), Part("flames")
+    p.add(cylinder(0.02, 0.72, (0, 0, -0.72 - drop), 6), "iron", "metal")
+    links = round(drop / 0.5)
+    for i in range(links):  # halkalarla birbirine bağlı çubuklar
+        p.add(cylinder(0.02, drop / links - 0.10, (0, 0, -drop * (i + 1) / links + 0.05), 6), "iron", "metal")
+        p.add(ring(0.042, 0.013, (0, 0, -drop * (i + 1) / links), 10, (HALF, 0, HALF * (i % 2)), 5), "gold", "metal")
     p.add(lathe([(0.09, -0.04), (0.09, 0.0)], 10), "iron", "metal")
-    p.add(ring(0.62, 0.035, (0, 0, -1.02), 16, tube_sides=6), "iron", "metal")
-    p.add(ball(0.07, (0, 0, -0.72), 8, 6), "gold", "metal")
+    p.add(ring(0.62, 0.035, (0, 0, -1.02 - drop), 16, tube_sides=6), "iron", "metal")
+    p.add(ball(0.07, (0, 0, -0.72 - drop), 8, 6), "gold", "metal")
     for i in range(8):
         a = 2 * pi * i / 8
         x, y = cos(a) * 0.62, sin(a) * 0.62
         if i % 2 == 0:
-            p.add(tube([(0, 0, -0.70), (x * 0.5, y * 0.5, -0.80), (x, y, -1.0)], 0.014, 5), "iron", "metal")
-        p.add(lathe([(0.02, 0), (0.05, 0.02), (0.045, 0.03)], 8, (x, y, -0.99)), "gold", "metal")
-        p.add(cylinder(0.026, 0.12, (x, y, -0.97), 8), "white")
-        f.add(lathe([(0, 0), (0.017, 0.022), (0, 0.07)], 6, (x, y, -0.845)), "yellow", "glow", flat=True)
+            p.add(tube([(0, 0, -0.70 - drop), (x * 0.5, y * 0.5, -0.80 - drop), (x, y, -1.0 - drop)], 0.014, 5), "iron", "metal")
+        p.add(lathe([(0.02, 0), (0.05, 0.02), (0.045, 0.03)], 8, (x, y, -0.99 - drop)), "gold", "metal")
+        p.add(cylinder(0.026, 0.12, (x, y, -0.97 - drop), 8), "white")
+        f.add(lathe([(0, 0), (0.017, 0.022), (0, 0.07)], 6, (x, y, -0.845 - drop)), "yellow", "glow", flat=True)
     return [p, f]
 
 
@@ -927,8 +931,8 @@ CATALOG = {
     },
     "vehicles": {"getaway_van": getaway_van},
     "props": {
-        "chandelier": chandelier, "milk_bottle": milk_bottle, "cat_bowl_empty": lambda: cat_bowl(False),
-        "cat_bowl_milk": lambda: cat_bowl(True), "lantern": lantern, "loot_sack": loot_sack,
+        "chandelier": chandelier, "chandelier_long": lambda: chandelier("chandelier_long", 4.0), "milk_bottle": milk_bottle,
+        "cat_bowl_empty": lambda: cat_bowl(False), "cat_bowl_milk": lambda: cat_bowl(True), "lantern": lantern, "loot_sack": loot_sack,
         "cooking_pot": cooking_pot, "frying_pan": frying_pan, "cheese": cheese,
     },
 }
