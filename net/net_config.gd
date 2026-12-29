@@ -8,17 +8,19 @@ const MAX_HELLO_BYTES := 1024        # odaya girerken tanıtılan ad ve kimlik b
 ## Valve'ın herkese açık deneme numarası (Spacewar). Oyun Steam'e kaydedilince kendi numarası yazılır.
 const STEAM_APP_ID := 480
 
-const JOIN_TIMEOUT := 10.0           # sn, istemci bu sürede giremezse vazgeçer
-# sn, girerken host'tan bu kadar haber gelmezse bağlantı baştan kurulur; kabul haberinden sonra iki katı beklenir.
-# Kısaltma: odayı kuran bilgisayar yavaşsa her deneme bitmeden kesilir ve kimse giremez.
+const JOIN_TIMEOUT := 10.0           # sn, host'tan hiç cevap gelmezse istemci bu sürede vazgeçer
+# sn, yavaş bilgisayar bir şatoyu ilk kez çizerken bu kadar donabilir: ekran kartı olmayanda ilk şato 47, ikinci günün
+# şatosu 13 sn sürdü. Kapıda cevap vermiş host, odaya yeni giren ve yeni şatoya yeni geçen bu kadar beklenir.
+const FIRST_RUN_LIMIT := 60.0
+# sn, girerken host'tan bu kadar haber gelmezse bağlantı baştan kurulur. Host cevap verdikten sonraki her denemede ve
+# kabul haberinden sonra iki katına çıkar: yoksa donan bilgisayarda her deneme yarıda kesilir ve kimse giremez.
 const JOIN_RETRY := 3.0
 const GHOST_AFTER := 2.0             # sn, bu kadar susanın yerine kendisi geri gelebilir
 const SILENCE_LIMIT := 10.0          # sn, hareket paketi bu kadar kesilen düşer
-const FIRST_MOVE_LIMIT := 30.0       # sn, odaya yeni girene ilk hareketine kadar tanınan; oyunu ilk kez yükler
-# ENet'in kendi sınırı, ms. Kopanı yukarıdaki ikisi düşürür, bu yalnızca onların arkasında durur. Kısaltma: ENet
-# cevapsız her denemede beklemeyi ikiye katlar ve sınıra yeniden denemeden ÖNCE bakar. 10 saniyelik kesintiden
-# sonraki deneme 20. saniyeyi bulabilir; sınır ondan kısaysa ağı çoktan dönmüş oyuncu düşer.
-const PEER_TIMEOUT_MS := 30000
+# ENet'in kendi sınırı, ms. Kopanı yukarıdakiler düşürür, bu yalnızca onların arkasında durur. En uzununun iki katından
+# kısaltma: ENet cevapsız her denemede beklemeyi ikiye katlar ve sınıra yeniden denemeden ÖNCE bakar. 60 saniyelik
+# kesintiden sonraki deneme 120. saniyeyi bulabilir; sınır ondan kısaysa ağı çoktan dönmüş oyuncu düşer.
+const PEER_TIMEOUT_MS := 120000
 const NOTE_INTERVAL := 30.0          # sn, gecikme ve kayıp günlüğe bu arayla yazılır
 const GOODBYE_MS := 3000             # odadan çıkardığımız cevap vermezse bağlantı yeri bu sürede boşalır
 

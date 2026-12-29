@@ -102,6 +102,7 @@ func test_two_machines_agree() -> void:
 	equal("öbür istemci yerden aldı", item.holder, b)
 	await _wait(0.7)
 	await _in_hand("öbür istemcinin eşyası", b, a)
+	NetTestLink.settle(b)
 	OS.kill(pids.pop_back())
 	var end := Time.get_ticks_msec() + 25000
 	while Net.players.has(b) and Time.get_ticks_msec() < end:

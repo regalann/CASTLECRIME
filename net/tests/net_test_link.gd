@@ -29,6 +29,10 @@ static func free_port() -> int:
 	_given_ports.append(port)
 	return port
 
+## Oyuncu çoktan bu şatodaymış gibi: ilk kez çizerken donabilir diye tanınan süresi bitmiştir, susarsa çabuk düşer.
+static func settle(peer_id: int) -> void:
+	Net.movement._castle_ages[peer_id] = INF
+
 ## Cevap gelmezse null.
 func ask(peer_id: int, method: StringName, args: Array = [], wait := 10.0) -> Variant:
 	_next += 1

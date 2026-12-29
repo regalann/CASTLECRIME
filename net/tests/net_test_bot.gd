@@ -114,10 +114,15 @@ func report() -> Dictionary:
 		result.positions[id] = spawner.bodies[id].global_position
 	return result
 
+## Çoktan bu şatodaymışız gibi: host'a donabilir diye tanıdığımız süre bitmiştir.
+func settle() -> bool:
+	NetTestLink.settle(Net.HOST_ID)
+	return true
+
 ## Host'un ilk haberi, bizi duymasından biraz sonra varabilir; en çok 5 sn beklenir.
 func host_silence() -> float:
 	var deadline := Time.get_ticks_msec() + 5000
-	while Net.movement.silent_for(Net.HOST_ID) < 0.0 and Time.get_ticks_msec() < deadline:
+	while not Net.movement.has_heard(Net.HOST_ID) and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 	return Net.movement.silent_for(Net.HOST_ID)
 
