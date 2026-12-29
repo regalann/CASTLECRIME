@@ -31,11 +31,14 @@ static func many(mesh: Mesh, spots: Array[Transform3D], skin: Material = paint()
 	node.multimesh = MultiMesh.new()
 	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	node.multimesh.use_custom_data = not colors.is_empty()
+	# Vulkan bilmeyen eski kartlarda, rengi verilmeyen parça simsiyah çizilir.
+	node.multimesh.use_colors = node.multimesh.use_custom_data
 	node.multimesh.mesh = mesh
 	node.multimesh.instance_count = spots.size()
 	for i in spots.size():
 		node.multimesh.set_instance_transform(i, spots[i])
 		if colors:
+			node.multimesh.set_instance_color(i, Color.WHITE)
 			node.multimesh.set_instance_custom_data(i, colors[i % colors.size()].srgb_to_linear())
 	node.material_override = skin
 	if not shadows:

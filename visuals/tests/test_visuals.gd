@@ -236,6 +236,26 @@ class Obstacle extends Node3D:
 	var unwound := false
 	var sign_height := 1.0
 
+## Ekran kartı Vulkan bilmeyen bilgisayarda oyun yedek çiziciyle açılır. O çizici, kendi verisi olup rengi olmayan
+## tekrarlı parçaları simsiyah çizer, derinliği de başka aralıkta tutar.
+func test_old_cards_draw_the_same_game() -> void:
+	var grass := LowPoly.many(BoxMesh.new(), [Transform3D.IDENTITY], LowPoly.paint(), [Color.RED])
+	check("tekrarlı parçanın rengi yok", grass.multimesh.use_colors)
+	grass.free()
+	for path in _shaders("res://visuals"):
+		var code := FileAccess.get_file_as_string(path)
+		if "hint_depth_texture" in code:
+			check("%s derinliği ortak yoldan okumuyor" % path.get_file(), "depth.gdshaderinc" in code and "solid_at(" in code)
+
+func _shaders(folder: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for name in ResourceLoader.list_directory(folder):
+		if name.ends_with("/"):
+			out.append_array(_shaders(folder.path_join(name.trim_suffix("/"))))
+		elif name.ends_with(".gdshader"):
+			out.append(folder.path_join(name))
+	return out
+
 func test_obstacles_wear_their_mood() -> void:
 	var squad: Array[Obstacle] = []
 	for i in 2:

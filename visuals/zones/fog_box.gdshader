@@ -4,6 +4,8 @@ shader_type spatial;
 // Yanları `soft` metrede dağılır; oyundaki sınır bu payın ortasındadır.
 render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
+#include "res://visuals/materials/depth.gdshaderinc"
+
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 uniform vec3 color : source_color = vec3(0.42, 0.66, 0.34);
 uniform vec3 half_size = vec3(1.0);
@@ -35,9 +37,7 @@ void fragment() {
 	float far = length(ray);
 	ray /= far;
 
-	float depth = texture(depth_texture, SCREEN_UV).r;
-	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
-	float solid = length(view.xyz / view.w);
+	float solid = length(solid_at(SCREEN_UV, texture(depth_texture, SCREEN_UV).r, INV_PROJECTION_MATRIX));
 
 	vec3 inverse_ray = 1.0 / (ray + vec3(1e-5));
 	vec3 a = (-half_size - eye) * inverse_ray;

@@ -11,6 +11,8 @@ const DAWN_AIR := Color("c98ba0")
 const DAWN_FOG := Color("b97f86")
 const SUN := Color("ffd98a")
 const SUN_SIZE := 0.10     # rad, yarıçapı
+## Vulkan bilmeyen eski kartların çizicisinde gölge düşüren ışıklar üst üste daha parlak biner; avlu gündüze dönmesin.
+const OLD_CARD_MOON := 0.55
 
 var theme: CastleTheme
 var environment := Environment.new()
@@ -32,6 +34,7 @@ var sunk := 0.0:
 		_mix()
 
 var _sky := ShaderMaterial.new()
+var _moon_share := OLD_CARD_MOON if is_old_card() else 1.0
 
 func _ready() -> void:
 	var world := WorldEnvironment.new()
@@ -70,6 +73,10 @@ func _ready() -> void:
 	environment.volumetric_fog_length = 40.0
 	environment.volumetric_fog_ambient_inject = 0.2
 
+## Ekran kartı Vulkan bilmiyor, oyun yedek çiziciyle açıldı.
+static func is_old_card() -> bool:
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
 ## Yeni şatonun havası; gece baştan başlar.
 func use_theme(value: CastleTheme) -> void:
 	theme = value
@@ -100,7 +107,7 @@ func _mix() -> void:
 	if _sky.get_shader_parameter(&"dawn") != dawn:
 		_sky.set_shader_parameter(&"dawn", dawn)
 	moon.light_color = theme.moonlight.lerp(DAWN_LIGHT, dawn)
-	moon.light_energy = theme.moonlight_energy * lerpf(1.0, 1.5, dawn)
+	moon.light_energy = theme.moonlight_energy * _moon_share * lerpf(1.0, 1.5, dawn)
 	environment.ambient_light_color = theme.ambient.lerp(DAWN_AIR, dawn * 0.55)
 	environment.ambient_light_energy = theme.ambient_energy * lerpf(1.0, 1.25, alarm) * lerpf(1.0, 1.3, dawn)
 	environment.fog_light_color = theme.fog.lerp(DAWN_FOG, dawn * 0.6).lerp(UNDERWATER_COLOR, sunk)

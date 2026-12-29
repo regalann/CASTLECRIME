@@ -33,6 +33,8 @@ Kalite ekran kartına göre kendisi seçilir (tümleşik kartta düşük), oyun 
 | `MEDIUM` (varsayılan) | 5 | var | 2x | yok |
 | `HIGH` | 9 | var | 4x | var |
 
+**Eski kart.** Vulkan bilmeyen ekran kartında oyun kendiliğinden yedek çiziciyle açılır (`CastleAir.is_old_card()`); orada kalite düşükten başlar, ay kısılır. Denemek için: `godot --rendering-method gl_compatibility --rendering-driver opengl3`. O çizicide iki şey farklıdır: derinlik okuyan gölgelendirici `materials/depth.gdshaderinc` içindeki `solid_at`i kullanır, kendi verisi olan tekrarlı parçaya (`MultiMesh`) renk de verilir. Yoksa su bembeyaz, ot simsiyah çizilir.
+
 Gölge, oyuncunun önündeki en yakın alevlere verilir. Seçilen alevin gölgesi yarım saniyede koyulaşır, bırakılanınki açılır (`castle_lights.gd`): bir anda yer değiştirince yürürken oda sıçrardı. Görüntü başka bir kameraya atlayınca `cut_to(kamera)` çağır; gölgeler beklemeden o kameranın önüne geçer, `null` oyuncunun gözüne döndürür.
 
 Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles.keep`), oyun açılırken hepsi bir kez menünün arkasında oynar (`effects/rehearsal.gd`). İlk çizilişte derlenen gölgelendirici oyunu böylece soygunun ortasında takmaz. Yeni bir efekt eklersen provaya da ekle.

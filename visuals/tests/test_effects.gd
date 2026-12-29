@@ -344,6 +344,10 @@ func test_the_lantern_leaks_under_closed_doors() -> void:
 	check("duvar kalkınca sızmıyor", await leak.call(Vector3(0, 1.1, -1.6)) > 0.8)
 	door.state = Door.OPEN
 	near("açık kapı", await leak.call(Vector3(0, 1.1, -1.6)), 0.0)
+	# Şato kalkarken kapı fenerden önce silinebilir.
+	door.free()
+	glow._process(0.1)
+	check("silinen kapıdan sonra şerit kaldı", not strip.visible)
 
 ## Kamera arkadaşının kafasına girince içini değil arkasındakini görür; burun buruna duran arkadaş görünür kalır.
 func test_a_friend_around_the_eye_turns_clear() -> void:

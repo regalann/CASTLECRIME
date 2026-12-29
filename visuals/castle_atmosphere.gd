@@ -57,7 +57,7 @@ var _dressing: Node3D
 func _ready() -> void:
 	add_to_group(GROUP)
 	if auto_quality:
-		quality = quality_for(RenderingServer.get_video_adapter_type())
+		quality = Quality.LOW if CastleAir.is_old_card() else quality_for(RenderingServer.get_video_adapter_type())
 	get_viewport().use_occlusion_culling = true
 	add_child(air)
 	EventBus.castle_ready.connect(_on_castle_ready)
