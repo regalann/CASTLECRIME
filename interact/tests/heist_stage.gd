@@ -4,6 +4,7 @@ extends Node3D
 ## özellikleriyle aranır ki seviye planı değişince testler kırılmasın.
 
 const CASTLE := "res://levels/castles/castle_01.tscn"
+const HIDEOUT := "res://levels/castles/hideout.tscn"
 const PLAIN := preload("res://player/player.tscn")
 const THIEF := preload("res://animation/thief_player.tscn")   ## oyundaki gibi, hareketli modeliyle
 
@@ -14,6 +15,8 @@ var log: Array = []
 var castles: CastleLoader
 var spawner: NetPlayerSpawner
 var path := CASTLE
+var save_path := ""      ## verilirse oyun üsten, gerçek kasa ve kurallarla yürür
+var rules: GameDirector
 
 func _init() -> void:
 	interaction.name = "Interaction"
@@ -43,6 +46,7 @@ func go_online(is_host: bool) -> void:
 	castles = CastleLoader.new()
 	castles.name = "Castles"
 	castles.scene_for_day = func(_day: int) -> String: return path
+	castles.hideout_scene = HIDEOUT if save_path else ""
 	castles.loaded.connect(func(_day: int) -> void: level = castles.castle)
 	add_child(castles)
 	spawner = NetPlayerSpawner.new()
@@ -53,13 +57,39 @@ func go_online(is_host: bool) -> void:
 		point.position = Vector3(12.0 + (i % 2) * 8.0, 0.0, 31.5 + i)
 		spawner.add_child(point)
 	add_child(spawner)
-	if is_host:
+	if save_path:
+		rules = GameDirector.new()
+		rules.name = "Rules"
+		rules.save_path = save_path
+		rules.castles = castles
+		add_child(rules)
+	elif is_host:
 		EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
-		while level == null:
-			await get_tree().process_frame
+	while is_host and level == null:
+		await get_tree().process_frame
 
 func open(scene := CASTLE, day := 1) -> void:
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, day)
+	await _build(scene, day)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, day)
+	await steps(2)
+
+## Soygundan dönen ekip gibi: kasanın haberi üs kurulmadan önce gelir.
+func open_hideout(state: Dictionary) -> void:
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, state.castle)
+	EventBus.hideout_changed.emit(state)
+	await _build(HIDEOUT, Castles.HIDEOUT)
+	await steps(2)
+
+## Üsten şatoya, getirilen aletlerle.
+func travel(state: Dictionary, scene := CASTLE, day := 1) -> void:
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, day)
+	EventBus.hideout_changed.emit(state)
+	await _build(scene, day)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, day)
+	await steps(2)
+
+func _build(scene: String, day: int) -> void:
 	if level:
 		level.free()
 	level = (load(scene) as PackedScene).instantiate()
@@ -67,8 +97,12 @@ func open(scene := CASTLE, day := 1) -> void:
 	add_child(level)
 	await level.wait_navigation()
 	EventBus.castle_ready.emit(day)
-	EventBus.phase_changed.emit(EventBus.Phase.HEIST, day)
-	await steps(2)
+
+## hideout_changed'in taşıdığı; verilmeyenler yeni başlamış ekibinki.
+static func hideout_state(over := {}) -> Dictionary:
+	var state := { "money": 0, "upgrades": {}, "tools": [], "castle": 1, "open": 1 }
+	state.merge(over, true)
+	return state
 
 func steps(n: int) -> void:
 	for i in n:
