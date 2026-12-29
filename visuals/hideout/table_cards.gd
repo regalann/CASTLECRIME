@@ -124,9 +124,8 @@ func _take(view: Dictionary, last: Dictionary) -> void:
 		_leave(paper, home, HOLD)
 	_papers.clear()
 	if not batak and last.won == &"pisti":
-		var middle := to_global(_spots[&"pile"].origin + Vector3.UP * 0.06)
-		Particles.flash(self, middle, 0.5, GOLD)
-		Particles.burst(self, middle, 14, 0.9, Particles.star_mesh(0.05), GOLD, 1.8, 3.0)
+		# Ortadaki kâğıtların üstünü kapatmasın; kimin yaptığı da belli olur.
+		Particles.burst(self, to_global(_hand(taker).origin + Vector3.UP * HAND_UP), 14, 0.9, Particles.star_mesh(0.05), GOLD, 1.8, 3.0)
 
 ## Ortada olması gerekenler. Yeni kâğıt atılınca bekleyenler hemen gider, üst üste binmezler.
 func _place(view: Dictionary, sudden: bool) -> void:
