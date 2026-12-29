@@ -971,6 +971,17 @@ func _test_echo(chats: Array[VoiceChat], ids: Array[int]) -> void:
 	echoes[0].cancel()
 	await get_tree().create_timer(0.1).timeout
 	check("örtü atılınca hemen susar", not echoes[2].speaker.talking and echoes[0].state == VoiceEcho.State.IDLE)
+
+	# Soygun sürerken odaya giren arkadaş şatoyu daha kurmadı: onda papağan yok, günlüğe hata yazılmamalı.
+	echoes.pop_back().queue_free()
+	_talk(talker, 0.4, -28.0, null)
+	await get_tree().create_timer(0.2).timeout
+	echoes[0].hear(ids[1], 0.6)
+	await get_tree().create_timer(0.8).timeout
+	check("papağanı daha kurmayan beklenmez, ötekiler duyar", echoes[0].state == VoiceEcho.State.TALKING
+			and echoes[1].speaker.talking)
+	echoes[0].cancel()
+	await get_tree().create_timer(0.1).timeout
 	for echo in echoes:
 		echo.queue_free()
 	await get_tree().process_frame
