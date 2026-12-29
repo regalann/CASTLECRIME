@@ -21,19 +21,23 @@ BİRLİKTE OYNAMAK
   sıradaki bölüme bakın.
 
 AYRI EVLERDEN OYNAMAK
-1. Herkes ücretsiz Radmin VPN programını kursun: www.radmin-vpn.com
-2. Orada bir kişi "Ağ oluştur"a (Create network) basıp ağın adını ve
-   parolasını yalnızca oynayacaklara versin. Ötekiler "Ağa giriş yap"a
-   (Join network) basıp aynı adı ve parolayı yazsın.
-3. Oda kuran, Windows sorunca hem özel hem ortak ağlar için izin versin.
-4. Ötekiler oyunda "Katıl"a basıp oda kuranın ekranında "Uzaktakiler için
-   adres" diye yazan adresi yazsın. Bu adres 26 ile başlar, oda kuranın
-   Radmin penceresinde de yazar.
+1. Bir kişi "Oyun kur"a bassın. Windows sorunca hem özel hem ortak ağlar için
+   izin versin.
+2. Oyun, dışarıdan girilebilsin diye o kişinin modeminde bir kapı açar. Birkaç
+   saniye sonra Esc'ye, "Adresi kopyala"ya basıp adresi arkadaşlarına
+   göndersin. Bu, evinin internet adresidir: yalnızca oynayacaklara versin.
+3. Ötekiler "Katıl"a basıp adresi yapıştırsın (Ctrl+V).
+Oda kuranın ekranında "İnternet adresi yok" yazarsa odayı başka biriniz kursun.
+Hiçbirinizde olmazsa iki yol daha var:
+- Oda kuranın modem ayarlarında UPnP'yi açın. Orada UPnP yoksa UDP 24565
+  numaralı bağlantı noktasını onun bilgisayarına yönlendirin; ötekiler onun
+  internet adresini (IP) yazar.
+- Herkes ücretsiz Radmin VPN programını kursun: www.radmin-vpn.com. Orada bir
+  kişi "Ağ oluştur"a (Create network) bassın, ötekiler "Ağa giriş yap"a (Join
+  network) basıp aynı ad ve parolayla girsin. Oda kuranın ekranında 26 ile
+  başlayan bir adres çıkar, onu yazın.
 Odayı, internetinin yükleme hızı en yüksek olan kursun. Beş kişi için en az
 3 Mbit/sn gerekir, azsa sesler kesilir. İki kişiye her internet yeter.
-Radmin kurmak istemezseniz oda kuranın modeminde UDP 24565 numaralı bağlantı
-noktası onun bilgisayarına yönlendirilmeli. Ötekiler onun internet adresini
-(IP) yazar.
 
 DEĞİRMEN
 - Ekibin üssü burası: oyun burada başlar, her soygundan sonra buraya dönülür.

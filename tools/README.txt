@@ -23,18 +23,24 @@ PLAYING TOGETHER
   Esc menu. In different houses, see below.
 
 PLAYING FROM DIFFERENT HOUSES
-1. Everyone installs the free program Radmin VPN: www.radmin-vpn.com
-2. There, one player clicks "Create network" and gives its name and password
-   only to the people who will play. The others click "Join network" and type
-   the same name and password.
-3. When Windows asks, the host allows both private and public networks.
-4. In the game, the others click "Join" and type the address shown on the
-   host's screen under "Address for friends far away". It starts with 26 and
-   is also in the host's Radmin window.
+1. One player clicks "Host". When Windows asks, allow both private and public
+   networks.
+2. The game opens a port on that player's router so friends can get in. After
+   a few seconds, press Esc, click "Copy address" and send the address to your
+   friends. It is your home's internet address: only give it to people who
+   will play.
+3. The others click "Join" and paste the address (Ctrl+V).
+If the host's screen says "No internet address", let another friend host. If
+it says so for all of you, there are two more ways:
+- Turn on UPnP in the host's router settings. If the router has no UPnP,
+  forward UDP port 24565 to the host's computer; the others type the host's
+  internet (IP) address.
+- Everyone installs the free program Radmin VPN: www.radmin-vpn.com. There,
+  one player clicks "Create network" and the others click "Join network" with
+  the same name and password. An address starting with 26 appears on the
+  host's screen. Type that one.
 The player with the fastest upload should host. Five players need at least
 3 Mbit/s, or voices cut out. For two players any connection will do.
-If you don't want Radmin, the host's router must forward UDP port 24565 to
-the host's computer. The others type the host's internet (IP) address.
 
 THE MILL
 - This is your hideout. The game starts here and you come back after every
