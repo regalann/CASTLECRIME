@@ -87,13 +87,15 @@ def wrap(x, length):
 
 # --- Perde ---
 
-def pitch(x, ratio):
-    """Bant gibi: hızlanan ses incelir. ratio tek sayı ya da ses boyunca eğri olabilir."""
+def pitch(x, ratio, over=None):
+    """Bant gibi: hızlanan ses incelir. ratio tek sayı ya da eğri olabilir; eğri çıkan sesin tamamına,
+    over verilirse ilk o kadar saniyesine yayılır, sonra son değerinde kalır."""
     if np.isscalar(ratio):
         at = np.arange(0, len(x) - 1, ratio)
     else:
-        curve = np.interp(np.linspace(0, 1, len(x) * 4), np.linspace(0, 1, len(ratio)), ratio)
-        at = np.cumsum(curve)
+        points = np.linspace(0, 1, len(ratio))
+        length = len(x) / np.interp(np.linspace(0, 1, 1000), points, ratio).mean() if over is None else over * SR
+        at = np.cumsum(np.interp(np.arange(len(x) / min(ratio)) / length, points, ratio))
         at = at[at < len(x) - 1]
     if np.max(ratio) > 1.05:
         x = lowpass(x, min(SR * 0.47 / np.max(ratio), SR * 0.47))

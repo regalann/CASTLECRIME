@@ -281,7 +281,7 @@ def _wah(syllables):
         x = vsco(f"Brass/OldTrombone/Sustain/Trombone_Sustain_{names[root]}_v5_1.wav")
         x = x[np.argmax(np.abs(x) > np.abs(x).max() * 0.2) :][: seconds(duration * 2.2 + 0.1)]
         bend = np.array([p0 - 1.5, p0, (p0 + p1) / 2, p1, p1 - 0.7]) - root
-        x = pitch(x, 2 ** (bend / 12))[: seconds(duration)]
+        x = pitch(x, 2 ** (bend / 12), duration)[: seconds(duration)]
         t = duration
         track = [(0, 290, 650, 0.05), (t * 0.3, 290 + 430 * opening, 650 + 560 * opening, opening),
                  (t * 0.7, 270 + 400 * opening, 650 + 480 * opening, opening * 0.85), (t, 280, 620, 0.05)]

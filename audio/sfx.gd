@@ -73,13 +73,25 @@ func play_flat(cue: StringName, volume_db := 0.0, pitch := 1.0) -> void:
 		push_error("Bilinmeyen ses: %s" % cue)
 		return
 	played.emit(cue, Vector3.INF, volume_db, pitch)
+	# Boş oynatıcı varsa o çalar: kaçan kamyonetin sekiz saniyelik sesini düğme tıkları kesmesin.
+	for i in FLAT_VOICES:
+		if not _flat[_next_flat].playing:
+			break
+		_next_flat = (_next_flat + 1) % FLAT_VOICES
 	var voice := _flat[_next_flat]
 	_next_flat = (_next_flat + 1) % FLAT_VOICES
+	voice.set_meta(&"cue", cue)
 	voice.stream = bank.pick(cue)
 	voice.volume_db = volume_db
 	voice.pitch_scale = pitch * bank.random_pitch(cue)
 	voice.bus = &"Interface" if cue.begins_with("ui/") else &"Effects"
 	voice.play()
+
+## Adı böyle başlayan yönsüz sesleri susturur.
+func hush(prefix: String) -> void:
+	for voice in _flat:
+		if voice.playing and String(voice.get_meta(&"cue")).begins_with(prefix):
+			voice.stop()
 
 ## Bir düğümü izleyen, dönen ses. Düğüm silinince kendiliğinden susar.
 func loop(cue: StringName, target: Node3D, offset := Vector3.ZERO, volume_db := 0.0) -> SoundLoop:

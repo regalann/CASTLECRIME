@@ -55,6 +55,18 @@ Dolap ve sahip için hazır, çağıranın `sound_requested` ile istediği sesle
 
 Nefes sesleri, konumun 3 m yakınındaki oyuncunun boyuna göre incelir veya kalınlaşır.
 
+Soygun sonu sahneleri için yönsüz sesler; konumun önemi yoktur:
+
+| Ses | İçindeki |
+|---|---|
+| `finale/drive` | 8 sn. Kamyonet gaza basar, 0,55. saniyede sarsılır, 2,2 ve 4,2'de vites atar, 6'dan sonra söner |
+| `finale/crash` | Duvar patlar, tuğlalar saçılır |
+| `finale/crowd` | 4 sn. On sahip söylenerek koşar |
+| `finale/firework` | Patlama hemen başta, ardından çıtırtı |
+| `finale/pillow` | Yastığın "puf"u ve yüzüne yiyenin boğuk "mmf"i |
+
+Lobiye dönünce veya yeni soygun başlayınca `finale/` sesleri kendiliğinden susar.
+
 ### Engeller
 
 `ObstacleSounds` şunları kendiliğinden çalar, engeli yazanın bir şey yapması gerekmez:
@@ -85,7 +97,7 @@ Kalan anları engeli yazan `sound_requested(ses, konum)` ile her makinede ister:
 
 ## Yeni ses
 
-1. `_build/sfx_house.py` veya `sfx_obstacles.py` içine tarif ekle, `build_sfx.py` ile üret. Yalnızca CC0 kayıt kullan; `sources.py` künyesini tutar ve tam üretimde [LISANSLAR.md](LISANSLAR.md) yeniden yazılır.
+1. `_build/sfx_house.py`, `sfx_obstacles.py` veya `sfx_finale.py` içine tarif ekle, `build_sfx.py` ile üret. Yalnızca CC0 kayıt kullan; `sources.py` künyesini tutar ve tam üretimde [LISANSLAR.md](LISANSLAR.md) yeniden yazılır.
 2. Adını `sound_bank.gd` içine ekle. Adı olmayan dosya ve dosyası olmayan ad testte kalır.
 
 On şato aynı ezgiyi başka çalgılarla çalar: `_build/build_music.py` içindeki `STYLES`. Gergin ve kovalamaca katmanları (`cat_castle_tense`, `cat_castle_chase`) ortaktır; bir şatoya özel olanı `music/<şato>_tense.ogg` adıyla konursa o çalar. Bütün katmanlar aynı uzunlukta olmalı.
