@@ -89,6 +89,11 @@ func _notification(what: int) -> void:
 func look_direction() -> Vector3:
 	return -camera.global_basis.z
 
+## Yola çıkarken: şoför kapısına eğilmiş bakış düzelir, başı dönen ayılır.
+func look_ahead() -> void:
+	_pitch = 0.0
+	_dizzy_left = 0.0
+
 ## Fare tuşu emote çarkında seçim yapıyor; elindeki eşya fırlamasın.
 func takes_click() -> bool:
 	return _picker.state == EmotePicker.State.OPEN or _picker.state == EmotePicker.State.DONE

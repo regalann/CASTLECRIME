@@ -116,7 +116,7 @@ Uygulananlar: soygun bölümden bölüme kısalır (10, 9, 8 dakika), soyulmuş 
 
 **Götürülen aletler** kamyonetin yanındaki küçük rafta durur; orada E'ye basınca geri konur. Alet başına bir kez harcanır: yem yere konunca, örtü asılınca, ıslak bez siste ilk kez koruyunca. Örtü o gece geri alınabilir ama ertesi geceye kalmaz; şatoda unutulan alet harcanmış sayılmaz.
 
-**Anahtar:** `CastleLoader.hideout_scene`. Boşken oyun eskisi gibidir (lobi ekranı, `TRAVEL` yok). Sahne verilince her şey değişir, bu yüzden en son yazılır.
+**Anahtar:** `gameplay/main/world.tscn` içindeki `Castles.hideout_scene`, değirmene çevrilidir. Boşaltılırsa oyun eski hâline döner: lobi ekranı gelir, `TRAVEL` olmaz.
 
 | Masa | Yapacağı |
 |---|---|
@@ -128,7 +128,6 @@ Uygulananlar: soygun bölümden bölüme kısalır (10, 9, 8 dakika), soyulmuş 
 | `gorsel`, `assetler` | Değirmen, duraklar, on maket, kart ve dart modelleri, hatıralar |
 | `yapayzeka` | Misafir hayvanlar; `creatures.gd` üste çalışmaz |
 | `ses` | Üssün müziği ve ortam sesi; `music_director.gd`, `event_sounds.gd` |
-| `gameplay` | `world.gd`: lobide 3B kapalıdır, `TRAVEL` perdesi; anahtarı çevirmek |
 | `test` | Üsten şatoya ve geri beş oyunculu deneme |
 
 ## 8. Yapım sırası

@@ -18,6 +18,7 @@ script = ExtResource("1")
 
 [node name="Castles" type="Node3D" parent="."]
 script = ExtResource("2")
+hideout_scene = "res://levels/castles/hideout.tscn"
 
 [node name="Director" type="Node" parent="." node_paths=PackedStringArray("castles")]
 script = ExtResource("3")

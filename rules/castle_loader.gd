@@ -3,12 +3,15 @@ extends Node3D
 ## Üssü ve günün şatosunu yükler. Her makinede çalışır; hangisi olduğunu evreden ve günden kendisi bulur.
 ## Şatoya bağlı her iş (doğma yeri, kedi, sahip, eşya) phase_changed'i değil EventBus.castle_ready'yi bekler.
 
-## Şato kuruldu, gezinme haritası hazır, castle_ready'yi bekleyen her iş de yapıldı.
+## Şato kuruldu, gezinme haritası hazır, castle_ready'yi bekleyen her iş de yapıldı, birkaç kare de çizildi.
 signal loaded(day: int)
 
 ## Şato kurulurken oyun donar. Yol ekranı o donmadan önce çizilsin diye bu kadar kare beklenir. Çizim sinyali
 ## beklenmez: penceresi küçültülmüş oyun hiç çizmez, ekibi yolda bırakır.
 const FRAMES_TO_DRAW_TRAVEL := 3
+
+## Kurulan şato perdenin arkasında bu kadar kare çizilir: ekran kartı hazırlığını yolda yapar, soygunun ilk anı takılmaz.
+const WARM_UP_FRAMES := 5
 
 ## Üssün sahnesi. Boşsa üs yoktur: lobide günün şatosu kurulur, soygun yola çıkmadan başlar.
 @export_file("*.tscn") var hideout_scene := ""
@@ -52,15 +55,13 @@ func _on_phase_changed(phase: EventBus.Phase, new_day: int) -> void:
 
 func _load_behind_travel_screen(new_day: int) -> void:
 	_requests += 1
-	var request := _requests
-	for i in FRAMES_TO_DRAW_TRAVEL:
-		await get_tree().process_frame
-	if request == _requests:
+	if await _frames_pass(FRAMES_TO_DRAW_TRAVEL):
 		_load(new_day)
 
 
 func _load(new_day: int) -> void:
 	_requests += 1
+	var request := _requests
 	var path: String = hideout_scene if new_day == Castles.HIDEOUT else scene_for_day.call(new_day)
 	var scene := load(path) as PackedScene
 	if scene == null:
@@ -78,10 +79,21 @@ func _load(new_day: int) -> void:
 	next.players = players
 	add_child(next)
 	await next.wait_navigation()
-	if castle != next:
+	if request != _requests:
 		return
 	_is_ready = true
 	# Sıra önemli: host soygunu "loaded" haberiyle başlatır. İstemcinin yerleşme isteği (castle_ready) o haberden
 	# sonra giderse soygunun içine düşer ve yürümeye başlamış oyuncuyu doğma yerine geri koyar.
 	EventBus.castle_ready.emit(new_day)
-	loaded.emit(new_day)
+	if await _frames_pass(WARM_UP_FRAMES):
+		loaded.emit(new_day)
+
+
+## Bu kadar kare bekler. Arada odadan çıkıldıysa ya da başka bir yer istendiyse false döner.
+func _frames_pass(count: int) -> bool:
+	var request := _requests
+	for i in count:
+		await get_tree().process_frame
+		if not is_inside_tree() or request != _requests:
+			return false
+	return true

@@ -143,7 +143,7 @@ func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
 	if not multiplayer.is_server():
 		return
 	_stop_all()
-	if phase == EventBus.Phase.LOBBY:  # yeni günün başı
+	if phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL]:  # üste denenen boylar soyguna taşınmaz
 		_hidden.clear()
 		reset_heights()
 
