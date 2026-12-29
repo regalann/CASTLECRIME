@@ -130,22 +130,15 @@ until_log() {
 	return 1
 }
 
-# until_road <oyuncu> <1 | 0> <saniye>: yol ekranının gelmesini ya da gitmesini bekler. O ekran düz renklidir,
-# resmi şatonun ve üssünkinden kat kat az yer tutar.
-until_road() {
-	for ((i = 0; i < $3 * 2; i++)); do
-		snap "$1" bak
-		if (($(stat -c %s "$out/bak_$1.png") < 100000)); then
-			mv "$out/bak_$1.png" "$out/yol_$1.png"
-			[[ $2 == 1 ]] && return
-		else
-			rm "$out/bak_$1.png"
-			[[ $2 == 0 ]] && return
-		fi
-		sleep 0.5
-	done
-	return 1
+# light <oyuncu> [en:boy:x:y]: ekranın ya da o parçasının parlaklığı, 0-255.
+light() {
+	snap "$1" bak
+	ffmpeg -loglevel error -i "$out/bak_$1.png" -vf "${2:+crop=$2,}scale=1:1" -f rawvideo -pix_fmt gray - | od -An -tu1
+	rm "$out/bak_$1.png"
 }
+
+# Soygunun göstergesi ekranda mı? Sağ alttaki mumun gövdesi yalnızca orada parlaktır.
+in_castle() { (($(light "$1" 10:40:1172:605) > 180)); }
 
 check() {
 	if [[ $2 == 0 ]]; then echo "tamam   $1"; else echo "BOZUK   $1"; failed=1; fi
@@ -198,13 +191,22 @@ if [[ $ok == 0 ]]; then
 	# Bora arabanın sağında, değirmene bakarak doğar: şoför kapısı 70 derece solunda, 3,6 m ötede.
 	# Fare bir seferde çok giderse pencereden çıkar.
 	for _ in {1..4}; do press bora mousemove_relative -- -147 0; done
-	press bora keydown w sleep 3 keyup w
-	snap bora kapi
-	press bora keydown e sleep 4 keyup e
-	until_road ada 1 15 && ok=0 || ok=1
-	check "Bora arabanın kapısından ekibi yola çıkardı" $ok
-	for who in ada bora; do until_road "$who" 0 90 || true; done
-	for who in ada bora; do press "$who" key space; done # şatoya varış filmi
+	# Oyun yavaş çizilirken yavaş da akar: kapıya varana kadar yürür. Ada yerinden kıpırdamaz; üste gün batımıdır,
+	# yola çıkılınca ekranı kararır.
+	dusk=$(light ada)
+	for _ in {1..8}; do
+		press bora keydown w sleep 3 keyup w
+		snap bora kapi
+		press bora keydown e sleep 5 keyup e
+		(($(light ada) < dusk * 7 / 10)) && break
+	done
+	snap ada yol
+	ok=1
+	for _ in {1..30}; do
+		for who in ada bora; do press "$who" key space; done # şatoya varış filmini geçer
+		in_castle ada && in_castle bora && ok=0 && break
+	done
+	check "Bora arabanın kapısından ekibi yola çıkardı, şato açıldı" $ok
 	alive bora
 	snap ada sato
 	snap bora sato
