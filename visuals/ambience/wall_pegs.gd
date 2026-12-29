@@ -1,0 +1,92 @@
+class_name WallPegs
+extends Node3D
+## Boş duvarlara odasına uygun gündelik şeyler: mutfakta kepçe ve tava, kilerde soğan ve sucuk, girişte atkı ve
+## şapka, nöbetçi odasında pano, salonda av hatırası, çocuk odasında bayrak ipi. Çarpışmaları yoktur, toplanmazlar.
+## Yerlerini plandan bulur; flamanın, afişin, mobilyanın ve eşyanın duvarına asılmaz.
+
+enum Kind { LADLES, HERBS, HATS, SHEETS, TOOLS, TROPHY, BUNTING }
+
+## Odanın kaplamasına göre sırayla asılanlar.
+const BY_COAT: Dictionary[RoomWalls.Coat, Array] = {
+	RoomWalls.Coat.PANEL: [Kind.TROPHY, Kind.HATS],
+	RoomWalls.Coat.PAPER: [Kind.HATS],
+	RoomWalls.Coat.TILES: [Kind.LADLES, Kind.HERBS],
+	RoomWalls.Coat.BAND: [Kind.SHEETS, Kind.TOOLS, Kind.HATS],
+	RoomWalls.Coat.DAMP: [Kind.TOOLS, Kind.HERBS],
+	RoomWalls.Coat.BARE: [Kind.TOOLS],
+	RoomWalls.Coat.RICH: [],
+}
+## Adında bu sözcük geçen oda.
+const BY_NAME: Dictionary[String, Array] = {
+	"pantry": [Kind.HERBS, Kind.TOOLS], "library": [Kind.SHEETS, Kind.TROPHY], "study": [Kind.SHEETS, Kind.TROPHY],
+	"nursery": [Kind.BUNTING, Kind.SHEETS], "dollhouse": [Kind.BUNTING], "playroom": [Kind.BUNTING, Kind.SHEETS],
+	"laboratory": [Kind.SHEETS, Kind.HERBS], "music": [Kind.BUNTING, Kind.HATS], "workshop": [Kind.TOOLS, Kind.SHEETS],
+	"armory": [Kind.TOOLS, Kind.SHEETS], "machine": [Kind.TOOLS, Kind.SHEETS],
+}
+const WALLS: Array[StringName] = [&"wall", &"wall_arched"]
+const EVERY := 40.0           # m², odada bir tane daha
+const MOST := 3
+const SMOOTH := 0.265         # m, duvarın yüzünün ortasından uzaklığı
+const ROUGH := 0.335          # m, taşları çıkıntılı duvarda
+const NICHE := 0.135          # m, kemerli nişin taşlarında
+const NEAR := 2.0             # m, aynı duvardaki flama ve afişten
+const SIZE := 1.25            # duvar 4 m enindedir, küçük kalan süs kaybolur
+
+func setup(layout: LevelLayout, theme: CastleTheme) -> void:
+	var spots := places(layout, theme)
+	for kind: Kind in spots:
+		var at: Array[Transform3D] = []
+		for spot: Transform3D in spots[kind]:
+			at.append(spot * Transform3D(Basis.from_scale(Vector3.ONE * SIZE), Vector3.UP * WallPegsMesh.RAIL_Y * (1.0 - SIZE)))
+		add_child(LowPoly.many(WallPegsMesh.build(kind, theme), at))
+
+static func kinds_of(room: LevelLayout.Room) -> Array:
+	if room.open_sky or room.dead_end or room.id in Treasury.ROOMS:
+		return []
+	for word: String in String(room.id).split("_"):
+		if BY_NAME.has(word):
+			return BY_NAME[word]
+	return BY_COAT[RoomWalls.coat_of(room)]
+
+static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[Kind, Array]:
+	var out: Dictionary[Kind, Array] = {}
+	var hung: Dictionary[StringName, int] = {}
+	var taken := WallHangings.kept_clear(layout)
+	var busy: Array[Vector3] = []
+	for flag in WallHangings.banner_spots(layout, LevelKit.bounds(StringName("props/%s" % theme.banner))):
+		busy.append(flag.origin)
+	for row in WantedPosters.places(layout, theme):
+		for poster: Transform3D in row:
+			busy.append(poster.origin * Vector3(1, 0, 1) + Vector3.UP * floorf(poster.origin.y / LevelLayout.STOREY) * LevelLayout.STOREY)
+	for face in CastleWalls.faces(layout):
+		var room := face.front
+		if face.model not in WALLS or CastleWalls.is_outdoors(room) or face.at.origin.y > room.floor_y() + 0.1:
+			continue
+		var kinds := kinds_of(room)
+		var count: int = hung.get(room.id, 0)
+		if kinds.is_empty() or count >= mini(1 + floori(room.rect.get_area() / EVERY), MOST):
+			continue
+		var kind: Kind = kinds[count % kinds.size()]
+		var spot := face.at.translated_local(Vector3(0, 0, _surface(face)))
+		if busy.any(func(other: Vector3) -> bool: return other.distance_to(spot.origin) < NEAR):
+			continue
+		var reach := spot * _reach(kind)
+		if taken.any(func(box: AABB) -> bool: return box.intersects(reach)):
+			continue
+		hung[room.id] = count + 1
+		busy.append(spot.origin)
+		if not out.has(kind):
+			out[kind] = []
+		out[kind].append(spot)
+	return out
+
+static func _surface(face: CastleWalls.Face) -> float:
+	var smooth := RoomWalls.coat_of(face.front) == RoomWalls.Coat.PAPER
+	if face.model == &"wall_arched":
+		return NICHE - (ROUGH - SMOOTH if smooth else 0.0)
+	return SMOOTH if smooth else ROUGH
+
+## Önünde boş kalması gereken yer.
+static func _reach(kind: Kind) -> AABB:
+	var half := 1.65 if kind == Kind.BUNTING else 0.95
+	return AABB(Vector3(-half, 1.1, 0.0), Vector3(half * 2.0, 1.9, 0.40))

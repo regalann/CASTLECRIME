@@ -45,7 +45,11 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Array[Array]:
 	for p: LevelLayout.Point in spawns:
 		start += p.pos / spawns.size()
 	var yard := layout.occupant(0, floori(start.x / CELL), floori(start.z / CELL))
-	return [_row(_free(layout, yard, taken), start), _row(_free(layout, layout.room_by_id(&"guard"), taken), Vector3.INF)]
+	var rows: Array[Array] = [_row(_free(layout, yard, taken), start)]
+	for room in layout.rooms:
+		if room.id == &"guard":
+			rows.append(_row(_free(layout, room, taken), Vector3.INF))
+	return rows
 
 ## `near` noktasına en yakın, birbirine komşu yerler. INF ise en çok yeri olan duvarın önünden başlar.
 static func _row(spots: Array[Transform3D], near: Vector3) -> Array[Transform3D]:
