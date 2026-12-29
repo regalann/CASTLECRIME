@@ -89,7 +89,7 @@ static func _taken(layout: LevelLayout, theme: CastleTheme) -> Array[AABB]:
 		out.append(spot * banner)
 	return out
 
-## Ekip, adlar, ödüller veya dil değiştiyse yeniden basar.
+## Ekip, adlar, şapkalar, ödüller veya dil değiştiyse yeniden basar.
 func _refresh() -> void:
 	var crew: Array[NetPlayer] = []
 	crew.assign(Net.players.values())
@@ -99,7 +99,7 @@ func _refresh() -> void:
 	var wanted := TranslationServer.get_locale()
 	for thief in crew:
 		worth.append(book.of(thief.name) if book else Bounties.START)
-		wanted += "|%d %s %d" % [thief.slot, thief.name, worth[-1]]
+		wanted += "|%d %d %s %d" % [thief.slot, thief.hat, thief.name, worth[-1]]
 	if wanted == _shown:
 		return
 	_shown = wanted

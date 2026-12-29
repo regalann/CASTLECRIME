@@ -44,6 +44,7 @@ func _ready() -> void:
 	add_child(BodyFade.new())
 	add_child(Bounties.new())
 	add_child(EmoteEffects.new())
+	add_child(HatSwaps.new())
 	add_child(peek)
 	add_child(shake)
 	add_child(trails)
