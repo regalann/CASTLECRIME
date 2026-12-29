@@ -61,6 +61,9 @@ msgstr "Ctrl"
 msgid "KEY_ENTER"
 msgstr "Enter"
 
+msgid "KEY_ESCAPE"
+msgstr "Esc"
+
 msgid "KEY_LEFT"
 msgstr "Left arrow"
 
@@ -109,8 +112,17 @@ msgstr "Can't hear a thing"
 msgid "MENU_HOST_STEAM"
 msgstr "Host on Steam"
 
+msgid "MENU_FRIEND_ROOM"
+msgstr "Join %s"
+
+msgid "MENU_STEAM_CLOSED"
+msgstr "Open Steam to see your friends' rooms"
+
 msgid "MENU_INVITE"
 msgstr "Invite"
+
+msgid "MENU_COPY_ADDRESS"
+msgstr "Copy address"
 
 msgid "MENU_HOST"
 msgstr "Host"
@@ -195,6 +207,27 @@ msgstr "Address for friends on your network"
 
 msgid "LOBBY_ADDRESS_AWAY"
 msgstr "Address for friends far away (%s)"
+
+msgid "LOBBY_INTERNET"
+msgstr "internet"
+
+msgid "LOBBY_SEARCHING"
+msgstr "Looking…"
+
+msgid "LOBBY_READY"
+msgstr "Copy it, send it to a friend"
+
+msgid "LOBBY_COPY_KEY"
+msgstr "%s to copy it"
+
+msgid "LOBBY_COPIED"
+msgstr "Copied, send it to a friend"
+
+msgid "LOBBY_TRY_FRIEND"
+msgstr "Let another friend host."
+
+msgid "LOBBY_STEAM_ROOM"
+msgstr "Your Steam friends can join from their main menu"
 
 msgid "LOBBY_ALONE"
 msgstr "Waiting for friends"
@@ -447,6 +480,15 @@ msgstr "The host is gone"
 
 msgid "net_kicked"
 msgstr "You were removed from the room"
+
+msgid "net_door_no_router"
+msgstr "No internet address: no answer from your router, UPnP may be off."
+
+msgid "net_door_refused"
+msgstr "No internet address: your router said no."
+
+msgid "net_door_shared"
+msgstr "No internet address: this line can't be reached from outside."
 
 msgid "CASTLE_CAT_CASTLE"
 msgstr "Lazy Cat Castle"

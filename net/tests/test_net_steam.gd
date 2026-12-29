@@ -94,3 +94,48 @@ func test_accepted_invite() -> void:
 	equal("eski lobi bırakılır", steam.left, [steam._own_lobby])
 	await _answers()
 	equal("yeni lobide", Net.steam._lobby, 12)
+
+## Bakışların arası beklenmesin.
+func _look() -> void:
+	Net.steam._wait = 0.0
+	await _answers()
+
+func test_friends_rooms() -> void:
+	const OUR_APP := NetConfig.STEAM_APP_ID
+	steam.friends = {
+		21: ["Bora", OUR_APP, 500], 22: ["Cem", OUR_APP, 500], 23: ["Derya", OUR_APP, 600],
+		24: ["Ece", 730, 700], 25: ["Ferit", OUR_APP, 0], 26: ["Gül", 0, 0]}
+	steam.lobby_data = {500: {"game": "CASTLECRIME"}, 600: {"game": "başka"}, 700: {"game": "CASTLECRIME"}}
+	var changes := [0]
+	var count := func() -> void: changes[0] += 1
+	Net.steam.rooms_changed.connect(count)
+	_start()
+	await _look()
+	await _look()
+	equal("yalnızca bizim oyunun odası, bir kez", Net.steam.rooms, {500: "Bora"} as Dictionary[int, String])
+	await _look()
+	equal("değişmeyince haber verilmez", changes[0], 1)
+	steam.friends.erase(21)
+	await _look()
+	equal("ilk arkadaş çıkınca ötekinin adıyla", Net.steam.rooms, {500: "Cem"} as Dictionary[int, String])
+	Net.steam.join(500)
+	await _look()
+	check("biz bir odaya girerken liste boş", Net.steam.rooms.is_empty())
+	Net.steam.rooms_changed.disconnect(count)
+
+func test_our_room_is_marked() -> void:
+	_start()
+	Net.steam.host()
+	await _answers()
+	equal("arkadaşların listesine girer", steam.lobby_data, {steam._own_lobby: {"game": "CASTLECRIME"}} as Dictionary[int, Dictionary])
+	steam.overlay = false
+	check("Steam penceresi açılamıyorsa davet önerilmez", not Net.steam.can_invite())
+
+func test_steam_opened_after_the_game() -> void:
+	steam.init_status = 2
+	_start()
+	check("kapalı olduğu bilinir", Net.steam.is_closed() and not Net.steam.is_ready())
+	steam.init_status = 0
+	await _look()
+	check("açılınca bağlanır", Net.steam.is_ready() and not Net.steam.is_closed())
+	equal("oda kurulur", Net.steam.host(), OK)

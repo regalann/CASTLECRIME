@@ -6,6 +6,11 @@ extends Node
 signal started
 signal ended(reason_key: StringName)
 signal roster_changed
+signal door_changed
+signal rooms_changed
+
+## Oda kuranın modemindeki kapı. Açılırsa başka evdekiler ek program kurmadan girer.
+enum DoorState { CLOSED, OPENING, OPEN, FAILED }
 
 
 func host(player_name: String) -> Error:
@@ -72,6 +77,40 @@ func address() -> String:
 ## Uzaktaki arkadaşların yazacağı adres: Radmin VPN gibi bir sanal ağ açıksa dolu.
 func away_address() -> String:
 	return ""
+
+
+## Steam arkadaşlarının girilebilecek odaları: oda -> içindeki arkadaşın adı.
+func rooms() -> Dictionary[int, String]:
+	return {}
+
+
+## Sonuç adresle girmedeki gibi `started` ya da `ended` ile gelir.
+func join_room(_room: int) -> Error:
+	return ERR_UNAVAILABLE
+
+
+## Oyun Steam'li ama Steam kapalı. Açılınca `has_steam()` menü açıkken de doğruya döner.
+func is_steam_closed() -> bool:
+	return false
+
+
+## Steam'de kurduğumuz odadayız; arkadaşlar onu ana ekranlarında görür.
+func is_steam_room() -> bool:
+	return false
+
+
+func door() -> DoorState:
+	return DoorState.CLOSED
+
+
+## Başka evdekilerin yazacağı internet adresi; yalnızca kapı açıkken dolu.
+func door_address() -> String:
+	return ""
+
+
+## Kapı neden açılmadı? Metni bu adla dil dosyalarındadır.
+func door_problem() -> StringName:
+	return &""
 
 
 ## Oyundan çıkışın nedeni oyuncunun kendisiyse uyarı gösterilmez.
