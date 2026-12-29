@@ -18,7 +18,16 @@ BİRLİKTE OYNAMAK
 - Bir kişi "Oyun kur"a basar. Ötekiler "Katıl"a basıp onun adresini yazar.
 - Aynı evdeyseniz adres, oda kuranın ekranında "Aynı evdekiler için adres"
   diye yazar. İlk arkadaş girince Esc menüsüne geçer. Ayrı evlerdeyseniz
-  sıradaki bölüme bakın.
+  aşağıya bakın.
+
+STEAM'LE OYNAMAK (adında "steam" yazan zip'te)
+1. Herkeste Steam açık olsun, Steam'de birbirinize arkadaş ekli olun.
+2. Bir kişi ana menüde "Steam'de kur"a bassın.
+3. Ötekilerin ana menüsünde onun Steam adıyla "Katıl: Ada" gibi bir levha
+   çıkar, ona tıklasınlar. Adres yazmak gerekmez.
+Steam sizi "Spacewar" oynuyor gösterir. Bu, Valve'ın deneme için verdiği addır.
+Levha çıkmıyorsa oda kuran Steam'de çevrimdışı görünüyordur ya da oyun
+bilgisini gizlemiştir. Steam'siz oynamak için sıradaki bölüme bakın.
 
 AYRI EVLERDEN OYNAMAK
 1. Bir kişi "Oyun kur"a bassın. Windows sorunca hem özel hem ortak ağlar için

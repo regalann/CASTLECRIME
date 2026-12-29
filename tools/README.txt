@@ -22,6 +22,15 @@ PLAYING TOGETHER
   "Address for friends on your network". Once a friend joins, it moves to the
   Esc menu. In different houses, see below.
 
+PLAYING ON STEAM (in the zip with "steam" in its name)
+1. Everyone keeps Steam open, and you are all friends on Steam.
+2. One player clicks "Host on Steam" in the main menu.
+3. A sign like "Join Ada", with that player's Steam name, appears in the
+   others' main menu. Click it. You don't need an address.
+Steam shows you playing "Spacewar". That is Valve's name for test games.
+If there is no sign, the host may appear offline on Steam or hide their game
+details. To play without Steam, see the next section.
+
 PLAYING FROM DIFFERENT HOUSES
 1. One player clicks "Host". When Windows asks, allow both private and public
    networks.
