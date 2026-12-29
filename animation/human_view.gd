@@ -121,7 +121,7 @@ func _after_clips() -> void:
 	pass
 
 ## Ellerin dünyadaki hedefleri; gövde çözüldükten sonra, kollar çözülmeden önce.
-func _place_hands() -> void:
+func _place_hands(_delta: float) -> void:
 	pass
 
 ## Kemikler yazıldıktan sonra: elde duran eşyanın yeri gibi.
@@ -357,7 +357,7 @@ func _solve(delta: float) -> void:
 	var soles: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
 	_place_feet(ankles, soles)
 	_keep_in_reach(ankles, free, delta)
-	_place_hands()
+	_place_hands(delta)
 	rig.solve_arms(pose)
 	var upright := clampf((rig.turn[HumanRig.HIPS] * Vector3.UP).y, 0.0, 1.0)
 	for side in 2:

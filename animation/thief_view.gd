@@ -783,7 +783,7 @@ func _brace(blowing: Vector3) -> void:
 		HumanPose.blend(pose, HumanPose.L_HAND + side, Vector3(-0.1, 0.35 + flutter, 0.45), force * 0.8)
 
 ## Eller: arkadaşına uzanma, eşyaya uzanma, kucakta taşıma. Hepsi dünyadaki yeri tutar.
-func _place_hands() -> void:
+func _place_hands(delta: float) -> void:
 	rig.hand_goal_weight[0] = 0.0
 	rig.hand_goal_weight[1] = 0.0
 	rig.arm_shift[0] = Vector3.ZERO
@@ -795,19 +795,19 @@ func _place_hands() -> void:
 		_rest_hands()
 	if _carry_box != Vector3.ZERO or clips.is_playing(&"carry"):
 		_hold_box()
-	_grip = move_toward(_grip, 1.0 if _held_small else 0.0, get_process_delta_time() / GRIP_TIME)
+	_grip = move_toward(_grip, 1.0 if _held_small else 0.0, delta / GRIP_TIME)
 	if _grip > 0.0:
 		_hold_small()
 	if _reach_left > 0.0:
-		_reach_left -= get_process_delta_time()
+		_reach_left -= delta
 		var k := sin(PI * clampf(_reach_left / REACH_TIME, 0.0, 1.0))
 		k = smoothstep(0.0, 0.7, k)
 		_send_hand(1, _reach_to, k)
-	_shut = move_toward(_shut, 1.0 if _shut_spot >= 0 else 0.0, get_process_delta_time() / GRIP_TIME)
+	_shut = move_toward(_shut, 1.0 if _shut_spot >= 0 else 0.0, delta / GRIP_TIME)
 	if _shut > 0.0:
 		_press_shut()
 	if _first_person:
-		_show_own_hands()
+		_show_own_hands(delta)
 
 ## Emote'ta yüze ya da öteki ele değen eller; her boyda tam yerine gelir. Kendi gözünden bakan, elleri kameranın önünde görür.
 func _place_emote() -> void:
@@ -897,13 +897,13 @@ func _send_hand(side: int, point: Vector3, weight: float) -> void:
 	rig.hand_goal_weight[side] = kept + weight
 
 ## İterken ve itilince kollar omuz hizasında kalır, kamera onları görmez; kendi gözünden bakanın elleri kadraja girer.
-func _show_own_hands() -> void:
+func _show_own_hands(delta: float) -> void:
 	var push := clips.time_of(&"shove")
 	var flail := clips.time_of(&"shoved")
 	var pushing := smoothstep(0.0, 0.05, push) * (1.0 - smoothstep(0.28, 0.5, push))
 	var flailing := smoothstep(0.0, 0.08, flail) * (1.0 - smoothstep(0.55, 0.85, flail))
 	var holding := _shut_spot >= 0 or is_instance_valid(_partner)
-	_low_hands = move_toward(_low_hands, 1.0 if holding else 0.0, get_process_delta_time() / GRIP_TIME)
+	_low_hands = move_toward(_low_hands, 1.0 if holding else 0.0, delta / GRIP_TIME)
 	_own_shift = Vector3.ZERO
 	var showing := clips.weight_of(_emote)
 	if pushing + flailing + _low_hands + showing <= 0.0:

@@ -565,6 +565,7 @@ func test_hands_ride_on_moving_door() -> void:
 	view.set_process(false)
 	EventBus.hide_held.emit(4, 1, Vector3(0, 1.3, -0.48))
 	_animate(view, 1.0)
+	near("eller motorun kare hızına bakmadan kapağa varır", view._shut, 1.0, 0.001)
 	var before := [_bone(view, HumanRig.L_HAND), _bone(view, HumanRig.R_HAND)]
 	leaves[0].rotation.y = -0.3
 	view.animate(0.001)
