@@ -174,7 +174,7 @@ func test_toasts_stay_off_the_arrival_scene() -> void:
 func test_castle_name_leaves_before_the_scene_changes() -> void:
 	ui.castle_card.play(1)
 	ui.castle_card._process(CastleCard.RISES)
-	for i in 60:
+	for i in 40:
 		ui.castle_card._process(1.0 / 60.0)
 	check("harfler ayakta", ui.castle_card._name.value[0] > 85.0)
 	for i in 80:
@@ -189,6 +189,14 @@ func test_leaving_during_the_last_scene_opens_the_menu() -> void:
 	session.leave()
 	await frames(2)
 	equal("ana menü", _shown(), [ui.main_menu] as Array[Control])
+
+
+## Kaybedince de onuncu şatodan sonra da üsse dönülür; düğme her şey silinecekmiş gibi konuşmaz.
+func test_every_result_leads_back_to_the_hideout() -> void:
+	_heist()
+	for phase: EventBus.Phase in [EventBus.Phase.RESULTS, EventBus.Phase.GAME_OVER, EventBus.Phase.VICTORY]:
+		EventBus.phase_changed.emit(phase, 10)
+		equal("%s: düğmeler" % EventBus.Phase.find_key(phase), ui.results.menu._keys, [&"MENU_HIDEOUT", &"MENU_LEAVE"] as Array[StringName])
 
 
 ## Zıplarken ya da filmi geçerken üst üste basılan tuş, konuğu odadan çıkarmasın.
