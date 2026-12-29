@@ -56,7 +56,7 @@ func _ready() -> void:
 	Controls.ensure_actions()
 	UiSettings.read()
 	UiSettings.apply()
-	UiSettings.apply_window()
+	_apply_window()
 	get_viewport().msaa_2d = Viewport.MSAA_4X
 	if session == null:
 		session = NetSession.new()
@@ -96,6 +96,13 @@ func _ready() -> void:
 	_fit()
 	_sync_roster()
 	_show_screen()
+
+
+## Pencere kipi değişince açılış resmi silinir. Menünün uzun süren ilk karesi çizilmeden değiştirilirse
+## oyuncu saniyelerce boş ekrana bakar.
+func _apply_window() -> void:
+	await RenderingServer.frame_post_draw
+	UiSettings.apply_window()
 
 
 func set_paused(on: bool) -> void:
