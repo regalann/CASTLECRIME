@@ -44,7 +44,7 @@ const CUES: Dictionary[StringName, Array] = {
 	&"dragon/stir": [45.0, 0.0], &"dragon/roar": [120.0, 0.0], &"dragon/soothed": [40.0, 0.0], &"step/gold": [24.0, 0.06],
 	&"time/tick": [0.0, 0.0], &"time/bell": [0.0, 0.0],
 	&"ambience/owl": [60.0, 0.05], &"ambience/house": [30.0, 0.08], &"ambience/drip": [16.0, 0.08],
-	&"weather/thunder": [0.0, 0.05],
+	&"weather/thunder": [0.0, 0.05], &"night/power_off": [0.0, 0.0], &"night/power_on": [0.0, 0.0],
 	&"emote/na": [24.0, 0.0], &"emote/crank": [16.0, 0.0], &"emote/ting": [24.0, 0.0], &"emote/smack": [24.0, 0.04], &"emote/clap": [28.0, 0.03],
 	&"emote/cluck": [24.0, 0.04], &"emote/bagawk": [28.0, 0.03], &"emote/flap": [14.0, 0.05],
 	&"emote/bounce": [20.0, 0.03], &"emote/kick": [24.0, 0.0], &"emote/bass": [24.0, 0.0],

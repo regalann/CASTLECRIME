@@ -54,6 +54,10 @@ signal item_snatched(peer_id: int, obstacle_id: int)
 signal snatch_ended(obstacle_id: int, position: Vector3)
 ## Host: fırlatılan eşya şato sahibine çarptı. from, fırlatanın durduğu yerdir.
 signal owner_struck(peer_id: int, from: Vector3)
+## Host: fırlatılan eşya sahibin misafirine çarptı (NightRules.GUEST).
+signal guest_struck(peer_id: int)
+## Her makinede yerel, rules/night_events.gd yayar: şatonun ışıkları söndü (false) ya da geri geldi (true).
+signal power_changed(on: bool)
 # Arkadaşlar arası şakalar (interact/pranks.gd); host karar verir, her makinede yayılır
 ## Kafasına eşya geldi ya da dev itti: seconds kadar sersem, yürüyemez, eli tutmaz. by_peer_id yapandır, kendi
 ## attığı kendine düştüyse 0.
@@ -135,6 +139,12 @@ signal phase_advance_requested()
 ## Günün şatosu bu makinede kuruldu; doğma yerleri ve gezinme haritası hazır. Her makinede yerel yayılır.
 ## Üs kurulduysa day, Castles.HIDEOUT'tur.
 signal castle_ready(day: int)
+## Gecenin sayısı: eşyaların yerini ve gecenin gözdesini belirler, her makine aynı şatoyu kursun. Host her lobide ve
+## her yola çıkışta phase_changed'den hemen önce yayar; hiç 0 olmaz.
+signal night_rolled(night_seed: int)
+## Gecenin gözdesi belli oldu: şatonun en değerli parçasının etiketi, yoksa boş. castle_ready'den hemen önce,
+## her makinede yerel yayılır.
+signal night_star_chosen(tag: StringName)
 ## Hedefi ve eşya yüksekliklerini belirleyen kişi sayısı. Host yayar. Soygunda ayrılan olunca düşer.
 signal crew_size_changed(players: int)
 ## Raflar kişi sayısına göre yeni yerini aldı; alınmamış eşyalar noktalarına oturtulur. Her makinede yerel yayılır.

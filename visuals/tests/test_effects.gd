@@ -50,6 +50,7 @@ class Loot extends Node3D:
 	var item_id := 9
 	var tag := &"vase_tall"
 	var size := Vector3(0.4, 0.8, 0.4)
+	var star := false
 
 var atmosphere: CastleAtmosphere
 var effects: WorldEffects
@@ -397,6 +398,9 @@ func test_entry_items_shine_in_their_own_color() -> void:
 	loot.set(&"tag", HideoutCatalog.TREASURES.keys()[0])
 	check("özel eşya sıradan sanılıyor", LootGlints.is_rare(loot))
 	check("etiketi olmayan eşya", not LootGlints.is_rare(_bare()))
+	check("sıradan eşya gözde sanılıyor", not LootGlints.is_star(loot) and not LootGlints.is_star(_bare()))
+	loot.star = true
+	check("gecenin gözdesi hale taşımıyor", LootGlints.is_star(loot))
 
 func _bare() -> Node3D:
 	var bare := Node3D.new()

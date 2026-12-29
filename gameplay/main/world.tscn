@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://gameplay/main/world.gd" id="1"]
 [ext_resource type="Script" path="res://rules/castle_loader.gd" id="2"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://gameplay/emoting.gd" id="12"]
 [ext_resource type="PackedScene" path="res://ai/creatures.tscn" id="9"]
 [ext_resource type="Script" path="res://interact/interaction.gd" id="10"]
+[ext_resource type="Script" path="res://rules/night_events.gd" id="13"]
 
 [node name="World" type="Node3D"]
 script = ExtResource("1")
@@ -24,6 +25,9 @@ hideout_scene = "res://levels/castles/hideout.tscn"
 script = ExtResource("3")
 castles = NodePath("../Castles")
 entry_items = true
+
+[node name="Night" type="Node" parent="."]
+script = ExtResource("13")
 
 [node name="CardTable" type="Node" parent="."]
 script = ExtResource("cards")

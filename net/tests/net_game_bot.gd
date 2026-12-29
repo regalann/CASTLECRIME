@@ -7,12 +7,12 @@ var main: GameMain
 var refits := 0
 
 ## Bu makinenin gördüğü şato: kişi sayısı, eşya noktalarının ve yerinden oynamamış eşyaların tutma yüksekliği,
-## noktasında durmayan (raf taşınınca geride kalan) eşyalar. Eşyanın görüntüsü host'tan akar, tutma noktasını
+## noktadaki eşya ve değeri, noktasında durmayan (raf taşınınca geride kalan) eşyalar. Eşyanın görüntüsü host'tan akar, tutma noktasını
 ## her makine kendisi hesaplar; ikisi ayrı ayrı yanlış olabilir.
 static func snapshot(world: GameWorld) -> Dictionary:
 	var castle: Level = world.castles.castle if world else null
 	var result := {"ready": world != null and not world.is_waiting(), "crew": castle.players if castle else 0,
-			"shelves": {}, "items": {}, "left_behind": []}
+			"shelves": {}, "items": {}, "loot": {}, "left_behind": []}
 	if castle:
 		var items := (world.get_node(^"Interaction") as Interaction).items
 		for item in items.all():
@@ -20,6 +20,7 @@ static func snapshot(world: GameWorld) -> Dictionary:
 				result.items[item.item_id] = item.grab_point().y
 		for marker in castle.markers(LevelMarker.Kind.LOOT):
 			result.shelves[marker.id] = marker.global_position.y
+			result.loot[marker.id] = "%s %d%s" % [marker.tag, marker.value, " gözde" if marker.star else ""]
 			var item := items.item(ItemWorld.SOURCES[&"level_loot"] + marker.id)
 			if item == null or item.state != GameItem.State.RESTING:
 				continue

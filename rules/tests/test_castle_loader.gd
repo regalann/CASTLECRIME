@@ -205,6 +205,33 @@ func test_start_waits_for_every_player() -> void:
 	_close_sides(sides)
 
 
+## Host her gece yeni sayı seçer, şato onunla kurulur ve sayı soygun boyunca değişmez.
+func test_every_night_has_its_own_number() -> void:
+	SaveStore.new(save_path).write({ "day": 1, "run_total": 0, "best_day": 1 })
+	var rolled: Array[int] = []
+	var stars: Array[StringName] = []
+	EventBus.night_rolled.connect(func(night_seed: int) -> void: rolled.append(night_seed))
+	EventBus.night_star_chosen.connect(func(tag: StringName) -> void: stars.append(tag))
+	var l := CastleLoader.new()
+	l.name = "Castles"
+	l.hideout_scene = CastleList.HIDEOUT
+	add_child(l)
+	var d := _director(self, l)
+	var nights: Array[int] = []
+	for night in 2:
+		await _until(func() -> bool: return l.is_loaded(Castles.HIDEOUT))
+		equal("üste gözde yok", stars.back(), &"")
+		EventBus.phase_advance_requested.emit()
+		check("soygun başlar", await _until(func() -> bool: return d.state.phase == Phase.HEIST))
+		equal("şato son sayıyla kuruldu", l.castle.night_seed, rolled.back())
+		check("gözde duyuruldu", stars.back() != &"" and stars.back() == l.castle.star())
+		nights.append(l.castle.night_seed)
+		EventBus.player_caught.emit(1)
+		equal("soygunda ve sonuçta sayı değişmez", rolled.back(), nights.back())
+		EventBus.phase_advance_requested.emit()
+	check("iki gecenin sayısı ayrı ve sıfır değil", nights[0] != nights[1] and 0 not in rolled)
+
+
 ## Üs varsa lobide üs kurulur; şato ancak yola çıkınca kurulur ve soygun kendiliğinden başlar.
 func test_travel_from_hideout() -> void:
 	SaveStore.new(save_path).write({ "day": 2, "run_total": 0, "best_day": 2 })

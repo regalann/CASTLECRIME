@@ -750,3 +750,31 @@ def voice_hum(_):
     hz = np.fft.rfftfreq(len(glottis), 1 / SR)
     nasal = 1 / (1 + ((hz - 270) / 90) ** 2) + 0.18 / (1 + ((hz - 1000) / 160) ** 2) + 0.08 / (1 + ((hz - 2200) / 250) ** 2)
     return np.fft.irfft(np.fft.rfft(glottis) * nasal, len(glottis))
+
+
+# --- Elektrik kesintisi ---
+
+def _hum(hz, duration, points):
+    """Trafonun uğultusu; hz: süre boyunca perdenin geçtiği yerler."""
+    return shape(lowpass(tone(hz, duration, (1, 0.7, 0.5, 0.35, 0.25, 0.18)), 1800), points)
+
+
+def _switch(seed):
+    """Şalterin 'tak'ı."""
+    knock = shape(tone([190, 95], 0.09, (1, 0.5, 0.3)), [(0, 1), (0.03, 0.4), (0.09, 0)])
+    click = shape(bandpass(noise(0.03, seed), 900, 5000), [(0, 1), (0.03, 0)])
+    return mix((level(knock, -16), 0, 0), (level(click, -20), 0, 0))
+
+
+@cue("night/power_off", 1, -17, window=0.1)
+def power_off(_):
+    """Şalter atar, uğultu inip susar."""
+    hum = _hum([110, 104, 70, 38], 1.3, [(0, 1), (0.4, 0.7), (1.3, 0)])
+    return fade(mix((_switch(71), 0, 0), (level(hum, -20), 0.03, 0)), 0.001, 0.2)
+
+
+@cue("night/power_on", 1, -19, window=0.1)
+def power_on(_):
+    """Uğultu yükselir, şalter oturur."""
+    hum = _hum([45, 80, 110, 110], 0.9, [(0, 0), (0.5, 0.8), (0.65, 1), (0.9, 0)])
+    return fade(mix((level(hum, -21), 0, 0), (_switch(72), 0.55, 0)), 0.02, 0.15)

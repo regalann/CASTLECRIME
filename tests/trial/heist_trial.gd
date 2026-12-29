@@ -540,6 +540,7 @@ func _tell(summaries: Array[Dictionary]) -> void:
 			events.append("%s %d" % [NAMES[event], _player.seen(event)])
 	print("DENEME %d. gün (%s): %s. En uzun kare %.0f ms, %%99'u %.0f ms'nin altında." % [day,
 			Castles.for_day(day).id, ", ".join(events), frames[0], frames[1]])
+	print("  Gece: ", report()["kapı ve kol"].get("gece"))
 	print("  Kullanılanlar: ", _list_used(summaries))
 	var most := _traffic.reduce(func(a: Vector2, b: Vector2) -> Vector2: return a.max(b), Vector2.ZERO) as Vector2
 	var mean := (_traffic.reduce(func(a: Vector2, b: Vector2) -> Vector2: return a + b, Vector2.ZERO) as Vector2) / maxi(_traffic.size(), 1)
