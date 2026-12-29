@@ -5,7 +5,7 @@ Test: `tests/run.sh interact/`
 
 ## Oyun sahnesine takmak
 
-`gameplay/main/world.tscn` içindeki `Interaction` düğümüdür (betiği `interact/interaction.gd`). Yolu her makinede aynı olmalıdır. Başka bağlantı gerekmez: şatoyu `castle_ready` ile kurar, soygunda çalışır, yerel oyuncuyu gövdesindeki `PlayerRig`'den, eşya ve saklanma noktalarını `LevelMarker` gruplarından bulur.
+`gameplay/main/world.tscn` içindeki `Interaction` düğümüdür (betiği `interact/interaction.gd`). Yolu her makinede aynı olmalıdır. Başka bağlantı gerekmez: şatoyu ve üssü `castle_ready` ile kurar, soygunda ve üste çalışır, yerel oyuncuyu gövdesindeki `PlayerRig`'den, eşya ve saklanma noktalarını `LevelMarker` gruplarından bulur.
 
 ## Kurallar
 
@@ -37,6 +37,14 @@ Test: `tests/run.sh interact/`
 - **Taklit sandığın tuttuğu arkadaş** E basılı tutularak çekilir; 2,20 m ve üstü daha çabuk çeker.
 - **Kapılar** kapalı başlar. Kapalı kapı oyuncuyu, eşyayı ve görüşü keser; kediye ve sahibe kendiliğinden açılır.
 
+- **Üs** (docs/us.md): her şey E ile, boy koşulu olmadan kullanılır; bakılan şey 4 cm kalkar, değişen yaylanır.
+  - **Harita masası:** on maketten biri gecenin şatosu olur, seçilenin yanında bayrak durur.
+  - **Tezgâh:** geliştirme E bir saniye basılı tutularak alınır. Önündeki çivilerden altın olanlar alınan basamaklardır.
+  - **Alet rafı:** her basışta geceye bir alet alınır. Alınan, kamyonetin şoför yanındaki rafta belirir; orada E geri koyar, parası döner.
+  - **Şoför kapısı** ekibi yola çıkarır (E 1,5 saniye basılı).
+- **Üsten getirilen aletler** şatoda aynı rafta durur, cüce de yetişir. Alet işe yarayınca ertesi geceye kalmaz: yem yere konunca, örtü asılınca, ıslak bez taşıyanını siste ilk kez koruyunca. Örtü ve bez o gece kullanılmaya devam eder. Unutulan ya da düşürülen alet harcanmış sayılmaz.
+- **Taşıma kayışı** büyük eşyanın yavaşlatmasını azaltır (`InteractRules.felt_mass`).
+
 Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler varsayımdır [V]; sayılar `interact_tuning.gd` içinde.
 
 ## Dosyalar
@@ -48,7 +56,9 @@ Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler
 | `interactable.gd`, `interact_offer.gd` | E ile kullanılan şeylerin temeli ve önerisi. İpucu ile host kararı aynı hesaptır |
 | `interact_rules.gd` | Uzanma, nişan, yere bırakma, kırılma hesapları |
 | `item_world.gd`, `game_item.gd`, `item_handle.gd`, `van_load.gd` | Eşyalar, envanter, araba |
-| `van_door.gd` | Şoför kapısı: günü bitirmek |
+| `van_door.gd` | Şoför kapısı: günü bitirmek, üste yola çıkmak |
+| `stations.gd` | Üssün duraklarını dizer, kasayı dinler; götürülen aletleri şatoda kamyonetin rafına koyar |
+| `station_piece.gd`, `map_piece.gd`, `bench_piece.gd`, `rack_piece.gd`, `packed_piece.gd` | Durakların üstündekiler: maket, geliştirme, raftaki örnek, kamyonetteki alet |
 | `pranks.gd` | Arkadaşı eşyayla sersemletmek, boş elle itmek; tutulan kapağın sonu |
 | `item_catalog.gd` | Etiketten model ve ağırlık. `assets/loot/<etiket>.glb` varsa satır gerekmez |
 | `hiding.gd`, `hide_spot.gd`, `breath.gd` | Saklanma: kim nerede ve gözü; yerin ölçüleri, kapakları ve durumu; nefes hesabı |
@@ -67,8 +77,11 @@ Yeni bir şey eklemek (kol, kapak, vitrin): `Interactable`'ı genişlet, `offer(
 
 | Sinyal | |
 |---|---|
-| `interact_target_changed`, `interact_progress_changed`, `inventory_changed`, `item_broken` | Her makinede yerel yayılır, ağ taşımaz. Anahtarlar `interact_offer.gd` içinde; konular `ITEM_<ETİKET>`, `HIDE_<ETİKET>`, `DOOR`, `CELL_DOOR`, `VAN`, `VAN_DOOR`. |
+| `interact_target_changed`, `interact_progress_changed`, `inventory_changed`, `item_broken` | Her makinede yerel yayılır, ağ taşımaz. Anahtarlar `interact_offer.gd` içinde; konular `ITEM_<ETİKET>`, `HIDE_<ETİKET>`, `CASTLE_<ŞATO>`, `UPGRADE_<AD>`, `DOOR`, `CELL_DOOR`, `VAN`, `VAN_DOOR`. |
 | `phase_advance_requested` | Şoför kapısından gün bitirilince host'ta bir kez yayılır; hedefi `loot_total_changed` söyler. |
+| `hideout_changed(state)` | `rules/` yayar, her makineye gider. Durakların gösterdiği her şey buradan gelir. |
+| `hideout_castle_requested`, `hideout_upgrade_requested`, `hideout_tool_requested` | Üste, yalnızca host'ta: durağa dokunuldu. Parası, yeri ya da izni olmayan istek hiç yayılmaz, nedeni ipucunda yazar. |
+| `hideout_tool_spent(tag)` | Soygunda, yalnızca host'ta: üsten getirilen alet işe yaradı. Alet başına bir kez. |
 | `item_picked_up`, `item_dropped`, `item_secured`, `hide_entered`, `hide_exited`, `player_freed` | Host'ta bir kez yayılır, istemcilere `EventRelay` götürür. |
 | `hide_state_changed(spot_id, state)` | Her makinede yerel: `HideSpot.AJAR`, `HOLDING`, `WINDED`, `HANDLE`, `OPENED`, `SLAMMED`, `PUSHING` bitleri. `HOLDER_SHIFT` bitinden yukarısı kapağı dışarıdan tutanın kimliğidir, `==` ile karşılaştırma. Host belirler, `set_state` taşır. |
 | `hide_held(spot_id, by_peer_id, grip)` | Her makinede yerel: arkadaşı kapağı dışarıdan tutuyor, `grip` iki elinin ortası; bırakınca `by_peer_id` 0. |
@@ -89,7 +102,8 @@ Yeni bir şey eklemek (kol, kapak, vitrin): `Interactable`'ı genişlet, `offer(
 | `drop_forced(peer_id)` | Bir engel oyuncuya elindekini düşürtür. Cepteki öbür eşyalar kalır. |
 | `player_caught(peer_id)` | `ai/` yayar. Saklandığı yerden çıkarmak, eşyaları düşürmek ve hücreye taşımak burada olur. |
 
-- **Eşya numarası:** ganimette nokta kimliği + 1, araçlarda (süt) nokta kimliği + 1000.
+- **Eşya numarası:** ganimette nokta kimliği + 1, araçlarda (süt) nokta kimliği + 1000, üsten getirilen aletlerde raftaki sırası + 2000.
+- **Durakların yerleri:** mobilyasının modelinde (`LevelMarker.model`) `slot_1`, `slot_2`... düğümleri varsa oraya, yoksa `settings["size"]` alanına dizilir. Modeller adından bulunur: maket `CastleModel.of(gün)`, geliştirme `assets/hideout/upgrade_<ad>.glb`, bayrak `map_flag.glb`, raf `van_shelf.glb`; olmayanın yerinde sarı kutu durur.
 - **Eldeki eşyanın görüntüsü** `ThiefView`'dan gelir: `item_world.gd` eşya eldeyken her karede `hold_item`, alınınca `take_from`, koyunca ve fırlatınca `let_go` çağırır. Durum host'ta hemen değişir; rafta bekleyen yalnızca görüntüdür. Kapı ve kol için `perform()`'dan önce el önerinin `aim_at` noktasına uzanır, `aimed()` kullanmayan öneri bu noktayı kendisi yazar.
 - **Saklanan gövde** noktanın içindedir (`HideSpot.STYLES`) ve çarpmaz; fizik işlemi durur, `body_height` o yerin göz hizasına iner. Yalnızca `seen` olan yerlerde (dolap, yatak altı), başkalarına görünür; duruşunu `ThiefView.hide_in()` verir. Kamera gövdeden bağımsızdır: `PlayerRig.tuck_in()` onu yarım saniyede içeri kaydırır, `lean` gözü panjurun aralığına getirir, `step_out()` geri verir.
 - **Kapı kanadı** çarpışma katmanı 8'dedir (bit değeri), noktanın +Z tarafına açılır. `creatures` grubundaki canlı 1,3 m yaklaşınca açılır.

@@ -84,6 +84,15 @@ const FREE_TIME := 1.5           # sn, zindan kapısı bu kadar basılı tutular
 # Araba
 const END_DAY_TIME := 1.5        # sn, gün yanlışlıkla bitmesin diye basılı tutulur
 
+# Üs
+const STATION_ARM := 1.9         # m, masanın öbür ucundaki makete de uzanılır; boy istemez
+const STATION_DROP := 2.0        # m, bir kat yukarıdan uzanılmaz
+const AIM_STATION := 0.3
+const BUY_TIME := 1.0            # sn, kasa ortak: geliştirme yanlışlıkla alınmasın
+const STATION_LIFT := 0.04       # m, bakılan şey bu kadar kalkar
+const SHELF_CENTER := Vector3(1.30, 0.66, 0.0)  # kamyonetin alet rafı, şoför kapısının eksenlerinde: iki tekerin arası
+const SHELF_STEP := 0.32         # m, raftaki aletlerin arası
+
 # Guguk kuşu
 const CUCKOO_WARNING := 1.5      # sn, kapak titrer; uzun biri yetişip tutabilir
 const CUCKOO_SONG := 3.0         # sn

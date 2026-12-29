@@ -1,0 +1,73 @@
+extends InteractNetCase
+## Üs, gerçek istemcilerle ve gerçek kurallarla: harcamak, seçmek, alet almak, yola çıkmak, getirileni kullanmak.
+
+func before_each() -> void:
+	save_path = "user://test_interact_hideout_%d.json" % OS.get_process_id()
+	SaveStore.new(save_path).write({ "day": 3, "run_total": 0, "best_day": 3, "hideout": { "money": 1000 } })
+	await super()
+
+func after_each() -> void:
+	super()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+
+func _agree(when: String, id: int, expected: Array) -> void:
+	equal("%s: host" % when, InteractBot.hideout_of(stage), expected)
+	equal("%s: istemci" % when, await link.ask(id, &"hideout"), expected)
+
+## İstemci, yanına konduğu şeye E ile dokunur.
+func _touch(id: int, key: StringName) -> void:
+	var thing := hub.thing(key)
+	check("%s yanında yer yok" % key, await stage.stand_by(stage.spawner.bodies[id], thing.global_position + Vector3.UP * 0.15, 0.5, 1.7))
+	await link.ask(id, &"interact", [key])
+	await _wait(0.2)
+
+func test_from_the_hideout_to_the_castle() -> void:
+	var a := await _join("Ada")
+	check("istemci üsse girdi", a != 0)
+	if a == 0:
+		return
+	await _agree("girince", a, [0, 1000, 3, {}, [&"", &"", &"", &"", &""]])
+	await _touch(a, &"map:1")
+	await _touch(a, &"map:5")   # daha açılmadı
+	await _touch(a, &"bench:1")
+	for key: StringName in [&"rack:1", &"rack:4", &"rack:2"]:   # iki yer var
+		await _touch(a, key)
+	await _agree("istemci seçip alınca", a, [0, 600, 1, { &"felt_soles": 1 }, [&"milk", &"cloth", &"", &"", &""]])
+	await _touch(a, &"packed:1")
+	await _agree("geri koyunca", a, [0, 660, 1, { &"felt_soles": 1 }, [&"milk", &"", &"", &"", &""]])
+	await _touch(a, &"rack:2")
+
+	var door := hub.thing(&"van_door")
+	Net.movement.teleport(a, door.global_transform * Vector3(0.0, 0.05, 0.9))
+	await _wait(0.4)
+	await link.ask(a, &"interact", [&"van_door"])
+	var end := Time.get_ticks_msec() + 20000
+	while stage.rules.state.phase != EventBus.Phase.HEIST and Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+	equal("herkes yolda, sonra şatoda", stage.rules.state.phase, EventBus.Phase.HEIST)
+	await _wait(0.5)
+	await _agree("şatoda", a, [1, 620, 1, { &"felt_soles": 1 }, [&"milk", &"corn"]])
+
+	var milk := hub.items.item(ItemWorld.PACKED)
+	Net.movement.teleport(a, door_side(milk))
+	await _wait(0.4)
+	await link.ask(a, &"interact", [stage.key_of(milk)])
+	await _wait(0.2)
+	equal("istemci sütü aldı", [milk.state, milk.holder], [GameItem.State.HELD, a])
+	await link.ask(a, &"use", [Vector3.FORWARD])
+	await _wait(0.2)
+	equal("koyunca üsten gitti", stage.rules.state.hideout.tools, [&"corn"] as Array[StringName])
+
+	# Süt kullanıldıktan sonra gelen de mısırı aynı numarayla görür.
+	var b := await _join("Bora")
+	check("üçüncü girdi", b != 0)
+	if b == 0:
+		return
+	await _agree("sonradan gelen", b, [1, 620, 1, { &"felt_soles": 1 }, [&"milk", &"corn"]])
+	await _same("sonradan gelen", b)
+
+## Kamyonetin yanında, eşyanın önünde.
+func door_side(item: GameItem) -> Vector3:
+	var door := get_tree().get_first_node_in_group(&"level_driver_door") as Node3D
+	var at := door.to_local(item.global_position)
+	return door.global_transform * Vector3(at.x, 0.05, at.z + 0.8)

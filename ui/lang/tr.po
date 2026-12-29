@@ -532,6 +532,21 @@ msgstr "Arabaya koy"
 msgid "ACTION_END_DAY"
 msgstr "Günü bitir"
 
+msgid "ACTION_CHOOSE_CASTLE"
+msgstr "Bu gece"
+
+msgid "ACTION_BUY"
+msgstr "Satın al"
+
+msgid "ACTION_PACK"
+msgstr "Geceye al"
+
+msgid "ACTION_PUT_BACK"
+msgstr "Geri koy"
+
+msgid "ACTION_DEPART"
+msgstr "Yola çık"
+
 msgid "ACTION_PULL"
 msgstr "Çek"
 
@@ -661,6 +676,21 @@ msgstr "içeriden açılmıyor"
 msgid "BLOCK_QUOTA_LEFT"
 msgstr "hedef daha dolmadı"
 
+msgid "BLOCK_CASTLE_LOCKED"
+msgstr "önce sıradaki şatoyu geçin"
+
+msgid "BLOCK_CASTLE_CHOSEN"
+msgstr "bu gece buradayız"
+
+msgid "BLOCK_TOO_EXPENSIVE"
+msgstr "kasada para yetmiyor"
+
+msgid "BLOCK_MAXED"
+msgstr "daha iyisi yok"
+
+msgid "BLOCK_TOOLS_FULL"
+msgstr "kamyonette yer kalmadı"
+
 msgid "HIDE_CHEST"
 msgstr "sandık"
 
@@ -684,6 +714,15 @@ msgstr "araba"
 
 msgid "VAN_DOOR"
 msgstr "şoför kapısı"
+
+msgid "UPGRADE_FELT_SOLES"
+msgstr "keçe tabanlar"
+
+msgid "UPGRADE_TOOL_RACK"
+msgstr "alet rafı"
+
+msgid "UPGRADE_CARRY_STRAP"
+msgstr "taşıma kayışı"
 
 msgid "ITEM_MILK"
 msgstr "süt"

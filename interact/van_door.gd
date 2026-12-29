@@ -1,6 +1,7 @@
 class_name VanDoor
 extends Interactable
 ## Arabanın şoför kapısı. Hedef dolunca herkes buradan günü bitirebilir; soygun başka yerden erken bitirilmez.
+## Üste ise ekibi yola çıkarır.
 ## Yeri kapının dibinde, yerdedir; +Z yüzü arabadan dışarı bakar.
 
 ## Hedef dolunca kapının önü aydınlanır: gece avluda nereye gidileceği uzaktan görünsün.
@@ -14,7 +15,7 @@ func _ready() -> void:
 	add_child(_lamp)
 
 func _process(_delta: float) -> void:
-	_lamp.visible = hub.quota_met
+	_lamp.visible = hub.quota_met or hub.in_hideout()
 
 func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:
 	var local := to_local(body.global_position)
@@ -22,11 +23,12 @@ func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:
 		return null
 	# Üstünde ganimet varken gün bitmez, önce onu yükler: cepte unutulan eşya sayılmazdı.
 	var carried := hub.items.loot_value(body.peer_id)
-	var o := InteractOffer.new(InteractOffer.LOAD, &"VAN") if carried > 0 else InteractOffer.new(InteractOffer.END_DAY, &"VAN_DOOR")
+	var o := InteractOffer.new(InteractOffer.LOAD, &"VAN") if carried > 0 \
+			else InteractOffer.new(InteractOffer.DEPART if hub.in_hideout() else InteractOffer.END_DAY, &"VAN_DOOR")
 	o.aimed(to_global(Vector3(0.0, 1.2, 0.0)), InteractTuning.AIM_DOOR)
 	if carried > 0:
 		o.value = carried
-	elif not hub.quota_met:
+	elif not hub.quota_met and not hub.in_hideout():
 		o.block(InteractOffer.QUOTA_LEFT)
 	else:
 		o.hold_time = InteractTuning.END_DAY_TIME

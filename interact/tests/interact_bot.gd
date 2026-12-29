@@ -14,6 +14,7 @@ func _ready() -> void:
 		return
 	stage.name = "Stage"
 	stage.path = options.get("--castle", HeistStage.CASTLE)
+	stage.save_path = options.get("--save", "")
 	get_tree().root.add_child.call_deferred(stage)
 	await stage.ready
 	stage.go_online(false)
@@ -24,7 +25,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 
 func is_ready() -> bool:
-	return stage.interaction.day == 1 and stage.spawner.local_body() != null
+	return stage.interaction.day != Interaction.NOTHING and stage.spawner.local_body() != null
 
 func interact(key: StringName) -> void:
 	stage.interaction.request_interact(Net.my_id(), key)
@@ -69,6 +70,20 @@ static func snapshot(from: HeistStage) -> Dictionary:
 		if door and door.state != Door.CLOSED:
 			out.doors[m.id] = door.state
 	return out
+
+## Üsten bu makinenin bildiği: kasa, seçili şato ve kamyonetin yanındakiler.
+func hideout() -> Array:
+	return hideout_of(stage)
+
+static func hideout_of(from: HeistStage) -> Array:
+	var stations := from.interaction.stations
+	var shelf: Array = []
+	for i: int in HideoutCatalog.TOOL_SLOTS.max():
+		var piece := from.interaction.thing(StringName("packed:%d" % i)) as PackedPiece
+		var item := from.interaction.items.item(ItemWorld.PACKED + i)
+		if piece or item:
+			shelf.append(piece.tag if piece else item.tag)
+	return [from.interaction.day, stations.money, stations.castle, stations.upgrades, shelf]
 
 ## Bu makinede o oyuncunun eşyası elinde mi görünüyor?
 func hand_gap(peer_id: int) -> float:
