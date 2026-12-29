@@ -188,10 +188,10 @@ func check_furniture() -> void:
 		if p.box().size.y > 0.12 and not p.stacked:
 			solid.append(p)
 	for i in solid.size():
-		var box := solid[i].box().grow(-0.04)
+		var box := _core(solid[i].box())
 		for j in range(i + 1, solid.size()):
 			if not _meshed(solid[i], solid[j]):
-				check("%s ile %s iç içe (%s)" % [solid[i].model, solid[j].model, solid[i].room], not box.intersects(solid[j].box().grow(-0.04)))
+				check("%s ile %s iç içe (%s)" % [solid[i].model, solid[j].model, solid[i].room], not box.intersects(_core(solid[j].box())))
 		for wall in level.layout.wall_boxes(solid[i].room):
 			check("%s duvara gömülü (%s, %s)" % [solid[i].model, solid[i].room, solid[i].pos], not box.intersects(wall.grow(-0.04)))
 		for s in level.layout.stairs:
@@ -199,13 +199,17 @@ func check_furniture() -> void:
 	for o in level.layout.openings:
 		for free in o.clearance():
 			for p in solid:
-				check("%s, %s|%s geçişini kapatıyor" % [p.model, o.a, o.b], not free.intersects(p.box().grow(-0.04)))
+				check("%s, %s|%s geçişini kapatıyor" % [p.model, o.a, o.b], not free.intersects(_core(p.box())))
 			for m in level.markers(K.LOOT) + level.markers(K.TREASURE):
 				check("%s, %s|%s geçişinde duruyor" % [m.tag, o.a, o.b], not free.has_point(m.position))
 			for m: LevelMarker in level.markers(K.SWITCH) + level.markers(K.HAZARD) + level.markers(K.LOOT) + level.markers(K.TREASURE):
 				if m.kind != K.HAZARD or m.position.y - m.floor_y > 1.0:
 					var foot := Vector3(m.position.x, m.floor_y + 1.0, m.position.z)
 					check("%s, %s|%s geçişinin önünde asılı" % [m.tag, o.a, o.b], not free.grow(0.3).has_point(foot))
+
+## Kutunun kenarlarından 4 cm içerisi: değen iki mobilya iç içe sayılmaz. İnce levhada payı kalınlığı kadar küçüktür.
+func _core(box: AABB) -> AABB:
+	return box.grow(-minf(0.04, box.get_shortest_axis_size() * 0.4))
 
 ## Yan yana asılı dişlilerin dişleri birbirine geçer.
 func _meshed(a: LevelLayout.Piece, b: LevelLayout.Piece) -> bool:

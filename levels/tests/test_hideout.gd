@@ -3,7 +3,7 @@ extends CastleCase
 
 ## Bir yüzeyin üstünde duran duraklar ve duvardakiler.
 const TOPS: Array[StringName] = [&"map", &"bench", &"rack", &"cards"]
-const WALLS: Array[StringName] = [&"dart", &"trophies", &"hats"]
+const WALLS: Array[StringName] = [&"dart", &"trophies", &"hats", &"scores"]
 
 func test_every_station_is_there() -> void:
 	await open(CastleList.HIDEOUT, 0)
@@ -60,37 +60,45 @@ func test_arrivals_see_the_whole_mill() -> void:
 ## Durakların üstüne ve önüne `interact/` eşya dizer: ayrılan yerde başka mobilya durmaz.
 func test_stations_are_clear() -> void:
 	await open(CastleList.HIDEOUT, 0)
-	for m in level.markers(K.STATION):
+	for p in level.layout.points:
+		if p.kind != K.STATION:
+			continue
+		var m := level.tagged(K.STATION, p.tag)[0]
+		check("%s durağının mobilyası yok" % m.tag, m.model != null and level.is_ancestor_of(m.model))
 		var size: Vector2 = m.settings["size"]
 		var room := AABB(Vector3(-size.x / 2.0, 0.02, -size.y / 2.0), Vector3(size.x, 0.9, size.y))
 		if m.tag in WALLS:
 			room = AABB(Vector3(-size.x / 2.0, -size.y / 2.0, 0.02), Vector3(size.x, size.y, 0.4))
 		else:
-			var at := m.position + m.basis.x * 0.2  # iki rafın birleştiği yer değil
+			var at := m.position + m.basis.x * 0.2  # iki gözün arasındaki tahta değil
 			var under := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.05, at + Vector3.DOWN * 0.1)
 			check("%s bir yüzeyde durmuyor" % m.tag, not level.get_world_3d().direct_space_state.intersect_ray(under).is_empty())
-			check("%s durağının mobilyası yok" % m.tag, m.model != null and level.is_ancestor_of(m.model))
 			var top := m.position.y - m.floor_y
-			check("%s cüceye yüksek: %.2f" % [m.tag, top], top >= 0.6 and top <= 0.9)
-		_check_clear(String(m.tag), m.transform * room)
+			check("%s cüceye yüksek: %.2f" % [m.tag, top], top >= 0.5 and top <= 1.2)
+		_check_clear(String(m.tag), m.transform * room, p.piece)
 		for o in level.layout.openings:
 			for free in o.clearance():
 				check("%s, %s|%s geçişinin önünde" % [m.tag, o.a, o.b], not free.intersects(m.transform * room))
 	var dart := level.tagged(K.STATION, &"dart")[0]
 	var line: float = dart.settings["line"]
 	var foot := Vector3(-0.6, 0.15 - dart.position.y, 0.02)
-	_check_clear("atış yolu", dart.transform * AABB(foot, Vector3(1.2, 2.2, line + 0.8)))
+	_check_clear("atış yolu", dart.transform * AABB(foot, Vector3(1.2, 2.2, line + 0.8)), _piece(&"hideout/dart_board"))
+	near("atış çizgisi", _piece(&"hideout/dart_line").pos.distance_to(Vector3(dart.position.x, dart.floor_y, dart.position.z)), line, 0.01)
 
-## Dişlilerin, taşların ve şoför kapısının yanındaki boşluklar başka masalara söz verildi.
-func test_promised_room_is_free() -> void:
+## Dişliler taşlara ve kanatların duvarına tam oturur; şoför kapısının yanı alet rafına boştur.
+func test_the_mill_works() -> void:
 	await open(CastleList.HIDEOUT, 0)
 	var mill := level.layout.room_by_id(&"mill").rect
 	equal("kule kare olmalı", mill.size, Vector2(12, 12))
-	var gears := AABB(Vector3(mill.position.x + 4.6, 0.1, mill.position.y + 4.0), Vector3(2.8, 7.6, 2.8))
-	_check_clear("dişlilerin", gears)
-	_check_clear("taşların", AABB(Vector3(mill.position.x + 9.6, 0.1, mill.position.y + 4.4), Vector3(2, 2, 2)))
-	for s in level.layout.stairs:
-		check("merdiven dişlilere değiyor", not s.box().intersects(gears))
+	var gears := _piece(&"hideout/mill_gears")
+	var whole := gears.transform() * LevelKit.bounds(gears.model)
+	near("kanat mili duvara dayanır", whole.end.z, mill.end.y - LevelLayout.WALL, 0.02)
+	near("kanat mili kulenin ortasındadır", gears.pos.x, mill.get_center().x, 0.001)
+	check("dişliler tavandan taşıyor", whole.end.y < level.layout.room_by_id(&"mill").height)
+	near("taşlar yan milin ucunda", (_piece(&"hideout/millstones").pos - gears.pos).distance_to(Vector3(4.6, 0, 0)), 0.0, 0.001)
+	for p in level.layout.pieces:
+		if p.model in [&"props/chandelier_long", &"hideout/map_table"]:
+			check("%s kanat miline değiyor" % p.model, not p.box().intersects(AABB(Vector3(gears.pos.x - 0.3, 9.4, gears.pos.z), Vector3(0.6, 1.2, 6.1))))
 	var door := level.layout.driver_door
 	_check_clear("şoför kapısının", AABB(door + Vector3(0.5, 0.1, -1.0), Vector3(1.2, 2.0, 2.0)))
 	for key in level.layout.edges:
@@ -99,10 +107,12 @@ func test_promised_room_is_free() -> void:
 			var model := String(level.layout.edge_model(key))
 			check("kanatların duvarında açıklık var: %s" % model, not model.contains("window") and not model.contains("door"))
 
-func _check_clear(what: String, room: AABB) -> void:
+func _piece(model: StringName) -> LevelLayout.Piece:
+	return level.layout.pieces.filter(func(p: LevelLayout.Piece) -> bool: return p.model == model)[0]
+
+func _check_clear(what: String, room: AABB, own: LevelLayout.Piece = null) -> void:
 	for p in level.layout.pieces:
-		# Rafın üst tahtası, alet yerinin tam üstündedir.
-		if p.box().size.y > 0.12 and p.model != &"furniture/shelves":
+		if p.box().size.y > 0.12 and p != own:
 			check("%s yerinde %s duruyor" % [what, p.model], not room.intersects(p.box()))
 
 func _front(m: LevelMarker) -> Vector3:

@@ -32,13 +32,13 @@ func _ready() -> void:
 		lamp.light_color = Color(1.0, 0.76, 0.48)
 		lamp.light_energy = 3.0 if m.tag == &"chandelier" else 2.0
 		add_child(lamp)
-	for m in level.markers(LevelMarker.Kind.LOOT):
+	for m in level.markers(LevelMarker.Kind.LOOT) + level.markers(LevelMarker.Kind.TREASURE):
 		var item := LevelKit.create(StringName("loot/%s" % m.tag))
 		item.transform = m.transform.translated(Vector3.DOWN * LevelMarker.GRIP)
 		add_child(item)
 		if m.needs_transfer():
 			_label("%.2f m boy" % m.needed_height(), m.position + Vector3.UP * 0.6, 24)
-	for m in level.markers(LevelMarker.Kind.TOOL) + level.markers(LevelMarker.Kind.SWITCH) + level.markers(LevelMarker.Kind.TREASURE):
+	for m in level.markers(LevelMarker.Kind.TOOL) + level.markers(LevelMarker.Kind.SWITCH):
 		_ball(m.position, 0.12, Color(0.4, 0.8, 1.0))
 		_label(m.tag, m.position + Vector3.UP * 0.35, 24)
 	for m in level.markers(LevelMarker.Kind.STATION):

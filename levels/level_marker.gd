@@ -30,7 +30,7 @@ const GRIP := 0.15
 @export var id: int
 ## Ne olduğu. Eşyada `assets/loot/` altındaki modelin adı ("crown"), saklanmada "chest",
 ## engelde `core/castles.gd` etiketi ("cat"), kolda bağlı olduğu engelin etiketi, çarede "milk",
-## üsteki durakta "map", "bench", "rack", "dart", "cards", "trophies" ya da "hats", özel eşyada "invitation".
+## üsteki durakta "map", "bench", "rack", "dart", "cards", "trophies", "hats" ya da "scores", özel eşyada "invitation".
 @export var tag: StringName
 ## Bulunduğu oda. Kapıda iki odanın adı "a|b" biçimindedir.
 @export var room: StringName
