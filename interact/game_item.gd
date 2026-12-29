@@ -29,6 +29,8 @@ var fragile := false
 var size := Vector3.ONE * 0.2
 var home := Transform3D.IDENTITY
 var marker: LevelMarker   # rafı; kişi sayısı değişince yükselip alçalabilir
+## Host'ta: üsten getirilen alet kullanıldı mı?
+var spent := false
 ## Host'ta: havadayken fırlatan ve fırlattığı yer. Durunca veya birine çarpınca unutulur (0).
 var thrower := 0
 var thrown_from := Vector3.ZERO
@@ -67,6 +69,14 @@ func _ready() -> void:
 
 func is_bait() -> bool:
 	return ItemCatalog.is_bait(tag)
+
+## Kapalı bir şatonun kapısını açan eşya: değeri yoktur, arabaya konunca üssün olur.
+func is_treasure() -> bool:
+	return HideoutCatalog.TREASURES.has(tag)
+
+## Arabaya konacak bir şey mi?
+func is_haul() -> bool:
+	return value > 0 or is_treasure()
 
 ## Yerde veya rafta mı, alınabilir mi?
 func is_free() -> bool:

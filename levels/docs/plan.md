@@ -28,21 +28,34 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 | [9. Simyacı Şatosu](castle_09.svg) | Basamak basamak kayan plan, altta mahzen, üstte gözlemevi | Mahzen ve laboratuvar sisli; hazinede sandıklardan biri ısırır |
 | [10. Ejderha Şatosu](castle_10.svg) | Üç katlı salonu saran iki halka | Hazineye kalın sesli kapıdan veya boy ölçer kapıdan (anahtarı sahibin odasında) |
 
+## Giriş eşyaları
+
+Bazı şatoların kapısını açan özel eşyalar (`HideoutCatalog.TREASURES`) önceki şatolarda, en değerli eşyalarla aynı yükseklikte, kendi raflarında durur: 2, 3, 4 ve 5 kişide 2,65, 3,60, 4,45 ve 5,80 m boy ister, tek kişide 1,80 m. Hepsi iki kat yüksek odalardadır. Değerleri 0'dır, hedefe ve ganimet toplamına girmezler. Altlarındaki dev, sahip uyanınca saklanmaya yetişir.
+
+| Eşya | Yeri |
+|---|---|
+| `invitation` | 2. şato, çalışma odasının doğu duvarı |
+| `pirate_map` | 4. şato, kütüphanenin doğu duvarı |
+| `dragon_key_1` | 7. şato, hazine odasının kuzey duvarı |
+| `dragon_key_2` | 8. şato, tören alanının güney duvarı, askerlerin önünde |
+| `dragon_key_3` | 9. şato, büyük laboratuvarın güney duvarı |
+
 ## Üs
 
-[Eski Değirmen](hideout.svg) iki soygun arasında gezilen evdir ([docs/us.md](../../docs/us.md)). Değirmen (12 x 12 m, 11,75 m yüksek) ile oyun köşesi tek mekândır, beş kişinin bütün boyunu alan 7,25 m'lik dev orada dik gezer. Alçak atölye tezgâh ile aletlerin, üstündeki yatakhane yatakların yeridir; yatakhanenin kırık korkuluğundan değirmene atlanır. Avlunun çiti alçaktır, ardında 12 m yüksek görünmez duvar vardır; arabanın çıktığı yerde çit yoktur, duvar yine vardır. Değirmenin dişlileri için ortada 1,4 m yarıçaplı daire, kanatlar için kulenin güney yüzü boştur.
+[Eski Değirmen](hideout.svg) iki soygun arasında gezilen evdir ([docs/us.md](../../docs/us.md)). Değirmen (12 x 12 m, 11,75 m yüksek) ile oyun köşesi tek mekândır, beş kişinin bütün boyunu alan 7,25 m'lik dev orada dik gezer. Alçak atölye tezgâh ile aletlerin, üstündeki yatakhane yatakların yeridir; yatakhanenin kırık korkuluğundan değirmene atlanır. Avlunun çiti alçaktır, ardında 12 m yüksek görünmez duvar vardır; arabanın çıktığı yerde çit yoktur, duvar yine vardır. Oyuncular kamyonetin iki yanında, yüzleri kapıya dönük doğar: ilk karede kule ve kanatlar bütün görünür. Kanatların mili kulenin güney yüzünden girer, odanın ortasındaki dişlileri, onlar da yerden 3,1 m yukarıdaki yan mille taşları döndürür; dişliler, taşlar ve duvar bu yüzden birbirine göre kıpırdatılmaz.
 
-Her durak bir `STATION` noktasıdır: +Z oyuncunun durduğu yana bakar, `settings.size` ayrılan yerdir (en, derinlik; duvardakilerde en, boy). Masa ve rafta konum üst yüzün ortasıdır, mobilya `model` alanındadır; duvarda konum ayrılan yerin ortasıdır. O yere başka mobilya konmaz (`tests/test_hideout.gd`).
+Her durak bir `STATION` noktasıdır: +Z oyuncunun durduğu yana bakar, `settings.size` ayrılan yerdir (en, derinlik; duvardakilerde en, boy). Konum masa ve rafta üst yüzün, duvarda ayrılan yerin ortasıdır. Mobilya `model` alanındadır; üstüne konacakların yeri modelin `slot_1`, `slot_2`... düğümleridir. O yere başka mobilya konmaz (`tests/test_hideout.gd`).
 
-| `tag` | Yeri | `size` | Ek ayar |
+| `tag` | Yeri | `size` | Modelin düğümleri ve ek ayar |
 |---|---|---|---|
-| `map` | Değirmende, kapının tam karşısındaki masa | 2,4 x 1,2 | |
-| `bench` | Atölyenin tezgâhı | 2,0 x 0,6 | |
-| `rack` | Atölyede, avlu kapısının yanındaki raf | 2,2 x 0,35 | |
-| `dart` | Oyun köşesinin kuzey duvarı; 1,73 m yükseklik tahtanın ortası | 1,6 x 1,6 | `line`: atış çizgisinin duvara uzaklığı, 2,37 m |
-| `cards` | Oyun köşesinin ortasındaki masa | 1,2 x 1,2 | `seats`: dört sandalyenin yeri, oyun sırasıyla (saat yönünün tersi) |
-| `trophies` | Oyun köşesinin doğu duvarı | 3,2 x 2,4 | |
-| `hats` | Değirmende, giriş kapısının yanı | 1,9 x 0,8 | |
+| `map` | Değirmende, kapının tam karşısındaki masa | 2,4 x 1,2 | `slot_1..10` |
+| `bench` | Atölyenin tezgâhı | 2,0 x 0,6 | `slot_1..4` |
+| `rack` | Atölyede, avlu kapısının yanındaki raf | 2,2 x 0,5 | `slot_1..8` |
+| `dart` | Oyun köşesinin kuzey duvarı; konum tahtanın yüzünün ortası, 1,73 m | 1,08 x 1,08 | `bull`. `line`: atış çizgisinin tahtanın yüzüne uzaklığı, 2,37 m |
+| `scores` | Dart tahtasının yanındaki kara tahta | 0,8 x 0,42 | `text`: yazının sol üst köşesi |
+| `cards` | Oyun köşesinin ortasındaki masa | 1,0 x 1,0 | `hand_1..4`, `pile`, `deck`. `seats`: dört sandalyenin yeri, oyun sırasıyla (saat yönünün tersi), `seat_1..4` ile aynı |
+| `trophies` | Oyun köşesinin doğu duvarı | 3,2 x 2,37 | `slot_1..10` |
+| `hats` | Değirmende, giriş kapısının yanındaki askı | 1,86 x 1,74 | `slot_1..5` |
 
 ## Noktalar
 
@@ -56,6 +69,7 @@ for m in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
 | Tür | `tag` | Diğer alanlar |
 |---|---|---|
 | `LOOT` | `assets/loot/` model adı | `value`, `large`, `fragile`. Konum tutulan yerdir, taban 15 cm altındadır |
+| `TREASURE` | `assets/loot/` model adı (yukarıda) | `value` 0. Konumu `LOOT` gibidir; kişi sayısı değişince o da yer değiştirir. Üste zaten varsa eşya konmaz, raf boş kalır |
 | `TOOL` | `milk`, `corn`, `biscuit`, `fish`, `cloth`, `wet_rag`, `key` | Konumu `LOOT` gibidir |
 | `HIDE` | `chest`, `bed`, `wardrobe`, `curtain` | `max_height`; model noktanın çocuğudur, +Z çıkış yönüdür |
 | `HAZARD` | `core/castles.gd` etiketi | `path`, `zone`, `settings` (aşağıda), `model` |
@@ -64,7 +78,7 @@ for m in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
 | `LIGHT` | `torch`, `chandelier`, `fireplace` | Konum alevin yeridir, +Z odaya bakar |
 | `OWNER_BED` | `owner` | Konum yatağın ayak ucudur; yatak `model` alanındadır |
 | `PATROL`, `PLAYER_SPAWN`, `CELL` | | Konum ve yön |
-| `STATION` | Durağın adı (yukarıda) | `settings.size`, masa ve rafta `model`; yalnızca üste vardır |
+| `STATION` | Durağın adı (yukarıda) | `settings.size`, `model`; yalnızca üste vardır |
 
 `zone` ve `path` şatonun eksenlerindedir, noktaya göre değildir.
 

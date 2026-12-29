@@ -7,20 +7,16 @@ signal settings_requested
 const SHELF := 404.0
 ## Merdiven ile hedefin ekran ortasına uzaklığı; geniş ekranda da raftan taşmazlar.
 const SIDE := 810.0
-## Sanal ağ lobideyken açılırsa adresi bu kadar sonra çıkar (sn).
-const ADDRESS_EVERY := 5.0
 
 var row := CrewRow.new()
 var stairs := DayStairs.new()
+var address_row := AddressRow.new()
 
 var _session: UiSession
 var _book: CrewBook
 var _day := 1
 var _quota := 0
 var _inviting := false
-var _home := ""
-var _away := ""
-var _address_in := 0.0
 var _goal := StretchStyle.big(UiPalette.GOLD)
 
 
@@ -46,6 +42,10 @@ func _init() -> void:
 	stairs.offset_right = 410.0 - SIDE
 	stairs.offset_top = -SHELF - 200.0
 	stairs.offset_bottom = -SHELF
+	add_child(address_row)
+	address_row.anchor_right = 1.0
+	address_row.offset_top = 180.0
+	address_row.offset_bottom = 260.0
 	menu.chosen.connect(_on_chosen)
 	EventBus.phase_changed.connect(func(_phase: EventBus.Phase, day: int) -> void:
 		_day = day
@@ -60,7 +60,13 @@ func setup(session: UiSession, book: CrewBook) -> void:
 	_session = session
 	_book = book
 	row.setup(book)
+	address_row.setup(session, book)
 	book.changed.connect(_refresh)
+
+
+## Arkadaşlara okunacak adresler: ne olduğu -> adres.
+func addresses() -> Dictionary[String, String]:
+	return address_row.addresses()
 
 
 func _refresh() -> void:
@@ -74,7 +80,6 @@ func _refresh() -> void:
 	if _inviting:
 		items.insert(1, &"MENU_INVITE")
 	menu.set_items(items)
-	_read_addresses()
 	queue_redraw()
 
 
@@ -85,31 +90,6 @@ func _process(delta: float) -> void:
 		return
 	if _session.can_invite() != _inviting:
 		_refresh()
-	_address_in -= delta
-	if _address_in <= 0.0:
-		_read_addresses()
-
-
-func _read_addresses() -> void:
-	_address_in = ADDRESS_EVERY
-	var home := _session.address() if visible else ""
-	var away := _session.away_address() if visible else ""
-	if home != _home or away != _away:
-		_home = home
-		_away = away
-		queue_redraw()
-
-
-## Odada yer varken arkadaşlara okunacak adresler: { yazı: adres }. Bekleyen olsa da görünür.
-func addresses() -> Dictionary[String, String]:
-	var out: Dictionary[String, String] = {}
-	if _book.members.size() >= Tuning.MAX_PLAYERS:
-		return out
-	if _home != "":
-		out[tr(&"LOBBY_ADDRESS")] = _home
-	if _away != "":
-		out[tr(&"LOBBY_ADDRESS_AWAY") % ("Hamachi" if _away.begins_with("25.") else "Radmin VPN")] = _away
-	return out
 
 
 ## Host'un kendisi dışında bekleyen var mı?
@@ -146,8 +126,6 @@ func _draw() -> void:
 	_write(tr(&"DAY") % _day, Vector2(x, 62), 30.0, _note)
 	_write(UiText.title("CASTLE_" + String(castle.id).to_upper()), Vector2(x, 142), 58.0, _big)
 
-	_draw_addresses(Vector2(x, 206.0))
-
 	# Hedef, rafın sağında durur; boyu günle birlikte uzar
 	var goal := UiText.money(_quota)
 	var tall := DayStairs.height_of(_day) * 0.5 + 55.0
@@ -162,22 +140,6 @@ func _draw() -> void:
 		names.append(UiText.title("OBSTACLE_" + String(tag).to_upper()))
 	_write(tr(&"LOBBY_BEWARE") + ": " + ", ".join(names), Vector2(x, shelf_y + 70.0), 30.0, _note)
 	_write(_status(), Vector2(x, shelf_y + 114.0), 26.0, _text)
-
-
-## Adresler yan yana durur; sesli okunacağı için rakamlar iridir.
-func _draw_addresses(at: Vector2) -> void:
-	const GAP := 90.0
-	var shown := addresses()
-	var wides: Array[float] = []
-	for label in shown:
-		wides.append(maxf(StretchType.width(StretchType.upper(label), 26.0, _text), StretchType.width(shown[label], 42.0, _note)))
-		at.x -= (wides[-1] + GAP) * 0.5
-	at.x += GAP * 0.5
-	for i in wides.size():
-		var middle := at + Vector2(wides[i] * 0.5, 0)
-		_write(shown.keys()[i], middle, 26.0, _text)
-		_write(shown.values()[i], middle + Vector2(0, 50), 42.0, _note)
-		at.x += wides[i] + GAP
 
 
 func _status() -> String:

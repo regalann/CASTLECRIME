@@ -388,7 +388,7 @@ func test_a_friend_around_the_eye_turns_clear() -> void:
 func test_nothing_flat_covers_the_eye() -> void:
 	for paint: StandardMaterial3D in [Particles.glow(Color(1, 1, 1, 0.8)), Particles.glow(Color.WHITE), Particles.matte(Color.WHITE)]:
 		check("gözün dibinde silinmiyor", paint.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED)
-		check("silinmesi kameranın kestiği yerden önce bitmiyor", paint.distance_fade_min_distance > 0.09)
+		check("silinmesi kameranın kestiği yerden önce bitmiyor", paint.distance_fade_min_distance >= Particles.CLIP)
 		check("bir adım ötede de soluk", paint.distance_fade_max_distance < 1.0)
 
 func test_only_flying_loot_leaves_a_trail() -> void:
@@ -898,3 +898,38 @@ func test_rehearsal_leaves_the_stage() -> void:
 	await get_tree().create_timer(EffectRehearsal.TIME + 0.2).timeout
 	await process_frames()
 	check("prova sahnede kaldı", not is_instance_valid(rehearsal))
+
+func _emoting(peer_id: int, emote: StringName, seconds: float) -> int:
+	var show := EmoteEffects.new()
+	add_child(show)
+	show.set_process(false)
+	EventBus.player_emoted.emit(peer_id, emote)
+	for i in roundi(seconds * 20.0):
+		show._process(0.05)
+	var shown := show.find_children("*", "GPUParticles3D", true, false).size()
+	show.free()
+	EventBus.player_emoted.emit(peer_id, &"")
+	return shown
+
+func test_moves_come_with_their_effects() -> void:
+	var friend: Node3D = (load("res://animation/thief_player.tscn") as PackedScene).instantiate()
+	friend.set(&"peer_id", 7)
+	add_child(friend)
+	await frames(2)
+	check("tavuktan tüy uçmuyor", _emoting(7, &"chicken", 1.0) > 0)
+	check("tavuk bırakılmadan susuyor", _emoting(7, &"chicken", 5.0) > _emoting(7, &"chicken", 2.0))
+	check("parmağın ucu parlamıyor", _emoting(7, &"middle_finger", 1.0) > 0)
+	equal("biten hareket sürüyor", _emoting(7, &"middle_finger", 6.0), _emoting(7, &"middle_finger", 1.5))
+	equal("bilinmeyen hareket", _emoting(7, &"", 1.0), 0)
+	friend.set(&"peer_id", Net.my_id())
+	equal("kendi elinin parıltısı gözünün önünde", _emoting(Net.my_id(), &"middle_finger", 1.0), 0)
+	check("kendi tavuğunun tüyü yok", _emoting(Net.my_id(), &"chicken", 1.0) > 0)
+
+## Efektler anlarını seslerin tablosundan okur; adı değişen ses efektini de susturur.
+func test_effects_know_the_sound_cues() -> void:
+	var known: Dictionary[StringName, bool] = {}
+	for emote in EmoteSounds.hits:
+		for hit: Array in EmoteSounds.hits[emote]:
+			known[hit[1]] = true
+	for cue: StringName in [&"emote/flap", &"emote/bagawk", &"emote/bass", &"emote/kick", &"emote/clap", &"emote/ting", &"emote/smack"]:
+		check("%s sesi artık yok" % cue, known.has(cue))

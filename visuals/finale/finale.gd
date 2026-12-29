@@ -202,12 +202,7 @@ func match_quality() -> void:
 ## O günün planı; şato bu makinede duruyorsa ondan alınır.
 func _layout(day: int) -> LevelLayout:
 	var castle := _find_castle()
-	if castle:
-		return castle.layout
-	castle = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
-	var layout: LevelLayout = castle.layout_script.new()
-	castle.free()
-	return layout
+	return castle.layout if castle else DistantCastle.plan_of(day)
 
 func _atmosphere() -> CastleAtmosphere:
 	return get_tree().get_first_node_in_group(CastleAtmosphere.GROUP)

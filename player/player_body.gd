@@ -23,6 +23,9 @@ var wants_crouch := false
 var wants_jump := false
 ## Saklanırken veya zindana taşınırken kapatılır.
 var movement_enabled := true
+## Şato ya da üs kurulurken açıktır: gövde olduğu yerde asılı durur, sersemliği geçer, boyu bir anda yeni değerini
+## alır. Yoksa dev, sıradaki yere vardıktan sonra oyuncunun gözü önünde saniyelerce kısalırdı.
+var waiting := false
 ## Elde taşınan büyük eşyanın ağırlığı (kg).
 var carried_mass := 0.0
 
@@ -90,12 +93,12 @@ func _exit_tree() -> void:
 		_end_pass(friend)
 
 func _physics_process(delta: float) -> void:
-	_stun_left = maxf(_stun_left - delta, 0.0)
+	_stun_left = 0.0 if waiting else maxf(_stun_left - delta, 0.0)
 	_watch_passing(delta)
 	outside_push = _zone_push() + _parting_push()
 	_crouched = _should_crouch()
-	_resize(delta)
-	if is_multiplayer_authority():
+	_resize(BodyTuning.AT_ONCE if waiting else delta)
+	if is_multiplayer_authority() and not waiting:
 		gait = _choose_gait()
 		_move(delta)
 	if is_swimming() != _was_swimming:

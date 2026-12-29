@@ -215,7 +215,7 @@ msgid "RESULT_NEXT"
 msgstr "Sırada"
 
 msgid "RESULT_BACK_TO"
-msgstr "Dönüş"
+msgstr "Yeniden"
 
 msgid "PAUSE_TITLE"
 msgstr "Mola"
@@ -532,6 +532,27 @@ msgstr "Arabaya koy"
 msgid "ACTION_END_DAY"
 msgstr "Günü bitir"
 
+msgid "ACTION_CHOOSE_CASTLE"
+msgstr "Bu gece"
+
+msgid "ACTION_BUY"
+msgstr "Satın al"
+
+msgid "ACTION_PACK"
+msgstr "Geceye al"
+
+msgid "ACTION_PUT_BACK"
+msgstr "Geri koy"
+
+msgid "ACTION_DEPART"
+msgstr "Yola çık"
+
+msgid "ACTION_SIT"
+msgstr "Otur"
+
+msgid "ACTION_STAND"
+msgstr "Kalk"
+
 msgid "ACTION_PULL"
 msgstr "Çek"
 
@@ -661,6 +682,42 @@ msgstr "içeriden açılmıyor"
 msgid "BLOCK_QUOTA_LEFT"
 msgstr "hedef daha dolmadı"
 
+msgid "BLOCK_CASTLE_LOCKED"
+msgstr "önce sıradaki şatoyu geçin"
+
+msgid "BLOCK_CASTLE_CHOSEN"
+msgstr "bu gece buradayız"
+
+msgid "BLOCK_NEEDS_INVITATION"
+msgstr "önce Kaz Malikânesi'ndeki davetiyeyi getirin"
+
+msgid "BLOCK_NEEDS_PIRATE_MAP"
+msgstr "önce Portreler Köşkü'ndeki korsan haritasını getirin"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_1"
+msgstr "önce Buz Şatosu'ndaki anahtar parçasını getirin"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_2"
+msgstr "önce Oyuncak Şatosu'ndaki anahtar parçasını getirin"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_3"
+msgstr "önce Simyacı Şatosu'ndaki anahtar parçasını getirin"
+
+msgid "BLOCK_NEEDS_SNOW_CHAIN"
+msgstr "önce tezgâhtan kar zinciri alın"
+
+msgid "BLOCK_TOO_EXPENSIVE"
+msgstr "kasada para yetmiyor"
+
+msgid "BLOCK_MAXED"
+msgstr "daha iyisi yok"
+
+msgid "BLOCK_TOOLS_FULL"
+msgstr "kamyonette yer kalmadı"
+
+msgid "BLOCK_SEAT_TAKEN"
+msgstr "dolu"
+
 msgid "HIDE_CHEST"
 msgstr "sandık"
 
@@ -684,6 +741,21 @@ msgstr "araba"
 
 msgid "VAN_DOOR"
 msgstr "şoför kapısı"
+
+msgid "UPGRADE_FELT_SOLES"
+msgstr "keçe tabanlar"
+
+msgid "UPGRADE_TOOL_RACK"
+msgstr "alet rafı"
+
+msgid "UPGRADE_CARRY_STRAP"
+msgstr "taşıma kayışı"
+
+msgid "UPGRADE_SNOW_CHAIN"
+msgstr "kar zinciri"
+
+msgid "CARD_CHAIR"
+msgstr "sandalye"
 
 msgid "ITEM_MILK"
 msgstr "süt"
@@ -891,3 +963,99 @@ msgstr "Aranıyor"
 
 msgid "POSTER_REWARD"
 msgstr "Ödül"
+
+msgid "HIDEOUT_SAFE"
+msgstr "Kasa"
+
+msgid "HIDEOUT_TONIGHT"
+msgstr "Bu gece"
+
+msgid "HIDEOUT_LEVEL"
+msgstr "Basamak %d/%d"
+
+msgid "HIDEOUT_FELT_SOLES"
+msgstr "adımların %%%d daha sessiz"
+
+msgid "HIDEOUT_TOOL_RACK"
+msgstr "geceye %d alet"
+
+msgid "HIDEOUT_CARRY_STRAP"
+msgstr "büyük eşya %%%d daha az yavaşlatır"
+
+msgid "HIDEOUT_TOOLS"
+msgstr "Kamyonetteki alet: %d/%d"
+
+msgid "HIDEOUT_ROBBED"
+msgstr "sahibi tetikte"
+
+msgid "TRAVEL_TO"
+msgstr "Yoldayız"
+
+msgid "RESULT_SAFE"
+msgstr "Kasaya giren"
+
+msgid "RESULT_BAIL"
+msgstr "Kefalet"
+
+msgid "CARDS_PISTI"
+msgstr "Pişti"
+
+msgid "CARDS_BATAK"
+msgstr "Batak"
+
+msgid "CARDS_PISTI_CALL"
+msgstr "Pişti!"
+
+msgid "CARDS_TOOK"
+msgstr "%s aldı"
+
+msgid "CARDS_WON"
+msgstr "Kazanan: %s"
+
+msgid "CARDS_YOUR_TURN"
+msgstr "Sıra sende"
+
+msgid "CARDS_TURN"
+msgstr "Sıra: %s"
+
+msgid "CARDS_BID"
+msgstr "Kaç el alırsın?"
+
+msgid "CARDS_PASS"
+msgstr "Pas"
+
+msgid "CARDS_TRUMP"
+msgstr "Kozu seç"
+
+msgid "CARDS_LEAVE"
+msgstr "Masadan kalk"
+
+msgid "CARDS_PLAY"
+msgstr "Ne oynayalım?"
+
+msgid "CARDS_GUESTS"
+msgstr "Boş sandalyelere misafirler oturur"
+
+msgid "CARDS_PILE"
+msgstr "Ortada %d kâğıt"
+
+msgid "CARDS_CAT"
+msgstr "Miskin Kedi"
+
+msgid "CARDS_GOOSE"
+msgstr "Kaz"
+
+msgid "ITEM_INVITATION"
+msgstr "Mühürlü davetiye"
+
+msgid "ITEM_PIRATE_MAP"
+msgstr "Korsan haritası"
+
+msgid "ITEM_DRAGON_KEY_1"
+msgstr "Ejderha anahtarının sapı"
+
+msgid "ITEM_DRAGON_KEY_2"
+msgstr "Ejderha anahtarının gövdesi"
+
+msgid "ITEM_DRAGON_KEY_3"
+msgstr "Ejderha anahtarının dişi"

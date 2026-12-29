@@ -257,6 +257,29 @@ func test_own_hand_is_seen() -> void:
 		check("%.2f m: kol yerine döndü" % height, view.rig.arm_shift[0] == Vector3.ZERO and view.rig.arm_shift[1] == Vector3.ZERO)
 		body.free()
 
+## Duvara yapışıkken el duvarın içinde kalmasın diye kendi gövdesi emote sürerken daha yakında çizilir.
+func test_own_hand_is_drawn_before_walls() -> void:
+	var view: ThiefView = await _thief(1.85)
+	var eye: PlayerRig = RIG.instantiate()
+	view.get_parent().add_child(eye)
+	await frames(3)
+	view.color = Color.DARK_GREEN
+	_pass(view, 0.1)
+	var skin := view._headless.get_active_material(0) as StandardMaterial3D
+	near("emote yokken yerinde", skin.z_clip_scale, 1.0)
+	_start(view, &"middle_finger")
+	_pass(view, 1.0)
+	# Derinlik near/uzaklık olarak tutulur; ölçek onu 1'e, yani göze doğru çeker. 0.55 m: uzanmış elin parmakları.
+	var near_plane := eye.camera.near
+	var counted := near_plane / (1.0 - skin.z_clip_scale + skin.z_clip_scale * near_plane / 0.55)
+	check("el, gövdesinin duvara en yakın olduğu yerden önde (%.2f)" % counted, counted < 0.25)
+	_pass(view, 3.0)
+	near("bitince yerinde", skin.z_clip_scale, 1.0)
+	var painted := 0
+	for i in view._headless.mesh.get_surface_count():
+		painted += int((view._headless.get_active_material(i) as StandardMaterial3D).albedo_color.is_equal_approx(Color.DARK_GREEN))
+	equal("kendi gövdesi de lobideki renginde", painted, 1)
+
 ## Twerk'te kamera arkaya çıkar; oyuncu kendini başıyla ve şapkasıyla görür, göze dönünce başı yine gizlenir.
 func test_outside_camera_shows_the_head() -> void:
 	var view: ThiefView = await _thief(1.85)

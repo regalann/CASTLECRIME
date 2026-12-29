@@ -164,6 +164,7 @@ func _emit_hideout() -> void:
 	var info := state.hideout.to_dict()
 	info["castle"] = state.day
 	info["open"] = state.last_open()
+	info["passed"] = state.best_day - 1
 	info["needs"] = state.needs()
 	info["next"] = state.next_day()
 	EventBus.hideout_changed.emit(info)

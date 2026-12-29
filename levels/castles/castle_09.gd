@@ -180,6 +180,7 @@ func _laboratory() -> void:
 	shelf_loot(&"statue_golden_cat", &"laboratory", Wall.S, 2.0, 2.65)
 	shelf_loot(&"bust_marble", &"laboratory", Wall.W, 14.0, 2.85)
 	shelf_loot(&"goblet_gold", &"laboratory", Wall.N, 13.6, 2.40)
+	treasure(&"dragon_key_3", &"laboratory", Wall.S, 8.4)
 
 	hide(&"wardrobe", &"observatory", Wall.E, 2.4)
 	floor_loot(&"grandfather_clock", &"observatory", 7.1, 8.0, -90)

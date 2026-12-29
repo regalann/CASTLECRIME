@@ -4,6 +4,7 @@ extends Node3D
 ## özellikleriyle aranır ki seviye planı değişince testler kırılmasın.
 
 const CASTLE := "res://levels/castles/castle_01.tscn"
+const HIDEOUT := "res://levels/castles/hideout.tscn"
 const PLAIN := preload("res://player/player.tscn")
 const THIEF := preload("res://animation/thief_player.tscn")   ## oyundaki gibi, hareketli modeliyle
 
@@ -14,21 +15,29 @@ var log: Array = []
 var castles: CastleLoader
 var spawner: NetPlayerSpawner
 var path := CASTLE
+var save_path := ""      ## verilirse oyun üsten, gerçek kasa ve kurallarla yürür
+var rules: GameDirector
+var cards := CardTable.new()
+var treasures: Dictionary[StringName, Vector3] = {}   ## her şatoya konacak özel eşyalar, plandakilerden ayrı
 
 func _init() -> void:
 	interaction.name = "Interaction"
 	transfer.name = "HeightTransfer"
+	cards.name = "CardTable"
 
 ## Kendi şatosunu kurmaz, açık olan asıl oyunu kullanır. Sahneye eklenmeden önce çağrılır.
 func adopt(world: GameWorld) -> void:
 	transfer.free()
 	interaction.free()
+	cards.free()
 	interaction = world.get_node(^"Interaction")
 	level = world.castles.castle
 
 func _ready() -> void:
+	EventBus.castle_ready.connect(_put_treasures)   # Interaction'dan önce duyar
 	if level == null:
 		add_child(transfer)
+		add_child(cards)
 		add_child(interaction)
 	for name: StringName in [&"item_picked_up", &"item_dropped", &"item_secured", &"item_broken", &"bait_placed",
 			&"hide_entered", &"hide_exited", &"player_freed", &"inventory_changed", &"noise_made",
@@ -40,9 +49,12 @@ func _record(...args: Array) -> void:
 
 ## Ağ denemesinde gövdeleri NetPlayerSpawner açar, şatoyu CastleLoader kurar; ikisi de burada durur.
 func go_online(is_host: bool) -> void:
+	if not is_host:  # oyunda sahne odaya girince kurulur, masa kendini o zaman ister
+		EventBus.session_started.connect(func() -> void: cards.ask(&"look"))
 	castles = CastleLoader.new()
 	castles.name = "Castles"
 	castles.scene_for_day = func(_day: int) -> String: return path
+	castles.hideout_scene = HIDEOUT if save_path else ""
 	castles.loaded.connect(func(_day: int) -> void: level = castles.castle)
 	add_child(castles)
 	spawner = NetPlayerSpawner.new()
@@ -53,13 +65,40 @@ func go_online(is_host: bool) -> void:
 		point.position = Vector3(12.0 + (i % 2) * 8.0, 0.0, 31.5 + i)
 		spawner.add_child(point)
 	add_child(spawner)
-	if is_host:
+	if save_path:
+		treasures = { &"invitation": Vector3(12.0, 0.6, 31.0), &"pirate_map": Vector3(20.0, 0.6, 31.0) }
+		rules = GameDirector.new()
+		rules.name = "Rules"
+		rules.save_path = save_path
+		rules.castles = castles
+		add_child(rules)
+	elif is_host:
 		EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
-		while level == null:
-			await get_tree().process_frame
+	while is_host and level == null:
+		await get_tree().process_frame
 
 func open(scene := CASTLE, day := 1) -> void:
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, day)
+	await _build(scene, day)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, day)
+	await steps(2)
+
+## Soygundan dönen ekip gibi: kasanın haberi üs kurulmadan önce gelir.
+func open_hideout(state: Dictionary) -> void:
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, state.castle)
+	EventBus.hideout_changed.emit(state)
+	await _build(HIDEOUT, Castles.HIDEOUT)
+	await steps(2)
+
+## Üsten şatoya, getirilen aletlerle.
+func travel(state: Dictionary, scene := CASTLE, day := 1) -> void:
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, day)
+	EventBus.hideout_changed.emit(state)
+	await _build(scene, day)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, day)
+	await steps(2)
+
+func _build(scene: String, day: int) -> void:
 	if level:
 		level.free()
 	level = (load(scene) as PackedScene).instantiate()
@@ -67,8 +106,29 @@ func open(scene := CASTLE, day := 1) -> void:
 	add_child(level)
 	await level.wait_navigation()
 	EventBus.castle_ready.emit(day)
-	EventBus.phase_changed.emit(EventBus.Phase.HEIST, day)
-	await steps(2)
+
+func _put_treasures(day: int) -> void:
+	var castle := castles.castle if castles else level
+	for tag in treasures if day != Castles.HIDEOUT else {}:
+		var marker := LevelMarker.new()
+		marker.kind = LevelMarker.Kind.TREASURE
+		marker.tag = tag
+		marker.id = 50 + treasures.keys().find(tag)
+		castle.add_child(marker)
+		marker.global_position = treasures[tag]
+		marker.add_to_group(LevelMarker.GROUPS[marker.kind])
+
+func treasure(tag: StringName) -> GameItem:
+	for i in interaction.items.all():
+		if i.item_id == ItemWorld.SOURCES[&"level_treasure"] + 50 + treasures.keys().find(tag):
+			return i
+	return null
+
+## hideout_changed'in taşıdığı; verilmeyenler yeni başlamış ekibinki.
+static func hideout_state(over := {}) -> Dictionary:
+	var state := { "money": 0, "upgrades": {}, "tools": [], "treasures": [], "castle": 1, "open": 1, "needs": [] }
+	state.merge(over, true)
+	return state
 
 func steps(n: int) -> void:
 	for i in n:
@@ -119,6 +179,8 @@ func marker_of(i: GameItem) -> LevelMarker:
 	var tools: int = ItemWorld.SOURCES[&"level_tool"]
 	if i.item_id >= tools:
 		return level.markers(LevelMarker.Kind.TOOL)[i.item_id - tools]
+	if i.is_treasure():
+		return level.markers(LevelMarker.Kind.TREASURE)[i.item_id - ItemWorld.SOURCES[&"level_treasure"]]
 	return level.markers(LevelMarker.Kind.LOOT)[i.item_id - ItemWorld.SOURCES[&"level_loot"]]
 
 func key_of(i: GameItem) -> StringName:

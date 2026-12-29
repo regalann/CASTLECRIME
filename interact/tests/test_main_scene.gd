@@ -23,10 +23,9 @@ func before_each() -> void:
 			"res://gameplay/tests/main_bot.tscn", "--", "--bot-port=%d" % port])
 	await _until(func() -> bool: return not main.world.is_waiting() and main.world.players.bodies.size() == 2)
 	friend = Net.players.keys().back()
+	await MainBot.start_heist(main)
 	while (await link.ask(friend, &"report")).waiting:
 		pass
-	EventBus.phase_advance_requested.emit()
-	await frames(5)
 	stage = HeistStage.new()
 	stage.adopt(main.world)
 	add_child(stage)

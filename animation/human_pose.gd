@@ -17,6 +17,7 @@ enum {
 	L_WRIST, R_WRIST,        ## x: bilek burma, y: yana, z: eksi değer avuca doğru bükme
 	L_FOOT, R_FOOT,          ## Serbest ayağın kalça eklemine göre yeri, bacak boyu cinsinden
 	L_ANKLE, R_ANKLE,        ## Serbest ayağın açısı
+	L_KNEE, R_KNEE,          ## Dizin baktığı yöne eklenen (x dışarı, y yukarı, z öne); sıfırsa diz öne bakar
 	FREE,        ## x: ayaklar yerden bağımsız, y: baş gövdeyle döner, z: eller göğüsle döner (0-1)
 	FACE,        ## x: göz kapağı kapalı, y: ağız açık, z: bakış hedefini yok say (0-1)
 	GROUND,      ## x: 1 ise kalça yerden y metre yukarıdadır (yatmak, oturmak); 0 ise ayakta
@@ -29,12 +30,12 @@ enum {
 	COUNT,
 	## Aşağıdakiler yalnızca yazarken: iki tarafa birden aynı değeri verir.
 	## Öteki canlıların kanal sayılarıyla çakışmasın diye uzaktan başlar.
-	SHOULDERS = 100, HANDS, ELBOWS, WRISTS, FEET, ANKLES, FINGERS, LITTLE, THUMB, THUMB_ROOT, PALM, SEEN,
+	SHOULDERS = 100, HANDS, ELBOWS, WRISTS, FEET, ANKLES, KNEES, FINGERS, LITTLE, THUMB, THUMB_ROOT, PALM, SEEN,
 }
 
 const PAIRS := {
 	SHOULDERS: L_SHOULDER, HANDS: L_HAND, ELBOWS: L_ELBOW,
-	WRISTS: L_WRIST, FEET: L_FOOT, ANKLES: L_ANKLE,
+	WRISTS: L_WRIST, FEET: L_FOOT, ANKLES: L_ANKLE, KNEES: L_KNEE,
 	FINGERS: L_FINGERS, LITTLE: L_LITTLE, THUMB: L_THUMB,
 	THUMB_ROOT: L_THUMB_ROOT, PALM: L_PALM, SEEN: L_SEEN,
 }

@@ -687,6 +687,222 @@ func test_holding_a_friends_lid() -> void:
 	equal("bıraktı", ui.hud.interact.note(), &"HUD_HOLD_KEY")
 
 
+func _hideout(money: int, more := {}) -> void:
+	var state := { "money": money, "upgrades": {}, "tools": [], "castle": 1, "open": 1 }
+	state.merge(more, true)
+	EventBus.hideout_changed.emit(state)
+
+
+## Üs kuruluysa lobi ekranı açılmaz: ekip üste gezer, soygun göstergeleri yerine kasa görünür.
+func test_hideout_replaces_the_lobby_screen() -> void:
+	ui.hideout = true
+	equal("odaya girmeden menü", _shown(), [ui.main_menu] as Array[Control])
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	equal("lobi ekranı yok", _shown(), [ui.hud] as Array[Control])
+	check("kontroller açık", not ui.menu_open)
+	check("kasa görünür, soygun göstergeleri görünmez",
+		ui.hud.hideout.visible and not ui.hud.loot.visible and not ui.hud.candle.visible and not ui.hud.owner_face.visible)
+	ui.set_paused(true)
+	check("mola üste de açılır", ui.pause.visible and ui.menu_open and not ui.hud.hideout.visible)
+	equal("arkadaşlara okunacak adres molada", ui.pause.address_row.addresses().values(), [] if ui.book.members.size() >= Tuning.MAX_PLAYERS else ["192.168.1.20"])
+	check("adres satırı açık", ui.pause.address_row.visible)
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 1)
+	equal("yolda başka ekran yok", _shown(), [] as Array[Control])
+	check("yol ekranı ve kapalı kontroller", ui.travel.visible and ui.menu_open)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	check("soygunda yol biter, göstergeler döner", not ui.travel.visible and ui.hud.loot.visible and not ui.hud.hideout.visible)
+	ui.set_paused(true)
+	check("soygunda molada adres yok", not ui.pause.address_row.visible)
+	session.leave()
+	equal("ayrılınca menü", _shown(), [ui.main_menu] as Array[Control])
+
+
+## Oda kuran arkadaşlarını beklerken adresi menü açmadan okur. Üs haberi lobi haberinden sonra da gelebilir.
+func test_lone_host_reads_the_address_in_the_hideout() -> void:
+	session.host("Mert")
+	session.crew = 1
+	session.roster_changed.emit()
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	equal("üs haberi gelmeden lobi", _shown(), [ui.lobby] as Array[Control])
+	ui.hideout = true
+	equal("haber gelince üs", _shown(), [ui.hud] as Array[Control])
+	check("adres önünde", ui.hud.address_row.visible)
+	equal("yazan adres", ui.hud.address_row.addresses().values(), ["192.168.1.20"] as Array[String])
+	ui.set_paused(true)
+	check("molada tek satır", not ui.hud.address_row.visible and ui.pause.address_row.visible)
+	ui.set_paused(false)
+	session.crew = 2
+	session.roster_changed.emit()
+	check("arkadaş gelince üstten kalkar", not ui.hud.address_row.visible)
+
+
+func test_result_tells_what_the_stash_got() -> void:
+	_heist()
+	_hideout(200)
+	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
+	equal("kasa haberi gelmeden yazmaz", ui.results.safe_text(), "")
+	_hideout(518)
+	check("hedefi aşan", ui.results.safe_text().ends_with(": +318"))
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	_hideout(218)
+	equal("üste harcanan sonuç değildir", ui.hideout_book.gained, 0)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 2)
+	_hideout(218)
+	EventBus.phase_changed.emit(EventBus.Phase.GAME_OVER, 2)
+	_hideout(175)
+	check("kefalet", ui.results.safe_text().ends_with(": -43"))
+	session.leave()
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
+	_hideout(900)
+	equal("başka odanın kasasıyla karşılaştırmaz", ui.results.safe_text(), "")
+
+
+## Durakların altındaki açıklama kataloğun sayılarını söyler.
+func test_hideout_stops_explain_themselves() -> void:
+	ui.hideout = true
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 3)
+	_hideout(1000, { "upgrades": { &"felt_soles": 1 }, "tools": [&"milk"], "castle": 3, "open": 3 })
+	var view: InteractView = ui.hud.interact
+	var show := func(subject: StringName) -> String:
+		EventBus.interact_target_changed.emit(&"ACTION_TAKE", subject, 900, &"", 0.0)
+		return view.stop_note()
+	var soles: String = show.call(&"UPGRADE_FELT_SOLES")
+	check("sıradaki basamak ve etkisi: " + soles, soles.contains("2/3") and soles.contains("20"))
+	for id: StringName in HideoutCatalog.UPGRADES:
+		var text: String = show.call(StringName("UPGRADE_" + String(id).to_upper()))
+		check("%s açıklanır" % id, text.contains(": "))
+	check("kamyonette kaç alet", (show.call(&"ITEM_MILK") as String).contains("1/2"))
+	var first := "CASTLE_" + String(Castles.for_day(1).id).to_upper()
+	var third := "CASTLE_" + String(Castles.for_day(3).id).to_upper()
+	check("soyulmuş şatonun sahibi tetikte", (show.call(StringName(first)) as String).contains(tr(&"HIDEOUT_ROBBED")))
+	check("sıradaki şatonun hedefi", (show.call(StringName(third)) as String).contains(UiText.money(DayRules.quota(3, ui.book.members.size()))))
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 3)
+	equal("soygunda açıklama yok", show.call(&"ITEM_MILK"), "")
+
+
+## Odaya girince gelen ilk kasa haberi kazanç değildir; sonrakiler üstünde "+" ile yazar.
+func test_first_stash_news_is_not_a_gain() -> void:
+	ui.hideout = true
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	_hideout(700)
+	check("ilk haber", ui.hud.hideout._change_left <= 0.0)
+	_hideout(400)
+	check("harcama", ui.hud.hideout._change_left > 0.0 and ui.hud.hideout._change == -300)
+	session.leave()
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	_hideout(50)
+	check("yeni odanın ilk haberi", ui.hud.hideout._change_left <= 0.0)
+
+
+func _table() -> CardTable:
+	ui.hideout = true
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	var table := CardTable.new()
+	table._rng.seed = 5
+	ui.add_child(table)
+	EventBus.castle_ready.emit(Castles.HIDEOUT)
+	return table
+
+
+## Masaya oturunca ekran kendiliğinden açılır; masanın dışındaki göstergeler ve ortadaki ipucu çekilir.
+func test_sitting_at_the_card_table() -> void:
+	var table := _table()
+	var screen: CardScreen = ui.hud.cards
+	equal("masayı bulur", screen.table, table)
+	check("ayaktayken kapalı", not screen.visible and ui.hud.interact.visible)
+	table.answer(3, &"sit", 1)
+	check("arkadaşın oturması açmaz", not screen.visible)
+	table.ask(&"sit", 0)
+	check("oturunca açılır", screen.visible and not ui.hud.interact.visible and not ui.hud.hideout.visible)
+	check("kontroller açık kalır", not ui.menu_open)
+	equal("iki oyun önerir", screen.choices().size(), 2)
+	ui.set_paused(true)
+	check("molada kapanır", not screen.visible)
+	ui.set_paused(false)
+	table.ask(&"stand")
+	check("kalkınca göstergeler döner", not screen.visible and ui.hud.interact.visible and ui.hud.hideout.visible)
+	table.ask(&"sit", 0)
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 1)
+	check("yola çıkınca kapanır", not ui.hud.visible)
+	session.leave()
+	equal("odadan çıkınca masa bırakılır", screen.table, null)
+
+
+## Seçilenle oynanan aynıdır: tıklanan her yer kendi kâğıdını atar, oyun sonuna kadar gider.
+func test_playing_cards_by_pointing() -> void:
+	var table := _table()
+	var screen: CardScreen = ui.hud.cards
+	table.ask(&"sit", 0)
+	await frames(1)
+	for game: StringName in CardTable.GAMES:
+		screen._pick = screen.choices().find(game)
+		screen.play_picked()
+		equal("%s başladı" % game, table.view.game, game)
+		var guard := 0
+		while screen.is_playing() and guard < 300:
+			guard += 1
+			if not screen.my_turn():
+				table._play(table._game.suggest())
+				table._send_all()
+				continue
+			var all := screen.choices()
+			equal("her hamle seçilebilir (%s)" % game, all.size(), table.view.moves.size())
+			var places := screen.rects()
+			var i := guard % all.size()
+			screen._point_at(places[i].get_center())
+			equal("tıklanan yer (%s)" % game, screen._pick, i)
+			var before: Array = table.view.hand
+			screen._process(0.1)
+			screen.play_picked()
+			if screen.is_playing() and before.has(all[i]) and screen._stage() == Batak.Stage.PLAY and table.view.hand.size() < before.size():
+				check("atılan kâğıt elde kalmaz", not table.view.hand.has(all[i]))
+		check("%s bitti, kazanan var" % game, not table.view.winners.is_empty())
+		equal("yeniden oynanabilir", screen.choices().size(), 2)
+
+
+## İhale sayıları dar pencerede ve büyük göstergede de yanımdakilerin üstüne binmez.
+func test_bids_fit_between_the_players() -> void:
+	var table := _table()
+	var screen: CardScreen = ui.hud.cards
+	table.ask(&"sit", 0)
+	table.ask(&"batak")
+	while not screen.my_turn():
+		table._play(Batak.PASS)
+		table._send_all()
+	equal("pas ve 5-13", screen.choices().size(), 10)
+	for wide: float in [4.0 / 3.0, 16.0 / 9.0, 21.0 / 9.0]:
+		for scale_by: float in UiSettings.HUD_SCALES:
+			ui.hud.size = UiRoot.stage_size(Vector2(1080.0 * wide, 1080.0)) / scale_by
+			var places := screen.rects()
+			var gap := places[0].position.x - (screen.badge_at(3).x + CardScreen.BADGE)
+			check("solda yer kalır (%.2f, %.1f)" % [wide, scale_by], gap >= 0.0)
+			check("sağda yer kalır (%.2f, %.1f)" % [wide, scale_by], places[-1].end.x <= screen.badge_at(1).x - CardScreen.BADGE)
+
+
+func test_darts_are_thrown_with_the_mouse() -> void:
+	ui.hideout = true
+	session.host("Mert")
+	EventBus.interact_target_changed.emit(&"ACTION_TAKE", &"DARTS", 0, &"", 0.0)
+	equal("oku almak", ui.hud.interact.key(), Controls.INTERACT)
+	EventBus.interact_target_changed.emit(&"ACTION_THROW_DART", &"DARTS_2", 0, &"", 0.0)
+	equal("oku atmak", ui.hud.interact.key(), Controls.USE_ITEM)
+
+
+func test_stash_grows_with_money() -> void:
+	equal("boş kasa", HideoutView.coins(0), 0)
+	var before := 0
+	for money: int in [40, 300, 900, 2400, 6000]:
+		check("%d daha uzun" % money, HideoutView.coins(money) > before)
+		before = HideoutView.coins(money)
+	check("ekrandan taşmaz", HideoutView.coins(100000) <= HideoutView.COINS_MAX)
+
+
 func test_emote_wheel_follows_the_controls() -> void:
 	_heist()
 	var wheel: EmoteWheel = ui.hud.wheel
@@ -808,7 +1024,7 @@ func test_addresses_stay_while_there_is_room() -> void:
 	check("bekleyen var", ui.lobby._waiting_for() > 0)
 	equal("yalnızca ev adresi", ui.lobby.addresses().values(), ["192.168.1.20"] as Array[String])
 	session.away = "26.12.34.56"
-	ui.lobby._process(LobbyScreen.ADDRESS_EVERY + 0.1)
+	ui.lobby.address_row._process(AddressRow.EVERY + 0.1)
 	equal("lobideyken açılan sanal ağ da çıkar", ui.lobby.addresses().values(), ["192.168.1.20", "26.12.34.56"] as Array[String])
 	check("hangi programın adresi olduğu yazar", ui.lobby.addresses().keys()[1].contains("Radmin VPN"))
 	session.crew = Tuning.MAX_PLAYERS

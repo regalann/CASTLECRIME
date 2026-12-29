@@ -64,6 +64,13 @@ func setup(layout: LevelLayout, theme: CastleTheme, van_x: float) -> void:
 	skyline.setup(layout, theme)
 	skyline.alarm = 1.0
 
+## O günün şatosunun planı; sahnesi oyuna konmadan okunur.
+static func plan_of(day: int) -> LevelLayout:
+	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+	var plan: LevelLayout = castle.layout_script.new()
+	castle.free()
+	return plan
+
 ## Tek parça modelin mesh'i; verilen düğüm silinir.
 static func mesh_in(model: Node3D) -> Mesh:
 	var mesh := (model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh

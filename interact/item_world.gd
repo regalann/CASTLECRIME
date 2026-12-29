@@ -6,9 +6,11 @@ extends Node3D
 ## Seviye noktası grubu -> eşya numarasının başlangıcı. Numara her makinede aynıdır.
 const SOURCES: Dictionary[StringName, int] = {
 	&"level_loot": 1,
+	&"level_treasure": 900,
 	&"level_milk": 1000,
 	&"level_tool": 1000,
 }
+const PACKED := 2000   # üsten getirilen aletler
 
 var hub: Interaction
 var _items: Dictionary[int, GameItem] = {}
@@ -44,10 +46,24 @@ func build() -> void:
 	for group in SOURCES:
 		for marker: LevelMarker in get_tree().get_nodes_in_group(group):
 			_add(SOURCES[group] + marker.id, marker)
+	if hub.is_host():
+		for i: GameItem in _items.values():
+			if i.tag in hub.stations.treasures:  # üste zaten var
+				_change(i, GameItem.State.USED, 0, -1, 0, i.global_transform)
 	for area: Area3D in get_tree().get_nodes_in_group(&"level_extraction"):
 		var van := VanLoad.new(area)
 		_zones.append(van)
 		hub.add_thing(StringName("van:%d" % (_zones.size() - 1)), van)
+
+## Üsten getirilen aletler, kamyonetin yanındaki yerlerine. Noktaları ardında bırakmaz: `under` ile birlikte gider.
+func add_packed(tags: Array[StringName], places: Array[Transform3D], under: Node3D) -> void:
+	for i in mini(tags.size(), places.size()):
+		var marker := LevelMarker.new()
+		marker.kind = LevelMarker.Kind.TOOL
+		marker.tag = tags[i]
+		under.add_child(marker)
+		marker.global_transform = places[i].translated(Vector3.UP * InteractTuning.GRAB_HEIGHT)
+		_add(PACKED + i, marker)
 
 func _add(id: int, marker: LevelMarker) -> void:
 	var item := GameItem.new()
@@ -198,24 +214,41 @@ func place_bait(peer_id: int) -> void:
 	_change(i, GameItem.State.PLACED, 0, -1, i.value, Transform3D(Basis(Vector3.UP, body.rotation.y), ground), &"put")
 	EventBus.item_dropped.emit(i.item_id, ground)
 	EventBus.bait_placed.emit(i.item_id, i.tag, ground)
+	spend(i)
 
 ## Üstündekilerin arabaya konunca edeceği para.
 func loot_value(peer_id: int) -> int:
 	return all_held(peer_id).reduce(func(sum: int, i: GameItem) -> int: return sum + i.value, 0)
 
+## Üstünde arabaya konacak bir şey var mı? Aletler konmaz.
+func has_haul(peer_id: int) -> bool:
+	return all_held(peer_id).any(func(i: GameItem) -> bool: return i.is_haul())
+
 func load_van(peer_id: int) -> void:
 	for i in all_held(peer_id):
-		if i.value > 0:
+		if i.is_haul():
 			secure(i)
 
+## Özel eşya hedefe sayılmaz; elden çıktığı ayrıca söylenir.
 func secure(i: GameItem) -> void:
 	_change(i, GameItem.State.SECURED, 0, -1, i.value, i.global_transform)
-	EventBus.item_secured.emit(i.item_id, i.value)
+	if i.is_treasure():
+		EventBus.item_dropped.emit(i.item_id, i.global_position)
+		EventBus.hideout_treasure_secured.emit(i.tag)
+	else:
+		EventBus.item_secured.emit(i.item_id, i.value)
 
 ## Örtü asıldı: envanterden çıkar, geri alınana kadar görünmez.
 func use_up(i: GameItem) -> void:
 	_change(i, GameItem.State.USED, 0, -1, i.value, i.global_transform)
 	EventBus.item_dropped.emit(i.item_id, i.global_position)
+	spend(i)
+
+## Alet işe yaradı. Üsten getirildiyse ertesi geceye kalmaz; bu gece elinde kalabilir (örtü, ıslak bez).
+func spend(i: GameItem) -> void:
+	if i.item_id >= PACKED and not i.spent:
+		i.spent = true
+		EventBus.hideout_tool_spent.emit(i.tag)
 
 func set_value(i: GameItem, value: int) -> void:
 	_change(i, i.state, i.holder, i.slot, value, i.global_transform)
@@ -264,9 +297,10 @@ func _on_struck(what: CollisionObject3D, speed: float, i: GameItem) -> void:
 	i.forget_thrower.call_deferred()
 
 func _physics_process(_delta: float) -> void:
+	var strap := hub.stations.level(&"carry_strap")
 	for body in hub.bodies():
 		var big := held(body.peer_id, InteractTuning.HANDS)
-		body.carried_mass = big.mass if big else 0.0
+		body.carried_mass = InteractRules.felt_mass(big.mass, strap) if big else 0.0
 		if big and hub.is_host() and body.is_swimming():
 			drop_forced(body.peer_id, big)
 	if not hub.is_host() or not hub.is_open:
@@ -276,7 +310,7 @@ func _physics_process(_delta: float) -> void:
 			continue
 		if i.thrower and i.get_contact_count() > 0 and i.linear_velocity.length() < BodyTuning.IMPACT_MIN_SPEED:
 			i.forget_thrower()
-		if i.value > 0 and _zones.any(func(z: VanLoad) -> bool: return z.contains(i.global_position + Vector3.UP * 0.1)):
+		if i.is_haul() and _zones.any(func(z: VanLoad) -> bool: return z.contains(i.global_position + Vector3.UP * 0.1)):
 			secure(i)
 		elif i.global_position.y < InteractTuning.FALL_LIMIT:
 			i.release(i.home.origin)
@@ -308,6 +342,8 @@ func _sync_item(day: int, id: int, data: Array, late: bool) -> void:
 			hub.play(&"item/break", i.global_position)
 		elif i.state == GameItem.State.PLACED:
 			hub.play(StringName("item/pour_%s" % i.tag), i.global_position)
+		elif i.state == GameItem.State.SECURED and i.is_treasure():
+			hub.play(&"item/secure", i.global_position)
 	for peer_id: int in ([before] if before == i.holder else [before, i.holder]):
 		if peer_id != 0:
 			_announce(peer_id)

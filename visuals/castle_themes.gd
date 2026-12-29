@@ -69,9 +69,18 @@ const LIST: Array[Dictionary] = [
 ]
 
 ## Günün teması; son şatodan sonra son tema kalır.
+## Hırsızların üssü: iki soygunun arasında, güneş batarken, kırın ortasında. Şatoların gecesinden sıcak ve aydınlıktır.
+const HIDEOUT := { "id": &"hideout", "sky_top": Color("2c3a72"), "sky_horizon": Color("f0a066"), "hills": Color("8a6c78"), "moon": Color("ffe9bd"),
+	"clouds": 0.55, "stars": 0.35, "moonlight": Color("ffc58c"), "moonlight_energy": 1.25, "ambient": Color("b89c9c"), "ambient_energy": 0.7,
+	"flame": Color("ffb060"), "flame_energy": 1.3, "fog": Color("c79a86"), "fog_density": 0.003,
+	"stone": Color("f6e7cf"), "wood": Color("f0cfa0"), "grass": Color("6f9446"), "roof": Color("a4523a"), "roof_band": Color("8c4431"),
+	"litter": L.PAGE, "hanging": H.GARLIC, "webs": 0.45, "fireflies": Color("ffe27a"), "flyer": F.BAT,
+	"cloth": Color("394a7c"), "thread": Color("f6dfa6"), "emblem": &"mask", "rug": Color("8a3b38"),
+	"petals": [Color("ffffff"), Color("ffd84a"), Color("ff9a6a")] }
+
 static func for_day(day: int) -> CastleTheme:
 	var theme := CastleTheme.new()
-	var values := LIST[clampi(day, 1, LIST.size()) - 1]
+	var values := HIDEOUT if day == Castles.HIDEOUT else LIST[clampi(day, 1, LIST.size()) - 1]
 	for field: String in values:
 		if values[field] is Array:
 			(theme.get(field) as Array).assign(values[field])

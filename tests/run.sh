@@ -7,7 +7,7 @@
 # Godot'yu sırayla $GODOT, PATH ve önbellekte arar; Linux'ta bulamazsa indirir.
 set -euo pipefail
 
-# Bir dosya en çok bu kadar sürer (sn). En uzunu test_campaign.gd, GitHub'da 265.
+# Bir dosya en çok bu kadar sürer (sn). GitHub'da en uzunu, test_campaign_five.gd, 3 dakikaya yakın.
 TIMEOUT=${TEST_TIMEOUT:-420}
 CORES=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
 # Ağ testleri kendi istemcilerini de açar; bütün çekirdekleri doldurmak zamanlamayı bozar.

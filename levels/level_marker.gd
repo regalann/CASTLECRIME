@@ -5,7 +5,7 @@ extends Marker3D
 ## Diğer sistemler sahnedeki yolu değil, `Level.markers(kind)` sonucunu veya grubu kullanır.
 ## Yönü +Z'dir: saklanma yerinden çıkılan, kapının açıldığı, engelin baktığı taraf.
 
-enum Kind { LOOT, HIDE, PLAYER_SPAWN, OWNER_BED, PATROL, HAZARD, SWITCH, TOOL, DOOR, CELL, LIGHT, STATION }
+enum Kind { LOOT, HIDE, PLAYER_SPAWN, OWNER_BED, PATROL, HAZARD, SWITCH, TOOL, DOOR, CELL, LIGHT, STATION, TREASURE }
 
 const GROUPS: Dictionary[Kind, StringName] = {
 	Kind.LOOT: &"level_loot",
@@ -20,8 +20,9 @@ const GROUPS: Dictionary[Kind, StringName] = {
 	Kind.CELL: &"level_cell",
 	Kind.LIGHT: &"level_light",
 	Kind.STATION: &"level_station",
+	Kind.TREASURE: &"level_treasure",
 }
-## Eşya ve çare noktası tutulan yerdir; tabanı bunun kadar altındadır.
+## Eşya, özel eşya ve çare noktası tutulan yerdir; tabanı bunun kadar altındadır.
 const GRIP := 0.15
 
 @export var kind: Kind
@@ -29,7 +30,7 @@ const GRIP := 0.15
 @export var id: int
 ## Ne olduğu. Eşyada `assets/loot/` altındaki modelin adı ("crown"), saklanmada "chest",
 ## engelde `core/castles.gd` etiketi ("cat"), kolda bağlı olduğu engelin etiketi, çarede "milk",
-## üsteki durakta "map", "bench", "rack", "dart", "cards", "trophies" ya da "hats".
+## üsteki durakta "map", "bench", "rack", "dart", "cards", "trophies", "hats" ya da "scores", özel eşyada "invitation".
 @export var tag: StringName
 ## Bulunduğu oda. Kapıda iki odanın adı "a|b" biçimindedir.
 @export var room: StringName

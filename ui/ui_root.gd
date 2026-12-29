@@ -27,10 +27,20 @@ var voice: VoiceChat:
 		settings.voice = value
 		_apply_voice()
 
+## Üs sahnesi kurulu mu (CastleLoader.hideout_scene); oyun sahnesi verir. Kuruluysa lobi ekranı açılmaz,
+## ekip soygunlar arasında üste gezer.
+var hideout := false:
+	set(value):
+		hideout = value
+		if is_node_ready():
+			_find_table()
+			_show_screen()
+
 ## Menü açıkken oyuncu kontrolleri kapanmalıdır.
 var menu_open := true
 
 var book := CrewBook.new()
+var hideout_book := HideoutBook.new()
 var hud := Hud.new()
 var castle_card := CastleCard.new()
 var toast := Toast.new()
@@ -38,6 +48,7 @@ var main_menu := MainMenu.new()
 var lobby := LobbyScreen.new()
 var results := ResultScreen.new()
 var pause := PauseScreen.new()
+var travel := TravelScreen.new()
 var settings := SettingsScreen.new()
 var keys := KeysScreen.new()
 
@@ -62,20 +73,22 @@ func _ready() -> void:
 		session = NetSession.new()
 		add_child(session)
 	add_child(book)
+	add_child(hideout_book)
 	add_child(_stage)
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for screen: Control in [main_menu, lobby, results, pause, hud, castle_card, toast, settings, keys]:
+	for screen: Control in [main_menu, lobby, results, pause, hud, castle_card, travel, toast, settings, keys]:
 		_stage.add_child(screen)
 	toast.anchor_right = 1.0
 	toast.offset_top = 230.0
 	toast.offset_bottom = 400.0
 
-	hud.setup(book)
+	hud.setup(session, book, hideout_book)
 	hud.own_toast.connect(toast.show_toast)
 	main_menu.setup(session)
 	lobby.setup(session, book)
-	results.setup(session, book)
-	pause.setup(session)
+	results.setup(session, book, hideout_book)
+	pause.setup(session, book)
+	travel.setup(book)
 
 	session.started.connect(_on_session_started)
 	session.ended.connect(_on_session_ended)
@@ -92,7 +105,10 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	# Şatonun havası bu düğümden sonra kurulmuş olabilir
 	UiSettings.apply_quality.call_deferred(get_tree())
-	EventBus.castle_ready.connect(func(_day: int) -> void: UiSettings.apply_quality(get_tree()))
+	EventBus.castle_ready.connect(func(_day: int) -> void:
+		UiSettings.apply_quality(get_tree())
+		_find_table())
+	hud.cards.seated_changed.connect(_show_screen)
 
 	_fit()
 	_sync_roster()
@@ -106,8 +122,14 @@ func _apply_window() -> void:
 	UiSettings.apply_window()
 
 
+## Kâğıt masası oyun sahnesinin içindedir ve oda açık kaldıkça durur.
+func _find_table() -> void:
+	if hideout and not is_instance_valid(hud.cards.table):
+		hud.cards.table = get_tree().root.find_children("*", "CardTable", true, false).pop_front()
+
+
 func set_paused(on: bool) -> void:
-	_paused = on and _in_heist()
+	_paused = on and _in_game()
 	_show_screen()
 
 
@@ -128,6 +150,19 @@ func _fit() -> void:
 
 func _in_heist() -> bool:
 	return session.is_active() and _phase == EventBus.Phase.HEIST
+
+
+## Üste gezerken: kontroller açık, soygun göstergeleri yok.
+func _in_hideout() -> bool:
+	return session.is_active() and hideout and _phase == EventBus.Phase.LOBBY
+
+
+func _in_game() -> bool:
+	return _in_heist() or _in_hideout()
+
+
+func _travelling() -> bool:
+	return session.is_active() and _phase == EventBus.Phase.TRAVEL
 
 
 func _finale() -> CanvasLayer:
@@ -168,15 +203,23 @@ func _show_screen() -> void:
 	if session.is_active():
 		match _phase:
 			EventBus.Phase.LOBBY:
-				wanted = lobby
+				wanted = lobby if not hideout else pause if _paused else null
 			EventBus.Phase.HEIST:
 				wanted = pause if _paused else null
+			EventBus.Phase.TRAVEL:
+				wanted = null
 			_:
 				wanted = null if _in_film else results
-	hud.visible = _in_heist() and not _arriving
+	pause.in_hideout = _in_hideout()
+	hud.visible = _in_game() and not _arriving
+	hud.in_hideout = _in_hideout()
 	hud.set_paused(_paused)
+	if _travelling():
+		travel.play(_day)
+	else:
+		travel.stop()
 	# Lobide "şato daha hazır değil" gibi uyarılar da çıkar.
-	toast.visible = _in_heist() and not _paused and not _arriving or wanted == lobby
+	toast.visible = _in_game() and not _paused and not _arriving or wanted == lobby
 	# Film sırasında gelen uyarı kaybolmaz, film bitince çıkar.
 	toast.set_process(not _arriving)
 	for screen: MenuScreen in [main_menu, lobby, results, pause]:
@@ -185,7 +228,7 @@ func _show_screen() -> void:
 		else:
 			screen.close()
 	# Ayarlar açıkken soygun başlarsa oyuncu kapatana kadar menüdedir.
-	_set_menu_open(not _in_heist() or _paused or settings.visible)
+	_set_menu_open(not _in_game() or _paused or settings.visible)
 
 
 func _play_results() -> void:
@@ -196,10 +239,10 @@ func _play_results() -> void:
 
 func _set_menu_open(open: bool) -> void:
 	if captures_mouse and DisplayServer.get_name() != "headless":
-		if _in_film and not settings.visible:
+		if (_in_film or _travelling()) and not settings.visible:
 			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 		else:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open or hud.at_table() else Input.MOUSE_MODE_CAPTURED
 	if menu_open != open:
 		menu_open = open
 		menu_open_changed.emit(open)
@@ -227,6 +270,8 @@ func _on_session_ended(reason: StringName) -> void:
 	_phase = EventBus.Phase.LOBBY
 	_paused = false
 	_in_film = false
+	hideout_book.reset()
+	hud.cards.table = null
 	_sync_roster()
 	main_menu.show_message(&"" if session.is_own_choice(reason) else reason)
 	_show_screen()
@@ -237,7 +282,7 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 	_day = day
 	_paused = false
 	# Film bu haberi arayüzden sonra alabilir; süresine _process bakar.
-	_in_film = _finale() != null and phase != EventBus.Phase.LOBBY and phase != EventBus.Phase.HEIST
+	_in_film = _finale() != null and phase in [EventBus.Phase.RESULTS, EventBus.Phase.GAME_OVER, EventBus.Phase.VICTORY]
 	_film_time = 0.0
 	toast.clear()
 	_watch_finale()
@@ -247,7 +292,7 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 
 func _on_settings_closed() -> void:
 	_fit()
-	_set_menu_open(not _in_heist() or _paused)
+	_set_menu_open(not _in_game() or _paused)
 	for screen: MenuScreen in [main_menu, lobby, results, pause]:
 		if screen.visible:
 			screen.menu.grab_focus()
@@ -268,6 +313,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	# Varış filminde Esc yalnızca filmi geçer.
-	if event.is_action_pressed(Controls.PAUSE) and _in_heist() and not _arriving and not settings.visible:
+	if event.is_action_pressed(Controls.PAUSE) and _in_game() and not _arriving and not settings.visible:
 		set_paused(not _paused)
 		get_viewport().set_input_as_handled()

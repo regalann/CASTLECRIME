@@ -31,6 +31,7 @@ var sway := Vector2.ZERO
 var _body: PlayerBody
 var _nook := NAN        # saklanma yerinin baktığı yön; baş bunun iki yanına _nook_turn kadar döner
 var _nook_turn := 0.0
+var _nook_shows_body := false
 var _glide_left := 0.0
 var _glide_eye := Vector3.ZERO
 var _glide_look := Vector2.ZERO  # kaymaya başlarken bakış: yukarı-aşağı, sağ-sol
@@ -89,6 +90,11 @@ func _notification(what: int) -> void:
 func look_direction() -> Vector3:
 	return -camera.global_basis.z
 
+## Yola çıkarken: şoför kapısına eğilmiş bakış düzelir, başı dönen ayılır.
+func look_ahead() -> void:
+	_pitch = 0.0
+	_dizzy_left = 0.0
+
 ## Fare tuşu emote çarkında seçim yapıyor; elindeki eşya fırlamasın.
 func takes_click() -> bool:
 	return _picker.state == EmotePicker.State.OPEN or _picker.state == EmotePicker.State.DONE
@@ -97,12 +103,15 @@ func takes_click() -> bool:
 
 ## Kamera içeri kayar, dışarı döner; bakış o yönün iki yanına turn kadar (radyan) açılır. Her karede çağrılabilir.
 ## Kendi gövdemiz içerideyken ve kamera kayarken gizlidir: göz onun dışındadır, sırtımızı görürdük.
-func tuck_in(facing: float, turn: float) -> void:
+## Sandalyede oturan ise kendi ellerini görür (shows_body); kamerası pitch kadar (radyan) eğik başlar.
+func tuck_in(facing: float, turn: float, pitch := 0.0, shows_body := false) -> void:
 	if not is_nan(_nook):
 		return
 	_nook = facing
 	_nook_turn = turn
+	_nook_shows_body = shows_body
 	_start_glide()
+	_pitch = pitch
 	_body.rotation.y = facing
 	_body.hide()
 
@@ -169,7 +178,7 @@ func _process(delta: float) -> void:
 		var k := smoothstep(0.0, 1.0, _glide_left / GLIDE_TIME)
 		eye = eye.lerp(_glide_eye, k)
 		look = Vector2(lerpf(look.x, _glide_look.x, k), lerp_angle(look.y, _glide_look.y, k))
-		if _glide_left <= 0.0 and is_nan(_nook):
+		if _glide_left <= 0.0 and (is_nan(_nook) or _nook_shows_body):
 			_body.show()
 	camera.fov = Controls.fov
 	look += Vector2(sway.y, -sway.x)

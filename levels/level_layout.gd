@@ -48,6 +48,8 @@ const GRASS := &"structure/floor_grass_large"
 
 ## Balkonun altındaki duvarda en yüksek tutma yeri; bundan yükseğine balkondan uzanılır.
 const BELOW_BALCONY := 3.0
+## Özel eşyanın modeli en çok bu kadar yüksektir.
+const TREASURE_HEIGHT := 0.45
 
 ## Eşyaların 1. gündeki değeri; `Level.day` ile büyür.
 const LOOT_VALUES: Dictionary[StringName, int] = {
@@ -127,7 +129,7 @@ class Piece:
 		return Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), pos)
 
 	func box() -> AABB:
-		return transform() * LevelKit.bounds(model)
+		return transform() * LevelKit.body(model)
 
 class Stairs:
 	var room: StringName
@@ -489,7 +491,18 @@ func shelf_loot(tag: StringName, id: StringName, side: Wall, along: float, y: fl
 	var model := &"furniture/shelf_large" if tag in LARGE else &"furniture/shelf_small"
 	var p := loot(tag, against(model, id, side, along, y - LevelKit.surface(model)))
 	p.piece = pieces[-1]
-	return _lift(p, id, side, along)
+	return _lift(p, id, side, along, LevelKit.bounds(StringName("loot/%s" % tag)).end.y)
+
+## Bir sonraki şatonun kapısını açan özel eşya (`HideoutCatalog.TREASURES`): en değerli eşyalarla aynı yükseklikte,
+## kendi rafında, aşağıdan görünsün diye rafın önüne yakın. Değeri yoktur; üste zaten varsa raf boş kalır.
+## Modeli bu kutuya sığar: 0,50 x 0,45 x 0,30 m.
+func treasure(tag: StringName, id: StringName, side: Wall, along: float) -> Point:
+	var model := &"furniture/shelf_small"
+	var y := Tuning.PLAN_TOP_HEIGHT + Tuning.REACH_ABOVE_HEAD - LevelMarker.GRIP
+	var shelf := against(model, id, side, along, y - LevelKit.surface(model))
+	var p := _point(LevelMarker.Kind.TREASURE, tag, id, _on_top(shelf, 0.0, 0.06, 0), shelf.yaw)
+	p.piece = shelf
+	return _lift(p, id, side, along, TREASURE_HEIGHT)
 
 ## Yerde duran büyük eşya.
 func floor_loot(tag: StringName, id: StringName, x: float, z: float, yaw := 0.0) -> Point:
@@ -501,7 +514,7 @@ func floor_loot(tag: StringName, id: StringName, x: float, z: float, yaw := 0.0)
 func wall_loot(tag: StringName, id: StringName, side: Wall, along: float, y: float) -> Point:
 	var p := against(StringName("loot/%s" % tag), id, side, along, y)
 	pieces.erase(p)
-	return _lift(_point(LevelMarker.Kind.LOOT, tag, id, p.pos, p.yaw), id, side, along)
+	return _lift(_point(LevelMarker.Kind.LOOT, tag, id, p.pos, p.yaw), id, side, along, LevelKit.bounds(p.model).end.y)
 
 ## Rafları ve tabloları oyuncu sayısına göre yükseltir ya da indirir.
 func fit(players: int) -> void:
@@ -513,8 +526,9 @@ func fit(players: int) -> void:
 			if p.piece:
 				p.piece.pos.y += step
 
-func _lift(p: Point, id: StringName, side: Wall, along: float) -> Point:
-	var above_grip := LevelKit.bounds(StringName("loot/%s" % p.tag)).end.y - LevelMarker.GRIP
+## `tall`: modelin boyu; tavana değmeden ne kadar yükselebileceğini belirler.
+func _lift(p: Point, id: StringName, side: Wall, along: float, tall: float) -> Point:
+	var above_grip := tall - LevelMarker.GRIP
 	p.base = p.pos.y - p.floor_y
 	p.top = maxf(minf(_wall_top(id, side, along) - FLOOR_TOP - above_grip, _balcony_limit(id, side, along)), p.base)
 	return p
@@ -591,14 +605,17 @@ func _index_of(point: Point) -> int:
 			i += 1
 	return -1
 
-## Kaçış kamyoneti: kasasının ağzı kuzeye bakar. Bırakma alanı kasayı ve önünü kaplar, oyuncular önünde doğar.
-## Şoför kapısı doğudadır (sürücünün solu).
+## Kaçış kamyoneti ve önünde doğan oyuncular.
 func getaway(id: StringName, x: float, z: float) -> void:
+	van(id, x, z)
+	for i in 5:
+		spawn(id, x + (i - 2) * 1.6, z - 5.6 - absf(i - 2) * 0.4, 180)
+
+## Kasasının ağzı kuzeye bakar, bırakma alanı kasayı ve önünü kaplar. Şoför kapısı doğudadır (sürücünün solu).
+func van(id: StringName, x: float, z: float) -> void:
 	place(&"vehicles/getaway_van", id, x, z)
 	extraction = area(id, x - 2.0, z - 4.4, 4.0, 5.2)
 	driver_door = spot(id, x + 1.0, z + 0.93)
-	for i in 5:
-		spawn(id, x + (i - 2) * 1.6, z - 5.6 - absf(i - 2) * 0.4, 180)
 
 ## Cam vitrin: kaidenin üstündeki eşyalar cam kırılmadan alınamaz.
 func vitrine(id: StringName, x: float, z: float, yaw: float, tags: Array[StringName]) -> Point:
@@ -624,24 +641,17 @@ func owner_bed(bed: Piece) -> void:
 
 ## Üsteki durak: bir mobilyanın üstü (masa, tezgâh, raf). Nokta yüzeyin ortasındadır, +Z oyuncunun durduğu yana
 ## bakar. `size` üstünde boş kalan yerin eni ve derinliğidir; mobilyanın kendisi `model` alanındadır.
-func station(tag: StringName, base: Piece, yaw: float, size: Vector2, shelf := 0) -> Point:
-	var p := _station(tag, base.room, _on_top(base, 0.0, 0.0, shelf), yaw, size)
+func station(tag: StringName, base: Piece, size: Vector2, shelf := 0) -> Point:
+	return _station(tag, base, _on_top(base, 0.0, 0.0, shelf), size)
+
+## Duvara dayalı durak (dart tahtası, hatıralar, şapkalar). `at` boş yerin ortası, modelin eksenlerinde;
+## `size` eni ve yüksekliğidir.
+func wall_station(tag: StringName, base: Piece, at: Vector3, size: Vector2) -> Point:
+	return _station(tag, base, base.transform() * at, size)
+
+func _station(tag: StringName, base: Piece, at: Vector3, size: Vector2) -> Point:
+	var p := _point(LevelMarker.Kind.STATION, tag, base.room, at, base.yaw)
 	p.piece = base
-	return p
-
-## Duvardaki durak (dart tahtası, hatıralar, şapkalar). Nokta duvarın yüzünde, boş yerin ortasındadır.
-## `size` boş kalan duvarın eni ve yüksekliğidir.
-func wall_station(tag: StringName, id: StringName, side: Wall, along: float, y: float, size: Vector2) -> Point:
-	var r := _by_id[id].rect.size
-	_busy[_edge_behind(id, side, along)] = true
-	match side:
-		Wall.N: return _station(tag, id, spot(id, along, WALL, y), 0.0, size)
-		Wall.S: return _station(tag, id, spot(id, along, r.y - WALL, y), 180.0, size)
-		Wall.W: return _station(tag, id, spot(id, WALL, along, y), 90.0, size)
-	return _station(tag, id, spot(id, r.x - WALL, along, y), -90.0, size)
-
-func _station(tag: StringName, id: StringName, at: Vector3, yaw: float, size: Vector2) -> Point:
-	var p := _point(LevelMarker.Kind.STATION, tag, id, at, yaw)
 	p.settings = { "size": size }
 	return p
 
@@ -649,11 +659,12 @@ func torch(id: StringName, side: Wall, along: float) -> void:
 	var p := against(&"props/torch_mounted", id, side, along, TORCH_HEIGHT)
 	light(&"torch", p, Vector3(0, 0.5, 0.35))
 
-## Tavandan sarkan avize; yüksek salonda bir kat yukarıdadır.
+## Tavandan sarkan avize. Üç kat yüksek odada zinciri uzundur, mumları iki kat yüksektekilerle aynı yerde yanar.
 func chandelier(id: StringName, x: float, z: float) -> void:
-	var top := minf(_by_id[id].height, CEILING + STOREY - 1.0)
-	var p := place(&"props/chandelier", id, x, z, 0.0, top - FLOOR_TOP)
-	light(&"chandelier", p, Vector3(0, -1.1, 0))
+	var top := _by_id[id].height
+	var long := top > CEILING + STOREY
+	var p := place(&"props/chandelier_long" if long else &"props/chandelier", id, x, z, 0.0, top - FLOOR_TOP)
+	light(&"chandelier", p, Vector3(0, -5.1 if long else -1.1, 0))
 
 func fireplace(id: StringName, side: Wall, along: float) -> Piece:
 	var p := against(&"furniture/fireplace", id, side, along)
@@ -684,7 +695,7 @@ func _point(kind: LevelMarker.Kind, tag: StringName, id: StringName, pos: Vector
 	p.tag = tag
 	p.room = id
 	p.pos = pos
-	if kind == LevelMarker.Kind.LOOT or kind == LevelMarker.Kind.TOOL:
+	if kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.TOOL, LevelMarker.Kind.TREASURE]:
 		p.pos.y += LevelMarker.GRIP
 	p.yaw = yaw
 	p.floor_y = _by_id[id].floor_y() + FLOOR_TOP

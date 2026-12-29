@@ -70,6 +70,12 @@ static func in_front(body: PlayerBody, from_y: float, half_width: float) -> Vect
 		wanted = maxf(minf(wanted, start.distance_to(hit.position) - half_width - 0.02), 0.0)
 	return start + ahead * wanted
 
+## Taşıma kayışıyla büyük eşyanın yavaşlatırken sayılan ağırlığı. En ağır eşya hızı bir sınıra kadar keser;
+## kayış o kesintinin payını azaltır, sınırın ardındaki kiloyu değil.
+static func felt_mass(mass: float, strap: int) -> float:
+	const HEAVIEST := (1.0 - BodyTuning.CARRY_MULT_MIN) / BodyTuning.CARRY_SLOW_PER_KG
+	return minf(mass, HEAVIEST) * HideoutCatalog.STRAP_SLOWDOWN[strap]
+
 ## Noktanın altındaki ilk yüzey; yoksa INF döner.
 static func surface_below(world: World3D, from: Vector3, depth: float, mask: int, skip: Array[RID] = []) -> Vector3:
 	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * depth, mask, skip)

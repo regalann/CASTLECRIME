@@ -215,7 +215,7 @@ msgid "RESULT_NEXT"
 msgstr "Up next"
 
 msgid "RESULT_BACK_TO"
-msgstr "Back to"
+msgstr "Try again"
 
 msgid "PAUSE_TITLE"
 msgstr "Break"
@@ -532,6 +532,27 @@ msgstr "Load"
 msgid "ACTION_END_DAY"
 msgstr "End the day"
 
+msgid "ACTION_CHOOSE_CASTLE"
+msgstr "Tonight"
+
+msgid "ACTION_BUY"
+msgstr "Buy"
+
+msgid "ACTION_PACK"
+msgstr "Pack"
+
+msgid "ACTION_PUT_BACK"
+msgstr "Put back"
+
+msgid "ACTION_DEPART"
+msgstr "Drive off"
+
+msgid "ACTION_SIT"
+msgstr "Sit"
+
+msgid "ACTION_STAND"
+msgstr "Get up"
+
 msgid "ACTION_PULL"
 msgstr "Pull"
 
@@ -661,6 +682,42 @@ msgstr "can't open it from inside"
 msgid "BLOCK_QUOTA_LEFT"
 msgstr "target not reached yet"
 
+msgid "BLOCK_CASTLE_LOCKED"
+msgstr "beat the next castle first"
+
+msgid "BLOCK_CASTLE_CHOSEN"
+msgstr "we hit this one tonight"
+
+msgid "BLOCK_NEEDS_INVITATION"
+msgstr "bring the invitation from Goose Manor first"
+
+msgid "BLOCK_NEEDS_PIRATE_MAP"
+msgstr "bring the pirate map from the House of Portraits first"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_1"
+msgstr "bring the key piece from the Ice Castle first"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_2"
+msgstr "bring the key piece from the Toy Castle first"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_3"
+msgstr "bring the key piece from the Alchemist's Castle first"
+
+msgid "BLOCK_NEEDS_SNOW_CHAIN"
+msgstr "get snow chains from the workbench first"
+
+msgid "BLOCK_TOO_EXPENSIVE"
+msgstr "not enough money"
+
+msgid "BLOCK_MAXED"
+msgstr "as good as it gets"
+
+msgid "BLOCK_TOOLS_FULL"
+msgstr "no room left in the van"
+
+msgid "BLOCK_SEAT_TAKEN"
+msgstr "taken"
+
 msgid "HIDE_CHEST"
 msgstr "chest"
 
@@ -684,6 +741,21 @@ msgstr "van"
 
 msgid "VAN_DOOR"
 msgstr "driver's door"
+
+msgid "UPGRADE_FELT_SOLES"
+msgstr "felt soles"
+
+msgid "UPGRADE_TOOL_RACK"
+msgstr "tool rack"
+
+msgid "UPGRADE_CARRY_STRAP"
+msgstr "carrying strap"
+
+msgid "UPGRADE_SNOW_CHAIN"
+msgstr "snow chains"
+
+msgid "CARD_CHAIR"
+msgstr "chair"
 
 msgid "ITEM_MILK"
 msgstr "milk"
@@ -891,3 +963,99 @@ msgstr "Wanted"
 
 msgid "POSTER_REWARD"
 msgstr "Reward"
+
+msgid "HIDEOUT_SAFE"
+msgstr "Stash"
+
+msgid "HIDEOUT_TONIGHT"
+msgstr "Tonight"
+
+msgid "HIDEOUT_LEVEL"
+msgstr "Level %d/%d"
+
+msgid "HIDEOUT_FELT_SOLES"
+msgstr "your steps are %d%% quieter"
+
+msgid "HIDEOUT_TOOL_RACK"
+msgstr "%d tools per night"
+
+msgid "HIDEOUT_CARRY_STRAP"
+msgstr "big loot slows you %d%% less"
+
+msgid "HIDEOUT_TOOLS"
+msgstr "Tools in the van: %d/%d"
+
+msgid "HIDEOUT_ROBBED"
+msgstr "the owner is on guard"
+
+msgid "TRAVEL_TO"
+msgstr "On our way"
+
+msgid "RESULT_SAFE"
+msgstr "Into the stash"
+
+msgid "RESULT_BAIL"
+msgstr "Bail"
+
+msgid "CARDS_PISTI"
+msgstr "Pishti"
+
+msgid "CARDS_BATAK"
+msgstr "Batak"
+
+msgid "CARDS_PISTI_CALL"
+msgstr "Pishti!"
+
+msgid "CARDS_TOOK"
+msgstr "%s takes it"
+
+msgid "CARDS_WON"
+msgstr "Winner: %s"
+
+msgid "CARDS_YOUR_TURN"
+msgstr "Your turn"
+
+msgid "CARDS_TURN"
+msgstr "Turn: %s"
+
+msgid "CARDS_BID"
+msgstr "How many tricks?"
+
+msgid "CARDS_PASS"
+msgstr "Pass"
+
+msgid "CARDS_TRUMP"
+msgstr "Pick the trump"
+
+msgid "CARDS_LEAVE"
+msgstr "Leave the table"
+
+msgid "CARDS_PLAY"
+msgstr "What shall we play?"
+
+msgid "CARDS_GUESTS"
+msgstr "Guests take the empty chairs"
+
+msgid "CARDS_PILE"
+msgstr "%d cards in the middle"
+
+msgid "CARDS_CAT"
+msgstr "Lazy Cat"
+
+msgid "CARDS_GOOSE"
+msgstr "Goose"
+
+msgid "ITEM_INVITATION"
+msgstr "Sealed invitation"
+
+msgid "ITEM_PIRATE_MAP"
+msgstr "Pirate map"
+
+msgid "ITEM_DRAGON_KEY_1"
+msgstr "Dragon key handle"
+
+msgid "ITEM_DRAGON_KEY_2"
+msgstr "Dragon key shaft"
+
+msgid "ITEM_DRAGON_KEY_3"
+msgstr "Dragon key bit"
