@@ -104,6 +104,12 @@ func hip_joint(side: int) -> Vector3:
 func shoulders() -> Vector3:
 	return at[CHEST] + turn[CHEST] * ((_offset[L_SHOULDER] + _offset[L_UPPER_ARM]) * Vector3(0.0, 1.0, 1.0))
 
+## Bel ve göğüs bu kadar derece öne eğikken, baş dikken başın kökünün kalçaya göre yeri.
+func neck_from_hips(spine: float, chest: float) -> Vector3:
+	var low := angles(Vector3(spine, 0.0, 0.0))
+	var high := angles(Vector3(spine + chest, 0.0, 0.0))
+	return _offset[SPINE] + low * _offset[CHEST] + high * _offset[NECK] + high.slerp(Quaternion.IDENTITY, 0.5) * _offset[HEAD]
+
 func shoulder_joint(side: int) -> Vector3:
 	return at[L_UPPER_ARM + side * 4]
 

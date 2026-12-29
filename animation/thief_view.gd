@@ -30,7 +30,15 @@ const BROW := Vector3(-0.02, 0.365, 0.215)
 const THUMB_TIP := Vector3(0.128, 0.0, 0.120)  # başparmağın ucu ve avucun ortası, sol bileğe göre (girth 1 iken)
 const PALM_AT := Vector3(0.085, 0.0, 0.0)
 const WIDE: Dictionary[StringName, float] = {&"twerk": 0.14, &"chicken": 0.05}  # emote'ta ayakların açılması, bacak boyu
+## Kâğıt tutan sol elin ve masada duran elin yönü; sağ elde aynalanır.
+static var CARD_PALM := HumanPose.facing(Vector3(-0.75, 0.55, 0.1), Vector3(-0.1, 0.35, -1.0))
+static var TABLE_PALM := HumanPose.facing(Vector3(-0.35, -0.05, 0.95), Vector3.DOWN)
+const CARD_GRIP: Array[Vector3] = [Vector3(0.10, 0.10, 0.12), Vector3(0.14, 0.3, 0), Vector3(62, 10, 10)]
+const CARD_AT := Vector3(0.10, -0.035, 0.03)  # yelpazenin alt ucu, sol bileğe göre (girth 1 iken)
+const BOOK := preload("res://assets/props/book_single.glb")
+const BOOK_SIZE := 0.156     # m, kapağından kapağına
 const ARM_SLIDE := 0.10     # m, girth katı; kolun kökü gövdenin önünde en çok bu kadar kayar, daha çoğu kopuk görünür
+const NEARER := 0.3         # emote'ta kendi gövdesinin çizim derinliğinin kısalması; yarım metredeki el 14 cm'de sayılır
 const OUTSIDE := 0.45       # m, girth katı; kamera gövdenin ekseninden bu kadar uzaksa oyuncu kendini dışarıdan görür
 ## Kendi gözünden bakan için gövdenin yeri, girth katı: boyun gözün bu kadar gerisinde ve en az bu kadar altındadır.
 const NECK_BACK := 0.14
@@ -86,6 +94,14 @@ var _jolt := Spring.new(1.9, 0.38)  # itilince gövdenin savrulması; yatay, mod
 var _swimming := false
 var _look_body: Node3D         # konuşan arkadaş
 var _look_left := 0.0
+var _seat := Transform3D.IDENTITY  # oturduğu yer, dünyada
+var _seated := false
+var _sit := 0.0                # oturma duruşunun oranı, 0-1
+var _stands := false           # masayı görmek için sandalyede ayakta duruyor
+var _on_feet := 0.0            # onun oranı, 0-1
+var _table_reach := PackedFloat32Array([0.0, 0.0])  # elin masaya yetişmesi, 0-1
+var _cards: CardFan
+var _book: Node3D              # en küçüklerin ayağının altındaki
 var _emote: StringName = &""   # süren ya da sönmekte olan emote klibi
 var _talking := false
 var _humming := false
@@ -99,6 +115,7 @@ var _hat_node: Node3D
 var carry_anchor := Node3D.new()
 
 static var _headless_mesh: ArrayMesh
+static var _drawn_depth := 1.0  # onun gereçlerindeki çizim derinliği; 1 olduğu yerde
 
 func _ready() -> void:
 	super()
@@ -141,6 +158,7 @@ func set_color(value: Color) -> void:
 			material.albedo_color = color
 			_mesh.set_surface_override_material(i, material)
 			if _headless:
+				material.use_z_clip_scale = true
 				_headless.set_surface_override_material(i, material)
 
 func set_hat(value: String) -> void:
@@ -159,6 +177,111 @@ func set_hat(value: String) -> void:
 func _fit_hat() -> void:
 	if _hat_node:
 		_hat_node.visible = hide_kind != &"bed"
+
+# --- Kâğıt masası ---
+
+## Sandalyeye oturur. seat: oturma yerinin ortası, yerden SeatPose.SEAT yukarıda; +Z masaya bakar.
+## Görüntüsü gövdesinin nerede olduğuna bakmaz, hep seat'tedir.
+func sit_on(seat: Transform3D) -> void:
+	_slide()
+	_seat = seat.orthonormalized()
+	_seated = true
+	_stands = _shown_height < SeatPose.STANDS.x
+	_on_feet = 1.0 if _stands else 0.0
+	clips.release(_emote)
+
+func stand_up() -> void:
+	if _seated:
+		_slide()
+	_seated = false
+	hold_cards(0)
+
+## Oturanın gözü, dünyada. Gövde bunun eye_height() kadar altına konunca kamera tam buraya gelir.
+func seated_eye() -> Vector3:
+	return _seat_root() * SeatPose.eye(rig, girth, _head_height(), _on_feet)
+
+## Sol elinde yelpaze gibi tuttuğu kâğıtlar. Kendi gözünde görünmez; oyuncunun kendi elini ekran çizer.
+func hold_cards(count: int) -> void:
+	if _cards == null:
+		if count <= 0:
+			return
+		_cards = CardFan.new()
+		_cards.name = "Cards"
+		add_child(_cards)
+	_cards.count = count
+
+func _seat_root() -> Transform3D:
+	var yaw := atan2(_seat.basis.z.x, _seat.basis.z.z)
+	return Transform3D(Basis(Vector3.UP, yaw), _seat.origin + Vector3.UP * (_lift() - SeatPose.SEAT))
+
+func _lift() -> float:
+	return SeatPose.lift(_shown_height, _on_feet)
+
+func _update_seat(delta: float) -> void:
+	_sit = move_toward(_sit, 1.0 if _seated else 0.0, delta / SLIDE_TIME)
+	if _seated:
+		crouch = 0.0
+		_stands = _shown_height < (SeatPose.STANDS.y if _stands else SeatPose.STANDS.x)
+		_on_feet = move_toward(_on_feet, 1.0 if _stands else 0.0, delta / SLIDE_TIME)
+	_show_book(SeatPose.book(_shown_height) if _seated else 0.0)
+
+func _show_book(thick: float) -> void:
+	if _book == null:
+		if thick <= 0.0:
+			return
+		_book = BOOK.instantiate()
+		add_child(_book)
+	_book.visible = thick > 0.02
+	# Kitap yan yatar: kendi x'i yukarı bakar.
+	_book.transform = Transform3D(Basis(Vector3.BACK, PI * 0.5).scaled_local(Vector3(maxf(thick, 0.02) / BOOK_SIZE, 1.0, 1.0)),
+			Vector3(0.0, -thick * 0.5, SeatPose.STAND_AHEAD))
+
+## Oturunca elleri masada, kâğıt tutuyorsa sol eli göğsünün önünde durur.
+func _sit_pose() -> void:
+	var weight := smoothstep(0.0, 1.0, _sit)
+	SeatPose.write(pose, rig, girth, _on_feet, weight, _clock + _seed)
+	var cards := _holding_cards()
+	for side in 2:
+		var holds := cards and side == 0
+		HumanPose.put_fingers(pose, side, CARD_GRIP if holds else HumanPose.LOOSE, weight)
+		pose[HumanPose.L_LITTLE + side].z = weight * (1.0 if holds else _table_reach[side])
+		pose[HumanPose.L_PALM + side] = CARD_PALM if holds else TABLE_PALM
+	if cards:
+		pose[HumanPose.HEAD].x += 7.0 * weight
+	if not cards or _table_reach[1] > 0.5:
+		# Arada bir masaya parmaklarıyla vurur.
+		var bored := smoothstep(0.75, 0.95, sin((_clock + _seed) * 0.55)) * weight
+		var tap := _clock * 15.0
+		pose[HumanPose.R_FINGERS] += Vector3(sin(tap), sin(tap + 1.1), sin(tap + 2.2)) * 0.22 * bored
+		pose[HumanPose.R_LITTLE].x += sin(tap + 3.3) * 0.22 * bored
+
+func _holding_cards() -> bool:
+	return _cards != null and _cards.count > 0 and not _first_person
+
+func _rest_hands() -> void:
+	var weight := smoothstep(0.0, 1.0, _sit) * (1.0 - clips.weight_of(_emote))
+	for side in 2:
+		var at := SeatPose.table_hand(side, girth, _lift())
+		_table_reach[side] = smoothstep(1.12, 0.95, _shoulder_now(side).distance_to(at) / rig.arm_length)
+		if side == 0 and _holding_cards():
+			at = SeatPose.card_hand(rig, girth, _lift())
+			_send_hand(side, global_transform * at, weight)
+		else:
+			_send_hand(side, global_transform * at, weight * _table_reach[side])
+
+## Kâğıtların arkası parmaklara dayanır, yüzü tutana bakar.
+func _after_solve() -> void:
+	_keep_hand_in_front()
+	if _cards == null:
+		return
+	_cards.visible = _seated and _holding_cards()
+	if not _cards.visible:
+		return
+	var up := Vector3(0.45, 0.0, 0.89)
+	var front := Vector3.DOWN
+	var local := Basis(up.cross(front), up, front).scaled_local(Vector3.ONE * clampf(girth, 0.75, 1.35))
+	var hand := Basis(rig.turn[HumanRig.L_HAND])
+	_cards.transform = Transform3D(hand * local, rig.at[HumanRig.L_HAND] + hand * CARD_AT * girth)
 
 # --- Eşya masasının çağırdıkları ---
 
@@ -379,7 +502,7 @@ func _on_player_emoted(id: int, emote: StringName) -> void:
 	if not _is_me(id):
 		return
 	clips.release(_emote)
-	if emote not in Emotes.ALL:
+	if emote not in Emotes.ALL or (_seated and emote in Emotes.WHOLE_BODY):
 		return
 	_emote = StringName(emote + EmoteClips.LEFT) if _held_small else emote
 	if emote in Emotes.SECONDS:
@@ -479,6 +602,7 @@ func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
 	_stun_left = 0.0
 	_laugh_in = 0.0
 	_let_shut_go()
+	stand_up()
 	_partner = null
 	_givers.clear()
 	if phase == EventBus.Phase.VICTORY:
@@ -494,6 +618,17 @@ func _standing_height() -> float:
 func _head_height() -> float:
 	return BodyStretch.head_height(_shown_height)
 
+func _eye_at() -> Vector3:
+	return super() if not _seated else SeatPose.eye(rig, girth, _head_height(), _on_feet)
+
+func _is_grounded() -> bool:
+	return _seated or super()
+
+## Otururken yerinden oynayan gövde adım atmış sayılmaz.
+func _on_foot_down(side: int, at: Vector3) -> void:
+	if not _seated:
+		super(side, at)
+
 func animate(delta: float) -> void:
 	if _player:
 		_shown_height = move_toward(_shown_height, _player.height, BodyTuning.HEIGHT_SMOOTH * delta)
@@ -504,6 +639,7 @@ func animate(delta: float) -> void:
 	_slide_left = maxf(_slide_left - delta, 0.0)
 	_stoop = move_toward(_stoop, _wanted_stoop(), STOOP_SPEED * delta)
 	crouch = maxf(crouch, _stoop)
+	_update_seat(delta)
 	giant = HeightRules.curve(_shown_height, [0.0, 0.0, 0.0, 0.0, 1.0])
 	bulk = MovementRules.by_height(_shown_height, [-1.0, 0.0, 1.0])
 	walk_speed = Tuning.SPEED_WALK * HeightRules.speed_mult(_shown_height)
@@ -540,6 +676,8 @@ func _shape_pose(delta: float) -> void:
 		tremble = 0.5
 	elif _owner_awake:
 		tremble = 0.35 * (1.0 - _moving)
+	if _sit > 0.0:
+		_sit_pose()
 	if _talking:
 		_talk()
 	if _humming:
@@ -583,12 +721,21 @@ func _update_look(delta: float) -> void:
 		return
 	_look_left -= delta
 	if _look_left > 0.0 and is_instance_valid(_look_body):
-		look_at_point(_look_body.global_position + Vector3.UP * (_look_body.body_height - 0.2))
+		look_at_point(_face_of(_look_body))
+	elif _seated:
+		# Sandalyede gövde dönmez, başı oyuncunun baktığı yana döner: karşısındakinin yüzüne.
+		var ahead := _seat.origin - _body.global_basis.z * 2.2
+		look_at_point(Vector3(ahead.x, _seat.origin.y + 0.75, ahead.z))
 	else:
 		look_ahead()
 
+## Arkadaşının yüzü; oturanın başı gövdesinin boyundan aşağıdadır.
+func _face_of(body: Node3D) -> Vector3:
+	var view := _view_of(body)
+	return view.seated_eye() if view and view._seated else body.global_position + Vector3.UP * (body.body_height - 0.2)
+
 func _update_fidget(delta: float) -> void:
-	var busy := _moving > 0.0 or crouch > 0.05 or _air > 0.0 or _talking or not clips.is_idle()
+	var busy := _seated or _moving > 0.0 or crouch > 0.05 or _air > 0.0 or _talking or not clips.is_idle()
 	_still = 0.0 if busy else _still + delta
 	if _still < FIDGET_AFTER:
 		return
@@ -635,6 +782,8 @@ func _place_hands() -> void:
 	if is_instance_valid(_partner):
 		_reach_partner()
 	_place_emote()
+	if _sit > 0.0:
+		_rest_hands()
 	if _carry_box != Vector3.ZERO or clips.is_playing(&"carry"):
 		_hold_box()
 	_grip = move_toward(_grip, 1.0 if _held_small else 0.0, get_process_delta_time() / GRIP_TIME)
@@ -803,7 +952,10 @@ func _below_sight(side: int, eye: Vector3) -> Vector3:
 	return eye + way * clampf(along + sqrt(maxf(spare, 0.0)), 0.0, 1.0)
 
 func _partner_view() -> ThiefView:
-	for child in _partner.get_children():
+	return _view_of(_partner)
+
+static func _view_of(body: Node3D) -> ThiefView:
+	for child in body.get_children():
 		if child is ThiefView:
 			return child
 	return null
@@ -811,7 +963,7 @@ func _partner_view() -> ThiefView:
 ## Kısa arkadaşına eğilme: elleri onunkilere yetişsin diye ne kadar çömelmesi gerektiği, dik boyunun payı olarak.
 ## Kendi gözünden bakan eğilmez: kamerası gövdeyle inmez, sırtının içinde kalırdı.
 func _wanted_stoop() -> float:
-	if _first_person:
+	if _first_person or _seated:
 		return 0.0
 	if _shut_spot >= 0:
 		return _stoop_to(_shut_grip, rig.arm_length * 0.9)
@@ -936,7 +1088,7 @@ func _update_first_person() -> void:
 ## Bütün gövdeyle yapılan emote'ta kamera oyuncunun arkasına çıkar; o sırada başı ve şapkası da görünür.
 ## Saklanırken kamera gövdenin önündedir ama gövde gizlidir; o hâlâ kendi gözüdür.
 func seen_from_outside(camera: Camera3D) -> bool:
-	var away := camera.global_position - _body.global_position
+	var away := camera.global_position - (seated_eye() if _seated else _body.global_position)
 	return _spot < 0 and Vector2(away.x, away.z).length() > OUTSIDE * girth
 
 ## Kameranın içinde kaldığı baş görünmez, ama gölgesi yerinde durur.
@@ -965,6 +1117,16 @@ func _make_headless() -> void:
 	_skeleton.add_child(_headless)
 	_headless.skeleton = _headless.get_path_to(_skeleton)
 	set_color(color)
+
+## Duvara yapışık oyuncunun eli duvarın içinde kalırdı; emote sürerken kendi gövdesi duvardan önce çizilir.
+func _keep_hand_in_front() -> void:
+	if _headless == null:
+		return
+	var depth := 1.0 - NEARER * clips.weight_of(_emote) if _first_person else 1.0
+	if not is_equal_approx(depth, _drawn_depth):
+		_drawn_depth = depth
+		for i in _headless_mesh.get_surface_count():
+			(_headless.get_active_material(i) as StandardMaterial3D).z_clip_scale = depth
 
 ## Köşeleri bütünüyle verilen kemiğe bağlı üçgenler çıkarılmış kopya.
 static func _without_bone(mesh: Mesh, skin: Skin, bone: StringName) -> ArrayMesh:
@@ -996,11 +1158,17 @@ static func _without_bone(mesh: Mesh, skin: Skin, bone: StringName) -> ArrayMesh
 			kept.append_array([0, 0, 0])
 		arrays[Mesh.ARRAY_INDEX] = kept
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		out.surface_set_material(surface, mesh.surface_get_material(surface))
+		var material := mesh.surface_get_material(surface).duplicate() as StandardMaterial3D
+		material.use_z_clip_scale = true  # hep açık durur, emote başlarken yeni gölgelendirici derlenmesin
+		out.surface_set_material(surface, material)
 	return out
 
 ## Birinci şahısta boyun, kameranın biraz arkasında durur; aşağı bakınca kendi gövdesini görür.
 func _place_root(root: Transform3D) -> Transform3D:
+	if _seated:
+		root = _seat_root()
+		if _first_person:
+			return root
 	if hide_kind == &"bed":
 		# Yatağın altında dönülmez: gövdesi düz yatar, bakındıkça yalnızca başı döner.
 		root.basis = Basis(Vector3.UP, _spot_yaw + PI)
