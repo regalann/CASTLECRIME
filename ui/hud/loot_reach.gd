@@ -51,6 +51,15 @@ func replay(total: int, quota: int) -> void:
 	show_total(total, quota)
 
 
+## Rakamların ortası; altına yazılan satır buraya hizalanır.
+func middle_x() -> float:
+	return size.x - 8.0 - _wide() * 0.5
+
+
+func _wide() -> float:
+	return maxf(StretchType.width(UiText.money(roundi(_shown)), letter, _digits, true), 220.0 * letter / LETTER)
+
+
 static func height_for(total: int, quota: int) -> float:
 	if quota <= 0:
 		return LOW
@@ -78,9 +87,9 @@ func _draw() -> void:
 	var text := UiText.money(roundi(_shown))
 	_digits.fill = UiPalette.GOLD if met else UiPalette.CREAM
 	_digits.striped = met
-	var wide := maxf(StretchType.width(text, letter, _digits, true), 220.0 * letter / LETTER)
+	var wide := _wide()
 	var right := size.x - 8.0
-	var x := right - wide * 0.5
+	var x := middle_x()
 	StretchType.draw_centered(self, text, Vector2(x, floor_y), letter, _digits, _heights.value, [], true)
 
 	# Raf ve üstündeki hedef

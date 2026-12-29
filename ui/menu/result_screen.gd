@@ -21,6 +21,8 @@ var _quota := 0
 var _verdict := Springs.new(24, 0.0)
 var _delay := 0.0
 var _open_for := 0.0
+var _hideout: HideoutBook
+var _loss := StretchStyle.small(UiPalette.ALARM)
 
 
 func _init() -> void:
@@ -42,8 +44,10 @@ func _init() -> void:
 			_play())
 
 
-func setup(session: UiSession, book: CrewBook) -> void:
+func setup(session: UiSession, book: CrewBook, hideout: HideoutBook) -> void:
 	_session = session
+	_hideout = hideout
+	hideout.changed.connect(queue_redraw)
 	row.setup(book)
 
 
@@ -146,7 +150,7 @@ func _draw() -> void:
 	StretchType.draw_centered(self, StretchType.upper(tr(key)), Vector2(x, 160), 76.0, _big, _verdict.value)
 	var line := ""
 	if _phase == EventBus.Phase.RESULTS:
-		line = _castle_line(&"RESULT_NEXT", _day + 1)
+		line = _castle_line(&"RESULT_NEXT", _hideout.next if _hideout.known else _day + 1)
 	elif _phase == EventBus.Phase.GAME_OVER:
 		line = _castle_line(&"RESULT_BACK_TO", _day)
 	var host := _session.is_host()
@@ -158,6 +162,24 @@ func _draw() -> void:
 		y += 38.0 if backdrop.see_through else 44.0
 	if not host:
 		_write(tr(&"LOBBY_WAIT_HOST"), Vector2(x, y), 26.0, _text)
+	_draw_safe()
+
+
+## Gecenin kasaya etkisi, paranın altında: hedefi aşan ganimet girer, kaybedilen gecede kefalet çıkar.
+func safe_text() -> String:
+	if _hideout.gained == 0:
+		return ""
+	var amount := UiText.money(absi(_hideout.gained))
+	return "%s: +%s" % [tr(&"RESULT_SAFE"), amount] if _hideout.gained > 0 else "%s: -%s" % [tr(&"RESULT_BAIL"), amount]
+
+
+func _draw_safe() -> void:
+	if safe_text() == "":
+		return
+	var film := backdrop.see_through
+	var at := Vector2(loot.position.x + loot.middle_x(), size.y - (FLOOR - 50.0 if film else SHELF - 70.0))
+	_write(safe_text(), at, 30.0, _note if _hideout.gained > 0 else _loss)
+	_write("%s: %s" % [tr(&"HIDEOUT_SAFE"), UiText.money(_hideout.money)], at + Vector2(0, 36.0 if film else 44.0), 26.0, _text)
 
 
 func _castle_line(key: StringName, day: int) -> String:

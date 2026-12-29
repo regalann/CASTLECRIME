@@ -13,6 +13,9 @@ Ana fikir: **her şey boyla ölçülür.** Yazılar hırsızların bacakları gi
 | Saklanınca | Kapağı aralama ve nefes tutma tuşları; tutunca kabarcıklar azalır. Sahip yaklaştıkça nefes yazısı kabarır, nefesi duyacak kadar yakınken kızarır. Kapağı tutunca yalnızca çarpma tuşu ve "Şimdi!" kalır |
 | Boy yetmeyince | Eksik ya da fazla santim: "40 CM DAHA LAZIM", 1 m'den fazlası metreyle. Birden çok arkadaş gerekiyorsa kaç kişi olduğu; 4,8 m'yi geçen deve kapıya sığmadığı söylenir |
 | Emote çarkı | Seçilen dilim uzar, iki komşusu ona boy verip kısalır; ortadaki baş seçime bakar. Resimleri yerel oyuncunun kazağı ve şapkasıyla çizilir. Seçimi kontroller yapar, çark yalnızca `emote_wheel_changed` sinyalini gösterir |
+| Üste gezerken | Sağ altta ortak kasa: para kazandıkça altın kulesi uzar, harcayınca kısalır. Üstte gecenin şatosu ve hedefi. Durağın altında basamağı ve etkisi, şatonun hedefi ya da kamyonetteki yer yazar (`hideout_book.gd`) |
+| Kâğıt masasında | Pişti ve batak (`cards/`). Eli altta, oyuncular masadaki yerlerinde. Kâğıdın ortasındaki işaret sayısı kadar uzundur; vale hırsız, kız kedi, papaz şato sahibidir. Sırası gelenin yanındaki mum, masa onun yerine oynayana kadar erir |
+| Yolda | Ekip kamyonetin damında; şato kurulana kadar (`menu/travel_screen.gd`) |
 | Menü | Seçilen kelime boyunu komşularından alır |
 | On gün | Lobideki merdiven; her günün basamağı istenen para kadar yüksek |
 
@@ -26,6 +29,8 @@ Ana sahneye bir `res://ui/ui_root.tscn` koymak yeter. Hangi ekranın açılacağ
 
 - `menu_open` ve `menu_open_changed(open)`: menü açıkken oyuncunun kontrollerini kapat. Duraklatma oyunu durdurmaz.
 - Steam açıksa menüde "Steam'de kur", oda hazır olunca lobide "Davet et" kendiliğinden çıkar.
+- `hideout`: üs sahnesi kuruluysa (`CastleLoader.hideout_scene`) `true` ver. O zaman lobi ekranı açılmaz: `LOBBY`'de kontroller açık, üssün göstergeleri görünür; Esc mola menüsünü açar, adresler ve davet oradadır; oda kuran tek başınayken adresi üstte de görür. `TRAVEL` ekranını arayüz çizer.
+- Kâğıt masası: üs kurulunca sahnedeki `CardTable` düğümünü arayüz kendisi bulur. Oyuncu oturunca ekran açılır, fare serbest kalır, `menu_open` kapalı kalır.
 - `voice`: oyuncunun `VoiceChat` düğümünü ver; vermezsen mikrofon ayarları görünmez.
 - Görüntü kalitesi: `castle_atmosphere` grubundaki düğüme uygulanır (`UiSettings.apply_quality`). "Otomatik" varsayılandır ve seçimi görsel masasına bırakır.
 - Lobideki ve sonuç ekranındaki "başla" düğmesi `EventBus.phase_advance_requested` yayar. Soygunu menü bitirmez; o iş arabanın şoför kapısındadır (`interact/van_door.gd`).
@@ -47,7 +52,7 @@ Göstergelerin gerisi `core/event_bus.gd` sinyallerini dinler. Arayüz oyunun du
 ## Klasörler
 
 - `type/`: alfabe (`stretch_glyphs.gd`), yazı çizimi, yaylar ve düz renkli şekiller. Alfabede olmayan harf (örneğin bir oyuncunun adında) yedek yazı tipiyle çıkar.
-- `hud/`: soygun ekranı. `menu/`: ana menü, lobi, duraklatma, sonuç, ayarlar, tuşlar.
+- `cards/`: kâğıtların çizimi ve masanın ekranı. `hud/`: soygun ve üs ekranı. `menu/`: ana menü, lobi, duraklatma, sonuç, ayarlar, tuşlar.
 - `splash.png`: oyun açılırken görünen resim, ana menünün kelimeleri gelmeden önceki hâli. Menü onun üstüne açıldığı için duvar, raf ya da oyunun adı değişince `ui/demo/ui_demo.tscn` içinde soygundayken P'ye basıp yeniden çiz.
 - `icon.png` ve `icon.ico`: oyunun simgesi. Onu da aynı P tuşu çizer (`demo/icon_art.gd`); 16 ve 32 pikselde yalnızca kafa kalır.
 - `ui_settings.gd`: ayarlar, `user://settings.cfg`. `ui_session.gd`: menülerin ağdan istedikleri; gerçeği `net_session.gd`.
