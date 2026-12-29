@@ -2,7 +2,7 @@ class_name PlayerRig
 extends Node3D
 ## Yerel oyuncunun gözü ve elleri: girdiyi okur, birinci şahıs kamerayı taşır, boy verme isteğini gönderir.
 ## Yalnızca bu makinedeki oyuncunun gövdesine çocuk olarak eklenir (player_rig.tscn).
-## Gövdeye yazdıkları: move_input, wants_run, wants_crouch, wants_jump, rotation.y.
+## Gövdeye yazdıkları: move_input, wants_run, wants_crouch, wants_jump, holds_jump, rotation.y.
 ## Gövdeden okudukları: peer_id, height, body_height, velocity, is_on_floor(), eye_height().
 
 const GLIDE_TIME := 0.5     # sn, saklanma yerine girerken ve çıkarken kameranın yolu
@@ -230,14 +230,23 @@ func _physics_process(delta: float) -> void:
 	if not controls_enabled:
 		return
 	_body.move_input = Input.get_vector(Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.MOVE_FORWARD, Controls.MOVE_BACK)
-	_crouch_on = Controls.crouch_toggles and _crouch_on != Input.is_action_just_pressed(Controls.CROUCH)
-	_run_on = Controls.run_toggles and _body.move_input != Vector2.ZERO \
-			and _run_on != Input.is_action_just_pressed(Controls.RUN)
+	# Saklanan zıplama tuşuyla nefesini tutar; dolaptan yine çömelik çıkar.
+	var jumps := Input.is_action_just_pressed(Controls.JUMP) and _body.movement_enabled
+	var runs := Input.is_action_just_pressed(Controls.RUN) and _body.movement_enabled
+	# Çömelik kalan, zıplama ve koşma tuşuyla doğrulur; yoksa o tuşlar ona hiçbir şey yapmazdı.
+	_crouch_on = Controls.crouch_toggles and not (jumps or runs) and _crouch_on != Input.is_action_just_pressed(Controls.CROUCH)
+	_run_on = Controls.run_toggles and not _crouch_on and _body.move_input != Vector2.ZERO and _run_on != runs
 	_body.wants_run = _run_on if Controls.run_toggles else Input.is_action_pressed(Controls.RUN)
 	_body.wants_crouch = _crouch_on if Controls.crouch_toggles else Input.is_action_pressed(Controls.CROUCH)
-	# Yere değmeden az önce basılan zıplama da sayılır; basılı tutmak yeniden zıplatmaz.
-	_jump_left = Tuning.JUMP_BUFFER if Input.is_action_just_pressed(Controls.JUMP) else maxf(_jump_left - delta, 0.0)
+	# Yere değmeden ya da doğrulmadan az önce basılan zıplama da sayılır; bir basış bir kez zıplatır.
+	if jumps:
+		_jump_left = Tuning.JUMP_FROM_CROUCH if _body.is_bent() else Tuning.JUMP_BUFFER
+	elif _body.velocity.y > 0.0 and not _body.is_on_floor():
+		_jump_left = 0.0
+	else:
+		_jump_left = maxf(_jump_left - delta, 0.0)
 	_body.wants_jump = _jump_left > 0.0
+	_body.holds_jump = Input.is_action_pressed(Controls.JUMP)
 	if _body.is_stunned():
 		_wants_give = false
 		_stop_giving()
