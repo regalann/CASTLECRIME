@@ -194,6 +194,7 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | Snorking#05.aif | scarfield | <https://freesound.org/people/scarfield/sounds/52001/> |
 | snore.wav | sirplus | <https://freesound.org/people/sirplus/sounds/20545/> |
 | firework-4 | sloppyjoe24 | <https://freesound.org/s/325663/> |
+| footsteps - gravel pavement.wav | soundmary | <https://freesound.org/people/soundmary/sounds/117627/> |
 | drip-2 | Spring_Tide | <https://freesound.org/s/259499/> |
 | kast_extreem_kraken.mp3 | stijnjobse | <https://freesound.org/people/stijnjobse/sounds/103401/> |
 | CrDr_005.wav | tec studios | <https://freesound.org/people/tec%20studios/sounds/107120/> |

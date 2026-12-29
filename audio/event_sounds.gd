@@ -8,7 +8,8 @@ const LAST_SECONDS := 30              # sn kala saat işlemeye başlar
 const BELL_AT: Array[int] = [120, 60, 0]
 const HEART_NEAR := 4.0               # m, sahip bu kadar yakınken kalp en hızlı
 const HEART_FAR := 22.0
-const FINALE := "finale/"             # soygun sonu sahnelerinin sesleri; sahne kapanınca susar
+## Soygun sonu sahnelerinin sesleri; sahne kapanınca susar. Varışınkiler soygunla birlikte başlar, burada durmaz.
+const ENDINGS: Array[StringName] = [&"finale/drive", &"finale/crash", &"finale/pillow", &"finale/crowd", &"finale/firework"]
 ## Eşya etiketinde geçen kelime -> malzeme. Sıra önemlidir, ilk uyan alınır.
 const MATERIALS: Dictionary[String, StringName] = {
 	"chest": &"metal_big", "armor": &"metal_big", "shield": &"metal_big", "statue": &"metal_big", "grandfather": &"wood",
@@ -43,7 +44,7 @@ func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
 	EventBus.session_ended.connect(func(_reason: StringName) -> void:
 		_stop_loops()
-		_sfx.hush(FINALE))
+		_sfx.hush(ENDINGS))
 	EventBus.toast_requested.connect(func(_key: StringName) -> void: _sfx.play_flat(&"ui/toast"))
 
 func _process(_delta: float) -> void:
@@ -60,7 +61,7 @@ func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
 	if not _in_heist:
 		_stop_loops()
 	if phase in [EventBus.Phase.LOBBY, EventBus.Phase.HEIST]:
-		_sfx.hush(FINALE)
+		_sfx.hush(ENDINGS)
 
 func _stop_loops() -> void:
 	for flow: Array in _flows.values():

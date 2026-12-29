@@ -5,6 +5,7 @@ extends Node3D
 
 signal played(cue: StringName, at: Vector3, volume_db: float, pitch: float)
 
+const GROUP := &"sfx"
 const VOICES := 28
 const FLAT_VOICES := 8
 const NEAR := 3.0               # m, bu yakınlıkta ses tam düzeyindedir
@@ -20,6 +21,7 @@ var _next := 0
 var _next_flat := 0
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	for i in VOICES:
 		var voice := AudioStreamPlayer3D.new()
 		voice.attenuation_filter_cutoff_hz = 20500.0  # uzaklık boğmaz, duvar boğar
@@ -87,10 +89,11 @@ func play_flat(cue: StringName, volume_db := 0.0, pitch := 1.0) -> void:
 	voice.bus = &"Interface" if cue.begins_with("ui/") else &"Effects"
 	voice.play()
 
-## Adı böyle başlayan yönsüz sesleri susturur.
-func hush(prefix: String) -> void:
+## Çalmakta olan yönsüz sesleri susturur. Sahnesi yarıda geçilen masa da çağırabilir:
+## get_tree().call_group(Sfx.GROUP, &"hush", [&"finale/arrive"])
+func hush(cues: Array) -> void:
 	for voice in _flat:
-		if voice.playing and String(voice.get_meta(&"cue")).begins_with(prefix):
+		if voice.playing and voice.get_meta(&"cue") in cues:
 			voice.stop()
 
 ## Bir düğümü izleyen, dönen ses. Düğüm silinince kendiliğinden susar.

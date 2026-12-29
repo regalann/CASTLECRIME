@@ -54,6 +54,10 @@ func _put(node: Node3D, group: StringName, at := Vector3.ZERO) -> Node3D:
 	node.global_position = at
 	return node
 
+func _playing_flat(cue: String) -> int:
+	return sfx.get_children().filter(func(n: Node) -> bool:
+		return n is AudioStreamPlayer and n.playing and n.stream.resource_path.ends_with(cue + ".ogg")).size()
+
 func _step_at(height: float) -> Array:
 	heard.clear()
 	var body: FakePlayer = _put(FakePlayer.new(), &"players")
@@ -292,17 +296,23 @@ func test_breath_follows_the_height_of_its_owner() -> void:
 func test_finale_plays_over_clicks_and_stops_with_the_scene() -> void:
 	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
 	EventBus.sound_requested.emit(&"finale/drive", Vector3.INF)
-	var driving := func() -> int:
-		return sfx.get_children().filter(func(n: Node) -> bool:
-			return n is AudioStreamPlayer and n.playing and n.stream.resource_path.ends_with("finale/drive.ogg")).size()
-	equal("kamyonet duyulur", driving.call(), 1)
+	equal("kamyonet duyulur", _playing_flat("finale/drive"), 1)
 	for i in Sfx.FLAT_VOICES * 2:
 		EventBus.sound_requested.emit(&"ui/click", Vector3.ZERO)
 		await get_tree().create_timer(0.1).timeout
-	equal("düğme tıkları kamyoneti kesmez", driving.call(), 1)
+	equal("düğme tıkları kamyoneti kesmez", _playing_flat("finale/drive"), 1)
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
 	await _settle()
-	equal("sahne kapanınca susar", driving.call(), 0)
+	equal("sahne kapanınca susar", _playing_flat("finale/drive"), 0)
+
+func test_arrival_outlives_the_phase_change_and_can_be_cut() -> void:
+	EventBus.sound_requested.emit(&"finale/arrive", Vector3.ZERO)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	await _settle()
+	equal("soygun başlarken kamyonet susmaz", _playing_flat("finale/arrive"), 1)
+	get_tree().call_group(Sfx.GROUP, &"hush", [&"finale/arrive"])
+	await _settle()
+	equal("film geçilince susar", _playing_flat("finale/arrive"), 0)
 
 func test_clock_warns_only_during_the_heist() -> void:
 	EventBus.heist_time_changed.emit(60)
