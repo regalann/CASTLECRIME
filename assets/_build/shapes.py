@@ -179,6 +179,12 @@ def slab(outline, depth, at=(0, 0, 0), rot=(0, 0, 0)):
     return [m @ v for v in verts], faces
 
 
+def moved(shape, at=(0, 0, 0), rot=(0, 0, 0)):
+    """Hazır bir şekli başlangıç noktasında döndürür, sonra taşır."""
+    m = Matrix.Translation(at) @ Euler(rot).to_matrix().to_4x4()
+    return [m @ v for v in shape[0]], shape[1]
+
+
 # --- Model ---
 
 MATERIALS = {}
@@ -188,7 +194,7 @@ def material(kind: str):
     if kind in MATERIALS:
         return MATERIALS[kind]
     mat = bpy.data.materials.new(kind)
-    texture = "dungeon_texture" if kind == "kaykit" else "palette"
+    texture = {"kaykit": "dungeon_texture", "cards": "cards", "card_face": "cards"}.get(kind, "palette")
     mat.use_nodes = True
     shader = mat.node_tree.nodes["Principled BSDF"]
     tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
@@ -215,9 +221,10 @@ def material(kind: str):
 class Part:
     """Tek bir ağ nesnesi. add() ile parça eklenir, build() Blender nesnesini verir."""
 
-    def __init__(self, name, origin=(0, 0, 0), smooth=42, parent=None):
-        """smooth: bu açıdan (derece) dar kenarlar yumuşak görünür. parent: bağlı olduğu hareketli parça."""
-        self.name, self.origin, self.smooth, self.parent = name, Vector(origin), smooth, parent
+    def __init__(self, name, origin=(0, 0, 0), smooth=42, parent=None, turn=0.0):
+        """smooth: bu açıdan (derece) dar kenarlar yumuşak görünür. parent: bağlı olduğu hareketli parça.
+        Hiçbir şekil eklenmezse Godot'da boş Node3D olur: üstüne bir şey konacak yer. turn: o yerin dikey eksende dönüşü."""
+        self.name, self.origin, self.smooth, self.parent, self.turn = name, Vector(origin), smooth, parent, turn
         self.verts, self.faces, self.uvs, self.kinds, self.weights = [], [], [], [], []
         self.mats = []
 
@@ -246,15 +253,16 @@ class Part:
         return self
 
     def add_mesh(self, verts, faces, uvs, kind):
-        """Hazır doku konumlarıyla gelen ağ; uvs her yüzün her köşesi için birer tanedir."""
+        """Hazır doku konumlarıyla gelen ağ; uvs her yüzün her köşesi için birer tanedir.
+        kind: bütün yüzlerin malzemesi ya da yüz başına bir malzeme."""
         base = len(self.verts)
-        if kind not in self.mats:
-            self.mats.append(kind)
+        kinds = [kind] * len(faces) if isinstance(kind, str) else kind
+        self.mats += [k for k in dict.fromkeys(kinds) if k not in self.mats]
         self.verts += [Vector(v) - self.origin for v in verts]
         self.weights += [{} for _ in verts]
         self.faces += [[base + i for i in f] for f in faces]
         self.uvs += uvs
-        self.kinds += [self.mats.index(kind)] * len(faces)
+        self.kinds += [self.mats.index(k) for k in kinds]
         return self
 
     def scale(self, factor):
@@ -262,7 +270,7 @@ class Part:
         self.origin = self.origin * factor
         return self
 
-    def build(self, parent=None, armature=None):
+    def _mesh(self):
         mesh = bpy.data.meshes.new(self.name)
         mesh.from_pydata(self.verts, [], self.faces)
         layer = mesh.uv_layers.new(name="UVMap")
@@ -281,7 +289,11 @@ class Part:
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
         bm.to_mesh(mesh)
         bm.free()
-        obj = bpy.data.objects.new(self.name, mesh)
+        return mesh
+
+    def build(self, parent=None, armature=None):
+        obj = bpy.data.objects.new(self.name, self._mesh() if self.faces else None)
+        obj.rotation_euler.z = self.turn
         bpy.context.scene.collection.objects.link(obj)
         if parent:
             obj.parent = parent
