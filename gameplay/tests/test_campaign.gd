@@ -35,7 +35,7 @@ func after_each() -> void:
 	await frames(1)
 
 func _open_room(players: int) -> bool:
-	var port := randi_range(20000, 40000)
+	var port := NetTestLink.free_port()
 	Net.transport = EnetTransport.new(port)
 	await frames(2)
 	Net.host("Ada")

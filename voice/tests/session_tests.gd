@@ -70,17 +70,18 @@ func _run_client(address: String, player_name: String) -> void:
 		get_tree().quit(1)
 
 func _run_host() -> void:
-	var port := randi_range(41000, 60000)
+	var port := NetTestLink.free_port()
+	var bad_port := NetTestLink.free_port()
 	Net.transport = EnetTransport.new(port)
 	var network := BadNetwork.new()
 	add_child(network)
-	check("kötü ağ açılır", network.start(port + 1, port) == OK)
+	check("kötü ağ açılır", network.start(bad_port, port) == OK)
 	check("oda açılır", Net.host("Host") == OK)
 	EventBus.noise_made.connect(func(position: Vector3, loudness: float, kind: int, peer_id: int) -> void:
 		if kind == EventBus.NoiseKind.VOICE:
 			noises.append({"position": position, "loudness": loudness, "peer": peer_id}))
 	var ada := await _join(port, "Ada")
-	var bora := await _join(port + 1, "Bora")
+	var bora := await _join(bad_port, "Bora")
 	check("iki istemci girdi", ada != 0 and bora != 0)
 	if ada == 0 or bora == 0:
 		return

@@ -31,6 +31,7 @@ var _pids: Dictionary[String, int] = {}      # ad -> süreç
 var _join_port := 0
 var _save := ""
 var _problems: Array[String] = []
+var _traffic: Array[Vector2] = []            # host'un bu gece her saniye yolladığı ve aldığı, Mbit
 var _node_counts: Dictionary[Vector2i, int] = {}   # (gün, oyuncu) -> o şatoya ilk gelişinde lobideki düğüm sayısı
 
 func _ready() -> void:
@@ -66,7 +67,7 @@ func _be_a_friend() -> void:
 	EventBus.session_ended.connect(func(_reason: StringName) -> void: get_tree().quit())
 	Net.transport = EnetTransport.new(_options["--join"].to_int())
 	Net.identity = "%s-%s" % [_options["--name"], _options["--join"]]
-	Net.join("127.0.0.1", _options["--name"])
+	Net.join(_options.get("--address", "127.0.0.1"), _options["--name"])
 
 func is_in_lobby() -> bool:
 	return _player.is_in_castle() and _player.phase == EventBus.Phase.LOBBY
@@ -84,8 +85,14 @@ func forget_events() -> void:
 	_player.forget_events()
 
 ## Beklemeden döner; bitip bitmediği is_resting ile sorulur.
-func play(seconds: float, giant: int, tall: int, mischief: float) -> void:
-	_player.play(seconds, giant, tall, mischief)
+func play(seconds: float, giant: int, tall: int, mischief: float, talks: bool) -> void:
+	_player.play(seconds, giant, tall, mischief, talks)
+
+func call_out() -> void:
+	await _player.call_out()
+
+func heard() -> Array:
+	return _player.heard()
 
 func report() -> Dictionary:
 	return _player.report()
@@ -116,6 +123,8 @@ func _hold_trial() -> void:
 			break
 		await _compare()
 		_check_rules(report())
+		if _options.has("--talk"):
+			await _roll_call()
 		_tell(await _summaries())
 		if night < nights - 1:
 			ready = await _go_to_next_night(wins)
@@ -126,13 +135,14 @@ func _hold_trial() -> void:
 
 func _open_room(day: int) -> bool:
 	_player.day = day
-	var port := randi_range(20000, 40000)
+	var port := NetTestLink.free_port()
 	_save = "user://heist_trial_%d.json" % port
 	SaveStore.new(_save).write({ "day": day, "run_total": 0, "best_day": day })
 	_player.main.save_path = _save
 	Net.transport = EnetTransport.new(port)
 	if Net.host(HOST_NAME) != OK:
 		return _fail("oda açılamadı")
+	_join_port = port
 	if _options.has("--bad-net") or _options.has("--outage"):
 		_network = BadNetwork.new()
 		if not _options.has("--bad-net"):
@@ -142,8 +152,8 @@ func _open_room(day: int) -> bool:
 		elif _options["--bad-net"]:
 			_network.delay_ms = _options["--bad-net"].to_float()
 		add_child(_network)
-		_network.start(port + 1, port)
-	_join_port = port + 1 if _network else port
+		_join_port = NetTestLink.free_port()
+		_network.start(_join_port, port)
 	var crew := FRIENDS.slice(0, _options.get("--players", "5").to_int() - 1)
 	for friend: String in crew:
 		_start_game(friend)
@@ -155,9 +165,13 @@ func _open_room(day: int) -> bool:
 	return await _everyone(&"is_in_lobby", OPEN_LIMIT) or _fail("şato herkeste kurulmadı")
 
 func _start_game(friend: String) -> void:
-	_pids[friend] = OS.create_process(OS.get_executable_path(), ["--headless", "--max-fps", "60", "--path",
+	var command: Array[String] = [OS.get_executable_path(), "--headless", "--max-fps", "60", "--path",
 			ProjectSettings.globalize_path("res://"), scene_file_path, "--",
-			"--join=%d" % _join_port, "--name=" + friend])
+			"--join=%d" % _join_port, "--name=" + friend]
+	if _options.has("--homes"):
+		command.append("--address=" + NetAddress.away())
+		command = (["ip", "netns", "exec", "ev%d" % (FRIENDS.find(friend) + 2)] as Array[String]) + command
+	_pids[friend] = OS.create_process(command[0], command.slice(1))
 
 ## Son arkadaşın oyunu birden kapanır, yeniden açıp döner. Odada yer varsa arkasından hiç gelmemiş biri de girer.
 func _crash_and_return(seconds: float, mischief: float) -> void:
@@ -192,7 +206,7 @@ func _let_in(friend: String, seconds: float, mischief: float) -> void:
 		_fail("%s girdi ama soygunu açılmadı" % friend)
 		return
 	await _compare_with(id, "girdiğinde ")
-	_link.ask(id, &"play", [seconds, 0, 0, mischief])
+	_link.ask(id, &"play", [seconds, 0, 0, mischief, _options.has("--talk")])
 
 ## Kazanılan gece hedef tutar ve gün biter, sıradaki şatoya geçilir; kaybedilende süre dolar, bölümün başına
 ## dönülür. Herkes yeni şatoya geceden bir şey taşımadan başlamalıdır.
@@ -278,8 +292,9 @@ func _play(seconds: float, wins: bool, night: int) -> bool:
 	var tall: int = _friends.keys()[0]
 	var mischief := 0.8 if _options.has("--pranks") else 0.15
 	for id in _friends:
-		_link.ask(id, &"play", [seconds, giant, tall, mischief])
-	play(seconds, giant, tall, mischief)
+		_link.ask(id, &"play", [seconds, giant, tall, mischief, _options.has("--talk")])
+	play(seconds, giant, tall, mischief, _options.has("--talk"))
+	_watch_traffic()
 	if _options.has("--dawn"):
 		var state := (_player.main.world.get_node(^"Director") as GameDirector).state
 		state.time_left = seconds * 0.6
@@ -299,6 +314,31 @@ func _play(seconds: float, wins: bool, night: int) -> bool:
 			_fail("%s oyundan düştü" % _friends[id])
 			_friends.erase(id)
 	return true
+
+## Herkes mikrofonunu kapatıp açar ve birden bağırır; bağıranı bütün şato duymalıdır.
+func _roll_call() -> void:
+	for id in _friends:
+		_link.ask(id, &"call_out")
+	await call_out()
+	for id: int in [Net.my_id()] + _friends.keys():
+		var known: Array = heard() if id == Net.my_id() else await _link.ask(id, &"heard")
+		var unheard := Net.players.keys().filter(func(other: int) -> bool: return other != id and other not in known)
+		if unheard:
+			_fail("%s, mikrofonunu kapatıp açan %d arkadaşını duymuyor" % [Net.players[id].name, unheard.size()])
+
+func _watch_traffic() -> void:
+	_traffic.clear()
+	_pop_traffic()
+	while not is_resting():
+		await _wait(1.0)
+		_traffic.append(_pop_traffic())
+
+## Son sorulduğundan beri yolladığı ve aldığı, Mbit; her paketin 28 baytlık UDP ve IP başlığıyla.
+func _pop_traffic() -> Vector2:
+	var socket := (multiplayer.multiplayer_peer as EnetPeer)._socket
+	return Vector2(
+			socket.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA) + 28 * socket.pop_statistic(ENetConnection.HOST_TOTAL_SENT_PACKETS),
+			socket.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA) + 28 * socket.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_PACKETS)) * 8.0 / 1e6
 
 ## Yürüyen canlı iki makinede ancak durunca aynı yerde görünür. Sonra sürdürülür: gece biterken tuttuğunu bıraksın.
 func _compare() -> void:
@@ -415,3 +455,6 @@ func _tell(summaries: Array[Dictionary]) -> void:
 			Castles.for_day(day).id, ", ".join(events), frames[0], frames[1]])
 	print("  Kullanılanlar: ", ", ".join(used.keys().map(func(thing: StringName) -> String:
 		return "%s %d" % [thing, used[thing]])))
+	var most := _traffic.reduce(func(a: Vector2, b: Vector2) -> Vector2: return a.max(b), Vector2.ZERO) as Vector2
+	var mean := (_traffic.reduce(func(a: Vector2, b: Vector2) -> Vector2: return a + b, Vector2.ZERO) as Vector2) / maxi(_traffic.size(), 1)
+	print("  Odayı kuranın interneti: %.2f Mbit/sn yükler, %.2f indirir; en yoğun saniyede %.2f ve %.2f." % [mean.x, mean.y, most.x, most.y])

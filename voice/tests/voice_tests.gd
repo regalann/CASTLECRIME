@@ -468,7 +468,7 @@ func _test_network() -> void:
 	get_tree().call_group(&"boxes", &"queue_free")
 	EventBus.noise_made.connect(func(position: Vector3, loudness: float, kind: int, peer_id: int) -> void:
 		noises.append({"position": position, "loudness": loudness, "kind": kind, "peer": peer_id}))
-	var port := randi_range(20000, 40000)   # aynı makinede iki test takımı yan yana çalışabilsin
+	var port := NetTestLink.free_port()
 	var chats: Array[VoiceChat] = []
 	var ids: Array[int] = []
 	for i in 3:

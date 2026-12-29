@@ -10,7 +10,7 @@ var heard: Array[StringName] = []
 
 func before_each() -> void:
 	heard.clear()
-	Net.transport = EnetTransport.new(randi_range(40000, 49000))
+	Net.transport = EnetTransport.new(NetTestLink.free_port())
 	main = load("res://gameplay/main/main.tscn").instantiate()
 	main.save_path = SAVE
 	add_child(main)
