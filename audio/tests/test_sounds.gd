@@ -289,6 +289,21 @@ func test_breath_follows_the_height_of_its_owner() -> void:
 	EventBus.sound_requested.emit(&"hide/creak", Vector3.ZERO)
 	near("dolap kapağı boya bakmaz", heard[0][2], 1.0, 0.001)
 
+func test_finale_plays_over_clicks_and_stops_with_the_scene() -> void:
+	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
+	EventBus.sound_requested.emit(&"finale/drive", Vector3.INF)
+	var driving := func() -> int:
+		return sfx.get_children().filter(func(n: Node) -> bool:
+			return n is AudioStreamPlayer and n.playing and n.stream.resource_path.ends_with("finale/drive.ogg")).size()
+	equal("kamyonet duyulur", driving.call(), 1)
+	for i in Sfx.FLAT_VOICES * 2:
+		EventBus.sound_requested.emit(&"ui/click", Vector3.ZERO)
+		await get_tree().create_timer(0.1).timeout
+	equal("düğme tıkları kamyoneti kesmez", driving.call(), 1)
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	await _settle()
+	equal("sahne kapanınca susar", driving.call(), 0)
+
 func test_clock_warns_only_during_the_heist() -> void:
 	EventBus.heist_time_changed.emit(60)
 	equal("lobide saat sesi yok", heard, [])
