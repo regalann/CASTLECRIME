@@ -982,6 +982,9 @@ msgstr "geceye %d alet"
 msgid "HIDEOUT_CARRY_STRAP"
 msgstr "büyük eşya %%%d daha az yavaşlatır"
 
+msgid "HIDEOUT_SNOW_CHAIN"
+msgstr "Buz Şatosu'nun yolunu açar"
+
 msgid "HIDEOUT_TOOLS"
 msgstr "Kamyonetteki alet: %d/%d"
 

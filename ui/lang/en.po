@@ -982,6 +982,9 @@ msgstr "%d tools per night"
 msgid "HIDEOUT_CARRY_STRAP"
 msgstr "big loot slows you %d%% less"
 
+msgid "HIDEOUT_SNOW_CHAIN"
+msgstr "opens the road to the Ice Castle"
+
 msgid "HIDEOUT_TOOLS"
 msgstr "Tools in the van: %d/%d"
 
