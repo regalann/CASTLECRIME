@@ -265,6 +265,27 @@ func test_giants_shake_only_those_nearby() -> void:
 	check("sarsıntı dinmiyor", is_zero_approx(camera.v_offset) and is_zero_approx(camera.h_offset))
 	camera.free()
 
+## Saklanan, sahibin önünden geçtiğini ekranının titremesinden de anlar.
+func test_the_owners_steps_are_felt_nearby() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	var castle_owner := _in_group(Node3D.new(), &"castle_owner")
+	var view := _with_view(castle_owner, "owner_view")
+	var felt := func(speed: float, far: float) -> float:
+		effects.shake._strength = 0.0
+		view.motion.velocity = Vector3.RIGHT * speed
+		view.foot_down.emit(0, Vector3(far, 0, 0))
+		return effects.shake._strength
+	equal("yatmadan önce", felt.call(6.0, 1.0), 0.0)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.CHASING)
+	check("koşan sahibin adımı hissedilmiyor", felt.call(6.0, 2.0) > 0.015)
+	check("yürüyenin adımı hissedilmiyor", felt.call(1.5, 2.0) > 0.0)
+	check("yürüyen koşan kadar sarsıyor", felt.call(1.5, 2.0) < felt.call(6.0, 2.0) * 0.5)
+	equal("uzaktaki sahip", felt.call(6.0, 12.0), 0.0)
+	camera.free()
+
 func test_only_flying_loot_leaves_a_trail() -> void:
 	var loot: Loot = _in_group(Loot.new(), LootGlints.GROUP)
 	EventBus.item_dropped.emit(loot.item_id, Vector3.ZERO)

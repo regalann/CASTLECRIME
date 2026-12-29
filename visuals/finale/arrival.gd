@@ -24,8 +24,9 @@ const GROUND := Getaway.GROUND
 const GIANTS: Array[Vector2] = [Vector2(2.4, 5.6), Vector2(3.4, 0.6), Vector2(3.0, 10.6), Vector2(4.6, 5.0), Vector2(4.4, 14.0)]
 const SNEAK := 0.35        # devlerin çömelmesi
 
-## Oyuncunun içine gireceği şato; `setup`tan önce yazılır. Yazılmazsa film yolda biter.
+## Oyuncunun içine gireceği şato ve alevleri; `setup`tan önce yazılır. Şato yazılmazsa film yolda biter.
 var castle: Level
+var lights: CastleLights
 
 var _castle := DistantCastle.new()
 var _road: GetawayRoad
@@ -125,7 +126,9 @@ func _step(delta: float) -> void:
 
 func _play(_delta: float) -> void:
 	if time >= length():
-		source = Source.PLAYER
+		if source != Source.PLAYER:
+			source = Source.PLAYER
+			_light_up(null)
 	elif time >= OUTSIDE:
 		_peek()
 	else:
@@ -161,6 +164,12 @@ func _peek() -> void:
 	while _shown == 0 or time >= _views[_shown - 1][1]:
 		_shown += 1
 		_shot = (_views[_shown - 1][0] as Callable).call()
+		_shot.place(_eye, 0.0)
+		_light_up(_eye)
 		cue.emit(&"snore" if _shown == _views.size() else &"peek")
 	var from: float = _views[_shown - 2][1] if _shown > 1 else OUTSIDE
 	_shot.place(_eye, inverse_lerp(from, _views[_shown - 1][1], time))
+
+func _light_up(eye: Camera3D) -> void:
+	if lights:
+		lights.cut_to(eye)

@@ -3,6 +3,13 @@ extends TestCase
 
 const VISUALS := preload("res://visuals/visuals.tscn")
 
+## Çalmayan kalp sesi; hep ilk vuruşundadır.
+class Heart extends SoundLoop:
+	func _ready() -> void:
+		pass
+	func _process(_delta: float) -> void:
+		pass
+
 var atmosphere: CastleAtmosphere
 var peek: PeekView
 
@@ -83,6 +90,25 @@ func test_only_the_hiding_player_sees_the_inside() -> void:
 		EventBus.hide_exited.emit(spot[0], Net.my_id())
 		await _settle()
 		check("%s ekranda kaldı" % spot[1], not peek.visible)
+
+## Kalp sesini `audio/` açar ve sahip yaklaştıkça yükseltir; çerçeve onunla atar.
+func test_the_frame_beats_with_the_heart() -> void:
+	_spot(&"chest", 4)
+	EventBus.hide_entered.emit(4, Net.my_id())
+	await _settle()
+	equal("kalp sesi yok, çerçeve atıyor", peek._pulse(), 0.0)
+	var sounds := Node.new()
+	sounds.add_to_group(Sfx.GROUP)
+	add_child(sounds)
+	var heart := Heart.new()
+	heart.cue = PeekView.HEART
+	sounds.add_child(heart)
+	heart.level = 1.0
+	near("sahip dibinde, çerçeve atmıyor", peek._pulse(), 1.0)
+	heart.level = 0.5
+	check("uzaktayken de sert atıyor", peek._pulse() < 0.3)
+	heart.free()
+	equal("kalp sustu, çerçeve atıyor", peek._pulse(), 0.0)
 
 func test_new_phase_opens_the_view() -> void:
 	_spot(&"bed", 1)

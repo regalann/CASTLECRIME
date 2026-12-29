@@ -97,6 +97,7 @@ func _on_heist_time(seconds_left: int) -> void:
 		_visited[day] = true
 		var arrival := Arrival.new()
 		arrival.castle = castle
+		arrival.lights = _atmosphere().lights
 		open(arrival, castle.layout, CastleThemes.for_day(day), _crew(null))
 
 ## Şatoda iş ciddileşti ya da bu oyuncunun başına bir şey geldi: varış biter, oyuncu önünü görür.
@@ -192,9 +193,8 @@ func _match_quality() -> void:
 	for port in _ports():
 		port.msaa_3d = main.msaa_3d
 		port.scaling_3d_scale = main.scaling_3d_scale
-	var atmosphere: CastleAtmosphere = get_tree().get_first_node_in_group(CastleAtmosphere.GROUP)
-	if atmosphere:
-		CastleAtmosphere.tune(stage.air, atmosphere.quality)
+	if _atmosphere():
+		CastleAtmosphere.tune(stage.air, _atmosphere().quality)
 
 ## O günün planı; şato bu makinede duruyorsa ondan alınır.
 func _layout(day: int) -> LevelLayout:
@@ -206,9 +206,11 @@ func _layout(day: int) -> LevelLayout:
 	castle.free()
 	return layout
 
+func _atmosphere() -> CastleAtmosphere:
+	return get_tree().get_first_node_in_group(CastleAtmosphere.GROUP)
+
 func _find_castle() -> Level:
-	var atmosphere: CastleAtmosphere = get_tree().get_first_node_in_group(CastleAtmosphere.GROUP)
-	return atmosphere.find_castle() if atmosphere else null
+	return _atmosphere().find_castle() if _atmosphere() else null
 
 func _find_van() -> VanBody:
 	for van: VanBody in get_tree().root.find_children("*", "VanBody", true, false):
