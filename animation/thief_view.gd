@@ -10,6 +10,7 @@ const COLORS: Array[Color] = [
 ]
 const HATS: Array[String] = ["hat_beanie", "hat_bowler", "hat_top", "hat_bandana", "hat_propeller"]
 const FIDGET_AFTER := 6.0
+const HAT_POP := 0.35            # sn, yeni şapkanın başa oturması
 const TALK_LOOK_RANGE := 7.0
 const WIND_FEEL := 2.5         # itişin, gövdenin yatmasına katkısı
 const CAUGHT_TIME := 1.2       # sn, yakalanınca havada çırpınma
@@ -138,14 +139,15 @@ func _ready() -> void:
 
 # --- Kılık ---
 
-## Lobi sırasına göre renk ve şapka (0-4).
-func dress(slot: int) -> void:
+## Lobi sırasına göre renk (0-4); hat_index HATS'taki sırası, verilmezse o sıranın kendi şapkası.
+func dress(slot: int, hat_index := slot) -> void:
 	color = COLORS[slot % COLORS.size()]
-	hat = HATS[slot % HATS.size()]
+	hat = HATS[posmod(hat_index, HATS.size())]
 
 func _dress_from_lobby() -> void:
 	if _player and _player.peer_id in Net.players:
-		dress(Net.players[_player.peer_id].slot)
+		var member := Net.players[_player.peer_id]
+		dress(member.slot, member.hat)
 
 func set_color(value: Color) -> void:
 	color = value
@@ -161,10 +163,14 @@ func set_color(value: Color) -> void:
 				material.use_z_clip_scale = true
 				_headless.set_surface_override_material(i, material)
 
+## Askıdan seçilen şapka başına zıplayarak oturur.
 func set_hat(value: String) -> void:
+	if value == hat and _hat_node:
+		return
 	hat = value
+	var changed := _hat_node != null
 	if _hat_node:
-		_hat_node.queue_free()
+		_hat_node.free()
 		_hat_node = null
 	if hat != "" and _skeleton:
 		_hat_node = (load("res://assets/characters/%s.glb" % hat) as PackedScene).instantiate()
@@ -172,6 +178,9 @@ func set_hat(value: String) -> void:
 		_hat_node.position.y = BodyStretch.HEAD
 		_fit_hat()
 		_refresh_first_person()
+		if changed:
+			_hat_node.create_tween().tween_property(_hat_node, ^"scale", Vector3.ONE, HAT_POP).from(Vector3.ONE * 0.4) \
+					.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 ## Yatağın altına şapka sığmaz, yorganı delerdi.
 func _fit_hat() -> void:
