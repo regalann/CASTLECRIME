@@ -168,6 +168,21 @@ func test_joining_during_a_heist() -> void:
 	check("geç gelen doğma yerinde", _near_a_spawn(friend.get("position", Vector3.INF)))
 	equal("geç gelen, host'un süren twerkini görür", friend.get("emotes", {}).get(1), &"twerk")
 
+## Ekip yoldayken gelen arkadaş da şatoyu kurar; soygun onu bekler, ikisine birlikte açılır.
+func test_joining_on_the_road() -> void:
+	await _host()
+	var director: GameDirector = main.world.get_node(^"Director")
+	director.travel_time = 60.0
+	EventBus.phase_advance_requested.emit()
+	await main.world.castles.loaded
+	var id := await _friend_joins()
+	check("yolda katıldı", id != 0)
+	if id == 0:
+		return
+	director.travel_time = 0.0
+	check("soygun başladı", await _until(func() -> bool: return director.state.phase == EventBus.Phase.HEIST))
+	await _both_at_the_spawns(id, 1)
+
 ## Dönen oyuncunun şatosu kurulunca yerleşme isteği gelir; tutsağı doğma yerine değil hücresine koymalı.
 func test_rejoining_does_not_escape_the_dungeon() -> void:
 	await _host()
