@@ -8,10 +8,12 @@
 #   tests/trial.sh 3 --pranks      hep birbirlerine sataşırlar: iterler, kafalarına eşya atarlar
 #   tests/trial.sh 3 --bad-net     kötü internet: 80-110 ms gecikme, %5 kayıp; --bad-net=200 daha uzak
 #   tests/trial.sh 3 --outage=8    ortasında bağlantı 8 saniye kesilir; --nights ile sıradaki şato kurulurken de
-#   tests/trial.sh 3 --rejoin      ortasında birinin oyunu kapanır, yeniden açıp döner; --players=4 ile yeni biri de gelir
+#   tests/trial.sh 3 --rejoin      ortasında birinin oyunu kapanır, yeniden açıp döner; --players=4 ile yeni biri de gelir,
+#                                  --players=3 --nights=2 ile biri de tam güne geçilirken girer
 #   tests/trial.sh 3 --dawn        süre, herkes bir işin ortasındayken dolar; --nights ile sonraki geceye bakılır
 #   tests/trial.sh --keys          iki oyun, menüden başlayıp yalnızca klavye ve fareyle oynanır; yaklaşık bir dakika
 #   tests/trial.sh 3 --nights=4    dört gece üst üste, oyunlar kapanmadan: bir gece kazanır, bir gece kaybederler
+#   tests/trial.sh 1 --nights=12 --wins --time=15   bütün bir akşam: hep kazanırlar, on şato, zafer, yeniden 1. şato
 set -euo pipefail
 
 CORES=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)

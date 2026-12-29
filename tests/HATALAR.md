@@ -81,5 +81,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | `2a9399a` | Süre herkes bir işin ortasındayken doluyor (`--dawn`, `--pranks`): 9. şato üç gece, 2, 4, 6, 8 ve 10. şatolar ikişer gece | Her yeni gecede herkes yürüyebildi, elinde bir şey kalan olmadı, beş makine aynı. |
 | 29 Aralık | `de875cc` | On şatonun hepsi, Windows paketinden önce | Hata yok, beş makine aynı. En uzun kare 67 ms, yanında başka bir deneme de çalışırken. |
 | 29 Aralık | `de875cc` + PR 151 | `--keys`: iki gerçek oyun, menüden sıradaki şatonun lobisine kadar yalnızca klavye ve fareyle | 49 işin hepsi iki makinede de oldu. |
+| 29 Aralık | `635bd4c` | Bütün bir akşam, soygunların son sahneleriyle: oyunlar kapanmadan on iki gece, on şato, zafer, yeniden 1. ve 2. şato (`--nights=12 --wins`) | Kimse düşmedi, her gece temiz başladı, beş makine aynı. Son sahneler bellekte iz bırakmadı. |
+| 29 Aralık | `635bd4c` | Son sahne sürerken odaya biri girip tam o an güne geçilmesi; `--keys` 1. şatoda; 1, 2, 6 ve 10. şatoların son sahneleri resimle | Giren, sıradaki şatoda herkesle aynı şeyi gördü. Sahneler doğru. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.

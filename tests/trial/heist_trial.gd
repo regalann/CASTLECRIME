@@ -6,10 +6,11 @@ const HOST_NAME := "Ada"
 const FRIENDS: Array[String] = ["Bora", "Cem", "Deniz", "Ece"]
 const OPEN_LIMIT := 60.0      # sn, oyunların açılıp şatoyu kurması
 const REST := 4.0             # sn, atılan eşyalar yere otursun
+const FILM_LIMIT := 15.0      # sn, soygunun sonundaki sahne
 const TRIES := 20             # paketler yoldayken fark görülebilir; bu kadar sorulduktan sonra da sürüyorsa hatadır
 const SAME_PLACE := 0.5       # m
 const OUT_OF_REACH := 2.0     # m, yürünebilen yerden bu kadar uzaktaki şeye ulaşılamaz
-const LEFTOVERS := 20         # düğüm; elde tutulan sesler ve eşya resimleri yüzünden sayı biraz oynar
+const LEFTOVERS := 20         # düğüm; o an çalan sesler yüzünden sayı biraz oynar
 const STUCK := 1.0            # m, bütün gece bundan az yürüyen yerine çakılmıştır
 const NAMES: Dictionary[StringName, String] = {
 	&"item_picked_up": "eşya alma", &"item_secured": "arabaya koyma", &"hide_entered": "saklanma",
@@ -92,8 +93,12 @@ func report() -> Dictionary:
 func leftovers() -> Array[String]:
 	return _player.leftovers()
 
+## Cepteki eşyaların resimleri bir kez çizilip saklanır, sayılmaz.
 func node_count() -> int:
-	return get_tree().get_node_count() + int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var count := get_tree().get_node_count() + int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	for icon in get_tree().root.find_children("*", "ItemIcon", true, false):
+		count -= 1 + icon.find_children("*", "", true, false).size()
+	return count
 
 func summary() -> Dictionary:
 	var out := _player.summary()
@@ -106,13 +111,14 @@ func _hold_trial() -> void:
 	var nights: int = _options.get("--nights", "1").to_int()
 	var ready := await _open_room(_options["--day"].to_int())
 	for night in nights:
-		if not ready or not await _play(_options.get("--time", "60").to_float(), night % 2 == 0):
+		var wins := night % 2 == 0 or _options.has("--wins")
+		if not ready or not await _play(_options.get("--time", "60").to_float(), wins):
 			break
 		await _compare()
 		_check_rules(report())
 		_tell(await _summaries())
 		if night < nights - 1:
-			ready = await _go_to_next_night(night % 2 == 0)
+			ready = await _go_to_next_night(wins)
 	await _close_room()
 	for problem in _problems:
 		print("HATA: ", problem)
@@ -164,17 +170,24 @@ func _crash_and_return(seconds: float, mischief: float) -> void:
 	if _pids.size() < FRIENDS.size():
 		await _let_in(FRIENDS[_pids.size()], seconds, mischief)
 
-## Soygun sürerken odaya girer, herkesle aynı şeyi görüyorsa oynamaya başlar.
-func _let_in(friend: String, seconds: float, mischief: float) -> void:
+## Bir oyun daha açılır. Odaya girince numarasını döndürür, giremezse 0.
+func _join_late(friend: String) -> int:
 	var before := Net.players.keys()
 	_start_game(friend)
 	var arrived := func() -> Array: return Net.players.keys().filter(func(id: int) -> bool: return id not in before)
 	if not await _until(func() -> bool: return not arrived.call().is_empty(), OPEN_LIMIT):
-		_fail("%s soygunun ortasında odaya giremedi" % friend)
-		return
+		_fail("%s sonradan odaya giremedi" % friend)
+		return 0
 	var id: int = arrived.call()[0]
 	_friends[id] = friend
 	_newcomers.append(id)
+	return id
+
+## Soygun sürerken odaya girer, herkesle aynı şeyi görüyorsa oynamaya başlar.
+func _let_in(friend: String, seconds: float, mischief: float) -> void:
+	var id := await _join_late(friend)
+	if id == 0:
+		return
 	if not await _everyone(&"is_heist_open", OPEN_LIMIT):
 		_fail("%s girdi ama soygunu açılmadı" % friend)
 		return
@@ -194,7 +207,12 @@ func _go_to_next_night(won: bool) -> bool:
 			director.state.time_left = 0.01
 	if not await _everyone(&"is_at_results", 15.0):
 		return _fail("sonuç ekranı herkeste açılmadı")
-	await _wait(1.0)
+	if _options.has("--rejoin") and _pids.size() < FRIENDS.size():
+		await _join_late(FRIENDS[_pids.size()])  # tam güne geçilirken giren de sıradaki şatoda olmalı
+	else:
+		# Kazanılan gecenin son sahnesi sonuna kadar izlenir, kaybedileninki yarıda kalır.
+		await _until(func() -> bool: return not won or _player.main.ui.results.visible, FILM_LIMIT)
+		await _wait(1.0)
 	EventBus.phase_advance_requested.emit()
 	if _options.has("--outage"):
 		await _wait(0.05 if _player.day % 2 else 0.4)  # haber yoldayken ya da şato kurulurken
@@ -280,11 +298,14 @@ func _play(seconds: float, wins: bool) -> bool:
 			_friends.erase(id)
 	return true
 
+## Yürüyen canlı iki makinede ancak durunca aynı yerde görünür. Sonra sürdürülür: gece biterken tuttuğunu bıraksın.
 func _compare() -> void:
-	# Yürüyen canlı iki makinede ancak durunca aynı yerde görünür.
-	(_player.main.world.get_node(^"Creatures") as Creatures).active = false
+	var creatures: Creatures = _player.main.world.get_node(^"Creatures")
+	var awake := creatures.active
+	creatures.active = false
 	for id in _friends:
 		await _compare_with(id)
+	creatures.active = awake
 
 func _compare_with(id: int, when := "") -> void:
 	var found: Array[String] = []
