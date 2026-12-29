@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Paketteki CASTLECRIME.exe'yi oyuncunun gördüğü hâliyle dener; Windows gerekmez, Wine'da çalışır. Ada menüden oda
-# kurar, Bora adresi yazıp katılır, soygun başlar. Bora sanal mikrofona konuşur, sonra kulaklığı çıkmış gibi olur.
+# kurar, Bora adresi yazıp katılır, üste arabanın şoför kapısına yürüyüp ekibi yola çıkarır. Şatoda sanal mikrofona
+# konuşur, sonra kulaklığı çıkmış gibi olur.
 #   tools/try_windows.sh                      build/windows/CASTLECRIME/CASTLECRIME.exe
 #   tools/try_windows.sh Ada.exe Bora.exe     iki ayrı paket
 #   DRIVER=opengl3 tools/try_windows.sh       Vulkan'sız bilgisayar gibi, daha hızlı
+#   FIRST_RUN=1 tools/try_windows.sh          oyunu ilk kez açan bilgisayarlar gibi: ikisi de uzun uzun donar, beş dakika
 # Ekran görüntüleri ve günlükler build/deneme/ klasörüne gider. Ubuntu 24.04'te root ister, eksik programları kurar.
 set -euo pipefail
 
@@ -13,7 +15,6 @@ out="$root/build/deneme"
 work=$(mktemp -d)
 pids=()
 failed=0
-first_time=
 rm -rf "$out"
 mkdir -p "$out" "$cache" "$work/run"
 chmod 700 "$work/run"
@@ -56,7 +57,6 @@ setup() {
 	E
 	for who in ada bora; do
 		[[ -d "$cache/$who/prefix" ]] && continue
-		first_time=1
 		mkdir -p "$cache/$who"
 		run "$who" wineboot -i >/dev/null 2>&1
 		run "$who" wineserver -w
@@ -101,8 +101,8 @@ play() {
 	snap "$who" menu
 }
 
-# alive <oyuncu>: ekran akana kadar bekler. Menüde ve lobide mum hep titrer; açılış resminde ve gölgelendiriciler
-# derlenirken görüntü donar. O sırada katılmaya çalışan odaya giremez.
+# alive <oyuncu>: ekran akana kadar bekler. Menüde mum titrer, üste değirmen döner; açılış resminde ve
+# gölgelendiriciler derlenirken görüntü donar, basılan tuşlar boşa gider.
 alive() {
 	local moved=0
 	for _ in {1..90}; do
@@ -130,6 +130,16 @@ until_log() {
 	return 1
 }
 
+# light <oyuncu> [en:boy:x:y]: ekranın ya da o parçasının parlaklığı, 0-255.
+light() {
+	snap "$1" bak
+	ffmpeg -loglevel error -i "$out/bak_$1.png" -vf "${2:+crop=$2,}scale=1:1" -f rawvideo -pix_fmt gray - | od -An -tu1
+	rm "$out/bak_$1.png"
+}
+
+# Soygunun göstergesi ekranda mı? Sağ alttaki mumun gövdesi yalnızca orada parlaktır.
+in_castle() { (($(light "$1" 10:40:1172:605) > 180)); }
+
 check() {
 	if [[ $2 == 0 ]]; then echo "tamam   $1"; else echo "BOZUK   $1"; failed=1; fi
 }
@@ -156,36 +166,47 @@ setup
 start_sound
 ada_exe=${1:-$root/build/windows/CASTLECRIME/CASTLECRIME.exe}
 bora_exe=${2:-$ada_exe}
-if [[ $first_time ]]; then
-	# Ekran kartı olmayan bilgisayarda gölgelendiricilerin ilk derlenmesi bir dakikayı bulur, Bora odadan düşer.
-	play bora "$bora_exe" mic=2
-	press bora key Return
-	until_log bora "Bora girdi" 30 && alive bora
-	run bora wineserver -k
+if [[ ${FIRST_RUN:-} ]]; then
+	rm -rf "$cache"/*/.cache/mesa_shader_cache* "$cache"/*/prefix/drive_c/users/*/AppData/Roaming/Godot
 fi
-play ada "$ada_exe" $'mic=2\nvolumes={&"Music": 0.0, &"Effects": 0.0}'
-press ada key Return
-until_log ada "Ada girdi" 30 && ok=0 || ok=1
-check "Ada menüden oda kurdu" $ok
-alive ada
-
 play bora "$bora_exe" 'volumes={&"Master": 0.0}'
+play ada "$ada_exe" $'mic=2\nvolumes={&"Music": 0.0, &"Effects": 0.0}'
 press bora key Right
 press bora key Return
 press bora type --delay 100 127.0.0.1
 snap bora adres
-alive ada
+press ada key Return
+until_log ada "Ada girdi" 30 && ok=0 || ok=1
+check "Ada menüden oda kurdu" $ok
+# Ada üssü ilk kez çizerken donar; ilk açılış denemesinde Bora kapıyı tam o sırada çalar.
+[[ ${FIRST_RUN:-} ]] || alive ada
 press bora key Return
-until_log bora "Bora girdi" 20 && ok=0 || ok=1
+until_log bora "Bora girdi" 120 && ok=0 || ok=1
 check "Bora adresi yazıp katıldı" $ok
 if [[ $ok == 0 ]]; then
 	alive bora
+	alive ada
 	snap ada oda
 	snap bora oda
-	press bora key Return
-	press ada key Return
-	sleep 20
-	for who in ada bora; do press "$who" key space; done # şatoya varış filmi
+	# Bora arabanın sağında, değirmene bakarak doğar: şoför kapısı 70 derece solunda, 3,6 m ötede.
+	# Fare bir seferde çok giderse pencereden çıkar.
+	for _ in {1..4}; do press bora mousemove_relative -- -147 0; done
+	# Oyun yavaş çizilirken yavaş da akar: kapıya varana kadar yürür. Ada yerinden kıpırdamaz; üste gün batımıdır,
+	# yola çıkılınca ekranı kararır.
+	dusk=$(light ada)
+	for _ in {1..8}; do
+		press bora keydown w sleep 3 keyup w
+		snap bora kapi
+		press bora keydown e sleep 5 keyup e
+		(($(light ada) < dusk * 7 / 10)) && break
+	done
+	snap ada yol
+	ok=1
+	for _ in {1..30}; do
+		for who in ada bora; do press "$who" key space; done # şatoya varış filmini geçer
+		in_castle ada && in_castle bora && ok=0 && break
+	done
+	check "Bora arabanın kapısından ekibi yola çıkardı, şato açıldı" $ok
 	alive bora
 	snap ada sato
 	snap bora sato
@@ -201,7 +222,11 @@ s = socket.socket(socket.AF_UNIX); s.connect('$work/cli'); s.sendall(b'kill-sour
 	[[ -n $back ]] && ok=0 || ok=1
 	check "Mikrofonu kopan Bora yeniden duyuluyor" $ok
 fi
-grep -haE '^(SCRIPT |USER )?ERROR|page fault' "$out"/*.log | sort | uniq -c && ok=1 || ok=0
+# Mikrofon kopunca Godot'nun ses sürücüsü, oyun onu yeniden açana kadar saniyede bin kez hata yazabiliyor; sayılmaz.
+cat "$out"/*.log | grep -av '^$' | awk '
+	held { if ($0 !~ /at: thread_func \(drivers\/wasapi\//) print held; held = "" }
+	/^(SCRIPT |USER )?ERROR|page fault/ { held = $0 }
+	END { if (held) print held }' | sort | uniq -c | grep . && ok=1 || ok=0
 check "Günlüklerde hata yok" $ok
 for who in ada bora; do
 	echo "        ${who^} en çok $(grep -ao '[0-9.]* sn dondu' "$out/$who.log" | sort -rn | head -1)"
