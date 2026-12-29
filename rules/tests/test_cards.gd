@@ -235,6 +235,25 @@ func test_a_returning_player_gets_the_hand_back() -> void:
 	equal("oynayan kalmayınca oyun biter", [t.view.game, t.view.seats], [&"", [0, 0, 0, 0]])
 
 
+## Koz seçerken çift tıklayanın ikinci isteği, aynı sayılı kâğıdı atmasın.
+func test_a_double_click_plays_once() -> void:
+	var t := CardTable.new()
+	add_child(t)
+	t.answer(1, &"sit", 0)
+	t.answer(1, &"batak")
+	var g: Batak = t._game
+	g.stage = Batak.Stage.TRUMP
+	g.bidder = 0
+	g.turn = 0
+	g.hands[0][0] = S.HEARTS  # 1: koz seçerken kupa, oyunda maça üçlüsü
+	var seen: int = t.view.step
+	t.answer(1, &"play", S.HEARTS, seen)
+	t.answer(1, &"play", S.HEARTS, seen)
+	check("yalnızca koz seçildi", g.trump == S.HEARTS and g.trick.is_empty())
+	t.answer(1, &"play", S.HEARTS, t.view.step)
+	equal("yeni masayı görenin hamlesi işler", g.trick, [S.HEARTS])
+
+
 func _until(condition: Callable) -> bool:
 	for i in 300:
 		if condition.call():

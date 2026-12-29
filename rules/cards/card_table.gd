@@ -19,7 +19,7 @@ const PLAYER_THINKS := 30.0   # sn
 
 ## Bu makinenin gördüğü masa:
 ## seats: sandalye -> oyuncu kimliği, EMPTY ya da GUEST; wins: {kimlik: bu üste kazandığı el};
-## game: "" ya da GAMES'teki ad. Oyun varken ayrıca chairs: oyundaki sıra -> sandalye; turn: sıradaki oyuncu, bitince -1;
+## step: ask()'in kendisi yollar; game: "" ya da GAMES'teki ad. Oyun varken ayrıca chairs: oyundaki sıra -> sandalye; turn: sıradaki oyuncu, bitince -1;
 ## counts: ellerindeki kâğıt sayısı; scores; winners; me: benim sıram, izliyorsam -1; hand ve moves: benim elim ve
 ## şu an yapabileceğim hamleler; table: oyunun kendi masası (Pisti.table, Batak.table).
 var view := {}
@@ -30,6 +30,9 @@ var _name := &""
 var _game: CardGame
 var _chairs: Array[int] = []
 var _thought := 0.0
+## Her elde ve hamlede artar. İstek, oyuncunun gördüğü adımı taşır; çift tıklanan ya da geç varan hamle başka bir
+## hamle sanılmasın.
+var _step := 0
 ## Masası kurulmuş makineler; ötekilere daha gönderilmez.
 var _watchers: Array[int] = []
 ## Oyunun ortasında bağlantısı kopan -> sandalyesi; dönerse elini misafirden geri alır.
@@ -48,10 +51,10 @@ func _ready() -> void:
 ## "look" (masayı bana gönder; düğüm kurulunca kendisi ister). Olmayacak istek yok sayılır.
 func ask(what: StringName, value := 0) -> void:
 	if _is_host():
-		answer(multiplayer.get_unique_id(), what, value)
+		answer(multiplayer.get_unique_id(), what, value, view.get("step", _step))
 	elif multiplayer.has_multiplayer_peer() \
 			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-		_asked.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, what, value)
+		_asked.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, what, value, view.get("step", 0))
 
 
 func _process(delta: float) -> void:
@@ -64,9 +67,9 @@ func _process(delta: float) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _asked(what: StringName, value: int) -> void:
+func _asked(what: StringName, value: int, step: int) -> void:
 	if _is_host():
-		answer(multiplayer.get_remote_sender_id(), what, value)
+		answer(multiplayer.get_remote_sender_id(), what, value, step)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -80,12 +83,12 @@ func _is_host() -> bool:
 
 
 ## Host'ta: ask() ile aynı istek, bir oyuncu adına. Sandalyeye oturup kalkmak gibi zaten host'ta karar verilen işler için.
-func answer(peer_id: int, what: StringName, value := 0) -> void:
+func answer(peer_id: int, what: StringName, value := 0, step := _step) -> void:
 	if what == &"look":
 		if not _watchers.has(peer_id):
 			_watchers.append(peer_id)
 		_send(peer_id)
-	elif _do(peer_id, what, value):
+	elif (what != &"play" or step == _step) and _do(peer_id, what, value):
 		_send_all()
 
 
@@ -120,6 +123,7 @@ func _start(game: StringName) -> bool:
 	var first := _rng.randi_range(0, _chairs.size() - 1)
 	_game = Pisti.new(_chairs.size(), _rng, first) if game == &"pisti" else Batak.new(_rng, first)
 	_name = game
+	_step += 1
 	_thought = 0.0
 	return true
 
@@ -127,6 +131,7 @@ func _start(game: StringName) -> bool:
 func _play(move: int) -> bool:
 	if not _game.play(move):
 		return false
+	_step += 1
 	_thought = 0.0
 	for player in _game.winners():
 		var peer_id := _seats[_chairs[player]]
@@ -185,7 +190,7 @@ func _send_all() -> void:
 
 
 func _send(peer_id: int) -> void:
-	var out := { "seats": _seats.duplicate(), "wins": _wins.duplicate(), "game": _name }
+	var out := { "seats": _seats.duplicate(), "wins": _wins.duplicate(), "game": _name, "step": _step }
 	if _game:
 		var me := _chairs.find(_seats.find(peer_id))
 		out.merge({
