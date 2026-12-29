@@ -2,6 +2,7 @@
 # Windows paketini üretir ve açılıp açılmadığını dener. Linux'ta ve Windows'ta (Git Bash) çalışır.
 #   tools/build_windows.sh                                 ana sahne
 #   tools/build_windows.sh res://net/demo/net_demo.tscn    seçilen sahneyle deneme paketi
+#   STEAM=eklenti.zip tools/build_windows.sh               Steam'den davet edilebilen paket (tools/README.md)
 # Sonuç build/ klasöründedir ve depoya girmez. Pakete yalnızca commit edilmiş dosyalar girer.
 set -euo pipefail
 
@@ -26,6 +27,8 @@ case "$(uname -s)" in
 	*) echo "Bu betik Linux'ta veya Windows'ta çalışır." >&2; exit 1 ;;
 esac
 templates_sha=1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
+# GodotSteam GDExtension 4.24. Yayıncı özet vermiyor; bu, Godot Asset Library'den inen dosyanınki.
+steam_sha=d21d7b7a85afedf3cc3294d27bdaf0748c1e70c50f443de4926dc5af04679d8c
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -83,12 +86,25 @@ sed -i -e '/^run\/main_scene=/d' -e '/^config\/version=/d' \
 	-e "s|^\[application\]|&\n\nrun/main_scene=\"$scene\"\nconfig/version=\"$version\"|" "$project/project.godot"
 # Windows'un dosya özelliklerinde gösterdiği sürüm yalnızca sayı kabul eder.
 printf 'application/%s_version="%s.0"\n' file "${version%-*}" product "${version%-*}" >>"$project/export_presets.cfg"
-echo "Sürüm $version, sahne $scene"
+echo "Sürüm $version, sahne $scene${STEAM:+, Steam ile}"
 
 out="$root/build/windows"
 exe="$out/CASTLECRIME/CASTLECRIME.exe"
 rm -rf "$out"
 mkdir -p "$out/CASTLECRIME"
+
+# Eklenti yalnızca bu geçici kopyaya girer: içindeki steam_api64.dll Valve'ındır, depoya konamaz.
+if [[ ${STEAM:-} ]]; then
+	echo "$steam_sha *$STEAM" | sha256sum -c --quiet
+	unpack "$STEAM" "$work/steam"
+	mkdir -p "$project/addons/godotsteam/win64"
+	for file in godotsteam.gdextension win64/libgodotsteam.windows.template_{debug,release}.x86_64.dll win64/steam_api64.dll; do
+		find "$work/steam" -name "${file##*/}" -exec cp {} "$project/addons/godotsteam/$file" \;
+	done
+	find "$work/steam" -name license.md -exec cp {} "$out/CASTLECRIME/GodotSteam-license.txt" \;
+	# Linux'taki editör Windows'un kitaplığını açamaz ve bunu hata diye yazar; oyun eklentisiz de çalışır.
+	allowed+='|^ERROR: .*(dynamic library|loading extension).*godotsteam'
+fi
 checked "proje içe aktarılamadı" "$work/import.log" "$godot" --headless --path "$project" --import
 checked "paket üretilemedi" "$work/export.log" "$godot" --headless --path "$project" --export-release Windows "$exe"
 
@@ -103,7 +119,7 @@ fi
 mkdir "$work/data"
 touch "$work/run.log"
 # --quit-after oyunu birden kapatır; o an çalan sesler bırakılamadan kalır. Oyuncu böyle kapatmaz.
-allowed='^ERROR: [0-9]+ resources still in use at exit'
+allowed+='|^ERROR: [0-9]+ resources still in use at exit'
 checked "paket hatasız açılmadı" "$work/stdout.log" timeout 120 "${run[@]}" --headless --quit-after 600 --log-file "$work/run.log" -- --host
 checked "paket hatasız açılmadı" "$work/run.log" true
 if ! grep -q "^Godot Engine v$VERSION" "$work/run.log"; then
@@ -113,7 +129,7 @@ fi
 
 # Oyuncunun okuyacağı not iki dilde.
 cp "$root/tools/OKUBENI.txt" "$root/tools/README.txt" "$out/CASTLECRIME/"
-zip="CASTLECRIME-windows-$version.zip"
+zip="CASTLECRIME-windows${STEAM:+-steam}-$version.zip"
 cd "$out"
 if command -v zip >/dev/null; then
 	zip -qr "$zip" CASTLECRIME

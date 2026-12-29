@@ -97,14 +97,24 @@ play() {
 	# Kopyası oynanır: yeni paket üretilirken açık oyunun dosyası silinirse oyun çöker.
 	mkdir -p "$work/$who"
 	cp "$2" "$work/$who/CASTLECRIME.exe"
+	find "$(dirname "$2")" -maxdepth 1 -name '*.dll' -exec cp {} "$work/$who/" \; # Steam'li pakette
 	run "$who" wine "$work/$who/CASTLECRIME.exe" ${DRIVER:+--rendering-driver "$DRIVER"} >"$out/$who.log" 2>&1 &
 	game[$who]=$!
-	alive "$who"
+	menu_up "$who"
 	snap "$who" menu
 }
 
-# alive <oyuncu>: ekran akana kadar bekler. Menüde mum titrer, üste değirmen döner; açılış resminde ve
-# gölgelendiriciler derlenirken görüntü donar, basılan tuşlar boşa gider.
+# menu_up <oyuncu>: ana menü gelene kadar bekler. Açılış resminde de mum titrer ama ad levhası yoktur.
+menu_up() {
+	for _ in {1..90}; do
+		(($(light "$1" 220:20:530:310) > 150)) && break
+		sleep 1
+	done
+	alive "$1"
+}
+
+# alive <oyuncu>: ekran akana kadar bekler. Menüde mum titrer, üste değirmen döner; gölgelendiriciler derlenirken
+# görüntü donar, basılan tuşlar boşa gider.
 alive() {
 	local moved=0
 	for _ in {1..90}; do
@@ -155,7 +165,7 @@ leave() {
 
 # quits <oyuncu>: ana menüden çıkar; oyun 20 saniye içinde hatasız kapanmalı.
 quits() {
-	alive "$1"
+	menu_up "$1"
 	snap "$1" son
 	press "$1" key Left
 	press "$1" key Return

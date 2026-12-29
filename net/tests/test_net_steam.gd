@@ -139,3 +139,14 @@ func test_steam_opened_after_the_game() -> void:
 	await _look()
 	check("açılınca bağlanır", Net.steam.is_ready() and not Net.steam.is_closed())
 	equal("oda kurulur", Net.steam.host(), OK)
+
+## Steam eklentisi bu ayar yokken 4 kanal açar ve fazlasını 0. kanala atar: kaybolabilen paketler güvenilirlerin sırasına girer.
+func test_every_channel_exists_on_steam() -> void:
+	var highest := 0
+	for path in ProjectFiles.find(["gd"]):
+		var calls: Dictionary = (load(path) as Script).get_rpc_config()
+		for method: StringName in calls:
+			highest = maxi(highest, calls[method].get("channel", 0))  # 0 yazılmaz
+	check("kanallar bulundu", highest > NetConfig.CHANNEL_ITEM)
+	var opened: int = ProjectSettings.get_setting("steam/multiplayer_peer/max_channels", 4)
+	check("%d. kanal Steam'de açılmıyor, project.godot [steam] %d diyor" % [highest, opened], highest < opened)

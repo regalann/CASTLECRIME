@@ -29,3 +29,7 @@ common/physics_jitter_fix=0.0
 [rendering]
 
 environment/defaults/default_clear_color=Color(0.117647, 0.0784314, 0.172549, 1)
+
+[steam]
+
+multiplayer_peer/max_channels=8
