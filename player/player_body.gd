@@ -50,6 +50,7 @@ var _stun_left := 0.0  # sn, sersemliğin geçmesine kalan
 var _flung := false    # arkadaşı itti, henüz yere basmadı
 ## İç içe olduğu arkadaşlar: ayrılmaya başlamalarına kalan süre (sn). Ayrılana kadar çarpışmazlar; kayıt iki gövdede de durur.
 var _passing: Dictionary[PlayerBody, float] = {}
+var _felt_soles := 0    # üste alınan keçe tabanın basamağı; herkeste aynıdır
 var _crouched := false
 var _was_swimming := false
 
@@ -57,6 +58,9 @@ var _was_swimming := false
 @onready var _placeholder: MeshInstance3D = $Placeholder
 
 func _ready() -> void:
+	# Sonradan katılanın gövdesi son duyuruyu kaçırmıştır.
+	var friend := get_tree().get_first_node_in_group(&"players") as PlayerBody
+	_felt_soles = friend._felt_soles if friend else 0
 	add_to_group(&"players")
 	collision_layer = BodyTuning.LAYER_PLAYER
 	collision_mask = BodyTuning.SOLID | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM
@@ -77,6 +81,8 @@ func _ready() -> void:
 		if id == peer_id:
 			_stun_left = maxf(_stun_left, seconds))
 	EventBus.player_shoved.connect(_on_shoved)
+	EventBus.hideout_changed.connect(func(state: Dictionary) -> void:
+		_felt_soles = state.upgrades.get(&"felt_soles", 0))
 	_pass_friends()
 
 func _exit_tree() -> void:
@@ -134,6 +140,14 @@ func water_depth() -> float:
 func floor_tag() -> StringName:
 	var zone := _loudest_floor()
 	return zone.tag if zone else &""
+
+## Bir adımının gürültüsü: boyu, bastığı zemin ve ayağındaki keçeyle. Kulaç keçeyle hafiflemez.
+func step_loudness(kind: MovementRules.Gait) -> float:
+	var loudness := MovementRules.step_loudness(kind, height)
+	if kind != MovementRules.Gait.SWIM:
+		loudness *= HideoutCatalog.SOLES_STEP_NOISE[_felt_soles]
+	var ground := _loudest_floor()
+	return loudness * ground.step_mult(height) if ground else loudness
 
 ## Boyu geçiş olmadan ayarlar (gün başı).
 func reset_height(value: float) -> void:
@@ -518,9 +532,6 @@ func _observe_motion(delta: float) -> void:
 		_emit_step(gait)
 
 func _emit_step(kind: MovementRules.Gait) -> void:
-	var loudness := MovementRules.step_loudness(kind, height)
-	var ground := _loudest_floor()
-	if ground:
-		loudness *= ground.step_mult(height)
+	var loudness := step_loudness(kind)
 	stepped.emit(kind, loudness)
 	EventBus.noise_made.emit(global_position, loudness, EventBus.NoiseKind.STEP, peer_id)
