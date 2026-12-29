@@ -3,6 +3,8 @@ extends MeshInstance3D
 ## Boy veren ile alan arasındaki hortum. `stop()` deyince alana doğru toplanıp silinir.
 
 const CHEST := 0.62  # gövde boyunun oranı
+## Kendi gözünden bakanın ucu karnından çıkar: göğsünden çıksaydı çömelince gözünün tam önünden başlardı.
+const OWN_BELLY := 0.42
 const TUBE := 0.035  # m, normal boyda hortumun yarıçapı
 const RING := 0.48   # m, normal boyda ok halkasının yarıçapı
 ## Kendi gövdesinin okları bundan yakındır (m); gözünün önünden dev oklar geçmesin diye soluk görünür.
@@ -64,16 +66,33 @@ func _process(delta: float) -> void:
 func _follow() -> void:
 	if giver == null or receiver == null:
 		return
-	var from := _chest(giver)
-	var to := _chest(receiver)
+	var from := _end(giver)
+	var to := _end(receiver)
 	global_position = from.lerp(to, 0.5)
 	_material.set_shader_parameter(&"from_point", from)
 	_material.set_shader_parameter(&"to_point", to)
+	_material.set_shader_parameter(&"middle_point", _middle(from, to))
 	_sparks_down.global_position = giver.global_position + Vector3.UP * 0.1
 	_sparks_up.global_position = receiver.global_position + Vector3.UP * 0.1
 	_material.set_shader_parameter(&"radius", TUBE * ring_scale(maxf(_height(giver), _height(receiver))))
 	_fit(_sparks_down, _height(giver), 0.85)
 	_fit(_sparks_up, _height(receiver), 0.2)
+
+## Hortum kemer gibi kalkar. Kendi gözünden bakanınki düz çıkıp arkadaşına kıvrılır; kalksaydı uzun bir arkadaşa
+## giderken gözünün önünden geçerdi.
+func _middle(from: Vector3, to: Vector3) -> Vector3:
+	var middle := from.lerp(to, 0.5)
+	if _is_mine(giver):
+		middle.y = from.y
+	elif _is_mine(receiver):
+		middle.y = to.y
+	else:
+		middle.y += 0.22 + from.distance_to(to) * 0.16
+	return middle
+
+func _is_mine(body: Node3D) -> bool:
+	var camera := get_viewport().get_camera_3d()
+	return camera != null and body.is_ancestor_of(camera)
 
 ## Ok halkası gövdeyi sarar: cücede dar ve alçak, devde geniş ve yüksek.
 func _fit(sparks: GPUParticles3D, height: float, along: float) -> void:
@@ -87,7 +106,12 @@ func _fit(sparks: GPUParticles3D, height: float, along: float) -> void:
 static func ring_scale(height: float) -> float:
 	return clampf(height / Tuning.HEIGHT_BASE, 0.5, 2.6)
 
-func _chest(body: Node3D) -> Vector3:
+func _end(body: Node3D) -> Vector3:
+	if _is_mine(body):
+		return body.global_position + Vector3.UP * _height(body) * OWN_BELLY
+	var view := WorldEffects.view_of(body)
+	if view and view.rig:  # kısa arkadaşına eğilenin göğsü de alçalır
+		return view.global_transform * view.rig.at[HumanRig.CHEST]
 	return body.global_position + Vector3.UP * _height(body) * CHEST
 
 func _height(body: Node3D) -> float:

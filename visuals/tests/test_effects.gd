@@ -286,6 +286,35 @@ func test_the_owners_steps_are_felt_nearby() -> void:
 	equal("uzaktaki sahip", felt.call(6.0, 12.0), 0.0)
 	camera.free()
 
+## Kamera arkadaşının kafasına girince içini değil arkasındakini görür; burun buruna duran arkadaş görünür kalır.
+func test_a_friend_around_the_eye_turns_clear() -> void:
+	var eye := Camera3D.new()
+	add_child(eye)
+	eye.make_current()
+	var friend := Player.new()
+	var view := _with_view(friend, "thief_view")
+	_in_group(friend, &"players")
+	var own := Player.new()
+	own.peer_id = Net.my_id()
+	var own_view := _with_view(own, "thief_view")
+	_in_group(own, &"players")
+	await process_frames(3)
+	var clearness := func(who: HumanView) -> Array:
+		return who.find_children("*", "GeometryInstance3D", true, false).map(func(part: GeometryInstance3D) -> float: return part.transparency)
+	var head := view.global_transform * view.rig.head_top(0.16)
+	for far: Array in [[0.5, 0.0], [0.05, 1.0], [0.5, 0.0]]:
+		eye.global_position = head + Vector3.BACK * far[0]
+		await get_tree().create_timer(BodyFade.TIME * 2.0).timeout
+		var seen: Array = clearness.call(view)
+		check("gövdenin parçaları bulunamadı", seen.size() > 2)
+		near("%.2f m'deki arkadaşın saydamlığı" % far[0], seen.min(), far[1])
+		near("%.2f m'deki arkadaşın her yeri aynı" % far[0], seen.max(), far[1])
+	eye.reparent(own)
+	eye.global_position = own_view.global_transform * own_view.rig.head_top(0.16)
+	await get_tree().create_timer(BodyFade.TIME * 2.0).timeout
+	near("kendi gövdesi saydamlaştı", (clearness.call(own_view) as Array).max(), 0.0)
+	eye.free()
+
 func test_only_flying_loot_leaves_a_trail() -> void:
 	var loot: Loot = _in_group(Loot.new(), LootGlints.GROUP)
 	EventBus.item_dropped.emit(loot.item_id, Vector3.ZERO)

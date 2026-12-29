@@ -41,6 +41,7 @@ func _ready() -> void:
 	add_child(LootGlints.new())
 	add_child(LidEffects.new())
 	add_child(HiddenFriends.new())
+	add_child(BodyFade.new())
 	add_child(Bounties.new())
 	add_child(peek)
 	add_child(shake)
@@ -146,7 +147,7 @@ func _on_item_picked_up(item_id: int, peer_id: int) -> void:
 	var who := body(peer_id)
 	for marker: LevelMarker in get_tree().get_nodes_in_group(LevelMarker.GROUPS[LevelMarker.Kind.LOOT]):
 		if who and marker.id + ItemWorld.SOURCES[&"level_loot"] == item_id:
-			var thief := _view(who) as ThiefView
+			var thief := view_of(who) as ThiefView
 			StolenSpot.leave(marker, thief.color if thief else ThiefView.COLORS[0])
 	if who:
 		Particles.burst(self, who.global_position + Vector3.UP * _height(who) * 0.6, 6, 0.5, Particles.star_mesh(0.07), Color("ffe27a"), 1.6, 1.0)
@@ -163,7 +164,7 @@ func _on_item_broken(item_id: int, _value: int) -> void:
 ## Kendi ağzından çıkan önünü kapatırdı; yalnızca arkadaşlarınki görünür.
 func _on_talking(peer_id: int, on: bool) -> void:
 	var who := body(peer_id)
-	if who and _view(who) and peer_id != Net.my_id():
+	if who and view_of(who) and peer_id != Net.my_id():
 		VoiceLines.of(_head(who), who).talking = on
 
 func _on_humming(peer_id: int, on: bool) -> void:
@@ -188,8 +189,8 @@ func _on_cat_state(cat_id: int, state: EventBus.CatState) -> void:
 func _on_owner_state(state: EventBus.OwnerState) -> void:
 	var castle_owner := get_tree().get_first_node_in_group(&"castle_owner") as Node3D
 	if castle_owner:
-		if state == EventBus.OwnerState.SLEEPING and _view(castle_owner):
-			SleepBubble.on_owner(_view(castle_owner))
+		if state == EventBus.OwnerState.SLEEPING and view_of(castle_owner):
+			SleepBubble.on_owner(view_of(castle_owner))
 		if state == EventBus.OwnerState.CHASING:
 			ChaseDust.behind(castle_owner)
 		_feel_steps(castle_owner)
@@ -201,7 +202,7 @@ func _on_owner_state(state: EventBus.OwnerState) -> void:
 		}[state], 0.5)
 
 func _feel_steps(castle_owner: Node3D) -> void:
-	var view := _view(castle_owner)
+	var view := view_of(castle_owner)
 	if view and not view.foot_down.is_connected(_on_owner_step):
 		view.foot_down.connect(_on_owner_step.bind(view))
 
@@ -265,10 +266,10 @@ func daze(who: Node3D, time: float) -> DizzyStars:
 
 ## Kafasının bağlantı noktası; insan görüntüsü olmayanda gövdenin kendisi.
 func _head(who: Node3D) -> Node3D:
-	var view := _view(who)
+	var view := view_of(who)
 	return view.bone_socket(&"Head") if view else who
 
-func _view(who: Node3D) -> HumanView:
+static func view_of(who: Node3D) -> HumanView:
 	for view in who.get_children():
 		if view is HumanView:
 			return view
@@ -319,8 +320,8 @@ func _on_player_caught(peer_id: int) -> void:
 		return
 	Particles.burst(self, castle_owner.global_transform * Vector3(0, 1.1, -0.8), 10, 0.9, Particles.star_mesh(0.14), Color("ff5a4a"), 3.0, 3.0)
 	var who := body(peer_id)
-	var thief := _view(who) as ThiefView if who else null
-	var holder := _view(castle_owner)
+	var thief := view_of(who) as ThiefView if who else null
+	var holder := view_of(castle_owner)
 	if thief and holder:
 		var bag := BaggedThief.lift(self, holder, thief, _height(who))
 		if _signs.has(castle_owner):

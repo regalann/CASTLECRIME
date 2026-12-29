@@ -340,6 +340,28 @@ func test_height_hose_lives_with_the_flow() -> void:
 	await frames(90)
 	check("hortum silinmedi", not is_instance_valid(hose))
 
+## Kendi gözünden bakanın hortumu kemer gibi kalkmaz; uzun arkadaşına giderken gözünün önünden geçerdi.
+func test_own_hose_stays_below_the_eye() -> void:
+	var small := Body.new()
+	small.body_height = 0.7
+	add_child(small)
+	var tall := Body.new()
+	tall.body_height = 2.4
+	add_child(tall)
+	tall.position = Vector3(0, 0, -1.4)
+	var hose := HeightHose.between(small, tall)
+	add_child(hose)
+	var arch := hose._middle(hose._end(small), hose._end(tall)).y
+	var eye := Camera3D.new()
+	small.add_child(eye)
+	eye.position.y = 0.58
+	eye.make_current()
+	var from := hose._end(small)
+	var middle := hose._middle(from, hose._end(tall))
+	check("ucu gözünün dibinde", from.y < eye.position.y - 0.2)
+	check("kemer gibi kalkıyor", middle.y < eye.position.y and middle.y < arch)
+	eye.free()
+
 ## Veren ya da alan akış sürerken oyundan çıkabilir.
 func test_hose_survives_a_leaving_player() -> void:
 	var bodies: Array[Node3D] = []
