@@ -19,6 +19,14 @@ uniform vec3 dawn_low : source_color = vec3(1.0, 0.56, 0.30);
 uniform vec3 dawn_high : source_color = vec3(0.86, 0.45, 0.55);
 uniform vec3 dawn_top : source_color = vec3(0.24, 0.33, 0.62);
 uniform vec3 dawn_hills : source_color = vec3(0.47, 0.36, 0.50);
+// Uzaktaki şimşek: o anki parlaklığı, çıktığı bulutun yönü ve çizgisinin biçimi.
+uniform float flash : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 bolt = vec3(0.0, 0.6, -0.8);
+uniform float crooked = 0.0;
+uniform vec3 flash_color : source_color = vec3(0.78, 0.84, 1.0);
+
+const float BENDS = 11.0;    // bir radyanda bu kadar kırılır
+const float SWAY = 0.17;     // rad, kırıkların yana kayması
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
@@ -38,6 +46,19 @@ float noise(vec3 x) {
 
 float fbm(vec3 p) {
 	return noise(p) * 0.55 + noise(p * 2.1 + 5.0) * 0.28 + noise(p * 4.3 + 11.0) * 0.17;
+}
+
+// Kırık çizginin `high` yüksekliğinde (rad) yana kayması ve o parçasının eğimi.
+vec2 crook(float high, float seed) {
+	float knot = high * BENDS;
+	float from = hash(vec3(floor(knot), seed, 2.0)) - 0.5;
+	float to = hash(vec3(floor(knot) + 1.0, seed, 2.0)) - 0.5;
+	return vec2(mix(from, to, fract(knot)), (to - from) * BENDS) * SWAY;
+}
+
+// `line`: çizginin yeri ve eğimi. Kenarı yumuşak, eni her eğimde aynıdır.
+float stroke(float aside, vec2 line, float width) {
+	return smoothstep(width, width * 0.4, abs(aside - line.x) / length(vec2(1.0, line.y)));
 }
 
 void sky() {
@@ -82,6 +103,24 @@ void sky() {
 	vec3 cloud_color = mix(horizon_color * 0.75, moon_color, 0.10 + 0.55 * exp(-to_moon * 3.2));
 	cloud_color = mix(cloud_color, mix(dawn_high, dawn_low, east), dawn * (0.45 + 0.4 * east));
 	color = mix(color, cloud_color, cloud * (0.35 + 0.45 * clouds));
+
+	if (flash > 0.0) {
+		float high = asin(clamp(dir.y, -1.0, 1.0));
+		float top = asin(bolt.y);
+		float aside = mod(atan(dir.x, dir.z) - atan(bolt.x, bolt.z) + PI, TAU) - PI;
+		// Bulutlar içinden aydınlanır; şimşeğe yakın ve sık yerleri daha çok.
+		float near = exp(-length(vec2(aside * cos(high), high - top)) * 2.4);
+		color += flash_color * flash * near * (0.18 + 0.95 * cloud);
+		// Çizgi yere inerken incelir, dalı yarı yolda yana ayrılır.
+		float width = 0.0085 * smoothstep(-0.25, 1.0, high / top);
+		float line = stroke(aside, crook(high, crooked), width) * smoothstep(top, top * 0.9, high);
+		float fork = top * 0.62;
+		float lean = crooked > 0.5 ? 0.7 : -0.7;
+		vec2 twig = crook(high, crooked + 5.0);
+		twig += vec2(crook(fork, crooked).x - crook(fork, crooked + 5.0).x + (fork - high) * lean, -lean);
+		line = max(line, stroke(aside, twig, width * 0.7) * step(high, fork) * smoothstep(fork * 0.4, fork * 0.6, high));
+		color = mix(color, flash_color * 2.4, line * smoothstep(0.30, 0.75, flash));
+	}
 
 	float around = atan(dir.x, dir.z);
 	vec3 ring = vec3(sin(around), 0.0, cos(around));

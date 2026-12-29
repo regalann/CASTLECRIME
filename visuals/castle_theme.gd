@@ -27,6 +27,8 @@ enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS
 @export var moon := Color("fff3d6")
 @export_range(0.0, 1.0) var clouds := 0.35
 @export_range(0.0, 1.0) var stars := 0.8
+## Arada bir uzaktan şimşek çakar; o gökte yıldız kaymaz.
+@export var storm := false
 ## Kuzey ışıklarının gücü.
 @export_range(0.0, 1.0) var aurora := 0.0
 @export var aurora_color := Color("4dffc3")

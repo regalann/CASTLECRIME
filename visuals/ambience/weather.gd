@@ -9,7 +9,7 @@ const DENSITY_TOP := 9.0   # m, yoğunluk sayılarının yazıldığı yüksekli
 const AMOUNT_MAX := 3200
 ## [m² başına adet, hız (m/sn), renk, en x boy (m), savrulma (derece)]
 const KINDS: Dictionary[W, Array] = {
-	W.DRIZZLE: [0.9, 11.0, Color(0.72, 0.84, 1.0, 0.34), Vector2(0.010, 0.30), 3.0],
+	W.DRIZZLE: [1.5, 11.0, Color(0.72, 0.84, 1.0, 0.34), Vector2(0.010, 0.30), 3.0],
 	W.SNOW: [4.0, 1.1, Color(1, 1, 1, 0.95), Vector2(0.085, 0.085), 22.0],
 	W.SEA_MIST: [0.05, 0.25, Color(0.75, 1.0, 0.95, 0.045), Vector2(3.2, 1.6), 14.0],
 	W.EMBERS: [0.8, -0.9, Color(1.0, 0.48, 0.16, 1.0), Vector2(0.050, 0.050), 28.0],

@@ -25,7 +25,7 @@ static func lift(parent: Node, holder: HumanView, thief: ThiefView, height: floa
 	bag._size = SHRINK * clampf(height / Tuning.HEIGHT_BASE, 0.45, 1.35)
 	bag._hands = [holder.bone_socket(&"LeftHand"), holder.bone_socket(&"RightHand")]
 	bag._dress(thief.color, thief.hat)
-	holder.tree_exiting.connect(bag.queue_free)
+	holder.tree_exiting.connect(bag._drop)
 	parent.add_child(bag)
 	bag._process(0.0)
 	return bag
@@ -79,8 +79,12 @@ func _bend(bone: StringName, angle: float) -> void:
 	_bones.set_bone_pose_rotation(i, _bones.get_bone_rest(i).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, angle))
 
 func _vanish() -> void:
-	set_process(false)
 	var middle := global_transform * Vector3(0.0, 1.35, 0.0)
 	Particles.puff(get_parent(), middle, 14, 1.0, WorldEffects.DUST, 1.6)
 	Particles.burst(get_parent(), middle, 8, 0.7, Particles.star_mesh(0.11), Color("ffe27a"), 2.6, 3.0)
+	_drop()
+
+## Silinen düğümün `_process`i o kare bir daha çalışır; tutan eller sahneden çıkmışsa yerlerini soramaz.
+func _drop() -> void:
+	set_process(false)
 	queue_free()

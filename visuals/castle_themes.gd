@@ -19,7 +19,7 @@ const LIST: Array[Dictionary] = [
 	{ "id": &"cat_castle", "litter": L.FISH_BONE, "hanging": H.FISH, "fireflies": Color("d8ff7a"), "banner": &"banner_red", "cloth": Color("3a5f86"), "thread": Color("f4d9a4"), "emblem": &"paw", "ambient_energy": 0.6, "flame_energy": 1.25, "stone": Color("fff0dc"), "grass": Color("5b9150") },
 	# Yağmurdan yeni çıkmış çiftlik; yeşil ve toprak.
 	{ "id": &"goose_manor", "litter": L.FEATHER, "hanging": H.GARLIC, "webs": 0.5, "dirt": Color("3a2c1a", 0.7), "ears": OWL, "flyer": F.GOOSE, "flyer_color": Color("e8ecf0"), "petals": [Color("ffd23a"), Color("ffffff"), Color("ffb03a")], "roof": Color("b4583a"), "roof_band": Color("9c4a31"), "banner": &"banner_red", "cloth": Color("c98f2a"), "thread": Color("fff4d8"), "emblem": &"goose", "rug": Color("3f6a3a"), "sky_top": Color("13203a"), "sky_horizon": Color("4f6c7c"), "hills": Color("16261f"),
-		"clouds": 0.75, "stars": 0.35, "moonlight": Color("b4cfd8"), "moonlight_energy": 0.75, "ambient": Color("7f9a94"),
+		"clouds": 0.75, "stars": 0.35, "storm": true, "moonlight": Color("b4cfd8"), "moonlight_energy": 0.75, "ambient": Color("7f9a94"),
 		"flame": Color("ffb765"), "fog": Color("4a6262"), "fog_density": 0.012, "weather": T.DRIZZLE, "motes": M.FEATHERS,
 		"stone": Color("e6e4cc"), "wood": Color("ead9b8"), "grass": Color("6b8a3c") },
 	# Pirinç ve bakır; gece bile altın gibi.
@@ -29,7 +29,7 @@ const LIST: Array[Dictionary] = [
 		"stone": Color("f2dcb4"), "wood": Color("ffd9a0"), "grass": Color("6d8048") },
 	# Mor alacakaranlık, solgun mumlar.
 	{ "id": &"portrait_house", "litter": L.PAGE, "hanging": H.RAGS, "webs": 0.9, "ears": BAT, "eyes": Color("e2c8ff"), "bloom": B.MUSHROOM, "petals": [Color("b79cff"), Color("8f6ee0"), Color("e0ccff")], "bloom_glow": 0.35, "roof": Color("5f4396"), "roof_band": Color("4f367f"), "banner": &"banner_red", "cloth": Color("5a3f9a"), "thread": Color("f0c860"), "emblem": &"eye", "sky_top": Color("120a26"), "sky_horizon": Color("4a3570"), "hills": Color("150f26"),
-		"moon": Color("e9dcff"), "clouds": 0.6, "stars": 0.5, "moonlight": Color("b59dff"), "moonlight_energy": 0.8,
+		"moon": Color("e9dcff"), "clouds": 0.6, "stars": 0.5, "storm": true, "moonlight": Color("b59dff"), "moonlight_energy": 0.8,
 		"ambient": Color("7a64ac"), "ambient_energy": 0.42, "flame": Color("ffc98a"), "flame_energy": 0.85,
 		"alarm": Color("ff5c8a"), "fog": Color("3c2f60"), "fog_density": 0.012, "motes": M.WISPS,
 		"stone": Color("d9cdf0"), "wood": Color("d8b8c4"), "grass": Color("4c6a5c") },

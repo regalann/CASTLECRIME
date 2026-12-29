@@ -28,6 +28,7 @@ const SOUNDS: Dictionary[StringName, StringName] = {
 	&"shush": &"finale/shush",
 	&"peek": &"finale/peek",
 	&"snore": &"finale/snore",
+	&"thunder": FarLightning.THUNDER,
 }
 const ARRIVAL_SOUNDS: Array[StringName] = [&"finale/arrive", &"finale/shush", &"finale/peek", &"finale/snore"]
 

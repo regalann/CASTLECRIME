@@ -13,6 +13,11 @@ const SUN := Color("ffd98a")
 const SUN_SIZE := 0.10     # rad, yarıçapı
 ## Vulkan bilmeyen eski kartların çizicisinde gölge düşüren ışıklar üst üste daha parlak biner; avlu gündüze dönmesin.
 const OLD_CARD_MOON := 0.55
+## Uzak şimşeğin ışığı: [parlaklık, oraya varış süresi (sn)]. İki yumuşak vuruştur; hızlı yanıp sönen ışık göz yorar.
+const FLASH: Array[Vector2] = [Vector2(1.0, 0.06), Vector2(0.22, 0.14), Vector2(0.75, 0.06), Vector2(0.0, 0.75)]
+const FLASH_LIGHT := Color("dfe7ff")
+const FLASH_MOON := 1.6    # ay ışığı en çok bu kadar katı artar
+const FLASH_AIR := 0.9
 
 var theme: CastleTheme
 var environment := Environment.new()
@@ -31,6 +36,12 @@ var alarm := 0.0:
 var sunk := 0.0:
 	set(value):
 		sunk = value
+		_mix()
+## Uzak şimşeğin o anki parlaklığı, 0-1.
+var flash := 0.0:
+	set(value):
+		flash = value
+		_sky.set_shader_parameter(&"flash", value)
 		_mix()
 
 var _sky := ShaderMaterial.new()
@@ -101,14 +112,23 @@ func sunrise() -> void:
 	_sky.set_shader_parameter(&"moon_color", SUN)
 	_sky.set_shader_parameter(&"moon_size", SUN_SIZE)
 
+## Uzakta şimşek çakar: `way` yönündeki bulutlar içinden, pencereler ve avlu bir an aydınlanır. `crooked` (0-1)
+## çizginin biçimidir.
+func strike(way: Vector3, crooked: float) -> void:
+	_sky.set_shader_parameter(&"bolt", way.normalized())
+	_sky.set_shader_parameter(&"crooked", crooked)
+	var light := create_tween()
+	for beat in FLASH:
+		light.tween_property(self, ^"flash", beat.x, beat.y)
+
 func _mix() -> void:
 	if theme == null:
 		return
 	if _sky.get_shader_parameter(&"dawn") != dawn:
 		_sky.set_shader_parameter(&"dawn", dawn)
-	moon.light_color = theme.moonlight.lerp(DAWN_LIGHT, dawn)
-	moon.light_energy = theme.moonlight_energy * _moon_share * lerpf(1.0, 1.5, dawn)
+	moon.light_color = theme.moonlight.lerp(DAWN_LIGHT, dawn).lerp(FLASH_LIGHT, flash * 0.6)
+	moon.light_energy = theme.moonlight_energy * _moon_share * lerpf(1.0, 1.5, dawn) * (1.0 + FLASH_MOON * flash)
 	environment.ambient_light_color = theme.ambient.lerp(DAWN_AIR, dawn * 0.55)
-	environment.ambient_light_energy = theme.ambient_energy * lerpf(1.0, 1.25, alarm) * lerpf(1.0, 1.3, dawn)
+	environment.ambient_light_energy = theme.ambient_energy * lerpf(1.0, 1.25, alarm) * lerpf(1.0, 1.3, dawn) * (1.0 + FLASH_AIR * flash)
 	environment.fog_light_color = theme.fog.lerp(DAWN_FOG, dawn * 0.6).lerp(UNDERWATER_COLOR, sunk)
 	environment.fog_density = lerpf(theme.fog_density, UNDERWATER_FOG, sunk)
