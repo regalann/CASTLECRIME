@@ -1,0 +1,92 @@
+// Şatonun taş ve ahşap boyası. Modelin kendi renk atlasını okur, taşı ve ahşabı ayrı renklendirir, büyük yüzeylere leke
+// ve diplerine kir ekler. `ROOMS` tanımlıysa duvarın her yüzü baktığı odanın kaplamasını giyer (`room_wall.gdshaderinc`).
+
+uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 stone : source_color = vec3(1.0);
+uniform vec3 wood : source_color = vec3(1.0);
+uniform vec3 grass : source_color = vec3(0.31, 0.54, 0.29);
+uniform float grime : hint_range(0.0, 1.0) = 0.35;
+varying vec3 world_position;
+varying vec3 world_normal;
+
+float hash(vec3 p) {
+	p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise(vec3 x) {
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
+		f.z);
+}
+
+// Atlasta taş gri, ahşap kızıldır; doygunluk ikisini ayırır.
+float wood_share(vec3 base) {
+	float high = max(base.r, max(base.g, base.b));
+	float low = min(base.r, min(base.g, base.b));
+	return smoothstep(0.30, 0.55, (high - low) / max(high, 0.001)) * step(base.b, base.r);
+}
+
+float brightness(vec3 base) {
+	return dot(base, vec3(0.30, 0.55, 0.15));
+}
+
+#ifdef ROOMS
+#include "room_wall.gdshaderinc"
+#endif
+
+void vertex() {
+	// Köşelerde iki parçanın yüzü aynı düzleme gelir. Ahşap ve koyu taş bakandan birkaç milimetre uzak sayılır ki
+	// kırpışmasınlar; ekrandaki yerleri değişmez.
+	vec3 own = textureLod(atlas, UV, 0.0).rgb;
+#ifdef ROOMS
+	bool front = VERTEX.z > 0.0;
+	kind = int((front ? sides.x : sides.z) + 0.5);
+	lift = front ? sides.y : sides.w;
+	paint = front ? paint_front : paint_back;
+	inner_height = VERTEX.y;
+	facing = step(0.7, abs(NORMAL.z));
+	VERTEX = tuck_bricks(VERTEX, kind, inner_height + lift, brightness(own), wood_share(own));
+#endif
+	vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	seen.xyz *= 1.0 + 0.004 * (wood_share(own) + 1.0 - brightness(own)) / max(length(seen.xyz), 0.1);
+	POSITION = PROJECTION_MATRIX * seen;
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
+
+void fragment() {
+	vec3 base = texture(atlas, UV).rgb;
+	float is_wood = wood_share(base);
+	float is_grass = smoothstep(0.04, 0.14, base.g - max(base.r, base.b));
+	// Atlasın kızılı büyük yüzeylerde bağırır; ahşap kahverengiye çekilir.
+	float light = brightness(base);
+	vec3 plank = mix(base, vec3(1.34, 0.93, 0.62) * light, 0.55);
+	vec3 color = mix(base * stone, plank * wood, is_wood);
+	color = mix(color, grass * (0.45 + light * 0.75), is_grass);
+
+	float patches = noise(world_position * 0.55) * 0.6 + noise(world_position * 2.3) * 0.4;
+	color *= 1.0 + (patches - 0.5) * 0.45 * mix(grime, grime * 0.5, is_wood);
+	// Çimin tonu kenarları belli yamalarla değişir; yerden çıkan ot bıçakları çimle aynı ışığı alır.
+	float lawn = is_grass * step(0.9, world_normal.y);
+	color *= mix(1.0, 0.86 + floor(noise(world_position * 0.42 + 7.0) * 4.0 + 0.5) * 0.075, lawn);
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, is_grass * smoothstep(0.30, 0.12, world_position.y)));
+	float wall = 1.0 - abs(world_normal.y);
+	float foot = smoothstep(0.9, 0.0, world_position.y + (patches - 0.5) * 0.6) * step(-0.2, world_position.y);
+	color *= 1.0 - foot * wall * grime * 0.55;
+#ifdef ROOMS
+	Coat coat = wall_coat(color, light, is_wood, patches);
+	color = coat.color;
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(coat.bend, 0.0)).xyz);
+	is_wood = max(is_wood, coat.gloss);
+#endif
+
+	ALBEDO = color;
+	ROUGHNESS = mix(mix(0.92, 0.62, is_wood), 1.0, is_grass);
+	SPECULAR = 0.35 * (1.0 - is_grass);
+}

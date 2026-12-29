@@ -266,6 +266,8 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 		if m.get(&"tag") == &"torch":
 			_drop_shadow(m.get(&"model"))
 	CastlePaint.apply(castle, theme)
+	if castle is Level:
+		RoomWalls.apply(castle, (castle as Level).layout, theme)
 	CastlePaint.upholster(castle, theme)
 	var roof := CastlePaint.roof(castle)
 	if roof:
