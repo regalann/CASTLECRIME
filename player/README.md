@@ -1,7 +1,7 @@
 # player/: oyuncu gövdesi ve eşya fiziği
 
 Deneme odası: `player/demo/player_demo.tscn` (WASD, Shift, Ctrl, Boşluk; arkadaşının yanında Q boy verir, E ondan alır; 1 su, 2 rüzgâr, 3 tutulma).
-Test: `tests/run.sh test_player`, `tests/run.sh test_zones`, `tests/run.sh test_dwarf_and_giant`, `tests/run.sh test_dungeon` (on şatonun zindanı), `tests/run.sh test_shared_spot` (aynı yere konan oyuncular), `tests/run.sh test_felt_soles`, `tests/run.sh test_dart_flight`
+Test: `tests/run.sh test_player`, `tests/run.sh test_jump`, `tests/run.sh test_zones`, `tests/run.sh test_dwarf_and_giant`, `tests/run.sh test_dungeon` (on şatonun zindanı), `tests/run.sh test_shared_spot` (aynı yere konan oyuncular), `tests/run.sh test_felt_soles`, `tests/run.sh test_dart_flight`
 
 ## PlayerBody (`player.tscn`)
 
@@ -9,13 +9,15 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 
 | Kim | Ne yapar |
 |---|---|
-| gameplay | Her fizik karesinde `move_input` (y geri), `wants_run`, `wants_crouch`, `wants_jump` ve `rotation.y` yazar. Kamera için `eye_height()`, erişim için `reach()` okur. |
+| gameplay | Her fizik karesinde `move_input` (y geri), `wants_run`, `wants_crouch`, `wants_jump`, `holds_jump` (zıplama tuşu hâlâ basılı mı) ve `rotation.y` yazar. Kamera için `eye_height()`, erişim için `reach()` okur. |
 | ağ | `peer_id` ve düğümün yetkisini verir. Konum, `rotation.y` ve `gait` eşitlenir; başka alan gerekmez. Boy `EventBus.height_changed` ile gelir. Host hızı `MovementRules.top_speed` ile denetler. İstemcide `push_requested` sinyalini host'a iletir, host eşyaya `apply_impulse` uygular. |
 | etkileşim | Saklanınca `movement_enabled = false`, büyük eşyada `carried_mass` (kg), doğma ve zindan için `teleport()`. Host, başka oyuncunun yerde olup olmadığını `is_grounded()` ile sorar; `is_on_floor()` uzaktaki kopyada hep false döner. |
 | animasyon, ses | `stepped(gait, loudness)`, `step_loudness(gait)`, `gait`, `body_height`, `velocity`, `is_grounded()`; hepsi uzaktaki kopyada da doğrudur. |
 
 - Adım sesi (`noise_made`, STEP) her makinede, uzaktaki kopyalar dahil, yer değişiminden hesaplanır. **Ağ katmanı STEP gürültüsünü yeniden yaymamalı**, yoksa iki kez sayılır. Konum saniyede 20 kez gelse de adım sayısı değişmez.
 - **Keçe tabanlar:** `step_loudness(gait)` boyu, basılan zemini ve üste alınan `felt_soles` basamağını (`HideoutCatalog.SOLES_STEP_NOISE`) hesaba katar. Basamak `EventBus.hideout_changed` ile gelir; sonradan katılanın gövdesi onu arkadaşından okur. Yere inişi de hafifletir, kulacı ve düşen eşyayı değiştirmez.
+- **Zıplama:** tepe yüksekliği boyla belirlidir ve hiçbir şey onu artırmaz. Çıkış ve iniş yerçekimi ayrıdır (`RISE_GRAVITY`, `FALL_GRAVITY`): herkes çıktığından hızlı iner, dev ağır kalkıp sert iner. `holds_jump` false olursa yükselme kesilir ve alçak sıçranır. Kenardan çıkan `COYOTE_TIME` içinde yine zıplayabilir; savrulan zıplayamaz. Havada yön vermek kısada kolay, devde zordur (`AIR_CONTROL`); tuşu bırakan momentumunu sürdürür.
+- **İniş:** gürültü düşülen yüksekliğe göredir (`MovementRules.landing_mult`): kendi zıplamasından inen koşan adım kadar, alçak sıçrayan daha az, yüksekten düşen en çok `LAND_MULT_MAX` kat ses çıkarır. `eye_height()` inişte kısa bir an çöküp doğrulur.
 - Gövde boyu kendisi değiştirmez; yalnızca `EventBus.height_changed` ile gelen değeri uygular. Boy oyuncular arasında geçer, kimse tek başına uzayıp kısalamaz. `reset_height()` yalnızca gün başı içindir.
 - Alçak tavan altında uzayan oyuncu sığdığı kadar uzar. Gövdesi boyunun %90'ından kısa kalırsa eğilmiş sayılır: çömelme hızında ve sessizliğinde yürür, koşamaz, zıplayamaz. Tavan bitince doğrulur.
 - `teleport()` ile alçak bir yere konan uzun oyuncu (zindana atılan dev) o anda tavana sığacak kadar kısalır; her makinede aynı olur.

@@ -22,6 +22,14 @@ static func wade_mult(submerged: float) -> float:
 static func jump_height(height: float) -> float:
 	return by_height(height, BodyTuning.JUMP_HEIGHT)
 
+## Tam o yüksekliğe çıkaran ilk hız. Motor hızı adım adım azaltır; yarım adımlık fazlası burada düşülür.
+static func jump_speed(height: float, gravity: float, delta: float) -> float:
+	return gravity * (sqrt(delta * delta * 0.25 + 2.0 * jump_height(height) / gravity) - delta * 0.5)
+
+## İnişin sertliği: kendi zıplamasından inen 1, alçak sekip inen daha az, yüksekten düşen daha çok.
+static func landing_mult(height: float, drop: float) -> float:
+	return minf(sqrt(maxf(drop, 0.0) / jump_height(height)), BodyTuning.LAND_MULT_MAX)
+
 static func stride(gait: Gait) -> float:
 	return [BodyTuning.STRIDE_CROUCH, BodyTuning.STRIDE_WALK, BodyTuning.STRIDE_RUN, BodyTuning.STRIDE_SWIM][gait]
 
