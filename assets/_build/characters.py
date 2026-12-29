@@ -102,7 +102,7 @@ def thief():
         p.add(box((0.15, 0.30, 0.10), (x * 1.05, -0.055, 0.075), 0.04), "red_dark", weight=side + "Foot")
         p.add(box((0.165, 0.32, 0.035), (x * 1.05, -0.055, 0.0175), 0.01), "white", weight=side + "Foot")
     # Baş
-    p.add(box((0.37, 0.34, 0.40), (0, 0, 1.65), 0.09), "skin", weight="Head")
+    p.add(box((0.37, 0.34, 0.39), (0, 0, 1.645), 0.09), "skin", weight="Head")  # tepesi saçın 1 cm altında
     w, h, c = 0.192, 0.177, 0.085  # maske, başın köşelerini izler
     p.add(slab([(w, -h + c), (w, h - c), (w - c, h), (c - w, h), (-w, h - c), (-w, c - h), (c - w, -h), (w - c, -h)],
                0.115, (0, 0, 1.70), (pi / 2, 0, 0)), "black", weight="Head")

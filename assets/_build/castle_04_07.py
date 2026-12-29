@@ -20,7 +20,7 @@ def portrait_watcher():
     p.add(box((w, 0.05, high - low), (0, -0.03, middle), 0), "green_dark")
     for s in (1, -1):
         p.add(box((0.14, 0.13, high - low + 0.26), (s * (w / 2 + 0.03), -0.065, middle), 0.03), "gold", "metal")
-        p.add(box((w + 0.24, 0.13, 0.14), (0, -0.065, middle + s * ((high - low) / 2 + 0.03)), 0.03), "gold", "metal")
+        p.add(box((w + 0.24, 0.11, 0.14), (0, -0.065, middle + s * ((high - low) / 2 + 0.03)), 0.03), "gold", "metal")
         for t in (1, -1):
             p.add(ball((0.12, 0.07, 0.12), (s * (w / 2 + 0.03), -0.09, middle + t * ((high - low) / 2 + 0.03)), 8, 5), "gold_dark", "metal")
     p.add(slab([(-0.12, 0), (0.12, 0), (0.18, 0.12), (0.07, 0.10), (0, 0.22), (-0.07, 0.10), (-0.18, 0.12)], 0.08, (0, -0.07, high + 0.08)), "gold", "metal")
@@ -37,7 +37,7 @@ def portrait_watcher():
         p.add(tube([(s * 0.01, -0.215, 1.575), (s * 0.12, -0.215, 1.555), (s * 0.23, -0.20, 1.60), (s * 0.29, -0.18, 1.68)], [0.035, 0.036, 0.024, 0.006], 7), "charcoal")
         p.add(box((0.10, 0.12, 0.34), (s * 0.27, -0.08, 1.86), 0.04), "charcoal")
     p.add(ball((0.055, 0.075, 0.075), (0, -0.21, 1.655), 9, 6), "skin_dark")
-    p.add(box((0.60, 0.17, 0.12), (0, -0.09, 2.03), 0.04), "gold", "metal")
+    p.add(box((0.60, 0.15, 0.12), (0, -0.10, 2.03), 0.04), "gold", "metal")
     for k in (-1, 0, 1):
         p.add(lathe([(0.075, 0), (0, 0.18 if k == 0 else 0.14)], 4, (k * 0.21, -0.09, 2.08), (0, 0, 0), (1, 0.7)), "gold", "metal")
         p.add(ball((0.032, 0.02, 0.032), (k * 0.21, -0.18, 2.03), 7, 5), "red", "gem")
@@ -183,7 +183,7 @@ def voice_door(kind):
     for y in (-0.09, 0.09):
         for a, b in zip(arch, arch[1:] + arch[:1]):
             a, b = [(x * 0.94, 1.55 + (z - 1.55) * 0.965) for x, z in (a, b)]
-            leaf.add(tube([(a[0], y, a[1]), (b[0], y, b[1])], 0.035, 5), trim, "metal")
+            leaf.add(tube([(a[0], y, a[1]), (b[0], y, b[1])], 0.035, 5), trim, "metal", shade=(-0.4, 3.4))
     leaf.add(slab(inner, 0.02, (0, 0.085, 0)), trim, "metal")
     # Yüz: kaşlar, göz akları, burun, yanaklar
     front = -0.08
@@ -278,7 +278,7 @@ def cello():
             p.add(cylinder(0.012, 0.09, (s * 0.02 - (0.09 if s < 0 else 0), -0.09, z), 5, (0, HALF, 0)), "black")
     p.add(box((0.16, 0.06, 0.05), (0, -0.10, 0.42), 0.01), "wood_light")
     for k in (-1.5, -0.5, 0.5, 1.5):
-        p.add(box((0.004, 0.004, 1.02), (k * 0.011, -0.128, 0.82), 0), "white", flat=True)
+        p.add(box((0.004, 0.004, 1.02), (k * 0.011, -0.131, 0.82), 0), "white", flat=True)
     p.add(cylinder(0.012, 0.13, (0, 0, 0), 6), "steel", "metal")
     return [p]
 
@@ -395,8 +395,8 @@ def tide_gauge():
         z = 0.20 * (i + 1)
         long = 0.26 if (i + 1) % 5 == 0 else 0.14
         p.add(box((long, 0.03, 0.022), (0.20 - long / 2, -0.075, z), 0.004), "white", flat=True)
-    p.add(box((0.46, 0.03, 0.05), (0, -0.075, 1.80), 0.008), "blue", flat=True)
-    p.add(box((0.46, 0.03, 0.05), (0, -0.075, 2.05), 0.008), "red", flat=True)
+    p.add(box((0.46, 0.03, 0.05), (0, -0.080, 1.80), 0.008), "blue", flat=True)
+    p.add(box((0.46, 0.03, 0.05), (0, -0.080, 2.05), 0.008), "red", flat=True)
     for k in range(3):  # dalga
         p.add(tube([(-0.17 + 0.0, -0.09, 1.62 - 0.12 * k), (-0.12, -0.09, 1.66 - 0.12 * k), (-0.07, -0.09, 1.62 - 0.12 * k), (-0.02, -0.09, 1.66 - 0.12 * k)], 0.012, 5), "blue", flat=True)
     p.add(ball((0.07, 0.03, 0.08), (0, -0.09, 2.45), 9, 6), "white", flat=True)
@@ -546,7 +546,7 @@ def ice_bridge():
 def ice_pillar():
     """Rüzgâr siperi olan buz sütun: 0,9 m geniş, 3,2 m yüksek."""
     p = Part("ice_pillar", smooth=20)
-    p.add(lathe([(0.62, 0), (0.60, 0.22), (0.46, 0.34), (0.40, 1.6), (0.46, 2.72), (0.58, 2.86), (0.60, 3.05)], 7), "glass", "gem", shade=(-0.8, 3.2))
+    p.add(lathe([(0.62, 0.01), (0.60, 0.22), (0.46, 0.34), (0.40, 1.6), (0.46, 2.72), (0.58, 2.86), (0.60, 3.05)], 7), "glass", "gem", shade=(-0.8, 3.2))
     p.add(lathe([(0.64, 3.02), (0.62, 3.12), (0.35, 3.22), (0, 3.26)], 9), "white")
     p.add(lathe([(0.86, 0), (0.70, 0.10), (0.46, 0.20)], 10), "white")
     for i in range(6):
@@ -562,7 +562,7 @@ def floor_ice_large():
     rng = random.Random(8)
     for _ in range(9):
         x, y, a = rng.uniform(-1.4, 1.4), rng.uniform(-1.4, 1.4), rng.uniform(0, pi)
-        points = [(x + cos(a) * t + rng.uniform(-0.07, 0.07), y + sin(a) * t + rng.uniform(-0.07, 0.07), 0.018) for t in (-0.45, -0.15, 0.12, 0.42)]
+        points = [(x + cos(a) * t + rng.uniform(-0.07, 0.07), y + sin(a) * t + rng.uniform(-0.07, 0.07), 0.020) for t in (-0.45, -0.15, 0.12, 0.42)]
         p.add(tube(points, [0.003, 0.012, 0.012, 0.003], 4, 0.5), "white", flat=True)
     for x, y, r in ((-1.55, 1.45, 0.42), (1.5, -1.35, 0.5), (1.3, 1.6, 0.3)):
         p.add(ball((r, r * 0.75, 0.08), (x, y, 0.0), 10, 5), "white", shade=(-0.2, 0.08))
