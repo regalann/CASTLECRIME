@@ -4,7 +4,7 @@ extends GooseView
 ## Başlangıcı oturma yerinin üstüdür.
 
 const PLAY_TIME := 0.7
-const HIPS := Vector3(0.0, 0.19, 0.03)
+const HIPS := Vector3(0.0, 0.19, 0.07)
 ## Kâğıt tutan kanadın iki parçasının göğse göre yönü.
 const ARM := Vector3(0.55, -0.60, 0.60)
 const HAND := Vector3(-0.45, -0.05, 0.85)

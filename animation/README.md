@@ -44,7 +44,7 @@ Hırsızın her elinde beş parmak, her parmakta iki kemik vardır (`finger_rig.
 
 ## Oturma
 
-`ThiefView.sit_on(seat)` hırsızı sandalyeye oturtur, `stand_up()` kaldırır; evre değişince kendiliğinden kalkar. seat oturma yerinin ortasıdır (yerden 0,45 m), +Z'si masaya bakar. Görüntü gövdenin nerede olduğuna bakmaz.
+`ThiefView.sit_on(seat)` hırsızı sandalyeye oturtur, `stand_up()` kaldırır; evre değişince kendiliğinden kalkar. seat oturma yerinin ortasıdır (yerden 0,45 m), +Z'si masaya bakar. Masanın ölçüleri `SeatPose` içindedir (`TABLE_TOP`, `TABLE_EDGE`, `TABLE_RADIUS`); masa modeli değişirse eller ve patiler oradan düzelir. Görüntü gövdenin nerede olduğuna bakmaz.
 
 - `seated_eye()` oturanın gözünün dünyadaki yeridir; kamerayı oraya `PlayerRig.lean` ile çağıran getirir, saklanmadaki gibi.
 - `hold_cards(sayı)` sol eline kâğıt yelpazesi verir (`card_fan.gd`). Ötekiler arkalarını ve sayısını görür, tutan kendi gözünde görmez.
