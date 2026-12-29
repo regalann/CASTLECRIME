@@ -35,7 +35,7 @@ func create_client(address: String) -> MultiplayerPeer:
 	return peer
 
 func configure_peer(peer: MultiplayerPeer, peer_id: int) -> void:
-	(peer as EnetPeer).admitted = true
+	(peer as EnetPeer).admit(peer_id)
 	var enet_peer := (peer as EnetPeer).get_peer(peer_id)
 	if enet_peer:
 		enet_peer.set_timeout(0, NetConfig.PEER_TIMEOUT_MS, NetConfig.PEER_TIMEOUT_MS)

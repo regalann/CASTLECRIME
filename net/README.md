@@ -70,7 +70,7 @@ Daveti kabul eden oyuncu kendiliğinden katılır, oyunu kapalıysa Steam açar;
 
 - **Bir oyuncuyu taşımak** (zindan, doğma): host'ta `Net.movement.teleport(peer_id, konum)`. Gövdenin konumunu doğrudan yazmak uzaktaki oyuncuyu taşımaz.
 - **Eşya:** `LootBody`'nin altına `NetItemBody` ekle, `item_id` ver (her makinede aynı olmalı). Fizik host'ta işler. Eşya eldeyken her makinede `synced = false`, bırakılınca `true`.
-- **Ses kanalı:** 0 olaylar, 1 hareket, 2 eşya, 3 sesli sohbet.
+- **Kanallar:** 0 güvenilir giden her şey, 1 hareket, 2 eşyanın akan yeri, 3 sesli sohbet, 4 canlılar. Sıra yalnızca aynı kanalda korunur: başka kanaldan giden güvenilir haber, ağ takılınca olayları geçer. Bu yüzden `"reliable"` RPC'ye kanal yazılmaz.
 
 ## Nasıl çalışır
 

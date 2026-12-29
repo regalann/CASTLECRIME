@@ -81,22 +81,29 @@ func test_movement_before_admission() -> void:
 	var friend := EnetPeer.new()
 	equal("oda açıldı", host.create_server(port, 4), OK)
 	equal("bağlanıyor", friend.create_client("127.0.0.1", port), OK)
-	var arrived := func(count: int) -> bool:
-		host.poll()
-		friend.poll()
-		return friend.get_available_packet_count() == count
-	await _until(func() -> bool: return arrived.call(1) or host.get_peer(friend.get_unique_id()) != null, 3.0)
-	host.set_target_peer(friend.get_unique_id())
-	for mode: MultiplayerPeer.TransferMode in [MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED,
-			MultiplayerPeer.TRANSFER_MODE_UNRELIABLE, MultiplayerPeer.TRANSFER_MODE_RELIABLE]:
-		host.transfer_mode = mode
-		host.put_packet(PackedByteArray([mode]))
-	check("bir paket geldi", await _until(arrived.bind(1), 3.0))
-	equal("gelen, önemli olandı", friend.get_packet(), PackedByteArray([MultiplayerPeer.TRANSFER_MODE_RELIABLE]))
-	friend.admitted = true
-	host.transfer_mode = MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
-	host.put_packet(PackedByteArray([7]))
-	check("odaya alınınca hareket de gelir", await _until(arrived.bind(1), 3.0))
+	var happens := func(condition: Callable) -> bool:
+		return await _until(func() -> bool:
+			host.poll()
+			friend.poll()
+			return condition.call(), 3.0)
+	check("host onu gördü", await happens.call(func() -> bool: return host.get_peer(friend.get_unique_id()) != null))
+	check("o da bağlandı", await happens.call(func() -> bool:
+		return friend.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED))
+	for way: Array in [["arkadaşa", host, friend], ["host'a", friend, host]]:
+		var from: EnetPeer = way[1]
+		var to: EnetPeer = way[2]
+		var arrived := func() -> bool: return to.get_available_packet_count() == 1
+		from.set_target_peer(to.get_unique_id())
+		for mode: MultiplayerPeer.TransferMode in [MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED,
+				MultiplayerPeer.TRANSFER_MODE_UNRELIABLE, MultiplayerPeer.TRANSFER_MODE_RELIABLE]:
+			from.transfer_mode = mode
+			from.put_packet(PackedByteArray([mode]))
+		check("%s bir paket geldi" % way[0], await happens.call(arrived))
+		equal("%s gelen, önemli olandı" % way[0], to.get_packet(), PackedByteArray([MultiplayerPeer.TRANSFER_MODE_RELIABLE]))
+		to.admit(from.get_unique_id())
+		from.transfer_mode = MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
+		from.put_packet(PackedByteArray([7]))
+		check("odaya alınınca %s hareket de gelir" % way[0], await happens.call(arrived))
 	friend.close()
 	host.close()
 

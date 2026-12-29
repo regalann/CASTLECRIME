@@ -95,6 +95,16 @@ func _check_same_heights(when: String, ids: Array) -> void:
 			same = same and absf(seen.heights[other] - Net.height_of(other)) < 0.001
 		check("%s: %d aynı boyları görüyor" % [when, id], same)
 
+## Kötü ağda kaybolan paket yeniden gönderilene kadar saniyeler geçebilir; önemli olan sonunda varması.
+func _until_sees_item(id: int, item: LootBody) -> bool:
+	var deadline := Time.get_ticks_msec() + 8000
+	while Time.get_ticks_msec() < deadline:
+		var view: Variant = await link.ask(id, &"report")
+		if view != null and view.item.distance_to(item.global_position) < 0.02:
+			return true
+		await _wait(0.1)
+	return false
+
 func _open_bad_network() -> BadNetwork:
 	var network := BadNetwork.new()
 	add_child(network)

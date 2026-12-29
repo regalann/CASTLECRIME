@@ -29,16 +29,9 @@ func remove_body(item_id: int) -> void:
 	for d: Dictionary in [_bodies, _targets, _moving, _applied, _pushes]:
 		d.erase(item_id)
 
-## İstemci odaya girince ister. Host kendiliğinden gönderse, ayrı kanaldan giden paket
-## kabul haberinden önce varabilir ve atılır; duran eşya bir daha gönderilmediği için yeri yanlış kalırdı.
-func request_all() -> void:
-	_send_all.rpc_id(Net.HOST_ID)
-
-@rpc("any_peer", "call_remote", "reliable")
-func _send_all() -> void:
-	var sender := multiplayer.get_remote_sender_id()
-	if Net.is_host() and Net.players.has(sender):
-		_send(_bodies.keys(), true, sender)
+## Host'tan odaya yeni girene.
+func send_all_to(peer_id: int) -> void:
+	_send(_bodies.keys(), true, peer_id)
 
 ## İstemcide itilen eşya: her karedeki itmeler toplanıp host'a gider, eşyayı o oynatır.
 func push(body: RigidBody3D, impulse: Vector3, offset: Vector3) -> void:
@@ -122,7 +115,9 @@ func _send(ids: Array, reliable: bool, to := 0) -> void:
 func _update_fast(seq: int, ids: PackedInt32Array, places: PackedVector3Array) -> void:
 	_apply(seq, ids, places)
 
-@rpc("authority", "call_remote", "reliable", NetConfig.CHANNEL_ITEM)
+## 0. kanaldan gider ki alındı ve bırakıldı haberlerini geçmesin. Geçerse o haberler durduğu yeri siler; duran eşya bir
+## daha gönderilmediği için arkadaşta elin hizasında, havada asılı kalır.
+@rpc("authority", "call_remote", "reliable")
 func _update(seq: int, ids: PackedInt32Array, places: PackedVector3Array) -> void:
 	_apply(seq, ids, places)
 
