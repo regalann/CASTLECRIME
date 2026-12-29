@@ -35,6 +35,7 @@ var _talking: Dictionary[int, bool] = {}
 var _last_packet: Dictionary[int, int] = {}   # ms
 var _heard: Dictionary[int, float] = {}     # host: son aralıktaki en yüksek şiddet
 var _budget: Dictionary[int, float] = {}
+var _echoes: Dictionary[int, VoiceEcho] = {}   # her makinede aynı kimlikle
 var _noise_timer := 0.0
 var _level := VoiceLevel.new()
 var _leak := VoiceLeak.new()
@@ -193,6 +194,26 @@ func _receive(packet: PackedByteArray) -> void:
 func _receive_from_host(labelled: PackedByteArray) -> void:
 	if labelled.size() > LABEL_SIZE:
 		_hear(labelled.decode_s32(0), labelled.slice(LABEL_SIZE))
+
+func add_echo(echo: VoiceEcho) -> void:
+	_echoes[String(get_path_to(echo)).hash()] = echo
+
+func remove_echo(echo: VoiceEcho) -> void:
+	var id: Variant = _echoes.find_key(echo)
+	if id != null:
+		_echoes.erase(id)
+
+## Host'ta: papağanın sesini öteki makinelerdeki eşine yollar. Papağan kendisi yollasaydı,
+## şatoyu henüz kurmamış olanın makinesinde o düğüm bulunmaz ve her paket hata yazardı.
+func send_echo(echo: VoiceEcho, packet: PackedByteArray) -> void:
+	var id: Variant = _echoes.find_key(echo)
+	if id != null and is_connected_to_peers():
+		_receive_echo.rpc(id, packet)
+
+@rpc("authority", "call_remote", "unreliable_ordered", CHANNEL)
+func _receive_echo(id: int, packet: PackedByteArray) -> void:
+	if _echoes.has(id):
+		_echoes[id].speaker.receive(packet)
 
 ## Paket bozuksa false döner.
 func _hear(from: int, packet: PackedByteArray) -> bool:
