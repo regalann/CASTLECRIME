@@ -127,6 +127,8 @@ func _open_room(day: int) -> bool:
 			_network.delay_ms = 5.0
 			_network.jitter_ms = 5.0
 			_network.loss = 0.0
+		elif _options["--bad-net"]:
+			_network.delay_ms = _options["--bad-net"].to_float()
 		add_child(_network)
 		_network.start(port + 1, port)
 	var crew := FRIENDS.slice(0, _options.get("--players", "5").to_int() - 1)
@@ -156,12 +158,21 @@ func _go_to_next_night(won: bool) -> bool:
 		return _fail("sonuç ekranı herkeste açılmadı")
 	await _wait(1.0)
 	EventBus.phase_advance_requested.emit()
+	if _options.has("--outage"):
+		await _wait(0.05 if _player.day % 2 else 0.4)  # haber yoldayken ya da şato kurulurken
+		await _cut_network()
 	if not await _everyone(&"is_in_lobby", OPEN_LIMIT):
 		return _fail("sıradaki şato herkeste kurulmadı")
 	await _forget_everywhere()
 	await _compare()
 	await _check_fresh_start(report())
 	return true
+
+func _cut_network() -> void:
+	var usual := _network.loss
+	_network.loss = 1.0
+	await _wait(_options["--outage"].to_float())
+	_network.loss = usual
 
 func _forget_everywhere() -> void:
 	for id in _friends:
@@ -209,9 +220,7 @@ func _play(seconds: float) -> bool:
 	play(seconds, giant, tall, mischief)
 	if _options.has("--outage"):
 		await _wait(seconds / 3.0)
-		_network.loss = 1.0
-		await _wait(_options["--outage"].to_float())
-		_network.loss = 0.0
+		await _cut_network()
 	if not await _everyone(&"is_resting", seconds + 60.0):
 		_fail("oyuncular durmadı")
 	await _wait(REST)

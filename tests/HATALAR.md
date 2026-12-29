@@ -33,6 +33,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 27 | `gorseller` | düzeltildi (PR 129) | Bir kez çıkan parçacıklar (toz, yıldız, para, konfeti, su sıçraması) bitince sahneden silinmiyordu. Beş oyunlu denemede saniyede bir düğüm birikti, on dakikalık soygunda 600 eder. Godot parçacığı açık doğurur; açıkken yeniden başlatılınca `finished` sinyali hiç gelmez, silen satır çalışmaz. | `tests/trial.sh 1 --nights=4 --time=15 --pranks` |
 | 28 | `gorseller` | düzeltildi (PR 129) | `visuals/tests/test_effects.gd` içindeki `test_the_owner_lifts_the_caught_thief_in_a_sack` GitHub'da bir kez kaldı: "çuval sahibin ellerinde değil". Oyunda sorun yoktu: test, sahibin görüntüsü yeni yerine varmadan yakalatıyordu. | İlk fizik karesi bakıştan hemen önceki kareye denk gelince |
 | 29 | `ag` | düzeltildi (PR 128) | `test_net_movement.gd` içindeki `test_five_players_move_and_items` GitHub'da bir kez kaldı: "koşan arkadaş ilerliyor: 0.0 m". Oyunda sorun yoktu: izleyen süreç o bir saniyede işlemci bulamayınca yolu ölçemiyordu. | İzlerken izleyeni 1,1 saniye dondurmak |
+| 30 | `seslisohbet` | düzeltildi (PR 140) | `voice/tests/session_tests.gd` GitHub'da bir kez kaldı: "kötü ağda gecikme 450 ms altında", ölçülen 844 ms. Oyunda sorun yoktu: dinle isteği kötü ağda kaybolunca dinleyen, konuşma başladıktan sonra kulak veriyordu ve bu bekleme sesin gecikmesi sayılıyordu. | Dinle isteği giderken ağı 0,6 saniye kesmek |
 
 ## Elle yapılan denemeler
 
@@ -64,5 +65,9 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 28 Aralık | `abeccc4` | On şatonun hepsi: ganimet kamyonette yığılıyor, çalınanın yerinde kart kalıyor | Hata yok, beş makine aynı. En uzun kare 36 ms. |
 | 28 Aralık | `eb78331` | 1-4. şatolar iki kişiyle (`--players=2`), kötü internette | Hata yok, iki makine aynı. |
 | 28 Aralık | `4149976` | 5-10. şatolar iki kişiyle | Hata yok, iki makine aynı. |
+| 28 Aralık | `4149976` + PR 136, 137 | 2, 5 ve 9. şatolar: yatağın altında, sandıkta ve perdede saklanan dışarıdan görünüyor. Ayrıca saklıyken oyundan düşen arkadaş | Hata yok, beş makine aynı. Düşenin başı ortada kalmadı. |
+| 28 Aralık | `21dd001` + PR 137 | 1 ve 4. şatolar iki kişiyle, üç gece üst üste; soygunun ortasında ve sıradaki şato kurulurken bağlantı 8 saniye kesik | Kimse düşmedi, her gece temiz başladı, iki makine aynı. |
+| 28 Aralık | `21dd001` + PR 137 | 7 ve 8. şatolar beş kişiyle, kötü internette iki gece üst üste; aynı iki yerde bağlantı 8 saniye kesik | Kimse düşmedi, her gece temiz başladı, beş makine aynı. |
+| 28 Aralık | `f71dbce` | 1 ve 3. şatolar iki kişiyle, `--pranks`, çok uzak bağlantıyla: gidiş dönüş yaklaşık 430 ms, %5 kayıp | Hata yok, iki makine aynı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
