@@ -42,19 +42,20 @@ Bazı şatoların kapısını açan özel eşyalar (`HideoutCatalog.TREASURES`) 
 
 ## Üs
 
-[Eski Değirmen](hideout.svg) iki soygun arasında gezilen evdir ([docs/us.md](../../docs/us.md)). Değirmen (12 x 12 m, 11,75 m yüksek) ile oyun köşesi tek mekândır, beş kişinin bütün boyunu alan 7,25 m'lik dev orada dik gezer. Alçak atölye tezgâh ile aletlerin, üstündeki yatakhane yatakların yeridir; yatakhanenin kırık korkuluğundan değirmene atlanır. Avlunun çiti alçaktır, ardında 12 m yüksek görünmez duvar vardır; arabanın çıktığı yerde çit yoktur, duvar yine vardır. Oyuncular kamyonetin iki yanında, yüzleri kapıya dönük doğar: ilk karede kule ve kanatlar bütün görünür. Değirmenin dişlileri için ortada 1,4 m yarıçaplı daire, kanatlar için kulenin güney yüzü boştur.
+[Eski Değirmen](hideout.svg) iki soygun arasında gezilen evdir ([docs/us.md](../../docs/us.md)). Değirmen (12 x 12 m, 11,75 m yüksek) ile oyun köşesi tek mekândır, beş kişinin bütün boyunu alan 7,25 m'lik dev orada dik gezer. Alçak atölye tezgâh ile aletlerin, üstündeki yatakhane yatakların yeridir; yatakhanenin kırık korkuluğundan değirmene atlanır. Avlunun çiti alçaktır, ardında 12 m yüksek görünmez duvar vardır; arabanın çıktığı yerde çit yoktur, duvar yine vardır. Oyuncular kamyonetin iki yanında, yüzleri kapıya dönük doğar: ilk karede kule ve kanatlar bütün görünür. Kanatların mili kulenin güney yüzünden girer, odanın ortasındaki dişlileri, onlar da yerden 3,1 m yukarıdaki yan mille taşları döndürür; dişliler, taşlar ve duvar bu yüzden birbirine göre kıpırdatılmaz.
 
-Her durak bir `STATION` noktasıdır: +Z oyuncunun durduğu yana bakar, `settings.size` ayrılan yerdir (en, derinlik; duvardakilerde en, boy). Masa ve rafta konum üst yüzün ortasıdır, mobilya `model` alanındadır; duvarda konum ayrılan yerin ortasıdır. O yere başka mobilya konmaz (`tests/test_hideout.gd`).
+Her durak bir `STATION` noktasıdır: +Z oyuncunun durduğu yana bakar, `settings.size` ayrılan yerdir (en, derinlik; duvardakilerde en, boy). Konum masa ve rafta üst yüzün, duvarda ayrılan yerin ortasıdır. Mobilya `model` alanındadır; üstüne konacakların yeri modelin `slot_1`, `slot_2`... düğümleridir. O yere başka mobilya konmaz (`tests/test_hideout.gd`).
 
-| `tag` | Yeri | `size` | Ek ayar |
+| `tag` | Yeri | `size` | Modelin düğümleri ve ek ayar |
 |---|---|---|---|
-| `map` | Değirmende, kapının tam karşısındaki masa | 2,4 x 1,2 | |
-| `bench` | Atölyenin tezgâhı | 2,0 x 0,6 | |
-| `rack` | Atölyede, avlu kapısının yanındaki raf | 2,2 x 0,35 | |
-| `dart` | Oyun köşesinin kuzey duvarı; 1,73 m yükseklik tahtanın ortası | 1,6 x 1,6 | `line`: atış çizgisinin duvara uzaklığı, 2,37 m |
-| `cards` | Oyun köşesinin ortasındaki masa | 1,2 x 1,2 | `seats`: dört sandalyenin yeri, oyun sırasıyla (saat yönünün tersi) |
-| `trophies` | Oyun köşesinin doğu duvarı | 3,2 x 2,4 | |
-| `hats` | Değirmende, giriş kapısının yanı | 1,9 x 0,8 | |
+| `map` | Değirmende, kapının tam karşısındaki masa | 2,4 x 1,2 | `slot_1..10` |
+| `bench` | Atölyenin tezgâhı | 2,0 x 0,6 | `slot_1..4` |
+| `rack` | Atölyede, avlu kapısının yanındaki raf | 2,2 x 0,5 | `slot_1..8` |
+| `dart` | Oyun köşesinin kuzey duvarı; konum tahtanın yüzünün ortası, 1,73 m | 1,08 x 1,08 | `bull`. `line`: atış çizgisinin tahtanın yüzüne uzaklığı, 2,37 m |
+| `scores` | Dart tahtasının yanındaki kara tahta | 0,8 x 0,42 | `text`: yazının sol üst köşesi |
+| `cards` | Oyun köşesinin ortasındaki masa | 1,0 x 1,0 | `hand_1..4`, `pile`, `deck`. `seats`: dört sandalyenin yeri, oyun sırasıyla (saat yönünün tersi), `seat_1..4` ile aynı |
+| `trophies` | Oyun köşesinin doğu duvarı | 3,2 x 2,37 | `slot_1..10` |
+| `hats` | Değirmende, giriş kapısının yanındaki askı | 1,86 x 1,74 | `slot_1..5` |
 
 ## Noktalar
 
@@ -77,7 +78,7 @@ for m in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
 | `LIGHT` | `torch`, `chandelier`, `fireplace` | Konum alevin yeridir, +Z odaya bakar |
 | `OWNER_BED` | `owner` | Konum yatağın ayak ucudur; yatak `model` alanındadır |
 | `PATROL`, `PLAYER_SPAWN`, `CELL` | | Konum ve yön |
-| `STATION` | Durağın adı (yukarıda) | `settings.size`, masa ve rafta `model`; yalnızca üste vardır |
+| `STATION` | Durağın adı (yukarıda) | `settings.size`, `model`; yalnızca üste vardır |
 
 `zone` ve `path` şatonun eksenlerindedir, noktaya göre değildir.
 
