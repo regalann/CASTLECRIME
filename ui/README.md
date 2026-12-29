@@ -34,6 +34,8 @@ Ana sahneye bir `res://ui/ui_root.tscn` koymak yeter. Hangi ekranın açılacağ
 - `voice`: oyuncunun `VoiceChat` düğümünü ver; vermezsen mikrofon ayarları görünmez.
 - Görüntü kalitesi: `castle_atmosphere` grubundaki düğüme uygulanır (`UiSettings.apply_quality`). "Otomatik" varsayılandır ve seçimi görsel masasına bırakır.
 - Lobideki ve sonuç ekranındaki "başla" düğmesi `EventBus.phase_advance_requested` yayar. Soygunu menü bitirmez; o iş arabanın şoför kapısındadır (`interact/van_door.gd`).
+- Ana menünün arkası: `menu_view` grubundaki `CanvasLayer`, menü açılınca `raise()`, kapanınca `lower()` duyar (ayarlar kapatmaz). Görünürse menünün duvarı silinir, raf iplere asılır ve ayarlar onun üstüne koyu bir perdeyle açılır. Görünmüyorsa ya da yoksa duvar kalır. Başlık her pencerede ekranın üst 350 birimindedir, kelimeler tabandadır.
+- Yol: `TRAVEL`'da `finale` düğümü görünürse arayüz yalnızca "Yoldayız" ile şatonun adını yazar, yoksa yolu kendisi çizer.
 - Varış filmi: soygun başlarken `finale` düğümü görünürse gösterge o gizlenene kadar bekler, sağ üstte ilk 2,6 saniye şatonun adı durur (`hud/castle_card.gd`). Kontroller açıktır; Esc filmi geçer, duraklatmaz.
 - Gün sonu filmi: `finale` grubundaki düğümün (`visuals/finale/finale.gd`) `seconds_left()` değeri 0 olana kadar sonuç ekranı bekler, gösterge gizlidir ve menü açık sayılır. Tuş ya da tık `skip()` çağırır (konuşma tuşu sayılmaz). Düğüm görünürse sonuç ekranı saydam açılır. Düğüm yoksa sonuç hemen gelir.
 

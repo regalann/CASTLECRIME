@@ -178,6 +178,67 @@ func test_travel_text_sits_on_the_road_scene() -> void:
 	check("sahne yoksa yol çizilir", not ui.travel.over_scene and ui.travel.crew.visible and ui.travel._van.visible)
 
 
+## Bağlanamama nedenleri iki dilde de ekip ile şatonun arasına sığar.
+func test_menu_messages_fit_between_the_crew_and_the_castle() -> void:
+	var menu := ui.main_menu
+	var before := UiSettings.language
+	for code in UiSettings.LANGUAGES:
+		TranslationServer.set_locale(code)
+		for key: StringName in [&"MENU_CONNECTING", &"MENU_BAD_ADDRESS", &"MENU_HOST_FAILED", &"net_version_mismatch", &"net_kicked",
+				&"net_full", &"net_connect_failed", &"net_host_lost"]:
+			menu.show_message(key)
+			check("%s çevrilmiş (%s)" % [key, code], tr(key) != String(key))
+			for line in menu.message_lines():
+				check("%s sığar (%s): %s" % [key, code, line], StretchType.width(line, MainMenu.MESSAGE, menu._note) <= MainMenu.MESSAGE_WIDE)
+	menu.show_message(&"")
+	equal("neden yoksa yazı yok", menu.message_lines(), PackedStringArray([""]))
+	UiSettings.language = before
+	UiSettings.apply_language()
+
+
+## Menünün arkasındaki gecenin arayüzün gördüğü yanı.
+class FakeNight extends CanvasLayer:
+	var heard: Array[StringName] = []
+
+	func raise() -> void:
+		heard.append(&"raise")
+
+	func lower() -> void:
+		heard.append(&"lower")
+		hide()
+
+
+## Menünün gecesi hazır olunca duvar silinir, raf iplere asılır. Gece yoksa ya da kapanınca duvar kalır.
+func test_menu_wall_gives_way_to_the_night() -> void:
+	var menu := ui.main_menu
+	equal("gece yoksa duvar", menu.backdrop.wall, 1.0)
+	var night := FakeNight.new()
+	night.add_to_group(UiRoot.MENU_VIEW)
+	night.hide()
+	ui.add_child(night)
+	ui._call_menu_view()
+	equal("menü ekranda", night.heard, [&"raise"] as Array[StringName])
+	equal("hazır olana kadar duvar", menu.backdrop.wall, 1.0)
+	night.show()
+	await get_tree().create_timer(MainMenu.WALL_FADE + 0.2).timeout
+	equal("duvar silindi", menu.backdrop.wall, 0.0)
+	menu.settings_requested.emit()
+	check("ayarlar perdeyle açılır", ui.settings.visible and ui.settings._backdrop.see_through)
+	equal("menünün kelimeleri araya karışmaz", menu.modulate.a, 0.0)
+	ui.settings.close()
+	equal("kelimeler döner", menu.modulate.a, 1.0)
+	check("menüde kalındı", menu.menu.has_focus())
+	equal("ayarlar geceyi kapatmaz", night.heard, [&"raise"] as Array[StringName])
+	session.host("Mert")
+	await get_tree().process_frame
+	equal("oda açılınca gece biter", night.heard, [&"raise", &"lower"] as Array[StringName])
+	equal("gece kapanınca duvar", menu.backdrop.wall, 1.0)
+	check("odadaki ayarların duvarı", not ui.settings._backdrop.see_through)
+	session.leave()
+	await get_tree().process_frame
+	equal("menüye dönünce yeniden", night.heard, [&"raise", &"lower", &"raise"] as Array[StringName])
+
+
 func test_toasts_stay_off_the_arrival_scene() -> void:
 	var finale := _finale()
 	session.host("Mert")

@@ -4,13 +4,20 @@ extends Control
 ## Üstte raf (başlık veya ekip durur), altta zemin (kelimeler durur) ve arkada boy ölçer çizgileri.
 
 const RAY := 16
+## Sol üstteki dil seçiminin bittiği yer; rafın ipleri ona değmez.
+const ROPE_CLEAR := 460.0
 ## Gözlerin yeri, ekranın payı olarak.
-const WATCHERS: Array[Vector2] = [Vector2(0.94, 0.13), Vector2(0.05, 0.10), Vector2(0.80, 0.07), Vector2(0.17, 0.20), Vector2(0.965, 0.62), Vector2(0.03, 0.55)]
+const WATCHERS: Array[Vector2] = [Vector2(0.94, 0.13), Vector2(0.05, 0.10), Vector2(0.80, 0.07), Vector2(0.04, 0.32), Vector2(0.965, 0.62), Vector2(0.03, 0.55)]
 
 ## Duraklatmada oyun arkadan görünsün.
 @export var see_through := false
 ## Arkası görünürken üstüne çekilen karanlık.
 @export var veil := 0.80
+## Duvarın görünürlüğü. 0 olunca arkadaki sahne kalır (visuals/, menünün gecesi), raf da duvardan değil iplerden sarkar.
+var wall := 1.0:
+	set(value):
+		wall = value
+		queue_redraw()
 ## Tabandan yükseklikler, piksel. Raf 0 ise çizilmez.
 @export var floor_height := 96.0
 @export var shelf_height := 0.0
@@ -53,11 +60,12 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if see_through:
 		Ink.triangles(self, _triangles(Rect2(Vector2.ZERO, size)), [Color(UiPalette.DARK, veil)])
-	else:
-		Ink.triangles(self, _triangles(Rect2(Vector2.ZERO, size)), [UiPalette.DARK])
+	elif wall > 0.0:
+		Ink.triangles(self, _triangles(Rect2(Vector2.ZERO, size)), [Color(UiPalette.DARK, wall)])
 		_draw_glow()
-	_draw_watchers()
-	_draw_chart()
+	if wall == 1.0:
+		_draw_watchers()
+		_draw_chart()
 	var ink := Ink.new(5.0)
 	if shelf_height > 0.0:
 		_draw_shelf(ink)
@@ -79,7 +87,7 @@ func _draw_glow() -> void:
 			points.append(center + Vector2.from_angle(TAU * i / RAY) * radius * Vector2(1.25, 1.0) * _rays[ring * RAY + i])
 		var fan := PackedVector2Array()
 		Ink.fan(points, fan)
-		Ink.triangles(self, fan, [UiPalette.GLOW[ring]])
+		Ink.triangles(self, fan, [Color(UiPalette.GLOW[ring], wall)])
 
 
 ## Karanlıkta kalan köşelerden bakan gözler. Mum yaklaşınca kapanırlar.
@@ -126,6 +134,9 @@ func _draw_shelf(ink: Ink) -> void:
 	var half := minf(size.x * 0.5 - 90.0, 820.0)
 	var x := size.x * 0.5
 	for side: float in [-1.0, 1.0]:
+		if wall < 1.0:
+			ink.box(Rect2(x + side * minf(half - 240.0, x - ROPE_CLEAR) - 3.0, -20.0, 6.0, y + 24.0), UiPalette.CREAM_DIM)
+			continue
 		ink.shape([Vector2(x + side * (half - 150), y + 10), Vector2(x + side * (half - 110), y + 10),
 			Vector2(x + side * (half - 110), y + 74), Vector2(x + side * (half - 122), y + 74)], UiPalette.WOOD_DARK)
 	ink.box(Rect2(x - half, y, half * 2.0, 22), UiPalette.WOOD, 4.0)

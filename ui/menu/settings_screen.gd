@@ -26,6 +26,11 @@ var voice: VoiceChat
 ## Odada mı? Mikrofon menüde açık kalmasın.
 var in_room := false
 var title_key := &"MENU_SETTINGS"
+## Menünün gecesi arkada: duvar yerine koyu bir perde iner.
+var over_scene := false:
+	set(value):
+		over_scene = value
+		_backdrop.see_through = value
 
 var _rows: Array[Row] = []
 var _selected := 0
