@@ -83,15 +83,15 @@ Anahtarı `GameDirector.entry_items`'tır, `world.tscn` içinde açıktır. Kar 
 
 [E] Abartı olmadan zor. Ölçü [V]: **yeni bir şatoyu sıradan bir ekip ikinci ya da üçüncü denemede geçer**; ilk şato ilk denemede geçilir. Bir geceyi kaybetmek can sıkar ama ekibi geri göndermez, bu yüzden şatolar gerçekten zor olabilir.
 
-29 Aralık 2026'da planlardan ölçüldü: yolu bilen, hiç oyalanmayan ve hiçbir engelle karşılaşmayan bir ekip hedefi ne kadar sürede tutar?
+29 Aralık 2026'da büyüyen planlardan (PR 249) ölçüldü: yolu bilen, hiç oyalanmayan ve hiçbir engelle karşılaşmayan bir ekip hedefi ne kadar sürede tutar? Ekip, süresine göre en çok kazandıran eşyadan başlar.
 
 | Şato | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 2 kişi, sn | 50 | 57 | 74 | 66 | 66 | 76 | 60 | 75 | 72 | 94 |
-| 5 kişi, sn | 71 | 74 | 97 | 87 | 91 | 98 | 89 | 84 | 100 | 134 |
-| 5 kişide gereken eşya | 20 / 33 | 16 / 27 | 24 / 37 | 20 / 30 | 23 / 35 | 19 / 26 | 19 / 30 | 22 / 31 | 22 / 31 | 29 / 40 |
+| 2 kişi, sn | 84 | 85 | 97 | 120 | 83 | 109 | 112 | 110 | 106 | 126 |
+| 5 kişi, sn | 111 | 108 | 123 | 133 | 114 | 138 | 171 | 132 | 163 | 166 |
+| 5 kişide alınan eşya | 28 / 44 | 23 / 38 | 29 / 45 | 31 / 46 | 27 / 42 | 31 / 43 | 30 / 45 | 30 / 44 | 30 / 44 | 32 / 45 |
 
-- Kişi başına 4-6 eşya düşer: cepler beş eşya aldığı için hedef neredeyse **tek seferde** taşınır. On dakikanın çoğu aramaya, engellere ve sahibe kalır; süre tek başına sıkıştırmaz.
+- Kişi başına 5-6 eşya düşer: beş cep ve bir büyük eşyayla hedef hâlâ yaklaşık **tek seferde** taşınır (10. şatoda en değerli 25 eşya yeter). On dakikanın çoğu aramaya, engellere ve sahibe kalır; süre tek başına sıkıştırmaz.
 - Sahibin bir uyanışı 90 saniye alır. Bu yüzden zorluk hedefi büyütmekten değil, gürültünün bedelinden gelir.
 - Bunlar en iyi hâldir, gerçek oyuncunun süresi değildir. Fiyatlar ve hedefler gerçek ekiple oynanmadan ince ayarlanmaz (bölüm 8, 3. adım).
 
@@ -133,9 +133,9 @@ Uygulananlar: soygun bölümden bölüme kısalır (10, 9, 8 dakika), soyulmuş 
 
 ## 8. Yapım sırası
 
-1. Kurallar ve kayıt (bu değişiklik).
-2. Gezilen değirmen, harita masası, kamyonet. Anahtar burada çevrilir.
-3. Tezgâh, alet rafı, üç geliştirme. **Burada gerçek ekiple oynanır, fiyat ve zorluk ona göre ayarlanır.**
-4. Oyun köşesi: pişti, batak, dart.
-5. Giriş eşyaları ve mühürler.
-6. Yeni aletler, telsiz, keşif haritası, hatıralar.
+1. ✓ Kurallar ve kayıt.
+2. ✓ Gezilen değirmen, harita masası, kamyonet.
+3. ✓ Tezgâh, alet rafı, üç geliştirme. **Gerçek ekiple oynanınca fiyat ve zorluk ona göre ayarlanır.**
+4. ✓ Oyun köşesi: pişti, batak, dart; şapka askısı ve hatıra duvarı.
+5. ✓ Giriş eşyaları. Mühürler daha kodda yok.
+6. Yeni aletler, telsiz, keşif haritası.
