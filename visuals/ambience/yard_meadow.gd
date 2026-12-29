@@ -157,9 +157,12 @@ static func _bare_walls(layout: LevelLayout, yard: LevelLayout.Room) -> Array[Ca
 		return f.front == yard and f.key.x == yard.level and not LevelLayout.PASSAGES.has(layout.edges[f.key]))
 
 static func _stand(yard: LevelLayout.Room, spot: Vector2, random: RandomNumberGenerator, sizes: Vector2) -> Transform3D:
-	var floor_top := LevelLayout.FLOOR_TOP if yard.floor_model == LevelLayout.TILE else GROUND
 	return Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(sizes.x, sizes.y)),
-			Vector3(spot.x, yard.floor_y() + floor_top, spot.y))
+			Vector3(spot.x, yard.floor_y() + top(yard), spot.y))
+
+## Avlunun yerinin üstü, katın sıfırına göre (m).
+static func top(yard: LevelLayout.Room) -> float:
+	return LevelLayout.FLOOR_TOP if yard.floor_model == LevelLayout.TILE else GROUND
 
 ## Dikdörtgenin çevresinde, `t` (0-1) payındaki nokta.
 static func _on_edge(flat: Rect2, t: float) -> Vector2:

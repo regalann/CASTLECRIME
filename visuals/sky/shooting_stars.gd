@@ -1,7 +1,6 @@
 class_name ShootingStars
 extends MeshInstance3D
-## Yıldızlı gecelerde arada bir kayan yıldız. Anı ve yeri şatodan ve soygunun saatinden çıkar: bütün oyuncular aynı
-## yıldızı aynı anda, göğün aynı yerinde görür. Gün ağarınca kaymaz.
+## Yıldızlı gecelerde arada bir kayan yıldız; bütün oyuncular aynısını göğün aynı yerinde görür (`SkyMoment`).
 
 const EVERY := 14                     # sn, her bu kadar sürede bir tane
 const STARRY := 0.5                   # temanın yıldızı bundan seyrekse gök kapalıdır
@@ -32,15 +31,16 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	_castle = theme.id
 	var yard := layout.extraction.get_center()
 	centre = Vector3(yard.x, 0.0, yard.z)
-	if theme.stars >= STARRY:
+	if are_over(theme):
 		EventBus.heist_time_changed.connect(_on_heist_time)
 
+## Bu gökte yıldız kayar mı?
+static func are_over(theme: CastleTheme) -> bool:
+	return theme.stars >= STARRY and not theme.storm
+
 func _on_heist_time(seconds_left: int) -> void:
-	if seconds_left < CastleAtmosphere.DAWN_TIME / 2.0:
-		return
-	var random := RandomNumberGenerator.new()
-	random.seed = ("%s %d" % [_castle, seconds_left / EVERY]).hash()
-	if random.randi_range(0, EVERY - 1) == seconds_left % EVERY:
+	var random := SkyMoment.roll(_castle, EVERY, seconds_left)
+	if random:
 		var fall := deg_to_rad(random.randf_range(FALL.x, FALL.y))
 		fly(deg_to_rad(random.randf_range(HEIGHT.x, HEIGHT.y)), random.randf() * TAU, -fall if random.randf() < 0.5 else PI + fall)
 

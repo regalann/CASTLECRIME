@@ -29,6 +29,7 @@ var _friends: Dictionary[int, String] = {}   # kimlik -> ad
 var _newcomers: Array[int] = []              # bu gece sonradan girenler; önceki olayları görmediler
 var _pids: Dictionary[String, int] = {}      # ad -> süreç
 var _join_port := 0
+var _drawing := false                        # yalnızca --slow ile: yeni şato daha çizilmedi
 var _save := ""
 var _problems: Array[String] = []
 var _traffic: Array[Vector2] = []            # host'un bu gece her saniye yolladığı ve aldığı, Mbit
@@ -43,6 +44,8 @@ func _ready() -> void:
 	_link = NetTestLink.open(get_tree(), self)
 	await get_tree().process_frame
 	_player = HeistPlayer.open(get_tree())
+	if _options.has("--slow"):
+		EventBus.castle_ready.connect(_draw_new_castle)
 	if _options.has("--join"):
 		_be_a_friend()
 	else:
@@ -69,8 +72,16 @@ func _be_a_friend() -> void:
 	Net.identity = "%s-%s" % [_options["--name"], _options["--join"]]
 	Net.join(_options.get("--address", "127.0.0.1"), _options["--name"])
 
+## Oyunu ilk kez açan yavaş bilgisayar yeni bir şatoda önce bir an oynar, sonra onu ilk kez çizerken donar.
+func _draw_new_castle(_day: int) -> void:
+	_drawing = true
+	await _until(_player.is_in_castle, OPEN_LIMIT)
+	await _wait(1.0)
+	OS.delay_msec(roundi(_options["--slow"].to_float() * 1000.0))
+	_drawing = false
+
 func is_in_lobby() -> bool:
-	return _player.is_in_castle() and _player.phase == EventBus.Phase.LOBBY
+	return not _drawing and _player.is_in_castle() and _player.phase == EventBus.Phase.LOBBY
 
 func is_at_results() -> bool:
 	return _player.phase in [EventBus.Phase.RESULTS, EventBus.Phase.GAME_OVER, EventBus.Phase.VICTORY]
@@ -168,6 +179,8 @@ func _start_game(friend: String) -> void:
 	var command: Array[String] = [OS.get_executable_path(), "--headless", "--max-fps", "60", "--path",
 			ProjectSettings.globalize_path("res://"), scene_file_path, "--",
 			"--join=%d" % _join_port, "--name=" + friend]
+	if _options.has("--slow"):
+		command.append("--slow=" + _options["--slow"])
 	if _options.has("--homes"):
 		command.append("--address=" + NetAddress.away())
 		command = (["ip", "netns", "exec", "ev%d" % (FRIENDS.find(friend) + 2)] as Array[String]) + command

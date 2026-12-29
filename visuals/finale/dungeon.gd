@@ -17,6 +17,10 @@ const REACH_EVERY := 2.6   # sn
 const OWNER_AT := Vector3(1.0, 0.0, 1.9)
 const HA_HA := Vector3(-0.42, 1.62, 0.0)           # sahibin başının yanı
 const LAUGHS: Array[float] = [2.75, 4.25, 5.75]   # sn, sahibin kahkahaları
+const BOLT := 2.85         # sn, ilk kahkahada pencerede şimşek çakar; hava nasıl olursa olsun
+const BOLT_AT := Vector3(30.0, 176.0, 0.6)      # `_strike`
+const BOLT_FROM := Vector3(0.3, 3.1, -2.0)      # m, pencereden giren ışık; ekibin üstünden aşar, parmaklığın gölgesini sahibe düşürür
+const BOLT_LIGHT := 9.0
 const LEAVES := 7.4        # sn, sahip bu anda gider
 const STROLL := 1.1        # m/sn
 ## Hücrenin önündeki nöbetçi: sahnesi, durumu ve sayısı.
@@ -41,6 +45,8 @@ var _owner_view := OwnerView.new()
 var _lights := CastleLights.new()
 var _reach_in := SHOTS[2]
 var _laughed := 0
+var _struck := false
+var _bolt := SpotLight3D.new()
 
 func length() -> float:
 	return SHOTS[-1]
@@ -70,6 +76,14 @@ func setup(_layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void
 	_owner_view.castle = theme.id
 	_owner.add_child(_owner_view)
 	_post_guard(theme)
+	_bolt.light_color = CastleAir.FLASH_LIGHT
+	_bolt.light_specular = 0.0
+	_bolt.spot_range = 12.0
+	_bolt.spot_angle = 40.0
+	_bolt.spot_attenuation = 0.6
+	_bolt.shadow_enabled = true
+	add_child(_bolt)
+	_bolt.look_at_from_position(BOLT_FROM, OWNER_AT + Vector3.UP * 1.3)
 	_play(0.0)
 
 # ---- Yer ----------------------------------------------------------------------------
@@ -178,6 +192,11 @@ func _play(delta: float) -> void:
 		_owner_view.clips.play(&"laugh")
 		MoodSign.laugh(_owner, HA_HA, HA_HA.y)
 		cue.emit(&"laugh")
+	if not _struck and time > BOLT:
+		_struck = true
+		_strike(BOLT_AT)
+	_bolt.light_energy = air.flash * BOLT_LIGHT
+	_bolt.visible = air.flash > 0.0
 	var eyes := _owner_view.global_transform * _owner_view.rig.head_top(0.2)
 	_film()
 	var inside := time >= SHOTS[1] and time < SHOTS[2]

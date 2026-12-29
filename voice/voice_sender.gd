@@ -16,6 +16,7 @@ var height := Tuning.HEIGHT_BASE
 var gain_db := 0.0                  # ayarlardaki mikrofon seviyesi; 0 ise `level` öğrenir
 var level: VoiceLevel               # yoksa ses olduğu gibi alınır
 var alone := true                   # hiçbir arkadaşın sesi duyulmuyor
+var leak: VoiceLeak                 # yoksa oyunun hoparlörden sızan sesi ayırt edilmez
 var force_open := false             # bas-konuş basılı
 var allow_auto := true              # ses algılanınca kendiliğinden açılır
 
@@ -112,8 +113,8 @@ func _measure(block: PackedFloat32Array) -> bool:
 	level_db = raw_db + _gain()
 	power *= db_to_linear(_gain()) ** 2
 	var threshold := maxf(_noise_floor() + GATE_ABOVE_FLOOR_DB, VoiceRules.DB_WHISPER - 6.0)
-	var above_floor := level_db > threshold
-	var open := force_open or (allow_auto and above_floor)
+	var own := leak == null or not leak.covers(raw_db)
+	var open := force_open or (allow_auto and own and level_db > threshold)
 	_power = lerpf(_power, power, LOUDNESS_SMOOTH)
 	loudness = VoiceRules.loudness_from_db(linear_to_db(sqrt(_power))) if open or talking else 0.0
 	# Yumuşatılan şiddet konuşmanın başında düşük kalır; menzili ona bağlamak ilk heceyi keserdi.

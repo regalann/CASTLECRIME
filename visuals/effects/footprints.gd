@@ -14,6 +14,7 @@ const GROUPS: Array[StringName] = [&"players", &"castle_owner"]
 
 ## Suyun yeri; yoksa ıslak iz de olmaz.
 var zones: HazardZones
+var puddles: Puddles
 
 var _layout: LevelLayout
 var _dirt: Color
@@ -72,6 +73,8 @@ func _on_foot_down(side: int, at: Vector3, view: Node3D, who: Node3D) -> void:
 	var room := _layout.room_by_id(under)
 	if absf(here.y - room.floor_y() - LevelLayout.FLOOR_TOP) > LEVEL:
 		return
+	if puddles and puddles.is_wet(here):
+		WaterSplash.burst(get_parent(), at, 0.6)
 	if room.open_sky and _dirt.a > 0.0:
 		_coats[view] = _dirt
 	var coat := _coats[view]

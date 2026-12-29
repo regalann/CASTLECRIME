@@ -26,6 +26,7 @@ func _ready() -> void:
 	_test_giant_and_dwarf()
 	_test_sender()
 	_test_level()
+	_test_leak()
 	_test_mic()
 	_test_changed_mic()
 	_test_chat_level()
@@ -482,6 +483,75 @@ func _test_level() -> void:
 	s.gain_db = 6.0
 	s.push(stereo(voice(TALK_HZ, 1.0, VoiceRules.DB_NORMAL - 6.0, VoiceCodec.SAMPLE_RATE)))
 	check("elle yapılan ayar geçerlidir", absf(s.loudness - Tuning.VOICE_NORMAL) < 0.2, s.loudness)
+
+## Arkadaş üç saniye konuşur, iki saniye susar; ses basamak basamak yükselip alçalır. Her blokta bir kez çağrılır.
+func _friend(i: int) -> float:
+	return -200.0 if i % 250 >= 150 or i % 37 == 0 else -20.0 - 3.0 * (i / 250 % 5) - 4.0 * sin(i * 0.7)
+
+## Oyuncu kendi başına iki buçuk saniye konuşur, üç buçuk saniye susar. Blokların kaçı sızıntı sayılır?
+## Döner: [kendi sözünden kesilen, kendi sözü, yakalanan sızıntı, sızıntı] (son yarısında)
+func _overhear(leak: VoiceLeak, seconds: float, loss: float, own_db: float, room_db := -65.0, music_db := -200.0) -> Array[int]:
+	var counts: Array[int] = [0, 0, 0, 0]
+	var blocks := int(seconds * VoiceCodec.SAMPLE_RATE / VoiceCodec.BLOCK)
+	for i in blocks:
+		leak.play(maxf(_friend(i), music_db))
+		var echo := -200.0
+		for late in range(5, 9):
+			echo = maxf(echo, maxf(_friend(maxi(i - late, 0)), music_db) - loss - 3.0 * (late - 5))
+		var own := own_db + 5.0 * sin(i * 0.9) if i % 300 < 125 else -200.0
+		var cut := leak.covers(maxf(maxf(room_db + 2.0 * sin(i * 1.3), echo), own))
+		if i < blocks / 2:
+			continue
+		if own > echo + 12.0:
+			counts[0] += int(cut)
+			counts[1] += 1
+		elif own < echo and echo > -50.0:
+			counts[2] += int(cut)
+			counts[3] += 1
+	return counts
+
+func _test_leak() -> void:
+	const HEADPHONES := 200.0
+	for own_db: float in [-28.0, -40.0]:
+		var quiet := _overhear(VoiceLeak.new(), 60.0, HEADPHONES, own_db)
+		check("kulaklıkta %.0f dB konuşan hiç kesilmez" % own_db, quiet[0] == 0 and quiet[1] > 500, quiet)
+	var noisy := _overhear(VoiceLeak.new(), 60.0, HEADPHONES, -28.0, -48.0, -35.0)
+	check("müzik çalarken ve vantilatör açıkken kulaklıkta kesilmez", noisy[0] == 0 and noisy[1] > 500, noisy)
+
+	for loss: float in [10.0, 20.0]:
+		var loud := _overhear(VoiceLeak.new(), 60.0, loss, -15.0)
+		check("hoparlörden %.0f dB düşerek sızan ses konuşma sayılmaz" % loss, loud[2] > loud[3] * 0.98 and loud[3] > 300, loud)
+		check("sızan sesin üstüne çıkan oyuncu duyulur (%.0f dB)" % loss, loud[0] < loud[1] * 0.02 and loud[1] > 500, loud)
+	var music := _overhear(VoiceLeak.new(), 60.0, 10.0, -15.0, -65.0, -45.0)
+	check("müzik hiç susmasa da sızıntı ayırt edilir", music[2] > music[3] * 0.98, music)
+
+	var moved := VoiceLeak.new()
+	_overhear(moved, 60.0, 10.0, -28.0)
+	check("sızıntının gecikmesini bulur", moved.leaking and moved.delay in range(4, 8), moved.delay)
+	var after := _overhear(moved, 60.0, HEADPHONES, -28.0)
+	check("hoparlörden kulaklığa geçince kesilmez", after[0] == 0 and not moved.leaking, after)
+	_overhear(moved, 60.0, 10.0, -28.0)
+	moved.reset()
+	check("mikrofon değişince unutur", not moved.covers(-60.0))
+
+	# Sızan sesi öğrenmiş gönderici
+	var s := VoiceSender.new(VoiceCodec.SAMPLE_RATE)
+	s.leak = VoiceLeak.new()
+	_overhear(s.leak, 60.0, 10.0, -200.0)
+	var opened := 0
+	var echo := voice(TALK_HZ, 0.02, -35.0, VoiceCodec.SAMPLE_RATE)
+	for i in 100:
+		s.leak.play(-20.0)
+		if i < 10:
+			s.leak.covers(-65.0)   # ses hoparlörden daha gelmedi
+		else:
+			opened += s.push(stereo(echo)).size()
+	check("sızan ses mikrofonu açmaz", opened == 0, opened)
+	s.force_open = true
+	for i in 10:
+		s.leak.play(-20.0)
+		opened += s.push(stereo(echo)).size()
+	check("bas-konuşta ne gelirse gider", opened >= 10, opened)
 
 ## AudioServer'ın mikrofon tarafının taklidi. Gerçeği gibi, kopan mikrofona kendiliğinden bağlanmaz.
 class FakeMicDriver:
