@@ -496,7 +496,7 @@ func report() -> Dictionary:
 	for creature: Creature in (main.world.get_node(^"Creatures") as Creatures)._all:
 		var kind := String(creature.get_script().get_global_name())
 		creatures["%s %d" % [kind, creatures.size()]] = { "durum": creature.get(&"state"), "yer": creature.global_position }
-	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "ganimet ve hedef": _money, "oyuncu": players, "eşya": items, "kapı ve kol": things,
+	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "film": _is_film_open(), "ganimet ve hedef": _money, "oyuncu": players, "eşya": items, "kapı ve kol": things,
 			"canlı": creatures, "olay sayısı": _seen }
 
 ## Yeni geceye önceki geceden kalanlar; hiçbiri olmamalı. Her makine bütün oyunculara kendi gözüyle bakar.
@@ -510,7 +510,12 @@ func leftovers() -> Array[String]:
 			out.append("%s eli boşken yük taşıyor" % Net.players[id].name)
 	if not is_nan(main.world.rig()._nook):
 		out.append("kendi kamerası saklandığı yerde kalmış")
+	if _is_film_open():
+		out.append("film kapanmamış")
 	return out
+
+func _is_film_open() -> bool:
+	return (get_tree().get_first_node_in_group(Finale.GROUP) as Finale).visible
 
 ## Kullandıkları, yürüdüğü yol (m) ve kare süreleri: [en uzun, yüzde 99'u bundan kısa] (ms).
 func summary() -> Dictionary:

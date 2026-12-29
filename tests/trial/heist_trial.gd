@@ -112,7 +112,7 @@ func _hold_trial() -> void:
 	var ready := await _open_room(_options["--day"].to_int())
 	for night in nights:
 		var wins := night % 2 == 0 or _options.has("--wins")
-		if not ready or not await _play(_options.get("--time", "60").to_float(), wins):
+		if not ready or not await _play(_options.get("--time", "60").to_float(), wins, night):
 			break
 		await _compare()
 		_check_rules(report())
@@ -267,9 +267,11 @@ func _everyone(question: StringName, seconds: float) -> bool:
 		await _wait(0.2)
 	return false
 
-func _play(seconds: float, wins: bool) -> bool:
+func _play(seconds: float, wins: bool, night: int) -> bool:
 	await _forget_everywhere()
 	EventBus.phase_advance_requested.emit()
+	if _options.has("--rejoin") and night > 0 and _pids.size() < FRIENDS.size():
+		await _join_late(FRIENDS[_pids.size()])  # varış sahnesi sürerken giren
 	if not await _everyone(&"is_heist_open", 15.0):
 		return _fail("soygun herkeste başlamadı")
 	var giant := Net.my_id() if _options.has("--giant") else 0
@@ -335,6 +337,8 @@ func _check_rules(here: Dictionary) -> void:
 			_fail("%s şatonun dışına çıktı: %s" % [Net.players[id].name, body.global_position])
 	if absf(total - Net.players.size() * Tuning.HEIGHT_BASE) > 0.01:
 		_fail("toplam boy değişti: %.3f" % total)
+	if here["soygun sürüyor"] and here["film"]:
+		_fail("soygun sürerken film ekranı kapatıyor")
 	for id: int in here["eşya"]:
 		if here["eşya"][id].has("yer") and _way_out(here["eşya"][id]["yer"]) > OUT_OF_REACH:
 			_fail("%d numaralı eşya gidilemeyen yere düştü: %s" % [id, here["eşya"][id]["yer"]])
