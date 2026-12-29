@@ -26,7 +26,7 @@ Kasa ortaktır. Herkes harcayabilir, herkes seçebilir; tartışma oyunun parça
 
 `LOBBY` (üs) → `TRAVEL` (yol) → `HEIST` → sonuç → `LOBBY`
 
-- Üste şoför kapısı `phase_advance_requested` yayar. `TRAVEL` boyunca ekran karanlıktır, şato kurulur. Herkes kurunca soygun kendiliğinden başlar, varış filmi oynar. Süre yolda işlemez.
+- Üste şoför kapısı `phase_advance_requested` yayar. `TRAVEL` boyunca ekran karanlıktır, şato kurulur. Yol en az 2,5 saniye sürer (`GameDirector.travel_time`), herkes kurunca soygun kendiliğinden başlar, varış filmi oynar. Süre yolda işlemez.
 - Kazanınca haritada sıradaki şato, kaybedince aynı şato seçili gelir. Ekip açık olan her şatoya dönebilir.
 - **Kaybedince** gecenin ganimeti, götürülen aletler ve kasanın beşte biri (kefalet) gider. Geliştirmeler ve açık şatolar kalır; kimse geri gönderilmez.
 - 10. şato geçilince oyun biter ama üs kalır: bütün şatolar açık, kasa ve geliştirmeler yerinde.

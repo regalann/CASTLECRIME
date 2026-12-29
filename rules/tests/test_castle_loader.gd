@@ -36,6 +36,7 @@ func _director(parent: Node, castles: CastleLoader) -> GameDirector:
 	d.name = "GameDirector"
 	d.save_path = save_path
 	d.castles = castles
+	d.travel_time = 0.5
 	parent.add_child(d)
 	return d
 
@@ -197,10 +198,12 @@ func test_travel_from_hideout() -> void:
 	check("lobide üs kurulur", await _until(func() -> bool: return l.is_loaded(Castles.HIDEOUT)) and phases == [Phase.LOBBY])
 	EventBus.hideout_castle_requested.emit(1)
 	EventBus.phase_advance_requested.emit()
-	check("yola çıkılır, seçilen şato kurulmaya başlar", phases == [Phase.LOBBY, Phase.TRAVEL] and l.day == 1)
+	var departed := Time.get_ticks_msec()
+	check("yola çıkılır, üs yol ekranı çizilene kadar durur", phases == [Phase.LOBBY, Phase.TRAVEL] and l.day == Castles.HIDEOUT)
 	EventBus.phase_advance_requested.emit()
 	equal("yolda başlat düğmesi işlemez", d.state.phase, Phase.TRAVEL)
 	check("şato kurulunca soygun başlar", await _until(func() -> bool: return d.state.phase == Phase.HEIST))
+	check("hızlı bilgisayarda da yol ekranı görünür", Time.get_ticks_msec() - departed >= 500)
 	check("süre yolda işlemedi", d.state.time_left > Tuning.HEIST_TIME - 1.0 and l.is_loaded(1))
 	EventBus.player_caught.emit(1)
 	EventBus.phase_advance_requested.emit()
@@ -233,6 +236,17 @@ func test_travel_waits_for_every_player() -> void:
 	sides[1].multiplayer.multiplayer_peer.close()
 	check("yolda takılan ayrılınca kalanlar başlar", await _until(func() -> bool: return host.state.phase == Phase.HEIST))
 	_close_sides(sides)
+
+
+## Yola çıkar çıkmaz oda kapanıp yeniden kurulursa bekleyen şato üssün üstüne yüklenmez.
+func test_travel_is_cancelled_by_a_new_day() -> void:
+	var l := _loader(self)
+	l.hideout_scene = ROOM
+	l._on_phase_changed(Phase.TRAVEL, 1)
+	l._on_phase_changed(Phase.LOBBY, 1)
+	await _until(func() -> bool: return l.is_loaded(Castles.HIDEOUT))
+	await process_frames(CastleLoader.FRAMES_TO_DRAW_TRAVEL + 2)
+	equal("yalnızca üs kurulur", ready_days, [Castles.HIDEOUT] as Array[int])
 
 
 func _until(condition: Callable) -> bool:
