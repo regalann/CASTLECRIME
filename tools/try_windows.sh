@@ -198,7 +198,7 @@ if [[ $ok == 0 ]]; then
 		press bora keydown w sleep 3 keyup w
 		snap bora kapi
 		press bora keydown e sleep 5 keyup e
-		(($(light ada) < dusk * 7 / 10)) && break
+		(($(light ada) < dusk * 17 / 20)) && break
 	done
 	snap ada yol
 	ok=1
