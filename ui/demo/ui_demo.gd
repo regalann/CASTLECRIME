@@ -3,7 +3,7 @@ extends Node3D
 ## Diğer masaların yayacağı sinyalleri burası taklit eder.
 
 const HELP := """1/2 gürültü -/+   3 sahip uyanır   4 sahip kovalar   5 uyumaya döner   B sersemler   6 çan (gürültü örtülür)
-7 para   8 süreyi atla   9 zindan   0 saklan   H arkadaş bul   J boy ver/bırak   T konuş   G tutul   E nişan   R basılı tut   I eşya   D dev ve cüceler   N sonraki evre   P açılış resmini çizer"""
+7 para   8 süreyi atla   9 zindan   0 saklan   H arkadaş bul   J boy ver/bırak   T konuş   G tutul   E nişan   R basılı tut   I eşya   D dev ve cüceler   N sonraki evre   P açılış resmini ve simgeyi çizer"""
 
 ## E tuşunun sırayla gösterdiği nişanlar: eylem, konu, değer, engel, gereken boy.
 const TARGETS := [
@@ -208,6 +208,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			EventBus.inventory_changed.emit(1, items, LOADS[_load][1])
 		KEY_P:
 			add_child(preload("splash_art.gd").new())
+			add_child(preload("icon_art.gd").new())
 		KEY_D:
 			# Sırayla: arkadaşın dev, sen dev, herkes normal
 			_giant = (_giant + 1) % 3

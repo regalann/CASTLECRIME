@@ -47,5 +47,6 @@ Göstergelerin gerisi `core/event_bus.gd` sinyallerini dinler. Arayüz oyunun du
 - `type/`: alfabe (`stretch_glyphs.gd`), yazı çizimi, yaylar ve düz renkli şekiller. Alfabede olmayan harf (örneğin bir oyuncunun adında) yedek yazı tipiyle çıkar.
 - `hud/`: soygun ekranı. `menu/`: ana menü, lobi, duraklatma, sonuç, ayarlar, tuşlar.
 - `splash.png`: oyun açılırken görünen resim, ana menünün kelimeleri gelmeden önceki hâli. Menü onun üstüne açıldığı için duvar, raf ya da oyunun adı değişince `ui/demo/ui_demo.tscn` içinde soygundayken P'ye basıp yeniden çiz.
+- `icon.png` ve `icon.ico`: oyunun simgesi. Onu da aynı P tuşu çizer (`demo/icon_art.gd`); 16 ve 32 pikselde yalnızca kafa kalır.
 - `ui_settings.gd`: ayarlar, `user://settings.cfg`. `ui_session.gd`: menülerin ağdan istedikleri; gerçeği `net_session.gd`.
 - `tests/`: `tests/run.sh ui/`

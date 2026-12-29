@@ -2,5 +2,6 @@
 * text=auto eol=lf
 *.glb binary
 *.png binary
+*.ico binary
 *.ogg binary
 *.wav binary
