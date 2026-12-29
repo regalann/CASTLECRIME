@@ -6,7 +6,7 @@ extends StageScreen
 
 const GROUP := &"menu_view"
 const PATIENCE := 3        # kare, menü önce ekrana gelsin
-const WARM_UP := 3         # kare, sahne duvarın arkasında çizilir
+const WARM_UP := 1         # kare, sahnenin bütünü duvarın arkasında çizilir
 const HEIGHTS: Array[float] = [1.85, 1.2, 2.4, 0.8, 1.6]
 
 static var _last := 0      # son gösterilen gün; art arda aynı şato gelmez
@@ -27,9 +27,54 @@ func raise() -> void:
 		return
 	show_castle(_next_day())
 	hide()
-	if await _frames_pass(WARM_UP):
+	if await _unfold() and await _frames_pass(WARM_UP):
 		get_viewport().disable_3d = true
 		show()
+
+## Ekran kartı her malzeme türünü ilk çizişinde hazırlar. Hepsi aynı karede istenirse oyun bir bilgisayarda ilk kez
+## açılırken pencere uzun uzun donar; sahne bu yüzden her karede bir yeni türle belirir, takılma karelere bölünür.
+func _unfold() -> bool:
+	_port.render_target_update_mode = SubViewport.UPDATE_DISABLED   # kurulurken atılan parçalar önce silinsin
+	if not await _frames_pass(1):
+		return false
+	_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var steps: Array[Array] = [[]]
+	var seen: Dictionary[String, bool] = {}
+	for part: GeometryInstance3D in stage.find_children("*", "GeometryInstance3D", true, false):
+		var known := seen.size()
+		for look in looks_of(part):
+			seen[look] = true
+		if seen.size() > known:
+			steps.append([])
+		steps[-1].append([part, part.layers])
+		part.layers = 0   # görünmez ama sahnede: hazırlığı arka planda başlar
+	for step in steps:
+		for entry: Array in step:
+			(entry[0] as GeometryInstance3D).layers = entry[1]
+		if not await _frames_pass(1):
+			return false
+	return true
+
+## Parçanın malzeme türleri. Aynı türden parçalar ekran kartında aynı hazırlığı ister, renkleri başka olsa da.
+static func looks_of(part: GeometryInstance3D) -> Array[String]:
+	var mesh: Mesh
+	if part is MeshInstance3D:
+		mesh = (part as MeshInstance3D).mesh
+	elif part is MultiMeshInstance3D:
+		mesh = (part as MultiMeshInstance3D).multimesh.mesh
+	elif part is GPUParticles3D:
+		mesh = (part as GPUParticles3D).draw_pass_1
+	var looks: Array[String] = []
+	for i in mesh.get_surface_count() if mesh else 0:
+		var look := part.material_override if part.material_override else mesh.surface_get_material(i)
+		if part is MeshInstance3D:
+			look = (part as MeshInstance3D).get_active_material(i)
+		if look is ShaderMaterial:
+			looks.append((look as ShaderMaterial).shader.resource_path)
+		elif look is BaseMaterial3D:
+			var plain := look as BaseMaterial3D
+			looks.append(str([plain.shading_mode, plain.transparency, plain.emission_enabled, plain.vertex_color_use_as_albedo, plain.albedo_texture != null]))
+	return looks
 
 func lower() -> void:
 	_asked += 1

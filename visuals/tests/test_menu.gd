@@ -7,6 +7,7 @@ const TICK := 1.0 / 30.0
 const SHELF := 378.0 / 1080.0
 const WORDS := 810.0 / 1080.0
 const PLATE := Vector2(750.0, 1170.0) / 1920.0
+const LATEST := 18   # kare; arayüz geceyi 20 kare bekler, sonra onsuz açılır
 
 var view: MenuView
 
@@ -18,9 +19,14 @@ func before_each() -> void:
 func after_each() -> void:
 	view.lower()
 
-func _open() -> void:
+## Sahne görünene kadar geçen kare sayısı.
+func _open() -> int:
 	get_tree().call_group(MenuView.GROUP, &"raise")
-	await process_frames(MenuView.PATIENCE + MenuView.WARM_UP + 1)
+	for i in LATEST:
+		if view.visible:
+			return i
+		await get_tree().process_frame
+	return LATEST
 
 func test_the_scene_waits_behind_the_wall() -> void:
 	view.raise()
@@ -28,8 +34,7 @@ func test_the_scene_waits_behind_the_wall() -> void:
 	await process_frames(MenuView.PATIENCE)
 	check("sahne kurulmadı", view.stage is NightWatch)
 	check("sahne çizilmeden göründü", not view.visible)
-	await process_frames(MenuView.WARM_UP)
-	check("hazır sahne görünmüyor", view.visible)
+	check("hazır sahne geç göründü", await _open() < LATEST - MenuView.PATIENCE and view.visible)
 	check("menüde oyunun dünyası da çiziliyor", get_viewport().disable_3d)
 	var stage := view.stage
 	await _open()
@@ -40,13 +45,45 @@ func test_the_scene_waits_behind_the_wall() -> void:
 func test_a_closed_menu_opens_nothing() -> void:
 	view.raise()
 	view.lower()
-	await process_frames(MenuView.PATIENCE + MenuView.WARM_UP + 2)
+	await process_frames(LATEST)
 	check("kapanan menünün sahnesi açıldı", view.stage == null)
 	view.raise()
 	await process_frames(MenuView.PATIENCE + 1)
 	EventBus.session_started.emit()
-	await process_frames(MenuView.WARM_UP + 1)
+	await process_frames(LATEST)
 	check("oda açılınca sahne kaldı", view.stage == null and not view.visible)
+
+## Sahne tür tür belirir: hiçbir karede birden çok yeni malzeme türü istenmez, sonunda hiçbir parça saklı kalmaz.
+func test_the_scene_unfolds_kind_by_kind() -> void:
+	for day in range(1, Castles.count() + 1):
+		view.show_castle(day)
+		await process_frames(1)
+		var parts := view.stage.find_children("*", "GeometryInstance3D", true, false)
+		var layers: Dictionary[int, int] = {}
+		for part: GeometryInstance3D in parts:
+			layers[part.get_instance_id()] = part.layers
+		view._unfold()
+		await get_tree().process_frame
+		var seen: Dictionary[String, bool] = {}
+		var frames := 0
+		while frames < LATEST:
+			var known := seen.size()
+			var biggest := 0
+			for part: GeometryInstance3D in parts:
+				if part.layers != 0:
+					var looks := MenuView.looks_of(part)
+					biggest = maxi(biggest, looks.size())
+					for look in looks:
+						seen[look] = true
+			check("%d. gün: bir karede %d yeni tür" % [day, seen.size() - known], seen.size() - known <= maxi(biggest, 1))
+			if parts.all(func(part: GeometryInstance3D) -> bool: return part.layers != 0):
+				break
+			frames += 1
+			await get_tree().process_frame
+		check("%d. gün: sahne geç hazır: %d kare" % [day, frames], MenuView.PATIENCE + 1 + frames + 1 + MenuView.WARM_UP <= LATEST)
+		check("%d. gün: %d tür" % [day, seen.size()], seen.size() >= 6)
+		for part: GeometryInstance3D in parts:
+			equal("%d. gün: %s başka katmanda" % [day, part], part.layers, layers[part.get_instance_id()])
 
 func test_every_castle_takes_its_turn() -> void:
 	var seen: Dictionary[int, bool] = {}
