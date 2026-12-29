@@ -53,22 +53,24 @@ const TREASURE_HEIGHT := 0.45
 
 ## Eşyaların 1. gündeki değeri; `Level.day` ile büyür.
 const LOOT_VALUES: Dictionary[StringName, int] = {
-	&"coin_stack_small": 10, &"tray_silver": 15, &"hand_mirror": 15, &"teapot_silver": 20,
-	&"candelabra_silver": 20, &"coin_stack_medium": 25, &"vase_porcelain": 25, &"helmet_knight": 25,
-	&"goblet_gold": 30, &"globe": 30, &"necklace": 35, &"mantel_clock": 35, &"bust_marble": 40,
-	&"painting_cat": 40, &"vase_tall": 40, &"ring_box": 45, &"coin_stack_large": 45,
-	&"gem_ruby": 50, &"gem_emerald": 50, &"gem_sapphire": 50, &"painting_landscape": 55,
-	&"grandfather_clock": 55, &"painting_portrait": 60, &"jewel_egg": 65, &"sword_jeweled": 70,
-	&"scepter": 75, &"sword_shield_gold": 80, &"chest_gold": 90, &"statue_golden_cat": 90, &"crown": 110,
+	&"coin_stack_small": 10, &"tray_silver": 15, &"hand_mirror": 15, &"coin_pouch": 15, &"teapot_silver": 20,
+	&"candelabra_silver": 20, &"spice_box": 20, &"coin_stack_medium": 25, &"vase_porcelain": 25,
+	&"helmet_knight": 25, &"golden_ladle": 25, &"silver_jug": 25, &"goblet_gold": 30, &"globe": 30, &"dagger": 30,
+	&"necklace": 35, &"mantel_clock": 35, &"figurine": 35, &"bust_marble": 40, &"painting_cat": 40,
+	&"vase_tall": 40, &"ring_box": 45, &"coin_stack_large": 45, &"gem_ruby": 50, &"gem_emerald": 50,
+	&"gem_sapphire": 50, &"gramophone": 50, &"painting_landscape": 55, &"grandfather_clock": 55,
+	&"jewelry_box": 55, &"gold_bar": 60, &"painting_portrait": 60, &"jewel_egg": 65, &"suit_of_armor": 65,
+	&"sword_jeweled": 70, &"scepter": 75, &"golden_mask": 75, &"sword_shield_gold": 80, &"chest_gold": 90,
+	&"statue_golden_cat": 90, &"crown": 110,
 }
 const FRAGILE: Array[StringName] = [
 	&"vase_porcelain", &"vase_tall", &"globe", &"hand_mirror", &"mantel_clock", &"grandfather_clock",
-	&"bust_marble", &"jewel_egg",
+	&"bust_marble", &"jewel_egg", &"figurine",
 ]
 ## İki elle taşınanlar.
 const LARGE: Array[StringName] = [
 	&"chest_gold", &"statue_golden_cat", &"grandfather_clock", &"sword_shield_gold", &"vase_tall",
-	&"painting_landscape",
+	&"painting_landscape", &"gramophone", &"suit_of_armor",
 ]
 
 class Room:
