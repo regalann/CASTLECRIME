@@ -17,8 +17,8 @@ BİRLİKTE OYNAMAK
 - Herkeste aynı zip olsun. Dosya adındaki sürüm farklıysa oyun odaya almaz.
 - Bir kişi "Oyun kur"a basar. Ötekiler "Katıl"a basıp onun adresini yazar.
 - Aynı evdeyseniz adres, oda kuranın ekranında "Aynı evdekiler için adres"
-  diye yazar. Ayrı evlerdeyseniz sıradaki bölüme bakın.
-- Ötekiler "Hazırım" der, oda kuran "Soyguna başla"ya basar.
+  diye yazar. İlk arkadaş girince Esc menüsüne geçer. Ayrı evlerdeyseniz
+  sıradaki bölüme bakın.
 
 AYRI EVLERDEN OYNAMAK
 1. Herkes ücretsiz Radmin VPN programını kursun: www.radmin-vpn.com
@@ -34,6 +34,16 @@ Odayı, internetinin yükleme hızı en yüksek olan kursun. Beş kişi için en
 Radmin kurmak istemezseniz oda kuranın modeminde UDP 24565 numaralı bağlantı
 noktası onun bilgisayarına yönlendirilmeli. Ötekiler onun internet adresini
 (IP) yazar.
+
+DEĞİRMEN
+- Ekibin üssü burası: oyun burada başlar, her soygundan sonra buraya dönülür.
+- Yola çıkmak için arabanın şoför kapısında E'yi basılı tut.
+- İçerideki masadan bu gecenin şatosunu seçin. Geçtiğiniz şatoya
+  dönebilirsiniz.
+- Hedefi aşan para ortak kasaya girer. Onunla tezgâhtan kalıcı geliştirme,
+  raftan o gecelik alet alınır.
+- Soygunu kaybederseniz kasanın beşte biri gider, aynı şatoyu yeniden
+  denersiniz.
 
 GÜNÜ BİTİRMEK
 - Çaldıklarını arabanın arkasına götür, E ile yükle.
