@@ -48,11 +48,15 @@ tests/trial.sh 3 --players=2  # iki kişi oynar
 tests/trial.sh 3 --giant  # önce dört cüce ve bir dev olurlar
 tests/trial.sh 3 --pranks # hep birbirlerini iter, kafalarına eşya atar, saklananın kapağını tutarlar
 tests/trial.sh 1 --nights=5 --time=20   # oyunlar kapanmadan beş gece üst üste
+tests/trial.sh 9 --nights=3 --dawn      # her gecenin süresi, herkes bir işin ortasındayken dolar
+tests/trial.sh --keys     # iki oyun, menüden başlayıp yalnızca klavye ve fareyle oynanır, bir dakika
 ```
 
 Beş ayrı oyun aynı odaya girer ve kendi başına oynar: eşya toplar, arabaya taşır, boy verir, yakalanır, kapıları ve kolları kullanır. Başta biri 2,40 m'ye uzar: yüksek kollara o yetişir, ona boy veren de ince sesli kalır. Sahip uyanınca saklanır, nefesini tutar, dolabın kapağını yüzüne çarpar; elinde eşya varsa kafasına atar. Sonunda beş makinenin gördüğü karşılaştırılır: boylar, eşyalar, arabadaki para, kapılar, canlılar ve olayların sayısı. Fark, motor hatası, oyundan düşen veya duvarın içinde kalan oyuncu varsa deneme bozuktur. Kötü internet (`--bad-net`) ve kesinti (`--outage=8`) da denenir. `--rejoin` ile soygunun ortasında birinin oyunu birden kapanır; yeniden açıp döndüğünde herkesle aynı şeyi görmelidir.
 
-`--nights` ile bir gece kazanır, bir gece kaybederler. Her yeni gece temiz başlamalıdır: kimse saklı, tutsak, uzamış ya da kısalmış değildir, eşyalar ve kapılar yerindedir. Aynı şatoya dönünce sahnedeki düğüm sayısı da artmış olmamalıdır; artıyorsa bir şey silinmiyordur ve uzun oyunda birikir.
+`--keys` ötekilerin atladığı yolu dener: oda kurmak, adresi yazıp girmek, hazır demek, eşyayı nişan alıp almak, cep değiştirmek, arabaya yüklemek, koşmak, çömelmek, zıplamak, saklanmak, durdurmak, boy vermek, itmek ve şoför kapısından günü bitirmek. Hepsi gerçek tuş olaylarıyla, iki makinede ayrı ayrı.
+
+`--nights` ile bir gece kazanır, bir gece kaybederler. Her yeni gece temiz başlamalıdır: kimse saklı, tutsak, uzamış ya da kısalmış değildir, herkes yürüyebilir, eşyalar ve kapılar yerindedir. Aynı şatoya dönünce sahnedeki düğüm sayısı da artmış olmamalıdır; artıyorsa bir şey silinmiyordur ve uzun oyunda birikir.
 
 `tests/run.sh` bunu çalıştırmaz. Birden çok masanın işi birleşince ve paket çıkarmadan önce çalıştır; oyuncular rastgele oynadığı için her koşu başka yerlere bakar.
 

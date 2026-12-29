@@ -40,6 +40,8 @@ var _money := Vector2i.ZERO   # arabadaki ganimet ve günün hedefi
 var _used: Dictionary[StringName, int] = {}
 var _visited: Dictionary[StringName, bool] = {}
 var _frame_ms: Array[float] = []
+var _walked := 0.0            # m, bu gece kendi yürüdüğü yol
+var _last_at := Vector3.ZERO
 var _random := RandomNumberGenerator.new()
 var _end := 0
 
@@ -59,6 +61,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if playing:
 		_frame_ms.append(delta * 1000.0)
+		if is_in_castle():
+			var step := _last_at.distance_to(_body().global_position)
+			if step < 1.0:  # daha uzunu ışınlanmaktır
+				_walked += step
+			_last_at = _body().global_position
 
 func _on_phase_changed(new_phase: EventBus.Phase, new_day: int) -> void:
 	phase = new_phase
@@ -89,6 +96,7 @@ func play(seconds: float, giant: int, tall: int, mischief: float) -> void:
 	playing = true
 	_mischief = mischief
 	_frame_ms.clear()
+	_walked = 0.0
 	_used.clear()
 	_visited.clear()
 	main.world.set_controls_enabled(false)
@@ -491,8 +499,21 @@ func report() -> Dictionary:
 	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "ganimet ve hedef": _money, "oyuncu": players, "eşya": items, "kapı ve kol": things,
 			"canlı": creatures, "olay sayısı": _seen }
 
-## Kullandıkları ve kare süreleri: [en uzun, yüzde 99'u bundan kısa] (ms).
+## Yeni geceye önceki geceden kalanlar; hiçbiri olmamalı. Her makine bütün oyunculara kendi gözüyle bakar.
+func leftovers() -> Array[String]:
+	var out: Array[String] = []
+	for id: int in main.world.players.bodies:
+		var body: PlayerBody = main.world.players.bodies[id]
+		if not body._can_move():
+			out.append("%s yürüyemiyor" % Net.players[id].name)
+		if body.carried_mass > 0.0:
+			out.append("%s eli boşken yük taşıyor" % Net.players[id].name)
+	if not is_nan(main.world.rig()._nook):
+		out.append("kendi kamerası saklandığı yerde kalmış")
+	return out
+
+## Kullandıkları, yürüdüğü yol (m) ve kare süreleri: [en uzun, yüzde 99'u bundan kısa] (ms).
 func summary() -> Dictionary:
 	_frame_ms.sort()
 	var count := _frame_ms.size()
-	return { "used": _used, "frames": [_frame_ms.back(), _frame_ms[int(count * 0.99)]] if count else [0.0, 0.0] }
+	return { "used": _used, "walked": _walked, "frames": [_frame_ms.back(), _frame_ms[int(count * 0.99)]] if count else [0.0, 0.0] }
