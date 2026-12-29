@@ -10,7 +10,7 @@ Test: `tests/run.sh visuals`
 | `castle_themes.gd` | On şatonun renkleri, ışığı, havası. Bir şatonun görünümünü değiştirmek için burayı düzenle |
 | `castle_theme.gd` | Bir temanın alanları ve varsayılanları |
 | `castle_atmosphere.gd` | Şato kurulunca alevleri, havayı, süsleri ve malzemeyi kurar; kaliteyi ayarlar |
-| `sky/` | Gökyüzü, ay ışığı ve sis (`castle_air.gd`): temanın rengine günün ağarması, evin telaşı ve suyun altı biner |
+| `sky/` | Gökyüzü, ay ışığı ve sis (`castle_air.gd`): temanın rengine günün ağarması, evin telaşı ve suyun altı biner; kayan yıldız (`shooting_stars.gd`) |
 | `lights/` | Alev ve titreyen ışıklar |
 | `castle_walls.gd` | Plandaki duvarların yüzleri ve ışığın önünün açık olup olmadığı |
 | `castle_ledges.gd` | Boşluğun üstünde duran üst kat duvarlarının altındaki taş kiriş; duvar modellerinin altı açıktır |
@@ -52,6 +52,7 @@ Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles
 - **Avlunun yeri:** her kapıdan kamyonetin yükleme alanına patika çizilir, alçak geçidinki dardır; duvar diplerinde ot, öbek öbek çiçek biter (`yard_meadow.gd`). Yürüyenin ayağının altında yatarlar, kimseyi gizlemezler. Çiçeğin türü ve rengi temadadır (`bloom`, `petals`).
 - **Gece canlıları** engel değildir, çarpışmaları ve sesleri yoktur. Kulenin çevresinde uçan (`flyer`), ateş böceği (`fireflies`) ve bakan hayvanın gözü ile kulağı (`eyes`, `ears`) temadadır. Bakanlar 4-5 m yaklaşınca aşağı siner.
 - **Canlanan modeller** dosya adından tanınır, plana koymak yeter: `gear_*`, `clockwork_box`, `pendulum_great`, `ship_wheel`, `clock_face_large`, `cauldron`, `alembic`, `cooking_pot`, `kitchen_stove`, `toy_train`, `candelabra_floor`, `gold_pile_*`, `getaway_van`. Birbirine değen dişliler kendiliğinden ters yöne döner. Yer şamdanı ışığını kendi getirir, ayrıca `candle` noktası istemez.
+- **Kayan yıldız** (`sky/shooting_stars.gd`) temanın yıldızı en az 0,5 olan şatolarda, gün ağarana kadar 14 saniyede bir kayar. Anı ve yeri şatodan ve kalan süreden çıkar, ağdan bir şey geçmeden herkes aynı yıldızı aynı anda görür. Varış filminde de farlar sönünce biri şatonun üstünden geçer.
 - **Kule saati** soygunun kalan süresini gösterir (`heist_time_changed`): süre bitince akrep ve yelkovan 12'dedir.
 - **Gün ağarması:** aynı sinyalle, soygunun son 150 saniyesinde ayın altındaki ufuktan gün ağarır, ay ışığı ve pencere huzmeleri ısınır. Yeni günün şatosu yine geceyle başlar.
 - **Saklanan oyuncu** yalnızca kendi ekranında sandığın ağzını, yatağın altını, dolabı veya perdeyi görür (`hide_entered`, `hide_exited`). Tür, saklanma noktasının `tag` alanından gelir; yeni bir tür için `PeekView.PLACES` ve shader'a ekle. Ev sahibi yaklaştıkça çerçeve, `audio/`nun çaldığı kalp sesiyle birlikte atar: şiddeti o sesin `level` değeridir, vuruşların yeri `PeekView.BEATS`'te yazar. Ses dosyası değişirse oradaki saniyeler de değişir.

@@ -14,6 +14,8 @@ const GLIDE := 3.0         # m/sn, farlar sönünce indiği hız
 const SLOWING := 6.0       # m/sn²
 const LIGHTS_OUT := 1.15   # sn
 const HUSH := 0.75         # sn, eller ağza gider
+const WISH := 1.25         # sn, farlar sönünce şatonun üstünden yıldız kayar
+const WISH_AT := Vector3(34.0, -14.0, -158.0)   # derece: yerden yüksekliği, solda kaldığı açı, yolunun yönü
 const WATCH := Vector3(-3.1, 0.95, 25.0)   # m, kameranın duvara göre yeri
 const LOOK := Vector3(0.4, 3.6, 15.0)      # m, baktığı yer; sağ üstte şatonun adı yazar, tepedekiler altında kalır
 const RISE := Vector3(0.0, 0.7, -1.6)      # m, kameranın yoldaki görüntü boyunca gittiği yol
@@ -33,6 +35,7 @@ var _road: GetawayRoad
 var _wall := BrokenWall.new()
 var _van := GetawayVan.new()
 var _giants: Array[Runner] = []
+var _star: ShootingStars   # kaymamış yıldız; kapalı gökte ve kaydıktan sonra null
 var _x := 0.0              # yolun ortası
 var _gate := 0.0           # duvarın z'si
 var _speed := ROLL
@@ -95,6 +98,9 @@ func setup(layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void:
 	_van.board(self, aboard)
 	if castle:
 		_open_window(theme.id)
+	if theme.stars >= ShootingStars.STARRY:
+		_star = ShootingStars.new()
+		add_child(_star)
 	_play(0.0)
 
 func _tiptoe(actor: Actor, at: Vector2) -> Runner:
@@ -144,6 +150,10 @@ func _approach() -> void:
 	_road.follow(z - _road.position.z)
 	if time > LIGHTS_OUT:
 		_van.lights.coast()
+	if _star and time > WISH:
+		_star.centre = camera.position
+		_star.fly(deg_to_rad(WISH_AT.x), deg_to_rad(WISH_AT.y), deg_to_rad(WISH_AT.z))
+		_star = null
 	for what: StringName in _cues.keys():
 		if time >= _cues[what]:
 			_cues.erase(what)
