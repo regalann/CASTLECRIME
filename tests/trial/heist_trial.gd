@@ -24,7 +24,9 @@ var _link: NetTestLink
 var _network: BadNetwork
 var _errors := ErrorCatcher.new()
 var _friends: Dictionary[int, String] = {}   # kimlik -> ad
-var _pids: Array[int] = []
+var _newcomers: Array[int] = []              # bu gece sonradan girenler; önceki olayları görmediler
+var _pids: Dictionary[String, int] = {}      # ad -> süreç
+var _join_port := 0
 var _save := ""
 var _problems: Array[String] = []
 var _node_counts: Dictionary[Vector2i, int] = {}   # (gün, oyuncu) -> o şatoya ilk gelişinde lobideki düğüm sayısı
@@ -131,17 +133,49 @@ func _open_room(day: int) -> bool:
 			_network.delay_ms = _options["--bad-net"].to_float()
 		add_child(_network)
 		_network.start(port + 1, port)
+	_join_port = port + 1 if _network else port
 	var crew := FRIENDS.slice(0, _options.get("--players", "5").to_int() - 1)
 	for friend: String in crew:
-		_pids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--max-fps", "60", "--path",
-				ProjectSettings.globalize_path("res://"), scene_file_path, "--",
-				"--join=%d" % (port + 1 if _network else port), "--name=" + friend]))
+		_start_game(friend)
 	if not await _until(func() -> bool: return Net.players.size() == crew.size() + 1, OPEN_LIMIT):
 		return _fail("odaya %d kişiden yalnızca %d kişi girebildi" % [crew.size() + 1, Net.players.size()])
 	for id: int in Net.players:
 		if id != Net.my_id():
 			_friends[id] = Net.players[id].name
 	return await _everyone(&"is_in_lobby", OPEN_LIMIT) or _fail("şato herkeste kurulmadı")
+
+func _start_game(friend: String) -> void:
+	_pids[friend] = OS.create_process(OS.get_executable_path(), ["--headless", "--max-fps", "60", "--path",
+			ProjectSettings.globalize_path("res://"), scene_file_path, "--",
+			"--join=%d" % _join_port, "--name=" + friend])
+
+## Son arkadaşın oyunu birden kapanır, yeniden açıp döner. Odada yer varsa arkasından hiç gelmemiş biri de girer.
+func _crash_and_return(seconds: float, mischief: float) -> void:
+	var id: int = _friends.keys().back()
+	var friend := _friends[id]
+	_friends.erase(id)
+	OS.kill(_pids[friend])
+	await _wait(1.0)
+	await _let_in(friend, seconds, mischief)
+	if _pids.size() < FRIENDS.size():
+		await _let_in(FRIENDS[_pids.size()], seconds, mischief)
+
+## Soygun sürerken odaya girer, herkesle aynı şeyi görüyorsa oynamaya başlar.
+func _let_in(friend: String, seconds: float, mischief: float) -> void:
+	var before := Net.players.keys()
+	_start_game(friend)
+	var arrived := func() -> Array: return Net.players.keys().filter(func(id: int) -> bool: return id not in before)
+	if not await _until(func() -> bool: return not arrived.call().is_empty(), OPEN_LIMIT):
+		_fail("%s soygunun ortasında odaya giremedi" % friend)
+		return
+	var id: int = arrived.call()[0]
+	_friends[id] = friend
+	_newcomers.append(id)
+	if not await _everyone(&"is_heist_open", OPEN_LIMIT):
+		_fail("%s girdi ama soygunu açılmadı" % friend)
+		return
+	await _compare_with(id, "girdiğinde ")
+	_link.ask(id, &"play", [seconds, 0, 0, mischief])
 
 ## Kazanılan gece hedef tutar ve gün biter, sıradaki şatoya geçilir; kaybedilende süre dolar, bölümün başına
 ## dönülür. Herkes yeni şatoya geceden bir şey taşımadan başlamalıdır.
@@ -178,6 +212,7 @@ func _forget_everywhere() -> void:
 	for id in _friends:
 		await _link.ask(id, &"forget_events")
 	forget_events()
+	_newcomers.clear()
 
 func _check_fresh_start(start: Dictionary) -> void:
 	for id: int in start["oyuncu"]:
@@ -221,6 +256,9 @@ func _play(seconds: float) -> bool:
 	if _options.has("--outage"):
 		await _wait(seconds / 3.0)
 		await _cut_network()
+	if _options.has("--rejoin"):
+		await _wait(seconds / 3.0)
+		await _crash_and_return(seconds / 3.0, mischief)
 	if not await _everyone(&"is_resting", seconds + 60.0):
 		_fail("oyuncular durmadı")
 	await _wait(REST)
@@ -234,14 +272,23 @@ func _compare() -> void:
 	# Yürüyen canlı iki makinede ancak durunca aynı yerde görünür.
 	(_player.main.world.get_node(^"Creatures") as Creatures).active = false
 	for id in _friends:
-		var found: Array[String] = []
-		for i in TRIES:
-			found = _differences(report(), await _link.ask(id, &"report"))
-			if found.is_empty():
-				break
-			await _wait(0.25)
-		for difference in found:
-			_fail("%s farklı görüyor, %s" % [_friends[id], difference])
+		await _compare_with(id)
+
+func _compare_with(id: int, when := "") -> void:
+	var found: Array[String] = []
+	for i in TRIES:
+		var here := report()
+		var there: Variant = await _link.ask(id, &"report")
+		if id in _newcomers:
+			here.erase("olay sayısı")
+			if there is Dictionary:
+				there.erase("olay sayısı")
+		found = _differences(here, there)
+		if found.is_empty():
+			break
+		await _wait(0.25)
+	for difference in found:
+		_fail("%s %sfarklı görüyor, %s" % [_friends[id], when, difference])
 
 ## Host'ta da olmaması gerekenler: kaybolan boy, duvarın içinde kalan oyuncu, kimsenin gidemeyeceği yere düşen eşya.
 func _check_rules(here: Dictionary) -> void:
@@ -306,8 +353,8 @@ func _summaries() -> Array[Dictionary]:
 
 func _close_room() -> void:
 	Net.leave()
-	await _until(func() -> bool: return not _pids.any(OS.is_process_running), 5.0)
-	for pid in _pids:
+	await _until(func() -> bool: return not _pids.values().any(OS.is_process_running), 5.0)
+	for pid: int in _pids.values():
 		if OS.is_process_running(pid):
 			OS.kill(pid)
 	DirAccess.remove_absolute(_save)
