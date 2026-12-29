@@ -43,6 +43,8 @@ var model: Node3D
 @export var value: int
 @export var large: bool
 @export var fragile: bool
+## Gecenin gözdesi: şatonun en değerli parçası.
+@export var star: bool
 
 @export_group("Saklanma")
 ## İçeri sığan en uzun oyuncu; INF sınırsızdır.

@@ -135,6 +135,12 @@ signal phase_advance_requested()
 ## Günün şatosu bu makinede kuruldu; doğma yerleri ve gezinme haritası hazır. Her makinede yerel yayılır.
 ## Üs kurulduysa day, Castles.HIDEOUT'tur.
 signal castle_ready(day: int)
+## Gecenin sayısı: eşyaların yerini ve gecenin gözdesini belirler, her makine aynı şatoyu kursun. Host her lobide ve
+## her yola çıkışta phase_changed'den hemen önce yayar; hiç 0 olmaz.
+signal night_rolled(night_seed: int)
+## Gecenin gözdesi belli oldu: şatonun en değerli parçasının etiketi, yoksa boş. castle_ready'den hemen önce,
+## her makinede yerel yayılır.
+signal night_star_chosen(tag: StringName)
 ## Hedefi ve eşya yüksekliklerini belirleyen kişi sayısı. Host yayar. Soygunda ayrılan olunca düşer.
 signal crew_size_changed(players: int)
 ## Raflar kişi sayısına göre yeni yerini aldı; alınmamış eşyalar noktalarına oturtulur. Her makinede yerel yayılır.

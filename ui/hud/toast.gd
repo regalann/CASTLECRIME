@@ -11,8 +11,12 @@ const _COLORS := {
 	&"TOAST_OWNER_ASLEEP": UiPalette.NIGHTCAP,
 	&"TOAST_QUOTA_REACHED": UiPalette.GOLD,
 	&"TOAST_GRABBED": UiPalette.CREW[4],
+	&"TOAST_NIGHT_STAR": UiPalette.GOLD,
 }
 const _LETTER := 72.0
+
+## Gecenin gözdesinin etiketi; TOAST_NIGHT_STAR onun adını yazar.
+var star := &""
 
 var _queue: Array[StringName] = []
 var _key := &""
@@ -95,7 +99,10 @@ func _goal(i: int) -> float:
 
 
 func _text() -> String:
-	return StretchType.upper(tr(_key))
+	var text := tr(_key)
+	if _key == &"TOAST_NIGHT_STAR":
+		text = text % UiText.title("ITEM_" + String(star).to_upper())
+	return StretchType.upper(text)
 
 
 func _draw() -> void:
