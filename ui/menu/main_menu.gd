@@ -17,6 +17,7 @@ const DEAF := 600   # ms
 var title := TitleSign.new()
 var name_edit := StretchEdit.new()
 var address_edit := StretchEdit.new()
+var rooms := FriendRooms.new()
 ## Sol üst köşede; dil ayarlara girmeden değişsin.
 var language := LanguagePick.new()
 ## Açılış resminin aynısı: kelimeler yok, mum ortada. Arkadaki gece ilk kez çizilirken oyun donabilir; oyuncu o sırada
@@ -54,6 +55,8 @@ var _session: UiSession
 var _joining := false
 var _message := &""
 var _connect_began := 0
+var _on_steam := false
+var _steam_closed := false
 var _fade: Tween
 var _candle := Control.new()
 
@@ -93,6 +96,12 @@ func _init() -> void:
 	# Ad levhasının altına asılır; iki yandaki ekip ve şato açık kalır
 	address_edit.offset_top += CHAIN
 	address_edit.offset_bottom += CHAIN
+	add_child(rooms)
+	rooms.anchor_left = 0.5
+	rooms.anchor_right = 0.5
+	rooms.offset_left = -210.0
+	rooms.offset_right = 210.0
+	rooms.chosen.connect(_on_room_chosen)
 	menu.chosen.connect(_on_chosen)
 
 
@@ -104,6 +113,9 @@ func setup(session: UiSession) -> void:
 	address_edit.focus_neighbor_top = address_edit.get_path_to(name_edit)
 	language.focus_neighbor_bottom = language.get_path_to(name_edit)
 	address_edit.focus_neighbor_bottom = address_edit.get_path_to(menu)
+	rooms.focus_neighbor_top = rooms.get_path_to(name_edit)
+	rooms.focus_neighbor_bottom = rooms.get_path_to(menu)
+	session.rooms_changed.connect(_refresh)
 
 
 ## Bağlantı koptuysa nedeni burada görünür.
@@ -114,24 +126,45 @@ func show_message(key: StringName) -> void:
 
 
 func _refresh() -> void:
+	_on_steam = _session != null and _session.has_steam()
+	_steam_closed = _session != null and _session.is_steam_closed()
 	address_edit.visible = _joining and not asleep
-	menu.focus_neighbor_top = menu.get_path_to(address_edit if _joining else name_edit)
-	name_edit.focus_neighbor_bottom = name_edit.get_path_to(address_edit if _joining else menu)
+	_hang_rooms()
+	var middle: Control = address_edit if _joining else rooms if rooms.visible else null
+	menu.focus_neighbor_top = menu.get_path_to(middle if middle else name_edit)
+	name_edit.focus_neighbor_bottom = name_edit.get_path_to(middle if middle else menu)
 	if _message == &"MENU_CONNECTING":
 		menu.set_items([&"MENU_CANCEL"])
 	elif _joining:
 		menu.set_items([&"MENU_CONNECT", &"MENU_BACK"])
 	else:
 		var items: Array[StringName] = [&"MENU_HOST", &"MENU_JOIN", &"MENU_SETTINGS", &"MENU_QUIT"]
-		if _session != null and _session.has_steam():
+		if _on_steam:
 			items.push_front(&"MENU_HOST_STEAM")
 		menu.set_items(items)
 	queue_redraw()
 
 
+## Arkadaşların odaları ad levhasının altına asılır; bir neden yazıyorsa onun altına iner.
+func _hang_rooms() -> void:
+	if _session != null:
+		rooms.set_rooms(_session.rooms())
+	var had_focus := rooms.has_focus()
+	rooms.visible = rooms.count() > 0 and not _joining and not asleep and _message != &"MENU_CONNECTING"
+	if had_focus and not rooms.visible:
+		menu.grab_focus()
+	rooms.most = 3 if _message == &"" else 2
+	rooms.offset_top = SHELF + (194.0 if _message == &"" else 214.0 + message_lines().size() * MESSAGE * 1.4)
+	rooms.offset_bottom = rooms.offset_top + rooms.custom_minimum_size.y
+
+
+## Steam menü açıkken de açılıp kapanabilir.
 func _process(delta: float) -> void:
-	if not asleep:
-		super(delta)
+	if asleep:
+		return
+	super(delta)
+	if visible and _session != null and (_session.has_steam() != _on_steam or _session.is_steam_closed() != _steam_closed):
+		_refresh()
 
 
 func _candle_foot() -> Vector2:
@@ -177,6 +210,14 @@ func _on_chosen(key: StringName) -> void:
 	_refresh()
 
 
+func _on_room_chosen(room: int) -> void:
+	_message = &"MENU_CONNECTING"
+	_connect_began = Time.get_ticks_msec()
+	if _session.join_room(room) != OK:
+		_message = &"net_connect_failed"
+	_refresh()
+
+
 func _player_name() -> String:
 	var typed := name_edit.text.strip_edges()
 	UiSettings.player_name = typed
@@ -204,13 +245,16 @@ func _draw() -> void:
 	# Levhanın sol kenarından başlar; ekip solda, şato sağda kalır
 	var at := Vector2(name_edit.position.x, SHELF + 208.0 + (CHAIN if _joining else 0.0))
 	for line in message_lines():
-		StretchType.draw(self, line, at, MESSAGE, _note)
+		StretchType.draw(self, line, at, MESSAGE, _note if _message != &"" else _text)
 		at.y += MESSAGE * 1.4
 
 
-## Uzun neden iki satıra bölünür.
+## Uzun neden iki satıra bölünür. Neden yoksa ve Steam kapalıysa onu açması söylenir.
 func message_lines() -> PackedStringArray:
-	var why := StretchType.upper(tr(_message)) if _message != &"" else ""
+	var key := _message
+	if key == &"" and _steam_closed and not _joining and not asleep:
+		key = &"MENU_STEAM_CLOSED"
+	var why := StretchType.upper(tr(key)) if key != &"" else ""
 	if StretchType.width(why, MESSAGE, _note) <= MESSAGE_WIDE:
 		return [why]
 	var cut := -1

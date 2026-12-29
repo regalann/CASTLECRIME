@@ -6,6 +6,10 @@ const NAMES: Array[String] = ["Mert", "Ayşe", "Can", "Zeynep", "Deniz"]
 
 ## Steam düğmelerini denemek için.
 @export var steam := false
+var steam_closed := false
+var friends: Dictionary[int, String] = {}
+## Son girilen arkadaş odası.
+var joined_room := 0
 
 ## Odadaki kişi sayısı ve sanal ağ adresi; lobiyi denemek için.
 var crew := NAMES.size()
@@ -16,6 +20,7 @@ var door_state := UiSession.DoorState.CLOSED
 var hats: Dictionary[int, int] = {}
 var _active := false
 var _host := true
+var _steam_room := false
 var _name := NAMES[0]
 var _ready_ids: Dictionary[int, bool] = {}
 
@@ -23,6 +28,7 @@ var _ready_ids: Dictionary[int, bool] = {}
 func host(player_name: String) -> Error:
 	_name = player_name
 	_host = true
+	_steam_room = false
 	_start()
 	return OK
 
@@ -46,7 +52,33 @@ func has_steam() -> bool:
 
 
 func host_steam() -> Error:
-	return host("Steam")
+	var answer := host("Steam")
+	_steam_room = true
+	return answer
+
+
+func rooms() -> Dictionary[int, String]:
+	return friends
+
+
+func set_friends(rooms: Dictionary[int, String]) -> void:
+	friends = rooms
+	rooms_changed.emit()
+
+
+func join_room(room: int) -> Error:
+	if not friends.has(room):
+		return ERR_CANT_CONNECT
+	joined_room = room
+	return join("steam", "Steam")
+
+
+func is_steam_closed() -> bool:
+	return steam_closed
+
+
+func is_steam_room() -> bool:
+	return _steam_room and _active and _host
 
 
 func can_invite() -> bool:
@@ -83,11 +115,11 @@ func everyone_ready() -> bool:
 
 
 func address() -> String:
-	return "192.168.1.20" if _host else ""
+	return "192.168.1.20" if _host and not _steam_room else ""
 
 
 func away_address() -> String:
-	return away if _host else ""
+	return away if _host and not _steam_room else ""
 
 
 func door() -> UiSession.DoorState:

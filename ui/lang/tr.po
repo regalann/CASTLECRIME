@@ -112,6 +112,12 @@ msgstr "Hiçbir şey duymuyor"
 msgid "MENU_HOST_STEAM"
 msgstr "Steam'de kur"
 
+msgid "MENU_FRIEND_ROOM"
+msgstr "Katıl: %s"
+
+msgid "MENU_STEAM_CLOSED"
+msgstr "Arkadaşlarının odaları için Steam'i aç"
+
 msgid "MENU_INVITE"
 msgstr "Davet et"
 
@@ -219,6 +225,9 @@ msgstr "Kopyalandı, arkadaşına gönder"
 
 msgid "LOBBY_TRY_FRIEND"
 msgstr "Odayı başka bir arkadaşın kursun."
+
+msgid "LOBBY_STEAM_ROOM"
+msgstr "Steam arkadaşların kendi ana menülerinden odana girebilir"
 
 msgid "LOBBY_ALONE"
 msgstr "Arkadaşların bekleniyor"

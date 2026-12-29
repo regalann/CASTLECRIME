@@ -112,6 +112,12 @@ msgstr "Can't hear a thing"
 msgid "MENU_HOST_STEAM"
 msgstr "Host on Steam"
 
+msgid "MENU_FRIEND_ROOM"
+msgstr "Join %s"
+
+msgid "MENU_STEAM_CLOSED"
+msgstr "Open Steam to see your friends' rooms"
+
 msgid "MENU_INVITE"
 msgstr "Invite"
 
@@ -219,6 +225,9 @@ msgstr "Copied, send it to a friend"
 
 msgid "LOBBY_TRY_FRIEND"
 msgstr "Let another friend host."
+
+msgid "LOBBY_STEAM_ROOM"
+msgstr "Your Steam friends can join from their main menu"
 
 msgid "LOBBY_ALONE"
 msgstr "Waiting for friends"
