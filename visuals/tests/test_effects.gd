@@ -372,11 +372,24 @@ func test_a_friend_around_the_eye_turns_clear() -> void:
 		check("gövdenin parçaları bulunamadı", seen.size() > 2)
 		near("%.2f m'deki arkadaşın saydamlığı" % far[0], seen.min(), far[1])
 		near("%.2f m'deki arkadaşın her yeri aynı" % far[0], seen.max(), far[1])
+	# Silindir şapkanın içi, berelinin tepesinden yukarıdadır.
+	eye.global_position = view.global_transform * view.rig.head_top(BodyStretch.HEAD + 0.32)
+	for case: Array in [["hat_beanie", 0.0], ["hat_top", 1.0]]:
+		(view as ThiefView).set_hat(case[0])
+		await get_tree().create_timer(BodyFade.TIME * 2.0).timeout
+		near("%s: tepesinin 32 cm üstünden bakana saydamlığı" % case[0], (clearness.call(view) as Array).max(), case[1])
 	eye.reparent(own)
 	eye.global_position = own_view.global_transform * own_view.rig.head_top(0.16)
 	await get_tree().create_timer(BodyFade.TIME * 2.0).timeout
 	near("kendi gövdesi saydamlaştı", (clearness.call(own_view) as Array).max(), 0.0)
 	eye.free()
+
+## İtilenin hız çizgisi, kırığı, yıldızı kendi gözünün birkaç santim önünden de geçer; orada ekranı kaplamaz.
+func test_nothing_flat_covers_the_eye() -> void:
+	for paint: StandardMaterial3D in [Particles.glow(Color(1, 1, 1, 0.8)), Particles.glow(Color.WHITE), Particles.matte(Color.WHITE)]:
+		check("gözün dibinde silinmiyor", paint.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED)
+		check("silinmesi kameranın kestiği yerden önce bitmiyor", paint.distance_fade_min_distance > 0.09)
+		check("bir adım ötede de soluk", paint.distance_fade_max_distance < 1.0)
 
 func test_only_flying_loot_leaves_a_trail() -> void:
 	var loot: Loot = _in_group(Loot.new(), LootGlints.GROUP)
