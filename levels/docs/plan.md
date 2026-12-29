@@ -28,6 +28,22 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 | [9. Simyacı Şatosu](castle_09.svg) | Basamak basamak kayan plan, altta mahzen, üstte gözlemevi | Mahzen ve laboratuvar sisli; hazinede sandıklardan biri ısırır |
 | [10. Ejderha Şatosu](castle_10.svg) | Üç katlı salonu saran iki halka | Hazineye kalın sesli kapıdan veya boy ölçer kapıdan (anahtarı sahibin odasında) |
 
+## Üs
+
+[Eski Değirmen](hideout.svg) iki soygun arasında gezilen evdir ([docs/us.md](../../docs/us.md)). Değirmen (12 x 12 m, 11,75 m yüksek) ile oyun köşesi tek mekândır, beş kişinin bütün boyunu alan 7,25 m'lik dev orada dik gezer. Alçak atölye tezgâh ile aletlerin, üstündeki yatakhane yatakların yeridir; yatakhanenin kırık korkuluğundan değirmene atlanır. Avlunun çiti alçaktır, ardında 12 m yüksek görünmez duvar vardır; arabanın çıktığı yerde çit yoktur, duvar yine vardır. Değirmenin dişlileri için ortada 1,4 m yarıçaplı daire, kanatlar için kulenin güney yüzü boştur.
+
+Her durak bir `STATION` noktasıdır: +Z oyuncunun durduğu yana bakar, `settings.size` ayrılan yerdir (en, derinlik; duvardakilerde en, boy). Masa ve rafta konum üst yüzün ortasıdır, mobilya `model` alanındadır; duvarda konum ayrılan yerin ortasıdır. O yere başka mobilya konmaz (`tests/test_hideout.gd`).
+
+| `tag` | Yeri | `size` | Ek ayar |
+|---|---|---|---|
+| `map` | Değirmende, kapının tam karşısındaki masa | 2,4 x 1,2 | |
+| `bench` | Atölyenin tezgâhı | 2,0 x 0,6 | |
+| `rack` | Atölyede, avlu kapısının yanındaki raf | 2,2 x 0,35 | |
+| `dart` | Oyun köşesinin kuzey duvarı; 1,73 m yükseklik tahtanın ortası | 1,6 x 1,6 | `line`: atış çizgisinin duvara uzaklığı, 2,37 m |
+| `cards` | Oyun köşesinin ortasındaki masa | 1,2 x 1,2 | `seats`: dört sandalyenin yeri, oyun sırasıyla (saat yönünün tersi) |
+| `trophies` | Oyun köşesinin doğu duvarı | 3,2 x 2,4 | |
+| `hats` | Değirmende, giriş kapısının yanı | 1,9 x 0,8 | |
+
 ## Noktalar
 
 ```gdscript
@@ -48,6 +64,7 @@ for m in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
 | `LIGHT` | `torch`, `chandelier`, `fireplace` | Konum alevin yeridir, +Z odaya bakar |
 | `OWNER_BED` | `owner` | Konum yatağın ayak ucudur; yatak `model` alanındadır |
 | `PATROL`, `PLAYER_SPAWN`, `CELL` | | Konum ve yön |
+| `STATION` | Durağın adı (yukarıda) | `settings.size`, masa ve rafta `model`; yalnızca üste vardır |
 
 `zone` ve `path` şatonun eksenlerindedir, noktaya göre değildir.
 
