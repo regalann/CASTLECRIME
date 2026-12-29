@@ -42,19 +42,14 @@ var _spot: Node3D
 var _lid: Node3D
 var _who: Node3D
 var _eye_line := 0.0          # m, perdede gözlerin yüksekliği
-var _neck := Node3D.new()
+var _neck: ThiefHead          # boynu; gözleri EYES yukarıdadır
 var _voice := Node3D.new()    # konuşma çizgilerinin yeri; sandıkta tahtalara girmesin diye küçük ve yüksektedir
-var _hat: Node3D
-var _hat_top := 0.0           # m, şapkanın baştan yukarıda kalan boyu
-var _face: FaceParts
 var _way := Spring.new(3.0, 0.5)
 var _afraid := false          # uyanık sahip dibinde
 var _glance := Vector2.ZERO
 var _next_glance := 0.0
 var _next_blink := 1.0
 var _clock := 0.0
-
-static var _mesh: ArrayMesh
 
 ## `spot` saklanma yeri, `who` içindeki, `thief` onun görüntüsü.
 static func put(spot: Node3D, who: Node3D, thief: ThiefView) -> PeekingHead:
@@ -73,26 +68,13 @@ func _dress(thief: ThiefView) -> void:
 	var size := BodyStretch.head_height(tall) / BodyStretch.HEAD
 	_eye_line = minf(tall - BodyTuning.EYE_BELOW_TOP, (HideSpot.STYLES[&"curtain"].eye as Vector3).y)
 	scale = Vector3.ONE * size
+	_neck = ThiefHead.make(thief.hat)
 	_neck.position.y = -EYES
 	add_child(_neck)
 	if _tag == &"chest":
 		_voice.scale = Vector3.ONE * 0.7
 		_voice.position.y = 0.14
 	_neck.add_child(_voice)
-	var skin := MeshInstance3D.new()
-	skin.mesh = head_mesh()
-	_neck.add_child(skin)
-	# Göz kapaklarını ve ağzı animation/ çizer; tek kemikli bir iskelet onlara yeter.
-	var bone := Skeleton3D.new()
-	bone.add_bone("Head")
-	_neck.add_child(bone)
-	_face = FaceParts.attach(bone, Vector3(0.075, EYES, 0.162), Vector3(0.062, 0.072, 0.052), Color("c98a63"),
-			Vector3(0.01, 0.072, 0.166), Vector3(0.055, 0.045, 0.012))
-	if thief.hat != "":
-		_hat = (load("res://assets/characters/%s.glb" % thief.hat) as PackedScene).instantiate()
-		_hat.position.y = BodyStretch.HEAD
-		_neck.add_child(_hat)
-		_hat_top = ItemCatalog.bounds(_hat).end.y
 	for part: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
 		part.visibility_range_end = FAR
 	_way.reset(_hidden())
@@ -124,7 +106,7 @@ func _process(delta: float) -> void:
 	_next_blink -= delta
 	if _next_blink < -SHUT:
 		_next_blink = randf_range(BLINK.x, BLINK.y)
-	_face.express(1.0 if _next_blink < 0.0 else 0.0, absf(sin(_clock * CHATTER)) if talking else 0.0)
+	_neck.face.express(1.0 if _next_blink < 0.0 else 0.0, absf(sin(_clock * CHATTER)) if talking else 0.0)
 	VoiceLines.of(_voice, _who).talking = talking and is_out()
 
 func _move(delta: float) -> void:
@@ -132,11 +114,11 @@ func _move(delta: float) -> void:
 	if _afraid:
 		position.x += sin(_clock * 57.0) * SHIVER
 	visible = _tag == &"chest" or position.z > GONE
-	if _hat and _tag == &"chest" and _hat_top > 0.0:
+	if _neck.hat and _tag == &"chest":
 		# Şapkası kapağın altında ezilir; eğilenin şapkası da ağızdan taşmaz.
 		var top := RIM - 0.04 if state & HideSpot.HOLDING else ROOF.x + ROOF.y * absf(_lid.rotation.x if _lid else 0.0)
 		var room := top - position.y - (BodyStretch.HEAD - EYES) * scale.y
-		_hat.scale.y = clampf(room / (_hat_top * scale.y), 0.12, 1.0)
+		_neck.hat.scale.y = clampf(room / (_neck.hat_height * scale.y), 0.12, 1.0)
 
 ## Baktığı nokta, dünyada: önce uyanık sahip, sonra yanına gelen arkadaşı. Kimse yoksa INF.
 func _watch() -> Vector3:
@@ -168,48 +150,3 @@ func _look(point: Vector3, delta: float) -> void:
 	var nod := NARROW if _tag == &"chest" and not state & (HideSpot.AJAR | HideSpot.OPENED) else TURN.x
 	rotation.x = lerp_angle(rotation.x, clampf(_glance.x, -nod, nod), turn)
 	rotation.y = lerp_angle(rotation.y, clampf(_glance.y, -TURN.y, TURN.y), turn)
-
-## Hırsız modelinin yalnızca başı, boynunun üstünden. Bütün başlarda ortaktır.
-static func head_mesh() -> ArrayMesh:
-	if _mesh:
-		return _mesh
-	var model := ThiefView.MODEL.instantiate()
-	var bones: Skeleton3D = model.find_children("*", "Skeleton3D")[0]
-	var body: MeshInstance3D = bones.get_node(^"Body")
-	var neck := bones.get_bone_global_rest(bones.find_bone(&"Head")).origin
-	var bind := -1
-	for i in body.skin.get_bind_count():
-		if body.skin.get_bind_name(i) == &"Head":
-			bind = i
-	_mesh = ArrayMesh.new()
-	for surface in body.mesh.get_surface_count():
-		var arrays := body.mesh.surface_get_arrays(surface)
-		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-		var owners: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
-		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
-		var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var per := owners.size() / points.size()
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var kept := 0
-		for t in range(0, corners.size(), 3):
-			var whole := true
-			for k in 3:
-				var share := 0.0
-				for w in range(corners[t + k] * per, corners[t + k] * per + per):
-					share += weights[w] if owners[w] == bind else 0.0
-				whole = whole and share > 0.5
-			if not whole:
-				continue
-			kept += 1
-			for k in 3:
-				tool.set_normal(normals[corners[t + k]])
-				tool.set_uv(uvs[corners[t + k]])
-				tool.add_vertex(points[corners[t + k]] - neck)
-		if kept:
-			tool.commit(_mesh)
-			_mesh.surface_set_material(_mesh.get_surface_count() - 1, body.mesh.surface_get_material(surface))
-	model.free()
-	return _mesh

@@ -25,6 +25,19 @@ static func paint() -> StandardMaterial3D:
 		m.roughness = 0.9
 		return m)
 
+## Aynı süsten çok sayıda; hepsi tek seferde çizilir, gölge düşürmez.
+static func many(mesh: Mesh, spots: Array[Transform3D]) -> MultiMeshInstance3D:
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = MultiMesh.new()
+	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	node.multimesh.mesh = mesh
+	node.multimesh.instance_count = spots.size()
+	for i in spots.size():
+		node.multimesh.set_instance_transform(i, spots[i])
+	node.material_override = paint()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
 func triangle(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 	var p := place * a
 	var q := place * b

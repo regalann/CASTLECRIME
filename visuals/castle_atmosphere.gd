@@ -140,6 +140,8 @@ func dress(castle: Level, day: int) -> void:
 	var lamp_spots: Array[Vector3] = []
 	for m in lamps:
 		lamp_spots.append(castle.to_local(m.global_position))
+	for crown in Treasury.crowns(castle.layout):
+		lamp_spots.append(crown.origin)
 	for spot in fill_spots(castle.layout.rooms, lamp_spots):
 		lights.add_lamp(&"fill", castle.global_transform * Transform3D(Basis.IDENTITY, spot))
 	# Işık noktası olmayan şato karanlık kalmasın.
@@ -149,13 +151,15 @@ func dress(castle: Level, day: int) -> void:
 				var center := r.rect.get_center()
 				lights.add_lamp(&"chandelier", castle.global_transform * Transform3D(Basis.IDENTITY, Vector3(center.x, r.floor_y() + minf(r.height - 0.6, 4.4), center.y)))
 
-## Şatonun planına bakarak eklenenler: kirişler, flamalar, halılar, avlunun bitkisi, kuleler, gece canlıları, ayak izleri,
-## pencerelerden süzülen ay ve kımıldayan süsler.
+## Şatonun planına bakarak eklenenler: kirişler, flamalar, hazine odası, halılar, afişler, avlunun bitkisi, kuleler,
+## gece canlıları, ayak izleri, pencerelerden süzülen ay ve kımıldayan süsler.
 func _furnish(castle: Level) -> void:
 	skyline = CastleSkyline.new()
 	var prints := Footprints.new()
 	prints.zones = zones
-	for part: Node3D in [CastleLedges.new(), StairBacks.new(), WallHangings.new(), FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), skyline, prints]:
+	var riches := Treasury.new()
+	riches.lights = lights
+	for part: Node3D in [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), WantedPosters.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), skyline, prints]:
 		_dressing.add_child(part)
 		part.global_transform = castle.global_transform
 		part.call(&"setup", castle.layout, theme)

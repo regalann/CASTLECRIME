@@ -1,0 +1,131 @@
+class_name Treasury
+extends Node3D
+## Hazine odalarının zenginliği: zeminde şatonun armasını taşıyan altın kakma, duvarların tepesinde saçaklı kadife,
+## yüksek tavanda mumlu dev taç, kapının dışında altın taç. Çarpışmaları yoktur, yerlerini plandan bulur.
+
+const CELL := LevelLayout.CELL
+const ROOMS: Array[StringName] = [&"treasury", &"vault"]
+const SEAL := 5.2             # m, kakmanın en büyük çapı
+const FROM_WALL := 0.75       # m, kakmayla duvarın ortası arasında
+const OFF_CENTER := 1.6       # m, vitrin odanın ortasına bu kadar yakınsa kakma onun altına alınır
+const STAND := &"furniture/pedestal"
+const CORNICE := 0.52         # m, duvarın tepesindeki taşın ortadan çıkıntısı
+## Kadifenin asıldığı yükseklik ve boyunun katı: tavanı açık yerde, tavanın altında.
+const HIGH := Vector2(3.88, 1.0)
+const LOW := Vector2(3.50, 0.64)
+const SIGN := Vector3(0.0, 3.33, 0.50)
+const CROWN_AT := 2.30        # m, tavandan avizenin çemberine
+
+## Alevleri ve ışığı koyar.
+var lights: CastleLights
+
+func setup(layout: LevelLayout, theme: CastleTheme) -> void:
+	var velvet := theme.rug if theme.rug.a > 0.0 else theme.cloth
+	for spot in seals(layout):
+		add_child(_seal(spot, velvet, theme.emblem))
+	var spots := crowns(layout)
+	add_child(LowPoly.many(TreasuryMesh.swag(velvet), swags(layout)))
+	add_child(LowPoly.many(TreasuryMesh.door_crown(), signs(layout)))
+	add_child(LowPoly.many(TreasuryMesh.crown(velvet, CROWN_AT - TreasuryMesh.TOP), spots))
+	for spot in spots:
+		lights.add_lamp(&"crown", global_transform * spot)
+		var flames: Array[Vector3] = []
+		for wick in TreasuryMesh.wicks():
+			flames.append(global_transform * spot * wick)
+		lights.add_flames(flames, 0.24)
+
+static func rooms(layout: LevelLayout) -> Array[LevelLayout.Room]:
+	return layout.rooms.filter(func(room: LevelLayout.Room) -> bool: return room.id in ROOMS)
+
+## Kakmaların yerleri; ölçeği çapıdır. Arma, kapıdan girene düz durur.
+static func seals(layout: LevelLayout) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for room in rooms(layout):
+		var middle := room.rect.get_center()
+		for p in layout.pieces:
+			var at := Vector2(p.pos.x, p.pos.z)
+			if p.room == room.id and p.model == STAND and at.distance_to(middle) < OFF_CENTER:
+				middle = at
+		var free := (middle - room.rect.position).min(room.rect.end - middle)
+		var wide := minf(SEAL, (minf(free.x, free.y) - FROM_WALL) * 2.0)
+		var spot := Vector3(middle.x, room.floor_y() + LevelLayout.FLOOR_TOP + FloorRugs.OVER_FLOOR, middle.y)
+		out.append(Transform3D(Basis(Vector3.UP, _way_in(layout, room, spot)).scaled(Vector3(wide, 1.0, wide)), spot))
+	return out
+
+## Odanın ilk kapısının yönü, dik açıya yuvarlanmış.
+static func _way_in(layout: LevelLayout, room: LevelLayout.Room, from: Vector3) -> float:
+	for o in layout.openings:
+		if o.edge == LevelLayout.Edge.DOOR and room.id in [o.a, o.b]:
+			return snappedf(atan2(o.pos.x - from.x, o.pos.z - from.z), PI / 2.0)
+	return 0.0
+
+## Dev taçların yerleri, çemberlerinin altı: yalnızca iki katlı odada, boşluğun ortasında.
+static func crowns(layout: LevelLayout) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for room in rooms(layout):
+		if room.voids.is_empty():
+			continue
+		var gap := Rect2(Vector2(room.voids[0].y, room.voids[0].z), Vector2.ONE)
+		for cell in room.voids:
+			gap = gap.merge(Rect2(cell.y, cell.z, 1.0, 1.0))
+		var middle := gap.get_center() * CELL
+		out.append(Transform3D(Basis.IDENTITY, Vector3(middle.x, room.floor_y() + room.height - CROWN_AT, middle.y)))
+	return out
+
+## Kapıların öteki odaya bakan yüzünde, kemerin üstü.
+static func signs(layout: LevelLayout) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for face in CastleWalls.faces(layout):
+		if face.back and face.back.id in ROOMS and layout.edges[face.key] == LevelLayout.Edge.DOOR:
+			out.append(face.at.translated_local(SIGN))
+	return out
+
+## Kadifelerin yerleri: her duvarın iki köşe arasında kalan boyu eşit bölünür.
+static func swags(layout: LevelLayout) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	var walls: Dictionary[Array, CastleWalls.Face] = {}
+	for face in CastleWalls.faces(layout):
+		if face.front and face.front.id in ROOMS and face.key.x == face.front.level:
+			walls[_place_of(face.at)] = face
+	for place in walls:
+		var at := walls[place].at
+		if walls.has(_place_of(at.translated_local(Vector3.LEFT * CELL))):
+			continue
+		var last := at
+		while walls.has(_place_of(last.translated_local(Vector3.RIGHT * CELL))):
+			last = last.translated_local(Vector3.RIGHT * CELL)
+		var from := -CELL / 2.0 + _corner(walls, at, -1.0)
+		var to := at.origin.distance_to(last.origin) + CELL / 2.0 - _corner(walls, last, 1.0)
+		var count := maxi(roundi((to - from) / TreasuryMesh.SPAN), 1)
+		var wide := (to - from) / count
+		for i in count:
+			var x := from + wide * (i + 0.5)
+			var hung := _hung_at(walls[place].front, at * Vector3(x, 0.0, CELL / 2.0))
+			out.append(at * Transform3D(Basis.from_scale(Vector3(wide / TreasuryMesh.SPAN, hung.y, 1.0)), Vector3(x, hung.x, CORNICE)))
+	return out
+
+static func _place_of(at: Transform3D) -> Array:
+	return [Vector3i(at.origin.round()), Vector3i(at.basis.z.round())]
+
+## Duvarın `side` ucunu (-1 sol, 1 sağ) öteki duvar kesiyorsa onun eni, yoksa 0.
+static func _corner(walls: Dictionary[Array, CastleWalls.Face], at: Transform3D, side: float) -> float:
+	var next := at * Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(side * CELL / 2.0, 0.0, CELL / 2.0))
+	return CORNICE if walls.has(_place_of(next)) else 0.0
+
+static func _hung_at(room: LevelLayout.Room, at: Vector3) -> Vector2:
+	return HIGH if room.voids.has(Vector3i(room.level + 1, floori(at.x / CELL), floori(at.z / CELL))) else LOW
+
+func _seal(spot: Transform3D, enamel: Color, emblem: StringName) -> MeshInstance3D:
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("../materials/seal.gdshader")
+	paint.set_shader_parameter(&"enamel", enamel)
+	paint.set_shader_parameter(&"gold", TreasuryMesh.GOLD)
+	paint.set_shader_parameter(&"emblem", load("res://visuals/materials/emblems/%s.svg" % emblem))
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2.ONE
+	var node := MeshInstance3D.new()
+	node.mesh = sheet
+	node.material_override = paint
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.transform = spot
+	return node

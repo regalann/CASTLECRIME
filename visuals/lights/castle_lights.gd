@@ -12,6 +12,8 @@ const KINDS: Dictionary[StringName, Dictionary] = {
 	&"candle": { "range": 5.0, "energy": 0.9, "offset": Vector3(0, 0.15, 0), "flame": 0.0, "embers": 0, "shadow": false },
 	# Kaynağı görünmez: yüksek odanın üst yarısına vuran ışık. Gölge düşürmez, gölge hakkı gerçek lambalara kalır.
 	&"fill": { "range": 7.0, "energy": 1.5, "offset": Vector3.ZERO, "flame": 0.0, "embers": 0, "shadow": false },
+	# Hazine odasının dev taç avizesi; mumlarını odayı süsleyen dizer.
+	&"crown": { "range": 11.0, "energy": 3.0, "offset": Vector3(0, -0.9, 0), "flame": 0.0, "embers": 0, "shadow": false },
 	&"lantern": { "range": 6.5, "energy": 1.3, "offset": Vector3(0, 0.1, 0.1), "flame": 0.0, "embers": 0 },
 }
 const SORT_INTERVAL := 0.25
@@ -81,13 +83,22 @@ func add_lamp(tag: StringName, place: Transform3D) -> void:
 		flame.position = kind.flame_at
 		flame.scale = Vector3.ONE * float(kind.flame)
 		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		flame.set_instance_shader_parameter(&"phase", phase)
 		root.add_child(flame)
 	if kind.embers > 0:
 		var sparks := _embers(kind.embers, kind.flame)
 		sparks.position += kind.flame_at
 		root.add_child(sparks)
 	_sort_in = 0.0
+
+## Kendi ışığı olmayan küçük alevler, dipleri `spots` noktalarında (dünya).
+func add_flames(spots: Array[Vector3], size: float) -> void:
+	var places: Array[Transform3D] = []
+	for spot in spots:
+		places.append(Transform3D(Basis.from_scale(Vector3.ONE * size), spot))
+	var node := LowPoly.many(_quad, places)
+	node.material_override = _flame
+	node.top_level = true
+	add_child(node)
 
 func _process(delta: float) -> void:
 	if _theme == null:

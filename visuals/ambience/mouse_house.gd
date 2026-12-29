@@ -78,7 +78,7 @@ static func place(layout: LevelLayout, castle: StringName) -> Transform3D:
 	var taken: Dictionary[LevelLayout.Room, Array] = {}
 	for face in CastleWalls.faces(layout):
 		var room := face.front
-		if face.model not in WALLS or CastleWalls.is_outdoors(room) or room.dead_end or room.id == &"treasury" or face.key.x != room.level:
+		if face.model not in WALLS or CastleWalls.is_outdoors(room) or room.dead_end or room.id in Treasury.ROOMS or face.key.x != room.level:
 			continue
 		var at := face.at * Transform3D(Basis.IDENTITY, Vector3(0, LevelLayout.FLOOR_TOP, SKIRTING))
 		if layout.points.any(func(p: LevelLayout.Point) -> bool: return p.kind == LevelMarker.Kind.HAZARD and (p.room == room.id or p.zone.grow(0.5).has_point(at.origin))):
