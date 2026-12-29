@@ -42,8 +42,9 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 36 | `ag` | düzeltildi (PR 161) | Ağ testleri bağlantı noktasını rastgele seçiyor, `Net.host` sonucuna bakmıyor. Nokta başka bir programdaysa oda kurulmuyor, test bir dakika bekleyip "beş kişi içeride" diye kalıyor. Yalnızca testte. | Ağ testlerini beşer beşer yan yana çalıştırmak, 300 odada bir |
 | 37 | `seslisohbet` | düzeltildi (PR 162) | Ayarlardan mikrofonunu kapatıp açan oyuncuyu, o odada daha önce konuştuğu süre kadar kimse duymuyordu: ses paketlerinin sayacı baştan başlıyor, dinleyen onları geç kalmış sayıp atıyordu. `2f8e851` paketinde ve öncekilerde var. | `tests/trial.sh 1 --talk` |
 | 38 | `seslisohbet` | düzeltildi (PR 162) | Susan arkadaş, HUD'da ve başındaki ses çizgilerinde bir sonraki cümlesini bitirene kadar konuşuyor görünebiliyordu: "sustu" haberi yolda kaybolabilen tek bir paketti. | `tests/trial.sh 1 --talk --bad-net` |
-| 39 | `ag` | açık | Alınıp hemen atılan eşya, interneti o an bir iki saniye takılan arkadaşta havada asılı kalıyor ve bir daha düzelmiyor. Eşyanın durduğu yer "alındı" ve "bırakıldı" haberlerinden ayrı kanaldan gittiği için onlardan önce varabiliyor, geç işlenen "alındı" da onu siliyor. | Eşya atılırken host'tan giden olay paketlerini 2 saniye düşürmek: 6 atışın 6'sı |
+| 39 | `ag` | düzeltildi (PR 168) | Alınıp hemen atılan eşya, interneti o an bir iki saniye takılan arkadaşta havada asılı kalıyor ve bir daha düzelmiyor. Eşyanın durduğu yer "alındı" ve "bırakıldı" haberlerinden ayrı kanaldan gittiği için onlardan önce varabiliyor, geç işlenen "alındı" da onu siliyor. | Eşya atılırken host'tan giden olay paketlerini 2 saniye düşürmek: 6 atışın 6'sı |
 | 40 | `gorseller` | açık | Birinin başına çuval inerken oda kapanırsa günlüğe birkaç hata yazılıyor (`bagged_thief.gd`, `!is_inside_tree()`). Oyuncu bir şey görmez. | Biri yakalandığı anda odayı kapatmak |
+| 41 | `ag` | açık | Oyunu ilk kez açan yavaş bilgisayar, şatoyu ilk çizerken 10 saniyeden uzun donarsa odadan düşüyor; odayı kuran donarsa arkadaşı hiç giremiyor. Yayın masası Wine'da buldu. | `tests/trial.sh 1 --players=2 --slow=20` |
 
 ## Elle yapılan denemeler
 
@@ -99,5 +100,9 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | `e4f035b` | Beş ayrı ev, sanal ağın bağdaştırıcısı soygunun ortasında 6 saniye kapalı: odayı kuranda, sonra bir konukta | Kimse düşmedi, beş makine aynı. |
 | 29 Aralık | `1ada83f` | İki ayrı ev, arkadaş oda kurulmadan 6 saniye önce katılmaya çalıştı | Oda açılınca kendiliğinden girdi. |
 | 29 Aralık | `1ada83f` | Kötü internette 5 ve 8. şatolar, ikişer gece: biri çöküp döndü, biri soygunun ortasında, biri sonuç ekranında, biri varış sahnesinde girdi | 9. şatoda atılan süt bir oyuncuda havada kaldı (39). Gerisi beş makinede aynı. |
+| 29 Aralık | `5177f6c` | Bütün bir akşam konuşarak: oyunlar kapanmadan on iki gece, on şato (`--nights=12 --wins --talk`) | Kimse düşmedi, her gece temiz başladı, herkes birbirini duydu, beş makine aynı. |
+| 29 Aralık | `3140204` | On şatonun hepsi konuşarak, Windows paketinden önce; 8 ve 9. şatolar kötü internette, biri çöküp döndü, ikisi sonradan girdi | Hata yok, beş makine aynı. Atılıp duran eşya herkeste aynı yerde. |
+| 29 Aralık | `3140204` + PR 169 | Ev sahibinin feneri resimle, 1. şato: sandıktan, dolaptan, yataktan, perdeden, kapalı kapının ardından; hem Vulkan'la hem eski kartların çizicisiyle (`--rendering-method gl_compatibility`) | Sahneler doğru, ilk çizilişte derlenen bir şey yok. |
+| 29 Aralık | `1669815` | On şatonun hepsi konuşarak | Hata yok, beş makine aynı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
