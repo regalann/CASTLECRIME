@@ -15,6 +15,10 @@ const PENDULUM_TIME := 3.7      # sn, 3,4 m'lik sarkacın gidip gelmesi
 const PENDULUM_SWING := 0.20    # rad
 const WHEEL_TIME := 9.0
 const WHEEL_SWING := 0.5
+## Değirmenin içinde kanatlarla dönen parçalar: [eksen, kanat bir tur atarken attığı tur].
+const MILLWORK: Dictionary[StringName, Array] = {
+	&"wind_shaft": [Vector3.BACK, 1.0], &"main_shaft": [Vector3.UP, 2.0], &"lay_shaft": [Vector3.RIGHT, -6.0], &"runner_stone": [Vector3.UP, 3.0],
+}
 ## Kazanların rengi, yerlerine göre sırayla.
 const BREWS: Array[Color] = [Color("7dff4a"), Color("c46bff"), Color("ff8a3c"), Color("4affd2")]
 const STEAM := Color(0.92, 0.95, 1.0, 0.30)
@@ -41,6 +45,8 @@ class Gear:
 var _gears: Array[Gear] = []
 ## Düğüm -> [süre, genlik].
 var _swinging: Dictionary[Node3D, Array] = {}
+## Düğüm -> MILLWORK satırı.
+var _millwork: Dictionary[Node3D, Array] = {}
 var _hour_hands: Array[Node3D] = []
 var _minute_hands: Array[Node3D] = []
 var _minutes_left := Tuning.HEIST_TIME / 60.0
@@ -85,6 +91,12 @@ func setup(castle: Node3D, lights: CastleLights) -> void:
 				_glitter(piece, Vector3(1.5, 0.5, 1.5), 20)
 			&"gold_pile_small":
 				_glitter(piece, Vector3(0.6, 0.2, 0.6), 6)
+			&"mill_gears", &"millstones":
+				for part in MILLWORK:
+					var turning := piece.find_child(part, true, false) as Node3D
+					if turning:
+						_still_shadow(turning)
+						_millwork[turning] = MILLWORK[part]
 			&"getaway_van":
 				var van := VanBody.new()
 				add_child(van)
@@ -95,6 +107,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	for gear in _gears:
 		gear.node.rotation.z = gear.start + gear.way * TAU * fposmod(_time * TEETH_PER_SECOND / gear.teeth, 1.0)
+	for part in _millwork:
+		part.basis = Basis(_millwork[part][0], MillHouse.angle(_time) * float(_millwork[part][1]))
 	for part in _swinging:
 		var swing := _swinging[part]
 		part.rotation.z = sin(_time * TAU / float(swing[0])) * float(swing[1])

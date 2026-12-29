@@ -388,7 +388,7 @@ func test_a_friend_around_the_eye_turns_clear() -> void:
 func test_nothing_flat_covers_the_eye() -> void:
 	for paint: StandardMaterial3D in [Particles.glow(Color(1, 1, 1, 0.8)), Particles.glow(Color.WHITE), Particles.matte(Color.WHITE)]:
 		check("gözün dibinde silinmiyor", paint.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED)
-		check("silinmesi kameranın kestiği yerden önce bitmiyor", paint.distance_fade_min_distance > 0.09)
+		check("silinmesi kameranın kestiği yerden önce bitmiyor", paint.distance_fade_min_distance >= Particles.CLIP)
 		check("bir adım ötede de soluk", paint.distance_fade_max_distance < 1.0)
 
 func test_only_flying_loot_leaves_a_trail() -> void:
