@@ -553,6 +553,12 @@ msgstr "Sit"
 msgid "ACTION_STAND"
 msgstr "Get up"
 
+msgid "ACTION_WEAR"
+msgstr "Wear"
+
+msgid "ACTION_THROW_DART"
+msgstr "Throw"
+
 msgid "ACTION_PULL"
 msgstr "Pull"
 
@@ -718,6 +724,12 @@ msgstr "no room left in the van"
 msgid "BLOCK_SEAT_TAKEN"
 msgstr "taken"
 
+msgid "BLOCK_DART_TURN"
+msgstr "your friend is throwing"
+
+msgid "BLOCK_BEHIND_LINE"
+msgstr "step behind the line"
+
 msgid "HIDE_CHEST"
 msgstr "chest"
 
@@ -756,6 +768,36 @@ msgstr "snow chains"
 
 msgid "CARD_CHAIR"
 msgstr "chair"
+
+msgid "HAT_BEANIE"
+msgstr "beanie"
+
+msgid "HAT_BOWLER"
+msgstr "bowler hat"
+
+msgid "HAT_TOP"
+msgstr "top hat"
+
+msgid "HAT_BANDANA"
+msgstr "bandana"
+
+msgid "HAT_PROPELLER"
+msgstr "propeller hat"
+
+msgid "DARTS"
+msgstr "darts"
+
+msgid "BOARD_CARDS"
+msgstr "cards"
+
+msgid "DARTS_3"
+msgstr "three darts"
+
+msgid "DARTS_2"
+msgstr "two darts"
+
+msgid "DARTS_1"
+msgstr "last dart"
 
 msgid "ITEM_MILK"
 msgstr "milk"

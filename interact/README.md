@@ -43,6 +43,7 @@ Test: `tests/run.sh interact/`
   - **Alet rafı:** her basışta geceye bir alet alınır. Alınan, kamyonetin şoför yanındaki rafta belirir; orada E geri koyar, parası döner.
   - **Şoför kapısı** ekibi yola çıkarır (E 1,5 saniye basılı).
   - **Kâğıt masası:** E oturtur ve kaldırır, kalkan oturmadan önce durduğu yere döner. Oturan itilmez, başka bir şeye uzanmaz. Misafir hayvan yerini oyuncuya bırakır.
+  - **Dart:** çizginin arkasında E üç ok verir, sol tık atar. Ok nişan noktasının gösterdiği yöne gider, düşer; el boya göre titrer. Üç ok bitince el kara tahtaya geçer ve sıra boşalır. Uzaklaşan, oturan, odadan çıkan ya da 45 saniye atmayan sırayı bırakır, yarım eli sayılmaz. Önüne geçen arkadaş sersemler.
 - **Üsten getirilen aletler** şatoda aynı rafta durur, cüce de yetişir. Alet işe yarayınca ertesi geceye kalmaz: yem yere konunca, örtü asılınca, ıslak bez taşıyanını siste ilk kez koruyunca. Örtü ve bez o gece kullanılmaya devam eder. Unutulan ya da düşürülen alet harcanmış sayılmaz.
 - **Özel eşyalar** (`HideoutCatalog.TREASURES`, `level_treasure` grubundaki noktalar) küçük eşya gibi cebe girer, değeri 0'dır. Arabaya konunca `item_secured` değil `hideout_treasure_secured` yayılır. Üste zaten olan o şatoda görünmez.
 - **Taşıma kayışı** büyük eşyanın yavaşlatmasını azaltır (`InteractRules.felt_mass`).
@@ -61,6 +62,9 @@ Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler
 | `van_door.gd` | Şoför kapısı: günü bitirmek, üste yola çıkmak |
 | `stations.gd` | Üssün duraklarını dizer, kasayı dinler; götürülen aletleri şatoda kamyonetin rafına koyar |
 | `card_seats.gd`, `seat_piece.gd` | Kâğıt masasının sandalyeleri; kimin oturduğunu `CardTable.view.seats` söyler |
+| `darts.gd`, `dart_board.gd` | Dart: sıra, atış, puan (`DartFace.score`). Okun yolu `DartFlight`'tandır; saplanınca `stuck(yer, puan)` yayılır |
+| `hat_piece.gd` | Şapka askısı: E ile takılır, askı eksilmez. Seçimi `Net.players[...].hat` tutar (`hat_requested`) |
+| `score_board.gd` | Oyun köşesinin kara tahtası (`scores` durağı): dartın en iyi elleri, kâğıtta kazanılan eller |
 | `station_piece.gd`, `map_piece.gd`, `bench_piece.gd`, `rack_piece.gd`, `packed_piece.gd` | Durakların üstündekiler: maket, geliştirme, raftaki örnek, kamyonetteki alet |
 | `pranks.gd` | Arkadaşı eşyayla sersemletmek, boş elle itmek; tutulan kapağın sonu |
 | `item_catalog.gd` | Etiketten model ve ağırlık. `assets/loot/<etiket>.glb` varsa satır gerekmez |

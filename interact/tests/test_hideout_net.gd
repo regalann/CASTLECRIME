@@ -21,11 +21,24 @@ func _touch(id: int, key: StringName) -> void:
 	await link.ask(id, &"interact", [key])
 	await _wait(0.2)
 
+## Atış çizgisinin arkasında, ortaya bakar.
+func _throw_from() -> Vector3:
+	var board := hub.darts.global_transform
+	return Vector3(0.0, 0.08, 0.0) + (board * Vector3(0.0, 0.0, 2.6)) * Vector3(1.0, 0.0, 1.0)
+
 func test_from_the_hideout_to_the_castle() -> void:
+	var ahead := -hub.darts.global_basis.z
+	stage.spawner.bodies[1].teleport(_throw_from())
+	await _wait(0.2)
+	hub.request_interact(1, &"dart")
+	hub.request_use(1, ahead)
 	var a := await _join("Ada")
 	check("istemci üsse girdi", a != 0)
 	if a == 0:
 		return
+	var first := InteractBot.darts_in(stage)
+	check("host attı: %s" % [first], first[0] == 1 and first[1] > 0 and first[3].size() == 1)
+	equal("gelen duvardaki oku görür", await link.ask(a, &"darts"), first)
 	await _agree("girince", a, [0, 1000, 3, {}, [&"", &"", &"", &"", &""]])
 	await _touch(a, &"map:1")
 	await _touch(a, &"map:5")   # daha açılmadı
@@ -48,6 +61,17 @@ func test_from_the_hideout_to_the_castle() -> void:
 	await link.ask(a, &"interact", [&"seat:1"])
 	await _wait(0.4)
 	equal("istemci kalktı", [InteractBot.seat_in(stage, a), await link.ask(a, &"seat_of", [a])], [[-1, false], [-1, false]])
+
+	# Dart: istemci atar, ok iki makinede de aynı yere saplanır.
+	Net.movement.teleport(a, _throw_from())
+	await _wait(0.4)
+	await link.ask(a, &"interact", [&"dart"])
+	await _wait(0.2)
+	await link.ask(a, &"use", [ahead])
+	await _wait(0.8)
+	var thrown := InteractBot.darts_in(stage)
+	check("istemci attı: %s" % [thrown], thrown[0] == a and thrown[1] > 0 and thrown[3].size() == 1)
+	equal("ok aynı yerde", await link.ask(a, &"darts"), thrown)
 
 	var door := hub.thing(&"van_door")
 	Net.movement.teleport(a, door.global_transform * Vector3(0.0, 0.05, 0.9))

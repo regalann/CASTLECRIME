@@ -553,6 +553,12 @@ msgstr "Otur"
 msgid "ACTION_STAND"
 msgstr "Kalk"
 
+msgid "ACTION_WEAR"
+msgstr "Tak"
+
+msgid "ACTION_THROW_DART"
+msgstr "At"
+
 msgid "ACTION_PULL"
 msgstr "Çek"
 
@@ -718,6 +724,12 @@ msgstr "kamyonette yer kalmadı"
 msgid "BLOCK_SEAT_TAKEN"
 msgstr "dolu"
 
+msgid "BLOCK_DART_TURN"
+msgstr "sıra arkadaşında"
+
+msgid "BLOCK_BEHIND_LINE"
+msgstr "çizginin arkasına geç"
+
 msgid "HIDE_CHEST"
 msgstr "sandık"
 
@@ -756,6 +768,36 @@ msgstr "kar zinciri"
 
 msgid "CARD_CHAIR"
 msgstr "sandalye"
+
+msgid "HAT_BEANIE"
+msgstr "bere"
+
+msgid "HAT_BOWLER"
+msgstr "melon şapka"
+
+msgid "HAT_TOP"
+msgstr "silindir şapka"
+
+msgid "HAT_BANDANA"
+msgstr "bandana"
+
+msgid "HAT_PROPELLER"
+msgstr "pervaneli şapka"
+
+msgid "DARTS"
+msgstr "oklar"
+
+msgid "BOARD_CARDS"
+msgstr "kâğıt"
+
+msgid "DARTS_3"
+msgstr "üç ok"
+
+msgid "DARTS_2"
+msgstr "iki ok"
+
+msgid "DARTS_1"
+msgstr "son ok"
 
 msgid "ITEM_MILK"
 msgstr "süt"

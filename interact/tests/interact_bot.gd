@@ -75,6 +75,15 @@ static func snapshot(from: HeistStage) -> Dictionary:
 func hideout() -> Array:
 	return hideout_of(stage)
 
+## Dartın bu makinede görüneni: sıra, puan, en iyiler ve okların saplandığı yerler.
+func darts() -> Array:
+	return darts_in(stage)
+
+static func darts_in(from: HeistStage) -> Array:
+	var game := from.interaction.darts
+	return [game.thrower, game.total, game.best,
+			game._darts.map(func(dart: Node3D) -> Vector3: return dart.global_position.snappedf(0.01))]
+
 ## Masada kim nerede oturuyor: [sandalye, gövdesi orada ve çarpmıyor mu].
 func seat_of(peer_id: int) -> Array:
 	return seat_in(stage, peer_id)
