@@ -22,6 +22,7 @@ Sıra ve etiketler `core/castles.gd`, sayılar `core/castle_tuning.gd`, boy hesa
 | 10 | Ejderha Şatosu | `dragon_castle` | 14.890 | 20.100 |
 
 - **Ganimet payı:** şatodaki toplam, 1. gün beş kişilik hedefin 1,6 katı, 10. gün 1,35 katıdır; sonlara doğru hata payı azalır. İki kişi 1. gün ganimetin üçte birini, beş kişi %62'sini götürmek zorundadır; 10. gün %41 ve %74. Normal boyla alınabilenler iki kişinin hedefinin yaklaşık yarısıdır: boy aktarmadan kazanılmaz. Tek kişide bütün raflar indiği için boy gerekmez.
+- **Her gece başka ganimet [E]:** eşyaların yeri ve şatonun en değerli parçası (gecenin gözdesi) her soygunda değişir. Gözdenin adı soygun başlarken yazar, kendisi hale taşır; nerede olduğunu ekip bulur. Şatodaki toplam, boysuz alınabilen pay ve yükseklik kuralları her gece aynıdır (`levels/docs/plan.md`).
 - **Az kişiyle:** hedef 5, 4, 3, 2, 1 kişi için %100, 85, 70, 55 ve 35'tir. Soygun başlarken belirlenir. Biri ayrılırsa düşer, geri dönerse eski hâline gelir; hiçbir zaman soygun başındaki sayının hedefini aşmaz, yeni katılan artırmaz.
 - **Yükseklikler kişi sayısına göre [E]:** kalabalık ekipte eşyalar çok daha yukarıdadır, iki kişiyle iki kişinin yetişeceği yere iner. Sayılar varsayımdır [V]:
 

@@ -97,6 +97,7 @@ func _check_same(when: String, ids: Array) -> Dictionary:
 		equal("%s: %d şatoyu aynı kişi sayısına göre kurdu" % [when, id], seen.get("crew"), mine.crew)
 		check("%s: %d rafları host'la aynı yükseklikte görüyor" % [when, id], _same(seen.get("shelves", {}), mine.shelves, 0.001))
 		check("%s: %d eşyaları host'la aynı yükseklikte görüyor" % [when, id], _same(seen.get("items", {}), mine.items, 0.01))
+		equal("%s: %d her noktada host'la aynı eşyayı görüyor" % [when, id], seen.get("loot"), mine.loot)
 		equal("%s: %d her eşyayı rafında görüyor" % [when, id], seen.get("left_behind"), [])
 	return seen
 
