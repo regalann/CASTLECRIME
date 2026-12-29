@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
+import sfx_emotes
 import sfx_finale
 import sfx_house
 import sfx_obstacles

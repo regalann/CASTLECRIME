@@ -7,6 +7,7 @@ Ana sahneye tek düğüm konur: `audio/game_audio.tscn`, `Main`'in altına (men�
 | `step_sounds.gd` | Ayak sesi: yürüyüş, şiddet, boya göre kalınlık, zemin |
 | `creature_sounds.gd` | Kedi ve şato sahibi |
 | `event_sounds.gd` | Eşya, boy aktarımı, mırıldanma, saklanma, yakalanma, süre |
+| `emote_sounds.gd` | Kışkırtıcı hareketler: vuruşların anı, ezgisi, boya göre perdesi |
 | `obstacle_sounds.gd` | 2-10. şatoların engelleri |
 | `ambience.gd` | Gece, ateş, saatler, ev gıcırtısı, odaya göre yankı |
 | `music_director.gd` | Katmanlı soygun müziği, lobi müziği, kısa müzikler |
@@ -54,6 +55,8 @@ Dolap ve sahip için hazır, çağıranın `sound_requested` ile istediği sesle
 | `owner/bonk` | Sahibin kafasına eşya çarpınca |
 
 Nefes sesleri, konumun 3 m yakınındaki oyuncunun boyuna göre incelir veya kalınlaşır.
+
+Hareketlerin (`Emotes`) sesi `player_emoted` ile kendiliğinden çalar, boş emote gelince kesilir. Vuruşların anı `EmoteSounds.hits` tablosundadır ve animasyonla aynıdır: birini değiştiren ötekini de değiştirir. Gürültü sayılmaz.
 
 `weather/thunder` uzak gök gürlemesidir: yönsüz, dört çeşit, 4-5 sn, patlaması yok, 1. saniyeye doğru kabarır. Çağıran, şimşeğin ışığından birkaç saniye sonra ister. Kısıktır ve kalındır; ayak sesinin ve fısıltının tizini örtmez. Gürültü sayılmaz.
 

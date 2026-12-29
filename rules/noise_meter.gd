@@ -57,10 +57,10 @@ func doze() -> void:
 	wakings += 1
 
 
-## Yeni gece: sahip yeniden derin uykuda.
-func reset() -> void:
+## Yeni gece. Şatosu daha önce soyulan sahip derin uyumaz, `first_wakings` 0'dan büyük olur.
+func reset(first_wakings := 0) -> void:
 	_empty()
-	wakings = 0
+	wakings = first_wakings
 
 
 func _empty() -> void:

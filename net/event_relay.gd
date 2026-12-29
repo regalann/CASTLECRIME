@@ -12,6 +12,7 @@ const RELAYED: Dictionary[StringName, Array] = {
 	&"owner_sleep_changed": [&"sleep", -1],
 	&"loot_total_changed": [&"loot", -1],
 	&"heist_time_changed": [&"time", -1],
+	&"hideout_changed": [&"hideout", -1],
 	&"noise_meter_changed": [&"meter", -1],
 	&"toast_requested": [&"", -1],
 	&"height_changed": [&"height", 0],

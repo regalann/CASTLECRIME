@@ -55,6 +55,7 @@ func test_five_players_heights_and_reconnect() -> void:
 	await _check_same_heights("dönüş sonrası", [back, b, c, d])
 
 	# Dönmeyen, zaman aşımıyla düşer.
+	NetTestLink.settle(b)
 	link.ask(b, &"crash", [], 0.1)
 	var started := Time.get_ticks_msec()
 	check("çöken fark edildi", await _until(func() -> bool: return not Net.players.has(b), 25.0))

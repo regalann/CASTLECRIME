@@ -3,8 +3,9 @@ extends NetTransport
 ## Doğrudan IP ile bağlantı. Geliştirme ve yerel ağ için.
 
 ## Fazladan bağlantı yeri. Dolu odaya gelen "oda dolu" cevabını alabilsin diye; bir de yarım kalan her deneme,
-## ENet vazgeçene kadar yarım dakika yer tutar.
-const SPARE_CONNECTIONS := 28
+## ENet vazgeçene kadar yarım dakika yer tutar. Oda 25 saniye donarken dört arkadaş 36 kez dener; 28 yetmedi, host
+## uyanınca kimse giremedi.
+const SPARE_CONNECTIONS := 120
 
 var port: int
 
@@ -38,7 +39,6 @@ func configure_peer(peer: MultiplayerPeer, peer_id: int) -> void:
 	(peer as EnetPeer).admit(peer_id)
 	var enet_peer := (peer as EnetPeer).get_peer(peer_id)
 	if enet_peer:
-		enet_peer.set_timeout(0, NetConfig.PEER_TIMEOUT_MS, NetConfig.PEER_TIMEOUT_MS)
 		# ENet gecikme oynayınca hareket ve ses paketlerini kendiliğinden atar, sonra 5 saniyede bir azar azar açılır.
 		# Gönderdiğimiz az ve sabit olduğu için kısmanın yararı yok: yavaşlama 0.
 		enet_peer.throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0)

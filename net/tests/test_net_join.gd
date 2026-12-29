@@ -61,3 +61,13 @@ func test_slow_host() -> void:
 	check("istemci girdi", a != 0)
 	equal("tek denemede", joined, [a] as Array[int])
 	EventBus.player_joined.disconnect(on_joined)
+
+## Oyunu ilk kez açan yavaş bilgisayar, odayı kurunca art arda uzun uzun donar. O sırada kapıyı çalan arkadaşı 10
+## saniyede vazgeçmez, ENet de cevapsız kalan bağlantıyı 5 saniyede kesmez.
+func test_host_frozen_for_long() -> void:
+	Net.host("Host")
+	var freeze := func(_id: int) -> void: OS.delay_msec(7500)
+	get_tree().process_frame.connect(OS.delay_msec.bind(12000), CONNECT_ONE_SHOT)
+	(multiplayer as SceneMultiplayer).peer_authenticating.connect(freeze, CONNECT_ONE_SHOT)
+	EventBus.player_joined.connect(freeze, CONNECT_ONE_SHOT)
+	check("27 sn donan host'un arkadaşı girdi", await _join("Ada", port, 45.0) != 0)

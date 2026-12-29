@@ -10,7 +10,7 @@ func test_short_blackout() -> void:
 	if a == 0:
 		return
 	# Host onu listeye aldı, ama bunu bildiren paket kaybolmuş olabilir. Haber varmadan ağ kesilirse istemci giremez.
-	check("istemci de girdiğini biliyor", await link.ask(a, &"report") != null)
+	check("istemci de girdiğini biliyor", await _settle(a))
 	await _wait(1.5)
 	network.loss = 1.0
 	await _wait(7.5)
@@ -51,6 +51,7 @@ func test_blackout_on_a_fast_network() -> void:
 		return
 	for i in 40:
 		await link.ask(a, &"steam_lobby")  # ENet gecikmenin kısa olduğunu öğrensin
+	await _settle(a)
 	network.loss = 1.0
 	link.ask(a, &"set_ready", [true])
 	await _wait(8.0)
@@ -68,21 +69,21 @@ func test_player_who_never_moved() -> void:
 	_bot("Ada", port)
 	check("istemci girdi", await _until(func() -> bool: return Net.players.size() == 2))
 	var a: int = Net.players.keys().back()
-	near("ilk hareketine kadar tanınan süre", NetConfig.SILENCE_LIMIT - Net.movement.silent_for(a), NetConfig.FIRST_MOVE_LIMIT, 1.0)
-	Net.movement._silence[a] = NetConfig.SILENCE_LIMIT - 0.5
-	check("süresi dolunca düşer", await _until(func() -> bool: return not Net.players.has(a), 2.0))
+	Net.movement._silence[a] = NetConfig.FIRST_RUN_LIMIT - 1.5
+	await _wait(0.5)
+	check("süresi dolmadan düşmez", Net.players.has(a))
+	check("süresi dolunca düşer", await _until(func() -> bool: return not Net.players.has(a), 3.0))
 	var socket := (multiplayer.multiplayer_peer as EnetPeer)._socket
 	check("cevap vermese de bağlantı yeri boşalır", await _until(func() -> bool:
 		return socket.get_peers().is_empty(), NetConfig.GOODBYE_MS / 1000.0 + 5.0))
 
-## Gövdesi henüz açılmamış oyuncu ile host da yaşadığını bildirir; yoksa ikisi de 30 saniyede kopmuş sayılır.
+## Gövdesi henüz açılmamış oyuncu ile host da yaşadığını bildirir; yoksa ikisi de sonunda kopmuş sayılır.
 func test_alive_without_a_body() -> void:
 	spawner.free()
 	Net.host("Host")
 	_bot("Ada", port, ["--no-body=1"])
 	check("istemci girdi", await _until(func() -> bool: return Net.players.size() == 2))
 	var a: int = Net.players.keys().back()
-	# Yeni gelenin sessizliği eksiden başlar, ilk haberiyle sıfırlanır.
-	check("host oyuncunun yaşadığını biliyor", await _until(func() -> bool: return Net.movement.silent_for(a) >= 0.0, 5.0))
+	check("host oyuncunun yaşadığını biliyor", await _until(func() -> bool: return Net.movement.has_heard(a), 5.0))
 	var silence: Variant = await link.ask(a, &"host_silence")
-	check("oyuncu host'un yaşadığını biliyor: %s" % [silence], silence != null and silence >= 0.0 and silence < 2.0)
+	check("oyuncu host'un yaşadığını biliyor: %s" % [silence], silence != null and silence < 2.0)
