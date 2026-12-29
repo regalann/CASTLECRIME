@@ -164,6 +164,7 @@ func _east_wing() -> void:
 	torch(&"treasury", Wall.S, 9.0)
 	shelf_loot(&"chest_gold", &"treasury", Wall.N, 10.0, 2.65)
 	shelf_loot(&"gem_ruby", &"treasury", Wall.W, 6.0, 2.85)
+	treasure(&"dragon_key_1", &"treasury", Wall.N, 7.2)
 
 	vitrine(&"vault", 4.6, 0.9, 0, [&"gem_emerald"])
 	shelf_loot(&"gem_sapphire", &"vault", Wall.N, 8.4, 2.40)
