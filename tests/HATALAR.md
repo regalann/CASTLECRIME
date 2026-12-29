@@ -35,6 +35,9 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 | `ag` | düzeltildi (PR 128, PR 142) | `test_net_movement.gd` içindeki `test_five_players_move_and_items` GitHub'da üç kez kaldı: "koşan arkadaş ilerliyor: 0.0 m". Oyunda sorun yoktu: ilkinde izleyen süreç o bir saniyede işlemci bulamayınca yolu ölçemiyordu, sonrakilerde koş emri kötü ağda kaybolunca koşu ölçümden geç başlıyordu. | İzlerken izleyeni 1,1 saniye dondurmak ya da koş emri giderken ağı 1,2 saniye kesmek |
 | 30 | `seslisohbet` | düzeltildi (PR 140) | `voice/tests/session_tests.gd` GitHub'da bir kez kaldı: "kötü ağda gecikme 450 ms altında", ölçülen 844 ms. Oyunda sorun yoktu: dinle isteği kötü ağda kaybolunca dinleyen, konuşma başladıktan sonra kulak veriyordu ve bu bekleme sesin gecikmesi sayılıyordu. | Dinle isteği giderken ağı 0,6 saniye kesmek |
 | 31 | `fizik`, `ag` | düzeltildi (PR 142, PR 143) | `interact/tests/test_pranks_net.gd` içindeki `test_the_lid_between_two_machines` GitHub'da bir kez kaldı: "host kimseyi geri çekmedi: beklenen 1, gelen 2". Oyunda da görülüyordu: saklanan, girdiği yere çıkarken orada arkadaşı duruyorsa hızlı bağlantıda dört kez geri çekiliyor, 0,15 saniye titriyordu. Motor iç içe gövdeyi bir adımda yarım metre dışarı itiyor, host bunu fazla hızlı buluyordu. | `Hiding._prank` içinde `_burst_out` ile `fling` arasına `OS.delay_msec(40)` koymak |
+| 32 | `yapayzeka` | düzeltildi (PR 149) | 9. şatoda taklit sandık birini tutarken sahip onu yakalarsa ya da soygun biterse o oyuncu bir daha yürüyemiyordu: zindanda, kurtarılınca, sonraki lobide ve soygunda. Sandık ağzını açıyor ama `player_released` yayılmıyor, gövde tutuluyor sanılıyordu; gövdeler de gece değişince yenilenmiyor. Sandığın gürültüsü sahibi oraya çağırdığı için sık olabilirdi. | Sandığın yanına ışınlanıp ısırılınca 15 saniye dolmadan günü bitirmek ya da `player_caught` yaymak |
+| 33 | `gorseller` | düzeltildi (PR 148) | Sahibin ya da kedinin başında beliren "?" ve "!" işareti her çıkışında ekran kartının aynı dört çizim programını yeniden derletiyordu; oyuncu bunu kısa bir takılma olarak görür. İşaret silinince boyası da siliniyordu. | `Performance.PIPELINE_COMPILATIONS_DRAW` sayacına bakarak işareti art arda çıkarmak |
+| 34 | `hud` | düzeltildi (PR 151) | Ana menüde okla ad kutusuna geçince kutu aydınlanıyor ama yazılan harfler Enter'a basana kadar hiçbir yere gitmiyordu. | Menüde yukarı oka basıp yazmak |
 
 ## Elle yapılan denemeler
 
@@ -74,5 +77,9 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | `63e6c16` | On şatonun hepsi: soygunun ortasında bir arkadaşın oyunu birden kapanıyor, yeniden açıp dönüyor (`--rejoin`). 4. şatoda arkasından odaya hiç girmemiş biri de geliyor | Dönen de yeni gelen de hem girdiğinde hem gecenin sonunda herkesle aynı şeyi gördü. Hata yok. |
 | 29 Aralık | `63e6c16` | 1 ve 6. şatolar iki kişiyle, kötü internette, `--rejoin` | Hata yok, iki makine aynı. |
 | 29 Aralık | `63e6c16` | 10. şato tek gecede altı dakika, beşi de yakalanana kadar | Hata yok, beş makine aynı. 40 saklanma, 20 yakalanma, 15 kurtarma. |
+| 29 Aralık | `2a9399a` | 1 ve 6. şatolar, `--pranks`: iç içe konan oyuncular artık çarpışmıyor | Hata yok, beş makine aynı. 41 itilme. |
+| 29 Aralık | `2a9399a` | Süre herkes bir işin ortasındayken doluyor (`--dawn`, `--pranks`): 9. şato üç gece, 2, 4, 6, 8 ve 10. şatolar ikişer gece | Her yeni gecede herkes yürüyebildi, elinde bir şey kalan olmadı, beş makine aynı. |
+| 29 Aralık | `de875cc` | On şatonun hepsi, Windows paketinden önce | Hata yok, beş makine aynı. En uzun kare 67 ms, yanında başka bir deneme de çalışırken. |
+| 29 Aralık | `de875cc` + PR 151 | `--keys`: iki gerçek oyun, menüden sıradaki şatonun lobisine kadar yalnızca klavye ve fareyle | 49 işin hepsi iki makinede de oldu. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.

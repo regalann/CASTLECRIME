@@ -10,6 +10,7 @@ const TRIES := 20             # paketler yoldayken fark görülebilir; bu kadar 
 const SAME_PLACE := 0.5       # m
 const OUT_OF_REACH := 2.0     # m, yürünebilen yerden bu kadar uzaktaki şeye ulaşılamaz
 const LEFTOVERS := 20         # düğüm; elde tutulan sesler ve eşya resimleri yüzünden sayı biraz oynar
+const STUCK := 1.0            # m, bütün gece bundan az yürüyen yerine çakılmıştır
 const NAMES: Dictionary[StringName, String] = {
 	&"item_picked_up": "eşya alma", &"item_secured": "arabaya koyma", &"hide_entered": "saklanma",
 	&"hide_held": "kapağı tutma ve bırakma", &"height_flow_started": "boy verme",
@@ -88,6 +89,9 @@ func play(seconds: float, giant: int, tall: int, mischief: float) -> void:
 func report() -> Dictionary:
 	return _player.report()
 
+func leftovers() -> Array[String]:
+	return _player.leftovers()
+
 func node_count() -> int:
 	return get_tree().get_node_count() + int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
@@ -102,7 +106,7 @@ func _hold_trial() -> void:
 	var nights: int = _options.get("--nights", "1").to_int()
 	var ready := await _open_room(_options["--day"].to_int())
 	for night in nights:
-		if not ready or not await _play(_options.get("--time", "60").to_float()):
+		if not ready or not await _play(_options.get("--time", "60").to_float(), night % 2 == 0):
 			break
 		await _compare()
 		_check_rules(report())
@@ -223,6 +227,9 @@ func _check_fresh_start(start: Dictionary) -> void:
 		var first: int = _node_counts.get_or_add(Vector2i(_player.day, id), nodes)
 		if nodes - first > LEFTOVERS:
 			_fail("%s: aynı şatoya dönünce sahnede %d düğüm fazla" % [Net.players[id].name, nodes - first])
+		var left: Array = leftovers() if id == Net.my_id() else await _link.ask(id, &"leftovers")
+		for what: String in left:
+			_fail("önceki geceden kalmış, %s böyle görüyor: %s" % [Net.players[id].name, what])
 	if start["eşya"] or start["kapı ve kol"]:
 		_fail("yeni gece temiz başlamadı: %s %s" % [start["eşya"], start["kapı ve kol"]])
 
@@ -242,7 +249,7 @@ func _everyone(question: StringName, seconds: float) -> bool:
 		await _wait(0.2)
 	return false
 
-func _play(seconds: float) -> bool:
+func _play(seconds: float, wins: bool) -> bool:
 	await _forget_everywhere()
 	EventBus.phase_advance_requested.emit()
 	if not await _everyone(&"is_heist_open", 15.0):
@@ -253,6 +260,11 @@ func _play(seconds: float) -> bool:
 	for id in _friends:
 		_link.ask(id, &"play", [seconds, giant, tall, mischief])
 	play(seconds, giant, tall, mischief)
+	if _options.has("--dawn"):
+		var state := (_player.main.world.get_node(^"Director") as GameDirector).state
+		state.time_left = seconds * 0.6
+		if wins:
+			state.total = state.quota()
 	if _options.has("--outage"):
 		await _wait(seconds / 3.0)
 		await _cut_network()
@@ -341,12 +353,14 @@ func _differences(here: Variant, there: Variant, what := "") -> Array[String]:
 	return out
 
 func _summaries() -> Array[Dictionary]:
-	var out: Array[Dictionary] = [summary()]
-	for id in _friends:
-		var theirs: Variant = await _link.ask(id, &"summary")
-		if theirs is Dictionary:
-			out.append(theirs)
-	for one in out:
+	var out: Array[Dictionary] = []
+	for id: int in [Net.my_id()] + _friends.keys():
+		var one: Variant = summary() if id == Net.my_id() else await _link.ask(id, &"summary")
+		if one is not Dictionary:
+			continue
+		out.append(one)
+		if one.walked < STUCK:
+			_fail("%s bütün gece yerinden kıpırdamadı" % Net.players[id].name)
 		for error: String in one.errors:
 			_fail("motor hatası: " + error)
 	return out
