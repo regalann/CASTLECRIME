@@ -15,6 +15,8 @@ var run_total := 0
 ## Açık olan son şato: geçilenlerin bir fazlası. On şato da geçildiyse 11.
 var best_day := 1
 var hideout := Hideout.new()
+## Bazı şatoların kapısı özel eşya ister (HideoutCatalog.ENTRY).
+var entry_items := false
 var time_left := 0.0
 ## Rafların yüksekliğini belirleyen kişi sayısı. Lobide hedefle birlikte değişir; soygunda yalnızca düşer,
 ## çünkü ayrılan geri dönünce raflar yeniden yükselirse eşyalar kalanların elinden kaçar.
@@ -26,6 +28,8 @@ var _players_at_start := Tuning.MAX_PLAYERS
 var _counted := Tuning.MAX_PLAYERS
 var _secured: Dictionary[int, bool] = {}
 var _jailed: Dictionary[int, bool] = {}
+## Bu gece arabaya konan özel eşyalar.
+var _found: Array[StringName] = []
 
 
 func quota() -> int:
@@ -51,7 +55,13 @@ func set_player_count(count: int) -> bool:
 
 
 func is_open(for_day: int) -> bool:
-	return for_day >= 1 and for_day <= last_open()
+	return for_day >= 1 and (for_day < best_day or (for_day == best_day and needs().is_empty())) \
+			and for_day <= Castles.count()
+
+
+## Sıradaki şatonun kapısının istediği ama üste olmayanlar. Geçilmiş şatoya eşyasız da dönülür.
+func needs() -> Array:
+	return hideout.missing_for(best_day) if entry_items else []
 
 
 func last_open() -> int:
@@ -104,10 +114,17 @@ func advance() -> bool:
 func _next_day() -> int:
 	match phase:
 		Phase.RESULTS:
-			return day + 1
+			return day + 1 if best_day > Castles.count() else _frontier()
 		Phase.VICTORY:
 			return 1
 	return day
+
+
+## Daha geçilmemiş şato; kapısı kilitliyse eksik eşyanın bulunduğu şato.
+func _frontier() -> int:
+	for tag: StringName in needs():
+		return HideoutCatalog.TREASURES.get(tag, best_day - 1)
+	return last_open()
 
 
 ## Süreyi ilerletir. Süre bu adımda bittiyse true döner.
@@ -127,6 +144,14 @@ func secure_item(item_id: int, value: int) -> bool:
 		return false
 	_secured[item_id] = true
 	total += value
+	return true
+
+
+## Özel eşya kendi şatosunda bir kez bulunur. Yeni bulunduysa true döner.
+func find_treasure(tag: StringName) -> bool:
+	if phase != Phase.HEIST or HideoutCatalog.TREASURES.get(tag, 0) != day or hideout.owns(tag) or _found.has(tag):
+		return false
+	_found.append(tag)
 	return true
 
 
@@ -164,12 +189,15 @@ func to_save() -> Dictionary:
 	}
 
 
-static func from_save(data: Dictionary) -> RunState:
+static func from_save(data: Dictionary, with_entry_items := false) -> RunState:
 	var s := RunState.new()
+	s.entry_items = with_entry_items
 	s.day = mini(data.get("day", 1), Castles.count())
 	s.run_total = data.get("run_total", 0)
 	s.best_day = maxi(data.get("best_day", 1), s.day)
 	s.hideout = Hideout.from_dict(data.get("hideout", {}))
+	if not s.is_open(s.day):
+		s.day = s._frontier()
 	return s
 
 
@@ -177,7 +205,7 @@ func _end_heist() -> void:
 	time_left = 0.0
 	if quota_met():
 		run_total += total
-		hideout.win_night(total - quota())
+		hideout.win_night(total - quota(), _found)
 		best_day = maxi(best_day, day + 1)
 		phase = Phase.VICTORY if Castles.is_last_day(day) else Phase.RESULTS
 	else:
@@ -190,3 +218,4 @@ func _clear_day() -> void:
 	time_left = 0.0
 	_secured.clear()
 	_jailed.clear()
+	_found.clear()

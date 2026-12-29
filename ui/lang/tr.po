@@ -82,6 +82,9 @@ msgstr "Şato daha hazır değil"
 msgid "TOAST_OWNER_ASLEEP"
 msgstr "Ev sahibi uyumaya gitti"
 
+msgid "TOAST_TREASURE"
+msgstr "Özel eşya arabada!"
+
 msgid "TOAST_QUOTA_REACHED"
 msgstr "Hedef tamam!"
 

@@ -27,7 +27,7 @@ Kasa ortaktır. Herkes harcayabilir, herkes seçebilir; tartışma oyunun parça
 `LOBBY` (üs) → `TRAVEL` (yol) → `HEIST` → sonuç → `LOBBY`
 
 - Üste şoför kapısı `phase_advance_requested` yayar. `TRAVEL` boyunca ekran karanlıktır, şato kurulur. Yol en az 2,5 saniye sürer (`GameDirector.travel_time`), herkes kurunca soygun kendiliğinden başlar, varış filmi oynar. Süre yolda işlemez.
-- Kazanınca haritada sıradaki şato, kaybedince aynı şato seçili gelir. Ekip açık olan her şatoya dönebilir.
+- Kazanınca haritada daha geçilmemiş şato, kaybedince aynı şato seçili gelir. Ekip açık olan her şatoya dönebilir.
 - **Kaybedince** gecenin ganimeti, götürülen aletler ve kasanın beşte biri (kefalet) gider. Geliştirmeler ve açık şatolar kalır; kimse geri gönderilmez.
 - 10. şato geçilince oyun biter ama üs kalır: bütün şatolar açık, kasa ve geliştirmeler yerinde.
 
@@ -55,14 +55,16 @@ Aletler kullandıkça biter: süt 40, mısır 40, bisküvi 60, bez 60, balık 80
 
 **Sıradaki işler, daha kodda yok:** keşif haritası (250, 1.000), zindan maymuncuğu (800), kamyonet kornası (1.000), telsiz (1.500), kurmalı fare (120), papatya çayı (150).
 
-**Giriş eşyaları, daha kodda yok.** Dört şatonun kapısı eşya ister. Eşya bir öncekilerde, hep en yüksekte durur, hedefe sayılmaz; hedefi tutan bir gecede arabaya konunca kalıcı olur.
+**Giriş eşyaları.** [E] Dört şatonun kapısı eşya ister. Eşya önceki şatolardan birinde, hep en yüksekte durur, hedefe sayılmaz; hedefi tutan bir gecede arabaya konunca kalıcı olur (`HideoutCatalog.TREASURES`, `ENTRY`). Geçilmiş şatoya eşyasız da dönülür. Kapı kilitliyse haritada eksik eşyanın bulunduğu şato seçili gelir.
+
+Kuralları hazırdır ama kapalıdır: `GameDirector.entry_items`, eşyalar şatolara konunca açılır. Kar zinciri o zaman tezgâha eklenir.
 
 | Şato | İstediği | Nerede |
 |---|---|---|
-| 4. Portreler Köşkü | Mühürlü davetiye | Kaz Malikânesi |
-| 6. Korsan Kalesi | Korsan haritası | Portreler Köşkü |
-| 7. Buz Şatosu | Kar zinciri | Atölye tezgâhı, 1.500 |
-| 10. Ejderha Şatosu | Üç parçalı anahtar | 7, 8 ve 9. şatolar |
+| 4. Portreler Köşkü | `invitation` mühürlü davetiye | Kaz Malikânesi |
+| 6. Korsan Kalesi | `pirate_map` korsan haritası | Portreler Köşkü |
+| 7. Buz Şatosu | `snow_chain` kar zinciri | Atölye tezgâhı, 1.500 |
+| 10. Ejderha Şatosu | `dragon_key_1`, `_2`, `_3` ejderha anahtarının parçaları | 7, 8 ve 9. şatolar |
 
 ## 5. Oyun köşesi
 
@@ -98,11 +100,12 @@ Uygulananlar: soygun bölümden bölüme kısalır (10, 9, 8 dakika), soyulmuş 
 
 | Sinyal | Kim yayar | Anlamı |
 |---|---|---|
-| `hideout_changed(state)` | `mantik` (host) | Kasa, basamaklar, aletler, seçili ve açık olan son şato. Her evre değişiminde ve üste bir şey değişince gelir; ağdan geçer, sonradan katılana anlatılır |
+| `hideout_changed(state)` | `mantik` (host) | Kasa, basamaklar, aletler, özel eşyalar, seçili ve açık olan son şato, onun kapısının eksikleri. Her evre değişiminde ve üste bir şey değişince gelir; ağdan geçer, sonradan katılana anlatılır |
 | `hideout_upgrade_requested(id)` | `etkilesim` (host) | Tezgâhtan sıradaki basamak |
 | `hideout_tool_requested(tag, take)` | `etkilesim` (host) | Raftan alet alma, geri koyma. Geri konanın parası döner |
 | `hideout_castle_requested(day)` | `etkilesim` (host) | Haritadan şato seçme |
 | `hideout_tool_spent(tag)` | `etkilesim` (host) | Üsten getirilen alet şatoda kullanıldı |
+| `hideout_treasure_secured(tag)` | `etkilesim` (host) | Özel eşya arabaya kondu; `item_secured` yerine yayılır |
 | `castle_ready(Castles.HIDEOUT)` | `mantik` (her makine) | Üs kuruldu. Şatoya özgü iş yapan her dinleyici bu günü atlar |
 
 `Interactable.perform()` zaten host'ta çalıştığı için istek sinyalleri ağdan geçmez. İstekler yalnızca `LOBBY`'de işler; parası, yeri ya da izni olmayan istek sessizce yok sayılır, yazıyı durak kendisi gösterir.

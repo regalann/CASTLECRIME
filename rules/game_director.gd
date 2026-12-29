@@ -10,12 +10,15 @@ const TOAST_OWNER_AWAKE := &"TOAST_OWNER_AWAKE"
 const TOAST_OWNER_ASLEEP := &"TOAST_OWNER_ASLEEP"
 const TOAST_QUOTA_REACHED := &"TOAST_QUOTA_REACHED"
 const TOAST_STILL_LOADING := &"TOAST_STILL_LOADING"
+const TOAST_TREASURE := &"TOAST_TREASURE"
 
 @export var save_path := SaveStore.DEFAULT_PATH
 ## Verilirse herkes günün şatosunu yüklemeden soygun başlamaz. Üssü de varsa lobi üstür, şato yolda yüklenir.
 @export var castles: CastleLoader
 ## Yol en az bu kadar sürer (sn); hızlı bilgisayarda yol ekranı parlayıp kaybolmasın.
 @export var travel_time := 2.5
+## Bazı şatoların kapısı özel eşya ister. Eşyalar şatolara konmadan açılmaz, yoksa ekip 4. şatoya giremez.
+@export var entry_items := false
 
 var state := RunState.new()
 var meter := NoiseMeter.new()
@@ -47,6 +50,7 @@ func _ready() -> void:
 	EventBus.hideout_castle_requested.connect(_on_hideout_castle_requested)
 	EventBus.hideout_tool_requested.connect(_on_hideout_tool_requested)
 	EventBus.hideout_tool_spent.connect(_on_hideout_tool_spent)
+	EventBus.hideout_treasure_secured.connect(_on_hideout_treasure_secured)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	if castles:
@@ -112,7 +116,7 @@ func _everyone_loaded() -> bool:
 
 
 func _start_from_save() -> void:
-	state = RunState.from_save(_store.read())
+	state = RunState.from_save(_store.read(), entry_items)
 	state.set_player_count(_players().size())
 	_emitted_crew = 0
 	_announce_phase()
@@ -160,6 +164,7 @@ func _emit_hideout() -> void:
 	var info := state.hideout.to_dict()
 	info["castle"] = state.day
 	info["open"] = state.last_open()
+	info["needs"] = state.needs()
 	EventBus.hideout_changed.emit(info)
 
 
@@ -218,6 +223,11 @@ func _on_hideout_tool_requested(tag: StringName, take: bool) -> void:
 func _on_hideout_tool_spent(tag: StringName) -> void:
 	if _is_host() and state.phase == EventBus.Phase.HEIST and state.hideout.spend_tool(tag):
 		_emit_hideout()
+
+
+func _on_hideout_treasure_secured(tag: StringName) -> void:
+	if _is_host() and state.find_treasure(tag):
+		EventBus.toast_requested.emit(TOAST_TREASURE)
 
 
 func _on_hideout_castle_requested(day: int) -> void:

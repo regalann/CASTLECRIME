@@ -15,6 +15,15 @@ const TOOLS: Dictionary[StringName, int] = {
 	&"milk": 40, &"corn": 40, &"biscuit": 60, &"cloth": 60, &"fish": 80, &"wet_rag": 80,
 }
 
+## Özel eşya -> bulunduğu şato. Hedefi tutan gecede arabaya konunca üssün olur, bir daha kaybolmaz.
+const TREASURES: Dictionary[StringName, int] = {
+	&"invitation": 2, &"pirate_map": 4, &"dragon_key_1": 7, &"dragon_key_2": 8, &"dragon_key_3": 9,
+}
+## Şato -> kapısının istedikleri: özel eşyalar ya da geliştirmeler.
+const ENTRY: Dictionary[int, Array] = {
+	4: [&"invitation"], 6: [&"pirate_map"], 10: [&"dragon_key_1", &"dragon_key_2", &"dragon_key_3"],
+}
+
 ## tool_rack basamağına göre bir geceye götürülebilen alet sayısı.
 const TOOL_SLOTS := [2, 3, 4, 5]
 ## felt_soles basamağına göre adım sesinin çarpanı. Konuşma ve düşen eşya değişmez.

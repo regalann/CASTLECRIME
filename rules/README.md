@@ -34,6 +34,7 @@ Test: `tests/run.sh rules`
 | `player_rejoined` | `ag`: zindandayken çıkıp dönen oyuncu zindanda kalır. |
 | `hideout_upgrade_requested`, `hideout_tool_requested`, `hideout_castle_requested` | `etkilesim`: üsteki duraklar. Yalnızca `LOBBY`'de işler, olmayacak istek yok sayılır. |
 | `hideout_tool_spent` | `etkilesim`: üsten getirilen alet soygunda kullanılınca. |
+| `hideout_treasure_secured` | `etkilesim`: özel eşya arabaya konunca. Hedef tutarsa üssün olur. |
 | `castle_cycle_hold_requested` | `yapayzeka`, `etkilesim`: `true` geldiği sürece engel kapalı kalır, `false` gelince dönemi baştan başlar. Müzik kutusunun kolu müziği böyle uzatır, uyanan ejderha horlamayı böyle keser. |
 
 **Yaydıklarımız**
@@ -60,7 +61,7 @@ Test: `tests/run.sh rules`
 
 | Sonuç | Sonraki gün | Üs |
 |---|---|---|
-| Hedef tuttu: `RESULTS` | Ertesi gün | Hedefi aşan para kasaya girer |
+| Hedef tuttu: `RESULTS` | Daha geçilmemiş şato; kapısı kilitliyse eksik eşyanın şatosu | Hedefi aşan para kasaya girer |
 | 10. gün hedef tuttu: `VICTORY` | 1. gün | Aynı |
 | Hedef tutmadı: `GAME_OVER` | Aynı gün | Aletler gider, kasanın beşte biri kefalet olur |
 
