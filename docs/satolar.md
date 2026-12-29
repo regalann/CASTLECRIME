@@ -6,7 +6,7 @@ Sıra ve etiketler `core/castles.gd`, sayılar `core/castle_tuning.gd`, boy hesa
 
 ## 1. Günler, hedef ve kaybetmek
 
-**Her gün bir şato, sıra sabit.** Gün geçtikçe hedef 1,35 kat artar. Süre hep 10 dakikadır; eşya sayısı değil, eşyaların değeri büyür.
+**Her gün bir şato; bir şato geçilince sıradaki açılır.** Gün geçtikçe hedef 1,35 kat artar. Süre hep 10 dakikadır; eşya sayısı değil, eşyaların değeri büyür.
 
 | Gün | Şato | Kimlik | Hedef | Şatodaki toplam |
 |---|---|---|---|---|
@@ -38,8 +38,9 @@ Sıra ve etiketler `core/castles.gd`, sayılar `core/castle_tuning.gd`, boy hesa
   - Alçak tavanlı odada eşya tavana göre kesilir. En yüksek ve en değerli eşyalar bu yüzden duvarı yüksek odalarda durur; her şatoda böyle odalar vardır.
   - Kişi sayısı, hedefi belirleyen sayıdır ve `crew_size_changed(players)` ile duyurulur. Lobide artıp azalabilir. Soygunda yalnızca azalınca duyurulur: raflar iner, bir daha yükselmez, kalanlar her şeye yetişir.
   - Engellerdeki boylar (2,20 / 2,35 / 1,35 m) kişi sayısıyla değişmez.
-- **Kaybedince** ekip bölümünün ilk şatosuna döner: 1-3, 4-6, 7-10. Her seferinde 1. şatoya dönülseydi son şatoları neredeyse kimse görmezdi.
-- **10. gün kazanılınca** oyun biter (`Phase.VICTORY`), sonra 1. günden yeniden başlanabilir. Sonsuz mod sonraki iş.
+- **Kaybedince** ekip aynı şatoyu yeniden dener; üssün kasasından kefalet öder ([us.md](us.md), 2. bölüm).
+- **Geçilen şatoya dönülebilir**, ama sahibi artık hafif uyur.
+- **10. gün kazanılınca** oyun biter (`Phase.VICTORY`); bütün şatolar açık, kasa ve geliştirmeler yerinde kalır.
 - Hiçbir engel hedefi veya süreyi değiştirmez. Engeller yalnızca gürültü çıkarır, eşya düşürtür, yolu kapatır ya da gürültüyü örter.
 
 ## 2. Bütün engellerin uyduğu kurallar
