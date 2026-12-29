@@ -53,7 +53,7 @@ func setup(theme: CastleTheme) -> void:
 		_parts.append(part)
 		var way := MeshInstance3D.new()
 		way.mesh = _pave()
-		way.material_override = LowPoly.paint()
+		way.material_override = LowPoly.earth()
 		part.add_child(way)
 		_line_with(part)
 		_light(part)

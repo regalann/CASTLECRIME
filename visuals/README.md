@@ -103,7 +103,7 @@ Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles
 - 2,8 m ve üstündekilerin adımı ve 0,9 m'den yüksekten iniş yerden toz kaldırır. Devin adımı 14 m'ye kadar arkadaşlarının ekranını sarsar, kendisininkini sarsmaz.
 - Fırlatılan eşyanın izi 3,5 m/sn üstünde görünür; yere bırakılan iz bırakmaz.
 - Ayak izleri kimseyi ele vermez: sahip ve engeller onlara bakmaz.
-- Kameranın dibindeki duman, nefes, nota ve boy okları soluklaşır: oyuncunun kendi çevresindekiler önünü kapatmaz.
+- Kameranın dibindeki duman, nefes, nota, boy oku, kırık, yıldız ve itilenin hız çizgisi soluklaşır: oyuncunun kendi çevresindekiler önünü kapatmaz.
 - Ejderhanın alevi kimseyi yakmaz; hayaletin 3,5 m'lik soluk ışığı oyunu etkilemez.
 - Gürültü halkası duyulma mesafesini bire bir göstermez, yalnızca şiddeti anlatır.
 - Yalnızca dinleyen, karar vermeyen kod: ağdan hiçbir şey geçmez.
