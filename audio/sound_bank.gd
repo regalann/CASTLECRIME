@@ -45,6 +45,7 @@ const CUES: Dictionary[StringName, Array] = {
 	&"time/tick": [0.0, 0.0], &"time/bell": [0.0, 0.0],
 	&"ambience/owl": [60.0, 0.05], &"ambience/house": [30.0, 0.08], &"ambience/drip": [16.0, 0.08],
 	&"finale/drive": [0.0, 0.0], &"finale/crash": [0.0, 0.04], &"finale/crowd": [0.0, 0.0], &"finale/firework": [0.0, 0.08], &"finale/pillow": [0.0, 0.04],
+	&"finale/arrive": [0.0, 0.0], &"finale/shush": [0.0, 0.03], &"finale/peek": [0.0, 0.0], &"finale/snore": [0.0, 0.03],
 	&"ui/hover": [0.0, 0.03], &"ui/click": [0.0, 0.02], &"ui/confirm": [0.0, 0.0], &"ui/back": [0.0, 0.0], &"ui/toast": [0.0, 0.0],
 }
 ## Kesintisiz dönen sesler ve duyuldukları uzaklık (m); 0 yönsüzdür.

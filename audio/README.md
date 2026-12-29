@@ -55,7 +55,7 @@ Dolap ve sahip için hazır, çağıranın `sound_requested` ile istediği sesle
 
 Nefes sesleri, konumun 3 m yakınındaki oyuncunun boyuna göre incelir veya kalınlaşır.
 
-Soygun sonu sahneleri için yönsüz sesler; konumun önemi yoktur:
+Soygunun başındaki ve sonundaki sahneler için yönsüz sesler; konumun önemi yoktur:
 
 | Ses | İçindeki |
 |---|---|
@@ -64,8 +64,12 @@ Soygun sonu sahneleri için yönsüz sesler; konumun önemi yoktur:
 | `finale/crowd` | 4 sn. On sahip söylenerek koşar |
 | `finale/firework` | Patlama hemen başta, ardından çıtırtı |
 | `finale/pillow` | Yastığın "puf"u ve yüzüne yiyenin boğuk "mmf"i |
+| `finale/arrive` | 2,6 sn. Kamyonet 0,5. saniyede dibinden geçer, 1,15'te motoru susar, çakılda süzülür; 2,35'ten sonrası sessizdir |
+| `finale/shush` | İki hırsız birbirine "şşş" der |
+| `finale/peek` | 1,2 sn. Nöbetçi görününce cevapsız kalan dört nota |
+| `finale/snore` | 1,5 sn. Tek horultu ve ıslık |
 
-Lobiye dönünce veya yeni soygun başlayınca `finale/` sesleri kendiliğinden susar.
+Lobiye dönünce veya yeni soygun başlayınca soygun sonu sesleri kendiliğinden susar (`EventSounds.ENDINGS`). Yarıda geçilen bir sahne sesini kendisi susturur: `get_tree().call_group(Sfx.GROUP, &"hush", [&"finale/arrive"])`.
 
 ### Engeller
 
