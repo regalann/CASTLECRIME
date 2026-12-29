@@ -31,6 +31,8 @@ PLAYING FROM DIFFERENT HOUSES
 4. In the game, the others click "Join" and type the address shown on the
    host's screen under "Address for friends far away". It starts with 26 and
    is also in the host's Radmin window.
+The player with the fastest upload should host. Five players need at least
+3 Mbit/s, or voices cut out. For two players any connection will do.
 If you don't want Radmin, the host's router must forward UDP port 24565 to
 the host's computer. The others type the host's internet (IP) address.
 
@@ -38,6 +40,8 @@ ENDING THE DAY
 - Take what you steal to the back of the van and press E to load it.
 - When you reach the target, go to the driver's door and hold E. The host
   or any friend can end the day.
+- Press a key to skip the short films at the start and end of the night. V
+  doesn't skip them, so you can talk over them.
 
 HIDING
 - Press E to get in and out of wardrobes, chests, beds and curtains.
