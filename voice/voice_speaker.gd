@@ -29,7 +29,8 @@ var _playback: AudioStreamGeneratorPlayback
 var _capacity := 0
 var _filter: AudioEffectLowPassFilter
 var _bus: StringName
-var _expected := -1
+var _expected := 0
+var _last_packet := 0               # ms
 var _last_block := PackedFloat32Array()
 var _range := VoiceRules.audible_range(Tuning.VOICE_NORMAL)
 var _db := VoiceRules.SILENT_DB
@@ -72,7 +73,10 @@ func receive(packet: PackedByteArray) -> void:
 	var info := VoicePacket.decode(packet)
 	if info.is_empty():
 		return
-	var gap := 0 if _expected < 0 else VoicePacket.sequence_gap(_expected, info.sequence)
+	# Yeni konuşma her sıra numarasından başlayabilir: mikrofonunu kapatıp açanın sayacı sıfırlanır.
+	var first: bool = info.flags & VoicePacket.FLAG_START != 0
+	var starting := first or not talking
+	var gap := 0 if starting else VoicePacket.sequence_gap(_expected, info.sequence)
 	if gap < 0:
 		return
 	_expected = (info.sequence + 1) & 0xFFFF
@@ -80,8 +84,8 @@ func receive(packet: PackedByteArray) -> void:
 	if info.flags & VoicePacket.FLAG_END:
 		talking = false
 		return
-	var starting: bool = info.flags & VoicePacket.FLAG_START != 0 or not talking
 	talking = true
+	_last_packet = Time.get_ticks_msec()
 	var block := VoiceCodec.decode(packet, VoicePacket.HEADER_SIZE)
 	if block.size() != VoiceCodec.BLOCK:
 		return
@@ -93,11 +97,12 @@ func receive(packet: PackedByteArray) -> void:
 			for s in _last_block.size():
 				_last_block[s] *= 0.5
 			_queue(_last_block)
-		if _queued_frames() == 0:
-			var silence := PackedFloat32Array()
-			silence.resize(VoiceCodec.BLOCK)
-			for i in REFILL_BLOCKS:
-				_queue(silence)
+	# Baştan başlayan konuşmanın ilk blokları art arda gelir ve tamponu doldurur; ortadan sürende pay gerekir.
+	if not first and _queued_frames() == 0:
+		var silence := PackedFloat32Array()
+		silence.resize(VoiceCodec.BLOCK)
+		for i in REFILL_BLOCKS:
+			_queue(silence)
 	_last_block = block
 	_range = maxf(_range, VoiceRules.audible_range(maxf(loudness, _block_loudness(block))))
 	_queue(block)
@@ -122,6 +127,8 @@ func _queue(block: PackedFloat32Array) -> void:
 	_playback.push_buffer(frames)
 
 func _process(delta: float) -> void:
+	if talking and Time.get_ticks_msec() - _last_packet > VoicePacket.SILENCE_MSEC:
+		talking = false
 	if is_instance_valid(body) and body.is_inside_tree():
 		global_position = body.global_position + Vector3.UP * height * 0.93
 	var camera := get_viewport().get_camera_3d()

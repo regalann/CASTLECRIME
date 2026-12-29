@@ -25,6 +25,7 @@ func _ready() -> void:
 	_test_every_centimeter()
 	_test_giant_and_dwarf()
 	_test_sender()
+	await _test_speaker()
 	await _test_walls()
 	await _test_network()
 	# Ses motoru çalanları bir sonraki karışımda bırakır.
@@ -403,6 +404,38 @@ func _test_sender() -> void:
 	s.force_open = true
 	check("bas-konuşta tuşla gönderilir", s.push(stereo(voice(TALK_HZ, 0.5, -20.0))).size() > 20)
 
+## Hoparlör, paketlerin bir kısmı hiç gelmese de konuşmanın başını ve sonunu doğru anlar.
+func _test_speaker() -> void:
+	var speaker := VoiceSpeaker.new()
+	add_child(speaker)
+	var speech := stereo(voice(TALK_HZ, 1.0, VoiceRules.DB_NORMAL))
+	var talk := func(sender: VoiceSender, skip: int) -> void:
+		for packet: PackedByteArray in sender.push(speech).slice(skip):
+			speaker.receive(packet)
+	var sender := VoiceSender.new(RATE)
+	for i in 3:
+		talk.call(sender, 0)
+	var spoken := speaker._expected
+	check("uzun konuşma", speaker.talking and spoken > 140, spoken)
+	speaker.receive(sender.stop()[0])
+	check("bitti paketiyle susar", not speaker.talking)
+	sender = VoiceSender.new(RATE)   # mikrofon kapatılıp açıldı; sıra numarası sıfırdan başlar
+	talk.call(sender, 0)
+	check("mikrofonunu kapatıp açan duyulur", speaker.talking and speaker._expected < spoken, speaker._expected)
+	sender = VoiceSender.new(RATE)
+	talk.call(sender, 0)
+	check("bitti paketi kaybolsa da duyulur", speaker.talking and speaker._expected < spoken, speaker._expected)
+
+	# Uzaklaşıp dönenin konuşması ortadan sürer: eski ses uydurulmaz, tampon baştan dolar.
+	var lost := speaker.lost_blocks
+	await get_tree().create_timer(0.7).timeout
+	check("paketi kesilen susmuş sayılır", not speaker.talking and speaker._queued_frames() == 0, speaker._queued_frames())
+	speaker.receive(sender.push(speech)[20])
+	check("ortadan süren konuşma payıyla başlar", speaker.talking and speaker.lost_blocks == lost
+			and speaker._queued_frames() > VoiceSpeaker.REFILL_BLOCKS * VoiceCodec.BLOCK, [speaker.lost_blocks, speaker._queued_frames()])
+	speaker.queue_free()
+	await get_tree().process_frame
+
 func _test_walls() -> void:
 	var camera := Camera3D.new()
 	add_child(camera)
@@ -501,6 +534,23 @@ func _test_network() -> void:
 	check("susunca işaret kalkar", not chats[2].is_talking(ids[1]))
 	check("konuşma EventBus'tan duyurulur", announced.has([ids[1], true]) and announced.back() == [ids[1], false], announced)
 	EventBus.talking_changed.disconnect(listen)
+
+	# "Konuşma bitti" paketi hiç gelmez: konuşan, cümlenin ortasında mikrofonunu yitirir.
+	await _talk(talker, 0.3, VoiceRules.DB_NORMAL, null)
+	await get_tree().create_timer(0.05).timeout
+	talker.sender = VoiceSender.new(RATE)
+	var last_packet: int = chats[2]._last_packet[ids[1]]
+	chats[2]._end_silent(last_packet + VoicePacket.SILENCE_MSEC)
+	var stays := chats[2].is_talking(ids[1])
+	chats[2]._end_silent(last_packet + VoicePacket.SILENCE_MSEC + 1)
+	check("paketi kesilen 0,4 saniye sonra susmuş sayılır", stays and not chats[2].is_talking(ids[1]))
+	await get_tree().create_timer(0.7).timeout
+	check("bitti paketi kaybolunca da herkeste işaret kalkar",
+			chats.all(func(c: VoiceChat) -> bool: return not c.is_talking(ids[1])) and not speaker.talking)
+	await _talk(talker, 0.3, VoiceRules.DB_NORMAL, null)
+	await get_tree().create_timer(0.05).timeout
+	check("mikrofonunu kapatıp açan yine duyulur", speaker.talking and speaker._expected < 100, speaker._expected)
+	await _talk(talker, 0.6, -80.0, null)
 
 	# Menzilin ucuna yakın dinleyici ilk heceyi de almalı.
 	bodies[2].position = bodies[1].position + Vector3(0, 0, VoiceRules.audible_range(Tuning.VOICE_NORMAL) * 0.9)
