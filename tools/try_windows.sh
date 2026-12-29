@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Paketteki CASTLECRIME.exe'yi oyuncunun gördüğü hâliyle dener; Windows gerekmez, Wine'da çalışır. Ada menüden oda
 # kurar, Bora adresi yazıp katılır, üste arabanın şoför kapısına yürüyüp ekibi yola çıkarır. Şatoda sanal mikrofona
-# konuşur, sonra kulaklığı çıkmış gibi olur.
+# konuşur, sonra kulaklığı çıkmış gibi olur. En son ikisi de odadan ve oyundan çıkar.
 #   tools/try_windows.sh                      build/windows/CASTLECRIME/CASTLECRIME.exe
 #   tools/try_windows.sh Ada.exe Bora.exe     iki ayrı paket
 #   DRIVER=opengl3 tools/try_windows.sh       Vulkan'sız bilgisayar gibi, daha hızlı
@@ -14,6 +14,7 @@ cache="${XDG_CACHE_HOME:-$HOME/.cache}/castlecrime/wine"
 out="$root/build/deneme"
 work=$(mktemp -d)
 pids=()
+declare -A game
 failed=0
 rm -rf "$out"
 mkdir -p "$out" "$cache" "$work/run"
@@ -97,6 +98,7 @@ play() {
 	mkdir -p "$work/$who"
 	cp "$2" "$work/$who/CASTLECRIME.exe"
 	run "$who" wine "$work/$who/CASTLECRIME.exe" ${DRIVER:+--rendering-driver "$DRIVER"} >"$out/$who.log" 2>&1 &
+	game[$who]=$!
 	alive "$who"
 	snap "$who" menu
 }
@@ -142,6 +144,26 @@ in_castle() { (($(light "$1" 10:40:1172:605) > 180)); }
 
 check() {
 	if [[ $2 == 0 ]]; then echo "tamam   $1"; else echo "BOZUK   $1"; failed=1; fi
+}
+
+# leave <oyuncu>: Esc menüsünden odadan ayrılır. İki menüde de son kelime en soldakinin solundadır.
+leave() {
+	press "$1" key Escape
+	press "$1" key Left
+	press "$1" key Return
+}
+
+# quits <oyuncu>: ana menüden çıkar; oyun 20 saniye içinde hatasız kapanmalı.
+quits() {
+	alive "$1"
+	snap "$1" son
+	press "$1" key Left
+	press "$1" key Return
+	for _ in {1..40}; do
+		kill -0 "${game[$1]}" 2>/dev/null || { wait "${game[$1]}"; return; }
+		sleep 0.5
+	done
+	return 1
 }
 
 # heard <saniye>: Bora'nın sesi Ada'nın hoparlöründen kaçıncı saniyede çıktı? Çıkmadıysa boş.
@@ -221,6 +243,14 @@ s = socket.socket(socket.AF_UNIX); s.connect('$work/cli'); s.sendall(b'kill-sour
 	back=$(heard 12)
 	[[ -n $back ]] && ok=0 || ok=1
 	check "Mikrofonu kopan Bora yeniden duyuluyor" $ok
+	leave bora
+	until_log ada "Bora çıktı" 20 && ok=0 || ok=1
+	check "Bora odadan ayrıldı, Ada bunu gördü" $ok
+	quits bora && ok=0 || ok=1
+	check "Bora'nın oyunu kapandı" $ok
+	leave ada
+	quits ada && ok=0 || ok=1
+	check "Ada odayı kapatıp oyundan çıktı" $ok
 fi
 # Mikrofon kopunca Godot'nun ses sürücüsü, oyun onu yeniden açana kadar saniyede bin kez hata yazabiliyor; sayılmaz.
 cat "$out"/*.log | grep -av '^$' | awk '
