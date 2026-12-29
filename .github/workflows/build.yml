@@ -18,16 +18,21 @@ concurrency:
 
 jobs:
   test:
-    name: Testler
+    # Hepsi tek makinede 14 dakika sürüyordu. Üçü birden yeşilse bütün testler geçmiştir.
+    name: Testler ${{ matrix.part }}/3
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
         with:
           path: ~/.cache/castlecrime
           key: godot-4.8-linux
-      - run: tests/run.sh
+      - run: TEST_PART=${{ matrix.part }}/3 tests/run.sh
 
   windows:
     name: Windows paketi
