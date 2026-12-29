@@ -62,10 +62,14 @@ func is_ghost(peer_id: int) -> bool:
 func teleport(peer_id: int, position: Vector3) -> void:
 	if not Net.is_host() or not Net.players.has(peer_id):
 		return
-	var epoch: int = (_epochs.get(peer_id, 0) + 1) % 256
-	_place(peer_id, position, epoch)
 	if _guards.has(peer_id):
 		_guards[peer_id].restart(position, _now() / 1000.0)
+	_move_to(peer_id, position)
+
+## Yola çıkmış eski hareketler yeni epoch'u taşımaz, sayılmaz.
+func _move_to(peer_id: int, position: Vector3) -> void:
+	var epoch: int = (_epochs.get(peer_id, 0) + 1) % 256
+	_place(peer_id, position, epoch)
 	_teleported.rpc(peer_id, position, epoch)
 
 func request_placing(day: int) -> void:
@@ -157,7 +161,7 @@ func _submit(data: PackedByteArray) -> void:
 	if guard.accept(s.position, _now() / 1000.0, max_speed(sender)):
 		_store_remote(s)
 	else:
-		teleport(sender, position_of(sender))
+		_move_to(sender, position_of(sender))
 
 static func speed_limit(height: float) -> float:
 	return Tuning.SPEED_RUN * HeightRules.speed_mult(height) * NetConfig.SPEED_TOLERANCE

@@ -178,6 +178,13 @@ func count_moves(peer_id: int, seconds: float) -> int:
 func set_fps(fps: int) -> void:
 	Engine.max_fps = fps
 
+## Hız hilesi: her fizik adımında bu kadar atlar.
+func dash(step: float, seconds: float) -> void:
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await get_tree().physics_frame
+		spawner.local_body().global_position.x += step
+
 func jump_to(position: Vector3) -> void:
 	spawner.local_body().global_position = position
 
