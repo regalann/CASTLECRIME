@@ -150,6 +150,19 @@ func test_posters_show_who_is_in_the_crew() -> void:
 		equal("ayrılanın afişi iner", node.multimesh.visible_instance_count, 2)
 	check("ayrılan hâlâ aranıyor", not posters._shown.contains("Ece"))
 
+func test_posters_are_printed_again_in_the_new_language() -> void:
+	_crew(["Ada"])
+	var castle := _castle(1)
+	atmosphere.dress(castle, 1)
+	var posters: WantedPosters = atmosphere.find_children("*", "WantedPosters", true, false)[0]
+	var before := posters.find_children("*", "WantedSheet", true, false).size()
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("en" if locale.begins_with("tr") else "tr")
+	await frames(1)
+	equal("yeni dilde yeni baskı", posters.find_children("*", "WantedSheet", true, false).size(), before + 1)
+	TranslationServer.set_locale(locale)
+	await frames(1)
+
 func test_the_reward_grows_with_the_loot() -> void:
 	_crew(["Ada", "Can"])
 	var book := get_tree().get_first_node_in_group(Bounties.GROUP) as Bounties

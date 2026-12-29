@@ -26,20 +26,34 @@ float noise(vec3 x) {
 		f.z);
 }
 
+// Atlasta taş gri, ahşap kızıldır; doygunluk ikisini ayırır.
+float wood_share(vec3 base) {
+	float high = max(base.r, max(base.g, base.b));
+	float low = min(base.r, min(base.g, base.b));
+	return smoothstep(0.30, 0.55, (high - low) / max(high, 0.001)) * step(base.b, base.r);
+}
+
+float brightness(vec3 base) {
+	return dot(base, vec3(0.30, 0.55, 0.15));
+}
+
 void vertex() {
+	// Köşelerde iki parçanın yüzü aynı düzleme gelir. Ahşap ve koyu taş bakandan birkaç milimetre uzak sayılır ki
+	// kırpışmasınlar; ekrandaki yerleri değişmez.
+	vec3 own = textureLod(atlas, UV, 0.0).rgb;
+	vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	seen.xyz *= 1.0 + 0.004 * (wood_share(own) + 1.0 - brightness(own)) / max(length(seen.xyz), 0.1);
+	POSITION = PROJECTION_MATRIX * seen;
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
 void fragment() {
 	vec3 base = texture(atlas, UV).rgb;
-	float high = max(base.r, max(base.g, base.b));
-	float low = min(base.r, min(base.g, base.b));
-	// Atlasta taş gri, ahşap kızıldır; doygunluk ikisini ayırır.
-	float is_wood = smoothstep(0.30, 0.55, (high - low) / max(high, 0.001)) * step(base.b, base.r);
+	float is_wood = wood_share(base);
 	float is_grass = smoothstep(0.04, 0.14, base.g - max(base.r, base.b));
 	// Atlasın kızılı büyük yüzeylerde bağırır; ahşap kahverengiye çekilir.
-	float light = dot(base, vec3(0.30, 0.55, 0.15));
+	float light = brightness(base);
 	vec3 plank = mix(base, vec3(1.34, 0.93, 0.62) * light, 0.55);
 	vec3 color = mix(base * stone, plank * wood, is_wood);
 	color = mix(color, grass * (0.45 + light * 0.75), is_grass);

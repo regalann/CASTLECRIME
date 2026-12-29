@@ -65,10 +65,12 @@ func test_dressing_fits_every_castle() -> void:
 		var layout: LevelLayout = castle.layout_script.new()
 		var size := LevelKit.bounds(StringName("props/%s" % CastleThemes.for_day(day).banner))
 		var banners := WallHangings.banner_spots(layout, size)
+		var leaves := DoorLeaf.when_open(layout)
 		check("%d. şatoda flama yok" % day, not banners.is_empty())
 		for spot in banners:
 			var cloth := spot * size
 			check("%d. şatoda flama eşyayla iç içe: %s" % [day, spot.origin], not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return cloth.intersects(p.box())))
+			check("%d. şatoda açık kapı kanadı flamanın üstüne geliyor: %s" % [day, spot.origin], not leaves.any(cloth.intersects))
 			var front := spot * Vector3(0, 1, 1)
 			var room := layout.room_at(front)
 			check("%d. şatoda flama duvarın içine bakıyor: %s" % [day, front], room != &"" or layout.occupant(0, floori(front.x / LevelLayout.CELL), floori(front.z / LevelLayout.CELL)) != null)
@@ -210,14 +212,37 @@ func test_the_mouse_trusts_only_the_tiny() -> void:
 ## Merdivenin arkasındaki duvar odaya bakar; arkası başka odaya veya duvara dayanan merdivene konmaz.
 func test_stairs_show_a_wall_from_behind() -> void:
 	var count := 0
+	var top := LevelKit.bounds(&"structure/wall").end.y
 	for day in range(1, Castles.count() + 1):
 		var layout := _layout(day)
 		for back in StairBacks.places(layout):
 			count += 1
+			var gap := back.origin.y + LevelLayout.STOREY + LevelLayout.FLOOR_TOP - (back * Vector3(0, top, 0)).y
+			check("%d. şatoda duvarın tepesi üst döşemeyle kırpışıyor: %s m" % [day, gap], gap > 0.02 and gap < 0.15)
 			var seen_from := back.origin + Vector3.UP - back.basis.z.normalized()
 			check("%d. şatoda merdivenin arkası odaya bakmıyor: %s" % [day, seen_from], layout.room_at(seen_from) != &"")
 			check("%d. şatoda duvar merdivenin içinde: %s" % [day, back.origin], not layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return s.box().has_point(seen_from)))
 	check("arkası giydirilen merdiven az: %d" % count, count >= 10)
+
+func test_door_leaves_fill_their_frame() -> void:
+	for edge: LevelLayout.Edge in [LevelLayout.Edge.DOOR, LevelLayout.Edge.WIDE]:
+		var wall := (load("res://assets/%s.glb" % LevelLayout.EDGE_MODELS[edge]) as PackedScene).instantiate()
+		var hole := 9.0
+		for v: Vector3 in (wall.get_child(0) as MeshInstance3D).mesh.get_faces():
+			if v.y < 2.0:
+				hole = minf(hole, absf(v.x))
+		wall.free()
+		var door := Door.new()
+		door.setup(LevelLayout.PASSAGES[edge][1] as Vector2)
+		DoorLeaf.fit(door)
+		DoorLeaf.fit(door)   # aynı kapı ikinci kez geçerse yeniden büyümez
+		var reach := AABB(Vector3.UP, Vector3.ZERO)
+		for hinge in door.get_children():
+			for leaf in hinge.get_children():
+				if leaf is MeshInstance3D:
+					reach = reach.merge((hinge as Node3D).transform * (leaf as MeshInstance3D).transform * (leaf as MeshInstance3D).mesh.get_aabb())
+		check("%s kapısı boşluğu doldurmuyor: %s, boşluk %s" % [LevelLayout.Edge.keys()[edge], reach, hole], absf(reach.end.x - hole) < 0.01 and absf(reach.position.x + hole) < 0.01)
+		door.free()
 
 func test_the_talking_door_has_planks_behind() -> void:
 	for model: String in VoiceDoor.FACES.values() + ["voice_door_pirate"]:

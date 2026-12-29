@@ -33,8 +33,9 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	_refresh()
 
 func _notification(what: int) -> void:
+	# Haber ağaçta dolaşırken düğüm eklenemez, baskı sonraya kalır.
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-		_refresh()
+		_refresh.call_deferred()
 
 ## Her takım için afişlerin ortaları, asılma sırasıyla; +Z'leri odaya bakar.
 static func places(layout: LevelLayout, theme: CastleTheme) -> Array[Array]:
@@ -75,9 +76,9 @@ static func _free(layout: LevelLayout, room: LevelLayout.Room, taken: Array[AABB
 				out.append(spot)
 	return out
 
-## Mobilyanın, duvardaki ışığın, kolun, rafın ve flamanın tuttuğu yerler.
+## Mobilyanın, duvardaki ışığın, kolun, rafın, flamanın ve açık kapı kanadının tuttuğu yerler.
 static func _taken(layout: LevelLayout, theme: CastleTheme) -> Array[AABB]:
-	var out: Array[AABB] = []
+	var out := DoorLeaf.when_open(layout)
 	for p in layout.pieces:
 		out.append(p.box())
 	for p in layout.points:

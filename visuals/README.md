@@ -71,13 +71,15 @@ Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles
 - **etkilesim:** `loot_items` grubundaki gövdeler uzaktan parıldar; gizlenen eşya susar. Bakanın gözünden 2 m'den yukarıda duran eşya sürekli bir hale taşır; hale eşyanın o anki yerine bağlıdır, raf taşınınca onunla gider.
 - **Yüksek odalar ve boy:** iki kat yüksek odaların (5 m ve üstü) tavanına yakın, gölgesiz dolgu ışığı konur; yeri `Room.height` ile hesaplanır. Boy hortumu ve ok halkası `body_height` ile ölçeklenir (0,5 m cüceden 7 m deve). Hava 14 m'den yağar.
 - **Konuşan kapı:** `voice_door_leaf` adlı kanadın yüzü olmayan yanına tahtalar, demir kuşaklar ve tebeşir karikatürü takılır (`voice_door_back.gd`), kanatla birlikte açılır.
+- **Kapı kanatları** duvardaki boşluğu dolduracak kadar, her yandan 5 cm büyütülür (`door_leaf.gd`): yandan bakınca aralıktan arka oda görünürdü. `Door` sınıfına ve çarpışma kutusuna dokunulmaz.
+- **Kırpışma:** aynı düzlemde üst üste binen iki yüzey yürürken titrer. Duvarların ahşabı ve koyu taşı ekran kartına birkaç milimetre uzak gösterilir (`castle_stone.gdshader`), merdiven arkası üst döşemeden 8 cm alçak kalır. Yeni modelde üst üste binen parçalar arasında en az 5 mm bırakılır.
 - **Kollu avizeler:** bir `SWITCH` noktasının `settings.light` ile gösterdiği ışık burada yakılmaz, `interact/` açar.
 - **Engeller:** `level_hazard` noktalarının `tag` ve `zone` alanı okunur: `tide`, `wind` (+Z esme yönü), `fog`, `gold_floor`, `clock_gong`, `dragon`. Su ve sisin yüksekliği `CastleTuning.TIDE_DEPTH` ve `FOG_TOP`'tur. Dönemler `castle_cycle_changed` ile gelir. Sis `obstacle_state_changed(id, &"fog", 1)` gelince dağılır, `0` gelince geri dolar.
 - **Sahip uyanınca** bütün alevler parlar ve kızıllaşır (`owner_state_changed`), dönüp yatınca sakinleşir.
 
 ## Varsayımlar [V]
 
-- Ay her şatoda güneydoğudadır; avluyu, güney ve doğu pencerelerini aydınlatır. Tavanları aydınlatmaz: gölgesinin payı kirişlere sızardı.
+- Ay her şatoda güneydoğudadır; avluyu, güney ve doğu pencerelerini aydınlatır. Tavanları aydınlatmaz: gölgesinin payı kirişlere sızardı. Payı (`shadow_bias`) 0,06'yı geçerse tavanın hemen altına ışık sızar, 0,04'ün altında eğik çatılar beneklenir.
 - Dönen parçalar ve meşale kolları gölge düşürmez.
 - Su 4 saniyede kabarır ve çekilir; sis 2,5 saniyede dağılır.
 - Gün ağarması yalnızca görüntüdür: şatoyu az aydınlatır, kimsenin görmesini kolaylaştırıp zorlaştırmaz.
