@@ -3,7 +3,7 @@ extends Node3D
 ## Son sahnelerin ortak yanı: kendi göğü, kamerası ve süresi. Baştaki kısa filmden sonra sahne, sonuç ekranının
 ## arkasında sakince sürer. Her makine kendi sahnesini oynatır, ağdan bir şey geçmez.
 
-## Sesi olan bir an: "crash", "throw", "hit"... Sesleri çalan masa dinler.
+## Sesi olan bir an. Kaçışta crash, throw, hit, trip, firework; zindanda laugh.
 signal cue(what: StringName)
 
 ## Sahneye çıkan bir hırsız.
@@ -40,6 +40,8 @@ func length() -> float:
 
 ## Filmin sonuna atlar: kalan adımlar görüntüsüz oynatılır.
 func skip() -> void:
+	if time >= length():
+		return
 	var tick := 1.0 / Engine.physics_ticks_per_second
 	while _clock < length() + tick:
 		_physics_process(tick)

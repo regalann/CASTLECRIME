@@ -2,7 +2,7 @@ class_name Getaway
 extends FinaleStage
 ## Kazanılan soygunun son sahnesi: kamyonet avlunun duvarını delip çıkar, sahip pijamasıyla peşine düşer, tepedeki
 ## hırsızlardan biri kafasına yastık atar. Sonra kamyonet yoluna gider. Geç kalan arkadaş arkasından, tepesine
-## sığmayan dev yanından koşar.
+## sığmayan dev yanından koşar. Son şatodan (`grand`) gün doğarken çıkılır; soyulan on sahip birden kovalar.
 
 const DRIVE := 9.5         # m/sn
 const RUSH := 12.0         # m/sn, duvara doğru
@@ -34,10 +34,33 @@ const LATE: Array[Vector2] = [Vector2(-1.5, -4.9), Vector2(-0.55, -5.9), Vector2
 const GIANTS: Array[Vector2] = [Vector2(2.0, -5.4), Vector2(3.6, -0.8), Vector2(4.2, -9.0), Vector2(4.4, 3.2), Vector2(3.8, 6.6)]
 const CATCH_UP := 1.3      # m, sahip düşünce geç kalanların ilki kamyonete bu kadar yaklaşır
 const HOP := Vector2(3.0, 3.6)   # m, devin duvardan atlayışı: duvardan uzaklığı ve yüksekliği
+## Kovalayanların kamyonete göre yerleri (x, z). İlki yastığı yer, arkadakiler ona takılıp düşer.
+const CROWD: Array[Vector2] = [Vector2(0.75, -6.3), Vector2(-0.5, -7.3), Vector2(1.9, -7.5), Vector2(0.6, -8.5), Vector2(-1.6, -8.7), Vector2(2.6, -9.2), Vector2(-0.6, -9.9), Vector2(1.4, -10.3), Vector2(-2.2, -10.8), Vector2(0.4, -11.8)]
+const PILE: Array[float] = [0.0, 0.9, 0.5, 1.7, 1.3, 1.4, 2.8, 2.5, 2.0, 3.5]   # m, düştükleri yer: ilkinin bu kadar önü
+const TUMBLE := Vector2(1.0, 0.75)   # m, ilkinin üstünden uçuşları: bu kadar gerisinde başlar, en çok bu kadar yükselir
+const LANTERNS := 3        # kalabalıkta bu kadarının feneri çevresini aydınlatır, yoksa hepsi birden göz alır
+const FIREWORKS := 0.75    # sn, iki havai fişeğin arası
+const TOWARDS_SUN := 3.2   # sn, zaferde sonuç ekranı bu kadar geç gelir
 
+## Kovalayan bir şato sahibi.
 class Chaser extends Node3D:
 	var state := EventBus.OwnerState.CHASING
+	var view := OwnerView.new()
+	var gap := 0.0             # m, kamyonetin bu kadar arkasında kalmaya çalışır
+	var speed := 0.0
+	var fallen := false        # gövdesi durdu
+	var dazed := false         # görüntüsü oturdu
 
+	func _init(castle: StringName) -> void:
+		view.castle = castle
+		add_child(view)
+		rotation.y = PI
+
+	func is_grounded() -> bool:
+		return position.y < 0.12
+
+## Son şatonun kaçışı; `setup`tan önce yazılır.
+var grand := false
 ## Şatodaki kamyonetin yükü; verilirse sahnedekine de konur.
 var haul: VanHaul
 
@@ -49,9 +72,7 @@ var _riders: Array[VanRider] = []
 var _late: Array[Runner] = []
 var _giants: Array[Runner] = []
 var _tallest := 0.0
-var _owner := Chaser.new()
-var _owner_view := OwnerView.new()
-var _owner_speed := 0.0
+var _chasers: Array[Chaser] = []
 var _pillow: Node3D
 var _pillow_from := Vector3.ZERO
 var _pillow_speed := Vector3.ZERO
@@ -63,14 +84,19 @@ var _now := 0.0
 var _z := NAN              # gösterildiği yer
 var _burst := false
 var _hit := false
+var _boom_in := 0.0        # sıradaki havai fişeğe kalan süre
+var _booms := 0
 var _fill := DirectionalLight3D.new()
 
 func length() -> float:
-	return SHOTS[-1]
+	return SHOTS[-1] + (TOWARDS_SUN if grand else 0.0)
 
 func setup(layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void:
 	air.use_theme(theme)
 	air.moon.rotation_degrees = Vector3(-21.0, 192.0, 0.0)
+	if grand:   # güneş yolun ucundadır
+		air.sunrise()
+		air.moon.rotation_degrees = Vector3(-8.5, 6.0, 0.0)
 	_x = layout.extraction.get_center().x
 	add_child(_castle)
 	_castle.setup(layout, theme, _x)
@@ -107,15 +133,23 @@ func setup(layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void:
 	add_child(_wall)
 	_wall.position = Vector3(_x, 0.0, _gate)
 	_wall.setup(theme, Vector2(_castle.gap_from - _x, _castle.gap_to - _x), heights)
-	add_child(_owner)
-	_owner.position = Vector3(_x + 0.75, GROUND, _now - 7.0)
-	_owner.rotation.y = PI
-	_owner_view.castle = theme.id
-	_owner.add_child(_owner_view)
-	ChaseDust.behind(_owner, DUST, 44)
+	var robbed: Array[StringName] = [theme.id]
+	if grand:
+		robbed.assign(Castles.LIST.map(func(c: Dictionary) -> StringName: return c.id))
+		robbed.reverse()
+	for i in robbed.size():
+		var chaser := Chaser.new(robbed[i])
+		chaser.gap = -CROWD[i].y
+		chaser.position = Vector3(_x + CROWD[i].x, GROUND, _now + CROWD[i].y - 0.7)
+		add_child(chaser)
+		ChaseDust.behind(chaser, DUST, 44)
+		_chasers.append(chaser)
+	if grand:
+		_dim_lanterns()
+		_pour_gold()
 	# Yan çekimde ay arkada kalır; kameranın yanından gelen ışık yüzleri seçtirir.
 	_fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
-	_fill.light_color = theme.moonlight
+	_fill.light_color = CastleAir.DAWN_LIGHT if grand else theme.moonlight
 	_fill.light_energy = 0.0
 	_fill.light_specular = 0.0
 	_fill.rotation_degrees = Vector3(-24.0, -62.0, 0.0)
@@ -158,13 +192,8 @@ func _step(delta: float) -> void:
 		_wall.burst()
 		_van.thump(Vector3(0.0, 0.0, 1.6), 1.5)
 		cue.emit(&"crash")
-	# Sahip önce yetişecek gibi olur, yastığı yiyince olduğu yerde kalır.
-	if _clock > HIT:
-		_owner_speed = move_toward(_owner_speed, 0.0, delta * 50.0)
-	else:
-		var gap := _now - _owner.position.z
-		_owner_speed = move_toward(_owner_speed, _speed + clampf((gap - 6.3) * 1.5, -2.0, 4.0), delta * 24.0)
-	_owner.position.z += _owner_speed * delta
+	for i in _chasers.size():
+		_step_chaser(_chasers[i], i, delta)
 	if _late and _clock > HIT:
 		_late[0].way.z = move_toward(_late[0].way.z, LATE[0].y + CATCH_UP, delta * 0.5)
 	for i in _late.size():
@@ -173,6 +202,19 @@ func _step(delta: float) -> void:
 		runner.position.z = _now + runner.way.z + sin(_clock * 0.9 + i) * 0.30
 	for i in _giants.size():
 		_step_giant(_giants[i], i, delta)
+
+## Önce yetişecek gibi olur; yastığı yiyince olduğu yerde kalır, arkasından gelenler üstüne yığılır.
+func _step_chaser(chaser: Chaser, i: int, delta: float) -> void:
+	var first := _chasers[0]
+	chaser.fallen = chaser.fallen or (_clock > HIT if i == 0 else first.fallen and chaser.position.z > first.position.z + PILE[i] - 0.5)
+	if chaser.fallen:
+		chaser.speed = move_toward(chaser.speed, 0.0, delta * 50.0)
+	else:
+		chaser.speed = move_toward(chaser.speed, _speed + clampf((_now - chaser.position.z - chaser.gap) * 1.5, -2.0, 4.0), delta * 24.0)
+	chaser.position.z += chaser.speed * delta
+	# Yerdekine takılan, üstünden uçup öbür yanına düşer.
+	var flown := inverse_lerp(first.position.z - TUMBLE.x, first.position.z + PILE[i], chaser.position.z)
+	chaser.position.y = GROUND + (sin(PI * clampf(flown, 0.0, 1.0)) * TUMBLE.y if i > 0 and first.fallen else 0.0)
 
 ## Dev duvarın arkasında bekler, kamyonet uzaklaşınca üstünden atlayıp yetişir.
 func _step_giant(giant: Runner, i: int, delta: float) -> void:
@@ -193,10 +235,19 @@ func _play(delta: float) -> void:
 	_road.follow(z - _road.position.z)
 	_act()
 	_fly(delta)
+	if grand:
+		_celebrate(delta)
 	_film()
 
 func _act() -> void:
-	var head := _owner_view.global_transform * _owner_view.rig.head_top(0.2)
+	var head := _head(0.2)
+	for chaser in _chasers:
+		if chaser.fallen and not chaser.dazed and chaser.is_grounded():
+			chaser.dazed = true
+			chaser.view.dazed(INF)
+			DizzyStars.spin(chaser.view.bone_socket(&"Head"), INF)
+			if chaser != _chasers[0]:
+				cue.emit(&"trip")
 	for i in _riders.size():
 		var rider := _riders[i]
 		var reaching := _late and time > HIT + 1.0 and (i == 0 or i == 2)
@@ -213,6 +264,10 @@ func _act() -> void:
 		if _giants[i].view.clips.is_idle() and time > SHOTS[-1] and int(time + i) % 7 == 0:
 			_giants[i].view.clips.play(&"laugh")
 
+## Yastığın hedefi olan sahibin başı, tepesinden `down` metre aşağıda.
+func _head(down: float) -> Vector3:
+	return _chasers[0].view.global_transform * _chasers[0].view.rig.head_top(down)
+
 func _fly(delta: float) -> void:
 	if time < THROW:
 		return
@@ -225,7 +280,7 @@ func _fly(delta: float) -> void:
 		if _riders:
 			_riders[0].clips.play(&"throw")
 		cue.emit(&"throw")
-	var head := _owner_view.global_transform * _owner_view.rig.head_top(0.12)
+	var head := _head(0.12)
 	var t := (time - RELEASE) / FLIGHT
 	if t <= 0.0:
 		_pillow.position = Vector3(_x + 0.4, ROOF + 0.3, _z - 2.2)
@@ -238,8 +293,6 @@ func _fly(delta: float) -> void:
 		_pillow.rotation = Vector3(-t * 8.0, t * 2.0, 0.0)
 	elif not _hit:
 		_hit = true
-		_owner_view.dazed(INF)
-		DizzyStars.spin(_owner_view.bone_socket(&"Head"), INF)
 		Particles.flash(self, head + Vector3.BACK * 0.75, 0.42, Color("fff6d8"))
 		_feathers(head + Vector3.BACK * 0.5)
 		_pillow.position = head + Vector3.BACK * 0.3
@@ -288,6 +341,44 @@ static func feather() -> Mesh:
 				pen.triangle(spine[i], a, b, color)
 		return pen.commit())
 
+func _dim_lanterns() -> void:
+	for i in _chasers.size():
+		for light: OmniLight3D in _chasers[i].find_children("*", "OmniLight3D", true, false):
+			light.visible = i < LANTERNS
+			light.light_energy *= 0.6
+
+## Kasadan altın taşar, yola saçılır.
+func _pour_gold() -> void:
+	for spot: Array in [[Vector3(0.0, 0.62, -1.75), 0.95], [Vector3(-0.1, ROOF - 0.08, -0.75), 1.0]]:
+		var pile := LevelKit.create(&"decor/gold_pile_small")
+		pile.position = spot[0]
+		pile.scale = Vector3.ONE * float(spot[1])
+		_van.rig.add_child(pile)
+	var coins := Particles.coins(46, 1.0)
+	var m: ParticleProcessMaterial = coins.process_material
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(0.6, 0.25, 0.1)
+	m.direction = Vector3(0.0, 0.8, 0.6)
+	m.spread = 28.0
+	m.initial_velocity_min = 2.0
+	m.initial_velocity_max = 5.0
+	coins.position = Vector3(0.0, 1.0, -2.4)
+	_van.rig.add_child(coins)
+
+## Kameranın baktığı gökte havai fişek, yolun kenarından savrulan konfeti.
+func _celebrate(delta: float) -> void:
+	_boom_in -= delta
+	if time < SHOTS[3] or _boom_in > 0.0:
+		return
+	_boom_in = FIREWORKS
+	_booms += 1
+	var side := 1.0 if _booms % 2 else -1.0
+	var ahead := Vector3(-camera.basis.z.x, 0.0, -camera.basis.z.z).normalized().rotated(Vector3.UP, side * (0.12 + _booms % 3 * 0.14))
+	var color := Particles.CONFETTI[_booms % Particles.CONFETTI.size()]
+	Particles.burst(self, camera.position + ahead * 50.0 + Vector3.UP * (5.0 + _booms % 4 * 2.0), 70, 1.5, Particles.star_mesh(0.55), color, 15.0, 5.0)
+	Particles.confetti(self, Vector3(_x + side * 3.2, 0.6, _z + 11.0), 60, Vector3(-side * 0.35, 1.0, 0.0).normalized(), 7.5)
+	cue.emit(&"firework")
+
 func _film() -> void:
 	var z := _z
 	camera.fov = 50.0
@@ -302,14 +393,22 @@ func _film() -> void:
 		camera.look_at(Vector3(_x + 0.3, 1.55, z - 9.0))
 	elif time < SHOTS[3]:
 		var t := (time - SHOTS[2]) / (SHOTS[3] - SHOTS[2])
-		camera.position = Vector3(_x - 5.6, 1.5, z - 4.6 - 1.2 * t)
+		var wide := 1.2 if grand else 0.0
+		camera.position = Vector3(_x - 5.6 - wide, 1.5, z - 4.6 - wide - 1.2 * t)
 		camera.look_at(camera.position + Vector3(5.6, 0.35, 0.0))
 		camera.fov = 48.0
 		_fill.light_energy = 0.35
 	elif time < SHOTS[4]:
 		var t := time - SHOTS[3]
-		camera.position = _owner.position + Vector3(1.5 + t * 0.1, 1.15 + t * 0.12, -2.9 - t * 0.15)
-		camera.look_at(_owner.position + Vector3(-0.5, 1.15, 6.0))
+		var at := _chasers[0].position
+		camera.position = at + Vector3(1.5 + t * 0.1, 1.15 + t * 0.12, -2.9 - t * 0.15)
+		camera.look_at(at + Vector3(-0.5, 1.15, 6.0))
+	elif grand:
+		# Güneşe doğru: arkadan, çaprazdan.
+		var t := time - SHOTS[4]
+		camera.position = Vector3(_x - 3.6 + sin(t * 0.13) * 1.2, 2.5 + sin(t * 0.2) * 0.3, z - 7.4)
+		camera.look_at(Vector3(_x + 0.2, 2.3, z))
+		_fill.light_energy = 0.30
 	else:
 		# Arkadan koşan varsa çerçeve geriye kayar, dev için yukarı büyür.
 		var t := time - SHOTS[4]

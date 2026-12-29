@@ -71,6 +71,37 @@ static func burst(parent: Node, at: Vector3, amount: int, lifetime: float, mesh:
 		m.angle_max = 180.0
 		return m)))
 
+## Kendi çevresinde dönerek savrulan altınlar. Kameranın dibindeki soluklaşır.
+static func coins(amount: int, lifetime: float) -> GPUParticles3D:
+	var m := _motion()
+	m.particle_flag_rotate_y = true
+	m.angle_min = -180.0
+	m.angle_max = 180.0
+	m.angular_velocity_min = -720.0
+	m.angular_velocity_max = 720.0
+	m.gravity = Vector3.DOWN * 9.0
+	return _node(amount, lifetime, _coin(), ink(Color.WHITE, 1.6), m)
+
+## Bir kez fışkıran altınlar; kendini siler.
+static func coin_burst(parent: Node, at: Vector3, amount: int, speed: float) -> void:
+	var p := coins(amount, 1.2)
+	p.process_material = keep([&"coin burst", speed], func() -> Resource:
+		var m: ParticleProcessMaterial = p.process_material
+		m.direction = Vector3.UP
+		m.spread = 65.0
+		m.initial_velocity_min = speed * 0.5
+		m.initial_velocity_max = speed
+		return m)
+	_once(parent, at, p)
+
+static func _coin() -> Mesh:
+	return keep([&"coin"], func() -> Mesh:
+		var pen := LowPoly.new()
+		pen.place = Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3.ZERO)
+		pen.slab(LowPoly.disc(Vector2.ZERO, 0.075, 12), -0.010, 0.010, Color("d18a1c"))
+		pen.slab(LowPoly.disc(Vector2.ZERO, 0.054, 12), -0.013, 0.013, Color("ffd84a"))
+		return pen.commit())
+
 ## Bir kez çıkıp dağılan yumuşak toz veya buğu; kendini siler. `size` en büyük hâlinin çapıdır (m), `way` düğümün
 ## kendi eksenindedir.
 static func puff(parent: Node, at: Vector3, amount: int, size: float, color: Color, speed: float, way := Vector3.UP, spread := 85.0, near := 1.2) -> GPUParticles3D:
@@ -285,16 +316,6 @@ static func puff_mesh(size: float) -> Mesh:
 		mesh.height = size * 2.0
 		mesh.radial_segments = 8
 		mesh.rings = 4
-		return mesh)
-
-static func coin_mesh() -> Mesh:
-	return keep([&"coin"], func() -> Mesh:
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.07
-		mesh.bottom_radius = 0.07
-		mesh.height = 0.02
-		mesh.radial_segments = 10
-		mesh.rings = 0
 		return mesh)
 
 ## Kırılan camın veya porselenin sivri parçası.

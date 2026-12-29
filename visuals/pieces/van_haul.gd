@@ -282,7 +282,7 @@ func _fly(flight: Flight, delta: float) -> void:
 	var at := to_global(flight.to.origin)
 	Particles.puff(self, at, 6, snappedf(0.35 + 0.3 * flight.power, 0.1), WorldEffects.DUST, 1.0)
 	if flight.coins:
-		Particles.burst(self, at + Vector3.UP * 0.3, flight.coins, 1.2, Particles.coin_mesh(), Color("ffc928"), 4.6, 9.0)
+		Particles.coin_burst(self, at + Vector3.UP * 0.3, flight.coins, 4.6)
 	_glitter.emitting = true
 	if flight.to.origin.y >= ROOF.position.y:
 		_tie_down()

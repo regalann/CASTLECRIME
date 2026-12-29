@@ -17,7 +17,7 @@ func _play() -> void:
 		global_transform = camera.global_transform.translated_local(Vector3.FORWARD * AHEAD)
 	var at := global_position
 	Particles.burst(self, at, 2, TIME, Particles.star_mesh(0.07), Color("ffe27a"), 1.0)
-	Particles.burst(self, at, 2, TIME, Particles.coin_mesh(), Color("ffc928"), 1.0)
+	Particles.coin_burst(self, at, 2, 1.0)
 	WaterSplash.burst(self, at, 1.0)
 	Breakage.scatter(self, at, Vector3.ONE, &"globe")
 	Breakage.shatter(self, at, Vector3.ONE)

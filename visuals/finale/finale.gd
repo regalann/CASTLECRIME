@@ -1,15 +1,28 @@
 class_name Finale
 extends CanvasLayer
-## Günün son görüntüsü. Soygun bitince ekran kararır, yuvarlak perde açılır: kazanan ekip kamyonetle kaçar. Sahne
-## şatodan ayrı, küçük bir dünyadır; o sürerken şato çizilmez. Seslerin dinlendiği kamera şatoda kalır.
+## Günün son görüntüsü. Soygun bitince ekran kararır, yuvarlak perde açılır: kazanan ekip kamyonetle kaçar, son
+## şatodan gün doğarken çıkar; kaybeden zindanda sıraya dizilir. Sahne şatodan ayrı, küçük bir dünyadır; o sürerken
+## şato çizilmez. Seslerin dinlendiği kamera şatoda kalır.
 ##
-## Sonuç ekranı `seconds_left()` bitene kadar bekler, tuşa basılınca `skip()` çağırır; sonra sahnenin üstüne açılır.
+## Arayüz için: sahne varken `visible` açıktır. Sonuç ekranı `seconds_left()` bitene kadar bekler, tuşa basılınca
+## `skip()` çağırır; sonra sahnenin üstüne açılır.
+
+## Sahnede sesi olan bir an; bkz. `FinaleStage.cue`.
+signal cue(what: StringName)
 
 const GROUP := &"finale"
 const DARK := 0.18         # sn, perde açılmadan önceki karanlık
 const OPENING := 0.45      # sn
 const VAN_REACH := 7.0     # m, soygun biterken kamyonete bundan yakın olan ona yetişmiştir
 const LAST := 1000         # öteki düğümler o karedeki işini bitirsin
+## Sahnenin anlarının sesi, eldeki seslerden.
+const SOUNDS: Dictionary[StringName, Array] = {
+	&"crash": [&"item/break", &"item/hit_stone", &"step/quake"],
+	&"throw": [&"item/pick_soft"],
+	&"hit": [&"owner/bonk", &"item/hit_soft"],
+	&"trip": [&"item/hit_soft"],
+	&"laugh": [&"owner/laugh"],
+}
 
 var stage: FinaleStage
 
@@ -37,14 +50,18 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 
 func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
-	if phase == EventBus.Phase.RESULTS:
-		var ride := Getaway.new()
-		var van := _find_van()
-		if van:
-			ride.haul = van.haul
-		open(ride, _layout(day), CastleThemes.for_day(day), _crew(van))
-	else:
-		close()
+	match phase:
+		EventBus.Phase.RESULTS, EventBus.Phase.VICTORY:
+			var ride := Getaway.new()
+			ride.grand = phase == EventBus.Phase.VICTORY
+			var van := _find_van()
+			if van:
+				ride.haul = van.haul
+			open(ride, _layout(day), CastleThemes.for_day(day), _crew(van))
+		EventBus.Phase.GAME_OVER:
+			open(Dungeon.new(), _layout(day), CastleThemes.for_day(day), _crew(null))
+		_:
+			close()
 	_jailed.clear()
 
 ## Sahneyi kurup perdeyi açar.
@@ -56,6 +73,7 @@ func open(new_stage: FinaleStage, layout: LevelLayout, theme: CastleTheme, crew:
 	_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_port)
 	_port.add_child(stage)
+	stage.cue.connect(_on_cue)
 	stage.setup(layout, theme, crew)
 	stage.camera.make_current()
 	_match_quality()
@@ -81,7 +99,7 @@ func seconds_left() -> float:
 ## Filmin sonuna atlar.
 func skip() -> void:
 	if stage:
-		stage.time = maxf(stage.time, stage.length())
+		stage.skip()
 
 func _process(_delta: float) -> void:
 	if stage == null:
@@ -93,6 +111,13 @@ func _process(_delta: float) -> void:
 	paint.set_shader_parameter(&"open", opened)
 	paint.set_shader_parameter(&"shape", _iris.size)
 	_iris.visible = opened < 1.0
+
+## Sesler şatodaki kulağın önünden çıkar.
+func _on_cue(what: StringName) -> void:
+	var ear := get_viewport().get_camera_3d()
+	for sound: StringName in SOUNDS.get(what, []):
+		EventBus.sound_requested.emit(sound, ear.global_position - ear.global_basis.z if ear else Vector3.ZERO)
+	cue.emit(what)
 
 func _fit() -> void:
 	if _port:

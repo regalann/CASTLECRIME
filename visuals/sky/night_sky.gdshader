@@ -12,6 +12,8 @@ uniform float clouds : hint_range(0.0, 1.0) = 0.35;
 uniform float stars : hint_range(0.0, 1.0) = 0.8;
 uniform float aurora : hint_range(0.0, 1.0) = 0.0;
 uniform float moon_size = 0.055;
+// 1: ayın yerinde güneş vardır; lekesizdir, ağaran gökte solmaz.
+uniform float sun : hint_range(0.0, 1.0) = 0.0;
 uniform float dawn : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 dawn_low : source_color = vec3(1.0, 0.56, 0.30);
 uniform vec3 dawn_high : source_color = vec3(0.86, 0.45, 0.55);
@@ -71,9 +73,9 @@ void sky() {
 	// Ay, sahnedeki yönlü ışığın geldiği yerdedir.
 	float to_moon = LIGHT0_ENABLED ? acos(clamp(dot(dir, LIGHT0_DIRECTION), -1.0, 1.0)) : 3.0;
 	float disc = smoothstep(moon_size, moon_size * 0.94, to_moon);
-	float craters = 1.0 - 0.16 * smoothstep(0.52, 0.62, noise(dir * 62.0));
-	color += moon_color * exp(-to_moon * 7.0) * 0.38 * (1.0 - dawn * 0.6);
-	color = mix(color, moon_color * craters * 1.7, disc * (1.0 - dawn * 0.45));
+	float craters = 1.0 - 0.16 * (1.0 - sun) * smoothstep(0.52, 0.62, noise(dir * 62.0));
+	color += moon_color * exp(-to_moon * mix(7.0, 4.0, sun)) * 0.38 * (1.0 - dawn * 0.6 * (1.0 - sun));
+	color = mix(color, moon_color * craters * 1.7, disc * (1.0 - dawn * 0.45 * (1.0 - sun)));
 
 	vec3 drift = vec3(dir.x, dir.y * 2.6, dir.z) * 2.6;
 	float cloud = smoothstep(0.62 - clouds * 0.30, 0.86 - clouds * 0.18, fbm(drift)) * smoothstep(0.0, 0.16, dir.y);

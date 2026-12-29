@@ -1,0 +1,232 @@
+extends TestCase
+## Soygunun sonundaki sahneler: hangi bitiş hangisini açar, film ne zaman biter, kim nerede durur.
+
+const VISUALS := preload("res://visuals/visuals.tscn")
+const PLAYER := preload("res://player/player.tscn")
+const TICK := 1.0 / 60.0
+const TALL := Tuning.HEIGHT_MAX
+const SHORT := Tuning.HEIGHT_MIN
+const CREWS: Array[Array] = [[1.85], [SHORT, TALL], [1.85, 1.2, 2.4, 0.8, 1.6], [2.6, 2.6, 2.6, 2.6, 2.6], [TALL, TALL, TALL, TALL, TALL], [SHORT, SHORT, SHORT, SHORT, SHORT]]
+const HAND := 0.2      # m, bilekten parmak ucuna
+const WIDE := 0.83     # 16:9 ekranın yarı eni, 1 m ötede (m); kamera açısı 50 derece
+
+var finale: Finale
+var _cues: Array[StringName] = []
+
+func before_each() -> void:
+	_cues.clear()
+	var visuals: Node3D = VISUALS.instantiate()
+	add_child(visuals)
+	finale = visuals.get_node(^"Finale")
+
+func after_each() -> void:
+	finale.close()
+
+func _crew(heights: Array, late: Array[int] = []) -> Array[FinaleStage.Actor]:
+	var out: Array[FinaleStage.Actor] = []
+	for i in heights.size():
+		out.append(FinaleStage.Actor.make(i, heights[i], i in late))
+	return out
+
+func _open(stage: FinaleStage, day: int, crew: Array[FinaleStage.Actor]) -> void:
+	add_child(stage)
+	stage.cue.connect(_cues.append)
+	stage.setup(finale._layout(day), CastleThemes.for_day(day), crew)
+
+func _ride(day: int, crew: Array[FinaleStage.Actor], grand := false) -> Getaway:
+	var ride := Getaway.new()
+	ride.grand = grand
+	_open(ride, day, crew)
+	return ride
+
+## Sahneyi bu ana kadar oynatır; her adımda `each` çağrılır.
+func _play(stage: FinaleStage, until: float, each := Callable()) -> void:
+	while stage._clock < until:
+		stage._physics_process(TICK)
+		stage._process(TICK)
+		if each:
+			each.call()
+
+# ---- Perde --------------------------------------------------------------------------
+
+func test_each_ending_opens_its_own_stage() -> void:
+	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 3)
+	check("kazanınca kaçış açılmadı", finale.stage is Getaway and not (finale.stage as Getaway).grand)
+	EventBus.phase_changed.emit(EventBus.Phase.GAME_OVER, 4)
+	check("kaybedince zindan açılmadı", finale.stage is Dungeon)
+	check("sahne görünmüyor", finale.visible)
+	await process_frames()
+	check("şato sahnenin arkasında boşuna çiziliyor", get_viewport().disable_3d)
+	EventBus.phase_changed.emit(EventBus.Phase.VICTORY, 10)
+	check("son şatodan sonra zafer açılmadı", finale.stage is Getaway and (finale.stage as Getaway).grand)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	check("yeni soygunda sahne kapanmadı", finale.stage == null and not finale.visible)
+	check("yeni soygunda şato çizilmiyor", not get_viewport().disable_3d)
+	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
+	EventBus.session_ended.emit(&"")
+	check("odadan çıkınca sahne kapanmadı", finale.stage == null)
+	equal("kapalı sahnenin kalan süresi", finale.seconds_left(), 0.0)
+
+func test_the_film_ends_or_is_skipped() -> void:
+	for phase: EventBus.Phase in [EventBus.Phase.RESULTS, EventBus.Phase.GAME_OVER, EventBus.Phase.VICTORY]:
+		EventBus.phase_changed.emit(phase, 10)
+		var whole := finale.seconds_left()
+		check("film çok kısa veya çok uzun: %s" % whole, whole > 4.0 and whole < 10.0)
+		_play(finale.stage, 1.0)
+		near("film ilerlemiyor", finale.seconds_left(), whole - 1.0, 0.05)
+		finale.skip()
+		equal("geçilen filmin kalanı", finale.seconds_left(), 0.0)
+		check("film geçilince sahne kapandı", finale.visible)
+		var at := finale.stage.time
+		_play(finale.stage, at + 1.0)
+		check("film bitince sahne durdu", finale.stage.time > at + 0.9)
+		finale.skip()
+		near("ikinci tuş sahneyi oynattı", finale.stage.time, at + 1.0, 0.05)
+
+func test_only_those_left_behind_run() -> void:
+	var van := VanBody.new()
+	add_child(van)
+	for i in 3:
+		var body: PlayerBody = PLAYER.instantiate()
+		body.peer_id = i + 1
+		add_child(body)
+		body.global_position = Vector3(Finale.VAN_REACH * [0.5, 0.6, 1.5][i], 0.0, 0.0)
+	EventBus.player_caught.emit(2)
+	var crew := finale._crew(van)
+	equal("ekip", crew.size(), 3)
+	equal("kamyonetin yanındaki, hücredeki, uzaktaki geç kaldı mı", crew.map(func(a: FinaleStage.Actor) -> bool: return a.late), [false, true, true])
+
+func test_every_sound_exists() -> void:
+	for what: StringName in Finale.SOUNDS:
+		for sound: StringName in Finale.SOUNDS[what]:
+			check("böyle bir ses yok: %s" % sound, SoundBank.CUES.has(sound))
+
+# ---- Kaçış --------------------------------------------------------------------------
+
+func test_the_van_breaks_out_of_every_castle() -> void:
+	for day in range(1, Castles.count() + 1):
+		var heights: Array = CREWS[day % CREWS.size()]
+		var ride := _ride(day, _crew(heights, [0]))
+		var castle := CastleThemes.for_day(day).id
+		equal("%s: ekipten eksik var" % castle, ride._riders.size() + ride._late.size() + ride._giants.size(), heights.size())
+		check("%s: kamyonetin önündeki duvar bulunmadı" % castle, ride._castle.gap_from < ride._x - 1.5 and ride._castle.gap_to > ride._x + 1.5)
+		check("%s: yol duvarın dibinden başlamıyor" % castle, absf(ride._road.position.z - ride._gate) < 0.5)
+		equal("%s: kovalayan başka şatonun sahibi" % castle, ride._chasers[0].view.castle, castle)
+		_play(ride, 0.4)
+		check("%s: duvar erken yıkıldı" % castle, _cues.is_empty())
+		_play(ride, 1.4)
+		equal("%s: duvar yıkılmadı" % castle, _cues, [&"crash"] as Array[StringName])
+		check("%s: kamyonet duvarı geçemedi" % castle, ride._van.position.z > ride._gate + Getaway.NOSE)
+		_cues.clear()
+		ride.free()
+
+func test_the_owner_eats_the_pillow_and_stays_behind() -> void:
+	var ride := _ride(2, _crew([1.85, 1.2]))
+	var closest := [INF]
+	_play(ride, Getaway.HIT, func() -> void: closest[0] = minf(closest[0], ride._van.position.z - ride._chasers[0].position.z))
+	check("sahip kamyonetin içinden geçti: %s" % closest[0], closest[0] > 3.2)
+	check("sahip hiç yaklaşmadı: %s" % closest[0], closest[0] < 7.5)
+	_play(ride, ride.length() + 4.0)
+	equal("sahnenin anları", _cues, [&"crash", &"throw", &"hit"] as Array[StringName])
+	check("yastığı yiyen sahip düşmedi", ride._chasers[0].dazed)
+	check("düşen sahip kamyonetin peşinde", ride._van.position.z - ride._chasers[0].position.z > 30.0)
+
+func test_the_road_never_ends() -> void:
+	for day: int in [1, 6]:
+		var ride := _ride(day, _crew([1.85]))
+		for minute in 3:
+			ride._now += 600.0
+			_play(ride, ride._clock + 0.1)
+			var spans: Array = ride._road._parts.map(func(p: Node3D) -> float: return p.global_position.z - ride._van.position.z)
+			check("kamyonetin arkasında yol yok", spans.min() < -GetawayRoad.PART)
+			check("kamyonetin önünde yol yok", spans.max() > GetawayRoad.PART * 3.0)
+		ride.free()
+
+func test_everyone_finds_a_place_on_the_van() -> void:
+	for heights: Array in CREWS:
+		var ride := _ride(1, _crew(heights))
+		var tall: Array = ride._riders.map(func(r: VanRider) -> float: return r.tall)
+		var standing := ride._riders.filter(func(r: VanRider) -> bool: return r.standing)
+		equal("ayakta duranlar", standing.size(), int(ride._riders.size() > Getaway.SEATS.size()))
+		check("dev kamyonetin tepesinde", tall.is_empty() or tall.max() <= Getaway.GIANT)
+		check("ayakta duran en kısaları değil", standing.is_empty() or standing[0].tall == tall.min())
+		for i in ride._riders.size():
+			for k in i:
+				var gap: float = (ride._riders[i].get_parent() as Node3D).position.distance_to((ride._riders[k].get_parent() as Node3D).position)
+				check("iki kişi üst üste oturuyor", gap > 0.7)
+		ride.free()
+
+func test_the_hole_fits_the_van_and_its_riders() -> void:
+	for heights: Array in CREWS:
+		var typed: Array[float] = []
+		typed.assign(heights.filter(func(tall: float) -> bool: return tall <= Getaway.GIANT))
+		var hole := BrokenWall.hole(typed)
+		check("delik tek parça değil", not Geometry2D.triangulate_polygon(hole).is_empty())
+		for corner: Vector2 in [Vector2(-0.95, 0.3), Vector2(0.95, 0.3), Vector2(-0.95, 2.2), Vector2(0.95, 2.2)]:
+			check("kamyonet deliğe sığmıyor", Geometry2D.is_point_in_polygon(corner, hole))
+		for point in hole:
+			check("delik duvarın tepesini aşıyor: %s" % point.y, point.y <= BrokenWall.HIGHEST + 0.4)
+
+# ---- Zafer --------------------------------------------------------------------------
+
+func test_all_ten_owners_chase_and_tumble() -> void:
+	var ride := _ride(10, _crew([1.85, 1.2, 2.4, 0.8, 1.6]), true)
+	var costumes: Dictionary[StringName, bool] = {}
+	for chaser in ride._chasers:
+		costumes[chaser.view.castle] = true
+	equal("kovalayan sahipler", costumes.size(), Castles.count())
+	_play(ride, Getaway.HIT - 0.05)
+	check("sahipler yastıktan önce düştü", ride._chasers.all(func(c: Getaway.Chaser) -> bool: return not c.fallen))
+	_play(ride, Getaway.SHOTS[4] - 0.4)
+	equal("takılıp düşenler", _cues.count(&"trip"), Castles.count() - 1)
+	for i in ride._chasers.size():
+		var chaser := ride._chasers[i]
+		check("%d. sahip havada kaldı" % i, chaser.dazed and chaser.position.y < 0.12)
+		var seen := ride.camera.to_local(chaser.position + Vector3.UP * 0.8)
+		check("%d. sahip çerçevenin dışında: %s" % [i, seen], seen.z < -2.0 and absf(seen.x / seen.z) < WIDE)
+		for k in i:
+			check("%d. ve %d. sahip iç içe" % [i, k], chaser.position.distance_to(ride._chasers[k].position) > 0.55)
+
+func test_the_sun_rises_only_in_the_victory() -> void:
+	for grand: bool in [false, true]:
+		var ride := _ride(10, _crew([1.85]), grand)
+		equal("güneş", ride.air.dawn, 1.0 if grand else 0.0)
+		ride.free()
+
+# ---- Zindan -------------------------------------------------------------------------
+
+func test_the_crew_lines_up_behind_the_bars() -> void:
+	for heights: Array in CREWS:
+		var cell := Dungeon.new()
+		_open(cell, 1 + heights.size(), _crew(heights))
+		equal("hücredekiler", cell._crew.size(), heights.size())
+		for i in cell._crew.size():
+			var runner := cell._crew[i]
+			check("parmaklığın önünde duruyor", runner.position.z < -0.4)
+			check("hücrenin duvarında: %s" % runner.position.x, absf(runner.position.x) < 1.6)
+			check("başı tavanda", cell._face(runner).y < LevelLayout.CEILING - 0.2)
+			if i > 0:
+				check("sıra uzundan kısaya değil", runner.view.tall <= cell._crew[i - 1].view.tall)
+				check("yan yana değiller", runner.position.x > cell._crew[i - 1].position.x + 0.2)
+		cell.free()
+
+func test_the_owner_laughs_and_goes_to_bed() -> void:
+	var cell := Dungeon.new()
+	_open(cell, 1, _crew([1.85, 1.2]))
+	_play(cell, 7.0)
+	equal("kahkahalar", _cues, [&"laugh", &"laugh", &"laugh"] as Array[StringName])
+	check("sahip gülerken gitti", cell._owner.visible)
+	_play(cell, 30.0)
+	check("sahip yatmaya gitmedi", not cell._owner.visible)
+
+## Anahtar duvarda asılı durur; en uzunlarının parmak ucu bile yetişemez.
+func test_nobody_reaches_the_keys() -> void:
+	for heights: Array in CREWS:
+		var cell := Dungeon.new()
+		_open(cell, 1, _crew(heights))
+		await process_frames(2)
+		for runner in cell._crew:
+			var rig := runner.view.rig
+			var gap := (runner.view.global_transform * rig.shoulders()).distance_to(Dungeon.KEYS)
+			check("%s m boyundaki anahtara yetişiyor: %s m" % [runner.view.tall, gap], gap > rig.arm_length + HAND * runner.view.girth)
+		cell.free()

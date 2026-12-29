@@ -10,6 +10,8 @@ const DEEP := 8.0          # m, hücrenin arka duvarından koridorun karşı duv
 const STANDING_AT := -0.46 # m, parmaklığın arkasındakiler
 const ROW := 3.1           # m, sıranın en çok eni; sığmayan sıkışır, araya giren bir adım geride durur
 const HEADROOM := 3.35     # m, bundan uzunu iki büklümdür
+const CLEAR := 0.75        # m
+const TALLEST := 4.4       # m, hücreye bundan uzunu sığmaz; dev bu boyda gösterilir
 const KEYS := Vector3(-2.72, 2.35, 0.40)
 const REACH_EVERY := 2.6   # sn
 const OWNER_AT := Vector3(1.0, 0.0, 1.9)
@@ -109,7 +111,7 @@ func _post_guard(theme: CastleTheme) -> void:
 	for i: int in guard[2]:
 		var stand := Stand.new()
 		stand.state = guard[1]
-		stand.position = Vector3(-1.0 + i * 0.75, LevelLayout.FLOOR_TOP, 1.25 + i * 0.35)
+		stand.position = Vector3(-1.7 + i * 0.75, LevelLayout.FLOOR_TOP, 1.25 + i * 0.35)
 		stand.rotation.y = 0.35 - i * 0.3
 		if theme.id == &"pirate_fort":
 			_put(self, &"furniture/barrel_small", Vector3(stand.position.x, 0.0, stand.position.z))
@@ -117,26 +119,32 @@ func _post_guard(theme: CastleTheme) -> void:
 			stand.rotation.y = PI + 0.5
 		add_child(stand)
 		stand.add_child((load("res://animation/%s.tscn" % guard[0]) as PackedScene).instantiate())
+		if theme.id == &"portrait_house":
+			GhostGlow.attach(stand)
 
 # ---- Ekip ---------------------------------------------------------------------------
 
 ## Uzundan kısaya, soldan sağa.
 func _line_up(crew: Array[Actor]) -> void:
-	var order := crew.duplicate()
+	var order: Array[Actor] = []
+	for actor in crew:
+		order.append(Actor.make(actor.slot, minf(actor.tall, TALLEST)))
 	order.sort_custom(func(a: Actor, b: Actor) -> bool: return a.tall > b.tall)
 	var wide := 0.0
-	for actor: Actor in order:
+	for actor in order:
 		wide += _width(actor)
 	var squeeze := minf(ROW / wide, 1.0)
 	var x := -wide * squeeze / 2.0
 	for i in order.size():
-		var actor: Actor = order[i]
+		var actor := order[i]
 		var runner := Runner.new(actor)
-		runner.position = Vector3(x + _width(actor) * squeeze / 2.0, LevelLayout.FLOOR_TOP, STANDING_AT - (0.30 if squeeze < 0.85 and i % 2 else 0.0))
+		# İki büklüm duranın başı öne uzanır; parmaklıktan dışarı çıkmasın.
+		var bent := maxf(1.0 - HEADROOM / actor.tall, 0.0)
+		runner.position = Vector3(x + _width(actor) * squeeze / 2.0, LevelLayout.FLOOR_TOP, STANDING_AT - bent * 3.0 - (0.30 if squeeze < 0.85 and i % 2 else 0.0))
 		runner.rotation.y = PI
 		x += _width(actor) * squeeze
 		add_child(runner)
-		runner.view.crouch = clampf(1.0 - HEADROOM / actor.tall, 0.0, 0.6)
+		runner.view.crouch = bent
 		runner.view.clips.hold(&"jailed")
 		_crew.append(runner)
 
@@ -169,7 +177,11 @@ func _play(delta: float) -> void:
 		_owner_view.clips.play(&"laugh")
 		cue.emit(&"laugh")
 	var eyes := _owner_view.global_transform * _owner_view.rig.head_top(0.2)
+	_film()
+	var inside := time >= SHOTS[1] and time < SHOTS[2]
 	for runner in _crew:
+		# Hücrenin içinden bakan kameranın dibindeki, önünü kapatmasın.
+		runner.visible = not inside or absf(runner.position.x - camera.position.x) > CLEAR
 		if time < SHOTS[1]:
 			runner.view.target = camera.global_position
 		else:
@@ -178,11 +190,10 @@ func _play(delta: float) -> void:
 	if _crew and _reach_in <= 0.0:
 		_reach_in = REACH_EVERY
 		_crew[0].view.reach_to(KEYS)
-	_film()
 
 func _film() -> void:
 	camera.fov = 50.0
-	if time < SHOTS[1]:
+	if time < SHOTS[1] and _crew:
 		# Uzundan kısaya, yüzlerin önünden kayar.
 		var t := smoothstep(0.35, SHOTS[1] - 0.35, time) * (_crew.size() - 1)
 		var i := clampi(int(t), 0, maxi(_crew.size() - 2, 0))
@@ -191,8 +202,8 @@ func _film() -> void:
 		camera.position = at + Vector3(0.25, -0.05, back + maxf(at.y - 1.6, 0.0) * 0.25)
 		camera.look_at(at)
 	elif time < SHOTS[2]:
-		var t := time - SHOTS[1]
-		camera.position = Vector3(1.60, 1.74, -0.95 + t * 0.06)
+		var t := maxf(time - SHOTS[1], 0.0)
+		camera.position = Vector3(1.36, 1.74, -0.95 + t * 0.06)
 		camera.look_at(OWNER_AT + Vector3(0.0, 1.42, 0.0))
 		camera.fov = 40.0
 	else:
