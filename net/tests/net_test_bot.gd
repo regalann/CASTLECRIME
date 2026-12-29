@@ -105,11 +105,12 @@ func _record(...args: Array) -> void:
 # --- Testin istedikleri ---
 
 func report() -> Dictionary:
-	var result := {"names": {}, "ready": {}, "heights": {}, "positions": {}, "events": events.duplicate(),
+	var result := {"names": {}, "ready": {}, "hats": {}, "heights": {}, "positions": {}, "events": events.duplicate(),
 			"item": spawner.get_node("Item").global_position}
 	for id: int in Net.players:
 		result.names[id] = Net.players[id].name
 		result.ready[id] = Net.players[id].ready
+		result.hats[id] = Net.players[id].hat
 		result.heights[id] = Net.height_of(id)
 		result.positions[id] = spawner.bodies[id].global_position
 	return result

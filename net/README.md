@@ -33,7 +33,7 @@ GodotSteam eklentisi depoda yoktur ve `addons/godotsteam/` commit edilmez: için
 | `set_ready(bool)`, `everyone_ready()` | Lobi |
 | `kick(peer_id)` | Yalnızca host |
 | `NetAddress.home()`, `NetAddress.away()` | Host'un okuyacağı adres: aynı evdekilere ve sanal ağdan gelenlere. Yoksa boş |
-| `players[peer_id]` | `name`, `slot` (0-4, renk için), `ready` |
+| `players[peer_id]` | `name`, `slot` (0-4, renk için), `ready`, `hat` (`ThiefView.HATS`'taki sırası; seçene kadar `slot`) |
 | `state`, `is_online()`, `is_host()`, `my_id()` | `is_host()` bağlantı yokken de doğrudur |
 | `steam.is_ready()` | Steam düğmeleri yalnızca bu doğruyken gösterilir |
 | `steam.host()` | Steam'de oda kurar; ad Steam'den gelir, sonrası `host(ad)` ile aynıdır |

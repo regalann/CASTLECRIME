@@ -74,7 +74,9 @@ signal session_ended(reason_key: StringName)
 signal player_joined(peer_id: int)
 signal player_left(peer_id: int)
 signal player_rejoined(old_peer_id: int, new_peer_id: int)  # yalnızca host'ta, player_joined'den önce
-signal lobby_changed()  # ad, hazır olma veya oyuncu listesi değişti
+signal lobby_changed()  # ad, hazır olma, şapka veya oyuncu listesi değişti
+## Host'ta: üsteki askıdan şapka seçildi. hat: ThiefView.HATS'taki sırası. Sonucu Net.players[...].hat ve lobby_changed.
+signal hat_requested(peer_id: int, hat: int)
 signal hide_entered(spot_id: int, peer_id: int)
 signal hide_exited(spot_id: int, peer_id: int)
 ## Her makinede yerel, interact/ yayar: saklanma yerinin durumu (HideSpot.AJAR, HOLDING, OPENED...) değişti.
