@@ -1,7 +1,7 @@
 # player/: oyuncu gövdesi ve eşya fiziği
 
 Deneme odası: `player/demo/player_demo.tscn` (WASD, Shift, Ctrl, Boşluk; arkadaşının yanında Q boy verir, E ondan alır; 1 su, 2 rüzgâr, 3 tutulma).
-Test: `tests/run.sh test_player`, `tests/run.sh test_zones`, `tests/run.sh test_dwarf_and_giant`, `tests/run.sh test_dungeon` (on şatonun zindanı)
+Test: `tests/run.sh test_player`, `tests/run.sh test_zones`, `tests/run.sh test_dwarf_and_giant`, `tests/run.sh test_dungeon` (on şatonun zindanı), `tests/run.sh test_shared_spot` (aynı yere konan oyuncular)
 
 ## PlayerBody (`player.tscn`)
 
@@ -19,6 +19,7 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 - Alçak tavan altında uzayan oyuncu sığdığı kadar uzar. Gövdesi boyunun %90'ından kısa kalırsa eğilmiş sayılır: çömelme hızında ve sessizliğinde yürür, koşamaz, zıplayamaz. Tavan bitince doğrulur.
 - `teleport()` ile alçak bir yere konan uzun oyuncu (zindana atılan dev) o anda tavana sığacak kadar kısalır; her makinede aynı olur.
 - Gövde kendiliğinden çömelmez: çömelse de sığmadığı kapının, alçak tavanın önünde takılmadan durur, geri dönebilir, boy verince geçer.
+- **Arkadaşının durduğu yere konan** (dolaptan çıkan, zindana atılan, oyuna giren) onunla ayrılana kadar çarpışmaz; ikisi birbirinden `PART_SPEED` ile yavaşça ayrılır, yürüyen de içinden çıkıp gider. Kaç kişi olduğu fark etmez. Her makine bunu `teleport()` ve doğma anında kendisi hesaplar, ek mesaj gerekmez. Çarpışsalardı motor onları tek adımda yarım metre fırlatır, host da geri çekerdi. Savrulanla savuran arasında ayrılma `PASS_TIME` kadar bekler ki savuran yerinden oynamasın.
 - Dar aralıkta uzayan oyuncu genişlemez; aralıktan çıkınca yavaşça genişler.
 
 ## Şatolardaki alanlar (`zones/`)
@@ -32,9 +33,9 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 | `WindZone` | `active`, yön (-Z) | `outside_push` kadar savurur. 2,20 m ve üstü bir arkadaşın veya duvarın 1,5 m arkasında esmez. |
 
 - **Yüzen** yerde sayılmaz (`is_grounded()` false), bu yüzden eşya alamaz; yoksa su yüksek rafa boy yerine geçerdi. Büyük eşyayı `swimming_changed(true)` gelince `interact/` düşürür. Sudan merdiven veya rampayla çıkılır, kenara tırmanılmaz.
-- **Rüzgâr ve ağ:** host'un hız sınırına `outside_push.length()` eklenmeli, yoksa savrulan oyuncu geri çekilir.
+- **Rüzgâr ve ağ:** host'un hız sınırına `outside_push.length()` eklenmeli, yoksa savrulan oyuncu geri çekilir. İçinden ayrıldığı arkadaşının itişi de bunun içindedir.
 - **Sersemlemek:** `EventBus.player_stunned` gelince o kadar saniye yürüyemez ve zıplayamaz; rüzgâr ve arkadaşları yine sürükler, bakabilir ve konuşabilir. Her makinede `is_stunned()`.
-- **İtilmek:** `EventBus.player_shoved` hızı gövdenin hızına eklenir (en çok `SHOVE_TOP`). Yere basana kadar havada yavaşlamaz ve yerdeki eşyanın üstünden uçar. Host hız denetimine `SHOVE_TOP` kadar pay verir. Savuranla iç içe başladıysa ikisi ayrılana kadar çarpışmaz (en çok `PASS_TIME`); yoksa biri ötekini de sürüklerdi.
+- **İtilmek:** `EventBus.player_shoved` hızı gövdenin hızına eklenir (en çok `SHOVE_TOP`). Yere basana kadar havada yavaşlamaz ve yerdeki eşyanın üstünden uçar. Host hız denetimine `SHOVE_TOP` kadar pay verir. Savuranla iç içe başladıysa ayrılana kadar çarpışmazlar.
 - **İçine giren eşya:** istemcide eşyalar donuktur, host onları gövdenin geriden gelen kopyasıyla iter. Gövdenin içine girmiş donuk eşyaya çarpılmaz; yoksa ikisi birbirini sürükleyip sonsuza kadar kayar.
 - **Tutulmak:** `EventBus.player_grabbed` gelince gövde o anda durur, duruşu değişmez, rüzgâr itmez; `player_released` ile çözülür. Tutulan oyuncu bakabilir, konuşabilir, boy alıp verebilir.
 
