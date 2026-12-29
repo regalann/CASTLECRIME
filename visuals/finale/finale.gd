@@ -1,9 +1,9 @@
 class_name Finale
 extends CanvasLayer
-## Gecenin başındaki ve sonundaki filmler. Bir şatoya ilk gelişte ekip kamyonetle yanaşır. Soygun bitince ekran
-## kararır, yuvarlak perde açılır: kazanan ekip kamyonetle kaçar, son şatodan gün doğarken çıkar; kaybeden zindanda
-## sıraya dizilir. Sahne şatodan ayrı, küçük bir dünyadır; o sürerken oyuncunun gözünden bir şey çizilmez. Seslerin
-## dinlendiği kamera şatoda kalır.
+## Gecenin başındaki ve sonundaki filmler. Üsten çıkan ekip, şato kurulana kadar gece yolundadır (`NightDrive`);
+## bir şatoya ilk gelişte kamyonetle yanaşır. Soygun bitince ekran kararır, yuvarlak perde açılır: kazanan ekip
+## kamyonetle kaçar, son şatodan gün doğarken çıkar; kaybeden zindanda sıraya dizilir. Sahne şatodan ayrı, küçük bir
+## dünyadır; o sürerken oyuncunun gözünden bir şey çizilmez. Seslerin dinlendiği kamera şatoda kalır.
 ##
 ## Arayüz için: sahne varken `visible` açıktır. Sonuç ekranı `seconds_left()` bitene kadar bekler, tuşa basılınca
 ## `skip()` çağırır; sonra sahnenin üstüne açılır. Varışta sonuç ekranı yoktur: tuşu burası dinler, film bitince
@@ -13,6 +13,8 @@ const GROUP := &"finale"
 const FRESH := 3.0         # sn, soygun bundan önce başladıysa varış gösterilmez: yarıda katılan işine baksın
 const GRACE := 0.4         # sn, soygunu başlatan tuş varışı geçmesin
 const VAN_REACH := 7.0     # m, soygun biterken kamyonete bundan yakın olan ona yetişmiştir
+const UNDER := -1          # katman; oyunun perdesi varışın üstünde aralanır
+const OVER := 1            # yolda o perde kapalıdır, sahne onun önündedir; yazı daha da üsttedir
 const LAST := 1000         # öteki düğümler o karedeki işini bitirsin
 ## Sahnenin anlarının sesi.
 const SOUNDS: Dictionary[StringName, StringName] = {
@@ -39,10 +41,11 @@ var _iris := ColorRect.new()
 var _port: SubViewport
 var _jailed: Dictionary[int, bool] = {}
 var _visited: Dictionary[int, bool] = {}   # varışı gösterilmiş günler
+var _phase := EventBus.Phase.LOBBY
+var _warming := 0          # kare; şato yoldaki sahnenin arkasında çizilir
 var _arriving := 0         # soygunu yeni başlayan gün; saati duyulana kadar bekler, o da aynı karede gelir
 
 func _ready() -> void:
-	layer = -1
 	process_priority = LAST
 	add_to_group(GROUP)
 	for part: Control in [_view, _iris]:
@@ -54,6 +57,7 @@ func _ready() -> void:
 	(_iris.material as ShaderMaterial).shader = preload("iris.gdshader")
 	hide()
 	EventBus.phase_changed.connect(_on_phase_changed)
+	EventBus.castle_ready.connect(_on_castle_ready)
 	EventBus.session_ended.connect(_on_session_ended)
 	EventBus.heist_time_changed.connect(_on_heist_time)
 	EventBus.owner_state_changed.connect(func(state: EventBus.OwnerState) -> void: if state != EventBus.OwnerState.SLEEPING: _wake_up())
@@ -67,11 +71,13 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 
 func _on_session_ended(_reason: StringName) -> void:
+	_phase = EventBus.Phase.LOBBY
 	_visited.clear()
 	_wake_up()
 	close()
 
 func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
+	_phase = phase
 	match phase:
 		EventBus.Phase.RESULTS, EventBus.Phase.VICTORY:
 			var ride := Getaway.new()
@@ -84,8 +90,19 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 			open(Dungeon.new(), _layout(day), CastleThemes.for_day(day), _crew(null))
 		_:
 			close()
+			if phase == EventBus.Phase.TRAVEL:
+				_set_off.call_deferred(day)   # boylar bu haberle sıfırlanır
 	_arriving = day if phase == EventBus.Phase.HEIST else 0
 	_jailed.clear()
+
+func _set_off(day: int) -> void:
+	if _phase == EventBus.Phase.TRAVEL:
+		open(NightDrive.new(), null, CastleThemes.for_day(day), _crew(null))
+
+## Ekran kartı şatoya hazırlığını yolda yapsın: `CastleLoader`ın beklediği kareler sahnenin arkasında çizilir.
+func _on_castle_ready(_day: int) -> void:
+	if stage is NightDrive:
+		_warming = CastleLoader.WARM_UP_FRAMES + 1
 
 ## Bir şatoya ilk geliş. Kaybedip aynı şatoya dönen onu yeniden izlemez.
 func _on_heist_time(seconds_left: int) -> void:
@@ -110,6 +127,7 @@ func _wake_up(peer_id := Net.my_id()) -> void:
 func open(new_stage: FinaleStage, layout: LevelLayout, theme: CastleTheme, crew: Array[FinaleStage.Actor]) -> void:
 	close()
 	stage = new_stage
+	layer = OVER if stage is NightDrive else UNDER
 	_port = SubViewport.new()
 	_port.own_world_3d = true
 	_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -118,6 +136,11 @@ func open(new_stage: FinaleStage, layout: LevelLayout, theme: CastleTheme, crew:
 	stage.cue.connect(_on_cue)
 	stage.setup(layout, theme, crew)
 	stage.camera.make_current()
+	# Haber bir sayaçtan geldiyse yerler ve kemikler bu karede kendiliğinden ekran kartına gitmez: kamera sıfır
+	# noktasında, gövdeler görünmez kalırdı.
+	for skeleton: Skeleton3D in stage.find_children("*", "Skeleton3D", true, false):
+		skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+	stage.propagate_call(&"force_update_transform")
 	match_quality()
 	_fit()
 	_iris.show()
@@ -132,6 +155,7 @@ func close() -> void:
 	_port.queue_free()
 	_port = null
 	stage = null
+	_warming = 0
 	hide()
 	get_viewport().disable_3d = false
 
@@ -152,11 +176,12 @@ func _process(_delta: float) -> void:
 		close()
 	if stage:
 		_draw_stage()
+		_warming = maxi(_warming - 1, 0)
 
 ## Üç dünyadan yalnız görünen çizilir.
 func _draw_stage() -> void:
 	# Odanın dünyası bunu her karede yeniden yazar, o yüzden burada da her karede yazılır.
-	get_viewport().disable_3d = stage.source != FinaleStage.Source.PLAYER
+	get_viewport().disable_3d = stage.source != FinaleStage.Source.PLAYER and _warming == 0
 	_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS if stage.source == FinaleStage.Source.STAGE else SubViewport.UPDATE_DISABLED
 	if stage.window:
 		stage.window.render_target_update_mode = SubViewport.UPDATE_ALWAYS if stage.source == FinaleStage.Source.WINDOW else SubViewport.UPDATE_DISABLED

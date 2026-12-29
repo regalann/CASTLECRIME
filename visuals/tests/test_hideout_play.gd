@@ -76,7 +76,11 @@ func test_the_table_shows_every_card_of_a_whole_game() -> void:
 		for packet in cards._won:
 			won += roundi(packet.scale.y * Cards.COUNT) if packet.visible else 0
 		equal("%s: kazanılan kâğıtlar" % game, won, Cards.COUNT)
-		check("%s: kazanan kutlanmıyor" % game, not cards.find_children("*", "GPUParticles3D", true, false).is_empty())
+		var party := cards.find_children("*", "GPUParticles3D", true, false)
+		check("%s: kazanan kutlanmıyor" % game, not party.is_empty())
+		check("%s: ortadaki kâğıtların önünde efekt" % game, party.all(func(p: GPUParticles3D) -> bool:
+			var off := p.position - cards._spots[&"pile"].origin
+			return Vector2(off.x, off.z).length() > 0.25))
 		table._clear()
 		table._send_all()
 		await get_tree().process_frame

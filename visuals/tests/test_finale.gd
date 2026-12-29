@@ -1,5 +1,5 @@
 extends TestCase
-## Soygunun sonundaki sahneler: hangi bitiş hangisini açar, film ne zaman biter, kim nerede durur.
+## Yoldaki ve soygunun sonundaki sahneler: hangisi ne zaman açılır, film ne zaman biter, kim nerede durur.
 
 const VISUALS := preload("res://visuals/visuals.tscn")
 const PLAYER := preload("res://player/player.tscn")
@@ -9,6 +9,7 @@ const SHORT := Tuning.HEIGHT_MIN
 const CREWS: Array[Array] = [[1.85], [SHORT, TALL], [1.85, 1.2, 2.4, 0.8, 1.6], [2.6, 2.6, 2.6, 2.6, 2.6], [TALL, TALL, TALL, TALL, TALL], [SHORT, SHORT, SHORT, SHORT, SHORT]]
 const HAND := 0.2      # m, bilekten parmak ucuna
 const WIDE := 0.83     # 16:9 ekranın yarı eni, 1 m ötede (m); kamera açısı 50 derece
+const CAPTION := 0.18  # ekranın payı; yoldaki sahnenin altında yazı durur
 
 var finale: Finale
 var _cues: Array[StringName] = []
@@ -200,6 +201,89 @@ func test_the_hole_fits_the_van_and_its_riders() -> void:
 			check("kamyonet deliğe sığmıyor", Geometry2D.is_point_in_polygon(corner, hole))
 		for point in hole:
 			check("delik duvarın tepesini aşıyor: %s" % point.y, point.y <= BrokenWall.HIGHEST + 0.4)
+
+# ---- Yol ----------------------------------------------------------------------------
+
+func test_the_drive_lasts_until_the_heist() -> void:
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 4)
+	await process_frames(1)
+	check("yola çıkınca sahne açılmadı", finale.stage is NightDrive and finale.visible)
+	check("yoldayken üs de çiziliyor", get_viewport().disable_3d)
+	check("donacak ilk kare perdenin arkasında", not finale._iris.visible)
+	var world: Node = load("res://gameplay/main/world.tscn").instantiate()
+	var ui: CanvasLayer = load("res://ui/ui_root.tscn").instantiate()
+	check("yol, oyunun kapalı perdesinin arkasında", finale.layer > (world.get_node(^"Curtain") as CanvasLayer).layer)
+	check("yol, yazının önünde", finale.layer < ui.layer)
+	world.free()
+	ui.free()
+	equal("yolun süresi", finale.seconds_left(), 0.0)
+	EventBus.castle_ready.emit(4)
+	for i in CastleLoader.WARM_UP_FRAMES:
+		await get_tree().process_frame
+		check("şato yolun arkasında çizilmiyor: %d. kare" % i, finale.stage is NightDrive and not get_viewport().disable_3d)
+	await process_frames(3)
+	check("hazırlanan şato hâlâ çiziliyor", get_viewport().disable_3d)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 4)
+	check("soygun başlayınca yol kapanmadı", finale.stage == null and not finale.visible and not get_viewport().disable_3d)
+
+func test_the_drive_does_not_outlive_the_trip() -> void:
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 2)
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	await process_frames(2)
+	check("üsse dönülünce yol açıldı", finale.stage == null)
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 2)
+	EventBus.session_ended.emit(&"")
+	await process_frames(2)
+	check("odadan çıkınca yol açıldı", finale.stage == null)
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 2)
+	await process_frames(1)
+	EventBus.session_ended.emit(&"")
+	check("odadan çıkınca yol kapanmadı", finale.stage == null)
+
+## Yavaş bilgisayarda ekranda ilk kare donar: herkes ve yazının yeri daha o karede tamam olmalı.
+func test_the_drive_shows_everyone_above_the_caption() -> void:
+	for day in range(1, Castles.count() + 1):
+		var heights: Array = CREWS[day % CREWS.size()]
+		var drive := NightDrive.new()
+		_open(drive, day, _crew(heights))
+		equal("%d. gün: yoldaki ekip" % day, drive._van.riders.size() + drive._giants.size(), heights.size())
+		equal("%d. gün: iskele" % day, drive._road is GetawayPier, CastleThemes.for_day(day).outside == CastleTheme.Outside.SEA)
+		for rider in drive._van.riders:
+			var gap: float = rider.global_position.z - (drive._van.position.z + (rider.get_parent() as Node3D).position.z)
+			check("%d. gün: ilk karede yerinde değil: %s m" % [day, gap], absf(gap) < 0.6)
+		for giant in drive._giants:
+			near("%d. gün: dev ilk karede koşmuyor" % day, giant.view.motion.velocity.z, NightDrive.SPEED, 2.0)
+		_check_frame(drive, "%d. gün, ilk kare" % day)
+		for second in 4:
+			_play(drive, drive._clock + 1.0)
+			_check_frame(drive, "%d. gün, %d. saniye" % [day, second + 1])
+		check("%d. gün: kamyonet durdu" % day, drive._van.position.z > NightDrive.START + NightDrive.SPEED * 3.5)
+		equal("%d. gün: kamyonetin sesi" % day, _cues, [&"drive"] as Array[StringName])
+		_cues.clear()
+		drive.free()
+
+func _check_frame(drive: NightDrive, when: String) -> void:
+	var heads: Dictionary[VanRider, Vector3] = {}
+	for rider in drive._van.riders:
+		var seat: Node3D = rider.get_parent()
+		heads[rider] = rider.mount.global_transform * (seat.position + Vector3.UP * rider.tall * (0.95 if rider.standing else 0.45))
+	for giant in drive._giants:
+		heads[giant.view] = giant.global_position + Vector3.UP * giant.view.tall * 0.95
+	for view in heads:
+		var at := _on_screen(drive.camera, heads[view])
+		check("%s: %.1f m boyundakinin başı çerçevenin dışında: %s" % [when, view.tall, at], absf(at.x) < 0.95 and at.y < 0.95)
+		for other in heads:
+			if view != other and view.mount and other.mount:
+				check("%s: tepedekiler birbirinin önünü kapatıyor: %s, %s" % [when, at, _on_screen(drive.camera, heads[other])], absf(at.x - _on_screen(drive.camera, heads[other]).x) > 0.05)
+	for corner: Vector3 in [Vector3(-0.9, 0.0, 1.6), Vector3(-0.9, 0.0, -1.4), Vector3(0.0, 0.6, 2.6)]:
+		var low := _on_screen(drive.camera, drive._van.position + corner)
+		check("%s: kamyonet yazının altında: %s" % [when, low], absf(low.x) < 0.95 and low.y > CAPTION * 2.0 - 1.0)
+
+## 16:9 ekrandaki yeri: ortası 0, kenarları 1.
+func _on_screen(camera: Camera3D, at: Vector3) -> Vector2:
+	var seen := camera.global_transform.affine_inverse() * at
+	var half := tan(deg_to_rad(camera.fov * 0.5)) * -seen.z
+	return Vector2(seen.x / (half * 16.0 / 9.0), seen.y / half) if seen.z < 0.0 else Vector2.INF
 
 # ---- Zafer --------------------------------------------------------------------------
 
