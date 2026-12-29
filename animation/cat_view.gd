@@ -15,6 +15,8 @@ const WALK: Array[float] = [0.25, 0.75, 0.0, 0.5]
 const GALLOP: Array[float] = [0.42, 0.54, 0.0, 0.10]
 
 @export var cat_id := 0
+## Gövdenin büyüklüğü; yavru kedininki küçüktür.
+var size := 1.0
 
 var state := EventBus.CatState.SLEEPING
 var rig: QuadRig
@@ -47,7 +49,7 @@ func _ready() -> void:
 	rig = QuadRig.new(skeleton)
 	for i in 4:
 		stepper.add_foot(Vector3(0.07 * (1.0 - 2.0 * (i % 2)), 0.0, 0.17 if i < 2 else -0.17), WALK[i])
-	stepper.slack = 0.05
+	stepper.slack = 0.05 * size
 	stepper.step_time = 0.14
 	stepper.reach = 0.16
 	stepper.foot_down.connect(func(leg: int, at: Vector3) -> void: foot_down.emit(leg, at))
@@ -106,6 +108,7 @@ func _choose_clip(at_once: bool) -> void:
 func animate(delta: float) -> void:
 	_clock += delta
 	motion.update(delta)
+	motion.root = motion.root.scaled_local(Vector3.ONE * size)
 	global_transform = motion.root
 	if motion.jumped:
 		motion.jumped = false
@@ -123,12 +126,12 @@ func animate(delta: float) -> void:
 
 func _step(delta: float, speed: float) -> void:
 	_moving = move_toward(_moving, smoothstep(0.1, 0.5, speed), delta * 9.0)
-	_galloping = move_toward(_galloping, smoothstep(1.8, 2.8, speed), delta * 6.0)
+	_galloping = move_toward(_galloping, smoothstep(1.8, 2.8, speed / size), delta * 6.0)
 	for i in 4:
 		stepper.feet[i].offset = lerpf(WALK[i], GALLOP[i], _galloping)
 	# Dört ayaklı, gövdesini de uzattığı için bacağından uzun adım atar.
-	var reach := lerpf(0.24, 0.36, _galloping)
-	stepper.reach = lerpf(0.11, 0.20, _galloping)
+	var reach := lerpf(0.24, 0.36, _galloping) * size
+	stepper.reach = lerpf(0.11, 0.20, _galloping) * size
 	var share := lerpf(0.62, 0.34, _galloping)
 	stepper.update(delta, motion.root, motion.velocity, motion.yaw_rate,
 			0.0 if _still else StrideRules.frequency(speed, reach), share)

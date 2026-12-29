@@ -610,6 +610,31 @@ func get_up() -> PoseClip:
 		.key(0.27, _sitting({HEAD: Vector3(2, 22, 0), FACE: Vector3(0.8, 0.2, 1)})).key(0.36, _sitting({HEAD: Vector3(-4, 0, 0), FACE: Vector3(0, 0.6, 1)})) \
 		.key(0.62, _rising({FACE: Vector3(0.3, 0.7, 1)})).key(0.88, _upright({CHEST: Vector3(-6, 0, 0), FACE: Vector3(0.3, 0.6, 0)})).key(1.0, _upright({}))
 
+# --- Sahibin misafiri ---
+
+## Elleri havada, ağzı açık koşar.
+func panic() -> PoseClip:
+	return PoseClip.new(0.5, true).with_fade(0.12) \
+		.key(0.0, _panicking(1.0)).key(0.25, _panicking(-1.0)).with(HumanPose.hand(HumanPose.FAN))
+
+func _panicking(side: float) -> Dictionary:
+	return {
+		L_HAND: Vector3(0.42 + 0.14 * side, 0.82, 0.12), R_HAND: Vector3(0.42 - 0.14 * side, 0.82, 0.12),
+		ELBOWS: Vector3(1, -0.2, -0.3), SHOULDERS: Vector3(0, 0, 18), CHEST: Vector3(-6, 0, 5.0 * side),
+		HEAD: Vector3(-12, 0, 6.0 * side), FACE: Vector3(0, 1, 0),
+	}
+
+## Çocuk sandığı cüceye eğilip el sallar.
+func wave() -> PoseClip:
+	return PoseClip.new(0.7, true).with_fade(0.25) \
+		.key(0.0, _waving(1.0)).key(0.35, _waving(-1.0)).with(HumanPose.hand(HumanPose.FAN))
+
+func _waving(side: float) -> Dictionary:
+	return {
+		L_HAND: Vector3(0.42 + 0.20 * side, 0.52, 0.42), L_ELBOW: Vector3(1, -0.6, 0), SPINE: Vector3(12, 0, 0),
+		CHEST: Vector3(10, 0, -3.0 * side), HEAD: Vector3(12, 0, 7.0 * side), FACE: Vector3(0.45, 0.55, 0),
+	}
+
 ## Vazgeçti: omuzları düşük, esneyerek döner.
 func tired() -> PoseClip:
 	var arm := Vector3(0.10, -0.95, 0.14)

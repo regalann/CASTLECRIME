@@ -32,6 +32,11 @@ var alarm := 0.0:
 	set(value):
 		alarm = value
 		_shine()
+## Elektrik kesilince pencereler söner.
+var power := 1.0:
+	set(value):
+		power = value
+		_shine()
 
 var _theme: CastleTheme
 var _awake: StandardMaterial3D
@@ -130,9 +135,9 @@ func _shine() -> void:
 		return
 	var light := _theme.flame.lerp(_theme.alarm, alarm * 0.8)
 	_awake.emission = light
-	_awake.emission_energy_multiplier = GLOW
+	_awake.emission_energy_multiplier = GLOW * power
 	_asleep.emission = light
-	_asleep.emission_energy_multiplier = GLOW * alarm
+	_asleep.emission_energy_multiplier = GLOW * alarm * power
 
 # ---- Plan -------------------------------------------------------------------------
 

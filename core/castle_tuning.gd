@@ -102,3 +102,16 @@ const DRAGON_BREATH_PERIOD := 10.0  # sn
 const DRAGON_SNORE_TIME := 4.0      # sn, horlarken hiçbir gürültü sayılmaz
 const LULLABY_TIME := 5.0           # sn, ince ve kalın ses birlikte
 const LULLABY_RANGE := 8.0          # m
+
+# Gecenin sürprizi (core/night_rules.gd)
+const NIGHT_SURPRISE_CHANCE := 0.6  # gecelerin bu kadarında bir sürpriz olur
+const NIGHT_TOLD_AT := 8.0          # sn, varış filmi bitince uyarısı çıkar
+const BLACKOUT_TIME := 40.0         # sn, bir kesinti
+const BLACKOUT_FIRST := [50.0, 130.0]  # sn, ilk kesintinin soygunun başına uzaklığı
+const BLACKOUT_GAP := [90.0, 180.0] # sn, iki kesinti arası
+const BLACKOUT_SIGHT := 0.55        # sahip ve misafir karanlıkta bu kat uzağı görür
+const BLACKOUT_SIGHT_MIN := 4.0     # m, sahibin fenerinin aydınlattığı yer
+const GUEST_SCREAM := 15.0
+const KITTEN_COUNT := 3
+const KITTEN_MEW := 12.0
+const KITTEN_MEW_TIME := 3.0        # sn; peşindeyken METER_DECAY'i karşılar, sayaç inmez

@@ -278,6 +278,39 @@ func test_obstacles_wear_their_mood() -> void:
 	for soldier in squad:
 		soldier.free()
 
+func test_blackout_leaves_only_the_fireplace() -> void:
+	var spots: Array[Marker3D] = []
+	for tag: StringName in [&"torch", &"chandelier", &"fireplace"]:
+		var spot := Lamp.new()
+		spot.tag = tag
+		add_child(spot)
+		spots.append(spot)
+	var room := Node3D.new()
+	add_child(room)
+	atmosphere.dress_with(room, 1, spots, [])
+	atmosphere.lights._process(0.01)
+	var lamps := atmosphere.lights.lamps()
+	var hearth := lamps[2].light_energy
+	EventBus.power_changed.emit(false)
+	atmosphere._process(0.1)
+	check("ışık bir anda söndü", atmosphere.lights.power > 0.5)
+	for i in 20:
+		atmosphere._process(0.1)
+	atmosphere.lights._process(0.0)
+	near("meşale", lamps[0].light_energy, 0.0, 0.001)
+	near("avize", lamps[1].light_energy, 0.0, 0.001)
+	near("şömine", lamps[2].light_energy, hearth, 0.01)
+	EventBus.power_changed.emit(true)
+	for i in 20:
+		atmosphere._process(0.1)
+	atmosphere.lights._process(0.0)
+	check("ışık geri gelmedi", lamps[0].light_energy > 0.5)
+	EventBus.power_changed.emit(false)
+	atmosphere._process(2.0)
+	atmosphere.dress_with(room, 2, spots, [])
+	equal("yeni şato karanlık başladı", atmosphere.lights.power, 1.0)
+	equal("ortam karanlık kaldı", atmosphere.air.power, 1.0)
+
 func test_ground_leaves_cellars_open() -> void:
 	var cellar := Rect2(4, 4, 8, 8)
 	for day: int in [1, 6]:

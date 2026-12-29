@@ -91,6 +91,18 @@ msgstr "Special item in the van!"
 msgid "TOAST_NIGHT_STAR"
 msgstr "Tonight's prize: %s"
 
+msgid "TOAST_LIGHTS_OUT"
+msgstr "The lights are out!"
+
+msgid "TOAST_LIGHTS_BACK"
+msgstr "The lights are back"
+
+msgid "TOAST_GUEST"
+msgstr "The owner has a guest!"
+
+msgid "TOAST_KITTENS"
+msgstr "The cat had kittens!"
+
 msgid "TOAST_QUOTA_REACHED"
 msgstr "Target reached!"
 

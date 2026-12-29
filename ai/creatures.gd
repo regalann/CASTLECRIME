@@ -14,6 +14,7 @@ const STATE_SOUNDS: Dictionary[StringName, Dictionary] = {
 	&"soldiers": { SoldierSquad.State.UNWOUND: &"soldiers/unwind" },
 	&"mimic": { Mimic.State.GIGGLING: &"mimic/giggle", Mimic.State.OPENED: &"mimic/release" },
 	&"dragon": { Dragon.State.STIRRING: &"dragon/stir" },
+	&"guest": { Guest.State.FAINTED: &"item/hit_soft" },
 }
 const GESTURES: Array[StringName] = [&"look_at_point", &"pounce", &"peek", &"catch_player", &"honk", &"peck",
 		&"shout", &"snatch", &"trumpet", &"roar", &"soothed", &"struck", &"slammed", &"dazed"]
@@ -31,6 +32,8 @@ var flocks: Array[Flock] = []
 var baits: Dictionary[int, Dictionary] = {}
 ## Yalnızca soygunda düşünürler.
 var active := false
+## Şatonun ışıkları sönük: sahip, misafir ve tablo daha az görür.
+var dark := false
 
 var _day := 0
 var _all: Array[Creature] = []
@@ -74,6 +77,8 @@ func _ready() -> void:
 	EventBus.castle_cycle_changed.connect(_on_castle_cycle_changed)
 	EventBus.noise_mask_changed.connect(func(on: bool) -> void: _masked = on)
 	EventBus.owner_struck.connect(_on_owner_struck)
+	EventBus.guest_struck.connect(_on_guest_struck)
+	EventBus.power_changed.connect(func(on: bool) -> void: dark = not on)
 	multiplayer.peer_disconnected.connect(func(id: int) -> void: _watchers.erase(id))
 	if castles and castles.castle and castles.is_loaded(castles.day):
 		_on_castle_ready(castles.day)
@@ -95,6 +100,7 @@ func setup(castle: Level) -> void:
 		castle_owner = CastleOwner.new()
 		_spawn(castle_owner, marker)
 	_spawn_obstacles()
+	_spawn_surprise(NightRules.surprise(level.night_seed, level.day))
 	for creature in _all:
 		_targets.append(_place_of(creature))
 	if _is_host():
@@ -119,10 +125,24 @@ func _spawn_obstacles() -> void:
 			Mimic.TAG: _spawn(Mimic.new(), marker)
 			Dragon.TAG: _spawn(Dragon.new(), marker)
 		if flock:
-			for member in flock.hatch():
-				_spawn(member, marker)
-			flock.line_up()
-			flocks.append(flock)
+			_spawn_flock(flock, marker)
+
+func _spawn_flock(flock: Flock, marker: LevelMarker) -> void:
+	for member in flock.hatch():
+		_spawn(member, marker)
+	flock.line_up()
+	flocks.append(flock)
+
+## Gecenin sürprizi bir canlıysa onu da doğurur. Her makine aynı geceyi bildiği için aynı canlıyı kurar.
+func _spawn_surprise(what: StringName) -> void:
+	match what:
+		NightRules.GUEST:
+			var room := Guest.first_stop(level)
+			if room:
+				_spawn(Guest.new(), room)
+		NightRules.KITTENS:
+			for marker in marked(level, &"cat").slice(0, 1):
+				_spawn_flock(KittenLitter.new(self, marker), marker)
 
 func clear() -> void:
 	for creature in _all:
@@ -243,6 +263,13 @@ func _on_noise_meter_changed(value: float) -> void:
 func _on_owner_struck(_peer_id: int, from: Vector3) -> void:
 	if castle_owner and is_deciding():
 		castle_owner.on_struck(from)
+
+func _on_guest_struck(_peer_id: int) -> void:
+	if not is_deciding():
+		return
+	for creature in _all:
+		if creature is Guest:
+			creature.faint()
 
 func _on_hide_slammed(spot_id: int, peer_id: int) -> void:
 	if castle_owner and is_deciding():
