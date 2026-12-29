@@ -39,6 +39,13 @@ func show_toast(key: StringName) -> void:
 		_queue.append(key)
 
 
+## Evre değişince önceki evrenin uyarıları eskir: soygun başladıysa şato hazırdır.
+func clear() -> void:
+	_queue.clear()
+	_key = &""
+	queue_redraw()
+
+
 func current() -> StringName:
 	return _key
 
