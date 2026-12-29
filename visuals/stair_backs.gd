@@ -4,6 +4,7 @@ extends MultiMeshInstance3D
 ## duvarı görür. Arkası zaten duvara dayanan merdivene konmaz.
 
 const WIDTH := 0.75         # 4 m'lik duvarın 3 m'lik merdivene sığması
+const HIGH := 0.98          # tepesi üst katın döşemesiyle ve son basamakla aynı düzleme gelip kırpışmasın
 const DEEP := 0.55          # duvarın kalınlığının payı
 const BACK := 3.0           # m, merdivenin ortasından arkasına
 const PLASTER := 0.25       # m, duvar modelinde sıvanın ortadan uzaklığı
@@ -29,5 +30,5 @@ static func places(layout: LevelLayout) -> Array[Transform3D]:
 		if layout.room_at(behind) != layout.room_at(stairs.pos + Vector3.UP):
 			continue
 		var at := stairs.pos + turn * Vector3(0, 0, -BACK + PLASTER * DEEP - 0.01)
-		out.append(Transform3D(turn * Basis.from_scale(Vector3(WIDTH, 1.0, DEEP)), at))
+		out.append(Transform3D(turn * Basis.from_scale(Vector3(WIDTH, HIGH, DEEP)), at))
 	return out

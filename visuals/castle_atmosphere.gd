@@ -86,8 +86,9 @@ func _on_castle_ready(day: int) -> void:
 
 ## Kapıları etkileşim masası aynı sinyalde kurar; o bitince boyanırlar.
 func _paint_doors() -> void:
-	for door in get_tree().root.find_children("*", "Door", true, false):
+	for door: Door in get_tree().root.find_children("*", "Door", true, false):
 		CastlePaint.apply(door, theme)
+		DoorLeaf.fit(door)
 	for leaf: MeshInstance3D in get_tree().root.find_children(VoiceDoorBack.LEAF, "MeshInstance3D", true, false):
 		VoiceDoorBack.fit(leaf, theme.wood)
 

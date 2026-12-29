@@ -40,6 +40,8 @@ func _ready() -> void:
 	moon.light_angular_distance = 0.0
 	moon.shadow_enabled = true
 	moon.shadow_blur = 1.4
+	# Fazlası gölgeyi nesnenin dibinden koparır, tavanın hemen altına da ay ışığı sızdırır.
+	moon.shadow_bias = 0.05
 	add_child(moon)
 	_sky.shader = preload("night_sky.gdshader")
 	var sky := Sky.new()

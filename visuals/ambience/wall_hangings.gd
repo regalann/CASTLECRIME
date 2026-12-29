@@ -1,7 +1,7 @@
 class_name WallHangings
 extends Node3D
 ## Duvarlara asılan flamalar, kar yağan şatoda da saçaklardan sarkan buzlar. Çarpışmaları yoktur.
-## Yerlerini plandan bulur: önünde mobilya, raf, tablo, kol veya merdiven olan duvara asılmaz.
+## Yerlerini plandan bulur: önünde mobilya, raf, tablo, kol, merdiven veya açık kapı kanadı olan duvara asılmaz.
 
 const BANNER_WALLS: Array[StringName] = [&"wall", &"wall_arched"]
 const SPARE := 0.25           # m, flamanın çevresinde boş kalması gereken pay
@@ -21,7 +21,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 ## Flamaların yerleri: her odada boş duvarlara birer atlayarak, bir de avluya bakan cepheye.
 ## `size` flamanın kutusudur; modelin başlangıcı duvarın ortasıdır.
 static func banner_spots(layout: LevelLayout, size: AABB) -> Array[Transform3D]:
-	var taken: Array[AABB] = []
+	var taken := DoorLeaf.when_open(layout)
 	for p in layout.pieces:
 		taken.append(_reach_of(p.box(), layout.room_by_id(p.room)))
 	for p in layout.points:

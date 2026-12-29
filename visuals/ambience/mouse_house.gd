@@ -76,6 +76,7 @@ static func place(layout: LevelLayout, castle: StringName) -> Transform3D:
 	var best := Transform3D()
 	var least := INF
 	var taken: Dictionary[LevelLayout.Room, Array] = {}
+	var leaves := DoorLeaf.when_open(layout)
 	for face in CastleWalls.faces(layout):
 		var room := face.front
 		if face.model not in WALLS or CastleWalls.is_outdoors(room) or room.dead_end or room.id in Treasury.ROOMS or face.key.x != room.level:
@@ -87,7 +88,7 @@ static func place(layout: LevelLayout, castle: StringName) -> Transform3D:
 		var flat := Rect2(front.position.x, front.position.z, front.size.x, front.size.z)
 		if not taken.has(room):
 			taken[room] = FloorRugs.taken(layout, room)
-		if not FloorRugs.is_floor(layout, room, flat) or taken[room].any(flat.intersects):
+		if not FloorRugs.is_floor(layout, room, flat) or taken[room].any(flat.intersects) or leaves.any(front.intersects):
 			continue
 		if layout.openings.any(func(o: LevelLayout.Opening) -> bool: return o.pos.distance_to(at.origin) < FROM_DOOR):
 			continue
