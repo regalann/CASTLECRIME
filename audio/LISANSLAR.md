@@ -15,6 +15,7 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | glass-shattering_02.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203374/> |
 | glass-shattering_03.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203373/> |
 | glass-shattering_05.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203377/> |
+| generator-2 | DiscoveryME | <https://freesound.org/s/367175/> |
 | duck-1 | DrMaysta | <https://freesound.org/s/418509/> |
 | Cough 2.wav | ecfike | <https://freesound.org/people/ecfike/sounds/154443/> |
 | gasp-2 | GentlemanWalrus | <https://freesound.org/s/180005/> |
@@ -97,11 +98,13 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | impactMining_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactMining_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactMining_003 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| impactMining_004 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactPlate_heavy_000 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactPlate_heavy_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactPlate_heavy_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactPlate_heavy_003 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactPunch_heavy_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
+| impactPunch_heavy_003 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactSoft_heavy_000 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactSoft_heavy_001 | Kenney | <https://kenney.nl/assets/impact-sounds> |
 | impactSoft_heavy_002 | Kenney | <https://kenney.nl/assets/impact-sounds> |
@@ -128,6 +131,8 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | metalClick | Kenney | <https://kenney.nl/assets/rpg-audio> |
 | metalLatch | Kenney | <https://kenney.nl/assets/rpg-audio> |
 | tick_001 | Kenney | <https://kenney.nl/assets/interface-sounds> |
+| firework-1 | kingsrow | <https://freesound.org/s/349797/> |
+| firework-2 | kingsrow | <https://freesound.org/s/349804/> |
 | roaring wind.aiff | klangfabrik | <https://freesound.org/people/klangfabrik/sounds/117773/> |
 | door hinge squeak creak o,c.aiff | kyles | <https://freesound.org/people/kyles/sounds/51805/> |
 | Breath | mcroce | <https://freesound.org/people/mcroce/sounds/234335/> |
@@ -148,6 +153,8 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | clock_tick-4 | OpenGameArt | <https://opengameart.org/content/ticking-clock> |
 | crickets-2 | OpenGameArt | <https://opengameart.org/content/cricket-sounds> |
 | eat-2 | OpenGameArt | <https://opengameart.org/content/7-eating-crunches> |
+| ground_slam-1 | OpenGameArt | <https://opengameart.org/content/100-cc0-sfx> |
+| ground_slam-4 | OpenGameArt | <https://opengameart.org/content/100-cc0-sfx> |
 | heartbeat-2 | OpenGameArt | <https://opengameart.org/content/heartbeat-sounds> |
 | leaves-1 | OpenGameArt | <https://opengameart.org/content/various-sound-effects-0> |
 | leaves-3 | OpenGameArt | <https://opengameart.org/content/20-rustles-dry-leaves> |
@@ -182,9 +189,11 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | Cough | poorenglishjuggler | <https://freesound.org/people/poorenglishjuggler/sounds/155650/> |
 | Footsteps in Factory Hall on Wood and Concrete.wav | RutgerMuller | <https://freesound.org/people/RutgerMuller/sounds/155858/> |
 | Footsteps Wooden Stairs Squeaking 1.wav | RutgerMuller | <https://freesound.org/people/RutgerMuller/sounds/51149/> |
+| tire_skid-3 | RutgerMuller | <https://freesound.org/s/104026/> |
 | crackling_fire_021012.wav | sagetyrtle | <https://freesound.org/people/sagetyrtle/sounds/145774/> |
 | Snorking#05.aif | scarfield | <https://freesound.org/people/scarfield/sounds/52001/> |
 | snore.wav | sirplus | <https://freesound.org/people/sirplus/sounds/20545/> |
+| firework-4 | sloppyjoe24 | <https://freesound.org/s/325663/> |
 | drip-2 | Spring_Tide | <https://freesound.org/s/259499/> |
 | kast_extreem_kraken.mp3 | stijnjobse | <https://freesound.org/people/stijnjobse/sounds/103401/> |
 | CrDr_005.wav | tec studios | <https://freesound.org/people/tec%20studios/sounds/107120/> |
@@ -195,6 +204,7 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | breath.wav | UncleSigmund | <https://freesound.org/people/UncleSigmund/sounds/30709/> |
 | Versilian Community Sample Library | Versilian Studios | <https://github.com/sgossner/VCSL> |
 | VSCO 2: Community Edition | Versilian Studios | <https://github.com/sgossner/VSCO-2-CE> |
+| tire_skid-2 | waveplay | <https://freesound.org/s/233558/> |
 | catAttack.wav | Zabuhailo | <https://freesound.org/people/Zabuhailo/sounds/146972/> |
 | catHowling1.wav | Zabuhailo | <https://freesound.org/people/Zabuhailo/sounds/146964/> |
 | catHowling2.wav | Zabuhailo | <https://freesound.org/people/Zabuhailo/sounds/146965/> |

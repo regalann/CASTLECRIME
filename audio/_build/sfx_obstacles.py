@@ -104,7 +104,7 @@ def step_goose(i):
 @cue("clock/whirr", db=-19, window=0.3)
 def clock_whirr(_):
     """Çan çalmadan önce dişliler toplanır."""
-    gears = kit("opengameart/wrench-1", 0.0, 3.2)
+    gears = kit("opengameart/wrench-1", 0.0, 4.4)
     spin = pitch(gears, np.linspace(0.7, 1.7, 8))
     return shape(spin, [(0, 0), (0.3, 0.6), (len(spin) / SR - 0.1, 1), (len(spin) / SR, 0)])
 
@@ -383,7 +383,7 @@ def soldiers_horn(_):
 @cue("soldiers/unwind", db=-17)
 def soldiers_unwind(_):
     """Kurma anahtarı çekildi: asker yavaşlayıp düşer."""
-    wind = pitch(kit("opengameart/wrench-1", 0.0, 2.4), np.linspace(1.6, 0.35, 8))
+    wind = pitch(kit("opengameart/wrench-1", 0.0, 1.6), np.linspace(1.6, 0.35, 8))
     fall = kit("impact-sounds/impactWood_medium_002")
     return mix((level(wind, -20), 0, 0), (level(fall, -17), len(wind) / SR - 0.1, 0))
 
