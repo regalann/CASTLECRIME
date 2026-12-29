@@ -130,7 +130,8 @@ func _draw() -> void:
 	var grow := _grow.value[0]
 	if grow <= 1.0:
 		return
-	var at := Vector2(size.x * 0.5, size.y * 0.61)
+	# Ok atarken ekranın altına iner: tahtanın, saplanan okların ve elin önü açık kalır.
+	var at := Vector2(size.x * 0.5, size.y * (0.91 if _subject.begins_with("DARTS") else 0.61))
 	var name_text := UiText.title(_subject)
 	if _action == _MEASURE and _blocker == &"":
 		# Kapı kendi açılır, basılacak tuş yok
