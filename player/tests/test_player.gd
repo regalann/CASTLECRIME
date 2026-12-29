@@ -86,6 +86,21 @@ func test_resize() -> void:
 	await frames(150)
 	verify("kısalma", absf(p.body_height - 1.0) < 0.01, p.body_height)
 
+## Şatodan üsse, üsten şatoya geçerken perde kapalıdır.
+func test_waiting_behind_the_curtain() -> void:
+	fresh()
+	var p := spawn(4.0, Vector3(0, 6, 0))
+	p.waiting = true
+	EventBus.player_stunned.emit(1, 0, 60.0)
+	EventBus.height_changed.emit(1, Tuning.HEIGHT_BASE)
+	await frames(3)
+	verify("yeri yokken düşmez", p.position.is_equal_approx(Vector3(0, 6, 0)), p.position)
+	verify("dev bir anda normal boyuna döner", is_equal_approx(p.body_height, Tuning.HEIGHT_BASE), p.body_height)
+	verify("ayılır", not p.is_stunned())
+	p.waiting = false
+	await frames(120)
+	verify("perde açılınca yere iner", p.position.y < 0.05, p.position.y)
+
 func test_friend_on_head() -> void:
 	fresh()
 	var below := spawn(1.85)
