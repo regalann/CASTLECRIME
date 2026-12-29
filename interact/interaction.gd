@@ -14,6 +14,7 @@ var input := Interactor.new()
 var obstacles := Obstacles.new()
 var pranks := Pranks.new()
 var stations := Stations.new()
+var seats := CardSeats.new()
 
 ## Kurulu şatonun günü, üste Castles.HIDEOUT; kurulmadan önce NOTHING.
 var day := NOTHING
@@ -30,7 +31,7 @@ func _ready() -> void:
 	_holder.name = "Things"
 	add_child(_holder)
 	for part: Array in [[items, "Items"], [hiding, "Hiding"], [jail, "Jail"], [input, "Input"],
-			[obstacles, "Obstacles"], [pranks, "Pranks"], [stations, "Stations"]]:
+			[obstacles, "Obstacles"], [pranks, "Pranks"], [stations, "Stations"], [seats, "Seats"]]:
 		part[0].name = part[1]
 		part[0].hub = self
 		add_child(part[0])
@@ -49,6 +50,10 @@ func bodies() -> Array[PlayerBody]:
 		if node is PlayerBody:
 			out.append(node)
 	return out
+
+## Saklanıyor ya da masada oturuyor: yalnızca oradan çıkabilir, itilmez, eli bir şeye uzanmaz.
+func is_settled(peer_id: int) -> bool:
+	return hiding.is_hidden(peer_id) or seats.is_seated(peer_id)
 
 func body_of(peer_id: int) -> PlayerBody:
 	for body in bodies():
@@ -90,6 +95,7 @@ func _remove_things() -> void:
 	jail.door = null
 	obstacles.clear()
 	stations.clear()
+	seats.clear()
 	for thing: Interactable in _things.values():
 		thing.queue_free()
 	_things.clear()
@@ -224,11 +230,12 @@ func _interact(peer_id: int, key: StringName, slack: float) -> void:
 	var body := body_of(peer_id)
 	if not is_open or target == null or body == null or body.is_stunned():
 		return
-	if hiding.is_hidden(peer_id) and not (target is HideSpot and target.occupant == peer_id):
+	if is_settled(peer_id) and not (target is HideSpot and target.occupant == peer_id) \
+			and not (target is SeatPiece and target.chair == seats.chair_of(peer_id)):
 		return
 	var o := target.offer(body, slack)
 	if o and not o.blocker and not o.passive:
-		if not (target is HideSpot or target is ItemHandle):  # eşyaya uzanmayı ItemWorld gösterir
+		if not (target is HideSpot or target is ItemHandle or target is SeatPiece):  # eşyaya uzanmayı ItemWorld gösterir
 			_show_reach.rpc(peer_id, o.aim_at)
 		target.perform(peer_id)
 
@@ -247,14 +254,14 @@ func _release(peer_id: int, key: StringName) -> void:
 ## Yalnızca host: tutan kişi hâlâ yerinde mi, boyu hâlâ yetiyor mu?
 func can_keep(peer_id: int, target: Interactable) -> bool:
 	var body := body_of(peer_id)
-	if body == null or body.is_stunned() or hiding.is_hidden(peer_id):
+	if body == null or body.is_stunned() or is_settled(peer_id):
 		return false
 	var o := target.offer(body, InteractTuning.HOST_SLACK)
 	return o != null and not o.blocker
 
 func _can_use_hands(peer_id: int) -> bool:
 	var body := body_of(peer_id)
-	return is_open and body != null and not body.is_stunned() and not hiding.is_hidden(peer_id)
+	return is_open and body != null and not body.is_stunned() and not is_settled(peer_id)
 
 func _use(peer_id: int, look: Vector3, slack: float) -> void:
 	if not _can_use_hands(peer_id):

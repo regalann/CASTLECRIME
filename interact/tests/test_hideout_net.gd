@@ -3,7 +3,7 @@ extends InteractNetCase
 
 func before_each() -> void:
 	save_path = "user://test_interact_hideout_%d.json" % OS.get_process_id()
-	SaveStore.new(save_path).write({ "day": 3, "run_total": 0, "best_day": 3, "hideout": { "money": 1000 } })
+	SaveStore.new(save_path).write({ "day": 3, "run_total": 0, "best_day": 3, "hideout": { "money": 1000, "treasures": ["invitation"] } })
 	await super()
 
 func after_each() -> void:
@@ -17,7 +17,7 @@ func _agree(when: String, id: int, expected: Array) -> void:
 ## İstemci, yanına konduğu şeye E ile dokunur.
 func _touch(id: int, key: StringName) -> void:
 	var thing := hub.thing(key)
-	check("%s yanında yer yok" % key, await stage.stand_by(stage.spawner.bodies[id], thing.global_position + Vector3.UP * 0.15, 0.5, 1.7))
+	check("%s yanında yer yok" % key, await stage.stand_by(stage.spawner.bodies[id], thing.global_position + Vector3.UP * (0.6 if thing is SeatPiece else 0.15), 0.5, 1.6))
 	await link.ask(id, &"interact", [key])
 	await _wait(0.2)
 
@@ -37,6 +37,18 @@ func test_from_the_hideout_to_the_castle() -> void:
 	await _agree("geri koyunca", a, [0, 660, 1, { &"felt_soles": 1 }, [&"milk", &"", &"", &"", &""]])
 	await _touch(a, &"rack:2")
 
+	# Masada: ikisi de oturur, istemci kalkar, host otururken yola çıkılır.
+	await _touch(a, &"seat:1")
+	hub.seats.sit(1, 3)
+	await _wait(0.4)
+	for id: int in [a, 1]:
+		var seen := [1 if id == a else 3, true]
+		equal("%d oturuyor: host" % id, InteractBot.seat_in(stage, id), seen)
+		equal("%d oturuyor: istemci" % id, await link.ask(a, &"seat_of", [id]), seen)
+	await link.ask(a, &"interact", [&"seat:1"])
+	await _wait(0.4)
+	equal("istemci kalktı", [InteractBot.seat_in(stage, a), await link.ask(a, &"seat_of", [a])], [[-1, false], [-1, false]])
+
 	var door := hub.thing(&"van_door")
 	Net.movement.teleport(a, door.global_transform * Vector3(0.0, 0.05, 0.9))
 	await _wait(0.4)
@@ -46,7 +58,25 @@ func test_from_the_hideout_to_the_castle() -> void:
 		await get_tree().process_frame
 	equal("herkes yolda, sonra şatoda", stage.rules.state.phase, EventBus.Phase.HEIST)
 	await _wait(0.5)
+	equal("oturan da kalktı", [InteractBot.seat_in(stage, 1), await link.ask(a, &"seat_of", [1])], [[-1, false], [-1, false]])
 	await _agree("şatoda", a, [1, 620, 1, { &"felt_soles": 1 }, [&"milk", &"corn"]])
+
+	# Davetiye zaten bizde, harita daha değil: ikisi de iki makinede aynı.
+	equal("davetiye şatoda yok", stage.treasure(&"invitation").state, GameItem.State.USED)
+	var map := stage.treasure(&"pirate_map")
+	var found: Array[StringName] = []
+	EventBus.hideout_treasure_secured.connect(func(tag: StringName) -> void: found.append(tag))
+	Net.movement.teleport(a, map.grab_point() + Vector3(0.0, 0.05 - map.grab_point().y, 0.7))
+	await _wait(0.4)
+	await link.ask(a, &"interact", [stage.key_of(map)])
+	await _wait(0.2)
+	equal("istemci haritayı aldı", [map.state, map.holder], [GameItem.State.HELD, a])
+	Net.movement.teleport(a, hub.thing(&"van_door").global_transform * Vector3(0.0, 0.05, 0.9))
+	await _wait(0.4)
+	await link.ask(a, &"interact", [&"van_door"])
+	await _wait(0.2)
+	equal("istemci arabaya koydu", [map.state, found], [GameItem.State.SECURED, [&"pirate_map"] as Array[StringName]])
+	await _same("özel eşyalar", a)
 
 	var milk := hub.items.item(ItemWorld.PACKED)
 	Net.movement.teleport(a, door_side(milk))

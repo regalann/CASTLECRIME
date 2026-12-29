@@ -547,6 +547,12 @@ msgstr "Geri koy"
 msgid "ACTION_DEPART"
 msgstr "Yola çık"
 
+msgid "ACTION_SIT"
+msgstr "Otur"
+
+msgid "ACTION_STAND"
+msgstr "Kalk"
+
 msgid "ACTION_PULL"
 msgstr "Çek"
 
@@ -682,6 +688,24 @@ msgstr "önce sıradaki şatoyu geçin"
 msgid "BLOCK_CASTLE_CHOSEN"
 msgstr "bu gece buradayız"
 
+msgid "BLOCK_NEEDS_INVITATION"
+msgstr "önce Kaz Malikânesi'ndeki davetiyeyi getirin"
+
+msgid "BLOCK_NEEDS_PIRATE_MAP"
+msgstr "önce Portreler Köşkü'ndeki korsan haritasını getirin"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_1"
+msgstr "önce Buz Şatosu'ndaki anahtar parçasını getirin"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_2"
+msgstr "önce Oyuncak Şatosu'ndaki anahtar parçasını getirin"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_3"
+msgstr "önce Simyacı Şatosu'ndaki anahtar parçasını getirin"
+
+msgid "BLOCK_NEEDS_SNOW_CHAIN"
+msgstr "önce tezgâhtan kar zinciri alın"
+
 msgid "BLOCK_TOO_EXPENSIVE"
 msgstr "kasada para yetmiyor"
 
@@ -690,6 +714,9 @@ msgstr "daha iyisi yok"
 
 msgid "BLOCK_TOOLS_FULL"
 msgstr "kamyonette yer kalmadı"
+
+msgid "BLOCK_SEAT_TAKEN"
+msgstr "dolu"
 
 msgid "HIDE_CHEST"
 msgstr "sandık"
@@ -723,6 +750,12 @@ msgstr "alet rafı"
 
 msgid "UPGRADE_CARRY_STRAP"
 msgstr "taşıma kayışı"
+
+msgid "UPGRADE_SNOW_CHAIN"
+msgstr "kar zinciri"
+
+msgid "CARD_CHAIR"
+msgstr "sandalye"
 
 msgid "ITEM_MILK"
 msgstr "süt"

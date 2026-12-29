@@ -31,6 +31,8 @@ func _offer() -> InteractOffer:
 	var o := InteractOffer.new(InteractOffer.CHOOSE_CASTLE, StringName("CASTLE_" + String(Castles.for_day(day).id).to_upper()))
 	if day > stations.open:
 		o.block(InteractOffer.CASTLE_LOCKED)
+	elif day == stations.open and stations.needs:
+		o.block(StringName("BLOCK_NEEDS_" + String(stations.needs[0]).to_upper()))
 	elif day == stations.castle:
 		o.block(InteractOffer.CASTLE_CHOSEN)
 	return o

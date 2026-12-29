@@ -547,6 +547,12 @@ msgstr "Put back"
 msgid "ACTION_DEPART"
 msgstr "Drive off"
 
+msgid "ACTION_SIT"
+msgstr "Sit"
+
+msgid "ACTION_STAND"
+msgstr "Get up"
+
 msgid "ACTION_PULL"
 msgstr "Pull"
 
@@ -682,6 +688,24 @@ msgstr "beat the next castle first"
 msgid "BLOCK_CASTLE_CHOSEN"
 msgstr "we hit this one tonight"
 
+msgid "BLOCK_NEEDS_INVITATION"
+msgstr "bring the invitation from Goose Manor first"
+
+msgid "BLOCK_NEEDS_PIRATE_MAP"
+msgstr "bring the pirate map from the House of Portraits first"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_1"
+msgstr "bring the key piece from the Ice Castle first"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_2"
+msgstr "bring the key piece from the Toy Castle first"
+
+msgid "BLOCK_NEEDS_DRAGON_KEY_3"
+msgstr "bring the key piece from the Alchemist's Castle first"
+
+msgid "BLOCK_NEEDS_SNOW_CHAIN"
+msgstr "get snow chains from the workbench first"
+
 msgid "BLOCK_TOO_EXPENSIVE"
 msgstr "not enough money"
 
@@ -690,6 +714,9 @@ msgstr "as good as it gets"
 
 msgid "BLOCK_TOOLS_FULL"
 msgstr "no room left in the van"
+
+msgid "BLOCK_SEAT_TAKEN"
+msgstr "taken"
 
 msgid "HIDE_CHEST"
 msgstr "chest"
@@ -723,6 +750,12 @@ msgstr "tool rack"
 
 msgid "UPGRADE_CARRY_STRAP"
 msgstr "carrying strap"
+
+msgid "UPGRADE_SNOW_CHAIN"
+msgstr "snow chains"
+
+msgid "CARD_CHAIR"
+msgstr "chair"
 
 msgid "ITEM_MILK"
 msgstr "milk"

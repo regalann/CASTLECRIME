@@ -75,6 +75,18 @@ static func snapshot(from: HeistStage) -> Dictionary:
 func hideout() -> Array:
 	return hideout_of(stage)
 
+## Masada kim nerede oturuyor: [sandalye, gövdesi orada ve çarpmıyor mu].
+func seat_of(peer_id: int) -> Array:
+	return seat_in(stage, peer_id)
+
+static func seat_in(from: HeistStage, peer_id: int) -> Array:
+	var chair := from.interaction.seats.chair_of(peer_id)
+	var body := from.spawner.bodies[peer_id]
+	if chair < 0:
+		return [chair, body.collision_layer == 0]
+	var place := from.interaction.thing(StringName("seat:%d" % chair)).global_position
+	return [chair, body.collision_layer == 0 and body.global_position.distance_to(place) < 0.1]
+
 static func hideout_of(from: HeistStage) -> Array:
 	var stations := from.interaction.stations
 	var shelf: Array = []

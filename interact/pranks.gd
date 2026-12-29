@@ -22,7 +22,7 @@ func target_of(body: PlayerBody, look: Vector3, slack := 0.0) -> PlayerBody:
 	var best_miss := Tuning.TRANSFER_AIM_RADIUS + slack
 	var eye := body.global_position + Vector3.UP * body.eye_height()
 	for friend in hub.bodies():
-		if friend == body or hub.hiding.is_hidden(friend.peer_id):
+		if friend == body or hub.is_settled(friend.peer_id):
 			continue
 		var miss := TransferRules.aim_miss(eye, look, friend.global_position, friend.body_height)
 		if miss <= best_miss and TransferRules.connected(body, friend, InteractTuning.SHOVE_ARM + slack):
@@ -56,7 +56,7 @@ func fling(friend: PlayerBody, by: int, push: Vector3) -> void:
 			EventBus.NoiseKind.ITEM, by)
 
 func stun(peer_id: int, by: int, seconds: float) -> void:
-	if _clock >= _safe_until.get(peer_id, 0.0) and hub.body_of(peer_id) and not hub.hiding.is_hidden(peer_id):
+	if _clock >= _safe_until.get(peer_id, 0.0) and hub.body_of(peer_id) and not hub.is_settled(peer_id):
 		EventBus.player_stunned.emit(peer_id, by if by != peer_id else 0, seconds)
 
 # --- Her makinede ---
