@@ -94,6 +94,43 @@ func test_two_friends_start_a_heist_and_share_height() -> void:
 	friend = await link.ask(id, &"report")
 	near("arkadaşın gördüğü boy aynı", friend.heights[0], Net.height_of(1), 0.001)
 
+## Hareket herkeste başlar ve biter. Twerk yapan kendini dışarıdan görür; yürüyünce ya da kucağına büyük eşya alınca biter.
+func test_emotes_are_seen_by_everyone() -> void:
+	var seen: Dictionary[int, StringName] = {}
+	var on_emote := func(who: int, emote: StringName) -> void: seen[who] = emote
+	EventBus.player_emoted.connect(on_emote)
+	await _host()
+	var id := await _friend_joins()
+	await _friend_in_castle(id)
+	_request_advance()
+	await frames(30)
+	await link.ask(id, &"emote", [&"twerk"])
+	check("host arkadaşının twerkini görür", await _until(func() -> bool: return seen.get(id) == &"twerk", 5.0))
+	await frames(40)
+	var friend: Dictionary = await link.ask(id, &"report")
+	equal("yapan da kendi hareketini duyar", friend.emotes.get(id), &"twerk")
+	check("yapan kendini dışarıdan görür", friend.outside)
+	await link.ask(id, &"hold_key", [Controls.MOVE_FORWARD, true])
+	check("yürüyünce host'ta biter", await _until(func() -> bool: return seen.get(id) == &"", 5.0))
+	await link.ask(id, &"hold_key", [Controls.MOVE_FORWARD, false])
+	EventBus.emote_requested.emit(1, &"middle_finger")
+	await frames(45)
+	friend = await link.ask(id, &"report")
+	equal("arkadaş host'un hareketini görür", friend.emotes.get(1), &"middle_finger")
+	equal("yürüyenin twerki onda da bitti", friend.emotes.get(id), &"")
+	check("kamerası gözüne döndü", not friend.outside)
+	check("süresi dolunca biter", await _until(func() -> bool: return seen.get(1) == &"", 5.0))
+	await link.ask(id, &"emote", [&"twerk"])
+	check("yeniden twerk", await _until(func() -> bool: return seen.get(id) == &"twerk", 5.0))
+	var items := (main.world.get_node("Interaction") as Interaction).items
+	items.take(id, items.all().filter(func(i: GameItem) -> bool: return i.large)[0])
+	check("kucağına büyük eşya alınca biter", await _until(func() -> bool: return seen.get(id) == &"", 5.0))
+	await link.ask(id, &"emote", [&"fig"])
+	await frames(30)
+	friend = await link.ask(id, &"report")
+	equal("büyük eşyayla yapamaz", [seen.get(id), friend.emotes.get(id)], [&"", &""])
+	EventBus.player_emoted.disconnect(on_emote)
+
 ## Hedef dolunca günü host olmayan oyuncu da şoför kapısından bitirir; dolduktan sonra katılan da bunu bilir.
 func test_friend_ends_the_day_at_the_drivers_door() -> void:
 	await _host()
@@ -117,10 +154,12 @@ func test_joining_during_a_heist() -> void:
 	_request_advance()
 	var director: GameDirector = main.world.get_node("Director")
 	equal("soygun sürüyor", director.state.phase, EventBus.Phase.HEIST)
+	EventBus.emote_requested.emit(1, &"twerk")
 	var id := await _friend_joins()
 	var friend := await _friend_in_castle(id) if id else {}
 	check("geç gelen şatoda", not friend.get("waiting", true))
 	check("geç gelen doğma yerinde", _near_a_spawn(friend.get("position", Vector3.INF)))
+	equal("geç gelen, host'un süren twerkini görür", friend.get("emotes", {}).get(1), &"twerk")
 
 ## Dönen oyuncunun şatosu kurulunca yerleşme isteği gelir; tutsağı doğma yerine değil hücresine koymalı.
 func test_rejoining_does_not_escape_the_dungeon() -> void:
