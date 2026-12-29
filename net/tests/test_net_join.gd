@@ -71,3 +71,11 @@ func test_host_frozen_for_long() -> void:
 	(multiplayer as SceneMultiplayer).peer_authenticating.connect(freeze, CONNECT_ONE_SHOT)
 	EventBus.player_joined.connect(freeze, CONNECT_ONE_SHOT)
 	check("27 sn donan host'un arkadaşı girdi", await _join("Ada", port, 45.0) != 0)
+
+## Üssü ilk kez çizen host 54 saniye, cevap verdikten hemen sonra 9 saniye daha dondu. Kapıda bir dakikayı dolduran
+## arkadaşı tam o arada vazgeçmemeli.
+func test_host_freezes_again_after_answering() -> void:
+	Net.host("Host")
+	(multiplayer as SceneMultiplayer).peer_authenticating.connect(func(_id: int) -> void: OS.delay_msec(9000), CONNECT_ONE_SHOT)
+	var knocking := NetConfig.FIRST_RUN_LIMIT - 4.0
+	check("yeni cevap alan bekler", await _join("Ada", port, 25.0, ["--knocking=%s" % knocking]) != 0)

@@ -96,6 +96,10 @@ func _ready() -> void:
 		error = Net.steam.join(options["--address"].get_slice(":", 1).to_int())
 	else:
 		error = Net.join(options["--address"], options.get("--name", ""))
+	if options.has("--knocking"):
+		# Bu kadar saniyedir kapıda ve host başta bir kez cevap vermiş gibi.
+		Net._waited = options["--knocking"].to_float()
+		Net._answered = true
 	if error != OK:
 		get_tree().quit(1)
 
