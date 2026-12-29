@@ -31,6 +31,26 @@ func with_fade(seconds: float) -> PoseClip:
 	fade = seconds
 	return self
 
+## Hareket boyunca değişmeyen kanallar; key() ile yazılmış olanlara dokunmaz.
+func with(channels_too: Dictionary) -> PoseClip:
+	var all := HumanPose.expand(channels_too)
+	for channel: int in all:
+		if channel not in _times:
+			_times[channel] = PackedFloat32Array([0.0])
+			_values[channel] = PackedVector3Array([all[channel]])
+	return self
+
+## Sağı solu yer değişmiş hâli.
+func mirrored() -> PoseClip:
+	var out := PoseClip.new(length, loop).with_fade(fade)
+	for channel in _times:
+		var other := HumanPose.other_side(channel)
+		out._times[other] = _times[channel].duplicate()
+		out._values[other] = PackedVector3Array()
+		for value in _values[channel]:
+			out._values[other].append(value * HumanPose.MIRROR.get(channel, Vector3.ONE))
+	return out
+
 func channels() -> Array[int]:
 	return _times.keys()
 

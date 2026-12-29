@@ -30,6 +30,12 @@ const PARENTS: Array[int] = [
 var hand_goal := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 var hand_goal_weight := PackedFloat32Array([0.0, 0.0])
 
+## Kolun kökünden kayması, model uzayında: kendi gözünden bakan kısa oyuncunun eli kadraja yetişsin diye.
+var arm_shift := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+## PALM açılarının ekseni, model uzayında: herkes için gövde, kendi gözünden bakarken kamera.
+var palm_frame := Quaternion.IDENTITY
+var fingers: FingerRig
+
 var leg_length := 0.0   # kalça ekleminden bileğe
 var arm_length := 0.0   # omuzdan bileğe
 var hips_height := 0.0  # ayakta dururken
@@ -37,9 +43,12 @@ var ankle_height := 0.0
 
 func _init(for_skeleton: Skeleton3D) -> void:
 	super(for_skeleton, NAMES, PARENTS)
+	fingers = FingerRig.new(for_skeleton)
 
 func measure() -> void:
 	super()
+	if fingers:
+		fingers.measure()
 	leg_length = _offset[L_LOWER_LEG].length() + _offset[L_FOOT].length()
 	arm_length = _offset[L_LOWER_ARM].length() + _offset[L_HAND].length()
 	hips_height = _offset[HIPS].y
@@ -73,6 +82,14 @@ func solve_arms(pose: PackedVector3Array) -> void:
 	_solve_arm(0, pose, frame)
 	_solve_arm(1, pose, frame)
 
+func write() -> void:
+	super()
+	for side in 2:
+		var upper := L_UPPER_ARM + side * 4
+		var parent := _parents[upper]
+		var offset := _offset[upper] + turn[parent].inverse() * arm_shift[side]
+		skeleton.set_bone_pose_position(_index[upper], _parent_rest_inverse[upper] * offset)
+
 ## Ayak bilekleri model uzayında, açıları model eksenlerine göre.
 func solve_leg(side: int, ankle: Vector3, foot: Quaternion, knee: Vector3) -> void:
 	var upper := L_UPPER_LEG + side * 3
@@ -102,9 +119,23 @@ func _solve_arm(side: int, pose: PackedVector3Array, frame: Quaternion) -> void:
 	_chain(shoulder, pose[HumanPose.L_SHOULDER + side] * mirror_turn)
 	var upper := shoulder + 1
 	_follow(upper)
+	at[upper] += arm_shift[side]
 	var target := at[upper] + frame * (pose[HumanPose.L_HAND + side] * mirror * arm_length)
 	target.y = maxf(target.y, 0.06)  # el yere batmaz
 	target = target.lerp(hand_goal[side], hand_goal_weight[side])
 	var elbow := frame * (pose[HumanPose.L_ELBOW + side] * mirror)
 	_bend(upper, target, elbow, Vector3(0.0, -out, 0.0))
 	turn[upper + 2] = turn[upper + 1] * angles(pose[HumanPose.L_WRIST + side] * mirror_turn)
+	var own := clampf(pose[HumanPose.L_LITTLE + side].z, 0.0, 1.0)
+	if own > 0.0:
+		var palm := palm_frame * angles(pose[HumanPose.L_PALM + side] * mirror_turn)
+		turn[upper + 2] = turn[upper + 2].slerp(palm, own)
+		_twist(upper + 1, own)
+
+## Bilek burkulup incelmesin diye elin kendi çevresindeki dönüşünün yarısını önkol alır.
+func _twist(lower: int, weight: float) -> void:
+	var along := _offset[lower + 1].normalized()
+	var local := turn[lower].inverse() * turn[lower + 1]
+	var about := Vector3(local.x, local.y, local.z).dot(along)
+	var angle := wrapf(2.0 * atan2(about, local.w), -PI, PI)
+	turn[lower] = turn[lower] * Quaternion(along, angle * 0.5 * weight)
