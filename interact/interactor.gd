@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 	var best := best_offer(body, _rig.camera.global_position, _rig.look_direction())
 	aimed = best[0]
 	_show(best[1])
-	var empty_handed := hub.items.active_item(body.peer_id) == null and not hub.hiding.is_hidden(body.peer_id)
+	var empty_handed := hub.items.active_item(body.peer_id) == null and not hub.is_settled(body.peer_id)
 	_show_friend(hub.pranks.target_of(body, _rig.look_direction()) if empty_handed else null)
 	_read_keys(body, best[0], best[1], delta)
 
@@ -78,8 +78,9 @@ func best_offer(body: PlayerBody, eye: Vector3, look: Vector3) -> Array:
 		if miss <= allowed and miss / allowed < best_miss:
 			best_miss = miss / allowed
 			best = [thing.key, o]
-	if hub.hiding.is_hidden(body.peer_id) or best[1] == null or (fallback[1] and best[1].blocker):
-		return fallback if fallback[1] or hub.hiding.is_hidden(body.peer_id) else best
+	var settled := hub.is_settled(body.peer_id)
+	if settled or best[1] == null or (fallback[1] and best[1].blocker):
+		return fallback if fallback[1] or settled else best
 	return best
 
 func _read_keys(body: PlayerBody, key: StringName, o: InteractOffer, delta: float) -> void:

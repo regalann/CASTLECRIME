@@ -98,6 +98,16 @@ func test_map_chooses_the_castle() -> void:
 	_tell({ "castle": 1, "open": 3 })
 	equal("bayrak taşındı", flags.call(), [1])
 
+## Kapısı eşya isteyen şato, eşyanın nerede olduğunu söyler; geçilmiş olanlara eşyasız da dönülür.
+func test_a_castle_asks_for_its_entry_item() -> void:
+	await _open({ "castle": 4, "open": 6, "needs": [&"pirate_map"] })
+	equal("eksiği yazar", await _look(&"map:6"), [&"map:6", InteractOffer.CHOOSE_CASTLE, 0, &"BLOCK_NEEDS_PIRATE_MAP"])
+	equal("istenmez", _press(&"map:6"), [])
+	equal("geçilmiş olan açık", await _look(&"map:5"), [&"map:5", InteractOffer.CHOOSE_CASTLE, 0, &""])
+	_tell({ "castle": 4, "open": 6, "treasures": [&"pirate_map"] })
+	await _look(&"map:6")
+	equal("eşya gelince açılır", _press(&"map:6"), [[&"hideout_castle_requested", 6]])
+
 func test_bench_sells_the_next_step() -> void:
 	await _open({ "money": 350 })
 	equal("sıra katalogdaki gibi", [hub.thing(&"bench:1").id, hub.thing(&"bench:3").id], [&"felt_soles", &"carry_strap"])
@@ -144,3 +154,7 @@ func test_texts_are_in_both_languages() -> void:
 		for id in HideoutCatalog.UPGRADES:
 			var key := "UPGRADE_" + String(id).to_upper()
 			check("%s.po içinde %s yok" % [code, key], texts.get_message_list().has(key))
+		for day in HideoutCatalog.ENTRY:
+			for tag: StringName in HideoutCatalog.ENTRY[day]:
+				var needs := "BLOCK_NEEDS_" + String(tag).to_upper()
+				check("%s.po içinde %s yok" % [code, needs], texts.get_message_list().has(needs))

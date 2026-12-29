@@ -38,11 +38,13 @@ Test: `tests/run.sh interact/`
 - **Kapılar** kapalı başlar. Kapalı kapı oyuncuyu, eşyayı ve görüşü keser; kediye ve sahibe kendiliğinden açılır.
 
 - **Üs** (docs/us.md): her şey E ile, boy koşulu olmadan kullanılır; bakılan şey 4 cm kalkar, değişen yaylanır.
-  - **Harita masası:** on maketten biri gecenin şatosu olur, seçilenin yanında bayrak durur.
+  - **Harita masası:** on maketten biri gecenin şatosu olur, seçilenin yanında bayrak durur. Kapısı özel eşya isteyen şato, eksik olanı ve nerede bulunacağını yazar (`BLOCK_NEEDS_<ETİKET>`).
   - **Tezgâh:** geliştirme E bir saniye basılı tutularak alınır. Önündeki çivilerden altın olanlar alınan basamaklardır.
   - **Alet rafı:** her basışta geceye bir alet alınır. Alınan, kamyonetin şoför yanındaki rafta belirir; orada E geri koyar, parası döner.
   - **Şoför kapısı** ekibi yola çıkarır (E 1,5 saniye basılı).
+  - **Kâğıt masası:** E oturtur ve kaldırır, kalkan oturmadan önce durduğu yere döner. Oturan itilmez, başka bir şeye uzanmaz. Misafir hayvan yerini oyuncuya bırakır.
 - **Üsten getirilen aletler** şatoda aynı rafta durur, cüce de yetişir. Alet işe yarayınca ertesi geceye kalmaz: yem yere konunca, örtü asılınca, ıslak bez taşıyanını siste ilk kez koruyunca. Örtü ve bez o gece kullanılmaya devam eder. Unutulan ya da düşürülen alet harcanmış sayılmaz.
+- **Özel eşyalar** (`HideoutCatalog.TREASURES`, `level_treasure` grubundaki noktalar) küçük eşya gibi cebe girer, değeri 0'dır. Arabaya konunca `item_secured` değil `hideout_treasure_secured` yayılır. Üste zaten olan o şatoda görünmez.
 - **Taşıma kayışı** büyük eşyanın yavaşlatmasını azaltır (`InteractRules.felt_mass`).
 
 Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler varsayımdır [V]; sayılar `interact_tuning.gd` içinde.
@@ -58,6 +60,7 @@ Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler
 | `item_world.gd`, `game_item.gd`, `item_handle.gd`, `van_load.gd` | Eşyalar, envanter, araba |
 | `van_door.gd` | Şoför kapısı: günü bitirmek, üste yola çıkmak |
 | `stations.gd` | Üssün duraklarını dizer, kasayı dinler; götürülen aletleri şatoda kamyonetin rafına koyar |
+| `card_seats.gd`, `seat_piece.gd` | Kâğıt masasının sandalyeleri; kimin oturduğunu `CardTable.view.seats` söyler |
 | `station_piece.gd`, `map_piece.gd`, `bench_piece.gd`, `rack_piece.gd`, `packed_piece.gd` | Durakların üstündekiler: maket, geliştirme, raftaki örnek, kamyonetteki alet |
 | `pranks.gd` | Arkadaşı eşyayla sersemletmek, boş elle itmek; tutulan kapağın sonu |
 | `item_catalog.gd` | Etiketten model ve ağırlık. `assets/loot/<etiket>.glb` varsa satır gerekmez |

@@ -70,6 +70,14 @@ func _ready() -> void:
 func is_bait() -> bool:
 	return ItemCatalog.is_bait(tag)
 
+## Kapalı bir şatonun kapısını açan eşya: değeri yoktur, arabaya konunca üssün olur.
+func is_treasure() -> bool:
+	return HideoutCatalog.TREASURES.has(tag)
+
+## Arabaya konacak bir şey mi?
+func is_haul() -> bool:
+	return value > 0 or is_treasure()
+
 ## Yerde veya rafta mı, alınabilir mi?
 func is_free() -> bool:
 	return state == State.RESTING or state == State.LOOSE
