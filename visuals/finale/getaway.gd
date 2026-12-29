@@ -16,20 +16,9 @@ const THROW := 3.75        # sn
 const RELEASE := THROW + 0.27  # sn, elin açıldığı an
 const FLIGHT := 0.40       # sn
 const HIT := RELEASE + FLIGHT
-const ROOF := 2.30         # m
 const FEATHERS := 26
 const PILLOW := Color("f1ead8")
 const DUST := Color(0.40, 0.37, 0.40, 0.20)
-## Oturulan yerler, kamyonete göre yeri ve dönüşü: arkaya bakan, şoförün tepesindeki, yine arkaya bakan, yana bakan.
-const SEATS: Array[Transform3D] = [
-	Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3.BACK), Vector3(0.45, ROOF, -2.22)),
-	Transform3D(Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD), Vector3(0.0, 1.98, 1.25)),
-	Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3.BACK), Vector3(-0.45, ROOF, -2.22)),
-	Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3(-0.88, ROOF, -0.7)),
-]
-## Beşinci kişiye oturacak yer kalmaz; en kısaları yükün tepesinde ayakta durur.
-const TOP := Transform3D(Basis(Vector3(0.0, 0.0, 1.0), Vector3.UP, Vector3(-1.0, 0.0, 0.0)), Vector3(0.1, ROOF, -0.3))
-const GIANT := 3.2         # m, bundan uzunu tepeye oturmaz
 ## Koşanların kamyonete göre yerleri (x, z).
 const LATE: Array[Vector2] = [Vector2(-1.5, -4.9), Vector2(-0.55, -5.9), Vector2(-2.2, -6.6), Vector2(1.6, -4.4)]
 const GIANTS: Array[Vector2] = [Vector2(2.0, -5.4), Vector2(3.6, -0.8), Vector2(4.2, -9.0), Vector2(4.4, 3.2), Vector2(3.8, 6.6)]
@@ -72,7 +61,6 @@ var _road: GetawayRoad
 var _castle := DistantCastle.new()
 var _wall := BrokenWall.new()
 var _van := GetawayVan.new()
-var _riders: Array[VanRider] = []
 var _late: Array[Runner] = []
 var _giants: Array[Runner] = []
 var _tallest := 0.0
@@ -117,25 +105,18 @@ func setup(layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void:
 	_van.build()
 	_van.lights.cargo.light_energy = 1.1
 	_van.position = Vector3(_x, GROUND, _now)
-	if haul:
-		_van.rig.add_child(haul.copy())
 	var aboard: Array[Actor] = []
 	for actor in crew:
 		_tallest = maxf(_tallest, actor.tall)
-		if actor.tall > GIANT:
+		if actor.tall > GetawayVan.GIANT:
 			_giants.append(_run(actor, GIANTS[_giants.size()]))
 		elif actor.late and _late.size() < LATE.size():
 			_late.append(_run(actor, LATE[_late.size()]))
 		else:
 			aboard.append(actor)
+	_van.board(self, aboard, haul)
 	var heights: Array[float] = []
-	for actor in aboard:
-		heights.append(actor.tall)
-	var top: Actor = null
-	if aboard.size() > SEATS.size():
-		top = aboard[heights.find(heights.min())]
-	for actor in aboard:
-		_board(actor, TOP if actor == top else SEATS[_riders.size() - int(top != null and top.slot < actor.slot)], actor == top)
+	heights.assign(aboard.map(func(a: Actor) -> float: return a.tall))
 	add_child(_wall)
 	_wall.position = Vector3(_x, 0.0, _gate)
 	_wall.setup(theme, Vector2(_castle.gap_from - _x, _castle.gap_to - _x), heights)
@@ -162,24 +143,10 @@ func setup(layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void:
 	add_child(_fill)
 	_play(0.0)
 
-func _board(actor: Actor, at: Transform3D, standing: bool) -> void:
-	var seat := Node3D.new()
-	seat.transform = at
-	if haul and at.origin.y == ROOF:   # tavanda yük varsa onun üstüne çıkar
-		seat.position.y += haul.roof_load(Vector2(seat.position.x, seat.position.z))
-	add_child(seat)
-	var rider := VanRider.new()
-	rider.mount = _van.rig
-	rider.standing = standing
-	rider.slot = actor.slot
-	rider.tall = actor.tall
-	seat.add_child(rider)
-	_riders.append(rider)
-
 func _run(actor: Actor, at: Vector2) -> Runner:
 	var runner := Runner.new(actor)
 	runner.way = Vector3(at.x, 0.0, at.y)
-	runner.position = Vector3(_x + at.x, GROUND, minf(_now + at.y, _gate - HOP.x) if actor.tall > GIANT else _now + at.y)
+	runner.position = Vector3(_x + at.x, GROUND, minf(_now + at.y, _gate - HOP.x) if actor.tall > GetawayVan.GIANT else _now + at.y)
 	runner.rotation.y = PI
 	add_child(runner)
 	return runner
@@ -263,8 +230,8 @@ func _act() -> void:
 			DizzyStars.spin(chaser.view.bone_socket(&"Head"), INF)
 			if chaser != _chasers[0]:
 				cue.emit(&"trip")
-	for i in _riders.size():
-		var rider := _riders[i]
+	for i in _van.riders.size():
+		var rider := _van.riders[i]
 		var reaching := _late and time > HIT + 1.0 and (i == 0 or i == 2)
 		rider.target = Vector3.INF
 		if reaching:
@@ -292,15 +259,15 @@ func _fly(delta: float) -> void:
 		for part: MeshInstance3D in _pillow.find_children("*", "MeshInstance3D", true, false):
 			part.material_override = Particles.matte(PILLOW)
 		add_child(_pillow)
-		if _riders:
-			_riders[0].clips.play(&"throw")
+		if _van.riders:
+			_van.riders[0].clips.play(&"throw")
 		cue.emit(&"throw")
 	var head := _head(0.12)
 	var t := (time - RELEASE) / FLIGHT
 	if t <= 0.0:
-		_pillow.position = Vector3(_x + 0.4, ROOF + 0.3, _z - 2.2)
-		if _riders:
-			_pillow.position = _riders[0].global_transform * _riders[0].rig.at[HumanRig.R_HAND] + Vector3.UP * 0.12
+		_pillow.position = Vector3(_x + 0.4, GetawayVan.ROOF + 0.3, _z - 2.2)
+		if _van.riders:
+			_pillow.position = _van.riders[0].global_transform * _van.riders[0].rig.at[HumanRig.R_HAND] + Vector3.UP * 0.12
 		_pillow_from = _pillow.position - Vector3(0.0, 0.0, _z)
 	elif t < 1.0:
 		var from := _pillow_from + Vector3(0.0, 0.0, _z)
@@ -313,8 +280,8 @@ func _fly(delta: float) -> void:
 		_pillow.position = head + Vector3.BACK * 0.3
 		_pillow_speed = Vector3(1.5, 1.6, 2.4)
 		cue.emit(&"hit")
-		if _riders:
-			MoodSign.laugh(_van.rig, (_riders[0].get_parent() as Node3D).position + Vector3.UP * (0.3 + _riders[0].tall * 0.55), _riders[0].tall)
+		if _van.riders:
+			MoodSign.laugh(_van.rig, (_van.riders[0].get_parent() as Node3D).position + Vector3.UP * (0.3 + _van.riders[0].tall * 0.55), _van.riders[0].tall)
 	elif _pillow.position.y > 0.12:
 		# Yüzünden sekip yanına düşer.
 		_pillow_speed.y -= 9.8 * delta
@@ -366,7 +333,7 @@ func _dim_lanterns() -> void:
 
 ## Kasadan altın taşar, yola saçılır.
 func _pour_gold() -> void:
-	for spot: Array in [[Vector3(0.0, 0.62, -1.75), 0.95], [Vector3(-0.1, ROOF - 0.08, -0.75), 1.0]]:
+	for spot: Array in [[Vector3(0.0, 0.62, -1.75), 0.95], [Vector3(-0.1, GetawayVan.ROOF - 0.08, -0.75), 1.0]]:
 		var pile := LevelKit.create(&"decor/gold_pile_small")
 		pile.position = spot[0]
 		pile.scale = Vector3.ONE * float(spot[1])

@@ -51,6 +51,10 @@ func drive() -> void:
 	_smoke.lifetime = 0.8
 	_smoke.transparency = 0.6
 
+## Farları söndürüp motoru susturur.
+func coast() -> void:
+	_engine.hide()
+
 func _beam(at: Vector3) -> void:
 	var beam := SpotLight3D.new()
 	beam.light_color = Color("fff0c4")

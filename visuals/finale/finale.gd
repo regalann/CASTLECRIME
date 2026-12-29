@@ -1,15 +1,17 @@
 class_name Finale
 extends CanvasLayer
-## Günün son görüntüsü. Soygun bitince ekran kararır, yuvarlak perde açılır: kazanan ekip kamyonetle kaçar, son
-## şatodan gün doğarken çıkar; kaybeden zindanda sıraya dizilir. Sahne şatodan ayrı, küçük bir dünyadır; o sürerken
-## şato çizilmez. Seslerin dinlendiği kamera şatoda kalır.
+## Gecenin başındaki ve sonundaki filmler. Bir şatoya ilk gelişte ekip kamyonetle yanaşır. Soygun bitince ekran
+## kararır, yuvarlak perde açılır: kazanan ekip kamyonetle kaçar, son şatodan gün doğarken çıkar; kaybeden zindanda
+## sıraya dizilir. Sahne şatodan ayrı, küçük bir dünyadır; o sürerken oyuncunun gözünden bir şey çizilmez. Seslerin
+## dinlendiği kamera şatoda kalır.
 ##
 ## Arayüz için: sahne varken `visible` açıktır. Sonuç ekranı `seconds_left()` bitene kadar bekler, tuşa basılınca
-## `skip()` çağırır; sonra sahnenin üstüne açılır.
+## `skip()` çağırır; sonra sahnenin üstüne açılır. Varışta sonuç ekranı yoktur: tuşu burası dinler, film bitince
+## kendisi kapanır.
 
 const GROUP := &"finale"
-const DARK := 0.18         # sn, perde açılmadan önceki karanlık
-const OPENING := 0.45      # sn
+const FRESH := 3.0         # sn, soygun bundan önce başladıysa varış gösterilmez: yarıda katılan işine baksın
+const GRACE := 0.4         # sn, soygunu başlatan tuş varışı geçmesin
 const VAN_REACH := 7.0     # m, soygun biterken kamyonete bundan yakın olan ona yetişmiştir
 const LAST := 1000         # öteki düğümler o karedeki işini bitirsin
 ## Sahnenin anlarının sesi.
@@ -22,7 +24,12 @@ const SOUNDS: Dictionary[StringName, StringName] = {
 	&"trip": &"item/hit_soft",
 	&"firework": &"finale/firework",
 	&"laugh": &"owner/laugh",
+	&"arrive": &"finale/arrive",
+	&"shush": &"finale/shush",
+	&"peek": &"finale/peek",
+	&"snore": &"finale/snore",
 }
+const ARRIVAL_SOUNDS: Array[StringName] = [&"finale/arrive", &"finale/shush", &"finale/peek", &"finale/snore"]
 
 var stage: FinaleStage
 
@@ -30,6 +37,8 @@ var _view := TextureRect.new()
 var _iris := ColorRect.new()
 var _port: SubViewport
 var _jailed: Dictionary[int, bool] = {}
+var _visited: Dictionary[int, bool] = {}   # varışı gösterilmiş günler
+var _arriving := 0         # soygunu yeni başlayan gün; saati duyulana kadar bekler, o da aynı karede gelir
 
 func _ready() -> void:
 	layer = -1
@@ -44,10 +53,22 @@ func _ready() -> void:
 	(_iris.material as ShaderMaterial).shader = preload("iris.gdshader")
 	hide()
 	EventBus.phase_changed.connect(_on_phase_changed)
-	EventBus.session_ended.connect(func(_reason: StringName) -> void: close())
+	EventBus.session_ended.connect(_on_session_ended)
+	EventBus.heist_time_changed.connect(_on_heist_time)
+	EventBus.owner_state_changed.connect(func(state: EventBus.OwnerState) -> void: if state != EventBus.OwnerState.SLEEPING: _wake_up())
+	EventBus.cat_state_changed.connect(func(_cat: int, state: EventBus.CatState) -> void: if state == EventBus.CatState.CHASING: _wake_up())
+	EventBus.player_stunned.connect(func(peer_id: int, _by: int, _seconds: float) -> void: _wake_up(peer_id))
+	EventBus.player_shoved.connect(func(peer_id: int, _by: int, _velocity: Vector3) -> void: _wake_up(peer_id))
+	EventBus.player_grabbed.connect(func(peer_id: int, _obstacle: int) -> void: _wake_up(peer_id))
+	EventBus.player_caught.connect(_wake_up)
 	EventBus.player_caught.connect(func(peer_id: int) -> void: _jailed[peer_id] = true)
 	EventBus.player_freed.connect(func(peer_id: int) -> void: _jailed.erase(peer_id))
 	get_viewport().size_changed.connect(_fit)
+
+func _on_session_ended(_reason: StringName) -> void:
+	_visited.clear()
+	_wake_up()
+	close()
 
 func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 	match phase:
@@ -62,7 +83,26 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 			open(Dungeon.new(), _layout(day), CastleThemes.for_day(day), _crew(null))
 		_:
 			close()
+	_arriving = day if phase == EventBus.Phase.HEIST else 0
 	_jailed.clear()
+
+## Bir şatoya ilk geliş. Kaybedip aynı şatoya dönen onu yeniden izlemez.
+func _on_heist_time(seconds_left: int) -> void:
+	var day := _arriving
+	_arriving = 0
+	if day == 0 or _visited.has(day) or seconds_left < Tuning.HEIST_TIME - FRESH:
+		return
+	var castle := _find_castle()
+	if castle:
+		_visited[day] = true
+		var arrival := Arrival.new()
+		arrival.castle = castle
+		open(arrival, castle.layout, CastleThemes.for_day(day), _crew(null))
+
+## Şatoda iş ciddileşti ya da bu oyuncunun başına bir şey geldi: varış biter, oyuncu önünü görür.
+func _wake_up(peer_id := Net.my_id()) -> void:
+	if stage is Arrival and peer_id == Net.my_id():
+		skip()
 
 ## Sahneyi kurup perdeyi açar.
 func open(new_stage: FinaleStage, layout: LevelLayout, theme: CastleTheme, crew: Array[FinaleStage.Actor]) -> void:
@@ -78,14 +118,15 @@ func open(new_stage: FinaleStage, layout: LevelLayout, theme: CastleTheme, crew:
 	stage.camera.make_current()
 	_match_quality()
 	_fit()
-	_view.texture = _port.get_texture()
 	_iris.show()
 	show()
+	_draw_stage()
 
 func close() -> void:
 	if stage == null:
 		return
 	_view.texture = null
+	_port.process_mode = Node.PROCESS_MODE_DISABLED   # şato bu karede silinebilir, içine bir daha bakmasın
 	_port.queue_free()
 	_port = null
 	stage = null
@@ -98,19 +139,39 @@ func seconds_left() -> float:
 
 ## Filmin sonuna atlar.
 func skip() -> void:
-	if stage:
-		stage.skip()
-
-func _process(_delta: float) -> void:
 	if stage == null:
 		return
+	stage.skip()
+	if stage is Arrival:   # kamyonetin sesi oyunun üstünde sürmesin
+		get_tree().call_group(Sfx.GROUP, &"hush", ARRIVAL_SOUNDS)
+
+func _process(_delta: float) -> void:
+	if stage and stage.is_over():
+		close()
+	if stage:
+		_draw_stage()
+
+## Üç dünyadan yalnız görünen çizilir.
+func _draw_stage() -> void:
 	# Odanın dünyası bunu her karede yeniden yazar, o yüzden burada da her karede yazılır.
-	get_viewport().disable_3d = true
+	get_viewport().disable_3d = stage.source != FinaleStage.Source.PLAYER
+	_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS if stage.source == FinaleStage.Source.STAGE else SubViewport.UPDATE_DISABLED
+	if stage.window:
+		stage.window.render_target_update_mode = SubViewport.UPDATE_ALWAYS if stage.source == FinaleStage.Source.WINDOW else SubViewport.UPDATE_DISABLED
+	_view.visible = stage.source != FinaleStage.Source.PLAYER
+	_view.texture = (stage.window if stage.source == FinaleStage.Source.WINDOW else _port).get_texture()
 	var paint: ShaderMaterial = _iris.material
-	var opened := smoothstep(DARK, DARK + OPENING, stage.time)
-	paint.set_shader_parameter(&"open", opened)
+	paint.set_shader_parameter(&"open", stage.opened())
+	paint.set_shader_parameter(&"middle", stage.middle())
 	paint.set_shader_parameter(&"shape", _iris.size)
-	_iris.visible = opened < 1.0
+	_iris.visible = stage.opened() < 1.0
+
+## Tuş oyuna da gider: basılan yürüme tuşu boşa gitmez. Konuşma tuşu filmi geçmez.
+func _unhandled_input(event: InputEvent) -> void:
+	if not stage is Arrival or stage.time < GRACE or not event.is_pressed() or event.is_echo() or event.is_action(Controls.PUSH_TO_TALK):
+		return
+	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:
+		skip()
 
 ## Sesler şatodaki kulağın önünden çıkar.
 func _on_cue(what: StringName) -> void:
@@ -118,28 +179,36 @@ func _on_cue(what: StringName) -> void:
 	EventBus.sound_requested.emit(SOUNDS[what], ear.global_position - ear.global_basis.z if ear else Vector3.ZERO)
 
 func _fit() -> void:
-	if _port:
-		_port.size = Vector2i(get_window().size)
+	if stage:
+		for port in _ports():
+			port.size = Vector2i(get_window().size)
+
+func _ports() -> Array[SubViewport]:
+	return [_port, stage.window] if stage.window else [_port]
 
 ## Seçilen görüntü kalitesi burada da geçer.
 func _match_quality() -> void:
 	var main := get_viewport()
-	_port.msaa_3d = main.msaa_3d
-	_port.scaling_3d_scale = main.scaling_3d_scale
+	for port in _ports():
+		port.msaa_3d = main.msaa_3d
+		port.scaling_3d_scale = main.scaling_3d_scale
 	var atmosphere: CastleAtmosphere = get_tree().get_first_node_in_group(CastleAtmosphere.GROUP)
 	if atmosphere:
 		CastleAtmosphere.tune(stage.air, atmosphere.quality)
 
 ## O günün planı; şato bu makinede duruyorsa ondan alınır.
 func _layout(day: int) -> LevelLayout:
-	var atmosphere: CastleAtmosphere = get_tree().get_first_node_in_group(CastleAtmosphere.GROUP)
-	var castle := atmosphere.find_castle() if atmosphere else null
+	var castle := _find_castle()
 	if castle:
 		return castle.layout
 	castle = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
 	var layout: LevelLayout = castle.layout_script.new()
 	castle.free()
 	return layout
+
+func _find_castle() -> Level:
+	var atmosphere: CastleAtmosphere = get_tree().get_first_node_in_group(CastleAtmosphere.GROUP)
+	return atmosphere.find_castle() if atmosphere else null
 
 func _find_van() -> VanBody:
 	for van: VanBody in get_tree().root.find_children("*", "VanBody", true, false):

@@ -1,10 +1,16 @@
 class_name FinaleStage
 extends Node3D
-## Son sahnelerin ortak yanı: kendi göğü, kamerası ve süresi. Baştaki kısa filmden sonra sahne, sonuç ekranının
-## arkasında sakince sürer. Her makine kendi sahnesini oynatır, ağdan bir şey geçmez.
+## Gecenin başındaki ve sonundaki sahnelerin ortak yanı: kendi göğü, kamerası, perdesi ve süresi. Baştaki kısa filmden
+## sonra sahne, sonuç ekranının arkasında sakince sürer. Her makine kendi sahnesini oynatır, ağdan bir şey geçmez.
 
 ## Sesi olan bir an; sesleri `Finale.SOUNDS` içindedir.
 signal cue(what: StringName)
+
+## Ekrandaki görüntü nereden gelir: sahnenin kendi dünyası, şatonun içine açılan pencere, oyuncunun gözü.
+enum Source { STAGE, WINDOW, PLAYER }
+
+const DARK := 0.18         # sn, perde açılmadan önceki karanlık
+const OPENING := 0.45      # sn
 
 ## Sahneye çıkan bir hırsız.
 class Actor:
@@ -20,6 +26,9 @@ class Actor:
 		actor.late = p_late
 		return actor
 
+var source := Source.STAGE
+## Şatonun içine açılan pencere; olmayan sahnede null.
+var window: SubViewport
 var air := CastleAir.new()
 var camera := Camera3D.new()
 ## Ekranda görünen an (sn).
@@ -37,6 +46,18 @@ func setup(_layout: LevelLayout, _theme: CastleTheme, _crew: Array[Actor]) -> vo
 ## Baştaki filmin süresi (sn).
 func length() -> float:
 	return 0.0
+
+## Yuvarlak perdenin açıklığı, 0-1.
+func opened() -> float:
+	return smoothstep(DARK, DARK + OPENING, time)
+
+## Perdenin ortası, ekranın payı olarak.
+func middle() -> Vector2:
+	return Vector2(0.5, 0.5)
+
+## Sahnenin işi bitti; arkada sürmeyecekse true.
+func is_over() -> bool:
+	return false
 
 ## Filmin sonuna atlar: kalan adımlar görüntüsüz oynatılır.
 func skip() -> void:

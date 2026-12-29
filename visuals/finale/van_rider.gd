@@ -8,6 +8,8 @@ const LOOSE := 0.10        # sallanan ayağın gidip gelmesi, bacak boyu cinsind
 
 var mount: Node3D
 var standing := false
+## "Şşş": sağ eli ağzında, 0-1.
+var hush := 0.0
 ## Baktığı yer (dünya); INF ise önüne bakar.
 var target := Vector3.INF
 var slot := 0
@@ -60,6 +62,11 @@ func _shape_pose(delta: float) -> void:
 		pose[HumanPose.L_WRIST + side] = Vector3(0.0, 0.0, -30.0)
 	pose[HumanPose.SPINE].x = -4.0
 	pose[HumanPose.CHEST].x = 6.0
+	if hush > 0.0:
+		HumanPose.blend(pose, HumanPose.R_HAND, Vector3(-0.16, 0.31, 0.46), hush)
+		HumanPose.blend(pose, HumanPose.R_ELBOW, Vector3(0.8, -0.8, 0.0), hush)
+		HumanPose.blend(pose, HumanPose.R_WRIST, Vector3(0.0, 0.0, -45.0), hush)
+		HumanPose.blend(pose, HumanPose.CHEST, Vector3(16.0, 0.0, 0.0), hush)
 
 func _after_clips() -> void:
 	super()
