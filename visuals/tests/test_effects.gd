@@ -719,6 +719,15 @@ func test_repeated_effects_share_their_parts() -> void:
 			check("mesh yeniden kuruldu", first[i].draw_pass_1 == second[i].draw_pass_1)
 			check("hareket yeniden kuruldu", first[i].process_material == second[i].process_material)
 			check("boya yeniden kuruldu", first[i].material_override == second[i].material_override)
+	for mood: MoodSign.Mood in [MoodSign.Mood.CURIOUS, MoodSign.Mood.ANGRY]:
+		var paints: Array[Material] = []
+		for i in 2:
+			var mark := MoodSign.new()
+			mark.mood = mood
+			effects.add_child(mark)
+			paints.append(mark._symbol.material_override)
+			mark.free()
+		check("işaretin boyası yeniden kuruldu", paints[0] == paints[1])
 
 ## Silinmeyen parçacıklar uzun bir gecede yüzlerce düğüm ederdi.
 func test_repeated_effects_leave_nothing_behind() -> void:

@@ -113,15 +113,16 @@ func _drops() -> GPUParticles3D:
 
 ## Her zeminde okunsun diye koyu kenarlı.
 static func _outlined(color: Color) -> StandardMaterial3D:
-	var paint: StandardMaterial3D = Particles.glow(color).duplicate()
-	var edge := StandardMaterial3D.new()
-	edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	edge.albedo_color = Color("1a1428")
-	edge.cull_mode = BaseMaterial3D.CULL_FRONT
-	edge.grow = true
-	edge.grow_amount = 0.07
-	paint.next_pass = edge
-	return paint
+	return Particles.keep([&"outlined", color], func() -> Resource:
+		var paint: StandardMaterial3D = Particles.glow(color).duplicate()
+		var edge := StandardMaterial3D.new()
+		edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		edge.albedo_color = Color("1a1428")
+		edge.cull_mode = BaseMaterial3D.CULL_FRONT
+		edge.grow = true
+		edge.grow_amount = 0.07
+		paint.next_pass = edge
+		return paint)
 
 ## 1 m boyunda, kalınlığı olan harf.
 static func _letter(text: String) -> TextMesh:
