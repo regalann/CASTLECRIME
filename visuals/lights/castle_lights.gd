@@ -16,6 +16,8 @@ const KINDS: Dictionary[StringName, Dictionary] = {
 	&"crown": { "range": 11.0, "energy": 3.0, "offset": Vector3(0, -0.9, 0), "flame": 0.0, "embers": 0, "shadow": false },
 	&"lantern": { "range": 6.5, "energy": 1.3, "offset": Vector3(0, 0.1, 0.1), "flame": 0.0, "embers": 0 },
 }
+## Kendi ateşiyle yanan: elektrik kesilince sönmez.
+const HEARTH := &"fireplace"
 const SORT_INTERVAL := 0.25
 ## Gölge listesindeki ışık, yerini almak isteyenden bu kadar (m) uzak olmadıkça yerinde kalır.
 const SHADOW_STICKINESS := 1.5
@@ -27,6 +29,14 @@ const ALARM_BOOST := 1.35
 var shadow_count := 6
 ## 0 sakin, 1 kovalamaca. Ortam (CastleAtmosphere) yazar.
 var alarm := 0.0
+## 1 yanıyor, 0 elektrik kesik: şömineden başka her ışık ve alev söner. Ortam yazar.
+var power := 1.0:
+	set(value):
+		if (value < 0.5) != (power < 0.5):
+			for sparks in _sparks:
+				sparks.emitting = value >= 0.5
+		power = value
+		_flame.set_shader_parameter(&"power", value)
 
 var _theme: CastleTheme
 var _lamps: Array[OmniLight3D] = []
@@ -37,13 +47,19 @@ var _chosen: Array[OmniLight3D] = []
 var _eye: Camera3D         # filmin kamerası; yoksa oyuncununki
 var _energies: PackedFloat32Array = []
 var _phases: PackedFloat32Array = []
+## Elektrik kesilince de yanan ışıkların sırası.
+var _hearths: Dictionary[int, bool] = {}
+## Kesintide duran kıvılcımlar.
+var _sparks: Array[GPUParticles3D] = []
 var _flame := ShaderMaterial.new()
+var _hearth_flame := ShaderMaterial.new()
 var _quad := QuadMesh.new()
 var _sort_in := 0.0
 var _time := 0.0
 
 func _init() -> void:
 	_flame.shader = preload("flame.gdshader")
+	_hearth_flame.shader = _flame.shader
 	_quad.size = Vector2.ONE
 	_quad.center_offset = Vector3(0, 0.5, 0)
 	_quad.material = _flame
@@ -51,6 +67,7 @@ func _init() -> void:
 func use_theme(theme: CastleTheme) -> void:
 	_theme = theme
 	_flame.set_shader_parameter(&"tint", theme.flame)
+	_hearth_flame.set_shader_parameter(&"tint", theme.flame)
 
 func lamps() -> Array[OmniLight3D]:
 	return _lamps
@@ -78,6 +95,9 @@ func add_lamp(tag: StringName, place: Transform3D) -> void:
 	lamp.distance_fade_begin = 45.0
 	lamp.distance_fade_length = 10.0
 	root.add_child(lamp)
+	var hearth := tag == HEARTH
+	if hearth:
+		_hearths[_lamps.size()] = true
 	_lamps.append(lamp)
 	if kind.get("shadow", true):
 		_casters.append(lamp)
@@ -86,6 +106,8 @@ func add_lamp(tag: StringName, place: Transform3D) -> void:
 	if kind.flame > 0.0:
 		var flame := MeshInstance3D.new()
 		flame.mesh = _quad
+		if hearth:
+			flame.material_override = _hearth_flame
 		flame.position = kind.flame_at
 		flame.scale = Vector3.ONE * float(kind.flame)
 		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -94,6 +116,9 @@ func add_lamp(tag: StringName, place: Transform3D) -> void:
 		var sparks := _embers(kind.embers, kind.flame)
 		sparks.position += kind.flame_at
 		root.add_child(sparks)
+		if not hearth:
+			_sparks.append(sparks)
+			sparks.emitting = power >= 0.5
 	_sort_in = 0.0
 
 ## Kendi ışığı olmayan küçük alevler, dipleri `spots` noktalarında (dünya).
@@ -111,12 +136,13 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_flame.set_shader_parameter(&"alarm", alarm)
+	_hearth_flame.set_shader_parameter(&"alarm", alarm)
 	var color := _theme.flame.lerp(_theme.alarm, alarm * 0.55)
 	var base := _theme.flame_energy * lerpf(1.0, ALARM_BOOST, alarm)
 	for i in _lamps.size():
 		var t := _time * lerpf(1.0, 1.8, alarm)
 		var flicker := 1.0 + sin(t * 7.3 + _phases[i]) * 0.045 + sin(t * 13.1 + _phases[i] * 2.3) * 0.035 + sin(t * 2.1 + _phases[i]) * 0.04
-		_lamps[i].light_energy = _energies[i] * base * flicker
+		_lamps[i].light_energy = _energies[i] * base * flicker * (1.0 if i in _hearths else power)
 		_lamps[i].light_color = color
 	_sort_in -= delta
 	if _sort_in <= 0.0:

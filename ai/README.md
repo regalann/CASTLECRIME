@@ -10,6 +10,7 @@ Oyun sahnesine tek düğüm konur: `ai/creatures.tscn`. Adı ve yolu her makined
 | `obstacle_creature.gd` | Öteki canlıların ortak alanları: `obstacle_id`, `tag`, `state` |
 | `flock.gd` | Birlikte karar verenlerin ortağı: `goose_flock.gd`, `penguin_flock.gd`, `soldier_squad.gd`; üyeleri `goose.gd`, `penguin.gd`, `toy_soldier.gd` |
 | `portrait.gd`, `ghost.gd`, `parrot.gd`, `mimic.gd`, `dragon.gd` | Tek başına duranlar |
+| `guest.gd`, `kitten_litter.gd` (üyeleri `kitten.gd`) | Yalnızca bazı gecelerde gelenler: sahibin misafiri ve kedinin yavruları (`core/night_rules.gd`) |
 | `pace_watch.gd` | Oyuncuların hızı; koşanı host'ta yerinden anlar |
 | `creature_ear.gd` | Duyduklarını biriktiren kulak |
 | `thief_watch.gd` | Kim ortada, kim saklı, kim zindanda |
@@ -40,6 +41,14 @@ Test: `tests/run.sh ai/`
 - **Bildiği dolabın** önüne gelince kulpu tutar (`hide_spot_checked`: `HANDLE`), 1 saniye sonra açar (`OPENED`), içeridekini çıkarır. O bir saniyede kapağı yüzüne yerse (`hide_slammed`) 1,4 m geri sendeler, 2,4 saniye sersemler, kaçanın ilk 0,8 saniyede gittiği yere koşar. Her çarpılışta kulpu daha kısa tutar (0,7, sonra 0,45 saniye).
 - Boş dolaplara da eğilip bakar. Dolu ama şüphelenmediği dolabı açmaz.
 - Süre bitince yatağına yürür. Yatınca `owner_state_changed(SLEEPING)` yayar, sayacı `rules/` sıfırlar. Dönerken gördüğünü yine kovalar.
+
+## Gecenin sürprizi (her şatoda)
+
+Hangi gecede ne olacağı `Level.night_seed`den çıkar (`core/night_rules.gd`); sayı 0 ise kimse gelmez.
+
+- **Işıklar kesilince** (`power_changed`) sahip ve misafir %55 uzağı görür, en az 4 m: fenerin ve mumun aydınlattığı yer. Tablolar kördür. Kulaklar aynıdır.
+- **Misafir** girişten en uzak odadan başlar, mumuyla oda oda gezer, kimseyi yakalamaz. 8 m'den ve 0,8 saniyede fark eder; saklananı görmez. 1,35 m ve altına el sallar, bağırmaz. Daha uzununu görünce çığlık atar (15; uyanık sahip oraya gelir), kaçar, 12 saniye siner. 2,20 m ve üstünü görünce veya kafasına eşya yiyince sessizce bayılır, 10 saniye yatar.
+- **Yavrular** annelerinin yanında uyur, ondan önce uyanırlar (0,6). En yakın hırsızın peşine takılıp 3 saniyede bir miyavlarlar (12). Saklanan, 14 m uzaklaşan veya koşan onlardan kurtulur; annelerinin yanına getirilince 25 saniye uyurlar. Süt onları 30 saniye oyalar, 2,20 m ve üstünden kaçarlar.
 
 ## Kazlar (2. şato)
 

@@ -291,6 +291,8 @@ func _on_struck(what: CollisionObject3D, speed: float, i: GameItem) -> void:
 		return
 	if friend:
 		hub.pranks.stun.call_deferred(friend.peer_id, i.thrower, InteractRules.stun_time(i.mass))
+	elif what.get_parent() is Guest:
+		EventBus.guest_struck.emit.call_deferred(i.thrower)
 	else:
 		EventBus.owner_struck.emit.call_deferred(i.thrower, i.thrown_from)
 	i.thrower = 0

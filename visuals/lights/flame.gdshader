@@ -6,6 +6,8 @@ uniform vec3 tint : source_color = vec3(1.0, 0.65, 0.34);
 uniform float brightness = 2.4;
 // 1'e yaklaştıkça alev telaşlanır (şato sahibi ayakta).
 uniform float alarm : hint_range(0.0, 1.0) = 0.0;
+// Elektrik kesilince alev dibine çekilip söner (CastleLights.power).
+uniform float power : hint_range(0.0, 1.0) = 1.0;
 // Yan yana iki alev birbirinin aynısı yanmasın.
 varying flat float phase;
 
@@ -14,7 +16,7 @@ void vertex() {
 	vec3 side = normalize(vec3(VIEW_MATRIX[0].x, 0.0, VIEW_MATRIX[2].x));
 	vec3 origin = world[3].xyz;
 	phase = dot(origin, vec3(1.7, 3.1, 2.9));
-	float size = length(world[0].xyz);
+	float size = length(world[0].xyz) * power;
 	float wave = sin(TIME * 7.0 + phase) * 0.06 + sin(TIME * 12.7 + phase * 1.7) * 0.04;
 	vec3 at = origin + (side * (VERTEX.x + wave * VERTEX.y * VERTEX.y * (1.0 + alarm)) + vec3(0.0, VERTEX.y, 0.0)) * size;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.0);
