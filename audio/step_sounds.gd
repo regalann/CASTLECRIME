@@ -17,9 +17,11 @@ const SURFACES: Dictionary[String, StringName] = {
 const GAITS: Dictionary[MovementRules.Gait, String] = {
 	MovementRules.Gait.CROUCH: "_sneak", MovementRules.Gait.RUN: "_run",
 }
+const HARD: Array[StringName] = [&"step/stone", &"step/wood"]   # keçe taban bunlarda halıya basar gibi duyulur
 
 var _rugs: Array[Node3D] = []
 var _masked := false
+var _felt := false                          # üste alınan keçe taban; bütün hırsızlar giyer
 var _strides := Strides.new()
 var _airborne: Dictionary[int, bool] = {}   # peer -> havada; inişin sesi ayağı beklemez
 
@@ -32,6 +34,8 @@ func _ready() -> void:
 	EventBus.phase_changed.connect(func(phase: EventBus.Phase, _day: int) -> void:
 		if phase == EventBus.Phase.LOBBY:
 			_masked = false)
+	EventBus.hideout_changed.connect(func(state: Dictionary) -> void: _felt = state.upgrades.get(&"felt_soles", 0) > 0)
+	EventBus.session_ended.connect(func(_reason: StringName) -> void: _felt = false)
 
 func _physics_process(_delta: float) -> void:
 	for node in get_tree().get_nodes_in_group(&"players"):
@@ -40,7 +44,7 @@ func _physics_process(_delta: float) -> void:
 			continue
 		_airborne[body.peer_id] = not body.is_grounded()
 		if _strides.stepped(body, 0.0) and body.is_grounded() and not body.is_swimming():
-			_step(body, body.global_position, MovementRules.step_loudness(body.gait, body.height) * _floor_mult(body), body.gait)
+			_step(body, body.global_position, body.step_loudness(body.gait), body.gait)
 
 func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
 	if kind != EventBus.NoiseKind.STEP:
@@ -61,6 +65,8 @@ func _step(body: Node3D, at: Vector3, loudness: float, gait: MovementRules.Gait)
 	var floor_tag: StringName = body.floor_tag() if body and body.has_method(&"floor_tag") else &""
 	var swims: bool = body and body.has_method(&"is_swimming") and body.is_swimming()
 	var cue := &"step/swim" if swims else &"step/gold" if floor_tag == &"gold_floor" else surface_at(at)
+	if _felt and cue in HARD:
+		cue = &"step/carpet"
 	var foot := volume
 	if _is_own(body, at):
 		at.y = maxf(at.y, minf(_sfx.ear().y - OWN_FEET, at.y + height))
@@ -85,15 +91,6 @@ func _is_own(body: Node3D, at: Vector3) -> bool:
 		return false
 	var gap := _sfx.ear() - at
 	return Vector2(gap.x, gap.z).length() < OWN_NEAR
-
-## Gıcırdayan veya altın zemin adımı ne kadar yükseltir; PlayerBody'nin gürültü hesabıyla aynıdır.
-func _floor_mult(body: PlayerBody) -> float:
-	var loudest := -1.0
-	for zone in body.zones:
-		var ground := zone as FloorZone
-		if ground and ground.covers(body):
-			loudest = maxf(loudest, ground.step_mult(body.height))
-	return loudest if loudest >= 0.0 else 1.0
 
 ## Ayağın altındaki zeminin sesi. Zemini tanıtmak için düğüme `surface` meta'sı da yazılabilir ("carpet").
 func surface_at(at: Vector3) -> StringName:
