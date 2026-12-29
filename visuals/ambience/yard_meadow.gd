@@ -10,13 +10,20 @@ const STEP := 0.7              # m, patikanın bir parçası
 const FEET := 5                # gölgelendiricideki dizinin boyu
 const DIRT := Color("665744")
 const CLUMP := Vector2i(4, 9)  # bir öbekteki çiçek
+const SNOW := Color("f2f9ff")
 
-var _paint := ShaderMaterial.new()
+var _paint: ShaderMaterial
+
+## Otun ve çiçeğin boyası; `feet` ayrıca verilir.
+static func paint(theme: CastleTheme) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("../materials/meadow.gdshader")
+	m.set_shader_parameter(&"grass", theme.grass)
+	m.set_shader_parameter(&"glow", theme.bloom_glow)
+	return m
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
-	_paint.shader = preload("../materials/meadow.gdshader")
-	_paint.set_shader_parameter(&"grass", theme.grass)
-	_paint.set_shader_parameter(&"glow", theme.bloom_glow)
+	_paint = paint(theme)
 	var random := RandomNumberGenerator.new()
 	random.seed = layout.rooms.size() * 101 + int(theme.grass.h * 1000.0)
 	var snowy := theme.weather == CastleTheme.Weather.SNOW
@@ -30,22 +37,8 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		elif snowy:
 			grown.append_array(drifts(layout, yard, random))
 		blooms.append_array(flowers(layout, yard, roads, random))
-	_plant(MeadowMesh.drift() if snowy else MeadowMesh.tuft(), grown, [Color("f2f9ff")])
-	_plant(MeadowMesh.bloom(theme.bloom), blooms, theme.petals)
-
-func _plant(mesh: Mesh, spots: Array[Transform3D], colors: Array[Color]) -> void:
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = MultiMesh.new()
-	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	node.multimesh.use_custom_data = true
-	node.multimesh.mesh = mesh
-	node.multimesh.instance_count = spots.size()
-	for i in spots.size():
-		node.multimesh.set_instance_transform(i, spots[i])
-		node.multimesh.set_instance_custom_data(i, colors[i % colors.size()].srgb_to_linear())
-	node.material_override = _paint
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	add_child(LowPoly.many(MeadowMesh.drift() if snowy else MeadowMesh.tuft(), grown, _paint, [SNOW]))
+	add_child(LowPoly.many(MeadowMesh.bloom(theme.bloom), blooms, _paint, theme.petals))
 
 func _lay(roads: Array[PackedVector3Array], theme: CastleTheme, random: RandomNumberGenerator) -> void:
 	var node := MeshInstance3D.new()

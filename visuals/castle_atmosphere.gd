@@ -254,16 +254,20 @@ func use_theme(value: CastleTheme) -> void:
 	_apply_quality()
 
 func _apply_quality() -> void:
-	air.environment.glow_enabled = quality != Quality.LOW
-	air.environment.ssao_enabled = quality != Quality.LOW
-	air.environment.volumetric_fog_enabled = quality == Quality.HIGH
+	tune(air, quality)
 	if is_inside_tree():
 		get_viewport().msaa_3d = MSAA[quality]
 		get_viewport().scaling_3d_scale = SHARPNESS[quality]
-	air.moon.directional_shadow_mode = MOON_SPLITS[quality]
-	air.moon.directional_shadow_max_distance = MOON_REACH[quality]
 	if lights:
 		lights.shadow_count = SHADOWS[quality]
+
+## Göğün ve ay gölgesinin kaliteye bağlı ayarları.
+static func tune(sky: CastleAir, level: Quality) -> void:
+	sky.environment.glow_enabled = level != Quality.LOW
+	sky.environment.ssao_enabled = level != Quality.LOW
+	sky.environment.volumetric_fog_enabled = level == Quality.HIGH
+	sky.moon.directional_shadow_mode = MOON_SPLITS[level]
+	sky.moon.directional_shadow_max_distance = MOON_REACH[level]
 
 ## Süre azaldıkça gökyüzü ağarır: pencereye bakan, gitme vaktinin geldiğini görür.
 func _on_heist_time(seconds_left: int) -> void:

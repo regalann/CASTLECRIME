@@ -18,6 +18,7 @@ const KICK := 24.0                        # yayı bir birim ezen vuruş
 ## Yaylanan her şey bunun altındadır.
 var rig := Node3D.new()
 var haul := VanHaul.new()
+var lights := VanLights.new()
 var running := false
 
 var _bounce := Spring.new(2.9, 0.20)      # x: öne arkaya yatma, y: çökme
@@ -37,7 +38,7 @@ func setup(piece: Node3D) -> void:
 		rig.add_child(hinge)
 		_doors.append(hinge)
 	model.hide()
-	rig.add_child(VanLights.new())
+	rig.add_child(lights)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color("ffd9a0")
 	lamp.omni_range = 2.8
