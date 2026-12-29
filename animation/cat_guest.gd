@@ -5,7 +5,7 @@ extends CatView
 
 const PLAY_TIME := 0.6
 const SIZE := 1.2           # masanın karşısından da seçilsin diye şatodakinden iri
-const HIPS := Vector3(0.0, 0.10, 0.07)
+const HIPS := Vector3(0.0, 0.10, 0.11)
 ## Aşağıdakiler modelin kendi ölçüsündedir.
 const TABLE := (SeatPose.TABLE_TOP - SeatPose.SEAT) / SIZE
 const EDGE := SeatPose.TABLE_EDGE / SIZE

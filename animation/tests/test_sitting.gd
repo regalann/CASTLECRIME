@@ -1,7 +1,7 @@
 extends TestCase
 ## Kâğıt masasında oturma: cüceden deve herkes sandalyede mi, masayı görüyor mu, elleri ve kâğıtları yerinde mi.
 
-const HEIGHTS: Array[float] = [0.5, 0.8, 1.0, 1.4, 1.85, 2.7, 4.4, 7.25]
+const HEIGHTS: Array[float] = [0.5, 0.8, 1.0, 1.1, 1.4, 1.85, 2.7, 4.4, 7.25]
 const PLAYER := preload("res://animation/thief_player.tscn")
 const RIG := preload("res://gameplay/player_rig.tscn")
 ## Üstteki sandalye: +Z masaya bakar, burada dünyanın +X'i.
@@ -73,8 +73,10 @@ func test_hands_and_cards() -> void:
 		view.hold_cards(9)
 		_pass(view, 1.0)
 		var right := _at(view, HumanRig.R_HAND)
-		if height >= 1.0:
+		if height >= 1.1:
 			check("%.2f m: sağ eli masada (%s)" % [height, right], absf(right.y - SeatPose.TABLE_TOP) < 0.12 * view.girth and right.z > SeatPose.TABLE_EDGE - 0.05)
+		else:  # kolu yetişmez, eli yanında durur
+			check("%.2f m: sağ eli masanın içinde değil (%s)" % [height, right], right.z < SeatPose.TABLE_EDGE)
 		var cards: CardFan = view.get_node("Cards")
 		check("%.2f m: kâğıtlar görünüyor" % height, cards.visible and cards.count == 9)
 		var at := SEAT.affine_inverse() * cards.global_position + Vector3.UP * SeatPose.SEAT

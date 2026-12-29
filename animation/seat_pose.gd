@@ -6,11 +6,12 @@ extends RefCounted
 
 const SEAT := 0.45          # m, oturma yerinin yerden yüksekliği
 const SEAT_FRONT := 0.30    # m, oturma yerinin ortasından ön kenarına
-const TABLE_TOP := 0.80     # m
-const TABLE_EDGE := 0.35    # m, oturma yerinin ortasından masanın kenarına
+const TABLE_TOP := 0.81     # m
+const TABLE_EDGE := 0.40    # m, oturma yerinin ortasından yuvarlak masanın en yakın kenarına
+const TABLE_RADIUS := 0.75  # m
 ## Bu boydan kısa olan ayakta durur; sınırda gidip gelen boy onu oturtup kaldırmasın diye iki sayı.
 const STANDS := Vector2(0.86, 0.94)
-const STAND_AHEAD := 0.14   # m, ayakta duran masaya bu kadar yakındır
+const STAND_AHEAD := 0.19   # m, ayakta duran masaya bu kadar yakındır
 const BUTT := 0.10          # m, kalça ekleminin altındaki kalınlık, girth katı
 const FACE_AHEAD := 0.14    # m, gözün boyundan öne uzaklığı, girth katı
 const EYE_BELOW_TOP := 0.12 # m, PlayerBody.eye_height ile aynı
@@ -29,7 +30,7 @@ static func lift(height: float, stands: float) -> float:
 ## Kalça ekleminin yeri. stands: 1 ayakta, 0 oturuyor.
 static func hips(rig: HumanRig, girth: float, stands: float) -> Vector3:
 	# Baldırı oturma yerinden kısa olan öne kayar ki dizleri kenardan bükülsün.
-	var edge := clampf(SEAT_FRONT + 0.02 - rig.leg_length * 0.5, 0.0, 0.17)
+	var edge := clampf(SEAT_FRONT + 0.02 - rig.leg_length * 0.5, 0.0, 0.22)
 	return Vector3(0.0, SEAT + BUTT * girth, edge).lerp(Vector3(0.0, rig.hips_height - rig.leg_length * 0.03, STAND_AHEAD), stands)
 
 ## Bacağı uzadıkça: ayağı yere değer (x), dizleri masaya sığmayıp iki yana açılır (y).
@@ -79,7 +80,10 @@ static func write(pose: PackedVector3Array, rig: HumanRig, girth: float, stands:
 
 ## Masada duran elin bileği. lifted: lift() sonucu.
 static func table_hand(side: int, girth: float, lifted: float) -> Vector3:
-	return Vector3((1.0 - 2.0 * side) * 0.21 * minf(girth, 1.5), TABLE_TOP - lifted + 0.035 * girth, TABLE_EDGE + 0.03 * girth)
+	var out := 0.21 * minf(girth, 1.5)
+	# Masa yuvarlak: ortadan uzaklaştıkça kenarı da uzaklaşır.
+	var edge := TABLE_EDGE + TABLE_RADIUS - sqrt(TABLE_RADIUS * TABLE_RADIUS - out * out)
+	return Vector3((1.0 - 2.0 * side) * out, TABLE_TOP - lifted + 0.035 * girth, edge + 0.02 * girth)
 
 ## Sol elin kâğıtları tuttuğu yer: göğsün önünde, masanın üstünde.
 static func card_hand(rig: HumanRig, girth: float, lifted: float) -> Vector3:
