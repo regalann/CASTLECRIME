@@ -314,6 +314,21 @@ func test_arrival_outlives_the_phase_change_and_can_be_cut() -> void:
 	await _settle()
 	equal("film geçilince susar", _playing_flat("finale/arrive"), 0)
 
+func test_thunder_rolls_over_everything_and_wakes_nobody() -> void:
+	var noises: Array[float] = []
+	var count := func(_at: Vector3, loudness: float, _kind: int, _peer: int) -> void: noises.append(loudness)
+	EventBus.noise_made.connect(count)
+	EventBus.sound_requested.emit(&"weather/thunder", Vector3(500, 80, 0))
+	await _settle()
+	EventBus.noise_made.disconnect(count)
+	var files := SoundBank.files(&"weather/thunder")
+	equal("dört ayrı gürleme", files.size(), 4)
+	equal("bulut ne kadar uzakta olsa da duyulur", files.reduce(func(n: int, f: String) -> int: return n + _playing_flat(f.get_basename().get_file()), 0), 1)
+	equal("gürültü sayılmaz", noises, [])
+	for file in files:
+		var length: float = load(file).get_length()
+		check("%s 3-5,5 sn (%.1f)" % [file.get_file(), length], length >= 3.0 and length <= 5.5)
+
 func test_clock_warns_only_during_the_heist() -> void:
 	EventBus.heist_time_changed.emit(60)
 	equal("lobide saat sesi yok", heard, [])

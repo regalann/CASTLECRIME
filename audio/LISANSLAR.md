@@ -15,6 +15,8 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | glass-shattering_02.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203374/> |
 | glass-shattering_03.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203373/> |
 | glass-shattering_05.ogg | C_Rogers | <https://freesound.org/people/C_Rogers/sounds/203377/> |
+| Thunder.wav | chrscrwfrd18 | <https://freesound.org/people/chrscrwfrd18/sounds/156993/> |
+| 20120720Thunder.wav | daveincamas | <https://freesound.org/people/daveincamas/sounds/161519/> |
 | generator-2 | DiscoveryME | <https://freesound.org/s/367175/> |
 | duck-1 | DrMaysta | <https://freesound.org/s/418509/> |
 | Cough 2.wav | ecfike | <https://freesound.org/people/ecfike/sounds/154443/> |
@@ -131,6 +133,7 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | metalClick | Kenney | <https://kenney.nl/assets/rpg-audio> |
 | metalLatch | Kenney | <https://kenney.nl/assets/rpg-audio> |
 | tick_001 | Kenney | <https://kenney.nl/assets/interface-sounds> |
+| 20120202 Bangkok Thunderstorm | kijjaz | <https://freesound.org/people/kijjaz/sounds/144891/> |
 | firework-1 | kingsrow | <https://freesound.org/s/349797/> |
 | firework-2 | kingsrow | <https://freesound.org/s/349804/> |
 | roaring wind.aiff | klangfabrik | <https://freesound.org/people/klangfabrik/sounds/117773/> |
@@ -187,6 +190,7 @@ Bu dosyayı `_build/build_sfx.py` yazar, elle değiştirme.
 | wrench-1 | OpenGameArt | <https://opengameart.org/content/68-workshop-sounds> |
 | mantelclock.wav | photog123 | <https://freesound.org/people/photog123/sounds/198965/> |
 | Cough | poorenglishjuggler | <https://freesound.org/people/poorenglishjuggler/sounds/155650/> |
+| thunderstorm.wav | raoul_slayer | <https://freesound.org/people/raoul_slayer/sounds/101296/> |
 | Footsteps in Factory Hall on Wood and Concrete.wav | RutgerMuller | <https://freesound.org/people/RutgerMuller/sounds/155858/> |
 | Footsteps Wooden Stairs Squeaking 1.wav | RutgerMuller | <https://freesound.org/people/RutgerMuller/sounds/51149/> |
 | tire_skid-3 | RutgerMuller | <https://freesound.org/s/104026/> |
