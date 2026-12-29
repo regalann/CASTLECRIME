@@ -73,6 +73,28 @@ Fısıltı, normal konuşma ve bağırma düzeyle ayrılır, ama her mikrofonun 
 
 Yanıldığı yerler: oyuncu hiç konuşmadan odada başka biri uzun süre konuşursa onun sesi öğrenilir ve oyuncunun ilk 20-40 saniyesi fazla yüksek sayılır. Odaya bağırarak giren (ilk sözlerinin çoğu bağırma olan) uzun süre alçak sayılır; mikrofonunu kapatıp açması yeter. Ölçümler kayıtlı seslerle yapıldı, gerçek mikrofonlarla henüz denenmedi.
 
+## Hoparlörle oynayan
+
+Hoparlörle oynayanın mikrofonu arkadaşlarının sesini de duyar. Ayırt edilmezse arkadaşı kendi sözünü geri işitir, kedi aynı sözü iki kişiden duyar. `VoiceLeak` bunu önler:
+
+- Oyunun ana hattında çalan sesin düzeyini her karede okur. Mikrofondaki hızlı iniş çıkışlar 40-400 ms önce çalınanı izliyorsa ses sızıyordur. Kulaklıkta izlemez, o zaman hiçbir şey yapmaz.
+- Sızarken, çalınan sesin her düzeyinde mikrofona ne kadar geldiğini öğrenir. O kadar gelen ses konuşma sayılmaz, üstüne çıkan oyuncunun sözüdür.
+- Bas-konuş basılıyken karışmaz. `hear_self` açıkken kapalıdır.
+
+Ölçümler: 12 konuşmacının kayıtlarından ikişer dakikalık sohbetler, oda yankısıyla; ilk 40 saniye sayılmadı.
+
+| Durum | Oyuncu susarken mikrofon açık | Oyuncunun duyulmayan sözü |
+|---|---|---|
+| Kulaklık (beş durum: sohbet, üst üste konuşma, müzik, vantilatör, kısık ses) | değişmedi, en çok %2 | değişmedi, en çok %1 |
+| Hoparlör, mikrofona 30 dB düşerek geliyor | değişmedi, %5: sızan ses çoğunca zaten duyulmayacak kadar kısık | %1 |
+| 20 dB düşerek geliyor | %32 yerine %0 | %3 |
+| 10 dB düşerek geliyor | %45 yerine %0,3 | %16 |
+| 10 dB düşerek geliyor, arkada müzik var | %31 yerine %4 | %10 |
+| Mikrofonda oyuncu kadar yüksek | %45 yerine %1 | %29 |
+| Bluetooth gibi 250-350 ms geç çalan hoparlör | %43 yerine %1 | %5 |
+
+Duyulmayan sözlerin hepsi arkadaş konuşurken söylenenlerdir. Gerçek ses sürücüsü ve sanal ses kartıyla da denendi: 25 saniyelik sohbetten sonra arkadaşın sesi geri gitmedi, oyuncunun sözü duyuldu. Gerçek hoparlör ve mikrofonla henüz denenmedi.
+
 ## Perde ölçümü
 
 Bilinen perdeyle üretilmiş iki ses (110 ve 210 Hz) ve dört oran (0,70-1,45). Bozulma, olması gereken sese göre ortalama tayf farkıdır; küçük olan iyidir.
@@ -132,5 +154,5 @@ Godot'nun Windows sürümü Wine'da, sanal mikrofonla denendi: mikrofon açılı
 ## Bilinen sınırlar
 
 - Mikrofonda güçlü şebeke uğultusu varsa cüce ve dev sesinde perde bazı anlarda kaymaz. Uğultulu tek kayıtta dev sesinin ötümlü dilimlerinin yarısı hedefin yüzde 5 içindeydi. Konuşmadan 20 dB alçak uğultu iki temiz kaydı bozmadı.
-- Yankı engelleme yok. Hoparlörle oynayanın mikrofonu arkadaşlarını geri gönderir; kulaklık veya bas-konuş gerekir.
+- Hoparlörden sızan ses oyuncunun sesinden çıkarılmaz, yalnızca konuşma sayılmaz. Arkadaşı konuşurken söze giren, sesi hoparlörünkinden yüksek değilse duyulmaz; duyulursa arkadaşının sesi de altından gider. İlk 10-25 saniyelik sohbette, daha öğrenmemişken, ses geri gider. En iyisi kulaklık ya da bas-konuş.
 - Konuşma, gönderen makinede bir çekirdeğin yaklaşık %4-7'sini kullanır (bulut makinesinde ölçüldü).
