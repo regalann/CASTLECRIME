@@ -178,6 +178,32 @@ func test_travel_text_sits_on_the_road_scene() -> void:
 	check("sahne yoksa yol çizilir", not ui.travel.over_scene and ui.travel.crew.visible and ui.travel._van.visible)
 
 
+## Gece ilk kez hazırlanırken menü açılış resmi gibi durur; gece gelince ya da çok gecikince kelimeler çıkar.
+func test_menu_looks_like_the_splash_until_the_night_is_ready() -> void:
+	var menu := ui.main_menu
+	ui._wake_menu()
+	check("gece yoksa beklenmez", not menu.asleep and menu.menu.visible)
+	var night := FakeNight.new()
+	night.add_to_group(UiRoot.MENU_VIEW)
+	night.hide()
+	ui.add_child(night)
+	for comes: bool in [true, false]:
+		night.hide()
+		ui._wake_menu()
+		check("kelimeler yok", menu.asleep and not menu.menu.visible and not menu.name_edit.visible and not menu.language.visible)
+		check("ad ve duvar durur", menu.title.visible and menu.backdrop.wall == 1.0)
+		await process_frames(3)
+		if comes:
+			night.show()
+			await process_frames(2)
+		else:
+			check("sabırla bekler", menu.asleep)
+			await process_frames(UiRoot.NIGHT_PATIENCE)
+		check("menü uyandı", not menu.asleep and menu.menu.visible and menu.name_edit.visible and menu.language.visible)
+		check("seçim klavyede", menu.menu.has_focus())
+		check("adres yalnız katılırken", not menu.address_edit.visible)
+
+
 ## Bağlanamama nedenleri iki dilde de ekip ile şatonun arasına sığar.
 func test_menu_messages_fit_between_the_crew_and_the_castle() -> void:
 	var menu := ui.main_menu

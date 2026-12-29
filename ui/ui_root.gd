@@ -15,6 +15,7 @@ const FINALE := &"finale"
 ## Ana menünün arkasındaki gecenin grubu (visuals/). Menü açılınca raise(), kapanınca lower() duyar; sahnesi hazır
 ## olunca görünür.
 const MENU_VIEW := &"menu_view"
+const NIGHT_PATIENCE := 20   # kare; gece bu kadar gecikirse menü onu beklemeden açılır
 ## Soygun biterken basılan son tuşlar filmi geçmesin.
 const SKIP_AFTER := 0.7   # sn
 
@@ -118,7 +119,7 @@ func _ready() -> void:
 	_sync_roster()
 	_show_screen()
 	# Gecenin düğümü bu düğümden sonra kurulmuş olabilir
-	_call_menu_view.call_deferred()
+	_wake_menu.call_deferred()
 	main_menu.visibility_changed.connect(_call_menu_view, CONNECT_DEFERRED)
 
 
@@ -192,6 +193,19 @@ func _watch_finale() -> void:
 	var finale := _finale()
 	if finale and not finale.visibility_changed.is_connected(_show_screen):
 		finale.visibility_changed.connect(_show_screen)
+
+
+## Oyun açılırken gece hazır olana kadar açılış resmi durur gibi görünür.
+func _wake_menu() -> void:
+	_call_menu_view()
+	if not main_menu.visible or get_tree().get_first_node_in_group(MENU_VIEW) == null:
+		return
+	main_menu.asleep = true
+	for i in NIGHT_PATIENCE:
+		await get_tree().process_frame
+		if main_menu.over_scene or not main_menu.visible:
+			break
+	main_menu.asleep = false
 
 
 func _call_menu_view() -> void:

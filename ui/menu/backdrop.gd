@@ -36,6 +36,13 @@ var _time := 0.0
 var _marks := StretchStyle.small()
 
 
+## Işık yolu yürümeden oraya geçer.
+func jump_light(at: Vector2) -> void:
+	light = at
+	_glow.value[0] = at.x
+	_glow.value[1] = at.y
+
+
 func _init() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
