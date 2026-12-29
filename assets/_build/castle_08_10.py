@@ -84,7 +84,7 @@ def height_gate():
     for s in (1, -1):
         x = s * 1.36
         p.add(box((0.50, 0.08, 3.00), (x, -0.36, 1.52), 0.02), "white")
-        p.add(box((0.07, 0.10, 3.00), (x + s * 0.25, -0.36, 1.52), 0.01), "blue")
+        p.add(box((0.07, 0.10, 3.02), (x + s * 0.25, -0.36, 1.52), 0.01), "blue")
         for i in range(1, 30):
             long = 0.26 if i % 5 == 0 else 0.13
             p.add(box((long, 0.02, 0.02 if i % 5 else 0.034), (x - s * (0.25 - long / 2), -0.405, i * 0.10), 0), "red" if i % 5 == 0 else "black", flat=True)
@@ -107,7 +107,7 @@ def height_gate():
             x = s * (0.79 - w * (i + 0.5) / 4)
             g.add(box((w / 4 - 0.02, 0.07, GATE_TOP - 0.06), (x, 0, GATE_TOP / 2 + 0.01), 0.015), ("blue", "green", "yellow", "red")[i if s > 0 else 3 - i])
         for z in (0.45, 1.45, 2.45):
-            g.add(box((w - 0.02, 0.10, 0.12), (s * (0.79 - w / 2), 0, z), 0.02), "white")
+            g.add(box((w - 0.03, 0.10, 0.12), (s * (0.79 - w / 2), 0, z), 0.02), "white")
         g.add(ball((0.055, 0.12, 0.055), (s * 0.10, 0, 1.15), 9, 6), "gold", "metal")
         parts.append(g)
     return parts
@@ -121,7 +121,7 @@ def height_ruler():
         long = 0.18 if i % 5 == 0 else 0.09
         p.add(box((long, 0.014, 0.016 if i % 5 else 0.03), (0.18 - long / 2, -0.044, i * 0.10), 0), "black", flat=True)
     for i, text in ((10, "1.0"), (15, "1.5"), (20, "2.0"), (25, "2.5")):
-        digit_text(p, text, (-0.045, -0.044, i * 0.10 + 0.04), 0.10, "red", 0.014)
+        digit_text(p, text, (-0.045, -0.048, i * 0.10 + 0.04), 0.10, "red", 0.014)
     rng = random.Random(3)
     for i in range(9):
         p.add(slab([(cos(a) * 0.05, sin(a) * 0.045) for a in (0.2, 1.2, 2.3, 3.4, 4.4, 5.4)], 0.014, (rng.uniform(-0.12, -0.04), -0.044, 0.22 + 0.28 * i)), "orange", flat=True)
@@ -343,7 +343,7 @@ def cloth_bucket():
     p.add(cylinder(0.213, 0.01, (0, 0, 0.268), 12), "blue", "gem", flat=True)
     for x, y, a in ((0.20, -0.06, 0.2), (-0.17, -0.13, 1.1), (-0.05, 0.21, -1.4)):
         p.add(box((0.13, 0.03, 0.17), (x * 1.13, y * 1.13, 0.26), 0.012, (0, 0, a + HALF)), "blue")
-        p.add(box((0.13, 0.09, 0.03), (x * 0.95, y * 0.95, 0.335), 0.012, (0, 0, a + HALF)), "blue")
+        p.add(box((0.13, 0.09, 0.03), (x * 0.95, y * 0.95, 0.332), 0.012, (0, 0, a + HALF)), "blue")
     return [p]
 
 

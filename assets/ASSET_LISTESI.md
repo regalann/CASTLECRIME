@@ -314,7 +314,7 @@
 | `glass_case` | Kristal vitrin (5.) | 0,92 x 1,80 x 0,92 | 1032 | 4 | `glass`, `glass_edges` |
 | `glass_case_ice` | Buz vitrin (7.) | 0,92 x 1,80 x 0,92 | 1032 | 4 | `glass`, `glass_edges` |
 | `gong_stand` | Orkestra gongu (5.) | 2,20 x 2,36 x 0,70 | 924 | 4 | `gong` |
-| `goose_coop` | Kümes (2. şato) | 3,36 x 4,12 x 3,25 | 3248 | 10 | `coop_door`, `coop_latch` |
+| `goose_coop` | Kümes (2. şato) | 3,35 x 4,12 x 3,25 | 3248 | 10 | `coop_door`, `coop_latch` |
 | `height_gate` | Boy ölçer kapı (8. ve 10.) | 4,00 x 4,13 x 1,09 | 5196 | 10 | `gate_left`, `gate_right`, `height_bar` |
 | `ice_bridge` | Buz köprü, 4 m (7.) | 2,40 x 1,35 x 4,00 | 480 | 3 |  |
 | `ice_pillar` | Rüzgâr siperi sütun (7.) | 1,64 x 3,26 x 1,72 | 250 | 1 |  |

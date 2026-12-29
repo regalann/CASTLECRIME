@@ -101,4 +101,6 @@ python assets/_build/build_models.py [ad ...]
 python assets/_build/make_catalog.py
 ```
 
+İki parçanın yüzleri aynı düzleme gelmesin, arada en az 3 mm kalsın; yoksa iki renk ekranda kırpışır. `tests/test_flicker.gd` bütün modellerde bunu denetler.
+
 Betikler: `props.py` ortak eşyalar, `characters.py` insanlar ve kedi, `creatures.py` öteki canlılar, `castle_*.py` şatoların düzenekleri ve süsleri, `treasure.py` ek ganimetler, `colliders.py` çarpışma.

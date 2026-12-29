@@ -35,12 +35,12 @@ def goose_coop():
         p.add(box((2 * w + 0.12, 0.10, 0.12), (0, y, h), 0.012), "white")
     p.add(disc(0.24, 0.04, (0, -d - 0.03, h + 0.36), 16), "white")
     p.add(disc(0.18, 0.05, (0, -d - 0.04, h + 0.36), 16), "black")
-    # Çatı: iki eğik yüz, üstünde padavralar
+    # Çatı: iki eğik yüz, üstünde padavralar. Açık olanlar 12 mm alçak ve kısa, binen kenarlar aynı düzleme düşmez
     angle = 0.536
     for s in (1, -1):
         for i in range(4):
-            r = 0.26 + 0.47 * i
-            p.add(box((0.54, 2 * d + 0.44, 0.07), (s * r * cos(angle), 0, h + 1.06 - r * sin(angle)), 0.012, (0, s * angle, 0)),
+            r, low = 0.26 + 0.47 * i, 0.012 * (i % 2)
+            p.add(box((0.54, 2 * d + 0.44 - 2 * low, 0.07), (s * (r * cos(angle) - low * sin(angle)), 0, h + 1.06 - r * sin(angle) - low * cos(angle)), 0.012, (0, s * angle, 0)),
                   ("wood_dark", "wood")[i % 2])
     p.add(box((0.20, 2 * d + 0.50, 0.12), (0, 0, h + 1.09), 0.02), "wood_dark")
     p.add(cylinder(0.02, 0.42, (0, -d + 0.1, h + 1.12), 6), "iron", "metal")  # rüzgâr gülü
@@ -296,7 +296,7 @@ def clock_face_large():
         p.add(box((0.13 if big else 0.07, 0.05, 0.36 if big else 0.22), (sin(a) * 1.06, -0.185, cos(a) * 1.06), 0.01, (0, a, 0)), "black" if big else "charcoal")
     for i in range(6):
         a = pi * i / 3
-        p.add(slab([(-0.07, 0.08), (0.07, 0.08), (0.12, 0.42), (0, 0.66), (-0.12, 0.42)], 0.03, (0, -0.175, 0), (0, a, 0)), "teal" if i % 2 else "blue_dark")
+        p.add(slab([(-0.04, 0.08), (0.04, 0.08), (0.12, 0.42), (0, 0.66), (-0.12, 0.42)], 0.03, (0, -0.175, 0), (0, a, 0)), "teal" if i % 2 else "blue_dark")
     hour = Part("hour_hand", (0, -0.24, 0))
     hour.add(slab([(-0.05, -0.20), (0.05, -0.20), (0.05, 0.44), (0.14, 0.50), (0, 0.80), (-0.14, 0.50), (-0.05, 0.44)], 0.04, (0, -0.24, 0)), "black", "metal")
     minute = Part("minute_hand", (0, -0.29, 0))
@@ -360,7 +360,7 @@ def clockwork_box():
     parts = [p]
     for i, (x, z, teeth, r, color) in enumerate(((-0.28, 0.82, 16, 0.32, "gold"), (0.253, 0.62, 10, 0.20, "bronze"), (0.33, 1.047, 11, 0.22, "steel")), 1):
         g = gear(f"cog_{i}", teeth, r, 0.045, 0.10, color, 5)[0]
-        q = Part(f"cog_{i}", (x, -0.12, z), smooth=30)
+        q = Part(f"cog_{i}", (x, -0.12 - 0.004 * (i == 2), z), smooth=30)  # ortadaki 4 mm önde: dişleri ötekilerin üstüne biner
         q.verts, q.faces, q.uvs, q.kinds, q.weights, q.mats = g.verts, g.faces, g.uvs, g.kinds, g.weights, g.mats
         parts.append(q)
     return parts

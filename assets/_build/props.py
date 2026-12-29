@@ -172,7 +172,7 @@ def globe():
 def mantel_clock():
     p = Part("mantel_clock")
     p.add(box((0.34, 0.14, 0.04), (0, 0, 0.02), 0.01), "wood_dark")
-    p.add(box((0.22, 0.11, 0.20), (0, 0, 0.13), 0.015), "wood")
+    p.add(box((0.22, 0.10, 0.20), (0, 0, 0.13), 0.015), "wood")
     p.add(cylinder(0.11, 0.11, (0, 0.055, 0.22), 16, (HALF, 0, 0)), "wood")
     _dial(p, (0, -0.055, 0.21), 0.08)
     for s in (1, -1):
@@ -209,7 +209,7 @@ def bust_marble():
 
 def helmet_knight():
     p = Part("helmet_knight")
-    p.add(lathe([(0.14, 0), (0.13, 0.05), (0.145, 0.16), (0.13, 0.26), (0.075, 0.33), (0, 0.35)], 12, squash=(0.9, 1)), "steel", "metal")
+    p.add(lathe([(0.14, 0.005), (0.13, 0.05), (0.145, 0.16), (0.13, 0.26), (0.075, 0.33), (0, 0.35)], 12, squash=(0.9, 1)), "steel", "metal")
     p.add(lathe([(0.155, 0), (0.145, 0.03)], 12, squash=(0.9, 1)), "gold", "metal")
     def slit(z, r, half, thick):  # miğferin yuvarlağını izleyen yarık
         pts = [(sin(half * i / 4) * r * 0.9, -cos(half * i / 4) * r, z) for i in range(-4, 5)]
@@ -327,7 +327,7 @@ def hide_wardrobe():
     for s in (1, -1):
         p.add(box((0.07, 0.78, 2.07), (s * 0.545, 0, 1.125), 0.012), "wood")
         p.add(cylinder(0.045, 2.06, (s * 0.555, -0.375, 0.10), 8), "wood_dark")
-    p.add(box((1.10, 0.05, 2.07), (0, 0.365, 1.125), 0.01), "wood_dark")
+    p.add(box((1.10, 0.045, 2.07), (0, 0.3625, 1.125), 0.01), "wood_dark")
     p.add(box((1.26, 0.88, 0.10), (0, 0, 2.21), 0.025), "wood_dark")
     p.add(slab([(-0.55, 2.26), (0.55, 2.26), (0.40, 2.34), (0.12, 2.36), (0, 2.46), (-0.12, 2.36), (-0.40, 2.34)], 0.08, (0, -0.36, 0)), "wood")
     p.add(ball((0.05, 0.03, 0.05), (0, -0.40, 2.36), 8, 6), "gold", "metal")
@@ -352,7 +352,7 @@ def hide_chest():
     """Çömelmiş 1,30 m'lik oyuncu sığar: içi 1,24 x 0,72 x 0,72 m."""
     p = Part("hide_chest")
     w, d, h = 1.36, 0.84, 0.74
-    p.add(box((w, d, 0.06), (0, 0, 0.03), 0.01), "wood_dark")
+    p.add(box((w - 0.02, d - 0.02, 0.055), (0, 0, 0.0325), 0.01), "wood_dark")
     for s in (1, -1):
         p.add(box((w, 0.06, h), (0, s * (d / 2 - 0.03), h / 2), 0.012), "wood")
         p.add(box((0.06, d, h), (s * (w / 2 - 0.03), 0, h / 2), 0.012), "wood")
@@ -365,8 +365,9 @@ def hide_chest():
     inner = [(x * 0.86, z * 0.80) for x, z in arc]
     outline = arc + inner[::-1]
     lid.add(slab(outline, w, (0, 0, h + 0.004), (0, 0, HALF)), "wood")
-    for x in (-w / 2 + 0.03, w / 2 - 0.03):
-        lid.add(slab(arc, 0.06, (x, 0, h + 0.004), (0, 0, HALF)), "wood_dark")
+    end = [(x * 0.97, 0.006 + z * 0.96) for x, z in arc]  # kapağın iki ucunu kapatır, kabuğun 1 cm içindedir
+    for x in (-w / 2 + 0.04, w / 2 - 0.04):
+        lid.add(slab(end, 0.06, (x, 0, h + 0.004), (0, 0, HALF)), "wood_dark")
     for x in (-0.45, 0, 0.45):
         band = [(a * 1.03, z * 1.05) for a, z in arc] + arc[::-1]
         lid.add(slab(band, 0.10, (x, 0, h + 0.004), (0, 0, HALF)), "iron", "metal")
@@ -448,8 +449,8 @@ def bookcase_tall():
     p = Part("bookcase_tall")
     w, d, h = 1.6, 0.42, 2.95
     for s in (1, -1):
-        p.add(box((0.07, d, h), (s * (w / 2 - 0.035), 0, h / 2), 0.012), "wood")
-    p.add(box((w - 0.08, 0.04, h - 0.04), (0, d / 2 - 0.02, h / 2), 0.005), "wood_dark")
+        p.add(box((0.07, d, h - 0.03), (s * (w / 2 - 0.035), 0, h / 2 - 0.005), 0.012), "wood")
+    p.add(box((w - 0.08, 0.04, h - 0.04), (0, d / 2 - 0.025, h / 2), 0.005), "wood_dark")
     p.add(box((w + 0.12, d + 0.08, 0.09), (0, 0, h - 0.045), 0.02), "wood_dark")
     p.add(box((w + 0.06, d + 0.04, 0.07), (0, 0, 0.035), 0.015), "wood_dark")
     for z in (0.08, 0.58, 1.08, 1.58, 2.08, 2.58):
@@ -480,14 +481,14 @@ def pedestal():
 def fireplace():
     p = Part("fireplace")
     for s in (1, -1):
-        p.add(box((0.40, 0.60, 1.20), (s * 0.80, 0, 0.60), 0.04), "stone")
+        p.add(box((0.40, 0.60, 1.19), (s * 0.80, 0, 0.605), 0.04), "stone")
         p.add(box((0.48, 0.66, 0.14), (s * 0.80, 0, 0.07), 0.03), "stone_dark")
         p.add(box((0.48, 0.66, 0.12), (s * 0.80, 0, 1.20), 0.03), "stone_dark")
     p.add(box((2.10, 0.62, 0.34), (0, 0, 1.40), 0.04), "stone")
     p.add(box((2.35, 0.78, 0.10), (0, 0, 1.62), 0.02), "wood_dark")
     p.add(box((1.5, 0.62, 2.35), (0, 0.0, 2.82), 0.05, taper=0.72), "stone")
-    p.add(box((1.24, 0.08, 1.24), (0, 0.26, 0.62), 0), "black")
-    p.add(box((1.24, 0.60, 0.06), (0, 0, 0.03), 0.01), "stone_dark")
+    p.add(box((1.24, 0.08, 1.23), (0, 0.26, 0.625), 0), "black")
+    p.add(box((1.24, 0.59, 0.06), (0, -0.005, 0.03), 0.01), "stone_dark")
     for x, a in ((-0.12, 0.35), (0.14, -0.3), (0, 0)):
         z = 0.24 if a == 0 else 0.13
         p.add(cylinder(0.075, 0.70, (x - cos(a) * 0.35, -sin(a) * 0.35 + 0.02, z), 8, (0, HALF, a)), "wood_dark")
@@ -495,7 +496,7 @@ def fireplace():
     for x, y, r, h, c in ((0, 0.03, 0.17, 0.62, "orange"), (-0.2, 0.05, 0.11, 0.40, "orange"), (0.2, 0.05, 0.12, 0.44, "orange"), (0.02, -0.07, 0.10, 0.36, "yellow")):
         fire.add(lathe([(0, 0), (r, h * 0.22), (r * 0.6, h * 0.6), (0, h)], 7, (x, y, 0.26)), c, "glow", flat=True)
     p.add(slab([(-0.22, 1.90), (0, 1.80), (0.22, 1.90), (0.22, 2.25), (-0.22, 2.25)], 0.06, (0, -0.31, 0)), "red")
-    p.add(slab([(-0.04, 1.85), (0.04, 1.85), (0.04, 2.25), (-0.04, 2.25)], 0.08, (0, -0.31, 0)), "gold", "metal")
+    p.add(slab([(-0.04, 1.845), (0.04, 1.845), (0.04, 2.255), (-0.04, 2.255)], 0.08, (0, -0.31, 0)), "gold", "metal")
     return [p, fire]
 
 
@@ -629,7 +630,7 @@ def wall_gap():
     for s in (1, -1):
         for i in range(10):
             wide = (0.20, 0.34, 0.26, 0.38, 0.22)[(i * 2 + (s > 0)) % 5]
-            deep = 0.56 if i < 2 else 0.33 + 0.02 * (i % 2)
+            deep = 0.56 if i < 2 else 0.34 + 0.02 * (i % 2)
             p.add(box((wide, deep * 2, 0.296), (s * (half + wide / 2), 0, 0.3 * i + 0.15), 0.02),
                   "kk_stone_dark" if i < 2 else "kk_stone", shade=(-0.2, 0.62) if i < 2 else (-0.6, 3.4))
     p.add(box((1.20, 0.72, 0.24), (0, 0, height + 0.12), 0.03), "kk_stone", shade=(2.0, 3.3))
@@ -691,7 +692,7 @@ def hedge():
 
 def well():
     p = Part("well")
-    p.add(lathe([(0.80, 0), (0.80, 0.70), (0.62, 0.70), (0.62, 0.10)], 14), "kk_stone")
+    p.add(lathe([(0.80, 0.01), (0.80, 0.70), (0.62, 0.70), (0.62, 0.10)], 14), "kk_stone")
     p.add(lathe([(0.86, 0), (0.86, 0.12), (0.80, 0.16)], 14), "kk_stone_dark")
     for i in range(14):
         a = 2 * pi * (i + 0.5) / 14
@@ -766,7 +767,7 @@ def dungeon_cell_door():
         for s in (1, -1):
             p.add(box((1.25, 0.09, 0.09), (s * 1.375, 0, z), 0.01), "iron", "metal")
     p.add(box((1.50, 0.09, 0.09), (0, 0, 3.94), 0.01), "iron", "metal")
-    p.add(box((1.50, 0.10, 0.10), (0, 0, 3.10), 0.01), "iron", "metal")
+    p.add(box((1.50, 0.108, 0.10), (0, 0, 3.10), 0.01), "iron", "metal")
     for s in (1, -1):
         p.add(box((0.10, 0.10, 4.0), (s * 0.75, 0, 2.0), 0.01), "iron", "metal")
         bars(p, min(s * 0.91, s * 1.94), max(s * 0.91, s * 1.94), 0.06, 3.94)
@@ -775,7 +776,7 @@ def dungeon_cell_door():
     for x in (-0.65, 0.65):
         door.add(box((0.07, 0.07, 2.98), (x, 0, 1.53), 0.01), "iron", "metal")
     for z in (0.08, 1.30, 2.98):
-        door.add(box((1.36, 0.07, 0.08), (0, 0, z), 0.01), "iron", "metal")
+        door.add(box((1.36, 0.09, 0.08), (0, 0, z), 0.01), "iron", "metal")
     bars(door, -0.46, 0.46, 0.1, 2.98)
     door.add(box((0.20, 0.12, 0.26), (0.56, 0, 1.25), 0.015), "gold_dark", "metal")
     door.add(box((0.03, 0.13, 0.07), (0.56, 0, 1.23), 0), "black")
@@ -859,7 +860,7 @@ def getaway_van():
     p.add(box((1.90, 2.70, 0.10), (0, 0.92, 0.55), 0.01), "wood_dark")
     for s in (1, -1):
         p.add(box((0.10, 2.75, 1.75), (s * 0.95, 0.92, 1.35), 0.03), body)
-        p.add(box((0.12, 2.75, 0.12), (s * 0.95, 0.92, 1.25), 0.02), "yellow")
+        p.add(box((0.12, 2.73, 0.12), (s * 0.95, 0.92, 1.25), 0.02), "yellow")
     p.add(box((2.0, 2.85, 0.12), (0, 0.90, 2.24), 0.04), body)
     p.add(box((1.90, 0.10, 1.75), (0, -0.42, 1.35), 0.02), body)
     # Kabin
