@@ -102,7 +102,7 @@ func advance() -> bool:
 				return false
 			_end_heist()
 		_:
-			day = _next_day()
+			day = next_day()
 			_clear_day()
 			_counted = _players
 			crew = _players
@@ -111,7 +111,7 @@ func advance() -> bool:
 
 
 ## Sonuç ekranından sonra haritada seçili gelen şato: kazanana sıradaki, kaybedene aynısı, son şatoyu geçene ilki.
-func _next_day() -> int:
+func next_day() -> int:
 	match phase:
 		Phase.RESULTS:
 			return day + 1 if best_day > Castles.count() else _frontier()
@@ -182,7 +182,7 @@ func end_if_all_jailed(players: Array[int]) -> bool:
 ## sonuç ekranında çıkan ne kazandığını kaybeder ne de yenilgiden kaçar.
 func to_save() -> Dictionary:
 	return {
-		"day": _next_day(),
+		"day": next_day(),
 		"run_total": run_total,
 		"best_day": best_day,
 		"hideout": hideout.to_dict(),

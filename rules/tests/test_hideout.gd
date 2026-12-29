@@ -164,14 +164,14 @@ func test_director() -> void:
 	var d := _director()
 	d._physics_process(0.1)
 	equal("açılışta duyurulur", states, [{ "money": 1000, "upgrades": {}, "tools": [], "treasures": [], "castle": 3, "open": 3,
-			"needs": [] }])
+			"needs": [], "next": 3 }])
 	EventBus.hideout_upgrade_requested.emit(&"felt_soles")
 	EventBus.hideout_tool_requested.emit(&"milk", true)
 	EventBus.hideout_castle_requested.emit(1)
 	var money: int = 1000 - HideoutCatalog.UPGRADES[&"felt_soles"][0] - HideoutCatalog.TOOLS[&"milk"]
 	equal("alınanlar ve seçilen şato duyurulur", states.back(),
 			{ "money": money, "upgrades": { &"felt_soles": 1 }, "tools": [&"milk"], "treasures": [],
-			"castle": 1, "open": 3, "needs": [] })
+			"castle": 1, "open": 3, "needs": [], "next": 1 })
 	var count := states.size()
 	EventBus.hideout_castle_requested.emit(4)
 	EventBus.hideout_upgrade_requested.emit(&"ladder")
@@ -181,7 +181,7 @@ func test_director() -> void:
 	d._physics_process(0.1)
 	equal("üste alınan hemen kaydedilir", states.back(),
 			{ "money": money, "upgrades": { &"felt_soles": 1 }, "tools": [&"milk"], "treasures": [],
-			"castle": 1, "open": 3, "needs": [] })
+			"castle": 1, "open": 3, "needs": [], "next": 1 })
 	var sleeps: Array[int] = []
 	EventBus.owner_sleep_changed.connect(func(wakings: int) -> void: sleeps.append(wakings))
 	EventBus.phase_advance_requested.emit()
@@ -195,6 +195,9 @@ func test_director() -> void:
 	equal("bu şatonun olmayan özel eşya sayılmaz", toasts, [] as Array[StringName])
 	EventBus.hideout_tool_spent.emit(&"milk")
 	check("kullanılan alet düşer", states.back().tools == [])
+	EventBus.item_secured.emit(1, d.state.quota())
+	EventBus.phase_advance_requested.emit()
+	equal("sonuçta sıradaki şato söylenir", states.back().next, 3)
 	d.free()
 
 
