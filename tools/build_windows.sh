@@ -81,6 +81,8 @@ scene=${1:-$main_scene}
 version="$(git -C "$root" log -1 --format=%cd --date=format:%Y.%m.%d)-$(git -C "$root" rev-parse --short=7 HEAD)"
 sed -i -e '/^run\/main_scene=/d' -e '/^config\/version=/d' \
 	-e "s|^\[application\]|&\n\nrun/main_scene=\"$scene\"\nconfig/version=\"$version\"|" "$project/project.godot"
+# Windows'un dosya özelliklerinde gösterdiği sürüm yalnızca sayı kabul eder.
+printf 'application/%s_version="%s.0"\n' file "${version%-*}" product "${version%-*}" >>"$project/export_presets.cfg"
 echo "Sürüm $version, sahne $scene"
 
 out="$root/build/windows"

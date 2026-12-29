@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+# Paketteki CASTLECRIME.exe'yi oyuncunun gördüğü hâliyle dener; Windows gerekmez, Wine'da çalışır. Ada menüden oda
+# kurar, Bora adresi yazıp katılır, soygun başlar. Bora sanal mikrofona konuşur, sonra kulaklığı çıkmış gibi olur.
+#   tools/try_windows.sh                      build/windows/CASTLECRIME/CASTLECRIME.exe
+#   tools/try_windows.sh Ada.exe Bora.exe     iki ayrı paket
+#   DRIVER=opengl3 tools/try_windows.sh       Vulkan'sız bilgisayar gibi, daha hızlı
+# Ekran görüntüleri ve günlükler build/deneme/ klasörüne gider. Ubuntu 24.04'te root ister, eksik programları kurar.
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/castlecrime/wine"
+out="$root/build/deneme"
+work=$(mktemp -d)
+pids=()
+failed=0
+first_time=
+rm -rf "$out"
+mkdir -p "$out" "$cache" "$work/run"
+chmod 700 "$work/run"
+
+finish() {
+	for who in ada bora; do run "$who" wineserver -k 2>/dev/null || true; done
+	kill "${pids[@]}" 2>/dev/null || true
+	rm -rf "$work"
+}
+trap finish EXIT
+
+# run <oyuncu> <komut...>: ortam temiz olmazsa Wine açılışta "free(): invalid pointer" deyip kapanabiliyor.
+run() {
+	local who=$1
+	shift
+	env -i HOME="$cache/$who" PATH=/usr/bin:/bin LANG=tr_TR.UTF-8 DISPLAY=":$(cat "$work/$who.screen" 2>/dev/null)" \
+		WINEPREFIX="$cache/$who/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree=;mshtml=;winedbg.exe=" \
+		PULSE_SERVER="unix:$work/native" "$@"
+}
+
+setup() {
+	if ! command -v wine xdotool ffmpeg Xvfb pulseaudio pactl locale-gen >/dev/null; then
+		apt-get update -qq
+		apt-get install -y -qq --no-install-recommends wine wine64 xdotool ffmpeg xvfb pulseaudio pulseaudio-utils \
+			mesa-vulkan-drivers locales >/dev/null
+	fi
+	locale -a | grep -qi '^tr_TR' || locale-gen tr_TR.UTF-8 >/dev/null
+	# Wine 9.0'da VirtualProtect, dördüncü değeri boş gelince boş adresi okuyup çöküyor; Godot açılışta böyle çağırıyor.
+	# Gerçek Windows yalnızca hata döndürür. O okuma atlanır (iki bayt), dosyanın aslı .asil diye saklanır.
+	python3 -I - /usr/lib/x86_64-linux-gnu/wine/x86_64-windows/kernelbase.dll <<-'E'
+		import shutil, sys
+		path, at = sys.argv[1], 0x40608
+		data = bytearray(open(path, 'rb').read())
+		if data[at:at + 11] == bytes.fromhex('833b087506c70304000000'):
+		    shutil.copy(path, path + '.asil')
+		    data[at:at + 2] = b'\xeb\x09'
+		    open(path, 'wb').write(data)
+		elif data[at:at + 2] != b'\xeb\x09':
+		    print("Uyarı: bu Wine 9.0~repack-4build3 değil, oyun açılırken çökebilir.")
+	E
+	for who in ada bora; do
+		[[ -d "$cache/$who/prefix" ]] && continue
+		first_time=1
+		mkdir -p "$cache/$who"
+		run "$who" wineboot -i >/dev/null 2>&1
+		run "$who" wineserver -w
+	done
+}
+
+# İki sanal hoparlör: birine oyun çalar, ötekinin dinleme ucu mikrofondur. Mikrofona yarım saniye arayla 200 Hz çalınır.
+start_sound() {
+	HOME=$work XDG_RUNTIME_DIR=$work/run pulseaudio -n --daemonize=no --exit-idle-time=-1 \
+		-L "module-native-protocol-unix auth-anonymous=1 socket=$work/native" -L "module-cli-protocol-unix socket=$work/cli" \
+		-L "module-null-sink sink_name=hoparlor rate=48000" -L "module-null-sink sink_name=mikrofon rate=48000" \
+		>/dev/null 2>&1 &
+	pids+=($!)
+	export PULSE_SERVER=unix:$work/native
+	for _ in {1..20}; do pactl info >/dev/null 2>&1 && break; sleep 0.5; done
+	pactl set-default-sink hoparlor
+	pactl set-default-source mikrofon.monitor
+	python3 -I -c "
+import math, struct, sys
+second = b''.join(struct.pack('<h', int(6000 * math.sin(math.tau * 200 * i / 48000)) if i < 24000 else 0) for i in range(48000))
+while True: sys.stdout.buffer.write(second)" 2>/dev/null |
+		pacat --playback --device=mikrofon --format=s16le --rate=48000 --channels=1 --latency-msec=30 &
+	pids+=($!)
+}
+
+# play <oyuncu> <exe> <ayarlar>: oyunu açar, menü ekrana gelene kadar bekler.
+play() {
+	local who=$1 data="$cache/$1/prefix/drive_c/users/$(id -un)/AppData/Roaming/Godot/app_userdata/CASTLECRIME"
+	if [[ ! -s "$work/$who.screen" ]]; then
+		Xvfb -displayfd 3 -screen 0 1280x720x24 3>"$work/$who.screen" 2>/dev/null &
+		pids+=($!)
+		for _ in {1..20}; do [[ -s "$work/$who.screen" ]] && break; sleep 0.5; done
+	fi
+	rm -rf "$data/logs" "$data/"*save*
+	mkdir -p "$data"
+	printf '[settings]\nplayer_name="%s"\n%s\n' "${who^}" "$3" >"$data/settings.cfg"
+	# Kopyası oynanır: yeni paket üretilirken açık oyunun dosyası silinirse oyun çöker.
+	mkdir -p "$work/$who"
+	cp "$2" "$work/$who/CASTLECRIME.exe"
+	run "$who" wine "$work/$who/CASTLECRIME.exe" ${DRIVER:+--rendering-driver "$DRIVER"} >"$out/$who.log" 2>&1 &
+	alive "$who"
+	snap "$who" menu
+}
+
+# alive <oyuncu>: ekran akana kadar bekler. Menüde ve lobide mum hep titrer; açılış resminde ve gölgelendiriciler
+# derlenirken görüntü donar. O sırada katılmaya çalışan odaya giremez.
+alive() {
+	local moved=0
+	for _ in {1..90}; do
+		snap "$1" once
+		sleep 1
+		snap "$1" sonra
+		cmp -s "$out/once_$1.png" "$out/sonra_$1.png" && moved=0 || moved=$((moved + 1))
+		rm "$out/once_$1.png" "$out/sonra_$1.png"
+		[[ $moved == 4 ]] && return
+	done
+}
+
+snap() {
+	ffmpeg -loglevel error -y -f x11grab -video_size 1280x720 -i ":$(cat "$work/$1.screen")" -frames:v 1 "$out/$2_$1.png"
+}
+
+press() {
+	DISPLAY=":$(cat "$work/$1.screen")" xdotool "${@:2}"
+	sleep 1.5
+}
+
+# until_log <oyuncu> <yazı> <saniye>
+until_log() {
+	for ((i = 0; i < $3 * 2; i++)); do grep -qa "$2" "$out/$1.log" && return; sleep 0.5; done
+	return 1
+}
+
+check() {
+	if [[ $2 == 0 ]]; then echo "tamam   $1"; else echo "BOZUK   $1"; failed=1; fi
+}
+
+# heard <saniye>: Bora'nın sesi Ada'nın hoparlöründen kaçıncı saniyede çıktı? Çıkmadıysa boş.
+heard() {
+	timeout "$1" parec --device=hoparlor.monitor --format=s16le --rate=48000 --channels=1 >"$work/ses.raw" || true
+	python3 -I - "$work/ses.raw" <<-'E'
+		import array, math, sys
+		data = open(sys.argv[1], 'rb').read()
+		sound = array.array('h', data[:len(data) // 2 * 2])
+		for start in range(0, len(sound) - 12000, 12000):
+		    part = sound[start:start + 12000:8]
+		    # Sesin perdesi boya göre değişir, bu yüzden geniş aranır.
+		    if any(math.hypot(sum(s * math.cos(math.tau * hz * i / 6000) for i, s in enumerate(part)),
+		                      sum(s * math.sin(math.tau * hz * i / 6000) for i, s in enumerate(part))) > 25000
+		           for hz in range(140, 300, 8)):
+		        print(start / 48000)
+		        break
+	E
+}
+
+setup
+start_sound
+ada_exe=${1:-$root/build/windows/CASTLECRIME/CASTLECRIME.exe}
+bora_exe=${2:-$ada_exe}
+if [[ $first_time ]]; then
+	# Ekran kartı olmayan bilgisayarda gölgelendiricilerin ilk derlenmesi bir dakikayı bulur, Bora odadan düşer.
+	play bora "$bora_exe" mic=2
+	press bora key Return
+	until_log bora "Bora girdi" 30 && alive bora
+	run bora wineserver -k
+fi
+play ada "$ada_exe" $'mic=2\nvolumes={&"Music": 0.0, &"Effects": 0.0}'
+press ada key Return
+until_log ada "Ada girdi" 30 && ok=0 || ok=1
+check "Ada menüden oda kurdu" $ok
+alive ada
+
+play bora "$bora_exe" 'volumes={&"Master": 0.0}'
+press bora key Right
+press bora key Return
+press bora type --delay 100 127.0.0.1
+snap bora adres
+alive ada
+press bora key Return
+until_log bora "Bora girdi" 20 && ok=0 || ok=1
+check "Bora adresi yazıp katıldı" $ok
+if [[ $ok == 0 ]]; then
+	alive bora
+	snap ada oda
+	snap bora oda
+	press bora key Return
+	press ada key Return
+	sleep 20
+	for who in ada bora; do press "$who" key space; done # şatoya varış filmi
+	alive bora
+	snap ada sato
+	snap bora sato
+	[[ -n $(heard 6) ]] && ok=0 || ok=1
+	check "Bora konuşunca Ada duyuyor" $ok
+	for id in $(pactl list short source-outputs | cut -f1); do
+		python3 -I -c "
+import socket, time
+s = socket.socket(socket.AF_UNIX); s.connect('$work/cli'); s.sendall(b'kill-source-output $id\n'); time.sleep(0.2)"
+	done
+	sleep 1.5 # yoldaki son hece bitsin
+	back=$(heard 12)
+	[[ -n $back ]] && ok=0 || ok=1
+	check "Mikrofonu kopan Bora yeniden duyuluyor" $ok
+fi
+grep -haE '^(SCRIPT |USER )?ERROR|page fault' "$out"/*.log | sort | uniq -c && ok=1 || ok=0
+check "Günlüklerde hata yok" $ok
+for who in ada bora; do
+	echo "        ${who^} en çok $(grep -ao '[0-9.]* sn dondu' "$out/$who.log" | sort -rn | head -1)"
+done
+echo "Ekranlara bakmayı unutma: $out"
+exit $failed
