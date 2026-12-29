@@ -32,7 +32,7 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 
 [Eski Değirmen](hideout.svg) iki soygun arasında gezilen evdir ([docs/us.md](../../docs/us.md)). Değirmen (12 x 12 m, 11,75 m yüksek) ile oyun köşesi tek mekândır, beş kişinin bütün boyunu alan 7,25 m'lik dev orada dik gezer. Alçak atölye tezgâh ile aletlerin, üstündeki yatakhane yatakların yeridir; yatakhanenin kırık korkuluğundan değirmene atlanır. Avlunun çiti alçaktır, ardında 12 m yüksek görünmez duvar vardır; arabanın çıktığı yerde çit yoktur, duvar yine vardır. Değirmenin dişlileri için ortada 1,4 m yarıçaplı daire, kanatlar için kulenin güney yüzü boştur.
 
-Her durak bir `STATION` noktasıdır: +Z oyuncunun durduğu yana bakar, `settings.size` ayrılan yerdir (en, derinlik; duvardakilerde en, boy). Masa ve rafta konum üst yüzün ortası, duvarda ayrılan yerin ortasıdır. O yere başka mobilya konmaz (`tests/test_hideout.gd`).
+Her durak bir `STATION` noktasıdır: +Z oyuncunun durduğu yana bakar, `settings.size` ayrılan yerdir (en, derinlik; duvardakilerde en, boy). Masa ve rafta konum üst yüzün ortasıdır, mobilya `model` alanındadır; duvarda konum ayrılan yerin ortasıdır. O yere başka mobilya konmaz (`tests/test_hideout.gd`).
 
 | `tag` | Yeri | `size` | Ek ayar |
 |---|---|---|---|
@@ -64,7 +64,7 @@ for m in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
 | `LIGHT` | `torch`, `chandelier`, `fireplace` | Konum alevin yeridir, +Z odaya bakar |
 | `OWNER_BED` | `owner` | Konum yatağın ayak ucudur; yatak `model` alanındadır |
 | `PATROL`, `PLAYER_SPAWN`, `CELL` | | Konum ve yön |
-| `STATION` | Durağın adı (yukarıda) | `settings.size`; yalnızca üste vardır |
+| `STATION` | Durağın adı (yukarıda) | `settings.size`, masa ve rafta `model`; yalnızca üste vardır |
 
 `zone` ve `path` şatonun eksenlerindedir, noktaya göre değildir.
 

@@ -623,9 +623,11 @@ func owner_bed(bed: Piece) -> void:
 	_point(LevelMarker.Kind.OWNER_BED, &"owner", bed.room, foot, bed.yaw).piece = bed
 
 ## Üsteki durak: bir mobilyanın üstü (masa, tezgâh, raf). Nokta yüzeyin ortasındadır, +Z oyuncunun durduğu yana
-## bakar. `size` üstünde boş kalan yerin eni ve derinliğidir.
+## bakar. `size` üstünde boş kalan yerin eni ve derinliğidir; mobilyanın kendisi `model` alanındadır.
 func station(tag: StringName, base: Piece, yaw: float, size: Vector2, shelf := 0) -> Point:
-	return _station(tag, base.room, _on_top(base, 0.0, 0.0, shelf), yaw, size)
+	var p := _station(tag, base.room, _on_top(base, 0.0, 0.0, shelf), yaw, size)
+	p.piece = base
+	return p
 
 ## Duvardaki durak (dart tahtası, hatıralar, şapkalar). Nokta duvarın yüzünde, boş yerin ortasındadır.
 ## `size` boş kalan duvarın eni ve yüksekliğidir.

@@ -54,6 +54,7 @@ func test_stations_are_clear() -> void:
 			var at := m.position + m.basis.x * 0.2  # iki rafın birleştiği yer değil
 			var under := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.05, at + Vector3.DOWN * 0.1)
 			check("%s bir yüzeyde durmuyor" % m.tag, not level.get_world_3d().direct_space_state.intersect_ray(under).is_empty())
+			check("%s durağının mobilyası yok" % m.tag, m.model != null and level.is_ancestor_of(m.model))
 			var top := m.position.y - m.floor_y
 			check("%s cüceye yüksek: %.2f" % [m.tag, top], top >= 0.6 and top <= 0.9)
 		_check_clear(String(m.tag), m.transform * room)
