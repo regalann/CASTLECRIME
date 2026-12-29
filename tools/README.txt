@@ -46,6 +46,8 @@ THE MILL
   upgrades at the workbench and on tools for the night at the shelf.
 - If you lose a heist, a fifth of the stash is gone and you try the same
   castle again.
+- While you wait, play pishti or batak at the card table, or darts. Guests
+  fill the empty chairs. Pick your hat from the rack.
 
 ENDING THE DAY
 - Take what you steal to the back of the van and press E to load it.

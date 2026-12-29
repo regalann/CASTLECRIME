@@ -8,6 +8,9 @@ extends Node3D
 const GLIDE_TIME := 0.5     # sn, saklanma yerine girerken ve çıkarken kameranın yolu
 const GLIDE_FAR := 3.5      # m, bundan uzağa (zindana) kayarak gidilmez
 const NOOK_PITCH := 40.0    # derece, saklanırken başın yukarı ve aşağı dönüşü
+const GLANCE := 35.0        # derece; kâğıt masasında imleç ekranın kenarındayken başın o yana dönüşü
+const GLANCE_FROM := 0.7    # imlecin ortadan uzaklığı, 1 ekranın kenarı; elindeki kâğıtları seçerken baş dönmez
+const SEATED := &"TOAST_EMOTE_SEATED"
 const EMOTE_WAIT := 1.5     # sn, yürürken seçilen twerk oyuncunun durmasını en çok bu kadar bekler
 
 ## Oyuncunun gözü. Twerkte ekranda outside görünür, göz yine buradadır.
@@ -135,14 +138,30 @@ func _start_glide() -> void:
 ## _input: fare yakalanmışken hareketi hep bakıştır. _unhandled_input olsaydı ekranın ortasındaki
 ## bir arayüz öğesi (nişan noktası gibi) hareketi yutabilirdi.
 func _input(event: InputEvent) -> void:
-	if controls_enabled and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if not controls_enabled or event is not InputEventMouseMotion:
+		return
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_mouse_moved(event.screen_relative)
+	else:
+		_cursor_moved(event.position)
 
 func _mouse_moved(by: Vector2) -> void:
 	if _picker.is_open():
 		_picker.move(by)
 	else:
 		_add_look(by * deg_to_rad(Controls.mouse_sensitivity))
+
+## Kâğıt masasında fare serbesttir: çarkta imlecin üstünde durduğu dilim seçilir, çark kapalıyken imleç
+## ekranın kenarına yaklaşınca baş yandaki arkadaşa döner.
+func _cursor_moved(to: Vector2) -> void:
+	var screen := get_viewport().get_visible_rect()
+	var off := to - screen.get_center()
+	if _picker.is_open():
+		_picker.point_at(off / screen.size.y)
+	elif _nook_shows_body and not is_nan(_nook):
+		var side := off.x / screen.size.x * 2.0
+		var turn := -signf(side) * smoothstep(GLANCE_FROM, 1.0, absf(side)) * deg_to_rad(GLANCE)
+		_turn_left = angle_difference(_body.rotation.y, _nook + turn)
 
 func _add_look(turn: Vector2) -> void:
 	var up := turn.y if Controls.invert_y else -turn.y
@@ -290,6 +309,9 @@ func _read_picker(delta: float) -> void:
 		_picker.hold(delta)
 
 func _choose(emote: StringName) -> void:
+	if emote in Emotes.WHOLE_BODY and not _body.movement_enabled:  # kâğıt masasında oturuyor
+		EventBus.own_toast_requested.emit(SEATED)
+		return
 	_next_emote = emote
 	_next_left = EMOTE_WAIT
 

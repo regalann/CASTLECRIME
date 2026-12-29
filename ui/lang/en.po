@@ -94,6 +94,9 @@ msgstr "You're stuck! Call for help!"
 msgid "TOAST_EMOTE_HANDS_FULL"
 msgstr "Your hands are full"
 
+msgid "TOAST_EMOTE_SEATED"
+msgstr "Get up from the table first"
+
 msgid "OWNER_LIGHT_SLEEP"
 msgstr "Sleeping lightly"
 
