@@ -76,6 +76,14 @@ func _wing(side: int, value: Vector3) -> void:
 	turn[wing + 1] = turn[CHEST] * Quaternion(Vector3.BACK, deg_to_rad(value.z) * mirror) \
 			* turn[CHEST].inverse() * turn[wing]
 
+## Kanadı kol gibi kullanır: iki parçasını göğse göre verilen yönlere çevirir. solve_body'den sonra çağrılır.
+func reach_wing(side: int, arm: Vector3, hand: Vector3, weight: float) -> void:
+	var wing := L_WING + side * 2
+	var along := _offset[wing + 1].normalized()
+	turn[wing] = turn[wing].slerp(turn[CHEST] * Quaternion(along, arm.normalized()), weight)
+	_follow(wing + 1)
+	turn[wing + 1] = turn[wing + 1].slerp(turn[CHEST] * Quaternion(along, hand.normalized()), weight)
+
 ## Kuşun görünen dizi aslında bileğidir, geriye bükülür.
 func solve_leg(leg: int, ankle: Vector3, foot: Quaternion) -> void:
 	var upper := L_LEG + leg * 3

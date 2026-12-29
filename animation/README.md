@@ -50,6 +50,7 @@ Hırsızın her elinde beş parmak, her parmakta iki kemik vardır (`finger_rig.
 - `hold_cards(sayı)` sol eline kâğıt yelpazesi verir (`card_fan.gd`). Ötekiler arkalarını ve sayısını görür, tutan kendi gözünde görmez.
 - Duruş `seat_pose.gd` içindedir: kısanın ayakları sallanır, dev dizlerini iki yana açar, 0,90 m'den kısa olan sandalyede ayakta durur, en küçükler bir kitabın üstüne çıkar.
 - Tek elle yapılan emote'lar otururken de oynar; twerk ve tavuk oynamaz.
+- Boş sandalyenin misafiri `CardGuest.new(sandalye)`: çift sandalyede Miskin Kedi, tekte kaz, ekrandaki yüzlerle aynı. Düğüm sandalyenin yerdeki yerine konur, +Z'si masaya bakar. `hold_cards(sayı)`, `held()`, `reach_to(nokta)` (kedi patisiyle, kaz gagasıyla atar), `look_at_point(nokta)`; kaldırmak için silinir.
 
 ## Çağrılacaklar
 
