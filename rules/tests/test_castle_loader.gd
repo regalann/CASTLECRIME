@@ -1,5 +1,5 @@
 extends TestCase
-## Şato geçişi: gün değişince yeni şato, herkes yükleyince soygun.
+## Üs ve şato geçişi: gün değişince yeni şato, herkes yükleyince soygun.
 
 const ROOM := "res://levels/small_room.tscn"
 const Phase := EventBus.Phase
@@ -146,7 +146,7 @@ func test_solo_start_waits_for_castle() -> void:
 
 
 ## Aynı süreçte gerçek ENet ile bir host, bir istemci; her birinin kendi 3B dünyası var. Boş portu işletim sistemi seçer.
-func test_start_waits_for_every_player() -> void:
+func _open_sides() -> Array[SubViewport]:
 	var sides: Array[SubViewport] = []
 	var port := 0
 	for side: String in ["Host", "Client"]:
@@ -163,7 +163,17 @@ func test_start_waits_for_every_player() -> void:
 		sides.append(view)
 	var client_id := sides[1].multiplayer.get_unique_id()
 	check("istemci bağlandı", await _until(func() -> bool: return client_id in sides[0].multiplayer.get_peers()))
+	return sides
 
+
+func _close_sides(sides: Array[SubViewport]) -> void:
+	for view in sides:
+		view.multiplayer.multiplayer_peer.close()
+		view.multiplayer.multiplayer_peer = null
+
+
+func test_start_waits_for_every_player() -> void:
+	var sides := await _open_sides()
 	var host := _director(sides[0], _loader(sides[0]))
 	var client := _director(sides[1], _loader(sides[1]))
 	EventBus.phase_changed.disconnect(client.castles._on_phase_changed)  # istemci geç yüklesin
@@ -175,10 +185,54 @@ func test_start_waits_for_every_player() -> void:
 	EventBus.phase_advance_requested.emit()
 	check("herkes yükleyince başlar", host.state.phase == Phase.HEIST)
 	check("istemci kendi günü yürütmez", client.state.phase == Phase.LOBBY)
+	_close_sides(sides)
 
+
+## Üs varsa lobide üs kurulur; şato ancak yola çıkınca kurulur ve soygun kendiliğinden başlar.
+func test_travel_from_hideout() -> void:
+	SaveStore.new(save_path).write({ "day": 2, "run_total": 0, "best_day": 2 })
+	var l := _loader(self)
+	l.hideout_scene = ROOM
+	var d := _director(self, l)
+	check("lobide üs kurulur", await _until(func() -> bool: return l.is_loaded(Castles.HIDEOUT)) and phases == [Phase.LOBBY])
+	EventBus.hideout_castle_requested.emit(1)
+	EventBus.phase_advance_requested.emit()
+	check("yola çıkılır, seçilen şato kurulmaya başlar", phases == [Phase.LOBBY, Phase.TRAVEL] and l.day == 1)
+	EventBus.phase_advance_requested.emit()
+	equal("yolda başlat düğmesi işlemez", d.state.phase, Phase.TRAVEL)
+	check("şato kurulunca soygun başlar", await _until(func() -> bool: return d.state.phase == Phase.HEIST))
+	check("süre yolda işlemedi", d.state.time_left > Tuning.HEIST_TIME - 1.0 and l.is_loaded(1))
+	EventBus.player_caught.emit(1)
+	EventBus.phase_advance_requested.emit()
+	check("sonuçtan sonra üsse dönülür", await _until(func() -> bool: return l.is_loaded(Castles.HIDEOUT)))
+	equal("kurulanlar sırasıyla", ready_days, [Castles.HIDEOUT, 1, Castles.HIDEOUT] as Array[int])
+
+
+func test_travel_waits_for_every_player() -> void:
+	var sides := await _open_sides()
+	var loaders: Array[CastleLoader] = []
 	for view in sides:
-		view.multiplayer.multiplayer_peer.close()
-		view.multiplayer.multiplayer_peer = null
+		loaders.append(_loader(view))
+		loaders[-1].hideout_scene = ROOM
+	var host := _director(sides[0], loaders[0])
+	_director(sides[1], loaders[1]).set_physics_process(false)  # bağlantısı kopunca kendini host sanmasın
+	EventBus.phase_changed.disconnect(loaders[1]._on_phase_changed)  # istemci yolda takılsın
+	await _until(func() -> bool: return loaders[0].is_loaded(Castles.HIDEOUT))
+	EventBus.phase_advance_requested.emit()
+	await _until(func() -> bool: return loaders[0].is_loaded(1))
+	await frames(10)
+	equal("şatoyu kurmayan beklenir", host.state.phase, Phase.TRAVEL)
+	loaders[1]._on_phase_changed(Phase.TRAVEL, 1)
+	check("o da kurunca başlar", await _until(func() -> bool: return host.state.phase == Phase.HEIST))
+	EventBus.player_caught.emit(1)
+	EventBus.player_caught.emit(sides[1].multiplayer.get_unique_id())
+	EventBus.phase_advance_requested.emit()
+	EventBus.phase_advance_requested.emit()
+	await _until(func() -> bool: return loaders[0].is_loaded(1))
+	equal("ertesi gece de beklenir", host.state.phase, Phase.TRAVEL)
+	sides[1].multiplayer.multiplayer_peer.close()
+	check("yolda takılan ayrılınca kalanlar başlar", await _until(func() -> bool: return host.state.phase == Phase.HEIST))
+	_close_sides(sides)
 
 
 func _until(condition: Callable) -> bool:

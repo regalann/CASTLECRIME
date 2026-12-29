@@ -53,4 +53,7 @@ func _parse(text: String) -> Dictionary:
 		if raw.get(key) is not float or raw[key] < FIELDS[key]:
 			return {}
 		out[key] = int(raw[key])
+	# Üs sonradan eklendi, eski kayıtta yoktur. İçini Hideout.from_dict denetler.
+	if raw.get("hideout") is Dictionary:
+		out["hideout"] = raw.hideout
 	return out

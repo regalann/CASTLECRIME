@@ -133,7 +133,7 @@ func _advance() -> void:
 			_day += 1
 			_enter(EventBus.Phase.LOBBY)
 		_:
-			_day = Castles.chapter_start(_day) if _phase == EventBus.Phase.GAME_OVER else 1
+			_day = _day if _phase == EventBus.Phase.GAME_OVER else 1
 			_enter(EventBus.Phase.LOBBY)
 
 

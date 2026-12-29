@@ -12,7 +12,7 @@ const TOAST_QUOTA_REACHED := &"TOAST_QUOTA_REACHED"
 const TOAST_STILL_LOADING := &"TOAST_STILL_LOADING"
 
 @export var save_path := SaveStore.DEFAULT_PATH
-## Verilirse herkes günün şatosunu yüklemeden soygun başlamaz.
+## Verilirse herkes günün şatosunu yüklemeden soygun başlamaz. Üssü de varsa lobi üstür, şato yolda yüklenir.
 @export var castles: CastleLoader
 
 var state := RunState.new()
@@ -39,6 +39,10 @@ func _ready() -> void:
 	EventBus.player_freed.connect(_on_player_freed)
 	EventBus.player_rejoined.connect(_on_player_rejoined)
 	EventBus.castle_cycle_hold_requested.connect(_on_castle_cycle_hold_requested)
+	EventBus.hideout_upgrade_requested.connect(_on_hideout_upgrade_requested)
+	EventBus.hideout_castle_requested.connect(_on_hideout_castle_requested)
+	EventBus.hideout_tool_requested.connect(_on_hideout_tool_requested)
+	EventBus.hideout_tool_spent.connect(_on_hideout_tool_spent)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	if castles:
@@ -96,8 +100,8 @@ func _players() -> Array[int]:
 	return players
 
 
-func _everyone_loaded() -> bool:
-	return castles == null or _players().all(func(id: int) -> bool: return _loaded_day.get(id, 0) == state.day)
+func _everyone_loaded(players := _players()) -> bool:
+	return castles == null or players.all(func(id: int) -> bool: return _loaded_day.get(id, 0) == state.day)
 
 
 func _start_from_save() -> void:
@@ -108,14 +112,19 @@ func _start_from_save() -> void:
 
 
 func _after_phase_change() -> void:
-	var error := _store.write(state.to_save())
-	if error != OK:
-		push_warning("Kayıt yazılamadı: %s" % error_string(error))
+	_save()
 	_announce_phase()
 
 
+func _save() -> void:
+	var error := _store.write(state.to_save())
+	if error != OK:
+		push_warning("Kayıt yazılamadı: %s" % error_string(error))
+
+
 func _announce_phase() -> void:
-	meter.reset()
+	var on_guard := state.phase == EventBus.Phase.HEIST and state.is_robbed()
+	meter.reset(1 if on_guard else 0)
 	_stop_clock()
 	if state.phase == EventBus.Phase.LOBBY:
 		_loaded_day.clear()
@@ -124,6 +133,9 @@ func _announce_phase() -> void:
 	_emit_crew()  # yeni şato doğru yükseklikle kurulsun diye evreden önce
 	EventBus.phase_changed.emit(state.phase, state.day)
 	EventBus.loot_total_changed.emit(state.total, state.quota())
+	_emit_hideout()
+	if on_guard:
+		EventBus.owner_sleep_changed.emit(meter.wakings)
 	_emit_meter()
 	_emitted_seconds = -1
 	if state.phase == EventBus.Phase.HEIST:
@@ -135,6 +147,13 @@ func _emit_crew() -> void:
 		return
 	_emitted_crew = state.crew
 	EventBus.crew_size_changed.emit(state.crew)
+
+
+func _emit_hideout() -> void:
+	var info := state.hideout.to_dict()
+	info["castle"] = state.day
+	info["open"] = state.last_open()
+	EventBus.hideout_changed.emit(info)
 
 
 func _emit_meter() -> void:
@@ -156,10 +175,22 @@ func _emit_time() -> void:
 func _on_phase_advance_requested() -> void:
 	if not _is_host():
 		return
-	if state.phase == EventBus.Phase.LOBBY and not _everyone_loaded():
-		EventBus.toast_requested.emit(TOAST_STILL_LOADING)
-		return
-	if state.advance():
+	match state.phase:
+		EventBus.Phase.LOBBY when castles and castles.hideout_scene:
+			state.depart()
+			_after_phase_change()
+		EventBus.Phase.LOBBY when not _everyone_loaded():
+			EventBus.toast_requested.emit(TOAST_STILL_LOADING)
+		EventBus.Phase.TRAVEL:
+			pass  # herkes şatoyu kurunca kendiliğinden başlar
+		_:
+			if state.advance():
+				_after_phase_change()
+
+
+func _arrive_if_everyone_loaded(players := _players()) -> void:
+	if state.phase == EventBus.Phase.TRAVEL and _everyone_loaded(players):
+		state.advance()
 		_after_phase_change()
 
 
@@ -168,9 +199,40 @@ func _on_castle_cycle_hold_requested(tag: StringName, held: bool) -> void:
 		clock.hold(tag, held)
 
 
+func _on_hideout_upgrade_requested(id: StringName) -> void:
+	if _in_hideout() and state.hideout.buy_upgrade(id):
+		_after_hideout_change()
+
+
+func _on_hideout_tool_requested(tag: StringName, take: bool) -> void:
+	if _in_hideout() and (state.hideout.take_tool(tag) if take else state.hideout.return_tool(tag)):
+		_after_hideout_change()
+
+
+func _on_hideout_tool_spent(tag: StringName) -> void:
+	if _is_host() and state.phase == EventBus.Phase.HEIST and state.hideout.spend_tool(tag):
+		_emit_hideout()
+
+
+func _on_hideout_castle_requested(day: int) -> void:
+	if _in_hideout() and state.choose_castle(day):
+		_after_hideout_change()
+		EventBus.loot_total_changed.emit(state.total, state.quota())
+
+
+func _in_hideout() -> bool:
+	return _is_host() and state.phase == EventBus.Phase.LOBBY
+
+
+func _after_hideout_change() -> void:
+	_save()
+	_emit_hideout()
+
+
 func _on_castle_loaded(day: int) -> void:
 	if _is_host():
 		_loaded_day[multiplayer.get_unique_id()] = day
+		_arrive_if_everyone_loaded()
 	elif multiplayer.has_multiplayer_peer() \
 			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		_report_castle_loaded.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, day)
@@ -180,6 +242,7 @@ func _on_castle_loaded(day: int) -> void:
 func _report_castle_loaded(day: int) -> void:
 	if _is_host():
 		_loaded_day[multiplayer.get_remote_sender_id()] = day
+		_arrive_if_everyone_loaded()
 
 
 func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
@@ -262,6 +325,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 	var players := _players()
 	players.erase(peer_id)
 	_set_player_count(players.size())
+	_arrive_if_everyone_loaded(players)
 	_end_if_all_jailed(players)
 
 
