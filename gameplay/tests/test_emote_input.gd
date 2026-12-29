@@ -251,6 +251,16 @@ func test_twerk_picked_while_running_waits_for_the_stop() -> void:
 	await frames(30)
 	equal("çok geç durursa unutulur", asked, [] as Array[StringName])
 
+## Kâğıt masasında oturan parmağını kaldırır ama twerk yapamaz: kamera boşuna dışarı çıkmaz.
+func test_seated_player_uses_only_hands() -> void:
+	me.movement_enabled = false
+	await pick(TWERK)
+	await frames(ceili(PlayerRig.EMOTE_WAIT * 60.0) + 10)
+	equal("twerk istenmez", asked, [] as Array[StringName])
+	check("göz yerinde", shown() == rig.camera)
+	await pick(&"middle_finger")
+	equal("parmak kalkar", asked, [&"middle_finger"] as Array[StringName])
+
 ## Cüceden deve: kamera hiçbir boyda duvarın, tavanın içinde ya da ötesinde değildir.
 func test_camera_stays_in_the_room() -> void:
 	_box(Vector3(8.0, 9.0, 0.4), Vector3(0.0, 4.0, 0.9))   # hemen arkası duvar, yüzü 0,7 m'de

@@ -257,8 +257,7 @@ func test_camera_glides_into_a_hiding_place() -> void:
 	await process_frames(2)
 	check("kendi sırtını görmez", not me.visible)
 	check("bir anda atlamaz: %.2f m" % rig.camera.global_position.distance_to(before), rig.camera.global_position.distance_to(before) < 0.5)
-	await frames(ceili(PlayerRig.GLIDE_TIME * 60.0) + 5)
-	await process_frames(2)
+	await _glide()
 	near("gözün yeri", rig.camera.global_position.distance_to(me.global_position + Vector3.UP * me.eye_height() + rig.lean), 0.0, 0.03)
 	near("dışarı bakar", angle_difference(rig.camera.global_rotation.y, facing), 0.0, 0.02)
 	for way: float in [-1.0, 1.0]:
@@ -269,13 +268,32 @@ func test_camera_glides_into_a_hiding_place() -> void:
 		near("yukarı aşağı en çok", rad_to_deg(rig._pitch) * way, PlayerRig.NOOK_PITCH, 0.5)
 	rig.step_out()
 	check("kamera çıkana kadar gizli", not me.visible)
-	await frames(ceili(PlayerRig.GLIDE_TIME * 60.0) + 5)
-	await process_frames(2)
+	await _glide()
 	check("çıkınca gövdesi görünür", me.visible)
 	rig._turn_left = 2.0
 	await seen()
 	check("çıkınca döner", absf(angle_difference(facing, me.rotation.y)) > deg_to_rad(61.0))
 	equal("göz gövdeye döner", rig.lean, Vector3.ZERO)
+
+## Kâğıt masasında oturan, masaya eğilmiş bakar ve kendi ellerini görür; sonra saklanan yine görmez.
+func test_sitting_player_sees_own_hands() -> void:
+	var down := deg_to_rad(-25.0)
+	rig.tuck_in(0.0, deg_to_rad(110.0), down, true)
+	await process_frames(2)
+	check("kamera kayarken gövdesi gizli", not me.visible)
+	await _glide()
+	check("oturunca kendini görür", me.visible)
+	near("masaya eğik bakar", rig.camera.global_rotation.x, down, 0.02)
+	rig.step_out()
+	await _glide()
+	rig.tuck_in(0.0, deg_to_rad(60.0))
+	await _glide()
+	check("saklanınca kendini görmez", not me.visible)
+	near("saklanınca karşıya bakar", rig.camera.global_rotation.x, 0.0, 0.02)
+
+func _glide() -> void:
+	await frames(ceili(PlayerRig.GLIDE_TIME * 60.0) + 5)
+	await process_frames(2)
 
 func test_humming_is_heard_like_talking_until_the_key_or_the_controls_go() -> void:
 	add_child(Humming.new())
