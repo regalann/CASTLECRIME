@@ -97,6 +97,7 @@ play() {
 	# Kopyası oynanır: yeni paket üretilirken açık oyunun dosyası silinirse oyun çöker.
 	mkdir -p "$work/$who"
 	cp "$2" "$work/$who/CASTLECRIME.exe"
+	find "$(dirname "$2")" -maxdepth 1 -name '*.dll' -exec cp {} "$work/$who/" \; # Steam'li pakette
 	run "$who" wine "$work/$who/CASTLECRIME.exe" ${DRIVER:+--rendering-driver "$DRIVER"} >"$out/$who.log" 2>&1 &
 	game[$who]=$!
 	menu_up "$who"
