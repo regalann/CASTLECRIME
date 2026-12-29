@@ -33,7 +33,7 @@ var gait := MovementRules.Gait.WALK
 var body_height := Tuning.HEIGHT_BASE
 ## Şu an içinde olunan alanlar; listeyi alanların kendisi tutar.
 var zones: Array[BodyZone] = []
-## Rüzgârın eklediği hız. Her makinede hesaplanır; host hız denetiminde bunu paya ekler.
+## Rüzgârın ve içinden ayrıldığı arkadaşının eklediği hız. Her makinede hesaplanır; host hız denetiminde bunu paya ekler.
 var outside_push := Vector3.ZERO
 
 var _shown_height := Tuning.HEIGHT_BASE
@@ -48,8 +48,8 @@ var _eye_lag := 0.0
 var _held := false     # bir engel tutuyor
 var _stun_left := 0.0  # sn, sersemliğin geçmesine kalan
 var _flung := false    # arkadaşı itti, henüz yere basmadı
-var _passing: PlayerBody  # onu savuran arkadaş; iç içe başladılarsa ayrılana kadar çarpışmazlar
-var _pass_left := 0.0
+## İç içe olduğu arkadaşlar: ayrılmaya başlamalarına kalan süre (sn). Ayrılana kadar çarpışmazlar; kayıt iki gövdede de durur.
+var _passing: Dictionary[PlayerBody, float] = {}
 var _crouched := false
 var _was_swimming := false
 
@@ -77,11 +77,16 @@ func _ready() -> void:
 		if id == peer_id:
 			_stun_left = maxf(_stun_left, seconds))
 	EventBus.player_shoved.connect(_on_shoved)
+	_pass_friends()
+
+func _exit_tree() -> void:
+	for friend: PlayerBody in _passing.keys():
+		_end_pass(friend)
 
 func _physics_process(delta: float) -> void:
 	_stun_left = maxf(_stun_left - delta, 0.0)
 	_watch_passing(delta)
-	outside_push = _zone_push()
+	outside_push = _zone_push() + _parting_push()
 	_crouched = _should_crouch()
 	_resize(delta)
 	if is_multiplayer_authority():
@@ -95,12 +100,14 @@ func _physics_process(delta: float) -> void:
 
 ## Oyuncuyu bir yere koyar: doğma, zindan, saklanma yeri. Adım sesi çıkarmaz.
 ## Oranın tavanına sığmayan gövde sığdığı kadar kısalır; yer açılınca kendiliğinden doğrulur.
+## Orada arkadaşı duruyorsa çarpışmazlar, yavaşça ayrılırlar.
 func teleport(to: Vector3) -> void:
 	global_position = to
 	velocity = Vector3.ZERO
 	_last_position = to
 	_airborne = false
 	_fit_under_ceiling()
+	_pass_friends()
 
 ## Yetkili makinede de uzaktaki kopyada da doğrudur; `is_on_floor()` kopyada hep false döner.
 func is_grounded() -> bool:
@@ -156,34 +163,75 @@ func _set_held(id: int, held: bool) -> void:
 func _on_shoved(id: int, by: int, push: Vector3) -> void:
 	if id != peer_id:
 		return
-	_pass_through(by)
+	for friend: PlayerBody in get_tree().get_nodes_in_group(&"players"):
+		if friend.peer_id == by:
+			_pass_through(friend, BodyTuning.PASS_TIME)
 	if not is_multiplayer_authority() or not _is_loose():
 		return
 	var flat := Vector3(velocity.x + push.x, 0.0, velocity.z + push.z).limit_length(BodyTuning.SHOVE_TOP)
 	velocity = Vector3(flat.x, maxf(velocity.y, push.y), flat.z)
 	_flung = true
 
-## Kapak çarpınca savuran ile savrulan iç içe başlayabilir; çarpışsalar biri ötekini sürüklerdi. Her makinede geçerlidir.
-func _pass_through(id: int) -> void:
-	_pass_left = 0.0
-	_watch_passing(0.0)
-	for other: PlayerBody in get_tree().get_nodes_in_group(&"players"):
-		if other.peer_id == id and other != self:
-			_passing = other
-			_pass_left = BodyTuning.PASS_TIME
-			add_collision_exception_with(other)
-			other.add_collision_exception_with(self)
+# --- Arkadaşıyla iç içe ---
+# Dolaptan çıkan, zindana atılan, oyuna giren oyuncu arkadaşının durduğu yere konabilir. Çarpışsalar motor ikisini
+# tek adımda yarım metre ayırır, host da bunu hız hilesi sanıp geri çekerdi. Her makine bunu kendisi hesaplar.
+
+func _pass_friends() -> void:
+	for friend: PlayerBody in get_tree().get_nodes_in_group(&"players"):
+		if friend.collision_layer != 0:  # saklananla zaten çarpışılmaz
+			_pass_through(friend)
+
+## İç içeyseler ayrılana kadar çarpışmazlar. `wait` saniye içinde kendileri ayrılmazsa yavaşça itilirler.
+func _pass_through(friend: PlayerBody, wait := 0.0) -> void:
+	if friend == self or not _is_inside(friend):
+		return
+	if not _passing.has(friend):  # motor aynı istisnayı iki kez yazar, bir kez siler
+		add_collision_exception_with(friend)
+		friend.add_collision_exception_with(self)
+	_passing[friend] = maxf(_passing.get(friend, 0.0), wait)
+	friend._passing[self] = _passing[friend]
+
+func _end_pass(friend: PlayerBody) -> void:
+	_passing.erase(friend)
+	friend._passing.erase(self)
+	remove_collision_exception_with(friend)
+	friend.remove_collision_exception_with(self)
 
 func _watch_passing(delta: float) -> void:
-	_pass_left -= delta
-	if not is_instance_valid(_passing):
-		_passing = null
-		return
-	var gap := _passing.global_position - global_position
-	if _pass_left <= 0.0 or Vector2(gap.x, gap.z).length() > _shape.radius + _passing._shape.radius:
-		remove_collision_exception_with(_passing)
-		_passing.remove_collision_exception_with(self)
-		_passing = null
+	for friend: PlayerBody in _passing.keys():
+		_passing[friend] -= delta
+		if not _is_inside(friend):
+			_end_pass(friend)
+
+## Motor, yer değiştiren gövdeyi o adımın sonuna kadar eski yerinde görür ve oradan iter; bu yüzden iki yer de sayılır.
+func _is_inside(friend: PlayerBody) -> bool:
+	return _would_touch(friend, friend.global_position - global_position) \
+			or _would_touch(friend, friend._engine_position() - global_position) \
+			or _would_touch(friend, friend.global_position - _engine_position())
+
+func _engine_position() -> Vector3:
+	return PhysicsServer3D.body_get_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM).origin
+
+## Başının üstünde ya da başka katta duran iç içe sayılmaz.
+func _would_touch(friend: PlayerBody, gap: Vector3) -> bool:
+	const TOUCH := 0.05
+	return Vector2(gap.x, gap.z).length() < _shape.radius + friend._shape.radius \
+			and gap.y < body_height - TOUCH and -gap.y < friend.body_height - TOUCH
+
+func _parting_push() -> Vector3:
+	var push := Vector3.ZERO
+	if _is_loose():
+		for friend in _passing:
+			var away := global_position - friend.global_position
+			if _passing[friend] > 0.0 or not _would_touch(friend, -away):
+				continue
+			away.y = 0.0
+			# Tam aynı yerdeyseler yönü numaraları belirler: iki makine aynı yönü bulur, kalabalık her yana dağılır.
+			if away.length() < 0.01:
+				away = Vector3.RIGHT.rotated(Vector3.UP, fmod(peer_id + friend.peer_id, TAU))
+				away *= 1.0 if peer_id > friend.peer_id else -1.0
+			push += away.normalized()
+	return push.limit_length() * BodyTuning.PART_SPEED
 
 ## Rüzgâr ve arkadaşları onu yerinden oynatabilir mi? Saklananı ve tutulanı oynatamaz.
 func _is_loose() -> bool:

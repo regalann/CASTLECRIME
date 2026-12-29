@@ -44,7 +44,8 @@ const REPLICA_VELOCITY_RATE := 8.0  # /sn, kopyanın hızını yumuşatma
 const REST_TIME := 0.2            # sn, bu kadar durunca yürüyüş baştan başlar
 const TELEPORT_DISTANCE := 1.0    # m, tek karede bundan büyük yer değişimi adım sayılmaz
 const SHOVE_TOP := 10.0           # m/sn, itilen kendi hızıyla birlikte en çok bu hızla savrulur; host'un payı da budur
-const PASS_TIME := 1.0            # sn, savrulan ile savuran iç içeyse en çok bu kadar çarpışmaz
+const PASS_TIME := 1.0            # sn, savrulan ile savuran iç içeyse ayrılmaları için bu kadar beklenir
+const PART_SPEED := 0.8           # m/sn, iç içe duran arkadaşlar birbirinden bu hızla ayrılır
 
 # Su. Kimin yürüyüp kimin yüzeceği ObstacleRules.can_wade içindedir.
 const SPEED_SWIM := 1.8           # m/sn
