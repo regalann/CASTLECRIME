@@ -5,8 +5,9 @@ extends TestCase
 ## Her arkadaş ayrı bir süreçtir, yalnızca boy verir. Host eşyaların yanına ışınlanır, canlılar ve engeller karışmaz;
 ## burada denenen gün akışı, boyla yetişilen eşyalar, kişi sayısına göre yükselen raflar ve hedeftir.
 
-const SAVE := "user://test_campaign_save.json"
 
+## Süreç numarası adda durur: yan yana oynanan iki kişilik ve beş kişilik geceler aynı kaydı kullanmasın.
+var save_path := "user://test_campaign_save_%d.json" % OS.get_process_id()
 var main: GameMain
 var stage: HeistStage
 var link: NetTestLink
@@ -15,11 +16,11 @@ var friends: Array[int] = []
 
 func before_each() -> void:
 	# Yarıda kesilen bir denemeden kalan kayıt, oyunu başka günden başlatır.
-	if FileAccess.file_exists(SAVE):
-		DirAccess.remove_absolute(SAVE)
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(save_path)
 	link = NetTestLink.open(get_tree())
 	main = MainBot.open_main(get_tree())
-	main.save_path = SAVE
+	main.save_path = save_path
 
 func after_each() -> void:
 	Net.leave()
@@ -31,8 +32,8 @@ func after_each() -> void:
 	link.queue_free()
 	main.queue_free()
 	Net.transport = EnetTransport.new()
-	if FileAccess.file_exists(SAVE):
-		DirAccess.remove_absolute(SAVE)
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(save_path)
 	await frames(1)
 
 func _open_room(players: int) -> bool:
@@ -57,9 +58,17 @@ func _until(condition: Callable, seconds := 20.0) -> bool:
 func _start_heist(director: GameDirector, day: int) -> bool:
 	check("%d. gün: üsteler" % day, await _until(func() -> bool:
 		return main.world.castles.is_loaded(Castles.HIDEOUT) and not main.world.is_waiting()))
+	_open_door(director, day)
 	var started := await MainBot.start_heist(main)
 	check("%d. gün: soygun başladı" % day, started and director.state.day == day and main.world.castles.is_loaded(day))
 	return started
+
+## Özel eşyalar önceki şatolardan geldi; kalan eksik tezgâhtan, biriken parayla alınır.
+func _open_door(director: GameDirector, day: int) -> void:
+	for tag: StringName in director.state.needs():
+		EventBus.hideout_upgrade_requested.emit(tag)
+		check("%d. gün: %s için para yetti (kasada %d)" % [day, tag, director.state.hideout.money], director.state.hideout.owns(tag))
+		EventBus.hideout_castle_requested.emit(day)
 
 func _win_all_days(players: int) -> void:
 	if not await _open_room(players):
@@ -114,6 +123,8 @@ func _steal_until_quota(director: GameDirector) -> void:
 	check("%d. gün: en yüksek eşya %d kişiye göre (%.2f m boy ister)" % [director.state.day, crew, needed],
 			needed <= HeightRules.tallest_possible(crew) and (crew < 3 or needed > HeightRules.tallest_possible(2)))
 	equal("%d. gün: %.2f m boy isteyen en yüksek eşya alınır" % [director.state.day, needed], await _steal(me, highest), &"")
+	for i: GameItem in stage.interaction.items.all().filter(func(i: GameItem) -> bool: return i.is_treasure()):
+		equal("%d. gün: %s alınır" % [director.state.day, i.tag], await _steal(me, i), &"")
 	stage.queue_free()
 
 ## Alamadıysa engelin adını döndürür.

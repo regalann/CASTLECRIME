@@ -9,7 +9,7 @@ const UPGRADES: Dictionary[StringName, Array] = {
 	&"felt_soles": [300, 900, 2200],
 	&"tool_rack": [350, 1100, 2400],
 	&"carry_strap": [400, 1200],
-	&"snow_chain": [1500],
+	&"snow_chain": [800],
 }
 ## Geceye götürülen, kullandıkça biten aletler. Etiketler şatolardaki araçlarla aynıdır.
 const TOOLS: Dictionary[StringName, int] = {

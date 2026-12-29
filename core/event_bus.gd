@@ -112,8 +112,8 @@ signal sound_requested(cue: StringName, position: Vector3)
 # Üs (rules/hideout.gd); host karar verir. Tasarımı: docs/us.md
 ## Host: üssün son hâli. money; upgrades {geliştirme: basamak}; tools [etiket]; treasures [özel eşya]; castle: gecenin
 ## şatosu; open: açık olan son şato; needs [etiket]: onun kapısının istediği ama üste olmayanlar, doluysa kilitlidir;
-## next: sonuç ekranından sonra haritada seçili gelecek şato. Her evre değişiminde ve üste bir şey değişince yayılır,
-## sonradan katılana da anlatılır.
+## passed: kaç şato geçildi (0-10); next: sonuç ekranından sonra haritada seçili gelecek şato.
+## Her evre değişiminde ve üste bir şey değişince yayılır, sonradan katılana da anlatılır.
 signal hideout_changed(state: Dictionary)
 ## Host'ta: atölye tezgâhından geliştirmenin sıradaki basamağı isteniyor. Yalnızca lobide işler.
 signal hideout_upgrade_requested(id: StringName)
