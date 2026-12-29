@@ -47,17 +47,18 @@ func _passages() -> void:
 	stairs_up(&"mill", Vector2i(3, 0), Vector2i.LEFT)
 	rail(&"loft", &"mill")
 	# Yatakhaneden kısa yol: kırık korkuluktan atlamak.
-	rail_break(&"loft", &"mill", 0)
+	rail_break(&"loft", &"mill", 1)
 	# Kanatların mili kulenin avluya bakan yüzünden çıkar.
 	blank_wall(&"mill", Wall.S)
 	open_view(&"yard")
 	road(&"yard", Wall.S, 14.0)
 
 func _mill() -> void:
-	var table := place(&"furniture/table_long", &"mill", 6.0, 7.0, 90)
-	station(&"map", table, 0.0, Vector2(3.0, 1.4))
-	chandelier(&"mill", 6.0, 7.0)
-	wall_station(&"hats", &"mill", Wall.S, 2.2, 1.6, Vector2(2.8, 0.8))
+	# Masanın arkası, odanın ortası değirmenin dişlilerine ayrıldı (6,0; 5,4; yarıçapı 1,4 m).
+	var table := place(&"furniture/table_long", &"mill", 6.0, 8.2, 90)
+	station(&"map", table, 0.0, Vector2(2.4, 1.2))
+	chandelier(&"mill", 6.0, 8.6)
+	wall_station(&"hats", &"mill", Wall.S, 2.2, 1.6, Vector2(1.9, 0.8))
 	# Boyunu ölçmek için: boy verince kaç metre olduğun buradan okunur.
 	against(&"decor/height_ruler", &"mill", Wall.S, 9.8)
 	torch(&"mill", Wall.S, 8.4)
@@ -69,7 +70,7 @@ func _mill() -> void:
 
 func _games() -> void:
 	wall_station(&"dart", &"games", Wall.N, 2.2, 1.73, Vector2(1.6, 1.6)).settings["line"] = 2.37
-	wall_station(&"trophies", &"games", Wall.E, 3.4, 1.7, Vector2(5.0, 2.4))
+	wall_station(&"trophies", &"games", Wall.E, 3.4, 1.7, Vector2(3.2, 2.4))
 	fireplace(&"games", Wall.E, 8.0)
 
 	place(&"furniture/rug_rectangle_a", &"games", 3.6, 7.4)
@@ -80,7 +81,7 @@ func _games() -> void:
 		var out := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(turn)) * 1.15
 		place(&"furniture/chair_rustic", &"games", 3.6 + out.x, 7.4 + out.z, turn + 180.0)
 		seats.append(spot(&"games", 3.6 + out.x, 7.4 + out.z))
-	station(&"cards", table, 0.0, Vector2(1.4, 1.4)).settings["seats"] = seats
+	station(&"cards", table, 0.0, Vector2(1.2, 1.2)).settings["seats"] = seats
 	chandelier(&"games", 3.6, 7.4)
 
 	against(&"furniture/couch", &"games", Wall.S, 2.0)
@@ -88,14 +89,11 @@ func _games() -> void:
 	torch(&"games", Wall.N, 4.0)
 
 func _workshop() -> void:
-	station(&"bench", place(&"furniture/table_long", &"workshop", 3.4, 1.4, 90), 0.0, Vector2(3.0, 1.4))
+	station(&"bench", place(&"furniture/table_medium_long", &"workshop", 3.4, 1.35), 0.0, Vector2(2.0, 0.6))
 	# Alet rafı kapının yanında: alınan alet doğruca kamyonete gider.
-	var lower := -0.16
 	for z: float in [4.2, 5.8]:
-		against(&"furniture/shelves", &"workshop", Wall.W, z, lower)
-	var middle := pieces[-1]
-	var rack := station(&"rack", middle, 90.0, Vector2(3.0, 0.35))
-	rack.pos.z -= 0.8
+		against(&"furniture/shelves", &"workshop", Wall.W, z, -0.16)
+	station(&"rack", pieces[-1], 90.0, Vector2(2.2, 0.35)).pos.z -= 0.8
 	against(&"decor/clockwork_box", &"workshop", Wall.N, 6.4)
 	against(&"furniture/barrel_small_stack", &"workshop", Wall.E, 3.0)
 	against(&"furniture/box_small", &"workshop", Wall.S, 3.4)

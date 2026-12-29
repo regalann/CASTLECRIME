@@ -41,6 +41,9 @@ func _ready() -> void:
 	for m in level.markers(LevelMarker.Kind.TOOL) + level.markers(LevelMarker.Kind.SWITCH):
 		_ball(m.position, 0.12, Color(0.4, 0.8, 1.0))
 		_label(m.tag, m.position + Vector3.UP * 0.35, 24)
+	for m in level.markers(LevelMarker.Kind.STATION):
+		_ball(m.position, 0.08, Color(1.0, 0.6, 0.2))
+		_label(m.tag, m.position + Vector3.UP * 0.5, 32)
 	for m in level.markers(LevelMarker.Kind.HAZARD):
 		if m.tag == &"cat":
 			var cat := LevelKit.create(&"characters/cat_sleeping")
