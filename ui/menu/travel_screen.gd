@@ -1,13 +1,22 @@
 class_name TravelScreen
 extends Control
 ## Üsten çıkıldı, şato kuruluyor: ekip kamyonetin damında yola koyulur. Herkes kurunca soygun kendiliğinden başlar.
+## Yolun sahnesi (visuals/finale/) açıksa yalnızca yazılar onun üstüne düşer; yoksa yol burada çizilir.
 
 const FLOOR := 250.0       # yolun ekranın tabanından yüksekliği
 const _SPEED := 420.0      # piksel/sn
+const _SWAY := 6.0         # % harf boyu; kamyonet sallandıkça şatonun adı da dalgalanır
 const _BODY := Color("2c2a4a")
 const _HILLS: Array[Color] = [Color("2f1c3b"), Color("26193a")]
 
 var crew := CrewRow.new()
+## Arkada yolun sahnesi oynuyor: gece, kamyonet ve ekip orada.
+var over_scene := false:
+	set(value):
+		over_scene = value
+		crew.visible = not value
+		_van.visible = not value
+		queue_redraw()
 
 var _day := 1
 var _time := 0.0
@@ -39,7 +48,7 @@ func setup(book: CrewBook) -> void:
 
 
 func play(day: int) -> void:
-	if visible:
+	if visible and _day == day:
 		return
 	_day = day
 	_time = 0.0
@@ -58,17 +67,30 @@ func _process(delta: float) -> void:
 		return
 	if not UiSettings.reduce_motion:
 		_time += delta
+		for i in _name.goal.size():
+			_name.goal[i] = 100.0 + sin(_time * 5.0 - i * 0.7) * _SWAY
 	_name.step(delta)
+	queue_redraw()
+	if over_scene:
+		return
 	var bump := absf(sin(_time * 7.0)) * 5.0
 	_van.position = Vector2(size.x * 0.5, size.y - FLOOR - bump)
 	var wide := crew.spacing * maxi(crew.book.members.size() if crew.book else 1, 1)
 	crew.size = Vector2(wide + 16.0, 400.0)
 	crew.position = Vector2(size.x * 0.5 - 60.0 - wide * 0.5, size.y - FLOOR - 246.0 - crew.size.y - bump)
 	_van.queue_redraw()
-	queue_redraw()
 
 
 func _draw() -> void:
+	if not over_scene:
+		_draw_road()
+	var castle := StretchType.upper(UiText.title("CASTLE_" + String(Castles.for_day(_day).id).to_upper()))
+	var x := size.x * 0.5
+	StretchType.draw_centered(self, StretchType.upper(tr(&"TRAVEL_TO")), Vector2(x, size.y - 112.0), 30.0, _note)
+	StretchType.draw_centered(self, castle, Vector2(x, size.y - 40.0), 56.0, _big, _name.value)
+
+
+func _draw_road() -> void:
 	var road := size.y - FLOOR
 	Ink.triangles(self, [Vector2.ZERO, Vector2(size.x, 0), size, Vector2.ZERO, size, Vector2(0, size.y)], [UiPalette.DARK])
 	var ink := Ink.new(0.0)
@@ -91,10 +113,6 @@ func _draw() -> void:
 	for i in ceili(size.x / dash) + 2:
 		ink.box(Rect2((i - 1) * dash + fposmod(-_time * _SPEED, dash), road + 62.0, 120.0, 12.0), UiPalette.WOOD, 0.0, false)
 	ink.flush(self)
-	var castle := StretchType.upper(UiText.title("CASTLE_" + String(Castles.for_day(_day).id).to_upper()))
-	var x := size.x * 0.5
-	StretchType.draw_centered(self, StretchType.upper(tr(&"TRAVEL_TO")), Vector2(x, size.y - 112.0), 30.0, _note)
-	StretchType.draw_centered(self, castle, Vector2(x, size.y - 40.0), 56.0, _big, _name.value)
 
 
 ## Başlangıç noktası tekerleklerin arasında, yolun üstünde.
