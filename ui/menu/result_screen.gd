@@ -1,8 +1,14 @@
 class_name ResultScreen
 extends MenuScreen
 ## Gün sonu: para yeniden sayılır, rakamlar hedef rafına uzanır. Yetmezse altında kalır. 10. günden sonra zafer.
+## Arkada günün son sahnesi sürüyorsa duvar saydamdır; ekip zaten sahnededir, geri kalan her şey alta iner.
 
 const SHELF := 404.0
+const LOOT_WIDE := 720.0
+const VEIL := 0.35         # sahnenin üstündeki karanlık
+const VEIL_IN := 0.5       # sn
+## Filmi geçmek ya da zıplamak için basılan tuş, açılan menüden "Ayrıl"ı seçmesin.
+const DEAF := 0.8          # sn
 
 var loot := LootReach.new()
 var row := CrewRow.new()
@@ -14,28 +20,19 @@ var _total := 0
 var _quota := 0
 var _verdict := Springs.new(24, 0.0)
 var _delay := 0.0
+var _open_for := 0.0
 
 
 func _init() -> void:
 	super()
-	backdrop.shelf_height = SHELF
-	loot.letter = 116.0
 	row.per_metre = 108.0
 	row.giant = 3.6   # başlığın altında kalsın
 	row.spacing = 132.0
 	row.name_size = 22.0
 	for part: Control in [loot, row]:
 		add_child(part)
-		part.anchor_left = 0.5
-		part.anchor_right = 0.5
-		part.anchor_top = 1.0
-		part.anchor_bottom = 1.0
-		part.offset_top = -SHELF - 560.0
-		part.offset_bottom = -SHELF + 14.0
-	row.offset_left = -830.0
-	row.offset_right = -110.0
-	loot.offset_left = 60.0
-	loot.offset_right = 780.0
+	_stand(row, 0.5, -110.0, SHELF)
+	_lay_out(false)
 	_verdict.damping = 10.0
 	menu.chosen.connect(_on_chosen)
 	EventBus.loot_total_changed.connect(func(total: int, quota: int) -> void:
@@ -50,11 +47,41 @@ func setup(session: UiSession, book: CrewBook) -> void:
 	row.setup(book)
 
 
-func show_result(phase: EventBus.Phase, day: int) -> void:
+func show_result(phase: EventBus.Phase, day: int, over_film := false) -> void:
 	_phase = phase
 	_day = day
+	_open_for = 0.0
+	_lay_out(over_film)
+	if over_film:
+		backdrop.veil = 0.0
+		create_tween().tween_property(backdrop, ^"veil", VEIL, VEIL_IN)
 	_refresh()
 	_play()
+
+
+func _lay_out(over_film: bool) -> void:
+	backdrop.see_through = over_film
+	backdrop.shelf_height = 0.0 if over_film else SHELF
+	backdrop.per_metre = 0.0 if over_film else 68.0
+	row.visible = not over_film
+	loot.letter = 88.0 if over_film else 116.0
+	menu.offset_right = -LOOT_WIDE + 100.0 if over_film else 0.0
+	if over_film:
+		_stand(loot, 1.0, -90.0, FLOOR)
+	else:
+		_stand(loot, 0.5, 780.0, SHELF)
+
+
+## Parçayı tabandan `height` yukarıya diker; sağ kenarı `anchor` çizgisinden `right` uzaktadır.
+static func _stand(part: Control, anchor: float, right: float, height: float) -> void:
+	part.anchor_left = anchor
+	part.anchor_right = anchor
+	part.anchor_top = 1.0
+	part.anchor_bottom = 1.0
+	part.offset_left = right - LOOT_WIDE
+	part.offset_right = right
+	part.offset_top = -height - 560.0
+	part.offset_bottom = -height + 14.0
 
 
 func won() -> bool:
@@ -83,6 +110,8 @@ func _refresh() -> void:
 
 
 func _on_chosen(key: StringName) -> void:
+	if _open_for < DEAF:
+		return
 	if key == &"MENU_LEAVE":
 		_session.leave()
 	else:
@@ -93,6 +122,7 @@ func _process(delta: float) -> void:
 	super(delta)
 	if not visible:
 		return
+	_open_for += delta
 	_delay -= delta
 	if _delay <= 0.0:
 		for i in _verdict.goal.size():
@@ -119,10 +149,15 @@ func _draw() -> void:
 		line = _castle_line(&"RESULT_NEXT", _day + 1)
 	elif _phase == EventBus.Phase.GAME_OVER:
 		line = _castle_line(&"RESULT_BACK_TO", Castles.chapter_start(_day))
+	var host := _session.is_host()
+	var y := size.y - SHELF + 70.0
+	if backdrop.see_through:
+		y = size.y - (32.0 if host or line == "" else 54.0)   # zeminin üstüne
 	if line != "":
-		_write(line, Vector2(x, size.y - SHELF + 70.0), 30.0, _note)
-	if not _session.is_host():
-		_write(tr(&"LOBBY_WAIT_HOST"), Vector2(x, size.y - SHELF + 114.0), 26.0, _text)
+		_write(line, Vector2(x, y), 30.0, _note)
+		y += 38.0 if backdrop.see_through else 44.0
+	if not host:
+		_write(tr(&"LOBBY_WAIT_HOST"), Vector2(x, y), 26.0, _text)
 
 
 func _castle_line(key: StringName, day: int) -> String:
