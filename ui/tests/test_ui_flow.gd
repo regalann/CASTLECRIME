@@ -904,6 +904,29 @@ func test_playing_cards_by_pointing() -> void:
 		equal("yeniden oynanabilir", screen.choices().size(), 2)
 
 
+## Emote çarkı açıkken masadaki tık çarkındır: imlecin altındaki kâğıt atılmaz.
+func test_emote_wheel_takes_the_click_at_the_card_table() -> void:
+	var table := _table()
+	var screen: CardScreen = ui.hud.cards
+	table.ask(&"sit", 0)
+	table.ask(&"pisti")
+	while not screen.my_turn():
+		table._play(table._game.suggest())
+		table._send_all()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = screen.get_global_transform_with_canvas() * screen.rects()[0].get_center()
+	var held: int = table.view.hand.size()
+	EventBus.emote_wheel_changed.emit(true, -1)
+	check("eli görünür kalır", screen.visible)
+	get_viewport().push_input(click, true)
+	equal("kâğıt atılmaz", table.view.hand.size(), held)
+	EventBus.emote_wheel_changed.emit(false, -1)
+	get_viewport().push_input(click, true)
+	equal("çark kapanınca atılır", table.view.hand.size(), held - 1)
+
+
 ## İhale sayıları dar pencerede ve büyük göstergede de yanımdakilerin üstüne binmez.
 func test_bids_fit_between_the_players() -> void:
 	var table := _table()

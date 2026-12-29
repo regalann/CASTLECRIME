@@ -14,14 +14,16 @@ const OPENING := 0.45      # sn
 
 ## Sahneye çıkan bir hırsız.
 class Actor:
-	var slot := 0              # renk ve şapka
+	var slot := 0              # renk
+	var hat := 0               # ThiefView.HATS'taki sırası
 	var tall := Tuning.HEIGHT_BASE
 	## Soygun biterken kamyonetten uzakta kalan; arkasından koşar.
 	var late := false
 
-	static func make(p_slot: int, p_tall: float, p_late := false) -> Actor:
+	static func make(p_slot: int, p_hat: int, p_tall: float, p_late := false) -> Actor:
 		var actor := Actor.new()
 		actor.slot = p_slot
+		actor.hat = p_hat
 		actor.tall = p_tall
 		actor.late = p_late
 		return actor

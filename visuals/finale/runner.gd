@@ -7,8 +7,7 @@ var way := Vector3.ZERO
 var view := VanRider.new()
 
 func _init(actor: FinaleStage.Actor) -> void:
-	view.slot = actor.slot
-	view.tall = actor.tall
+	view.act_as(actor)
 	add_child(view)
 
 func is_grounded() -> bool:

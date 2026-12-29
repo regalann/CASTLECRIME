@@ -143,7 +143,7 @@ func _post_guard(theme: CastleTheme) -> void:
 func _line_up(crew: Array[Actor]) -> void:
 	var order: Array[Actor] = []
 	for actor in crew:
-		order.append(Actor.make(actor.slot, minf(actor.tall, TALLEST)))
+		order.append(Actor.make(actor.slot, actor.hat, minf(actor.tall, TALLEST)))
 	order.sort_custom(func(a: Actor, b: Actor) -> bool: return a.tall > b.tall)
 	var wide := 0.0
 	for actor in order:

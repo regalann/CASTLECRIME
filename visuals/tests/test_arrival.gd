@@ -165,7 +165,7 @@ func test_the_whole_crew_comes_along() -> void:
 	for heights: Array in CREWS:
 		var crew: Array[FinaleStage.Actor] = []
 		for tall: float in heights:
-			crew.append(FinaleStage.Actor.make(crew.size(), tall))
+			crew.append(FinaleStage.Actor.make(crew.size(), crew.size(), tall))
 		var film := Arrival.new()
 		var theme := CastleThemes.for_day(1 + heights.size())
 		var cues: Array[StringName] = []

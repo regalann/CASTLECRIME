@@ -945,3 +945,27 @@ func test_effects_know_the_sound_cues() -> void:
 			known[hit[1]] = true
 	for cue: StringName in [&"emote/flap", &"emote/bagawk", &"emote/bass", &"emote/kick", &"emote/clap", &"emote/ting", &"emote/smack"]:
 		check("%s sesi artık yok" % cue, known.has(cue))
+
+func test_a_new_hat_arrives_in_a_puff() -> void:
+	var before := Net.players
+	Net.players = {7: NetPlayer.new(7, "Ada", 0)}
+	var friend: Node3D = (load("res://animation/thief_player.tscn") as PackedScene).instantiate()
+	friend.set(&"peer_id", 7)
+	add_child(friend)
+	await frames(2)
+	var swaps := HatSwaps.new()
+	add_child(swaps)
+	EventBus.lobby_changed.emit()
+	equal("şapkası değişmeyende efekt", swaps.get_child_count(), 0)
+	Net.players[7].hat = 2
+	EventBus.lobby_changed.emit()
+	var shown := swaps.get_child_count()
+	check("yeni şapkada efekt yok", shown > 0)
+	for effect: Node3D in swaps.get_children():
+		check("efekt başında değil: %s" % effect.global_position, absf(effect.global_position.y - Tuning.HEIGHT_BASE) < 0.4)
+	EventBus.lobby_changed.emit()
+	equal("aynı şapka yeniden efekt çıkarıyor", swaps.get_child_count(), shown)
+	Net.players[8] = NetPlayer.new(8, "Can", 1)
+	EventBus.lobby_changed.emit()
+	equal("yeni gelende efekt", swaps.get_child_count(), shown)
+	Net.players = before

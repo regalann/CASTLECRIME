@@ -65,8 +65,7 @@ func board(stage: Node3D, crew: Array[FinaleStage.Actor], haul: VanHaul = null) 
 		var rider := VanRider.new()
 		rider.mount = rig
 		rider.standing = actor == top
-		rider.slot = actor.slot
-		rider.tall = actor.tall
+		rider.act_as(actor)
 		seat.add_child(rider)
 		riders.append(rider)
 		seated += int(actor != top)

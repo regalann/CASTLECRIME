@@ -86,6 +86,7 @@ func _show_parts() -> void:
 	wheel.visible = not _paused
 	crew.visible = not _paused and not at_table()
 	cards.visible = not _paused and at_table()
+	cards.wheel_open = wheel.is_open()
 	for part: Control in [loot, candle, pockets]:
 		part.visible = not _paused and not in_hideout
 	hideout.visible = not _paused and in_hideout and not at_table()

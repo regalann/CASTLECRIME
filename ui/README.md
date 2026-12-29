@@ -12,7 +12,7 @@ Ana fikir: **her şey boyla ölçülür.** Yazılar hırsızların bacakları gi
 | Basılı tutulan iş | İpucunun altında "basılı tut" yazar, tuttukça harfler soldan sağa uzar |
 | Saklanınca | Kapağı aralama ve nefes tutma tuşları; tutunca kabarcıklar azalır. Sahip yaklaştıkça nefes yazısı kabarır, nefesi duyacak kadar yakınken kızarır. Kapağı tutunca yalnızca çarpma tuşu ve "Şimdi!" kalır |
 | Boy yetmeyince | Eksik ya da fazla santim: "40 CM DAHA LAZIM", 1 m'den fazlası metreyle. Birden çok arkadaş gerekiyorsa kaç kişi olduğu; 4,8 m'yi geçen deve kapıya sığmadığı söylenir |
-| Emote çarkı | Seçilen dilim uzar, iki komşusu ona boy verip kısalır; ortadaki baş seçime bakar. Resimleri yerel oyuncunun kazağı ve şapkasıyla çizilir. Seçimi kontroller yapar, çark yalnızca `emote_wheel_changed` sinyalini gösterir |
+| Emote çarkı | Seçilen dilim uzar, iki komşusu ona boy verip kısalır; ortadaki baş seçime bakar. Resimleri yerel oyuncunun kazağı ve şapkasıyla çizilir. Seçimi kontroller yapar, çark yalnızca `emote_wheel_changed` sinyalini gösterir. Kâğıt masasında açılınca ortadaki kâğıtlar ve yazılar çekilir, tık çarkındır |
 | Üste gezerken | Sağ altta ortak kasa: para kazandıkça altın kulesi uzar, harcayınca kısalır. Üstte gecenin şatosu ve hedefi. Durağın altında basamağı ve etkisi, şatonun hedefi ya da kamyonetteki yer yazar (`hideout_book.gd`) |
 | Kâğıt masasında | Pişti ve batak (`cards/`). Eli altta, oyuncular masadaki yerlerinde. Kâğıdın ortasındaki işaret sayısı kadar uzundur; vale hırsız, kız kedi, papaz şato sahibidir. Sırası gelenin yanındaki mum, masa onun yerine oynayana kadar erir |
 | Yolda | Ekip kamyonetin damında; şato kurulana kadar (`menu/travel_screen.gd`) |

@@ -49,15 +49,15 @@ func _ready() -> void:
 	lamp.rotation = Vector3(-0.7, 0.6, 0.0)
 	add_child(lamp)
 	for thief in _crew:
-		_pose(thief.slot)
+		_pose(thief.slot, thief.hat)
 	var text := Control.new()
 	text.material = StretchType.material()
 	text.draw.connect(_write.bind(text))
 	add_child(text)
 	RenderingServer.frame_post_draw.connect(_develop, CONNECT_ONE_SHOT)
 
-func _pose(slot: int) -> void:
-	var head := ThiefHead.make(ThiefView.HATS[slot % ThiefView.HATS.size()])
+func _pose(slot: int, hat: int) -> void:
+	var head := ThiefHead.make(ThiefView.HATS[hat % ThiefView.HATS.size()])
 	var pose := FACES[slot % FACES.size()]
 	head.position = Vector3((slot - (Tuning.MAX_PLAYERS - 1) / 2.0) * WIDE, NECK, 0.0)
 	head.rotation = Vector3(0.0, pose.w, pose.z)

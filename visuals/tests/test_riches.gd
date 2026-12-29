@@ -144,6 +144,11 @@ func test_posters_show_who_is_in_the_crew() -> void:
 	var printed := posters._shown
 	EventBus.lobby_changed.emit()
 	equal("aynı ekip yeniden basılmaz", posters._shown, printed)
+	Net.players[2].hat = 4
+	EventBus.lobby_changed.emit()
+	var sheet: WantedSheet = posters.find_children("*", "WantedSheet", true, false)[-1]
+	var hats := sheet.find_children("*", "ThiefHead", true, false).map(func(head: ThiefHead) -> String: return head.hat.scene_file_path.get_file().get_basename())
+	equal("afişteki başın şapkası askıdan seçilen", hats, [ThiefView.HATS[0], ThiefView.HATS[4], ThiefView.HATS[2]])
 	Net.players.erase(3)
 	EventBus.lobby_changed.emit()
 	for node in posters._nodes:
