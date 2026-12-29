@@ -91,7 +91,7 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 func _on_heist_time(seconds_left: int) -> void:
 	var day := _arriving
 	_arriving = 0
-	if day == 0 or _visited.has(day) or seconds_left < Tuning.HEIST_TIME - FRESH:
+	if day == 0 or _visited.has(day) or seconds_left < DayRules.heist_time(day) - FRESH:
 		return
 	var castle := _find_castle()
 	if castle:

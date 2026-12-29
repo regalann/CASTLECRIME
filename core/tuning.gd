@@ -82,6 +82,6 @@ const HIDE_MAX: Dictionary[StringName, float] = {
 }
 
 # Gün
-const HEIST_TIME := 600.0        # sn
+const HEIST_TIME := 600.0        # sn, ilk bölümde; sonrakiler DayRules.heist_time ile kısalır
 const QUOTA_FIRST_DAY := 1000
 const QUOTA_GROWTH := 1.35

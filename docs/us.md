@@ -60,7 +60,7 @@ Aletler kullandıkça biter: süt 40, mısır 40, bisküvi 60, bez 60, balık 80
 | Şato | İstediği | Nerede |
 |---|---|---|
 | 4. Portreler Köşkü | Mühürlü davetiye | Kaz Malikânesi |
-| 6. Korsan Kalesi | Hazine haritası | Portreler Köşkü |
+| 6. Korsan Kalesi | Korsan haritası | Portreler Köşkü |
 | 7. Buz Şatosu | Kar zinciri | Atölye tezgâhı, 1.500 |
 | 10. Ejderha Şatosu | Üç parçalı anahtar | 7, 8 ve 9. şatolar |
 
@@ -71,7 +71,8 @@ Aletler kullandıkça biter: süt 40, mısır 40, bisküvi 60, bez 60, balık 80
 - **Pişti** 2-4, **batak** 4 kişiliktir. Boş kalan sandalyelere değirmenin misafirleri oturur (Miskin Kedi, kaz): iki kişi de batak oynayabilir.
 - **Dart** tahtasına gerçek bir ok atılır. Atış çizgisi yerdedir; boy vermek serbesttir, dev olan tahtaya uzanabilir ama eli ağırdır.
 - Oyun sürerken üs beklemez: şoför kapısı her zaman çalışır, yarım kalan oyun sayılmaz.
-- Kâğıtların kuralları `rules/cards/` içindedir ve ağdan habersizdir: host oynatır. Bir oyuncunun eli yalnızca kendisine gönderilir.
+- **Kâğıt masası** `World/CardTable` düğümüdür (`rules/cards/card_table.gd`): sandalyeler, sıra, misafirler ve ağ onun içindedir. Host oynatır, bir oyuncunun eli yalnızca kendisine gönderilir. Sandalye `ask(&"sit", yer)` ve `ask(&"stand")`, ekran `ask(&"pisti")`, `ask(&"batak")` ve `ask(&"play", hamle)` çağırır; `changed` gelince `view` çizilir. Kâğıt 0-51 arası bir sayıdır (`Cards.suit`, `Cards.rank`).
+- 30 saniye oynamayanın yerine masa oynar. Oyunun ortasında kalkanın elini bir misafir sürdürür.
 
 ## 6. Zorluk
 
@@ -89,7 +90,7 @@ Aletler kullandıkça biter: süt 40, mısır 40, bisküvi 60, bez 60, balık 80
 - Sahibin bir uyanışı 90 saniye alır. Bu yüzden zorluk hedefi büyütmekten değil, gürültünün bedelinden gelir.
 - Bunlar en iyi hâldir, gerçek oyuncunun süresi değildir. Fiyatlar ve hedefler gerçek ekiple oynanmadan ince ayarlanmaz (bölüm 8, 3. adım).
 
-Uygulananlar: hafif uyuyan sahip (bölüm 3), kefalet (bölüm 2). Sıradaki: süre bölümden bölüme kısalır (10, 9, 8 dakika).
+Uygulananlar: soygun bölümden bölüme kısalır (10, 9, 8 dakika), soyulmuş şatonun sahibi hafif uyur (bölüm 3), kaybeden kefalet öder (bölüm 2).
 
 **Usta işi, daha kodda yok:** her şatonun üç mührü vardır: sahibi hiç uyandırmadan, bütün ganimeti alarak, sürenin yarısında. Geçmek için gerekmez, haritadaki makette yanar. Şatoyu geçmek orta, üç mührünü toplamak zordur; geçilen şatoya dönmenin nedeni budur.
 
@@ -107,6 +108,8 @@ Uygulananlar: hafif uyuyan sahip (bölüm 3), kefalet (bölüm 2). Sıradaki: s�
 `Interactable.perform()` zaten host'ta çalıştığı için istek sinyalleri ağdan geçmez. İstekler yalnızca `LOBBY`'de işler; parası, yeri ya da izni olmayan istek sessizce yok sayılır, yazıyı durak kendisi gösterir.
 
 **Durak noktaları:** değirmen `levels/castles/hideout.tscn` sahnesidir ve bir `Level`'dir; kamyoneti, doğma yerleri ve çıkışı şatodakinin aynısıdır. Her durak `LevelMarker.Kind.STATION` türünde bir noktadır, `+Z` oyuncunun durduğu yana bakar. `tag` alanı: `map`, `bench`, `rack`, `dart`, `cards`, `trophies`, `hats`. Üstündeki eşyaları (maketler, geliştirmeler, aletler) `etkilesim` noktanın çevresine dizer; plan yalnızca yerini ve boş alanını verir.
+
+**Götürülen aletler** kamyonetin yanındaki küçük rafta durur; orada E'ye basınca geri konur. Alet başına bir kez harcanır: yem yere konunca, örtü asılınca, ıslak bez siste ilk kez koruyunca. Örtü o gece geri alınabilir ama ertesi geceye kalmaz; şatoda unutulan alet harcanmış sayılmaz.
 
 **Anahtar:** `CastleLoader.hideout_scene`. Boşken oyun eskisi gibidir (lobi ekranı, `TRAVEL` yok). Sahne verilince her şey değişir, bu yüzden en son yazılır.
 

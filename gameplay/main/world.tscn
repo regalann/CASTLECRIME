@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://gameplay/main/world.gd" id="1"]
 [ext_resource type="Script" path="res://rules/castle_loader.gd" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://gameplay/humming.gd" id="8"]
 [ext_resource type="PackedScene" path="res://ai/creatures.tscn" id="9"]
 [ext_resource type="Script" path="res://interact/interaction.gd" id="10"]
+[ext_resource type="Script" path="res://rules/cards/card_table.gd" id="11"]
 
 [node name="World" type="Node3D"]
 script = ExtResource("1")
@@ -20,6 +21,9 @@ script = ExtResource("2")
 [node name="Director" type="Node" parent="." node_paths=PackedStringArray("castles")]
 script = ExtResource("3")
 castles = NodePath("../Castles")
+
+[node name="CardTable" type="Node" parent="."]
+script = ExtResource("11")
 
 [node name="HeightTransfer" type="Node" parent="."]
 script = ExtResource("4")

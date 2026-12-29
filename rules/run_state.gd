@@ -85,7 +85,7 @@ func advance() -> bool:
 		Phase.LOBBY, Phase.TRAVEL:
 			_clear_day()
 			_players_at_start = _counted
-			time_left = Tuning.HEIST_TIME
+			time_left = DayRules.heist_time(day)
 			phase = Phase.HEIST
 		Phase.HEIST:
 			if not quota_met():

@@ -11,6 +11,7 @@ Oyun sahnesine iki düğüm konur, gerisi `EventBus` üzerinden yürür:
 | `castle_loader.gd` | Üssü ve günün şatosunu kurar |
 | `run_state.gd` | Evreler, açık şatolar, hedef, toplam, zindan |
 | `hideout.gd` | Üssün kasası, geliştirmeleri, geceye alınan aletler ([docs/us.md](../docs/us.md)); fiyatlar `core/hideout_catalog.gd` |
+| `cards/` | Üsteki pişti ve batak: `CardTable` masayı ve ağı, `Pisti` ile `Batak` kuralları yürütür |
 | `castle_clock.gd` | Çan, gelgit, rüzgâr, asker müziği ve horlamanın zamanı |
 | `noise_meter.gd` | Gürültü sayacı |
 | `save_store.gd` | `user://save.json` kaydı |
