@@ -53,6 +53,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 47 | `etkilesim` | düzeltildi (PR 221) | `test_pranks_net` GitHub'da bir kez "Couldn't create an ENet host" ile kaldı: test, ağ kapısını Linux'un kendi dağıttığı aralıktan boş mu diye bakmadan seçiyordu. | GitHub'daki "Testler" koşusu |
 | 48 | `ag` | düzeltildi (PR 235) | Yavaş bilgisayar art arda iki kez 25 sn donunca (sonuç ekranında giren arkadaş önce biten şatoyu, sonra üssü ilk kez çizer) oyunu yeniden akar, ama güvenilir haberler iki yönde de 47-50 sn daha gelmez: üsse vardığı, yaptıkları ve ona yapılanlar gecikir. Host o sırada onun gecikmesini 8-13 sn ölçer. `c08866b`de de vardı. | `tests/trial.sh 1 --slow=25 --rejoin --players=2 --nights=2 --time=3` |
 | 49 | `etkilesim` | açık | `test_hats_from_the_rack` odayı oyunun sabit kapısında (24565) açar. Aynı bilgisayarda oda kurmuş bir oyun açıksa "Couldn't create an ENet host" ile kalır; öteki testler `NetTestLink.free_port()` ister. | Oyunda oda kurup `tests/run.sh test_hideout_stations` |
+| 50 | `ag` | düzeltildi (PR 240) | Steam eklentisi kendiliğinden 4 kanal açıyor, oyun 5 kullanıyor. Hayvanların yeri bu yüzden 0. kanaldan gidiyor, eklenti her pakette uyarı basıyordu: iki oyuncuda 12 saniyede 156 uyarı. | Steam'li oyunda soyguna çıkıp kayda bakmak |
 
 ## Elle yapılan denemeler
 
@@ -123,5 +124,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | `c08866b` | Yavaş bilgisayar (`--slow=20 --nights=2`): üssü ve şatoyu ilk kez çizerken 20 sn donmak | Hata yok, kimse düşmedi. |
 | 29 Aralık | `c08866b` | Kötü internet ve düşüp dönmek (`8 --bad-net --rejoin --nights=2 --talk --hideout`), yoldayken dönmek (`5 --rejoin --nights=2`), bağlantının yolda ve soygunda 8 sn kesilmesi (`2 --outage=8 --nights=3`) | Hata yok, makineler aynı. |
 | 29 Aralık | PR 235 (`194bce6`) | Bağlantı donma sırasında ayrı iş parçacığında: `1 --slow=25 --rejoin --players=2 --nights=2 --time=3`, `1 --nights=12 --wins --talk`, `2 --outage=8 --nights=3`, `8 --bad-net --rejoin --nights=2 --talk --hideout`, `--keys --homes` | Hepsi 0 bozuk; tuşlarla 74 işin hepsi oldu, 4765 paketten hiçbiri ev yönlendiricisinin kapasitesini aşmadı. |
+| 29 Aralık | PR 237 (`e700d7c`) | Modemin kapısını oyun açıyor: UPnP'li gerçek modem yazılımının (`miniupnpd`) arkasındaki oda, başka bir modemin arkasındaki arkadaş; oda kapanması, oyunun çökmesi, UPnP'siz modem; `--keys --homes` | Arkadaş yalnızca internet adresiyle girdi, birlikte soyguna çıktılar. Oda kapanınca kapı da kapandı, çökünce yeniden kurulan oda açıldı, UPnP yokken nedeni 8 sn'de yazıldı. |
+| 29 Aralık | PR 238 + PR 240'ın ayarı | Gerçek GodotSteam 4.24 eklentisi, altında sahte bir Steam kitaplığı (45 ms gecikme, %2 kayıp): oda listesi, `1 --players=5 --talk --hideout`, `5 --players=3 --rejoin --nights=2 --talk --hideout`, `1 --slow=20 --players=3 --nights=2`, odayı kuranın çökmesi, çıkıp dönmek | Hepsi 0 bozuk. Çöken odadan arkadaş 10 sn'de menüye döndü; çıkıp dönen 3 sn'de içerideydi, boyu durdu. Gerçek Steam denenmedi. Dört kanal sorunu (50) burada çıktı. |
 
-Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
+Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, gerçek bir ev modemi, gerçek Steam, gerçek ekran kartı.
