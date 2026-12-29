@@ -2,7 +2,7 @@ extends TestCase
 ## Üs: harita masası, tezgâh, alet rafı, kamyonetin yanındaki aletler ve yola çıkmak.
 
 const ACTIONS: Array[StringName] = [&"hideout_castle_requested", &"hideout_upgrade_requested", &"hideout_tool_requested",
-		&"phase_advance_requested"]
+		&"phase_advance_requested", &"hat_requested"]
 
 var stage: HeistStage
 var hub: Interaction
@@ -69,7 +69,7 @@ func test_open_in_the_hideout_only() -> void:
 func test_every_size_reaches_everything() -> void:
 	await _open({ "tools": [&"milk", &"milk", &"milk", &"milk", &"milk"], "upgrades": { &"tool_rack": 3 } })
 	var keys: Array[StringName] = []
-	for row: Array in [["map", Castles.LIST.size()], ["bench", HideoutCatalog.UPGRADES.size()], ["rack", HideoutCatalog.TOOLS.size()], ["packed", 5]]:
+	for row: Array in [["map", Castles.LIST.size()], ["bench", HideoutCatalog.UPGRADES.size()], ["rack", HideoutCatalog.TOOLS.size()], ["packed", 5], ["hats", 5]]:
 		for i: int in row[1]:
 			keys.append(StringName("%s:%d" % [row[0], i + (0 if row[0] == "packed" else 1)]))
 	for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_BASE, HeightRules.tallest_possible(Tuning.MAX_PLAYERS)]:
@@ -136,6 +136,18 @@ func test_rack_fills_the_van() -> void:
 	_tell({ "money": 540, "tools": [&"corn"], "upgrades": { &"tool_rack": 1 } })
 	equal("öteki öne kayar", [hub.thing(&"packed:0").tag, hub.thing(&"packed:1").tag], [&"corn", &""])
 
+func test_hats_from_the_rack() -> void:
+	Net.host("Host")
+	await _open()
+	equal("kendi şapkası önerilmez", [Net.players[1].hat, stage.offer_for(me, &"hats:1")], [0, null])
+	equal("ötekiler askıda", await _look(&"hats:3"), [&"hats:3", InteractOffer.WEAR, 0, &""])
+	equal("istenir", _press(&"hats:3"), [[&"hat_requested", 1, 2]])
+	equal("takıldı", Net.players[1].hat, 2)
+	check("artık önerilmez", stage.offer_for(me, &"hats:3") == null)
+	check("askı eksilmez", (hub.thing(&"hats:3") as Node3D).is_visible_in_tree())
+	equal("eskisi yine takılır", await _look(&"hats:1"), [&"hats:1", InteractOffer.WEAR, 0, &""])
+	Net.leave()
+
 func test_drivers_door_leaves() -> void:
 	await _open()
 	var door := hub.thing(&"van_door")
@@ -154,6 +166,8 @@ func test_texts_are_in_both_languages() -> void:
 		for id in HideoutCatalog.UPGRADES:
 			var key := "UPGRADE_" + String(id).to_upper()
 			check("%s.po içinde %s yok" % [code, key], texts.get_message_list().has(key))
+		for hat in ThiefView.HATS:
+			check("%s.po içinde %s yok" % [code, hat], texts.get_message_list().has(hat.to_upper()))
 		for day in HideoutCatalog.ENTRY:
 			for tag: StringName in HideoutCatalog.ENTRY[day]:
 				var needs := "BLOCK_NEEDS_" + String(tag).to_upper()

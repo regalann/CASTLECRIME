@@ -15,6 +15,7 @@ var obstacles := Obstacles.new()
 var pranks := Pranks.new()
 var stations := Stations.new()
 var seats := CardSeats.new()
+var darts := Darts.new()
 
 ## Kurulu şatonun günü, üste Castles.HIDEOUT; kurulmadan önce NOTHING.
 var day := NOTHING
@@ -31,7 +32,7 @@ func _ready() -> void:
 	_holder.name = "Things"
 	add_child(_holder)
 	for part: Array in [[items, "Items"], [hiding, "Hiding"], [jail, "Jail"], [input, "Input"],
-			[obstacles, "Obstacles"], [pranks, "Pranks"], [stations, "Stations"], [seats, "Seats"]]:
+			[obstacles, "Obstacles"], [pranks, "Pranks"], [stations, "Stations"], [seats, "Seats"], [darts, "Darts"]]:
 		part[0].name = part[1]
 		part[0].hub = self
 		add_child(part[0])
@@ -96,6 +97,7 @@ func _remove_things() -> void:
 	obstacles.clear()
 	stations.clear()
 	seats.clear()
+	darts.clear()
 	for thing: Interactable in _things.values():
 		thing.queue_free()
 	_things.clear()
@@ -266,6 +268,9 @@ func _can_use_hands(peer_id: int) -> bool:
 func _use(peer_id: int, look: Vector3, slack: float) -> void:
 	if not _can_use_hands(peer_id):
 		return
+	if darts.thrower == peer_id:
+		darts.throw(peer_id, look)
+		return
 	var item := items.active_item(peer_id)
 	if item and item.is_bait():
 		items.place_bait(peer_id)
@@ -309,6 +314,7 @@ func _ask_everything(for_day: int) -> void:
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
 	stations.send_packed_to(peer_id)
+	darts.send_to(peer_id)
 	items.send_all_to(peer_id)
 	for t: Interactable in _things.values():
 		if t.state != t.first_state:

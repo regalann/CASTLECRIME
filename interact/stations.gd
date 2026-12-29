@@ -53,8 +53,16 @@ func build() -> void:
 			&"rack":
 				var tags := HideoutCatalog.TOOLS.keys()
 				_lay(marker, tags.size(), tags.size(), func(i: int) -> StationPiece: return RackPiece.new(tags[i]))
+			&"hats":
+				_lay(marker, ThiefView.HATS.size(), 3, func(i: int) -> StationPiece: return HatPiece.new(i))
 			&"cards":
 				hub.seats.build(marker)
+			&"dart":
+				hub.darts.build(marker)
+			&"scores":
+				var board := ScoreBoard.new()
+				board.hub = hub
+				marker.model.find_child("text", true, false).add_child(board)
 	var places := _hang_shelf()
 	for i in places.size():
 		_put(StringName("packed:%d" % i), PackedPiece.new(i), places[i])

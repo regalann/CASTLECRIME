@@ -48,7 +48,8 @@ func _physics_process(delta: float) -> void:
 	var best := best_offer(body, _rig.camera.global_position, _rig.look_direction())
 	aimed = best[0]
 	_show(best[1])
-	var empty_handed := hub.items.active_item(body.peer_id) == null and not hub.is_settled(body.peer_id)
+	var empty_handed := hub.items.active_item(body.peer_id) == null and not hub.is_settled(body.peer_id) \
+			and hub.darts.thrower != body.peer_id
 	_show_friend(hub.pranks.target_of(body, _rig.look_direction()) if empty_handed else null)
 	_read_keys(body, best[0], best[1], delta)
 

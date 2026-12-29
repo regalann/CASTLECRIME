@@ -5,6 +5,8 @@ extends Node
 
 const TURN := deg_to_rad(110.0) # başın iki yana dönüşü
 const LEAN_SPEED := 9.0         # /sn, gözün yerine oturması
+const GLANCE_DOWN := 0.65       # otururken bakışın yüzlerden (0) masanın ortasına (1) eğikliği
+const TRICK_REACH := 0.17       # m, batakta herkesin kâğıdı ortanın kendine bakan yanına konur
 
 var hub: Interaction
 var _table: CardTable
@@ -13,6 +15,7 @@ var _places: Array[Transform3D] = []           # sandalye -> yerdeki yeri, +Z ma
 var _seated: Dictionary[int, PlayerBody] = {}  # oturtulmuş gövdeler
 var _came_from: Dictionary[int, Vector3] = {}  # yalnızca host
 var _cards: Dictionary[int, int] = {}          # oyuncu -> elinde görünen kâğıt
+var _guests: Dictionary[int, CardGuest] = {}   # sandalye -> oturan misafir hayvan
 
 func _ready() -> void:
 	EventBus.player_left.connect(func(id: int) -> void:
@@ -22,6 +25,7 @@ func _ready() -> void:
 ## Yola çıkıldı ya da üs yeniden kurulacak: herkes ayakta.
 func clear() -> void:
 	_places.clear()
+	_seat_guests()
 	for id: int in _seated.keys():
 		_rise(id)
 	_came_from.clear()
@@ -86,6 +90,7 @@ func _physics_process(delta: float) -> void:
 			_settle(id, _places[chair])
 	for id in _seated:
 		_show_cards(id)
+	_seat_guests()
 	var me := hub.input.local_body()
 	if me and _seated.has(me.peer_id):
 		_look_over_the_table(me, delta)
@@ -102,11 +107,16 @@ func _settle(peer_id: int, place: Transform3D) -> void:
 	var facing := place.basis.get_euler().y + PI
 	if body.is_multiplayer_authority():
 		body.rotation.y = facing
-	if hub.input.local_body() == body:
-		hub.input.rig().tuck_in(facing, TURN)
 	var view := hub.items.view_of(peer_id)
 	if view:
 		view.sit_on(place.translated_local(Vector3.UP * SeatPose.SEAT))
+	if hub.input.local_body() == body:
+		hub.input.rig().tuck_in(facing, TURN, _down_to_table(view) if view else 0.0, true)
+
+## Bakış, karşıdakinin yüzüyle masanın ortası arasında başlar; ikisi de ekranda kalır.
+func _down_to_table(view: ThiefView) -> float:
+	var to := _middle - view.seated_eye()
+	return atan2(to.y, Vector2(to.x, to.z).length()) * GLANCE_DOWN
 
 func _rise(peer_id: int) -> void:
 	var body := _seated[peer_id]
@@ -123,20 +133,49 @@ func _rise(peer_id: int) -> void:
 	if view:
 		view.stand_up()
 
+## Boş sandalyelerin misafirleri: oyun sürerken gelir, dağılınca giderler.
+func _seat_guests() -> void:
+	for chair: int in _guests.keys():
+		if chair >= _places.size() or sitter(chair) != CardTable.GUEST:
+			_guests[chair].queue_free()
+			_guests.erase(chair)
+	for chair in _places.size():
+		if sitter(chair) != CardTable.GUEST:
+			continue
+		if not _guests.has(chair):
+			_guests[chair] = CardGuest.new(chair)
+			add_child(_guests[chair])
+			_guests[chair].global_transform = _places[chair]
+		var guest := _guests[chair]
+		var count := _count_of(chair)
+		if count < guest.held():
+			guest.reach_to(_drop_point(chair))
+		guest.hold_cards(count)
+
+## Sandalyedekinin elindeki kâğıt sayısı; oyun yoksa 0.
+func _count_of(chair: int) -> int:
+	var player: int = _table.view.get("chairs", []).find(chair)
+	return _table.view.counts[player] if player >= 0 else 0
+
+## Attığı kâğıdın konduğu yer: piştide ortadaki deste.
+func _drop_point(chair: int) -> Vector3:
+	var out := TRICK_REACH if _table.view.get("game") == &"batak" else 0.0
+	return _middle + Vector3.UP * 0.05 - _places[chair].basis.z * out
+
 ## Elindeki yelpaze; kâğıt atınca kolu masanın ortasına uzanır.
 func _show_cards(peer_id: int) -> void:
 	var view := hub.items.view_of(peer_id)
 	if view == null:
 		return
-	var player: int = _table.view.get("chairs", []).find(chair_of(peer_id))
-	var count: int = _table.view.counts[player] if player >= 0 else 0
+	var chair := chair_of(peer_id)
+	var count := _count_of(chair)
 	var before: int = _cards.get(peer_id, 0)
 	if count == before:
 		return
 	_cards[peer_id] = count
 	view.hold_cards(count)
 	if count < before:
-		view.reach_to(_middle + Vector3.UP * 0.05)
+		view.reach_to(_drop_point(chair))
 
 ## Göz oturan modelin gözündedir; boyu değişirse onunla gider.
 func _look_over_the_table(body: PlayerBody, delta: float) -> void:

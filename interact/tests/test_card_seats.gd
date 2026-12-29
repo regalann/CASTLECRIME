@@ -49,7 +49,10 @@ func test_every_size_sits_and_sees_the_table() -> void:
 			await frames(90)
 			var sight := rig.camera.global_position
 			check("%.2f m: göz masanın üstünde (%.2f m)" % [height, sight.y], sight.y > 0.95 and sight.y < 4.4)
-			check("masaya bakıyor", rig.look_direction().dot(_chair(chair).direction_to(_middle())) > 0.9)
+			var look := rig.look_direction()
+			var ahead := Vector2(look.x, look.z).angle_to(Vector2(_middle().x - _chair(chair).x, _middle().z - _chair(chair).z))
+			check("masaya bakıyor", absf(ahead) < 0.4 and look.y < 0.0)
+			check("kendi ellerini görür", me.visible)
 			var up := hub.input.best_offer(me, sight, rig.look_direction())
 			equal("kalkmak önerilir", [up[0], (up[1] as InteractOffer).action], [_key(chair), InteractOffer.STAND])
 			hub.request_interact(1, _key(chair))
@@ -98,3 +101,18 @@ func test_player_who_leaves_frees_the_chair() -> void:
 	equal("boşaldı", stage.cards.view.seats, [0, 0, 0, 0])
 	await _sit(me, 3)
 	equal("başkası oturur", hub.seats.chair_of(1), 3)
+
+func test_guests_sit_on_the_empty_chairs() -> void:
+	stage.cards.answer(1, &"sit", 0)
+	await frames(3)
+	check("oyun başlamadan misafir yok", hub.seats._guests.is_empty())
+	stage.cards.answer(1, &"batak")
+	await frames(3)
+	equal("üç boş sandalyede misafir", hub.seats._guests.keys(), [1, 2, 3])
+	for chair in [1, 2, 3]:
+		var guest: CardGuest = hub.seats._guests[chair]
+		check("%d. sandalyede oturur" % chair, guest.global_position.distance_to(_chair(chair)) < 0.05)
+		equal("on üç kâğıdı var", guest.held(), 13)
+	stage.cards.answer(1, &"stand")
+	await frames(3)
+	check("masa dağılınca giderler", hub.seats._guests.is_empty())
