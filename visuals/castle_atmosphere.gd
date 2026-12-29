@@ -53,6 +53,10 @@ var _frames := FrameWatch.new()
 var _alarm_target := 0.0
 ## Şatoya bağlı olan her şey; şato değişince birlikte silinir.
 var _dressing: Node3D
+var _trophies: Trophies
+var _shopping: ShoppingSparks
+## Son `hideout_changed`; şatodayken de durur.
+var _hideout := {}
 
 func _ready() -> void:
 	add_to_group(GROUP)
@@ -62,7 +66,8 @@ func _ready() -> void:
 	add_child(air)
 	EventBus.castle_ready.connect(_on_castle_ready)
 	EventBus.phase_changed.connect(_on_phase_changed)
-	EventBus.session_ended.connect(func(_reason: StringName) -> void: undress())
+	EventBus.session_ended.connect(_on_session_ended)
+	EventBus.hideout_changed.connect(_on_hideout_changed)
 	EventBus.owner_state_changed.connect(func(state: EventBus.OwnerState) -> void: _alarm_target = ALARM[state])
 	EventBus.heist_time_changed.connect(_on_heist_time)
 	if theme == null:
@@ -92,6 +97,18 @@ func _paint_doors() -> void:
 	for leaf: MeshInstance3D in get_tree().root.find_children(VoiceDoorBack.LEAF, "MeshInstance3D", true, false):
 		VoiceDoorBack.fit(leaf, theme.wood)
 
+func _on_session_ended(_reason: StringName) -> void:
+	undress()
+	_hideout = {}
+	Trophies.seen = -1
+
+## Üssün hâli evre değişirken, üs daha kurulmadan gelir; o yüzden saklanır.
+func _on_hideout_changed(state: Dictionary) -> void:
+	_hideout = state
+	if _trophies:
+		_trophies.show_state(state)
+		_shopping.show_state(state, false)
+
 ## Yeni günde şato baştan kurulur; eskisinin ışıkları boşlukta asılı kalmasın.
 func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
 	if phase == EventBus.Phase.LOBBY:
@@ -111,6 +128,8 @@ func undress() -> void:
 	lights = null
 	zones = null
 	skyline = null
+	_trophies = null
+	_shopping = null
 	air.alarm = 0.0
 	_alarm_target = 0.0
 
@@ -169,8 +188,15 @@ func _furnish(castle: Level) -> void:
 
 ## Üs şato değildir: kulesi, hazinesi, zindanı yoktur; dışını değirmen ve kır tamamlar.
 func _furnish_hideout(castle: Level) -> void:
-	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), Cobwebs.new(), CeilingHangings.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), ShootingStars.new(), MillHouse.new(), FairyLights.new(), Countryside.new()])
+	var country := Countryside.new()
+	_trophies = Trophies.new()
+	_shopping = ShoppingSparks.new()
+	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), Cobwebs.new(), CeilingHangings.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), ShootingStars.new(), MillHouse.new(), FairyLights.new(), TableCards.new(), DartHits.new(), _trophies, _shopping, country])
 	_let_live(castle, null)
+	if _hideout:
+		country.show_castle(_hideout.get("castle", 0))
+		_trophies.show_state(_hideout)
+		_shopping.show_state(_hideout, true)
 
 func _put(castle: Level, parts: Array[Node3D]) -> void:
 	for part in parts:

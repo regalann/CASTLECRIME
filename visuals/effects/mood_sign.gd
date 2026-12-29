@@ -63,13 +63,13 @@ func _show() -> void:
 		_stream = null
 	_symbol.visible = mood in [Mood.CURIOUS, Mood.ANGRY]
 	match mood:
-		Mood.CURIOUS: _symbol.mesh = _letter("?")
-		Mood.ANGRY: _symbol.mesh = _letter("!")
-		Mood.SLEEP: _stream = _rising(_letter("Z"), 3, 2.6, 0.32)
+		Mood.CURIOUS: _symbol.mesh = letter("?")
+		Mood.ANGRY: _symbol.mesh = letter("!")
+		Mood.SLEEP: _stream = _rising(letter("Z"), 3, 2.6, 0.32)
 		Mood.HAPPY: _stream = _rising(Particles.heart_mesh(size * 0.32), 4, 1.6, 0.5)
 		Mood.SCARED: _stream = _drops()
 		Mood.LAUGH:
-			_stream = _rising(_letter("HA"), 4, LAUGH_TIME, 1.3, 30.0)
+			_stream = _rising(letter("HA"), 4, LAUGH_TIME, 1.3, 30.0)
 			_stream.one_shot = true
 	if _symbol.visible:
 		_symbol.material_override = _outlined(COLORS[mood])
@@ -134,7 +134,7 @@ static func _outlined(color: Color) -> StandardMaterial3D:
 		return paint)
 
 ## 1 m boyunda, kalınlığı olan harf.
-static func _letter(text: String) -> TextMesh:
+static func letter(text: String) -> TextMesh:
 	if not _letters.has(text):
 		var mesh := TextMesh.new()
 		mesh.text = text

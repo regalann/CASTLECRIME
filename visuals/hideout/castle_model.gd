@@ -56,7 +56,7 @@ func show_state(state: Dictionary, sudden: bool) -> void:
 	var open: int = state.get("open", 1)
 	# Kapısı eşya isteyen şatonun sırası gelmiştir ama daha açılmaz: örtüsünün önünde asma kilit durur.
 	var barred: bool = day == open and not (state.get("needs", []) as Array).is_empty()
-	robbed = day < open
+	robbed = day <= Trophies.passed(state)
 	_lock.visible = barred
 	var was_covered := look == Look.COVERED
 	look = Look.COVERED if day > open or barred else (Look.CHOSEN if day == state.get("castle", 0) else Look.OPEN)

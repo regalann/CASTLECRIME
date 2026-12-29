@@ -1,7 +1,7 @@
 class_name LivingPieces
 extends Node3D
 ## Şatodaki modellere can verir: dişliler döner, sarkaç sallanır, kule saati soygunun kalanını gösterir, kazan köpürür,
-## şamdan yanar. Modelleri dosya adından tanır; nereye konduklarını seviye planı bilir.
+## şamdan yanar, değirmen un öğütür. Modelleri dosya adından tanır; nereye konduklarını seviye planı bilir.
 ## Dönen parçalar gölge düşürmez: kıpırdayan gölge, yakınındaki ışıkların gölgesini her karede baştan çizdirir.
 
 ## Dişli modelleri ve dişli tezgâhının parçaları: [diş sayısı, dişlerin birbirine değdiği yarıçap (m)].
@@ -23,6 +23,9 @@ const MILLWORK: Dictionary[StringName, Array] = {
 const BREWS: Array[Color] = [Color("7dff4a"), Color("c46bff"), Color("ff8a3c"), Color("4affd2")]
 const STEAM := Color(0.92, 0.95, 1.0, 0.30)
 const SMOKE := Color(0.80, 0.80, 0.84, 0.45)
+const FLOUR := Color("f6eedd")
+const GRAIN := Color("e0ab45")
+const NOTE := Color("ffe27a")
 
 class Gear:
 	var node: Node3D
@@ -97,6 +100,12 @@ func setup(castle: Node3D, lights: CastleLights) -> void:
 					if turning:
 						_still_shadow(turning)
 						_millwork[turning] = MILLWORK[part]
+				if model == &"millstones":
+					_pour(piece, Vector3(0.0, 1.38, -0.08), 0.3, GRAIN)
+					_pour(piece, Vector3(0.0, 0.49, 0.86), 0.1, FLOUR)
+					_rise(piece, Vector3(0.0, 0.42, 0.95), 4, 0.36, Color(FLOUR, 0.22), 0.14, 0.12)
+			&"radio":
+				_sing(piece, Vector3(0.0, 0.45, 0.1))
 			&"getaway_van":
 				var van := VanBody.new()
 				add_child(van)
@@ -167,15 +176,42 @@ func _boil(cauldron: Node3D) -> void:
 	_attach(bubbles, cauldron, Vector3(0, 0.98, 0))
 
 ## Yükselip dağılan duman veya buğu. `spread` çıktığı ağzın yarıçapıdır.
-func _rise(piece: Node3D, at: Vector3, amount: int, size: float, color: Color, spread: float) -> void:
+func _rise(piece: Node3D, at: Vector3, amount: int, size: float, color: Color, spread: float, speed := 0.5) -> void:
 	var puffs := Particles.smoke(amount, 2.8, size, color)
 	var m: ParticleProcessMaterial = puffs.process_material
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	m.emission_sphere_radius = spread
 	m.spread = 12.0
-	m.initial_velocity_min = 0.25
-	m.initial_velocity_max = 0.5
+	m.initial_velocity_min = speed * 0.5
+	m.initial_velocity_max = speed
 	_attach(puffs, piece, at)
+
+## Oluktan `fall` metre aşağıya akan un ya da buğday.
+func _pour(piece: Node3D, at: Vector3, fall: float, color: Color) -> void:
+	var p := Particles.make(14, sqrt(fall / 4.9), Particles.box_mesh(0.016), color)
+	p.material_override = Particles.matte(color)
+	var m: ParticleProcessMaterial = p.process_material
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(0.045, 0.005, 0.02)
+	m.gravity = Vector3.DOWN * 9.8
+	_attach(p, piece, at)
+
+## Çalan radyodan ara ara süzülen notalar.
+func _sing(piece: Node3D, at: Vector3) -> void:
+	var notes := Particles.make(2, 2.8, Particles.note_mesh(), NOTE)
+	var m: ParticleProcessMaterial = notes.process_material
+	m.direction = Vector3(0.35, 1.0, 0.35)
+	m.spread = 22.0
+	m.initial_velocity_min = 0.22
+	m.initial_velocity_max = 0.38
+	m.gravity = Vector3.ZERO
+	m.angle_min = -14.0
+	m.angle_max = 14.0
+	m.scale_min = 0.13
+	m.scale_max = 0.18
+	notes.material_override = Particles.ink(NOTE, MouthEffects.OWN_NOTES)
+	notes.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD
+	_attach(notes, piece, at)
 
 func _glitter(piece: Node3D, half: Vector3, amount: int) -> void:
 	var stars := Particles.make(amount, 0.9, Particles.star_mesh(0.08), Color("ffe27a"))

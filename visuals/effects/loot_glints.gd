@@ -12,6 +12,11 @@ const MAX := 96
 ## Göz hizasından bu kadar yukarıdaki eşya, aşağıdan fark edilsin diye sürekli hale taşır.
 const HIGH_ABOVE := 2.0          # m
 const HALO_FADE := 1.0           # m, halenin belirdiği yükseklik aralığı
+## Bir şatonun kapısını açan özel eşya her yükseklikte hale taşır, çevresinde de yıldızlar döner.
+const RARE_HALO := 0.8
+const ORBITERS := 3
+const ORBIT := 0.34              # m
+const ORBIT_TIME := 3.2          # sn
 
 class Spark:
 	var item: Node3D
@@ -20,6 +25,7 @@ class Spark:
 	var offset := Vector3.ZERO
 	var phase := randf()
 
+var _time := 0.0
 var _sparks: Dictionary[Node3D, Spark] = {}
 var _tops: Dictionary[Node3D, float] = {}
 
@@ -44,16 +50,22 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
+	_time += delta
 	var shown := 0
 	for item: Node3D in get_tree().get_nodes_in_group(GROUP):
 		if not item.is_visible_in_tree() or item.global_position.distance_to(camera.global_position) > RANGE:
 			continue
 		var spark := _spark_for(item)
 		var halo := halo_strength(item.global_position.y + _tops[item] * 0.5 - camera.global_position.y)
-		if halo > 0.0 and shown < MAX:
-			multimesh.set_instance_transform(shown, Transform3D(Basis.IDENTITY, item.global_position + Vector3.UP * _tops[item] * 0.5))
-			multimesh.set_instance_custom_data(shown, Color(spark.phase, halo, 0, 0))
-			shown += 1
+		var middle := item.global_position + Vector3.UP * _tops[item] * 0.5
+		var rare := is_rare(item)
+		if rare:
+			halo = maxf(halo, RARE_HALO)
+			for i in ORBITERS:
+				var turn := TAU * (_time / ORBIT_TIME + spark.phase + i / float(ORBITERS))
+				shown = _draw(shown, middle + Vector3(cos(turn), 0.35 * sin(turn * 2.0), sin(turn)) * ORBIT, Color(0.5, 0.0, 1.0))
+		if halo > 0.0:
+			shown = _draw(shown, middle, Color(spark.phase, halo, 1.0 if rare else 0.0))
 		if spark.wait > 0.0:
 			spark.wait -= delta
 			continue
@@ -63,11 +75,21 @@ func _process(delta: float) -> void:
 		spark.age = minf(spark.age + delta / FLASH, 1.0)
 		if spark.age >= 1.0:
 			spark.wait = randf_range(PAUSE.x, PAUSE.y)
-		elif shown < MAX:
-			multimesh.set_instance_transform(shown, Transform3D(Basis.IDENTITY, item.global_position + spark.offset))
-			multimesh.set_instance_custom_data(shown, Color(spark.age, 0, 0, 0))
-			shown += 1
+		else:
+			shown = _draw(shown, item.global_position + spark.offset, Color(spark.age, 0.0, 0.0))
 	multimesh.visible_instance_count = shown
+
+func _draw(shown: int, at: Vector3, data: Color) -> int:
+	if shown >= MAX:
+		return shown
+	multimesh.set_instance_transform(shown, Transform3D(Basis.IDENTITY, at))
+	multimesh.set_instance_custom_data(shown, data)
+	return shown + 1
+
+## Kapı açan eşya mı? Birinin elindeyken susar, gözüne parlamasın.
+static func is_rare(item: Node3D) -> bool:
+	var tag: Variant = item.get(&"tag")
+	return tag is StringName and HideoutCatalog.TREASURES.has(tag) and not item.get(&"holder")
 
 func _spark_for(item: Node3D) -> Spark:
 	if not _sparks.has(item):
