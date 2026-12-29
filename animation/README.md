@@ -27,7 +27,20 @@ Gövdenin önü -Z, başlangıcı ayak altıdır. Yürüyüş ve koşu yalnızca
 
 ## Kendiliğinden gelenler (EventBus)
 
-`height_changed`, `height_flow_started/stopped`, `talking_changed`, `humming_changed`, `owner_state_changed`, `owner_sleep_changed` (uyandırılmış sahip tek gözü aralık uyur), `cat_state_changed`, `player_caught/freed`, `player_grabbed/released`, `player_stunned` (süre dolana kadar başı döner), `player_shoved` (itilen savrulur, iten kollarını uzatır; şakayı yapan ardından güler), `hide_held` (iki elini kapağa basıp yaslanır; `HideSpot.PUSHING` gelince her sarsılmada geri itilir, eller kapakla gider), `hide_entered/exited`, `hide_state_changed` (dolapta bekleyen kapağı aralayınca bakar, nefesini tutunca donar), `phase_changed`. Geç katılan için sahip ve kedi, başlangıç durumunu ebeveynin `state` alanından okur.
+`height_changed`, `height_flow_started/stopped`, `talking_changed`, `humming_changed`, `owner_state_changed`, `owner_sleep_changed` (uyandırılmış sahip tek gözü aralık uyur), `cat_state_changed`, `player_caught/freed`, `player_grabbed/released`, `player_stunned` (süre dolana kadar başı döner), `player_shoved` (itilen savrulur, iten kollarını uzatır; şakayı yapan ardından güler), `player_emoted` (aşağıda), `hide_held` (iki elini kapağa basıp yaslanır; `HideSpot.PUSHING` gelince her sarsılmada geri itilir, eller kapakla gider), `hide_entered/exited`, `hide_state_changed` (dolapta bekleyen kapağı aralayınca bakar, nefesini tutunca donar), `phase_changed`. Geç katılan için sahip ve kedi, başlangıç durumunu ebeveynin `state` alanından okur.
+
+## Emote'lar
+
+Adları, çarktaki sırası ve süreleri `emotes.gd` içinde, duruşları `emote_clips.gd` içindedir. `EventBus.player_emoted(kimlik, ad)` başlatır, boş ad bitirir. Kimin ne zaman yapabileceğine host karar verir (`gameplay/`), sesi `audio/` çalar.
+
+- Tek elle yapılanlar yürürken ve koşarken de oynar. `Emotes.WHOLE_BODY` olanlar (twerk, tavuk) durarak yapılır; kamera gövdenin dışına çıkınca (`ThiefView.seen_from_outside`) oyuncu kendini başıyla görür.
+- Sağ elinde küçük eşya tutan aynısını sol eliyle yapar: `<ad>_left`, klibin aynalanmışıdır. Büyük eşyayı kucaklayınca hareket biter.
+- Yüze, dizlere ve öteki ele değen eller her boyda `ThiefView._place_emote` ile yerine konur. Kendi gözünden bakan, elini kameranın önünde görür (`SEEN` kanalı).
+- Yeni emote: `Emotes.ALL`'a adını, `emote_clips.gd`'ye aynı adla işlevini ekle. Yazısı `ui/lang/` içinde `emote_<ad>`.
+
+## Parmaklar
+
+Hırsızın her elinde beş parmak, her parmakta iki kemik vardır (`finger_rig.gd`). Duruşta `FINGERS`, `LITTLE` ve `THUMB` kanallarıyla yazılır; hazır eller `HumanPose` içindedir: `LOOSE, FLAT, FAN, FIST, GRIP, POINT`. Klibe `.with(HumanPose.hand(HumanPose.FIST))` diye eklenir. `HumanPose.facing(parmakların yönü, avucun yönü)` elin yönünü bilekten bağımsız verir. Şato sahibinin eli tek parçadır, bu kanallar onu etkilemez.
 
 ## Çağrılacaklar
 
@@ -55,7 +68,7 @@ Hepsi durumunu üstündeki gövdenin `state` (int) alanından her karede okur; a
 
 ## Hareket listesi
 
-- **Hırsız:** durma, yürüme, koşma, sinsi yürüme, yana ve geri yürüme, olduğu yerde dönme, zıplama ve iniş, boy verme ve alma, uzama yaylanması, konuşma, mırıldanma, konuşana bakma, uzanma, bırakma, fırlatma, büyük eşya taşıma, irkilme, titreme, yakalanma, zindan, sevinme, üzülme, dört saklanma duruşu, dolap aralığından bakma, yüzme, rüzgâra yatma, tutulma, sersemleme, itme, itilme, gülme, arkadaşının kapağını tutma ve içeriden zorlama, dört bekleme hareketi, göz kırpma.
+- **Hırsız:** durma, yürüme, koşma, sinsi yürüme, yana ve geri yürüme, olduğu yerde dönme, zıplama ve iniş, boy verme ve alma, uzama yaylanması, konuşma, mırıldanma, konuşana bakma, uzanma, bırakma, fırlatma, büyük eşya taşıma, irkilme, titreme, yakalanma, zindan, sevinme, üzülme, dört saklanma duruşu, dolap aralığından bakma, yüzme, rüzgâra yatma, tutulma, sersemleme, itme, itilme, gülme, arkadaşının kapağını tutma ve içeriden zorlama, sekiz emote (orta parmak, nanik, nah, alay alkışı, ezik, gel gel, twerk, tavuk), dört bekleme hareketi, göz kırpma.
 - **Şato sahibi:** horlayarak uyku, uyanıp kalkma, fenerle arama, eğilip ve perde aralayıp bakma, birini görünce gösterme, kovalama, yakalama, eşya yiyince yere oturup sersemleme, esneyerek dönme, yatma.
 - **Kedi:** kıvrılıp uyuma, kulak kabartma, sıçrayarak uyanma, yürüme, dörtnal, atılma, kaçma, tıslama, süt içme.
 
@@ -66,8 +79,9 @@ Hepsi durumunu üstündeki gövdenin `state` (int) alanından her karede okur; a
 | `human_view.gd` | İki ayaklıların ortak hareketi; `thief_view.gd` ve `owner_view.gd` ondan türer |
 | `cat_view.gd` | Dört ayaklı |
 | `human_clips.gd`, `cat_clips.gd` | Kısa hareketler, duruş anahtarları olarak. Yeni hareket: bir fonksiyon ekle, adıyla çağır |
+| `emotes.gd`, `emote_clips.gd` | Emote'ların adları ve duruşları |
 | `stepper.gd`, `stride_rules.gd` | Ayakların yere basması, adım uzunluğu ve sıklığı |
-| `pose_rig.gd`, `human_rig.gd`, `quad_rig.gd` | Duruştan kemiklere |
+| `pose_rig.gd`, `human_rig.gd`, `finger_rig.gd`, `quad_rig.gd` | Duruştan kemiklere |
 | `castle_look.gd` | Şatoya göre model: sahip kıyafeti, kara kedi |
 | `creatures/` | Öteki canlılar. `creature_view.gd` ortak bölüm; `bird_*` dört kuşun iskeleti, duruşu ve hareketleri |
 | `body_motion.gd`, `spring.gd`, `clip_player.gd`, `face_parts.gd` | Gövdeyi izleme, yaylanma, hareket karıştırma, göz kapağı ve ağız |

@@ -25,6 +25,13 @@ const GRIP_TIME := 0.15        # sn, elin eşyanın yerine gelmesi ve bırakınc
 const GRIP := 0.12             # m, küçük eşya tabanından en çok bu kadar yukarıdan tutulur
 const LAUGH_AFTER := 0.45      # sn, şakayı yapan arkadaşının hâlini görüp güler
 const JOLT := Vector2(26.0, 14.0)  # derece, itilen ya da vurulan gövdenin yatması: bel ve göğüs toplamı, kalça
+const NOSE := Vector3(0.0, 0.165, 0.245)      # burnun ucu ve alın, Head kemiğine göre (başın katı 1 iken)
+const BROW := Vector3(-0.02, 0.365, 0.215)
+const THUMB_TIP := Vector3(0.128, 0.0, 0.120)  # başparmağın ucu ve avucun ortası, sol bileğe göre (girth 1 iken)
+const PALM_AT := Vector3(0.085, 0.0, 0.0)
+const WIDE: Dictionary[StringName, float] = {&"twerk": 0.14, &"chicken": 0.05}  # emote'ta ayakların açılması, bacak boyu
+const ARM_SLIDE := 0.10     # m, girth katı; kolun kökü gövdenin önünde en çok bu kadar kayar, daha çoğu kopuk görünür
+const OUTSIDE := 0.45       # m, girth katı; kamera gövdenin ekseninden bu kadar uzaksa oyuncu kendini dışarıdan görür
 ## Kendi gözünden bakan için gövdenin yeri, girth katı: boyun gözün bu kadar gerisinde ve en az bu kadar altındadır.
 const NECK_BACK := 0.14
 const NECK_DROP := 0.24
@@ -79,6 +86,7 @@ var _jolt := Spring.new(1.9, 0.38)  # itilince gövdenin savrulması; yatay, mod
 var _swimming := false
 var _look_body: Node3D         # konuşan arkadaş
 var _look_left := 0.0
+var _emote: StringName = &""   # süren ya da sönmekte olan emote klibi
 var _talking := false
 var _humming := false
 var _owner_awake := false
@@ -213,6 +221,7 @@ func _empty_hands() -> void:
 ## Büyük eşyayı kucaklar. box: eşyanın ölçüsü (m); carry_anchor eşyanın ortasının yeridir.
 func start_carry(box: Vector3) -> void:
 	_carry_box = box
+	clips.release(_emote)
 	clips.hold(&"carry")
 
 func stop_carry() -> void:
@@ -239,6 +248,7 @@ func _listen() -> void:
 	EventBus.player_stunned.connect(_on_player_stunned)
 	EventBus.player_shoved.connect(_on_player_shoved)
 	EventBus.humming_changed.connect(_on_humming_changed)
+	EventBus.player_emoted.connect(_on_player_emoted)
 	EventBus.lobby_changed.connect(_dress_from_lobby)
 	EventBus.hide_entered.connect(_on_hide_entered)
 	EventBus.hide_exited.connect(_on_hide_exited)
@@ -296,6 +306,7 @@ func _on_owner_state_changed(state: EventBus.OwnerState) -> void:
 
 func _on_player_caught(id: int) -> void:
 	if _is_me(id):
+		clips.release(_emote)
 		clips.hold(&"caught")
 		_dangle_left = CAUGHT_TIME
 
@@ -308,6 +319,7 @@ func _on_player_freed(id: int) -> void:
 
 func _on_player_grabbed(id: int, _obstacle: int) -> void:
 	if _is_me(id):
+		clips.release(_emote)
 		clips.hold(&"grabbed")
 
 func _on_player_released(id: int) -> void:
@@ -321,6 +333,7 @@ func _on_player_stunned(id: int, by: int, seconds: float) -> void:
 		clips.hold(&"stunned")
 		clips.release(&"laugh")
 		clips.release(&"come_round")
+		clips.release(_emote)
 		clips.lift(&"shoved")  # devin ittiği önce savrulur, sonra başı döner
 		_laugh_in = 0.0
 		var thrower := _find_player(by)
@@ -361,10 +374,24 @@ func _on_humming_changed(id: int, humming: bool) -> void:
 	if _is_me(id):
 		_humming = humming
 
+## Boş emote bitirir. Sağ eli dolu olan sol eliyle yapar.
+func _on_player_emoted(id: int, emote: StringName) -> void:
+	if not _is_me(id):
+		return
+	clips.release(_emote)
+	if emote not in Emotes.ALL:
+		return
+	_emote = StringName(emote + EmoteClips.LEFT) if _held_small else emote
+	if emote in Emotes.SECONDS:
+		clips.play(_emote)
+	else:
+		clips.hold(_emote)
+
 func _on_hide_entered(spot: int, id: int) -> void:
 	if _is_me(id):
 		_slide()
 		_spot = spot
+		clips.release(_emote)
 		clips.hold(_hide_clip())
 
 ## Yerin duruşuna geçer. Hiding her makinede çağırır; gövdesi haberden sonra kurulan da böyle bulunur.
@@ -446,6 +473,7 @@ func _slide() -> void:
 func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
 	for clip_name: StringName in [&"caught", &"jailed", &"defeat", &"give", &"receive", &"grabbed", &"stunned"]:
 		clips.release(clip_name)
+	clips.release(_emote)
 	_owner_awake = false
 	_dangle_left = 0.0
 	_stun_left = 0.0
@@ -506,6 +534,7 @@ func _shape_pose(delta: float) -> void:
 	_watch_water()
 	_update_look(delta)
 	_update_fidget(delta)
+	stance = WIDE.get(_emote, 0.0) * clips.weight_of(_emote)
 	tremble = 0.0
 	if is_instance_valid(_partner):
 		tremble = 0.5
@@ -601,8 +630,11 @@ func _brace(blowing: Vector3) -> void:
 func _place_hands() -> void:
 	rig.hand_goal_weight[0] = 0.0
 	rig.hand_goal_weight[1] = 0.0
+	rig.arm_shift[0] = Vector3.ZERO
+	rig.arm_shift[1] = Vector3.ZERO
 	if is_instance_valid(_partner):
 		_reach_partner()
+	_place_emote()
 	if _carry_box != Vector3.ZERO or clips.is_playing(&"carry"):
 		_hold_box()
 	_grip = move_toward(_grip, 1.0 if _held_small else 0.0, get_process_delta_time() / GRIP_TIME)
@@ -618,6 +650,65 @@ func _place_hands() -> void:
 		_press_shut()
 	if _first_person:
 		_show_own_hands()
+
+## Emote'ta yüze ya da öteki ele değen eller; her boyda tam yerine gelir. Kendi gözünden bakan, elleri kameranın önünde görür.
+func _place_emote() -> void:
+	var weight := clips.weight_of(_emote)
+	rig.palm_frame = Quaternion.IDENTITY
+	if weight <= 0.0:
+		return
+	if _first_person:
+		_see_emote(weight)
+		return
+	var hand := 0 if _emote.ends_with(EmoteClips.LEFT) else 1
+	var settled := weight * smoothstep(0.10, 0.35, clips.time_of(_emote))
+	var head := Transform3D(Basis(rig.turn[HumanRig.HEAD]).scaled_local(Vector3.ONE * _head_height() / BodyStretch.HEAD), rig.at[HumanRig.HEAD])
+	match _emote.trim_suffix(EmoteClips.LEFT):
+		"nose_thumb":
+			var nose := head * NOSE
+			_send_wrist(hand, nose, THUMB_TIP, settled)
+			# Kolu kısa olanın öteki eli ötekinin önüne yetişmez; iki başparmağı da burnuna, yan yana dayar.
+			var stubby := _stubby()
+			var beside := Vector3(0.0, 0.01, 0.155).lerp(Vector3(0.05 if hand == 1 else -0.05, 0.0, 0.03), stubby)
+			_send_wrist(1 - hand, nose + beside * girth, THUMB_TIP, settled)
+		"loser":
+			var brow := BROW * Vector3(1.0 if hand == 1 else -1.0, 1.0, 1.0)
+			_send_wrist(hand, head * brow, PALM_AT, settled)
+		"twerk":
+			for side in 2:
+				# Bacaklar kollardan sonra çözülür; dizlerin yeri bir önceki karedendir.
+				var knee := rig.at[HumanRig.L_LOWER_LEG + 3 * side]
+				_send_wrist(side, knee + Vector3(0.0, 0.085, 0.045) * girth, PALM_AT, settled)
+		"slow_clap":
+			for side in 2:
+				var at := pose[HumanPose.L_HAND + side]
+				var out := 1.0 - 2.0 * side
+				rig.hand_goal[side] = rig.shoulders() + Vector3(out * (0.030 * girth + at.x * rig.arm_length), at.y * rig.arm_length, at.z * rig.arm_length)
+				rig.hand_goal_weight[side] = weight
+
+## Kolun kendi kalınlığına göre kısalığı: 1,30 m altında 1, 1,60 m üstünde 0.
+func _stubby() -> float:
+	return smoothstep(0.42, 0.34, rig.arm_length / girth)
+
+## El, üzerindeki part noktası (sol bileğe göre, girth 1 iken) model uzayındaki point'e gelecek biçimde uzanır.
+func _send_wrist(side: int, point: Vector3, part: Vector3, weight: float) -> void:
+	var out := 1.0 - 2.0 * side
+	var turn := rig.palm_frame * HumanRig.angles(pose[HumanPose.L_PALM + side] * Vector3(1.0, out, out))
+	rig.hand_goal[side] = point - turn * (part * Vector3(out, 1.0, 1.0) * girth)
+	rig.hand_goal_weight[side] = weight
+	# Cücenin kolu burnuna ve alnına az farkla yetişmez; o fark kadar kolu gövdesinin önüne kayar.
+	var way := rig.hand_goal[side] - _shoulder_now(side)
+	rig.arm_shift[side] = (way - way.limit_length(rig.arm_length * 0.97)).limit_length(ARM_SLIDE * girth) * weight
+
+func _see_emote(weight: float) -> void:
+	var camera := get_viewport().get_camera_3d().global_transform
+	# Kameranın önü -Z'dir, modelin önü +Z.
+	var looking := global_transform.basis.inverse() * camera.basis * Basis(Vector3.UP, PI)
+	rig.palm_frame = looking.get_rotation_quaternion()
+	for side in 2:
+		var seen := pose[HumanPose.L_SEEN + side] * Vector3(1.0 - 2.0 * side, 1.0, 1.0) * girth
+		rig.hand_goal[side] = global_transform.affine_inverse() * (camera * (Basis(Vector3.UP, PI) * seen))
+		rig.hand_goal_weight[side] = weight
 
 ## İki avuç kapağın üstünde, omuz genişliğinde durur.
 func _press_shut() -> void:
@@ -656,7 +747,8 @@ func _show_own_hands() -> void:
 	var holding := _shut_spot >= 0 or is_instance_valid(_partner)
 	_low_hands = move_toward(_low_hands, 1.0 if holding else 0.0, get_process_delta_time() / GRIP_TIME)
 	_own_shift = Vector3.ZERO
-	if pushing + flailing + _low_hands <= 0.0:
+	var showing := clips.weight_of(_emote)
+	if pushing + flailing + _low_hands + showing <= 0.0:
 		return
 	var camera := get_viewport().get_camera_3d().global_transform
 	var neck := rig.at[HumanRig.HEAD]
@@ -666,7 +758,8 @@ func _show_own_hands() -> void:
 		_own_shift = Vector3(0.0, -above, NECK_LEAN * girth * smoothstep(1.9, 1.2, _shown_height)) * _low_hands
 		for side in 2:
 			rig.hand_goal[side] = rig.hand_goal[side].lerp(_below_sight(side, eye), _low_hands)
-	if pushing + flailing > 0.0:
+	if pushing + flailing + showing > 0.0:
+		var down := global_transform.basis.inverse() * -camera.basis.y
 		for side in 2:
 			var out := 2.0 * side - 1.0
 			if flailing > 0.0:
@@ -674,16 +767,27 @@ func _show_own_hands() -> void:
 				_send_hand(side, camera * (Vector3(out * 0.30, -0.14 + 0.14 * sin(turn), -0.42 + 0.08 * cos(turn)) * view_scale()), flailing)
 			if pushing > 0.0:
 				_send_hand(side, camera * (Vector3(out * 0.14, -0.22, -0.30 - 0.24 * smoothstep(0.02, 0.09, push)) * view_scale()), pushing)
-			# Kısanın kolu göz hizasına yetişmez; eksik kalan kadar gövdesi yükselip öne gelir.
-			var way := rig.hand_goal[side] - rig.shoulder_joint(side)
-			_own_shift += (way - way.limit_length(rig.arm_length * 0.95)) * 0.5 * rig.hand_goal_weight[side]
+			rig.arm_shift[side] = _lend_arm(side, down) * rig.hand_goal_weight[side]
 	rig.shift(_own_shift)
+
+## Kollar çözülmeden önce omzun yeri. rig.shoulder_joint bir önceki kareden ve o karenin kaymasıyla kalmadır.
+func _shoulder_now(side: int) -> Vector3:
+	return rig.shoulders() + Vector3((1.0 - 2.0 * side) * 0.19 * girth, 0.0, 0.0)
+
+## Kısanın kolu göz hizasına yetişmez: gövdesi ekranı kapatmasın diye yalnızca kolu, kökünden ne kadar kayacak.
+## Kol ne kadar kısa kalırsa o kadar aşağıdan gelir; omzu kadraja girmez.
+func _lend_arm(side: int, down: Vector3) -> Vector3:
+	var shoulder := _shoulder_now(side) + _own_shift
+	var back := shoulder - rig.hand_goal[side]
+	var reach := rig.arm_length * 0.95
+	var lacking := 1.0 - reach / maxf(back.length(), reach)
+	return rig.hand_goal[side] + (back.normalized() + down * lacking * 1.6).normalized() * minf(back.length(), reach) - shoulder
 
 ## Kapağa ya da arkadaşına uzanan el, göze yakınsa görüşün alt köşesine iner. Kolu yetişmiyorsa, bakınca
 ## tuttuğu yerle üst üste gelen noktada durur. eye: gövdenin eksenlerinde.
 func _below_sight(side: int, eye: Vector3) -> Vector3:
 	var out := 1.0 - 2.0 * side
-	var from := rig.shoulders() + _own_shift + Vector3(out * 0.19 * girth, 0.0, 0.0)
+	var from := _shoulder_now(side) + _own_shift
 	var reach := rig.arm_length * 0.95
 	var near := smoothstep(0.75, 0.4, (minf(rig.hand_goal[side].z, from.z + reach) - eye.z) / girth)
 	eye += Vector3(out * HAND_SIZE.x, -HAND_SIZE.y, 0.0) * girth * near
@@ -729,6 +833,14 @@ func _stoop_to(point: Vector3, reach: float) -> float:
 ## Eğilen, alırken de öne yatar; "receive" hareketi tek başına göğsü geriye atar.
 func _after_clips() -> void:
 	_jolt_pose()
+	if _grip > 0.0:
+		HumanPose.put_fingers(pose, 1, HumanPose.GRIP, _grip)
+	if _first_person and clips.weight_of(_emote) > 0.0:
+		_stand_straight(clips.weight_of(_emote))
+	if _emote.begins_with("loser") and not _first_person:
+		# Cücenin eli alnına yetişmez; başını eline yatırır.
+		var toward := -1.0 if _emote.ends_with(EmoteClips.LEFT) else 1.0
+		pose[HumanPose.HEAD].z = lerpf(pose[HumanPose.HEAD].z, toward * 38.0 + pose[HumanPose.HEAD].z * 0.3, _stubby() * clips.weight_of(_emote))
 	if clips.is_playing(&"shove"):
 		_aim_shove()
 	if _first_person and _shut > 0.0:
@@ -816,10 +928,16 @@ func _hold_box() -> void:
 
 func _update_first_person() -> void:
 	var camera := get_viewport().get_camera_3d()
-	var mine := camera != null and _body.is_ancestor_of(camera)
+	var mine := camera != null and _body.is_ancestor_of(camera) and not seen_from_outside(camera)
 	if mine != _first_person:
 		_first_person = mine
 		_refresh_first_person()
+
+## Bütün gövdeyle yapılan emote'ta kamera oyuncunun arkasına çıkar; o sırada başı ve şapkası da görünür.
+## Saklanırken kamera gövdenin önündedir ama gövde gizlidir; o hâlâ kendi gözüdür.
+func seen_from_outside(camera: Camera3D) -> bool:
+	var away := camera.global_position - _body.global_position
+	return _spot < 0 and Vector2(away.x, away.z).length() > OUTSIDE * girth
 
 ## Kameranın içinde kaldığı baş görünmez, ama gölgesi yerinde durur.
 func _refresh_first_person() -> void:
