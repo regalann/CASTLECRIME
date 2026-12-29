@@ -59,8 +59,9 @@ func _process(delta: float) -> void:
 		var halo := halo_strength(item.global_position.y + _tops[item] * 0.5 - camera.global_position.y)
 		var middle := item.global_position + Vector3.UP * _tops[item] * 0.5
 		var rare := is_rare(item)
-		if rare:
+		if rare or is_star(item):
 			halo = maxf(halo, RARE_HALO)
+		if rare:
 			for i in ORBITERS:
 				var turn := TAU * (_time / ORBIT_TIME + spark.phase + i / float(ORBITERS))
 				shown = _draw(shown, middle + Vector3(cos(turn), 0.35 * sin(turn * 2.0), sin(turn)) * ORBIT, Color(0.5, 0.0, 1.0))
@@ -90,6 +91,10 @@ func _draw(shown: int, at: Vector3, data: Color) -> int:
 static func is_rare(item: Node3D) -> bool:
 	var tag: Variant = item.get(&"tag")
 	return tag is StringName and HideoutCatalog.TREASURES.has(tag) and not item.get(&"holder")
+
+## Gecenin gözdesi mi? O da her yükseklikte hale taşır, ama çevresinde yıldız dönmez.
+static func is_star(item: Node3D) -> bool:
+	return item.get(&"star") == true and not item.get(&"holder")
 
 func _spark_for(item: Node3D) -> Spark:
 	if not _sparks.has(item):

@@ -142,6 +142,8 @@ func _announce_phase() -> void:
 	elif state.phase == EventBus.Phase.HEIST:
 		clock.start(state.day)
 	_emit_crew()  # yeni şato doğru yükseklikle kurulsun diye evreden önce
+	if state.phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL]:
+		EventBus.night_rolled.emit(randi_range(1, 0x7fffffff))
 	EventBus.phase_changed.emit(state.phase, state.day)
 	EventBus.loot_total_changed.emit(state.total, state.quota())
 	_emit_hideout()

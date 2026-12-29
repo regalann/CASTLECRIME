@@ -74,6 +74,16 @@ Her durak bir `STATION` noktasıdır: +Z oyuncunun durduğu yana bakar, `setting
 | `trophies` | Oyun köşesinin doğu duvarı | 3,2 x 2,37 | `slot_1..10` |
 | `hats` | Değirmende, giriş kapısının yanındaki askı | 1,86 x 1,74 | `slot_1..5` |
 
+## Her gece başka ganimet
+
+`Level.night_seed` 0 değilse `LevelLayout.shuffle_loot` eşyaların yerini değiştirir ve gecenin gözdesini seçer. Host sayıyı her lobide ve yola çıkışta seçer (`EventBus.night_rolled`), her makine aynı şatoyu kurar. Planda bir şey yazmak gerekmez:
+
+- Noktalar ve `id` değerleri değişmez, yalnızca üstlerindeki eşya değişir. Plandaki eşyaların hepsi her gece şatodadır.
+- Eşya kendi yükseklik katında kalır: normal boyla alınanlar, bir arkadaş isteyenler (plan 2,20-2,40), en yukarıdakiler (2,65 ve üstü). Boysuz alınabilen değer bu yüzden sabittir.
+- Yalnızca aynı türden yerler değişir: küçük raf ve mobilya üstü, büyük raf, tablo, vitrin, yer. Yeni yerine sığmayan (mobilyadan taşan, kapıya ya da süse değen) eşya yerinde kalır.
+- Gözde, en yukarıdakilerden, şatoda eşi olmayan bir eşyadır. Payı `STAR_VALUE` olur, ötekiler o kadar azalır: toplam aynı kalır.
+- `test_night_loot.gd` on şatoyu altı ayrı gecede, 1-5 kişiyle denetler.
+
 ## Noktalar
 
 ```gdscript
@@ -85,7 +95,7 @@ for m in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
 
 | Tür | `tag` | Diğer alanlar |
 |---|---|---|
-| `LOOT` | `assets/loot/` model adı | `value`, `large`, `fragile`. Konum tutulan yerdir, taban 15 cm altındadır |
+| `LOOT` | `assets/loot/` model adı | `value`, `large`, `fragile`, `star` (gecenin gözdesi). Konum tutulan yerdir, taban 15 cm altındadır |
 | `TREASURE` | `assets/loot/` model adı (yukarıda) | `value` 0. Konumu `LOOT` gibidir; kişi sayısı değişince o da yer değiştirir. Üste zaten varsa eşya konmaz, raf boş kalır |
 | `TOOL` | `milk`, `corn`, `biscuit`, `fish`, `cloth`, `wet_rag`, `key` | Konumu `LOOT` gibidir |
 | `HIDE` | `chest`, `bed`, `wardrobe`, `curtain` | `max_height`; model noktanın çocuğudur, +Z çıkış yönüdür |

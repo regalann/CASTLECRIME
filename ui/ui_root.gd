@@ -112,6 +112,7 @@ func _ready() -> void:
 	EventBus.castle_ready.connect(func(_day: int) -> void:
 		UiSettings.apply_quality(get_tree())
 		_find_table())
+	EventBus.night_star_chosen.connect(_on_night_star_chosen)
 	hud.cards.seated_changed.connect(_show_screen)
 
 	settings.visibility_changed.connect(_watch_menu_view)
@@ -326,9 +327,23 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 	_in_film = _finale() != null and phase in [EventBus.Phase.RESULTS, EventBus.Phase.GAME_OVER, EventBus.Phase.VICTORY]
 	_film_time = 0.0
 	toast.clear()
+	if phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL]:
+		toast.star = &""
+	_announce_star()
 	_watch_finale()
 	_show_screen()
 	_play_results()
+
+
+func _on_night_star_chosen(tag: StringName) -> void:
+	toast.star = tag
+	_announce_star()
+
+
+## Soygun başlayınca, varış filmi bitince okunur. Soygunun ortasında katılanın şatosu evreden sonra kurulur; o da görsün.
+func _announce_star() -> void:
+	if _phase == EventBus.Phase.HEIST and toast.star:
+		toast.show_toast(&"TOAST_NIGHT_STAR")
 
 
 func _on_settings_closed() -> void:

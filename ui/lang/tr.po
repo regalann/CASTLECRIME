@@ -88,6 +88,9 @@ msgstr "Ev sahibi uyumaya gitti"
 msgid "TOAST_TREASURE"
 msgstr "Özel eşya arabada!"
 
+msgid "TOAST_NIGHT_STAR"
+msgstr "Gecenin gözdesi: %s"
+
 msgid "TOAST_QUOTA_REACHED"
 msgstr "Hedef tamam!"
 

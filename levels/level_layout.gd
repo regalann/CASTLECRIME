@@ -67,6 +67,10 @@ const FRAGILE: Array[StringName] = [
 	&"vase_porcelain", &"vase_tall", &"globe", &"hand_mirror", &"mantel_clock", &"grandfather_clock",
 	&"bust_marble", &"jewel_egg", &"figurine",
 ]
+## Gecenin gözdesinin değeri, LOOT_VALUES ile aynı ölçekte: şatonun en pahalı parçası odur.
+const STAR_VALUE := 150
+## Plandaki tutma yüksekliği bundan az olmayan eşyalar en üst kattandır; gözde onlardan seçilir.
+const TOP_TIER := 2.75
 ## İki elle taşınanlar.
 const LARGE: Array[StringName] = [
 	&"chest_gold", &"statue_golden_cat", &"grandfather_clock", &"sword_shield_gold", &"vase_tall",
@@ -154,10 +158,19 @@ class Point:
 	var yaw: float
 	var floor_y: float
 	var piece: Piece
+	## Eşyanın üstünde durduğu mobilya veya raf; asılı ya da yerdeyse null.
+	var support: Piece
+	## Cam vitrinin içinde.
+	var cased := false
+	## Gecenin gözdesi: şatonun en değerli parçası.
+	var star := false
 	## Oyuncu sayısına göre yükselen eşyada, iki kişilik tutma yüksekliği (zeminden); diğerlerinde 0.
 	var base := 0.0
 	## Eşya tavana değmeden tutma yerinin çıkabileceği en yüksek nokta (zeminden).
 	var top := 0.0
+	## Eşyanın üst ucunun ve tutma yerinin çıkabileceği en yüksek noktalar (zeminden); eşya değişince `top` bunlardan bulunur.
+	var tip_limit := INF
+	var grip_limit := INF
 	var path := PackedVector3Array()
 	var zone := AABB()
 	var settings := {}
@@ -484,7 +497,9 @@ func on(base: Piece, model: StringName, offset := 0.0, depth := 0.0, shelf := 0,
 
 ## Bir mobilyanın üstünde duran çalınacak eşya. `tag`, `assets/loot/` altındaki modelin adıdır.
 func loot(tag: StringName, base: Piece, offset := 0.0, depth := 0.0, shelf := 0) -> Point:
-	return _point(LevelMarker.Kind.LOOT, tag, base.room, _on_top(base, offset, depth, shelf), base.yaw)
+	var p := _point(LevelMarker.Kind.LOOT, tag, base.room, _on_top(base, offset, depth, shelf), base.yaw)
+	p.support = base
+	return p
 
 ## Duvardaki rafın üstünde duran eşya. `y` rafın zeminden yüksekliği, yani istenen boyu belirler:
 ## 2,20 → 2,00 m; 2,40 → 2,20 m; 2,65 → 2,45 m; 2,85 → 2,65 m.
@@ -528,12 +543,121 @@ func fit(players: int) -> void:
 			if p.piece:
 				p.piece.pos.y += step
 
+# ---- Her gece başka ganimet -----------------------------------------------------------
+
+## Eşyaların yerini değiştirir ve gecenin gözdesini seçer. Aynı sayı her makinede aynı şatoyu verir; `fit`ten önce çağrılır.
+## Noktalar ve sıraları değişmez, yalnızca üstlerindeki eşya değişir. Eşya hep kendi yükseklik katında kalır: boysuz
+## alınanların değeri, yani günün dengesi, her gece aynıdır.
+func shuffle_loot(night_seed: int) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = night_seed
+	var groups: Dictionary[String, Array] = {}
+	for p in points:
+		if p.kind == LevelMarker.Kind.LOOT:
+			groups.get_or_add(_loot_group(p), []).append(p)
+	for group: Array in groups.values():
+		# Sığmayan takas geri alınır; birkaç tur, sığanların iyice karışmasına yeter.
+		for i in group.size() * 4:
+			_try_swap(group[i % group.size()], group[dice.randi() % group.size()])
+	_choose_star(dice)
+
+## Eşyalar yalnızca kendi kümesinde yer değiştirir: aynı yükseklik katı ve aynı türden yer.
+func _loot_group(p: Point) -> String:
+	var place := "floor"
+	if p.cased:
+		place = "case"
+	elif p.support:
+		place = "large" if p.support.model == &"furniture/shelf_large" else "top"
+	elif p.base > 0.0:
+		place = "shield" if p.tag == &"sword_shield_gold" else "painting"
+	return "%s %d" % [place, _tier(p)]
+
+## 0: normal boyla alınır; 1: bir arkadaşın boyu gerekir; 2: planın en yüksekleri.
+func _tier(p: Point) -> int:
+	var grip := p.pos.y - p.floor_y
+	if grip - Tuning.REACH_ABOVE_HEAD <= Tuning.HEIGHT_BASE:
+		return 0
+	return 2 if grip >= TOP_TIER else 1
+
+func _try_swap(a: Point, b: Point) -> void:
+	if a.tag == b.tag:
+		return
+	var was_a := a.tag
+	var was_b := b.tag
+	a.tag = was_b
+	b.tag = was_a
+	if _fits(a, was_a) and _fits(b, was_b):
+		for p: Point in [a, b]:
+			if p.base > 0.0:
+				_set_top(p, LevelKit.bounds(StringName("loot/%s" % p.tag)).end.y)
+	else:
+		a.tag = was_a
+		b.tag = was_b
+
+## Nokta yeni eşyasını taşır mı? `before` oraya sığdığı bilinen eskisidir; ondan büyük olmayan sorgusuz sığar.
+func _fits(p: Point, before: StringName) -> bool:
+	var size := LevelKit.bounds(StringName("loot/%s" % p.tag))
+	if LevelKit.bounds(StringName("loot/%s" % before)).grow(0.005).encloses(size):
+		return true
+	if p.support:
+		var under := LevelKit.bounds(p.support.model)
+		var at := p.support.transform().affine_inverse() * p.pos
+		if size.position.x + at.x < under.position.x or size.end.x + at.x > under.end.x \
+				or size.position.z + at.z < under.position.z or size.end.z + at.z > under.end.z:
+			return false
+	var room_needed := _loot_space(p)
+	for o in pieces:
+		if o != p.support and room_needed.intersects(o.box()):
+			return false
+	for o in points:
+		if o != p and o.kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.TREASURE, LevelMarker.Kind.TOOL] and room_needed.intersects(_loot_space(o)):
+			return false
+		if o.kind in [LevelMarker.Kind.SWITCH, LevelMarker.Kind.HAZARD] and not p.cased and room_needed.intersects(AABB(o.pos, Vector3.ZERO).grow(0.35)):
+			return false
+	for box in wall_boxes(p.room):
+		if room_needed.intersects(box.grow(-0.05)):
+			return false
+	for o in openings:
+		if o.clearance().any(room_needed.intersects):
+			return false
+	return true
+
+## Eşyanın kapladığı yer. Raftaki ve duvardaki, ekip kalabalıklaşınca yükselir: üstündeki bütün duvar onundur.
+func _loot_space(p: Point) -> AABB:
+	var size := AABB(Vector3(-0.25, 0.0, -0.15), Vector3(0.5, TREASURE_HEIGHT, 0.3))
+	if p.kind == LevelMarker.Kind.LOOT:
+		size = LevelKit.bounds(StringName("loot/%s" % p.tag))
+	var box := Transform3D(Basis(Vector3.UP, deg_to_rad(p.yaw)), p.pos - Vector3.UP * LevelMarker.GRIP) * size
+	if p.base > 0.0:
+		box.size.y += p.top - p.base
+	return box
+
+## Gözde en yukarıdakilerden biridir ve şatoda eşi yoktur: adı söylenince hangisi olduğu anlaşılsın.
+func _choose_star(dice: RandomNumberGenerator) -> void:
+	var tags: Array[StringName] = []
+	for p in points:
+		if p.kind == LevelMarker.Kind.LOOT:
+			tags.append(p.tag)
+	var able := points.filter(func(p: Point) -> bool:
+		return p.kind == LevelMarker.Kind.LOOT and _tier(p) == 2 and tags.count(p.tag) == 1)
+	if not able.is_empty():
+		(able[dice.randi() % able.size()] as Point).star = true
+
+## Eşyanın ganimetteki payı.
+func loot_weight(p: Point) -> int:
+	return STAR_VALUE if p.star else LOOT_VALUES[p.tag]
+
 ## `tall`: modelin boyu; tavana değmeden ne kadar yükselebileceğini belirler.
 func _lift(p: Point, id: StringName, side: Wall, along: float, tall: float) -> Point:
-	var above_grip := tall - LevelMarker.GRIP
 	p.base = p.pos.y - p.floor_y
-	p.top = maxf(minf(_wall_top(id, side, along) - FLOOR_TOP - above_grip, _balcony_limit(id, side, along)), p.base)
+	p.tip_limit = _wall_top(id, side, along) - FLOOR_TOP
+	p.grip_limit = _balcony_limit(id, side, along)
+	_set_top(p, tall)
 	return p
+
+func _set_top(p: Point, tall: float) -> void:
+	# Yassı eşyanın (kolye) tutma yeri modelinden yukarıdadır; o da tavanı geçmesin.
+	p.top = maxf(minf(p.tip_limit - maxf(tall - LevelMarker.GRIP, 0.0), p.grip_limit), p.base)
 
 ## Duvarın üst sınırı (kat zemininden). Üst katta da duvar varsa iki kat yüksektir.
 func _wall_top(id: StringName, side: Wall, along: float) -> float:
@@ -624,7 +748,9 @@ func vitrine(id: StringName, x: float, z: float, yaw: float, tags: Array[StringN
 	var base := place(&"furniture/table_medium" if tags.size() > 1 else &"furniture/pedestal", id, x, z, yaw)
 	var ids: Array[int] = []
 	for i in tags.size():
-		ids.append(_index_of(loot(tags[i], base, (i - (tags.size() - 1) / 2.0) * 0.5)))
+		var inside := loot(tags[i], base, (i - (tags.size() - 1) / 2.0) * 0.5)
+		inside.cased = true
+		ids.append(_index_of(inside))
 	var p := hazard(&"glass", id, x, z, yaw, LevelKit.surface(base.model))
 	p.piece = base
 	p.settings = { "loot": ids }

@@ -22,6 +22,8 @@ var castle: Level
 var day := Castles.HIDEOUT
 ## Yeni şatonun raflarını belirleyen kişi sayısı. Kurulu şato sayı değişince kendini uydurur.
 var players := Tuning.MAX_PLAYERS
+## Yeni şatodaki eşyaların yerini belirleyen sayı; 0 ise plandaki yerleri.
+var night_seed := 0
 ## Günü sahne yoluna çevirir. Testler kendi sahnesini verir.
 var scene_for_day: Callable = CastleList.scene_for_day
 
@@ -33,6 +35,7 @@ var _requests := 0
 func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
 	EventBus.crew_size_changed.connect(_on_crew_size_changed)
+	EventBus.night_rolled.connect(func(rolled: int) -> void: night_seed = rolled)
 
 
 func is_loaded(for_day: int) -> bool:
@@ -77,6 +80,7 @@ func _load(new_day: int) -> void:
 	_is_ready = false
 	next.day = new_day
 	next.players = players
+	next.night_seed = night_seed
 	add_child(next)
 	await next.wait_navigation()
 	if request != _requests:
@@ -84,6 +88,7 @@ func _load(new_day: int) -> void:
 	_is_ready = true
 	# Sıra önemli: host soygunu "loaded" haberiyle başlatır. İstemcinin yerleşme isteği (castle_ready) o haberden
 	# sonra giderse soygunun içine düşer ve yürümeye başlamış oyuncuyu doğma yerine geri koyar.
+	EventBus.night_star_chosen.emit(next.star())
 	EventBus.castle_ready.emit(new_day)
 	if await _frames_pass(WARM_UP_FRAMES):
 		loaded.emit(new_day)
