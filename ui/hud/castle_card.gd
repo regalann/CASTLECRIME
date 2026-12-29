@@ -5,7 +5,7 @@ extends Control
 
 const LETTER := 92.0
 const DAY_LETTER := 44.0
-const RISES := 0.45        # sn, perde açılırken
+const RISES := 1.3         # sn; ondan önce kamyonetin tepesindekiler yazının arkasından geçer, adı yol ekranı yeni yazmıştır
 const SINKS := 2.15        # sn; ilk sahne 2,6 saniyede biter
 const GONE := 2.6          # sn
 ## Harflerin boyu sırayla; surların üstünde yan yana kuleler gibi.

@@ -174,7 +174,7 @@ func test_toasts_stay_off_the_arrival_scene() -> void:
 func test_castle_name_leaves_before_the_scene_changes() -> void:
 	ui.castle_card.play(1)
 	ui.castle_card._process(CastleCard.RISES)
-	for i in 60:
+	for i in 40:
 		ui.castle_card._process(1.0 / 60.0)
 	check("harfler ayakta", ui.castle_card._name.value[0] > 85.0)
 	for i in 80:
