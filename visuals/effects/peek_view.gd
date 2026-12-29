@@ -1,16 +1,21 @@
 class_name PeekView
 extends CanvasLayer
 ## Saklanan oyuncunun kendi ekranında, saklandığı yerin içi: sandığın ağzı, yatağın altı, dolap, perde.
-## Yalnızca bu makinedeki oyuncu saklanınca görünür; arayüzün altında, oyunun üstünde durur.
+## Yalnızca bu makinedeki oyuncu saklanınca görünür; arayüzün altında, oyunun üstünde durur. Uyanık sahip yaklaştıkça
+## duyulan kalp sesiyle birlikte çerçeve de atar.
 
 ## Shader'daki sıra; tabloda olmayan saklanma yeri dolap gibi görünür.
 const PLACES: Dictionary[StringName, int] = { &"chest": 0, &"bed": 1, &"wardrobe": 2, &"curtain": 3 }
 const SLIDE_TIME := 0.3   # sn
+const HEART := &"hide/heartbeat"
+const BEATS: Array[float] = [0.0, 0.30]   # sn, vuruşların ses dosyasındaki yeri
+const BEAT_FADE := 9.0    # /sn
 
 var _frame := ColorRect.new()
 var _paint := ShaderMaterial.new()
 var _open := 0.0
 var _inside := false
+var _heart: SoundLoop      # `audio/` saklanınca açar
 
 func _ready() -> void:
 	layer = -1
@@ -50,4 +55,25 @@ func _process(delta: float) -> void:
 	visible = _open > 0.0
 	if visible:
 		_paint.set_shader_parameter(&"open", smoothstep(0.0, 1.0, _open))
+		_paint.set_shader_parameter(&"pulse", _pulse())
 		_paint.set_shader_parameter(&"aspect", _frame.size.x / maxf(_frame.size.y, 1.0))
+
+## Kalbin o anki vuruşu, 0-1. Sahip uzaktayken hiç, dibindeyken en sert.
+func _pulse() -> float:
+	if not is_instance_valid(_heart):
+		_heart = _find_heart()
+	if _heart == null:
+		return 0.0
+	var now := _heart.get_playback_position()
+	var beat := 0.0
+	for start in BEATS:
+		if now >= start:
+			beat = exp((start - now) * BEAT_FADE)
+	return beat * _heart.level * _heart.level
+
+func _find_heart() -> SoundLoop:
+	for sounds in get_tree().get_nodes_in_group(Sfx.GROUP):
+		for loop in sounds.get_children():
+			if loop is SoundLoop and (loop as SoundLoop).cue == HEART:
+				return loop
+	return null

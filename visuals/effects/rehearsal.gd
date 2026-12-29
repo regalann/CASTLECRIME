@@ -51,6 +51,10 @@ func _play() -> void:
 	var head := MeshInstance3D.new()
 	head.mesh = ThiefHead.mesh()
 	add_child(head)
+	# Kameranın içine girdiği arkadaşın hâli (BodyFade).
+	var friend: HumanView = (load("res://animation/thief_view.tscn") as PackedScene).instantiate()
+	add_child(friend)
+	BodyFade.paint(friend, 0.5)
 	for paint: Material in [GhostGlow.paint(), SleepBubble.paint(), TideWater.paint(CastleTheme.new())]:
 		var ball := MeshInstance3D.new()
 		ball.mesh = Particles.puff_mesh(0.2)

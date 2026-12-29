@@ -42,6 +42,12 @@ func _play(until: float) -> void:
 		finale.stage._process(TICK)
 		finale._process(TICK)
 
+func _nearest_flame(lights: CastleLights, eye: Camera3D) -> OmniLight3D:
+	var flames := lights._casters.duplicate()
+	flames.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
+		return a.global_position.distance_to(eye.global_position) < b.global_position.distance_to(eye.global_position))
+	return flames[0]
+
 func _key(code: Key, echo := false) -> InputEventKey:
 	var event := InputEventKey.new()
 	event.keycode = code
@@ -68,6 +74,10 @@ func test_only_the_first_visit_is_shown() -> void:
 
 func test_the_film_ends_in_the_players_eyes() -> void:
 	await _enter(1)
+	var eye := Camera3D.new()   # oyuncununki
+	add_child(eye)
+	eye.make_current()
+	EventBus.castle_ready.emit(1)   # alevler yansın
 	_start(1)
 	var film := finale.stage as Arrival
 	near("filmin süresi", finale.seconds_left(), Arrival.OUTSIDE + Arrival.GUARD + Arrival.SLEEPER, 0.05)
@@ -78,9 +88,11 @@ func test_the_film_ends_in_the_players_eyes() -> void:
 	_play(Arrival.OUTSIDE + 0.1)
 	check("şatonun içi görünmüyor", film.source == FinaleStage.Source.WINDOW and get_viewport().disable_3d)
 	equal("pencere başka bir dünyaya açılıyor", film.window.find_world_3d(), castle.get_world_3d())
+	near("görüntüdeki alevin gölgesi soluk", _nearest_flame(film.lights, film._eye).shadow_opacity, 1.0)
 	_play(film.length() - 0.04)
 	check("perde kapanmadı: %s" % film.opened(), film.opened() < 0.01)
 	_play(film.length() + 0.1)
+	near("oyuncunun önündeki alevin gölgesi soluk", _nearest_flame(film.lights, get_viewport().get_camera_3d()).shadow_opacity, 1.0)
 	check("oyuncunun gözü görünmüyor", film.source == FinaleStage.Source.PLAYER and not get_viewport().disable_3d and not finale._view.visible)
 	_play(film.length() + 1.0)
 	check("film kendiliğinden kapanmadı", finale.stage == null and not finale.visible)

@@ -81,6 +81,39 @@ func test_only_nearest_lamps_cast_shadows() -> void:
 	check("en yakın ışık gölgesiz", casting[0])
 	check("en uzak ışık gölgeli", not casting[11])
 
+## Yürürken yakındaki alevler değişir; gölgeleri bir karede belirip kaybolmaz.
+func test_lamp_shadows_fade_while_walking() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	var lamps: Array[Marker3D] = []
+	for i in 12:
+		var lamp := Lamp.new()
+		lamp.tag = &"torch"
+		add_child(lamp)
+		lamp.position = Vector3(i * 4.0, 2.0, 0.0)
+		lamps.append(lamp)
+	atmosphere.quality = CastleAtmosphere.Quality.MEDIUM
+	atmosphere.dress_with(visuals, 1, lamps, [])
+	var lights := atmosphere.lights
+	lights.set_process(false)
+	_pass(lights, CastleLights.SHADOW_FADE + 0.1)
+	near("yakındaki alevin gölgesi soluk", lights.lamps()[0].shadow_opacity, 1.0)
+	camera.position.x = 44.0
+	var last := lights.lamps().map(func(l: OmniLight3D) -> float: return l.shadow_opacity)
+	for i in 60:
+		_pass(lights, 1.0 / 60.0)
+		for k in last.size():
+			var now := lights.lamps()[k].shadow_opacity
+			check("%d. alevin gölgesi sıçradı: %s" % [k, absf(now - last[k])], absf(now - last[k]) < 0.05)
+			last[k] = now
+	check("arkada kalan alev gölge düşürüyor", not lights.lamps()[0].shadow_enabled)
+	near("öndeki alevin gölgesi soluk", lights.lamps()[11].shadow_opacity, 1.0)
+
+func _pass(lights: CastleLights, seconds: float) -> void:
+	for i in ceili(seconds * 60.0):
+		lights._process(1.0 / 60.0)
+
 func test_awake_owner_alarms_the_lights() -> void:
 	atmosphere.dress_with(visuals, 1, [], [])
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.CHASING)
@@ -306,6 +339,28 @@ func test_height_hose_lives_with_the_flow() -> void:
 	equal("bırakınca kalan hortum", effects.hoses.size(), 0)
 	await frames(90)
 	check("hortum silinmedi", not is_instance_valid(hose))
+
+## Kendi gözünden bakanın hortumu kemer gibi kalkmaz; uzun arkadaşına giderken gözünün önünden geçerdi.
+func test_own_hose_stays_below_the_eye() -> void:
+	var small := Body.new()
+	small.body_height = 0.7
+	add_child(small)
+	var tall := Body.new()
+	tall.body_height = 2.4
+	add_child(tall)
+	tall.position = Vector3(0, 0, -1.4)
+	var hose := HeightHose.between(small, tall)
+	add_child(hose)
+	var arch := hose._middle(hose._end(small), hose._end(tall)).y
+	var eye := Camera3D.new()
+	small.add_child(eye)
+	eye.position.y = 0.58
+	eye.make_current()
+	var from := hose._end(small)
+	var middle := hose._middle(from, hose._end(tall))
+	check("ucu gözünün dibinde", from.y < eye.position.y - 0.2)
+	check("kemer gibi kalkıyor", middle.y < eye.position.y and middle.y < arch)
+	eye.free()
 
 ## Veren ya da alan akış sürerken oyundan çıkabilir.
 func test_hose_survives_a_leaving_player() -> void:

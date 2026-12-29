@@ -11,6 +11,8 @@ uniform int place = 0;
 // 0 ekranın dışında, 1 yerinde.
 uniform float open : hint_range(0.0, 1.0) = 1.0;
 uniform float aspect = 1.778;
+// Kalbin vuruşu: çerçeve daralır, köşeler kızarır.
+uniform float pulse : hint_range(0.0, 1.0) = 0.0;
 
 // `inside`: şeklin kenarına uzaklık, içerisi artı. Kenarın dışına hafif gölge de düşürür.
 void lay(inout vec4 result, vec3 color, float inside) {
@@ -37,7 +39,7 @@ void fragment() {
 	float side = abs(p.x);
 	float wide = aspect * 0.5;
 	float breath = sin(TIME * 1.4) * 0.004;
-	float away = (1.0 - open) * 0.32;
+	float away = (1.0 - open) * 0.32 - pulse * 0.014;
 	vec4 result = vec4(0.0);
 	if (place == CHEST) {
 		float lid = 0.170 + breath - away - p.y;
@@ -77,7 +79,9 @@ void fragment() {
 		lay(result, vec3(0.62, 0.15, 0.13), min(edge, 0.010 - edge));
 	}
 	// Köşeler karanlıktır: içerisi loş.
-	float dim = smoothstep(0.55, 1.15, length(vec2(p.x / wide, (p.y - 0.5) * 2.0))) * 0.45 * open;
-	result = vec4(mix(result.rgb, vec3(0.02, 0.01, 0.04), dim * mix(1.0, 0.6, result.a)), max(result.a, dim));
+	float corner = length(vec2(p.x / wide, (p.y - 0.5) * 2.0)) + pulse * 0.10;
+	float dim = smoothstep(0.55, 1.15, corner) * (0.45 + pulse * 0.20) * open;
+	vec3 gloom = mix(vec3(0.02, 0.01, 0.04), vec3(0.16, 0.01, 0.02), pulse);
+	result = vec4(mix(result.rgb, gloom, dim * mix(1.0, 0.6, result.a)), max(result.a, dim));
 	COLOR = result;
 }

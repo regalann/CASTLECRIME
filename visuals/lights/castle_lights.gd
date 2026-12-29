@@ -19,6 +19,8 @@ const KINDS: Dictionary[StringName, Dictionary] = {
 const SORT_INTERVAL := 0.25
 ## Gölge listesindeki ışık, yerini almak isteyenden bu kadar (m) uzak olmadıkça yerinde kalır.
 const SHADOW_STICKINESS := 1.5
+## Yürürken gölge bir anda belirip kaybolmasın: bu sürede koyulaşır, listeden çıkanınki aynı sürede solar.
+const SHADOW_FADE := 0.6
 ## Şato sahibi ayaktayken evin ışıkları bu kat parlar.
 const ALARM_BOOST := 1.35
 
@@ -30,6 +32,9 @@ var _theme: CastleTheme
 var _lamps: Array[OmniLight3D] = []
 ## Gölge düşürebilen lambalar.
 var _casters: Array[OmniLight3D] = []
+## Gölge listesindekiler.
+var _chosen: Array[OmniLight3D] = []
+var _eye: Camera3D         # filmin kamerası; yoksa oyuncununki
 var _energies: PackedFloat32Array = []
 var _phases: PackedFloat32Array = []
 var _flame := ShaderMaterial.new()
@@ -67,6 +72,7 @@ func add_lamp(tag: StringName, place: Transform3D) -> void:
 	lamp.shadow_bias = 0.06
 	lamp.shadow_normal_bias = 1.5
 	lamp.shadow_blur = 1.6
+	lamp.shadow_opacity = 0.0
 	lamp.shadow_caster_mask &= ~CastlePaint.OUTER_LAYER
 	lamp.distance_fade_enabled = true
 	lamp.distance_fade_begin = 45.0
@@ -116,21 +122,34 @@ func _process(delta: float) -> void:
 	if _sort_in <= 0.0:
 		_sort_in = SORT_INTERVAL
 		_choose_shadows()
+	_fade_shadows(delta)
+
+## Görüntü başka bir kameraya kesilince oranın gölgeleri hemen yerinde olur. `null`: yine oyuncunun gözü.
+func cut_to(camera: Camera3D) -> void:
+	_eye = camera
+	_choose_shadows()
+	_fade_shadows(SHADOW_FADE)
 
 func _choose_shadows() -> void:
-	var camera := get_viewport().get_camera_3d()
+	var camera := _eye if _eye else get_viewport().get_camera_3d()
 	if camera == null:
 		return
 	var eye := camera.global_position
 	var order: Array[OmniLight3D] = _casters.duplicate()
 	order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return _shadow_rank(a, eye) < _shadow_rank(b, eye))
-	for i in order.size():
-		# Aynı değeri yeniden yazmak bile gölgeyi baştan çizdirir.
-		if order[i].shadow_enabled != (i < shadow_count):
-			order[i].shadow_enabled = i < shadow_count
+	_chosen = order.slice(0, shadow_count)
 
 func _shadow_rank(lamp: OmniLight3D, eye: Vector3) -> float:
-	return lamp.global_position.distance_to(eye) - (SHADOW_STICKINESS if lamp.shadow_enabled else 0.0)
+	return lamp.global_position.distance_to(eye) - (SHADOW_STICKINESS if lamp in _chosen else 0.0)
+
+func _fade_shadows(delta: float) -> void:
+	for lamp in _casters:
+		var goal := 1.0 if lamp in _chosen else 0.0
+		if lamp.shadow_opacity != goal:
+			lamp.shadow_opacity = move_toward(lamp.shadow_opacity, goal, delta / SHADOW_FADE)
+			# Aynı değeri yeniden yazmak bile gölgeyi baştan çizdirir.
+			if lamp.shadow_enabled != (lamp.shadow_opacity > 0.0):
+				lamp.shadow_enabled = lamp.shadow_opacity > 0.0
 
 func _embers(amount: int, width: float) -> GPUParticles3D:
 	var p := Particles.make(amount, 1.4, Particles.box_mesh(0.018), Color(1.0, 0.62, 0.25))
