@@ -291,6 +291,30 @@ func test_sitting_player_sees_own_hands() -> void:
 	check("saklanınca kendini görmez", not me.visible)
 	near("saklanınca karşıya bakar", rig.camera.global_rotation.x, 0.0, 0.02)
 
+## Masada fare serbesttir: imleç ekranın kenarına gidince baş o yana döner, elindeki kâğıtlara gelince geri döner.
+func test_sitting_player_glances_with_the_cursor() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	rig.tuck_in(1.0, deg_to_rad(110.0), 0.0, true)
+	await _glide()
+	for row: Array in [[1.0, -PlayerRig.GLANCE], [-1.0, PlayerRig.GLANCE], [0.65, 0.0]]:
+		await _put_cursor(row[0])
+		near("imleç %.2f yerindeyken" % row[0], rad_to_deg(angle_difference(1.0, me.rotation.y)), row[1], 0.5)
+	rig.step_out()
+	await _glide()
+	rig.tuck_in(1.0, deg_to_rad(110.0))
+	await _glide()
+	await _put_cursor(1.0)
+	near("saklanan imleçle dönmez", angle_difference(1.0, me.rotation.y), 0.0, 0.001)
+
+## side: ekranın ortası 0, sağ kenarı 1.
+func _put_cursor(side: float) -> void:
+	var screen := get_viewport().get_visible_rect()
+	var motion := InputEventMouseMotion.new()
+	motion.position = screen.get_center() + Vector2(side * screen.size.x * 0.5, 0.0)
+	Input.parse_input_event(motion)
+	await frames(20)
+	await process_frames(2)
+
 func _glide() -> void:
 	await frames(ceili(PlayerRig.GLIDE_TIME * 60.0) + 5)
 	await process_frames(2)

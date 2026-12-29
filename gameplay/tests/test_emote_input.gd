@@ -58,6 +58,14 @@ func right_stick(to: Vector2) -> void:
 		e.axis_value = axis[1]
 		Input.parse_input_event(e)
 
+## Serbest imleci çarkın ortasından bu kadar uzağa koyar; ekranın boyuna oranı.
+func put_cursor(off: Vector2) -> void:
+	var screen := get_viewport().get_visible_rect()
+	var e := InputEventMouseMotion.new()
+	e.position = screen.get_center() + off * screen.size.y
+	e.screen_relative = Vector2(300.0, 0.0)
+	Input.parse_input_event(e)
+
 func seen() -> void:
 	await frames(4)
 	await process_frames()
@@ -112,6 +120,32 @@ func test_hold_pick_and_let_go() -> void:
 	await tap()
 	rig._mouse_moved(Vector2(300.0, 0.0))
 	check("kapanınca fare yine baktırır", rig._turn_left != 0.0 or rig.outside.is_shown())
+
+## Kâğıt masasında fare serbesttir: imlecin gittiği yön değil, üstünde durduğu dilim seçilir.
+func test_free_cursor_picks_the_slice_under_it() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	press(Controls.EMOTE, true)
+	await frames(18)
+	put_cursor(Vector2(0.0, 0.2))
+	await seen()
+	equal("altındaki dilim", wheel.back(), [true, 4])
+	put_cursor(Vector2(0.03, 0.0))
+	await seen()
+	equal("ortadaki boşlukta seçim kalkar", wheel.back(), [true, -1])
+	put_cursor(Vector2(-0.6, 0.0))
+	await seen()
+	press(Controls.EMOTE, false)
+	await seen()
+	equal("çarkın dışındayken de yönü sayılır", asked, [Emotes.ALL[6]] as Array[StringName])
+	near("bakış dönmez", me.rotation.y, 0.0, 0.0001)
+
+func test_sitting_player_is_told_to_get_up_first() -> void:
+	me.movement_enabled = false
+	await pick(TWERK)
+	equal("twerk için kalkması söylenir", warned, [PlayerRig.SEATED] as Array[StringName])
+	await pick(&"loser")
+	equal("eliyle yapılanı ister", asked, [&"loser"] as Array[StringName])
+	equal("yeniden uyarmaz", warned.size(), 1)
 
 func test_stick_picks_without_turning() -> void:
 	press(Controls.EMOTE, true)

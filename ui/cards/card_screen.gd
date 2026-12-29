@@ -41,6 +41,8 @@ var table: CardTable:
 			table.changed.connect(_on_changed)
 		_on_changed()
 
+var wheel_open := false     # emote çarkı ortadayken yalnızca el ve yüzler görünür, tıklama çarkındır
+
 var _seated := false
 var _spots: Dictionary[int, Spot] = {}
 var _leaving: Array[Leaving] = []
@@ -390,7 +392,7 @@ func _option_text(choice: Variant) -> String:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or not is_seated():
+	if not is_visible_in_tree() or not is_seated() or wheel_open:
 		return
 	if event is InputEventMouseMotion:
 		_point_at((make_input_local(event) as InputEventMouseMotion).position)
@@ -422,18 +424,20 @@ func _draw() -> void:
 	if not is_seated():
 		return
 	KeyHint.draw(self, Controls.INTERACT, tr(&"CARDS_LEAVE"), Vector2(size.x - 40.0 - KeyHint.width(Controls.INTERACT, tr(&"CARDS_LEAVE")) * 0.5, size.y - 220.0), [100.0])
-	if _view().game != &"":
-		_draw_middle()
+	var dealt: bool = _view().game != &""
+	if not wheel_open:
+		if dealt:
+			_draw_middle()
+		_draw_status()
+		_draw_options()
+	if dealt:
 		for player in _view().chairs.size():
 			_draw_badge(player)
-	_draw_status()
-	_draw_options()
-	if _view().game != &"":
 		var hand := _hand()
 		for card: int in hand:
 			var out: bool = _choosing_card() and not _view().moves.has(card)
 			_draw_card(card, 1.0 if out else 0.0)
-	if _call.value[0] > 1.0:
+	if _call.value[0] > 1.0 and not wheel_open:
 		StretchType.draw_centered(self, StretchType.upper(tr(&"CARDS_PISTI_CALL")), center() + Vector2(0, -130), 120.0, _gold, _call.value)
 
 
