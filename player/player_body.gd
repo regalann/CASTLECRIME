@@ -21,6 +21,8 @@ var move_input := Vector2.ZERO
 var wants_run := false
 var wants_crouch := false
 var wants_jump := false
+## Zıplama tuşu hâlâ basılı mı? Erken bırakan alçak sıçrar. Yazılmazsa hep tam zıplanır.
+var holds_jump := true
 ## Saklanırken veya zindana taşınırken kapatılır.
 var movement_enabled := true
 ## Şato ya da üs kurulurken açıktır: gövde olduğu yerde asılı durur, sersemliği geçer, boyu bir anda yeni değerini
@@ -48,6 +50,10 @@ var _peak_y := 0.0
 var _stride_phase := 0.5
 var _still_time := 0.0
 var _eye_lag := 0.0
+var _dip_depth := 0.0  # m, son inişin gözü çökerttiği miktar
+var _dip_time := 1.0   # sn, son inişten beri
+var _coyote := 0.0     # sn, bu süre içinde zıplama yerdeymiş gibi sayılır
+var _jump_time := -1.0 # sn, zıplayalı; yükselme bitince ya da kısa kesilince -1
 var _held := false     # bir engel tutuyor
 var _stun_left := 0.0  # sn, sersemliğin geçmesine kalan
 var _flung := false    # arkadaşı itti, henüz yere basmadı
@@ -106,6 +112,7 @@ func _physics_process(delta: float) -> void:
 		swimming_changed.emit(_was_swimming)
 	_observe_motion(delta)
 	_eye_lag = move_toward(_eye_lag, 0.0, BodyTuning.STEP_SMOOTH * delta)
+	_dip_time += delta
 
 ## Oyuncuyu bir yere koyar: doğma, zindan, saklanma yeri. Adım sesi çıkarmaz.
 ## Oranın tavanına sığmayan gövde sığdığı kadar kısalır; yer açılınca kendiliğinden doğrulur.
@@ -115,6 +122,7 @@ func teleport(to: Vector3) -> void:
 	velocity = Vector3.ZERO
 	_last_position = to
 	_airborne = false
+	_coyote = 0.0
 	_fit_under_ceiling()
 	_pass_friends()
 
@@ -160,9 +168,11 @@ func reset_height(value: float) -> void:
 func is_bent() -> bool:
 	return body_height < _shown_height * BodyTuning.BENT_RATIO
 
-## Kameranın ayaktan yüksekliği. Basamaklarda zıplamaz.
+## Kameranın ayaktan yüksekliği. Basamaklarda zıplamaz, inişte dizler bükülmüş gibi çöküp doğrulur.
 func eye_height() -> float:
-	return body_height - BodyTuning.EYE_BELOW_TOP - _eye_lag
+	var dip := smoothstep(0.0, BodyTuning.DIP_DOWN, _dip_time) \
+			- smoothstep(BodyTuning.DIP_DOWN, BodyTuning.DIP_DOWN + BodyTuning.DIP_UP, _dip_time)
+	return body_height - BodyTuning.EYE_BELOW_TOP - _eye_lag - _dip_depth * dip
 
 ## Elin yetiştiği yükseklik (ayaktan). Çömelen daha aşağıya uzanır.
 func reach() -> float:
@@ -188,6 +198,7 @@ func _on_shoved(id: int, by: int, push: Vector3) -> void:
 	var flat := Vector3(velocity.x + push.x, 0.0, velocity.z + push.z).limit_length(BodyTuning.SHOVE_TOP)
 	velocity = Vector3(flat.x, maxf(velocity.y, push.y), flat.z)
 	_flung = true
+	_jump_time = -1.0
 
 # --- Arkadaşıyla iç içe ---
 # Dolaptan çıkan, zindana atılan, oyuna giren oyuncu arkadaşının durduğu yere konabilir. Çarpışsalar motor ikisini
@@ -423,10 +434,10 @@ func _move(delta: float) -> void:
 		rate *= BodyTuning.SWIM_GRIP
 		velocity.y = move_toward(velocity.y, _float_speed(), BodyTuning.SWIM_BUOYANCY * delta)
 	elif not is_on_floor():
-		rate *= BodyTuning.AIR_CONTROL
-		velocity += get_gravity() * delta
-	elif wants_jump and _can_move() and gait != MovementRules.Gait.CROUCH:
-		velocity.y = sqrt(2.0 * get_gravity().length() * MovementRules.jump_height(height))
+		var steers := _can_move() and move_input != Vector2.ZERO
+		rate *= MovementRules.by_height(height, BodyTuning.AIR_CONTROL) if steers else BodyTuning.AIR_DRIFT
+		velocity += get_gravity() * _gravity_mult(velocity.y > 0.0) * delta
+	_jump(delta)
 	if _flung and (is_swimming() or (is_on_floor() and velocity.y <= 0.0)):
 		_flung = false
 	if _flung:
@@ -440,6 +451,28 @@ func _move(delta: float) -> void:
 	var before := velocity
 	move_and_slide()
 	_push_items(before, delta)
+
+## Kenardan az önce çıkan da zıplayabilir. Tuşu erken bırakanın yükselmesi kesilir: alçak sıçrar, sessiz iner.
+func _jump(delta: float) -> void:
+	_coyote = BodyTuning.COYOTE_TIME if is_on_floor() else _coyote - delta
+	if _jump_time >= 0.0:
+		_jump_time += delta
+		if velocity.y <= 0.0:
+			_jump_time = -1.0
+		elif not holds_jump and _jump_time >= BodyTuning.HOP_AFTER:
+			velocity.y *= MovementRules.by_height(height, BodyTuning.HOP_CUT)
+			_jump_time = -1.0
+	if wants_jump and _coyote > 0.0 and _can_move() and not _flung and not is_swimming() \
+			and gait != MovementRules.Gait.CROUCH:
+		velocity.y = MovementRules.jump_speed(height, get_gravity().length() * _gravity_mult(true), delta)
+		_coyote = 0.0
+		_jump_time = 0.0
+
+## Savrulan taş gibi uçar; itişin yolu boyla değişmesin.
+func _gravity_mult(rising: bool) -> float:
+	if _flung:
+		return 1.0
+	return MovementRules.by_height(height, BodyTuning.RISE_GRAVITY if rising else BodyTuning.FALL_GRAVITY)
 
 ## Savrulan yerdeki eşyaya takılmaz, üstünden uçar. İçine giren donuk eşya da gövdeyi itmez: istemcide eşyayı
 ## host, bu gövdenin geriden gelen kopyasıyla iter; ikisi birbirini sonsuza kadar sürüklerdi.
@@ -518,8 +551,9 @@ func _observe_motion(delta: float) -> void:
 		return
 	if _airborne:
 		_airborne = false
-		if _peak_y - global_position.y > BodyTuning.LAND_NOISE_DROP:
-			_emit_step(MovementRules.Gait.SWIM if is_swimming() else MovementRules.Gait.RUN)
+		var drop := _peak_y - global_position.y
+		if drop > BodyTuning.LAND_NOISE_DROP:
+			_land(MovementRules.landing_mult(height, drop))
 			return
 	var walked := Vector2(moved.x, moved.z).length()
 	if walked < 0.0005:
@@ -534,7 +568,13 @@ func _observe_motion(delta: float) -> void:
 		_stride_phase = fmod(_stride_phase, 1.0)
 		_emit_step(gait)
 
-func _emit_step(kind: MovementRules.Gait) -> void:
-	var loudness := step_loudness(kind)
+func _land(mult: float) -> void:
+	if not is_swimming():
+		_dip_depth = MovementRules.by_height(height, BodyTuning.LAND_DIP) * mult
+		_dip_time = 0.0
+	_emit_step(MovementRules.Gait.SWIM if is_swimming() else MovementRules.Gait.RUN, mult)
+
+func _emit_step(kind: MovementRules.Gait, mult := 1.0) -> void:
+	var loudness := step_loudness(kind) * mult
 	stepped.emit(kind, loudness)
 	EventBus.noise_made.emit(global_position, loudness, EventBus.NoiseKind.STEP, peer_id)
