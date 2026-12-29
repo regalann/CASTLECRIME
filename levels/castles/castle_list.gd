@@ -15,6 +15,9 @@ const PATHS: Array[String] = [
 	"res://levels/castles/castle_10.tscn",
 ]
 
+## Soygunlar arasında dönülen üs. Günü yoktur (`Castles.HIDEOUT`), bu yüzden listeye girmez.
+const HIDEOUT := "res://levels/castles/hideout.tscn"
+
 ## Günün şatosunun sahne yolu. Şatolar bitince baştan başlar; hedef yine artar.
 static func scene_for_day(day: int) -> String:
 	return PATHS[posmod(day - 1, PATHS.size())]

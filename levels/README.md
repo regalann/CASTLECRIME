@@ -5,6 +5,7 @@
 | `castles/castle_XX.gd` | Bir günün planı: odalar, geçişler, mobilya, eşya, engeller. Yerleşimi değiştirmek için burayı düzenle |
 | `castles/castle_XX.tscn` | O planı açan sahne |
 | `castles/castle_list.gd` | Hangi gün hangi şato: `CastleList.scene_for_day(day)` sahne yolunu verir |
+| `castles/hideout.gd`, `.tscn` | Hırsızların üssü, eski değirmen: `CastleList.HIDEOUT`. Eşyası ve engeli yoktur, durak noktaları vardır |
 | `small_room.tscn` | Deneme odası: yüksek eşyalar, bir alçak geçit, bir merdiven |
 | `level_layout.gd` | Plan dili: `room`, `floor_plan`, `door`, `stairs_up`, `shelf_loot`, `hang`, `hazard`... |
 | `level.gd` | Plandan sahneyi, yürünebilir alanı ve noktaları kurar |
