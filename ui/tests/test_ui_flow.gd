@@ -178,15 +178,28 @@ func test_travel_text_sits_on_the_road_scene() -> void:
 	check("sahne yoksa yol çizilir", not ui.travel.over_scene and ui.travel.crew.visible and ui.travel._van.visible)
 
 
+## Menünün arkasındaki gecenin arayüzün gördüğü yanı.
+class FakeNight extends CanvasLayer:
+	var heard: Array[StringName] = []
+
+	func raise() -> void:
+		heard.append(&"raise")
+
+	func lower() -> void:
+		heard.append(&"lower")
+		hide()
+
+
 ## Menünün gecesi hazır olunca duvar silinir, raf iplere asılır. Gece yoksa ya da kapanınca duvar kalır.
 func test_menu_wall_gives_way_to_the_night() -> void:
 	var menu := ui.main_menu
 	equal("gece yoksa duvar", menu.backdrop.wall, 1.0)
-	var night := CanvasLayer.new()
+	var night := FakeNight.new()
 	night.add_to_group(UiRoot.MENU_VIEW)
 	night.hide()
 	ui.add_child(night)
-	ui._watch_menu_view()
+	ui._call_menu_view()
+	equal("menü ekranda", night.heard, [&"raise"] as Array[StringName])
 	equal("hazır olana kadar duvar", menu.backdrop.wall, 1.0)
 	night.show()
 	await get_tree().create_timer(MainMenu.WALL_FADE + 0.2).timeout
@@ -197,9 +210,15 @@ func test_menu_wall_gives_way_to_the_night() -> void:
 	ui.settings.close()
 	equal("kelimeler döner", menu.modulate.a, 1.0)
 	check("menüde kalındı", menu.menu.has_focus())
-	night.hide()
+	equal("ayarlar geceyi kapatmaz", night.heard, [&"raise"] as Array[StringName])
+	session.host("Mert")
+	await get_tree().process_frame
+	equal("oda açılınca gece biter", night.heard, [&"raise", &"lower"] as Array[StringName])
 	equal("gece kapanınca duvar", menu.backdrop.wall, 1.0)
 	check("odadaki ayarların duvarı", not ui.settings._backdrop.see_through)
+	session.leave()
+	await get_tree().process_frame
+	equal("menüye dönünce yeniden", night.heard, [&"raise", &"lower", &"raise"] as Array[StringName])
 
 
 func test_toasts_stay_off_the_arrival_scene() -> void:

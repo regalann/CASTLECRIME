@@ -12,7 +12,8 @@ const DESIGN_WIDTH_MIN := 1900.0
 ## Gecenin başındaki varış ve gün sonu filmini oynatan düğümün grubu (visuals/finale/finale.gd). Film sürerken
 ## görünürdür. Yoksa gösterge ve sonuç ekranı hemen açılır.
 const FINALE := &"finale"
-## Ana menünün arkasındaki gecenin grubu (visuals/). Sahnesi hazır olunca görünür, oda açılınca kapanır.
+## Ana menünün arkasındaki gecenin grubu (visuals/). Menü açılınca raise(), kapanınca lower() duyar; sahnesi hazır
+## olunca görünür.
 const MENU_VIEW := &"menu_view"
 ## Soygun biterken basılan son tuşlar filmi geçmesin.
 const SKIP_AFTER := 0.7   # sn
@@ -116,7 +117,9 @@ func _ready() -> void:
 	_fit()
 	_sync_roster()
 	_show_screen()
-	_watch_menu_view.call_deferred()
+	# Gecenin düğümü bu düğümden sonra kurulmuş olabilir
+	_call_menu_view.call_deferred()
+	main_menu.visibility_changed.connect(_call_menu_view, CONNECT_DEFERRED)
 
 
 ## Pencere kipi değişince açılış resmi silinir. Menünün uzun süren ilk karesi çizilmeden değiştirilirse
@@ -189,6 +192,11 @@ func _watch_finale() -> void:
 	var finale := _finale()
 	if finale and not finale.visibility_changed.is_connected(_show_screen):
 		finale.visibility_changed.connect(_show_screen)
+
+
+func _call_menu_view() -> void:
+	_watch_menu_view()
+	get_tree().call_group(MENU_VIEW, &"raise" if main_menu.visible else &"lower")
 
 
 ## Duvarın yerine geçen gece. Ayarlar onun üstüne perdeyle açılır, o sırada menünün kelimeleri araya karışmaz.
