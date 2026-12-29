@@ -47,7 +47,7 @@ var _humming := false
 var _hidden: Dictionary[int, bool] = {}
 var _dizzy_for := 0.0   # sn, kafasına eşya geleli
 var _dizzy_left := 0.0  # sn, ayılmasına kalan
-var _wheel := EmoteWheel.new()
+var _picker := EmotePicker.new()
 var _emote := &""       # host'un kabul ettiği, süren hareket
 var _next_emote := &""  # seçildi, host'a henüz sorulmadı
 var _next_left := 0.0
@@ -88,7 +88,7 @@ func look_direction() -> Vector3:
 
 ## Fare tuşu emote çarkında seçim yapıyor; elindeki eşya fırlamasın.
 func takes_click() -> bool:
-	return _wheel.state == EmoteWheel.State.OPEN or _wheel.state == EmoteWheel.State.DONE
+	return _picker.state == EmotePicker.State.OPEN or _picker.state == EmotePicker.State.DONE
 
 # --- Saklanma yerinin içi ---
 
@@ -127,8 +127,8 @@ func _input(event: InputEvent) -> void:
 		_mouse_moved(event.screen_relative)
 
 func _mouse_moved(by: Vector2) -> void:
-	if _wheel.is_open():
-		_wheel.move(by)
+	if _picker.is_open():
+		_picker.move(by)
 	else:
 		_add_look(by * deg_to_rad(Controls.mouse_sensitivity))
 
@@ -145,8 +145,8 @@ func _add_look(turn: Vector2) -> void:
 func _process(delta: float) -> void:
 	if controls_enabled:
 		var stick := Input.get_vector(Controls.LOOK_LEFT, Controls.LOOK_RIGHT, Controls.LOOK_UP, Controls.LOOK_DOWN)
-		if _wheel.is_open():
-			_wheel.push_stick(stick)
+		if _picker.is_open():
+			_picker.push_stick(stick)
 		elif stick != Vector2.ZERO:
 			_add_look(stick * stick.length() * deg_to_rad(Tuning.GAMEPAD_LOOK_SPEED) * delta)
 	var step := LookRules.turn_step(_turn_left, _body.height, delta)
@@ -219,7 +219,7 @@ func _physics_process(delta: float) -> void:
 func _release_all() -> void:
 	_stop_giving()
 	_set_humming(false)
-	_wheel.cancel()
+	_picker.cancel()
 	_next_emote = &""
 	_wants_give = false
 	_turn_left = 0.0
@@ -247,14 +247,14 @@ func _update_emote(delta: float) -> void:
 	var blocker := rules.blocker(_body)
 	if Input.is_action_just_pressed(Controls.EMOTE):
 		if not blocker:
-			_wheel.press()
+			_picker.press()
 		elif blocker == Emoting.HANDS_FULL:
 			EventBus.own_toast_requested.emit(blocker)
 	if blocker:
-		_wheel.cancel()
+		_picker.cancel()
 		_next_emote = &""
-	elif _wheel.state != EmoteWheel.State.IDLE:
-		_read_wheel(delta)
+	elif _picker.state != EmotePicker.State.IDLE:
+		_read_picker(delta)
 	if _next_emote:
 		_next_left -= delta
 		if _next_emote not in Emotes.WHOLE_BODY or (not _is_leaving() and Emoting.stands_still(_body)):
@@ -263,18 +263,18 @@ func _update_emote(delta: float) -> void:
 		elif _next_left <= 0.0:
 			_next_emote = &""
 
-func _read_wheel(delta: float) -> void:
+func _read_picker(delta: float) -> void:
 	if not Input.is_action_pressed(Controls.EMOTE):
-		var tapped := _wheel.state == EmoteWheel.State.PRESSED
-		var chosen := _wheel.release()
+		var tapped := _picker.state == EmotePicker.State.PRESSED
+		var chosen := _picker.release()
 		if tapped and _emote and not Emotes.SECONDS.has(_emote):  # kendiliğinden bitmeyeni dokunuş bitirir
 			_stop_emote()
 		elif chosen:
 			_choose(chosen)
-	elif _wheel.is_open() and Input.is_action_just_pressed(Controls.USE_ITEM):
-		_choose(_wheel.click())
+	elif _picker.is_open() and Input.is_action_just_pressed(Controls.USE_ITEM):
+		_choose(_picker.click())
 	else:
-		_wheel.hold(delta)
+		_picker.hold(delta)
 
 func _choose(emote: StringName) -> void:
 	_next_emote = emote

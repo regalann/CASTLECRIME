@@ -1,4 +1,4 @@
-class_name EmoteWheel
+class_name EmotePicker
 extends RefCounted
 ## Emote çarkının seçimi. Tuş basılı tutulunca açılır, fare ya da sağ çubuk dilimi seçer, bırakınca ya da
 ## tıklayınca seçilen yapılır. Kısa dokunuş çarkı açmaz, son yapılanı tekrarlar.

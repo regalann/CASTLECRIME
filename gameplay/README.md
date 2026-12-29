@@ -8,7 +8,7 @@
 | `height_transfer.gd` | Boy defteri. Oyun sahnesine bir tane konur, yalnızca host'ta çalışır. |
 | `humming.gd` | Mırıldanmanın gürültüsü. Oyun sahnesine bir tane konur, yalnızca host'ta çalışır. |
 | `emoting.gd` | Emote kuralı: kim yapabilir, ne zaman biter. Oyun sahnesine bir tane konur, kararı host verir. |
-| `emote_wheel.gd` | Emote çarkının seçimi (basılı tutma, dilim, kısa dokunuş). Çizimi `ui/` yapar. |
+| `emote_picker.gd` | Emote çarkının seçimi (basılı tutma, dilim, kısa dokunuş). Çizimi `ui/` yapar. |
 | `outside_camera.gd` | Twerk ve tavukta oyuncunun kendini gördüğü kamera; `player_rig.tscn` içindedir. |
 | `transfer_rules.gd`, `look_rules.gd` | Mesafe, nişan ve dönüş hesapları |
 | `controls.gd` | Tuş düzeni ve oyuncu ayarları (hassasiyet, ters eksen, görüş açısı, çömelme/koşma aç-kapa, baş sallanması) |
