@@ -22,7 +22,6 @@ func before_each() -> void:
 	body = Player.instantiate()
 	body.peer_id = 7
 	add_child(body)
-	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
 	await frames(5)
 
 func after_each() -> void:
@@ -171,12 +170,9 @@ func test_day_end_clears_everything() -> void:
 	_ask(TWERK)
 	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
 	equal("soygun bitince biter", news, [[7, TWERK], [7, &""]])
-	_ask(FINGER)
-	equal("sonuç ekranında yapılamaz", news.size(), 2)
 	_load(&"ITEM_CLOCK")
 	EventBus.hide_entered.emit(3, 7)
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
-	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 2)
 	equal("yeni güne serbest başlar", rules.blocker(body), &"")
 
 func test_leaving_player_is_forgotten() -> void:

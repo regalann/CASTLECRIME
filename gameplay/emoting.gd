@@ -11,7 +11,6 @@ const WALK_SPEED := 1.0   # m/sn, bundan hızlı giden yürüyordur; iç içe du
 const REPEAT_GAP := 0.25  # sn, süren hareket bundan sık baştan başlamaz
 const CAUGHT_TIME := 1.3  # sn; yakalanan önce havada çırpınır (ThiefView.CAUGHT_TIME), sonra hücrede serbesttir
 
-var _open := false  # soygun sürüyor
 var _full: Dictionary[int, bool] = {}   # kucağında büyük eşya olanlar
 var _hidden: Dictionary[int, bool] = {}
 var _grabbed: Dictionary[int, bool] = {}
@@ -44,8 +43,8 @@ func blocker(body: PlayerBody) -> StringName:
 	var id := body.peer_id
 	if _full.has(id):
 		return HANDS_FULL
-	if not _open or body.is_stunned() or body.is_swimming() or _hidden.has(id) or _grabbed.has(id) \
-			or _caught.has(id) or id in _lids.values() or _flows.has(id) or id in _flows.values():
+	if body.is_stunned() or body.is_swimming() or _hidden.has(id) or _grabbed.has(id) or _caught.has(id) \
+			or id in _lids.values() or _flows.has(id) or id in _flows.values():
 		return BUSY
 	return &""
 
@@ -89,7 +88,6 @@ func _end(peer_id: int) -> void:
 		EventBus.player_emoted.emit(peer_id, &"")
 
 func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
-	_open = phase == EventBus.Phase.HEIST
 	for id: int in _running.keys():
 		_end(id)
 	if phase == EventBus.Phase.LOBBY:  # yeni günde herkes boş elle ve serbest başlar

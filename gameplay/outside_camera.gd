@@ -4,7 +4,7 @@ extends Camera3D
 ## fareyle çevresinde döner, hareket bitince göze döner. Göz (PlayerRig.camera) yerinde kalır: nişan ve gövdenin
 ## yönü değişmez.
 
-const MOVE_TIME := 0.45      # sn, çıkış ve dönüş
+const MOVE_TIME := 0.5       # sn, çıkış ve dönüş
 const DISTANCE := 1.4        # gövdenin yüksekliğinin katı
 const MIDDLE := 0.55         # gövdenin yüksekliğine oranı; kamera bu noktanın çevresinde döner
 const FIRST_PITCH := -12.0   # derece; önce biraz yukarıdan bakar
@@ -59,7 +59,7 @@ func follow(eye: Camera3D, body: PlayerBody, middle: Vector3, delta: float) -> v
 			eye.make_current()
 		return
 	_distance = minf(_room(middle, _turn, reach), _distance + reach * RETREAT * delta)
-	var k := smoothstep(0.0, 1.0, _out)
+	var k := 1.0 - pow(1.0 - _out, 2.0)  # kafanın içinden hızla geçer: orada kendi başı görünmez
 	var look := eye.global_rotation
 	look = Vector3(lerp_angle(look.x, _turn.x, k), lerp_angle(look.y, _turn.y, k), lerp_angle(look.z, 0.0, k))
 	global_transform = Transform3D(Basis.from_euler(look), eye.global_position.lerp(middle + _back(_turn) * _distance, k))

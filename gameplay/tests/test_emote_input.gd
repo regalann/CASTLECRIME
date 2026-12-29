@@ -25,7 +25,6 @@ func before_each() -> void:
 	add_child(me)
 	rig = Rig.instantiate()
 	me.add_child(rig)
-	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
 	await seen()
 
 func after_each() -> void:
