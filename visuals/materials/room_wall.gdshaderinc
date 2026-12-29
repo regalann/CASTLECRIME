@@ -1,0 +1,180 @@
+// Duvarın odaya göre kaplaması. Desenler metreyle ölçülür ve yan yana parçalarda sürer; hiçbiri yeni parça eklemez.
+// Duvar modelinin düz yüzü ortasından 0,25 m ötededir, taşlar 8 cm çıkıntı yapar; altı ve üstü koyu taş kuşaktır.
+#include "pattern.gdshaderinc"
+
+const int BARE = 0;     // çıplak taş
+const int PANEL = 1;    // altı ahşap kaplama, üstü sıva
+const int PAPER = 2;    // çizgili duvar kâğıdı
+const int TILES = 3;    // çini
+const int BAND = 4;     // altı boyalı taş
+const int DAMP = 5;     // yosun ve sızıntı
+const int RICH = 6;     // hazine odasının yaldızlı kumaşı
+
+const float SKIRT = 0.52;     // m, alttaki koyu kuşağın üstü
+const float RAIL = 1.60;      // m, alt kaplamanın bittiği yer; iki taş sırasının arasına gelir
+const float CROWN = 3.20;     // m, üst kuşağın altı
+const float FACE = 0.262;     // m, bundan dışarıda duran taş düz yüzün parçası değildir
+
+uniform vec3 cloth : source_color = vec3(0.2, 0.35, 0.6);
+uniform vec3 thread : source_color = vec3(0.95, 0.88, 0.72);
+uniform vec3 growth : source_color = vec3(0.39, 0.48, 0.27);
+uniform sampler2D emblem : filter_linear_mipmap_anisotropic, repeat_disable;
+// x, y: ön yüzün kaplaması ve odanın zemininden kaç metre yukarıda başladığı; z, w: arka yüzünki.
+instance uniform vec4 sides = vec4(0.0);
+instance uniform vec3 paint_front : source_color = vec3(0.5);
+instance uniform vec3 paint_back : source_color = vec3(0.5);
+
+varying flat int kind;
+varying flat float lift;
+varying flat vec3 paint;
+varying float inner_height;   // m, duvar parçasının dibinden
+varying float facing;         // 1: odaya bakan düz yüz
+
+struct Coat {
+	vec3 color;
+	vec3 bend;      // dünyada; yüzeyin eğimi
+	float gloss;    // ahşap ya da sır kadar parlak
+};
+
+// Kaplamanın altında kalan taşlar yüzün arkasına çekilir. Koyu taş (kapı ve pencere çerçevesi) yerinde kalır.
+vec3 tuck_bricks(vec3 at, int coat, float height, float light, float woody) {
+	bool covered = coat == PAPER || coat == RICH || ((coat == PANEL || coat == TILES) && height < RAIL + 0.06);
+	if (covered && woody < 0.5 && light > 0.13 && abs(at.z) > FACE && at.y > SKIRT && at.y < CROWN) {
+		at.z = sign(at.z) * (FACE - 0.03);
+	}
+	return at;
+}
+
+// Yontulmuş kenar: `d` kenardan uzaklık (içerisi artı), `wide` pahın eni.
+float bevel(float d, float wide) {
+	return step(0.0, d) * step(d, wide);
+}
+
+// Koyu ceviz. Mobilyadan koyudur ki dolaplar ve sandıklar önünde seçilsin.
+vec3 walnut(float along, float height) {
+	float grain = noise(vec3(along * 9.0, height * 0.9, 3.0)) * 0.5 + noise(vec3(along * 31.0, height * 1.7, 9.0)) * 0.5;
+	return vec3(0.128, 0.060, 0.032) * wood * (0.80 + grain * 0.42);
+}
+
+Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
+	Coat coat = Coat(stone_color, vec3(0.0), 0.0);
+	if (kind == BARE || is_wood > 0.5) {
+		return coat;
+	}
+	vec3 across = abs(world_normal.x) > abs(world_normal.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+	float along = dot(world_position, across);
+	float height = inner_height + lift;
+	float blur = max(fwidth(along) + fwidth(height), 0.002) * 0.5;
+	bool trim = light < 0.13 && (inner_height < SKIRT || inner_height > CROWN);
+	float wear = 1.0 + (patches - 0.5) * 0.22;
+
+	if (kind == DAMP) {
+		float wet = smoothstep(1.7, 0.1, height + (noise(vec3(along * 0.9, height * 0.5, 1.0)) - 0.5) * 2.4);
+		float streak = smoothstep(0.58, 0.80, noise(vec3(along * 3.2, height * 0.22, 5.0))) * smoothstep(0.6, 3.6, height);
+		coat.color *= 1.0 - 0.28 * wet - 0.22 * streak;
+		float moss = smoothstep(0.52, 0.66, noise(vec3(along * 1.7, height * 1.9, 2.0)) * 0.7 + noise(vec3(along * 7.0, height * 7.0, 4.0)) * 0.3 + wet * 0.12 - 0.06);
+		coat.color = mix(coat.color, growth * (0.7 + patches * 0.6), moss * smoothstep(2.3, 0.3, height) * 0.85);
+		return coat;
+	}
+	if (kind == BAND) {
+		// Boya taşların üstünden geçer, üst kenarı ip çekilmiş gibi düzdür.
+		float low = on(RAIL - 0.08 - height, blur) * (trim ? 0.0 : 1.0);
+		vec3 tinted = paint * (0.55 + light * 2.1) * wear;
+		coat.color = mix(coat.color, tinted, low * (0.88 - 0.30 * smoothstep(0.60, 0.72, noise(vec3(along * 2.6, height * 2.6, 8.0)))));
+		coat.color = mix(coat.color, thread * 0.55 * wear, stripe(height, RAIL - 0.02, 0.045, blur) * 0.8);
+		return coat;
+	}
+	if (trim) {
+		if (kind == TILES) {
+			return coat;
+		}
+		// Kuşaklar da ahşaba döner: süpürgelik ve tavan pervazı.
+		coat.color = walnut(along, height) * wear * mix(0.78, 1.0, facing);
+		coat.gloss = 1.0;
+		return coat;
+	}
+	if (facing < 0.5) {
+		return coat;
+	}
+	vec3 bend = vec3(0.0);
+	if (kind == PANEL || kind == TILES) {
+		if (height > RAIL) {
+			// Üstte odanın renginde badana. Taşlar altından belli olur; mutfakta taş çıplak kalır.
+			coat.color = mix(coat.color, paint * (0.42 + light * 2.4) * wear, kind == PANEL ? 0.62 : 0.0);
+			return coat;
+		}
+		if (kind == PANEL) {
+			const float EVERY = 0.80;
+			vec2 at = vec2((fract(along / EVERY) - 0.5) * EVERY, height - (SKIRT + RAIL - 0.12) * 0.5);
+			vec2 half_size = vec2(EVERY * 0.5 - 0.085, (RAIL - 0.12 - SKIRT) * 0.5 - 0.075);
+			vec2 edge = half_size - abs(at);
+			float inside = min(edge.x, edge.y);
+			vec3 plank = walnut(along, height) * wear;
+			vec3 color = plank * mix(1.0, 1.35, on(inside - 0.05, blur));
+			float cut = bevel(inside, 0.05);
+			vec2 slope = edge.x < edge.y ? vec2(sign(at.x), 0.0) : vec2(0.0, sign(at.y));
+			bend = (across * slope.x + vec3(0.0, slope.y, 0.0)) * -0.75 * cut;
+			color *= 1.0 - 0.45 * stripe(inside, -0.012, 0.016, blur);
+			// Üst çıta.
+			float rail = height - (RAIL - 0.12);
+			if (rail > 0.0) {
+				color = plank * 1.25;
+				bend = vec3(0.0, rail > 0.06 ? 0.7 : -0.5, 0.0);
+			}
+			color *= 1.0 - 0.5 * stripe(rail, -0.018, 0.018, blur);
+			coat.color = color;
+			coat.gloss = 1.0;
+		} else {
+			const float SIDE = 0.27;
+			vec2 at = vec2(along, height - SKIRT) / SIDE;
+			vec2 cell = floor(at);
+			vec2 left = 0.5 - abs(fract(at) - 0.5);
+			float joint = on(min(left.x, left.y) * SIDE - 0.010, blur);
+			float tone = 0.86 + 0.22 * hash(vec3(cell, 4.0));
+			vec3 glaze = vec3(0.50, 0.47, 0.41) * tone;
+			float top = step(3.0, cell.y);
+			glaze = mix(glaze, paint * 1.10 * tone, top);
+			// En üst sırada baklava, aralarda tek tük boyalı çini.
+			vec2 mid = abs(fract(at) - 0.5);
+			float gem = on(0.30 - mid.x - mid.y, blur / SIDE);
+			glaze = mix(glaze, thread * 0.62, gem * top);
+			float odd = step(0.86, hash(vec3(cell, 11.0))) * (1.0 - top);
+			glaze = mix(glaze, paint * 1.15, odd * on(0.36 - length(fract(at) - 0.5), blur / SIDE));
+			coat.color = mix(vec3(0.10, 0.09, 0.08), glaze * wear, joint);
+			vec2 lean = (fract(at) - 0.5) * smoothstep(0.36, 0.5, max(mid.x, mid.y));
+			bend = across * lean.x + vec3(0.0, lean.y, 0.0);
+			coat.gloss = 1.0;
+		}
+		coat.bend = bend;
+		return coat;
+	}
+	if (kind == PAPER) {
+		const float WIDE = 0.44;
+		float lane = fract(along / WIDE);
+		float broad = on(0.25 - abs(lane - 0.5), blur / WIDE);
+		vec3 color = paint * mix(0.80, 1.0, broad) * wear;
+		color = mix(color, thread * 0.45, 0.55 * stripe(abs(lane - 0.5) * WIDE, 0.112, 0.010, blur));
+		// Geniş yolun içinde küçük armalar.
+		float row = floor(height / 0.52 + 0.5 * mod(floor(along / WIDE), 2.0));
+		vec2 at = vec2(lane - 0.5, 0.5 - fract(height / 0.52 + 0.5 * mod(floor(along / WIDE), 2.0))) * vec2(WIDE, 0.52) / 0.17;
+		bool inside = max(abs(at.x), abs(at.y)) < 0.5;
+		float mark = inside ? textureLod(emblem, at + 0.5, clamp(log2(blur * 2.0 / 0.17 * 256.0), 0.0, 8.0)).a : 0.0;
+		color = mix(color, mix(paint, thread, 0.5) * 0.85, mark * 0.75);
+		coat.color = color;
+		return coat;
+	}
+	// RICH: yaldızlı baklava ağı, her gözde şatonun arması.
+	vec2 net = vec2(along / 0.90, height / 1.10);
+	vec2 turned = vec2(net.x + net.y, net.x - net.y);
+	vec2 cell = floor(turned);
+	vec2 off = fract(turned) - 0.5;
+	float line = 0.5 - max(abs(off.x), abs(off.y));
+	vec3 color = paint * mix(0.72, 1.0, on(line - 0.07, blur * 1.6)) * wear;
+	color = mix(color, thread * 0.42, stripe(line, 0.0, 0.020, blur * 1.4));
+	vec2 centre = vec2(cell.x + cell.y + 1.0, cell.x - cell.y) * 0.5;
+	vec2 at = (net - centre) * vec2(0.90, -1.10) / 0.42;
+	bool inside = max(abs(at.x), abs(at.y)) < 0.5;
+	float mark = inside ? textureLod(emblem, at + 0.5, clamp(log2(blur * 2.0 / 0.42 * 256.0), 0.0, 8.0)).a : 0.0;
+	coat.color = mix(color, mix(paint, thread, 0.45) * 0.72, mark * 0.80);
+	return coat;
+}

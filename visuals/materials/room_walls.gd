@@ -1,0 +1,108 @@
+class_name RoomWalls
+extends RefCounted
+## Her odanın kendi duvarı: yatak odasında duvar kâğıdı, salonda ahşap kaplama, mutfakta çini, zindanda yosun.
+## Duvar parçasının iki yüzü ayrı odaya bakar; kaplamayı gölgelendirici çizer (`room_wall.gdshaderinc`), burası
+## hangi yüze ne geleceğini seçer. Yalnızca plandaki oda adına ve zeminine bakar, koordinat bilmez.
+
+## Sırası gölgelendiricidekiyle aynıdır.
+enum Coat { BARE, PANEL, PAPER, TILES, BAND, DAMP, RICH }
+
+const WALL := CastlePaint.FOLDER + "wall"
+## Odanın adı ya da adındaki bir sözcük (`left_boxes`: `boxes`). Hiçbiri yoksa zemini karar verir.
+const BY_NAME: Dictionary[String, Coat] = {
+	"treasury": Coat.RICH, "vault": Coat.RICH, "hoard": Coat.RICH,
+	"dungeon": Coat.DAMP, "cellar": Coat.DAMP, "cave": Coat.DAMP, "rum": Coat.DAMP, "fog_lab": Coat.DAMP, "crypt": Coat.DAMP,
+	"bedroom": Coat.PAPER, "guest": Coat.PAPER, "nursery": Coat.PAPER, "dollhouse": Coat.PAPER, "boxes": Coat.PAPER,
+	"music": Coat.PAPER, "costumes": Coat.PAPER, "cloakroom": Coat.PAPER, "salon": Coat.PAPER,
+	"kitchen": Coat.TILES, "laboratory": Coat.TILES, "buffet": Coat.TILES, "cold_store": Coat.TILES, "bath": Coat.TILES,
+	"barn": Coat.BARE, "coop": Coat.BARE, "loft": Coat.BARE, "belfry": Coat.BARE, "ice_hall": Coat.BARE, "back": Coat.BARE, "backstage": Coat.BARE,
+	"corridor": Coat.BAND, "passage": Coat.BAND, "guard": Coat.BAND, "armory": Coat.BAND, "machine": Coat.BAND, "pantry": Coat.BAND,
+}
+
+## Bayrağın renginden kaç adım öteye gidildiği, renk çemberinin payı olarak.
+const TURNS: Array[float] = [0.0, 0.48, 0.80, 0.30, 0.62]
+const PINK_FROM := 0.82    # komşu renkte pembe de olmaz; bayrağı pembe olan şatonun kendi rengi kalır
+const RED_FROM := 0.955
+const RED_TO := 0.085
+## Nemli taşın üstünde biten; buz şatosunda kırağı.
+const MOSS := Color("637a45")
+const FROST := Color("c4dcec")
+
+static func coat_of(room: LevelLayout.Room) -> Coat:
+	if CastleWalls.is_outdoors(room):
+		return Coat.BARE
+	for word: String in [String(room.id)] + Array(String(room.id).split("_")):
+		if BY_NAME.has(word):
+			return BY_NAME[word]
+	if room.level < 0 or room.floor_model == LevelLayout.DIRT:
+		return Coat.DAMP
+	return Coat.PANEL if room.floor_model in [LevelLayout.WOOD, LevelLayout.DARK_WOOD] else Coat.BAND
+
+## Odaların boyası. Aynı kaplamayı giyen odalar sırayla bayrağın renginden uzaklaşır; ev tek renge boğulmaz.
+static func paints(layout: LevelLayout, theme: CastleTheme) -> Dictionary[StringName, Color]:
+	var out: Dictionary[StringName, Color] = {}
+	var used: Dictionary[Coat, int] = {}
+	for room in layout.rooms:
+		var coat := coat_of(room)
+		var turn: int = used.get(coat, 0)
+		used[coat] = turn + 1
+		out[room.id] = gilded(theme) if coat == Coat.RICH else paint(theme, turn + int(coat))
+	return out
+
+## Hazine odasının kumaşı bayrağın kendi rengindedir; bayrağı siyah olan şatoda kömür rengi.
+static func gilded(theme: CastleTheme) -> Color:
+	return Color.from_hsv(theme.cloth.h, theme.cloth.s * 0.75, clampf(theme.cloth.v + 0.10, 0.30, 0.56)) * theme.stone
+
+## Duvar büyüktür: rengi kısılır ki eşya ve oyuncular önünde seçilsin. Saklanılan perde ve yatak kırmızı olduğu
+## için kırmızı duvar olmaz, toprak rengine döner.
+static func paint(theme: CastleTheme, turn: int) -> Color:
+	var away := TURNS[turn % TURNS.size()]
+	var hue := fposmod(theme.cloth.h + away, 1.0)
+	if hue < RED_TO or hue > (PINK_FROM if away > 0.0 else RED_FROM):
+		hue = RED_TO
+	# Fıstık yeşili öbür renklerden çok bağırır.
+	var loud := 0.6 if hue > 0.14 and hue < 0.31 else 1.0
+	return Color.from_hsv(hue, clampf(theme.cloth.s * 0.75, 0.28, 0.50) * loud, 0.56) * theme.stone
+
+## Giydirilen duvar sayısını döndürür. `CastlePaint.apply`dan sonra çağrılır.
+static func apply(castle: Node3D, layout: LevelLayout, theme: CastleTheme) -> int:
+	var coats: Dictionary[Material, ShaderMaterial] = {}
+	var tones := paints(layout, theme)
+	var count := 0
+	for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null or not mesh.mesh.resource_path.begins_with(WALL):
+			continue
+		var plain := mesh.get_surface_override_material(0) as ShaderMaterial
+		if plain == null:
+			continue
+		var place := castle.global_transform.affine_inverse() * mesh.global_transform
+		var front := _room(layout, place * Vector3(0.0, 0.5, 1.0))
+		var back := _room(layout, place * Vector3(0.0, 0.5, -1.0))
+		if coat_of(front) == Coat.BARE and coat_of(back) == Coat.BARE:
+			continue
+		if not coats.has(plain):
+			coats[plain] = _material(plain, theme)
+		mesh.set_surface_override_material(0, coats[plain])
+		mesh.set_instance_shader_parameter(&"sides", Vector4(coat_of(front), _lift(front, place), coat_of(back), _lift(back, place)))
+		if front:
+			mesh.set_instance_shader_parameter(&"paint_front", tones[front.id])
+		if back:
+			mesh.set_instance_shader_parameter(&"paint_back", tones[back.id])
+		count += 1
+	return count
+
+static func _room(layout: LevelLayout, at: Vector3) -> LevelLayout.Room:
+	return layout.occupant(floori(at.y / LevelLayout.STOREY), floori(at.x / LevelLayout.CELL), floori(at.z / LevelLayout.CELL))
+
+## Parçanın dibi odanın zemininden ne kadar yukarıda.
+static func _lift(room: LevelLayout.Room, place: Transform3D) -> float:
+	return place.origin.y - room.floor_y() if room else 0.0
+
+static func _material(plain: ShaderMaterial, theme: CastleTheme) -> ShaderMaterial:
+	var m := plain.duplicate() as ShaderMaterial
+	m.shader = preload("castle_wall.gdshader")
+	m.set_shader_parameter(&"cloth", theme.cloth)
+	m.set_shader_parameter(&"thread", theme.thread)
+	m.set_shader_parameter(&"growth", FROST if theme.cold else MOSS)
+	m.set_shader_parameter(&"emblem", load("res://visuals/materials/emblems/%s.svg" % theme.emblem))
+	return m
