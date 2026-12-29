@@ -59,6 +59,12 @@ signal owner_struck(peer_id: int, from: Vector3)
 signal player_stunned(peer_id: int, by_peer_id: int, seconds: float)
 ## Arkadaşı onu boş elle itti; gövdesi bu hızla savrulur (dünya, m/sn).
 signal player_shoved(peer_id: int, by_peer_id: int, velocity: Vector3)
+## Bu makinedeki oyuncunun isteği. emote: Emotes.ALL'dan biri; boşsa süren hareketi bırakır.
+signal emote_requested(peer_id: int, emote: StringName)
+## Host'un kararı, herkeste. Boş emote hareketin bittiğini söyler: süresi doldu, yürüdü, büyük eşya aldı, sersemledi.
+signal player_emoted(peer_id: int, emote: StringName)
+## Yalnızca bu makine için: emote çarkı açık mı, hangi dilimi seçili (Emotes.ALL'daki sırası, hiçbiri değilse -1).
+signal emote_wheel_changed(open: bool, pick: int)
 ## Yalnızca bu makine için: yerel oyuncunun boş elle itebileceği arkadaş değişti (0: kimse).
 signal shove_target_changed(target_id: int)
 # Ağ (net/)
