@@ -3,8 +3,10 @@ shader_type canvas_item;
 
 uniform float open : hint_range(0.0, 1.0) = 1.0;
 uniform vec2 shape = vec2(1.0);
+uniform vec2 middle = vec2(0.5);
 
 void fragment() {
-	float reach = open * open * 0.5 * length(shape) * 1.05;
-	COLOR = vec4(vec3(0.02, 0.016, 0.035), step(reach, length((UV - 0.5) * shape)));
+	// En uzak köşeye kadar açılır.
+	float reach = open * open * length((abs(middle - 0.5) + 0.5) * shape) * 1.05;
+	COLOR = vec4(vec3(0.02, 0.016, 0.035), step(reach, length((UV - middle) * shape)));
 }

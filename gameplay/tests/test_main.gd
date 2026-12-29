@@ -160,6 +160,7 @@ func test_leaving_returns_to_the_menu_and_a_new_room_opens() -> void:
 	check("lobi ekranında kontroller kapalı", not main.world.rig().controls_enabled)
 	check("lobinin arkasında şato çizilmez", await _until(func() -> bool: return get_viewport().disable_3d, 3.0))
 	_request_advance()
+	(main.get_node(^"Visuals/Finale") as Finale).skip()   # şatoya varış filmi
 	await get_tree().process_frame
 	await get_tree().process_frame
 	check("soygunda şato çizilir", not get_viewport().disable_3d)

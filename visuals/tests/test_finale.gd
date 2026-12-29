@@ -113,7 +113,7 @@ func test_the_van_breaks_out_of_every_castle() -> void:
 		var heights: Array = CREWS[day % CREWS.size()]
 		var ride := _ride(day, _crew(heights, [0]))
 		var castle := CastleThemes.for_day(day).id
-		equal("%s: ekipten eksik var" % castle, ride._riders.size() + ride._late.size() + ride._giants.size(), heights.size())
+		equal("%s: ekipten eksik var" % castle, ride._van.riders.size() + ride._late.size() + ride._giants.size(), heights.size())
 		check("%s: kamyonetin önündeki duvar bulunmadı" % castle, ride._castle.gap_from < ride._x - 1.5 and ride._castle.gap_to > ride._x + 1.5)
 		check("%s: yol duvarın dibinden başlamıyor" % castle, absf(ride._road.position.z - ride._gate) < 0.5)
 		equal("%s: kovalayan başka şatonun sahibi" % castle, ride._chasers[0].view.castle, castle)
@@ -150,21 +150,21 @@ func test_the_road_never_ends() -> void:
 func test_everyone_finds_a_place_on_the_van() -> void:
 	for heights: Array in CREWS:
 		var ride := _ride(1, _crew(heights))
-		var tall: Array = ride._riders.map(func(r: VanRider) -> float: return r.tall)
-		var standing := ride._riders.filter(func(r: VanRider) -> bool: return r.standing)
-		equal("ayakta duranlar", standing.size(), int(ride._riders.size() > Getaway.SEATS.size()))
-		check("dev kamyonetin tepesinde", tall.is_empty() or tall.max() <= Getaway.GIANT)
+		var tall: Array = ride._van.riders.map(func(r: VanRider) -> float: return r.tall)
+		var standing := ride._van.riders.filter(func(r: VanRider) -> bool: return r.standing)
+		equal("ayakta duranlar", standing.size(), int(ride._van.riders.size() > GetawayVan.SEATS.size()))
+		check("dev kamyonetin tepesinde", tall.is_empty() or tall.max() <= GetawayVan.GIANT)
 		check("ayakta duran en kısaları değil", standing.is_empty() or standing[0].tall == tall.min())
-		for i in ride._riders.size():
+		for i in ride._van.riders.size():
 			for k in i:
-				var gap: float = (ride._riders[i].get_parent() as Node3D).position.distance_to((ride._riders[k].get_parent() as Node3D).position)
+				var gap: float = (ride._van.riders[i].get_parent() as Node3D).position.distance_to((ride._van.riders[k].get_parent() as Node3D).position)
 				check("iki kişi üst üste oturuyor", gap > 0.7)
 		ride.free()
 
 func test_the_hole_fits_the_van_and_its_riders() -> void:
 	for heights: Array in CREWS:
 		var typed: Array[float] = []
-		typed.assign(heights.filter(func(tall: float) -> bool: return tall <= Getaway.GIANT))
+		typed.assign(heights.filter(func(tall: float) -> bool: return tall <= GetawayVan.GIANT))
 		var hole := BrokenWall.hole(typed)
 		check("delik tek parça değil", not Geometry2D.triangulate_polygon(hole).is_empty())
 		for corner: Vector2 in [Vector2(-0.95, 0.3), Vector2(0.95, 0.3), Vector2(-0.95, 2.2), Vector2(0.95, 2.2)]:
