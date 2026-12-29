@@ -285,6 +285,27 @@ func test_toasts_stay_off_the_arrival_scene() -> void:
 	equal("filmde gelen uyarı bekler", ui.toast.current(), &"TOAST_OWNER_AWAKE")
 
 
+## Gözde varış filmi bitince okunur; soygunun ortasında katılan da, şatosu evreden sonra kurulsa da görür.
+func test_star_of_the_night_is_announced() -> void:
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 1)
+	EventBus.night_star_chosen.emit(&"crown")
+	await process_frames(2)
+	equal("yolda yazmaz", ui.toast.current(), &"")
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	await process_frames(2)
+	equal("soygunda yazar", ui.toast.current(), &"TOAST_NIGHT_STAR")
+	check("adıyla: %s" % ui.toast._text(), ui.toast._text().contains(StretchType.upper(tr(&"ITEM_CROWN"))))
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	EventBus.night_star_chosen.emit(&"")
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	await process_frames(2)
+	equal("gözde yoksa yazmaz", ui.toast.current(), &"")
+	EventBus.night_star_chosen.emit(&"scepter")
+	await process_frames(2)
+	equal("sonradan katılan da görür", ui.toast.current(), &"TOAST_NIGHT_STAR")
+
+
 func test_castle_name_leaves_before_the_scene_changes() -> void:
 	ui.castle_card.play(1)
 	ui.castle_card._process(CastleCard.RISES)

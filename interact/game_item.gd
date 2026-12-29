@@ -26,6 +26,7 @@ var value := 0
 var first_value := 0
 var large := false
 var fragile := false
+var star := false   # gecenin gözdesi
 var size := Vector3.ONE * 0.2
 var home := Transform3D.IDENTITY
 var marker: LevelMarker   # rafı; kişi sayısı değişince yükselip alçalabilir
@@ -47,6 +48,7 @@ func setup(id: int, from: LevelMarker) -> void:
 	first_value = from.value
 	large = from.large
 	fragile = from.fragile
+	star = from.star
 	home = _home_at_marker()
 	transform = home
 	mass = ItemCatalog.mass(tag, large)

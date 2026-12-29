@@ -1,7 +1,7 @@
 @tool
 class_name Level
 extends Node3D
-## Bir `LevelLayout` planından şatoyu kurar. Sonuç her makinede aynıdır: rastgelelik yoktur,
+## Bir `LevelLayout` planından şatoyu kurar. Sonuç her makinede aynıdır: eşyaların yerini `night_seed` belirler,
 ## düğüm adları ve nokta kimlikleri plan sırasından gelir.
 ## Gezinme haritası arka planda hazırlanır; soygun başlamadan `await level.wait_navigation()` beklenir.
 ## Sahne tek başına (F6) açılınca deneme oyuncusu, ışık ve etiketler eklenir.
@@ -22,6 +22,8 @@ const DOOR_LEAVES: Array[String] = ["wall_doorway_door", "cell_door"]
 @export_range(1, 100) var day := 1
 ## Rafların ve tabloların yüksekliği bu kadar kişiye göredir; sahneyi ağaca eklemeden önce yazılır.
 @export_range(1, 5) var players := 2
+## Gecenin sayısı: eşyalar buna göre yer değiştirir. 0 ise plandaki yerlerinde durur; sahneyi ağaca eklemeden önce yazılır.
+@export var night_seed := 0
 
 var layout: LevelLayout
 var nav_region: NavigationRegion3D
@@ -48,6 +50,13 @@ func markers(kind: LevelMarker.Kind) -> Array[LevelMarker]:
 func tagged(kind: LevelMarker.Kind, tag: StringName) -> Array[LevelMarker]:
 	return markers(kind).filter(func(m: LevelMarker) -> bool: return m.tag == tag)
 
+## Gecenin gözdesi olan eşyanın etiketi; yoksa boş.
+func star() -> StringName:
+	for m in markers(LevelMarker.Kind.LOOT):
+		if m.star:
+			return m.tag
+	return &""
+
 ## Noktanın içinde olduğu oda; dışarıdaysa boş.
 func room_at(pos: Vector3) -> StringName:
 	return layout.room_at(to_local(pos))
@@ -60,6 +69,8 @@ func build() -> void:
 	for d: Dictionary in [_markers, _models, _doors, _roots]:
 		d.clear()
 	layout = layout_script.new()
+	if night_seed != 0:
+		layout.shuffle_loot(night_seed)
 	layout.fit(players)
 	for group: StringName in [&"Floors", &"Ceilings", &"Walls", &"Stairs", &"Furniture", &"Markers"]:
 		_roots[group] = Node3D.new()
@@ -241,7 +252,7 @@ func _build_markers() -> void:
 	var weight := 0
 	for p in layout.points:
 		if p.kind == LevelMarker.Kind.LOOT:
-			weight += LevelLayout.LOOT_VALUES[p.tag]
+			weight += layout.loot_weight(p)
 	for p in layout.points:
 		var m := _marker(p.kind, p.tag, p.room, p.pos, p.yaw)
 		m.floor_y = p.floor_y
@@ -252,7 +263,8 @@ func _build_markers() -> void:
 		match p.kind:
 			LevelMarker.Kind.LOOT:
 				# Toplam hep günün ganimeti kadardır; plandaki değerler yalnızca paydır.
-				m.value = roundi(LevelLayout.LOOT_VALUES[p.tag] * float(Castles.loot_total(day)) / weight / 5.0) * 5
+				m.value = roundi(layout.loot_weight(p) * float(Castles.loot_total(day)) / weight / 5.0) * 5
+				m.star = p.star
 				m.large = p.tag in LevelLayout.LARGE
 				m.fragile = p.tag in LevelLayout.FRAGILE
 			LevelMarker.Kind.HIDE:

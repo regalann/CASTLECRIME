@@ -8,6 +8,7 @@ extends Node
 const RELAYED: Dictionary[StringName, Array] = {
 	&"phase_changed": [&"phase", -1],
 	&"crew_size_changed": [&"crew", -1],
+	&"night_rolled": [&"night", -1],
 	&"owner_state_changed": [&"owner", -1],
 	&"owner_sleep_changed": [&"sleep", -1],
 	&"loot_total_changed": [&"loot", -1],
@@ -39,8 +40,8 @@ const RELAYED: Dictionary[StringName, Array] = {
 ## Durumu bitiren olaylar: saklanan kaydı siler. Sonradan gelen için zaten hiç başlamamıştır.
 const ENDINGS: Array[StringName] = [&"height_flow_stopped", &"hide_exited", &"player_freed", &"player_released"]
 ## Sonradan gelene bu sırayla önce anlatılanlar. Şato evreyi duyunca kurulur ve rafları kişi sayısına göre
-## yerleştirir, sayı ondan önce bilinmeli. Öteki sistemler de evre değişince kendini sıfırlayabilir.
-const FIRST_GROUPS: Array[StringName] = [&"crew", &"phase"]
+## yerleştirir, eşyaları gecenin sayısına göre dağıtır; ikisi de ondan önce bilinmeli. Öteki sistemler de evre değişince kendini sıfırlayabilir.
+const FIRST_GROUPS: Array[StringName] = [&"crew", &"night", &"phase"]
 const PEER_GROUPS: Array[StringName] = [&"height", &"flow", &"hide", &"caught", &"grabbed", &"humming", &"emote"]
 const DAILY_GROUPS: Array[StringName] = [&"sleep", &"cat", &"item", &"hide", &"caught", &"obstacle", &"mask", &"cycle", &"grabbed"]
 ## Bir oyuncunun saniyede başlatabileceği en çok emote. Bırakma isteği sayılmaz: atılsa hareket hiç bitmezdi.
