@@ -261,6 +261,7 @@ func _apply_quality() -> void:
 	if is_inside_tree():
 		get_viewport().msaa_3d = MSAA[quality]
 		get_viewport().scaling_3d_scale = SHARPNESS[quality]
+		get_tree().call_group(Finale.GROUP, &"match_quality")
 	if lights:
 		lights.shadow_count = SHADOWS[quality]
 
