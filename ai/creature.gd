@@ -37,6 +37,10 @@ func think(_delta: float) -> void:
 func on_noise(_position: Vector3, _heard: float, _kind: EventBus.NoiseKind, _peer_id: int) -> void:
 	pass
 
+## Tuttuğu oyuncuyu bırakır. Host, soygun bitince hepsini çağırır.
+func let_go() -> void:
+	pass
+
 ## Görüntüye bir hareket oynatır (look_at_point, pounce, peek, catch_player). Görüntü bilmiyorsa atlanır.
 func play(gesture: StringName, args: Array) -> void:
 	if view and view.has_method(gesture):

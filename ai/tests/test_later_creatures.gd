@@ -227,6 +227,21 @@ func test_friend_frees_from_the_mimic() -> void:
 	run(CastleTuning.MIMIC_HOLD_TIME + 1.0)
 	equal("bir kez bıraktı", seen_in_log(&"player_released"), 1)
 
+## Bırakıldığı duyurulmazsa gövdesi tutulu kalır: zindanda da, sonraki soygunda da kıpırdayamaz.
+func test_mimic_lets_go_whatever_ends_the_bite() -> void:
+	await _open(9)
+	var mimic := _single(&"mimic") as Mimic
+	var me := add_thief(mimic.global_position - mimic.global_basis.z * 0.8)
+	run(0.1)
+	check("tutuldu", me.body._held)
+	EventBus.player_caught.emit(1)
+	equal("yakalanınca bırakıldı", [seen_in_log(&"player_released"), me.body._held, mimic.state], [1, false, Mimic.State.OPENED])
+	EventBus.player_freed.emit(1)
+	run(CreatureTuning.MIMIC_OPEN_TIME + 0.1)
+	check("yeniden tutuldu", me.body._held)
+	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 9)
+	equal("soygun bitince bırakıldı", [seen_in_log(&"player_released"), me.body._held], [2, false])
+
 func test_thrown_item_fools_the_mimic() -> void:
 	await _open(9)
 	var mimic := _single(&"mimic") as Mimic
