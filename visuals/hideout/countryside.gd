@@ -202,16 +202,6 @@ func show_castle(day: int) -> void:
 	_day = day
 	for old in _castle.get_children():
 		old.queue_free()
-	var theme := CastleThemes.for_day(day)
-	var shape := CastleModelMesh.new(DistantCastle.plan_of(day), theme)
-	var size := FAR_SIZE / CastleModelMesh.CASTLE
-	for lit: bool in [false, true]:
-		var part := MeshInstance3D.new()
-		part.mesh = shape.panes() if lit else shape.keep()
-		part.material_override = CastleModel.lit_glass(theme) if lit else LowPoly.paint()
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		part.scale = Vector3.ONE * size
-		part.position.y = -CastleModelMesh.LAND * size
-		_castle.add_child(part)
+	_castle.add_child(CastleModel.from_afar(day, FAR_SIZE))
 	# Önü yola bakar.
 	_castle.rotation.y = Vector2(0.0, -1.0).angle_to(FAR_CASTLE) * -1.0

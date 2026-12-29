@@ -165,10 +165,10 @@ func test_the_road_leads_to_the_chosen_castle() -> void:
 	check("yol şatoya varmıyor", Vector2(road[-1].x, road[-1].z).distance_to(gate + Countryside.FAR_CASTLE) < 0.1)
 	EventBus.hideout_changed.emit({ "castle": 6, "open": 7 })
 	await get_tree().process_frame
-	check("seçilen şato ufukta yok", land._castle.get_child_count() == 2)
+	check("seçilen şato ufukta yok", land._castle.find_children("*", "MeshInstance3D", true, false).size() == 2)
 	EventBus.hideout_changed.emit({ "castle": 2, "open": 7 })
 	await get_tree().process_frame
-	check("eski şato ufukta kaldı", land._castle.get_child_count() == 2)
+	check("eski şato ufukta kaldı", land._castle.find_children("*", "MeshInstance3D", true, false).size() == 2)
 
 func test_nothing_grows_in_the_yard_or_on_the_road() -> void:
 	var atmosphere := _dressed()

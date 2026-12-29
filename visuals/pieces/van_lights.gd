@@ -51,6 +51,11 @@ func drive() -> void:
 	_smoke.lifetime = 0.8
 	_smoke.transparency = 0.6
 
+## Farları açık, motoru susuk bekler.
+func wait() -> void:
+	drive()
+	_smoke.hide()
+
 ## Farları söndürüp motoru susturur.
 func coast() -> void:
 	_engine.hide()
