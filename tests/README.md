@@ -54,6 +54,7 @@ tests/trial.sh --keys     # iki oyun, menüden başlayıp yalnızca klavye ve fa
 tests/trial.sh 1 4 --talk          # soygun boyunca konuşurlar
 tests/trial.sh 1 --homes=2 --talk  # her oyun ayrı evde; odayı kuranın yüklemesi 2 Mbit/sn
 tests/trial.sh 1 --slow=20 --nights=2   # hepsi yavaş bilgisayarda: her yeni şatoyu çizerken 20 saniye donarlar
+tests/trial.sh 3 --hideout --nights=2   # üste gezer, alışveriş eder, yola çıkar, gece bitince döner
 tests/trial.sh --keys --homes      # arkadaş, odayı kuranın lobisinde yazan 26'lı adresi yazıp girer
 ```
 
