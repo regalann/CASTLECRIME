@@ -26,6 +26,11 @@ func _ready() -> void:
 	_stretch.reset(Vector3.UP * tall)
 	_apply_height(tall)
 
+## Boy alıp verirken; gövde yaylanarak yetişir.
+func resize(to: float) -> void:
+	tall = to
+	_shown_height = to
+
 func _is_seated() -> bool:
 	return mount != null and not standing
 

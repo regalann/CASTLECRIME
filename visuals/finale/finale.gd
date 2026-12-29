@@ -1,5 +1,5 @@
 class_name Finale
-extends CanvasLayer
+extends StageScreen
 ## Gecenin başındaki ve sonundaki filmler. Üsten çıkan ekip, şato kurulana kadar gece yolundadır (`NightDrive`);
 ## bir şatoya ilk gelişte kamyonetle yanaşır. Soygun bitince ekran kararır, yuvarlak perde açılır: kazanan ekip
 ## kamyonetle kaçar, son şatodan gün doğarken çıkar; kaybeden zindanda sıraya dizilir. Sahne şatodan ayrı, küçük bir
@@ -34,11 +34,7 @@ const SOUNDS: Dictionary[StringName, StringName] = {
 }
 const ARRIVAL_SOUNDS: Array[StringName] = [&"finale/arrive", &"finale/shush", &"finale/peek", &"finale/snore"]
 
-var stage: FinaleStage
-
-var _view := TextureRect.new()
 var _iris := ColorRect.new()
-var _port: SubViewport
 var _jailed: Dictionary[int, bool] = {}
 var _visited: Dictionary[int, bool] = {}   # varışı gösterilmiş günler
 var _phase := EventBus.Phase.LOBBY
@@ -46,16 +42,14 @@ var _warming := 0          # kare; şato yoldaki sahnenin arkasında çizilir
 var _arriving := 0         # soygunu yeni başlayan gün; saati duyulana kadar bekler, o da aynı karede gelir
 
 func _ready() -> void:
+	super()
 	process_priority = LAST
 	add_to_group(GROUP)
-	for part: Control in [_view, _iris]:
-		part.set_anchors_preset(Control.PRESET_FULL_RECT)
-		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(part)
-	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_iris.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_iris.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_iris)
 	_iris.material = ShaderMaterial.new()
 	(_iris.material as ShaderMaterial).shader = preload("iris.gdshader")
-	hide()
 	EventBus.phase_changed.connect(_on_phase_changed)
 	EventBus.castle_ready.connect(_on_castle_ready)
 	EventBus.session_ended.connect(_on_session_ended)
@@ -68,7 +62,6 @@ func _ready() -> void:
 	EventBus.player_caught.connect(_wake_up)
 	EventBus.player_caught.connect(func(peer_id: int) -> void: _jailed[peer_id] = true)
 	EventBus.player_freed.connect(func(peer_id: int) -> void: _jailed.erase(peer_id))
-	get_viewport().size_changed.connect(_fit)
 
 func _on_session_ended(_reason: StringName) -> void:
 	_phase = EventBus.Phase.LOBBY
@@ -125,39 +118,13 @@ func _wake_up(peer_id := Net.my_id()) -> void:
 
 ## Sahneyi kurup perdeyi açar.
 func open(new_stage: FinaleStage, layout: LevelLayout, theme: CastleTheme, crew: Array[FinaleStage.Actor]) -> void:
-	close()
-	stage = new_stage
+	super(new_stage, layout, theme, crew)
 	layer = OVER if stage is NightDrive else UNDER
-	_port = SubViewport.new()
-	_port.own_world_3d = true
-	_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(_port)
-	_port.add_child(stage)
-	stage.cue.connect(_on_cue)
-	stage.setup(layout, theme, crew)
-	stage.camera.make_current()
-	# Haber bir sayaçtan geldiyse yerler ve kemikler bu karede kendiliğinden ekran kartına gitmez: kamera sıfır
-	# noktasında, gövdeler görünmez kalırdı.
-	for skeleton: Skeleton3D in stage.find_children("*", "Skeleton3D", true, false):
-		skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
-	stage.propagate_call(&"force_update_transform")
-	match_quality()
-	_fit()
-	_iris.show()
-	show()
 	_draw_stage()
 
 func close() -> void:
-	if stage == null:
-		return
-	_view.texture = null
-	_port.process_mode = Node.PROCESS_MODE_DISABLED   # şato bu karede silinebilir, içine bir daha bakmasın
-	_port.queue_free()
-	_port = null
-	stage = null
+	super()
 	_warming = 0
-	hide()
-	get_viewport().disable_3d = false
 
 ## Baştaki filmin bitmesine kalan süre; sahne yoksa 0.
 func seconds_left() -> float:
@@ -205,24 +172,8 @@ func _on_cue(what: StringName) -> void:
 	var ear := get_viewport().get_camera_3d()
 	EventBus.sound_requested.emit(SOUNDS[what], ear.global_position - ear.global_basis.z if ear else Vector3.ZERO)
 
-func _fit() -> void:
-	if stage:
-		for port in _ports():
-			port.size = Vector2i(get_window().size)
-
 func _ports() -> Array[SubViewport]:
 	return [_port, stage.window] if stage.window else [_port]
-
-## Görüntü kalitesi filmde de geçer; film sürerken değişirse şatonun havası burayı çağırır.
-func match_quality() -> void:
-	if stage == null:
-		return
-	var main := get_viewport()
-	for port in _ports():
-		port.msaa_3d = main.msaa_3d
-		port.scaling_3d_scale = main.scaling_3d_scale
-	if _atmosphere():
-		CastleAtmosphere.tune(stage.air, _atmosphere().quality)
 
 ## O günün planı; şato bu makinede duruyorsa ondan alınır.
 func _layout(day: int) -> LevelLayout:
