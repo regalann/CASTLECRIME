@@ -1,5 +1,5 @@
 extends NetSessionCase
-## Üste: emote'lar ve doğma yerleri.
+## Üste: emote'lar, şapkalar ve doğma yerleri.
 
 var _asked: Array = []
 
@@ -38,6 +38,38 @@ func test_emotes() -> void:
 	await _until(func() -> bool: return not Net.players.has(a))
 	equal("çıkanın emote'u anlatılmaz", Net.events.last(&"emote", a, []), [])
 	EventBus.emote_requested.disconnect(_on_asked)
+
+func _hats() -> Dictionary:
+	var out := {}
+	for id: int in Net.players:
+		out[id] = Net.players[id].hat
+	return out
+
+func test_hats() -> void:
+	Net.host("Host")
+	var a := await _join("Ada", port)
+	var b := await _join("Bora", port)
+	equal("seçene kadar herkeste sırasının şapkası", _hats(), {1: 0, a: 1, b: 2})
+	EventBus.hat_requested.emit(a, 2)
+	EventBus.hat_requested.emit(1, 3)
+	EventBus.hat_requested.emit(777, 3)
+	equal("aynı şapkayı iki kişi takabilir", _hats(), {1: 3, a: 2, b: 2})
+	var c := await _join("Can", port)
+	for id: int in [a, b, c]:
+		equal("herkes görür, sonradan gelen de", (await link.ask(id, &"report")).hats, {1: 3, a: 2, b: 2, c: 3})
+
+	await link.ask(a, &"leave", [], 0.1)
+	await _until(func() -> bool: return not Net.players.has(a))
+	var d := await _join("Deniz", port)
+	equal("çıkanın yerine gelen onun şapkasını devralmaz", [Net.players[d].slot, Net.players[d].hat], [1, 1])
+	a = await _join("Ada", port)
+	equal("çıkıp dönen seçtiği şapkayla gelir", [Net.players[a].slot, Net.players[a].hat], [4, 2])
+	await _wait(0.3)
+	equal("dönüşünü herkes öyle görür", (await link.ask(b, &"report")).hats, {1: 3, b: 2, c: 3, d: 1, a: 2})
+
+	Net.leave()
+	Net.host("Host")
+	equal("yeni odada seçimler unutulur", _hats(), {1: 0})
 
 ## Üs, şatolar arasındadır. Orada olan şatoya, şatoda olan üsse kalmamalı.
 func test_spawning_in_the_hideout() -> void:

@@ -35,6 +35,7 @@ var _address := ""
 var _window := randi()                      # bu oyun penceresinin numarası, yalnızca host'a gönderilir
 var _admitted: Dictionary[int, Array] = {}  # kabul edilmiş, bağlantısı tamamlanmamış: id -> [ad, kimlik]
 var _seats: Dictionary[String, int] = {}    # host: kimlik -> o kişinin son peer_id'si
+var _hats: Dictionary[int, int] = {}        # host: peer_id -> askıdan seçtiği şapka; çıkana da saklanır
 var _windows: Dictionary[int, int] = {}     # host: oyun penceresi -> son bağlantısının peer_id'si
 var _attempt := 0
 var _join_time := 0.0                       # sn, katılmak istenen andan beri
@@ -55,6 +56,7 @@ func _ready() -> void:
 	_api.peer_disconnected.connect(_on_peer_disconnected)
 	_api.connection_failed.connect(_end.bind(REASON_FAILED), CONNECT_DEFERRED)
 	_api.server_disconnected.connect(_end.bind(REASON_HOST_LOST), CONNECT_DEFERRED)
+	EventBus.hat_requested.connect(_on_hat_requested)
 	movement = MovementSync.new()
 	events = EventRelay.new()
 	items = ItemSync.new()
@@ -250,6 +252,8 @@ func _take_seat(peer_id: int, token: String) -> void:
 		key = "%s#%d" % [token, n]
 		n += 1
 	if _seats.has(key):
+		if _hats.has(_seats[key]):
+			_hats[peer_id] = _hats[_seats[key]]
 		EventBus.player_rejoined.emit(_seats[key], peer_id)
 	_seats[key] = peer_id
 
@@ -327,6 +331,7 @@ func _end(reason: StringName) -> void:
 	_link.close()
 	_admitted.clear()
 	_seats.clear()
+	_hats.clear()
 	_windows.clear()
 	for id: int in players.keys():
 		_remove_player(id)
@@ -343,7 +348,7 @@ func _add_player(peer_id: int, wanted_name: String) -> void:
 	while players.values().any(func(p: NetPlayer) -> bool: return p.slot == slot):
 		slot += 1
 	var taken: Array = players.values().map(func(p: NetPlayer) -> String: return p.name)
-	_insert_player(NetPlayer.new(peer_id, unique_name(wanted_name, taken, slot), slot))
+	_insert_player(NetPlayer.new(peer_id, unique_name(wanted_name, taken, slot), slot, false, _hats.get(peer_id, slot)))
 	_broadcast_players()
 
 func _insert_player(player: NetPlayer) -> void:
@@ -403,6 +408,13 @@ func _request_ready(ready: bool) -> void:
 func _apply_ready(peer_id: int, ready: bool) -> void:
 	if players.has(peer_id) and players[peer_id].ready != ready:
 		players[peer_id].ready = ready
+		_broadcast_players()
+
+## Aynı şapkayı birkaç kişi takabilir; oyuncuları kazağın rengi ayırır.
+func _on_hat_requested(peer_id: int, hat: int) -> void:
+	if is_host() and players.has(peer_id) and players[peer_id].hat != hat:
+		_hats[peer_id] = hat
+		players[peer_id].hat = hat
 		_broadcast_players()
 
 @rpc("authority", "call_remote", "reliable")
