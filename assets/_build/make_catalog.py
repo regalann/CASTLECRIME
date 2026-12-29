@@ -11,6 +11,7 @@ FOLDERS = {
     "characters": "Karakterler ve şapkalar", "loot": "Ganimet", "hide_spots": "Saklanma yerleri",
     "props": "Etkileşim ve süs eşyaları", "furniture": "Mobilya", "structure": "Duvar, zemin, merdiven",
     "vehicles": "Kaçış arabası", "obstacles": "On şatonun engel düzenekleri", "decor": "Şatolara özgü süsler",
+    "hideout": "Hırsızların üssü",
 }
 TURKISH = {
     "thief": "Hırsız (iskeletli, rengi değişir)", "owner": "Şato sahibi (iskeletli)", "cat": "Kedi (iskeletli)",
@@ -29,7 +30,7 @@ TURKISH = {
     "hide_wardrobe": "Dolap (en çok 2,00 m)", "hide_chest": "Sandık (en çok 1,30 m)",
     "hide_bed": "Yatak altı (en çok 1,60 m)", "hide_curtain": "Perde (sınırsız, ayaklar görünür)",
     "milk_bottle": "Süt şişesi", "cat_bowl_empty": "Boş kedi kabı", "cat_bowl_milk": "Süt dolu kedi kabı",
-    "lantern": "Fener", "loot_sack": "Ganimet çuvalı", "chandelier": "Avize", "cooking_pot": "Tencere",
+    "lantern": "Fener", "loot_sack": "Ganimet çuvalı", "chandelier": "Avize", "chandelier_long": "Uzun zincirli avize (5,05 m)", "cooking_pot": "Tencere",
     "frying_pan": "Tava", "cheese": "Peynir", "key": "Anahtar", "keyring": "Anahtarlık",
     "bookcase_tall": "Uzun kitaplık", "pedestal": "Sergi kaidesi", "fireplace": "Şömine",
     "kitchen_counter": "Mutfak tezgâhı", "kitchen_stove": "Ocak", "armor_stand": "Zırh",
@@ -73,11 +74,28 @@ TURKISH = {
     "egg_golden": "Altın yumurta", "gramophone": "Gramofon (büyük)", "suit_of_armor": "Zırh (büyük)", "golden_mask": "Altın maske", "gold_bar": "Külçe altın",
     "golden_ladle": "Altın kepçe", "dagger": "Taşlı hançer", "silver_jug": "Gümüş sürahi", "spice_box": "Baharat kutusu", "coin_pouch": "Para kesesi",
     "jewelry_box": "Mücevher kutusu", "figurine": "Porselen biblo",
+    # Kapı açan özel eşyalar
+    "invitation": "Mühürlü davetiye (4. şato)", "pirate_map": "Korsan haritası (6.)", "dragon_key_1": "Ejderha anahtarı, halkası (10.)",
+    "dragon_key_2": "Ejderha anahtarı, sapı (10.)", "dragon_key_3": "Ejderha anahtarı, dişi (10.)",
+    # Üs: duraklar
+    "map_table": "Harita masası", "map_flag": "Seçilen şatonun bayrağı", "workbench": "Atölye tezgâhı", "tool_shelf": "Alet rafı",
+    "van_shelf": "Kamyonetin alet rafı", "hat_rack": "Şapka askısı",
+    "upgrade_felt_soles": "Keçe tabanlar", "upgrade_tool_rack": "Alet sepeti", "upgrade_carry_strap": "Taşıma kayışı", "upgrade_snow_chain": "Kar zinciri",
+    # Üs: oyun köşesi
+    "dart_board": "Dart tahtası ve panosu", "dart": "Dart oku, tüyü oyuncunun renginde", "dart_line": "Dart atış çizgisi", "card_table": "Kart masası",
+    "card": "Tek kâğıt", "card_deck": "Kapalı deste", "score_board": "Kazananların kara tahtası", "radio": "Radyo", "plan_board": "Soygun planı panosu",
+    # Üs: değirmen
+    "mill_gears": "Değirmenin dişlileri", "millstones": "Değirmen taşları", "flour_sack": "Un çuvalı", "flour_sack_pile": "Un çuvalı yığını",
+    # Üs: hatıralar
+    "trophy_wall": "Hatıra duvarı", "trophy_cat_castle": "Hatıra: kedinin tasması", "trophy_goose_manor": "Hatıra: ısırılmış don",
+    "trophy_clock_tower": "Hatıra: kule saatinin ibreleri", "trophy_portrait_house": "Hatıra: karalanmış portre", "trophy_opera_castle": "Hatıra: altın nota",
+    "trophy_pirate_fort": "Hatıra: şişedeki gemi", "trophy_ice_castle": "Hatıra: kar küresi", "trophy_toy_castle": "Hatıra: kurma anahtarı",
+    "trophy_alchemist_castle": "Hatıra: kaynayan iksir", "trophy_dragon_castle": "Hatıra: çatlak ejderha yumurtası",
 }
 # KayKit dokusunu kullanan ama projede üretilen modeller
 OWN = {"ceiling_wood_large", "floor_grass_large", "hedge", "well", "tree"}
 SOURCES = {"dungeon_texture.png": "KayKit Dungeon Remastered", "furniturebits_texture.png": "KayKit Furniture Bits",
-           "palette.png": "CASTLECRIME"}
+           "palette.png": "CASTLECRIME", "cards.png": "CASTLECRIME"}
 
 
 def _source(name: str, doc: dict) -> str:

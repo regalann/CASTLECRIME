@@ -17,10 +17,15 @@ import castle_08_10
 import characters
 import colliders
 import creatures
+import entry_items
+import game_corner
 import glb_tools as glb
+import hideout
+import mill
 import props
 import shapes
 import treasure
+import trophies
 
 ASSETS = HERE.parent
 
@@ -28,7 +33,7 @@ ASSETS = HERE.parent
 def export(folder: str, name: str, make) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     shapes.MATERIALS.clear()
-    for texture in ("palette", "dungeon_texture"):
+    for texture in ("palette", "dungeon_texture", "cards"):
         bpy.data.images.load(str(ASSETS / "textures" / f"{texture}.png")).name = texture
     parts = make()
     if parts:
@@ -50,7 +55,7 @@ def export(folder: str, name: str, make) -> None:
 def main() -> None:
     (ASSETS / "textures").mkdir(exist_ok=True)
     shapes.write_palette(str(ASSETS / "textures" / "palette.png"))
-    jobs = {(folder, name): make for module in (props, castle_02_03, castle_04_07, castle_08_10, treasure)
+    jobs = {(folder, name): make for module in (props, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, entry_items)
             for folder, group in module.CATALOG.items() for name, make in group.items()}
     jobs |= {("characters", name): make for name, make in characters.hats().items()}
     for make in (characters.thief, characters.owner, characters.cat, characters.cat_sleeping):

@@ -1,6 +1,6 @@
 # Asset listesi
 
-324 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+364 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -49,6 +49,9 @@
 | `coin_stack_small` | Az altın | 0,48 x 0,24 x 0,45 | 416 |  |  |
 | `crown` | Taç | 0,26 x 0,15 x 0,27 | 1010 |  |  |
 | `dagger` | Taşlı hançer | 0,10 x 0,04 x 0,36 | 320 |  |  |
+| `dragon_key_1` | Ejderha anahtarı, halkası (10.) | 0,40 x 0,44 x 0,14 | 1976 |  |  |
+| `dragon_key_2` | Ejderha anahtarı, sapı (10.) | 0,40 x 0,43 x 0,25 | 2518 |  |  |
+| `dragon_key_3` | Ejderha anahtarı, dişi (10.) | 0,40 x 0,37 x 0,09 | 1472 |  |  |
 | `egg_golden` | Altın yumurta | 0,36 x 0,24 x 0,36 | 420 |  |  |
 | `figurine` | Porselen biblo | 0,14 x 0,28 x 0,20 | 554 |  |  |
 | `gem_emerald` | Zümrüt | 0,14 x 0,12 x 0,14 | 48 |  |  |
@@ -63,6 +66,7 @@
 | `grandfather_clock` | Ayaklı saat (büyük) | 0,66 x 2,18 x 0,41 | 676 |  |  |
 | `hand_mirror` | El aynası | 0,17 x 0,04 x 0,35 | 216 |  |  |
 | `helmet_knight` | Şövalye miğferi | 0,27 x 0,45 x 0,38 | 494 |  |  |
+| `invitation` | Mühürlü davetiye (4. şato) | 0,46 x 0,43 x 0,21 | 1180 |  |  |
 | `jewel_egg` | Mücevherli yumurta | 0,14 x 0,21 x 0,14 | 808 |  |  |
 | `jewelry_box` | Mücevher kutusu | 0,24 x 0,26 x 0,23 | 1056 |  |  |
 | `mantel_clock` | Şömine saati | 0,34 x 0,33 x 0,15 | 656 |  |  |
@@ -70,6 +74,7 @@
 | `painting_cat` | Kedi tablosu | 0,52 x 0,53 x 0,08 | 572 |  |  |
 | `painting_landscape` | Manzara tablosu | 1,22 x 0,83 x 0,08 | 588 |  |  |
 | `painting_portrait` | Kral portresi | 0,72 x 0,98 x 0,08 | 628 |  |  |
+| `pirate_map` | Korsan haritası (6.) | 0,48 x 0,42 x 0,09 | 2696 |  |  |
 | `ring_box` | Yüzük kutusu | 0,10 x 0,14 x 0,12 | 300 |  | `ring_box_lid` |
 | `scepter` | Asa | 0,13 x 0,69 x 0,13 | 328 |  |  |
 | `silver_jug` | Gümüş sürahi | 0,17 x 0,32 x 0,23 | 478 |  |  |
@@ -126,6 +131,7 @@
 | `cat_bowl_empty` | Boş kedi kabı | 0,23 x 0,06 x 0,24 | 138 |  |  |
 | `cat_bowl_milk` | Süt dolu kedi kabı | 0,23 x 0,06 x 0,24 | 190 |  |  |
 | `chandelier` | Avize | 1,33 x 1,05 x 1,33 | 1104 |  | `flames` |
+| `chandelier_long` | Uzun zincirli avize (5,05 m) | 1,33 x 5,05 x 1,33 | 2064 |  | `flames` |
 | `cheese` | Peynir | 0,24 x 0,09 x 0,26 | 52 |  |  |
 | `cloth_bucket` | Islak bez kovası | 0,50 x 0,35 x 0,50 | 738 |  |  |
 | `cloth_folded` | Katlı örtü (tablo ve kafes için) | 0,42 x 0,14 x 0,34 | 176 |  |  |
@@ -370,3 +376,42 @@
 | `toy_block_star` | Oyuncak küp, yıldız | 0,63 x 0,60 x 0,63 | 284 | 1 |  |
 | `toy_train` | Oyuncak tren | 0,58 x 0,88 x 2,75 | 2724 | 3 |  |
 | `trough` | Yalak | 1,57 x 0,42 x 0,59 | 232 | 1 |  |
+
+## Hırsızların üssü (`hideout/`)
+
+| Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
+|---|---|---|---|---|---|
+| `card` | Tek kâğıt | 0,10 x 0,00 x 0,14 | 60 |  |  |
+| `card_deck` | Kapalı deste | 0,10 x 0,03 x 0,14 | 480 |  |  |
+| `card_table` | Kart masası | 1,49 x 0,81 x 1,49 | 3398 | 4 |  |
+| `dart` | Dart oku, tüyü oyuncunun renginde | 0,04 x 0,04 x 0,20 | 350 |  |  |
+| `dart_board` | Dart tahtası ve panosu | 1,08 x 2,30 x 0,14 | 4416 | 4 |  |
+| `dart_line` | Dart atış çizgisi | 1,20 x 0,01 x 0,09 | 196 |  |  |
+| `flour_sack` | Un çuvalı | 0,46 x 0,61 x 0,36 | 852 | 1 |  |
+| `flour_sack_pile` | Un çuvalı yığını | 1,42 x 0,82 x 0,98 | 4516 | 3 |  |
+| `hat_rack` | Şapka askısı | 1,86 x 1,75 x 0,50 | 5310 | 10 |  |
+| `map_flag` | Seçilen şatonun bayrağı | 0,20 x 0,25 x 0,06 | 584 |  |  |
+| `map_table` | Harita masası | 2,62 x 0,84 x 1,32 | 6304 | 6 |  |
+| `mill_gears` | Değirmenin dişlileri | 5,96 x 11,54 x 7,34 | 10908 | 11 | `lay_shaft`, `main_shaft`, `wind_shaft` |
+| `millstones` | Değirmen taşları | 1,78 x 3,21 x 1,89 | 6246 | 9 | `runner_stone` |
+| `plan_board` | Soygun planı panosu | 1,80 x 1,20 x 0,06 | 1792 |  |  |
+| `radio` | Radyo | 0,45 x 0,57 x 0,24 | 1162 |  |  |
+| `score_board` | Kazananların kara tahtası | 1,00 x 0,85 x 0,10 | 1228 |  |  |
+| `tool_shelf` | Alet rafı | 2,50 x 1,91 x 0,56 | 4138 | 9 |  |
+| `trophy_alchemist_castle` | Hatıra: kaynayan iksir | 0,22 x 0,34 x 0,21 | 1822 |  |  |
+| `trophy_cat_castle` | Hatıra: kedinin tasması | 0,30 x 0,33 x 0,22 | 1684 |  |  |
+| `trophy_clock_tower` | Hatıra: kule saatinin ibreleri | 0,29 x 0,38 x 0,15 | 992 |  |  |
+| `trophy_dragon_castle` | Hatıra: çatlak ejderha yumurtası | 0,31 x 0,35 x 0,24 | 3590 |  |  |
+| `trophy_goose_manor` | Hatıra: ısırılmış don | 0,37 x 0,33 x 0,12 | 688 |  |  |
+| `trophy_ice_castle` | Hatıra: kar küresi | 0,25 x 0,30 x 0,25 | 2092 |  |  |
+| `trophy_opera_castle` | Hatıra: altın nota | 0,23 x 0,37 x 0,20 | 908 |  |  |
+| `trophy_pirate_fort` | Hatıra: şişedeki gemi | 0,37 x 0,19 x 0,17 | 734 |  |  |
+| `trophy_portrait_house` | Hatıra: karalanmış portre | 0,29 x 0,37 x 0,14 | 1060 |  |  |
+| `trophy_toy_castle` | Hatıra: kurma anahtarı | 0,27 x 0,33 x 0,19 | 1524 |  |  |
+| `trophy_wall` | Hatıra duvarı | 3,21 x 2,37 x 0,30 | 3766 | 11 |  |
+| `upgrade_carry_strap` | Taşıma kayışı | 0,42 x 0,21 x 0,16 | 904 |  |  |
+| `upgrade_felt_soles` | Keçe tabanlar | 0,37 x 0,18 x 0,33 | 1280 |  |  |
+| `upgrade_snow_chain` | Kar zinciri | 0,35 x 0,35 x 0,16 | 6074 |  |  |
+| `upgrade_tool_rack` | Alet sepeti | 0,45 x 0,26 x 0,20 | 1322 |  |  |
+| `van_shelf` | Kamyonetin alet rafı | 1,71 x 0,22 x 0,28 | 456 |  |  |
+| `workbench` | Atölye tezgâhı | 2,20 x 2,00 x 0,88 | 5244 | 9 |  |
