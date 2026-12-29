@@ -226,7 +226,7 @@ func _side(player: int) -> int:
 
 
 func center() -> Vector2:
-	return Vector2(size.x * 0.5, size.y * 0.44)
+	return Vector2(size.x * 0.5, minf(size.y * 0.61, size.y - 415.0))   # altında sıra yazısı ve elim durur
 
 
 func badge_at(player: int) -> Vector2:
@@ -319,7 +319,7 @@ func _middle_at(index: int, cards: Array) -> Spot:
 
 
 func _trick_spot(player: int, card: int) -> Spot:
-	var way: Vector2 = [Vector2(0, 88), Vector2(128, 4), Vector2(0, -88), Vector2(-128, 4)][_side(player)]
+	var way: Vector2 = [Vector2(0, 62), Vector2(122, 0), Vector2(0, -62), Vector2(-122, 0)][_side(player)]
 	var spot := _spot_at(center() + way)
 	spot.angle = _tilt(card) * 0.6
 	return spot
