@@ -118,11 +118,11 @@ func _noise_floor() -> float:
 	return minf(lowest, FLOOR_MAX_DB)
 
 func _emit(flags: int, block: PackedFloat32Array, packets: Array[PackedByteArray]) -> void:
-	packets.append(VoicePacket.encode(flags, _sequence, loudness, _codec.encode(block)))
+	packets.append(VoicePacket.encode(flags, _sequence, loudness, reach, _codec.encode(block)))
 	_sequence = (_sequence + 1) & 0xFFFF
 
 func _end(packets: Array[PackedByteArray]) -> void:
 	talking = false
 	loudness = 0.0
-	packets.append(VoicePacket.encode(VoicePacket.FLAG_END, _sequence, 0.0, PackedByteArray()))
+	packets.append(VoicePacket.encode(VoicePacket.FLAG_END, _sequence, 0.0, reach, PackedByteArray()))
 	_sequence = (_sequence + 1) & 0xFFFF

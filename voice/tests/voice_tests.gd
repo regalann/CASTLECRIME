@@ -116,11 +116,12 @@ func _test_calibration() -> void:
 func _test_packet() -> void:
 	var audio := PackedByteArray([1, 2, 3])
 	for loudness: float in [Tuning.VOICE_WHISPER, Tuning.VOICE_NORMAL, Tuning.VOICE_SHOUT]:
-		var info := VoicePacket.decode(VoicePacket.encode(VoicePacket.FLAG_START, 70000, loudness, audio))
+		var info := VoicePacket.decode(VoicePacket.encode(VoicePacket.FLAG_START, 70000, loudness, Tuning.VOICE_NORMAL, audio))
 		check("paket şiddeti", absf(info.loudness - loudness) < loudness * 0.05, info)
+		check("paket erimi", absf(info.reach - Tuning.VOICE_NORMAL) < Tuning.VOICE_NORMAL * 0.05, info)
 		check("paket sırası", info.sequence == 70000 & 0xFFFF)
 	check("kısa paket atılır", VoicePacket.decode(PackedByteArray([1, 2])).is_empty())
-	check("boş ses atılır", VoicePacket.decode(PackedByteArray([0, 0, 0, 0])).is_empty())
+	check("boş ses atılır", VoicePacket.decode(PackedByteArray([0, 0, 0, 0, 0])).is_empty())
 	var huge := PackedByteArray()
 	huge.resize(5000)
 	check("dev paket atılır", VoicePacket.decode(huge).is_empty())
@@ -404,6 +405,15 @@ func _test_sender() -> void:
 	s.force_open = true
 	check("bas-konuşta tuşla gönderilir", s.push(stereo(voice(TALK_HZ, 0.5, -20.0))).size() > 20)
 
+## Gelen paketlerin sıra numaralarını tutar.
+class Recorder extends VoiceSpeaker:
+	var sequences: Array = []
+
+	func receive(packet: PackedByteArray) -> void:
+		if packet.size() >= VoicePacket.HEADER_SIZE:
+			sequences.append(packet.decode_u16(1))
+		super(packet)
+
 ## Hoparlör, paketlerin bir kısmı hiç gelmese de konuşmanın başını ve sonunu doğru anlar.
 func _test_speaker() -> void:
 	var speaker := VoiceSpeaker.new()
@@ -508,9 +518,23 @@ func _test_network() -> void:
 	var announced: Array = []
 	var listen := func(peer_id: int, talking: bool) -> void: announced.append([peer_id, talking])
 	EventBus.talking_changed.connect(listen)
-	var speaker := chats[2].get_speaker(ids[1])
+	var speaker := Recorder.new()
+	speaker.peer_id = ids[1]
+	speaker.body = bodies[1]
+	chats[2].get_speaker(ids[1]).queue_free()
+	chats[2]._speakers[ids[1]] = speaker
+	chats[2].add_child(speaker)
 	var capture := AudioEffectCapture.new()
 	AudioServer.add_bus_effect(AudioServer.get_bus_index(speaker._bus), capture)
+
+	# İki dinleyen var, konuşan yalnızca host'a yollar: ses kaç kişiyle oynanırsa oynansın bir kopya yükler.
+	var line: ENetConnection = (talker.multiplayer.multiplayer_peer as ENetMultiplayerPeer).host
+	line.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA)
+	var first_block := talker.sender._sequence
+	await _talk(talker, 0.6, VoiceRules.DB_NORMAL, null)
+	var copies := line.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA) \
+			/ float((talker.sender._sequence - first_block) * (VoicePacket.HEADER_SIZE + VoiceCodec.BLOCK_BYTES))
+	check("istemci tek kopya yollar", copies > 0.9 and copies < 1.4, copies)
 
 	for height: float in [Tuning.HEIGHT_MIN, Tuning.HEIGHT_MAX]:
 		EventBus.height_changed.emit(ids[1], height)
@@ -554,10 +578,12 @@ func _test_network() -> void:
 
 	# Menzilin ucuna yakın dinleyici ilk heceyi de almalı.
 	bodies[2].position = bodies[1].position + Vector3(0, 0, VoiceRules.audible_range(Tuning.VOICE_NORMAL) * 0.9)
-	var first_missing := speaker._expected
+	var next := talker.sender._sequence
+	speaker.sequences.clear()
 	await _talk(talker, 0.1, VoiceRules.DB_NORMAL, null)
-	check("uzaktaki dinleyici ilk heceyi kaçırmaz", chats[2].is_talking(ids[1])
-			and speaker._expected > first_missing and speaker.lost_blocks == 0, [first_missing, speaker._expected])
+	await get_tree().create_timer(0.05).timeout
+	check("uzaktaki dinleyici ilk heceyi kaçırmaz", speaker.sequences == range(next, talker.sender._sequence),
+			[next, speaker.sequences])
 	check("menzil ilk hecede açılır", speaker._range > VoiceRules.audible_range(Tuning.VOICE_NORMAL) * 0.8, speaker._range)
 	await _talk(talker, 0.6, -80.0, null)
 
@@ -566,7 +592,8 @@ func _test_network() -> void:
 	check("menzil dışına paket gitmez, host yine duyar",
 			not chats[2].is_talking(ids[1]) and chats[0].is_talking(ids[1]))
 	var before := speaker._expected
-	chats[2]._speakers[ids[1]].receive(PackedByteArray([9, 9]))
+	speaker.receive(PackedByteArray([9, 9]))
+	chats[2]._receive_from_host(PackedByteArray([9, 9]))
 	check("bozuk paket hoparlörü etkilemez", speaker._expected == before)
 	bodies[2].position = Vector3.ZERO
 	await _test_echo(chats, ids)
@@ -670,7 +697,7 @@ func _loud(x: PackedFloat32Array) -> bool:
 func _test_memory() -> void:
 	var memory := VoiceMemory.new()
 	memory.listeners = 1
-	var packet := VoicePacket.encode(0, 0, 1.0, PackedByteArray([1, 2, 3, 4]))
+	var packet := VoicePacket.encode(0, 0, 1.0, 1.0, PackedByteArray([1, 2, 3, 4]))
 	for t in range(0, 8000, 1000):
 		memory.add(5, t, packet)
 	memory.forget_old(8000)

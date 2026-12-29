@@ -40,12 +40,13 @@ Mikrofon, boya göre perde, uzak/yakın ses ve konuşma şiddeti. Eklenti isteme
 
 ## Nasıl çalışır
 
-Mikrofon, 24 kHz'e indirme, şiddet ölçümü ve konuşma algılama, perde, IMA ADPCM (konuşurken kişi başına yaklaşık 98 kbit/sn), güvenilmez ağ kanalı, tampon, 3B hoparlör.
+Mikrofon, 24 kHz'e indirme, şiddet ölçümü ve konuşma algılama, perde, IMA ADPCM, güvenilmez ağ kanalı, tampon, 3B hoparlör.
 
 - **Perde konuşanın makinesinde değişir.** Tasarım belgesi dinleyenin makinesini söylüyordu. Burada kişi başına tek işlem yeter, herkes aynı sesi duyar ve ses yolu başına efekt gerekmez.
 - **Her santim farklı duyulur.** Perde basamaklı değil, süreklidir. 0,50-2,70 m arasında santim başına en az %0,35 değişir ve test her santimi ölçer. 2,70 m'den sonra eğri yatıktır (santim başına yaklaşık %0,1); test orada her beş santimi ölçer.
 - **Cüce ve dev sesinde ünlüler bozulmaz.** 1,00 m'nin altında ve 2,70 m'nin üstünde perde ile formantlar ayrılır; ayrıntısı aşağıda.
 - **Şiddet perdeden önce ölçülür.** Boy, konuşmanın gürültüsünü değiştirmez.
+- **Sesi host dağıtır.** Konuşan, kaç kişi duyarsa duysun yalnızca host'a bir kopya yollar (paket başlıklarıyla 117 kbit/sn). Host onu menzilin en çok 2 m dışında duranlara kadar iletir. Beş kişi yan yana ve hepsi aynı anda konuşurken host 1,9 Mbit/sn yükler, 0,5 Mbit/sn indirir; tek kişi konuşurken en çok 0,5 ve 0,1.
 - **Kaybolan paket iz bırakmaz.** "Konuşma bitti" paketi tek ve güvenilmezdir; 0,4 saniye paketi gelmeyen kişi susmuş sayılır (`VoicePacket.SILENCE_MSEC`). Yeni konuşma her sıra numarasından başlayabilir, bu yüzden mikrofonunu kapatıp açan hemen duyulur.
 - **Menzil, kedinin duyma yarıçapıyla aynı kuraldan gelir** (`NoiseRules.hear_radius`), 5 ile 45 m arasında tutulur. Uzak ses kısılır ve boğuklaşır; her duvar 7 dB kısar ve tizleri keser. Bu denge sayıları şimdilik `voice_rules.gd` içindedir.
 

@@ -4,14 +4,16 @@ extends Node
 ##
 ## Oyuncu doğunca `register_player`, ayrılınca `unregister_player` çağrılır.
 ## Boyu EventBus.height_changed'den öğrenir; host, konuşmayı noise_made (VOICE) olarak yayar.
+## Konuşan yalnızca host'a yollar; kimin duyacağına host karar verir ve onlara dağıtır.
 
 enum Mode { OPEN, PUSH_TO_TALK }
 
 const GROUP := &"voice_chat"
 const CHANNEL := 3                  # ses, oyun paketlerini bekletmesin
 const NOISE_INTERVAL := 0.25        # sn
-const CULL_MARGIN := 1.3            # menzilin bu kadar dışındakine paket gönderilmez
+const RANGE_MARGIN := 2.0           # m; menzilin bu kadar dışına da yollanır, koşan arkadaş host'ta biraz geriden görünür
 const MAX_PACKETS_PER_SECOND := 80  # 50 normal; fazlasını gönderen bozuktur
+const LABEL_SIZE := 4               # host'un dağıttığı paketin başındaki kimlik
 
 @export var mode := Mode.OPEN
 @export var mic_enabled := true: set = set_mic_enabled
@@ -137,29 +139,49 @@ func _send(packets: Array[PackedByteArray]) -> void:
 		_hear(me, packet)
 		if not _connected():
 			continue
-		for peer_id in multiplayer.get_peers():
-			if peer_id == 1 or _in_range(me, peer_id):
-				_receive.rpc_id(peer_id, packet)
+		if is_host():
+			_pass_on(me, packet)
+		else:
+			_receive.rpc_id(1, packet)
 
-func _in_range(from: int, to: int) -> bool:
+## Host'ta: paketi, başına konuşanın kimliğini ekleyip menzildekilere yollar.
+func _pass_on(from: int, packet: PackedByteArray) -> void:
+	var reach := VoiceRules.audible_range(VoicePacket.decode(packet).reach) + RANGE_MARGIN
+	var labelled := PackedByteArray()
+	labelled.resize(LABEL_SIZE)
+	labelled.encode_s32(0, from)
+	labelled.append_array(packet)
+	for peer_id in multiplayer.get_peers():
+		if peer_id != from and _distance(from, peer_id) <= reach:
+			_receive_from_host.rpc_id(peer_id, labelled)
+
+## Gövdesi henüz doğmayan herkesi duyar, herkesçe duyulur.
+func _distance(from: int, to: int) -> float:
 	if not (is_instance_valid(_bodies.get(from)) and is_instance_valid(_bodies.get(to))):
-		return true
-	var reach := VoiceRules.audible_range(sender.reach) * CULL_MARGIN
-	return _bodies[from].global_position.distance_to(_bodies[to].global_position) <= reach
+		return 0.0
+	return _bodies[from].global_position.distance_to(_bodies[to].global_position)
 
+## Yalnızca host'a gelir.
 @rpc("any_peer", "call_remote", "unreliable_ordered", CHANNEL)
 func _receive(packet: PackedByteArray) -> void:
 	var from := multiplayer.get_remote_sender_id()
 	var budget: float = _budget.get(from, MAX_PACKETS_PER_SECOND)
-	if budget < 1.0:
+	if budget < 1.0 or not is_host():
 		return
 	_budget[from] = budget - 1.0
-	_hear(from, packet)
+	if _hear(from, packet):
+		_pass_on(from, packet)
 
-func _hear(from: int, packet: PackedByteArray) -> void:
+@rpc("authority", "call_remote", "unreliable_ordered", CHANNEL)
+func _receive_from_host(labelled: PackedByteArray) -> void:
+	if labelled.size() > LABEL_SIZE:
+		_hear(labelled.decode_s32(0), labelled.slice(LABEL_SIZE))
+
+## Paket bozuksa false döner.
+func _hear(from: int, packet: PackedByteArray) -> bool:
 	var info := VoicePacket.decode(packet)
 	if info.is_empty():
-		return
+		return false
 	if is_host():
 		memory.add(from, Time.get_ticks_msec(), packet)
 	_last_packet[from] = Time.get_ticks_msec()
@@ -168,6 +190,7 @@ func _hear(from: int, packet: PackedByteArray) -> void:
 		_set_talking(from, info.flags & VoicePacket.FLAG_END == 0)
 	if _speakers.has(from):
 		_speakers[from].receive(packet)
+	return true
 
 ## Paketi kesilen kişi susmuş sayılır; yoksa "konuşuyor" işareti sonraki cümlesi bitene kadar kalırdı.
 func _end_silent(now: int) -> void:
