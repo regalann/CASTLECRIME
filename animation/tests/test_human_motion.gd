@@ -487,6 +487,40 @@ func test_own_hands_are_seen_on_held_door() -> void:
 			check("%.2f m: el gözün %.0f derece altında" % [height, down], seen.z < 0.0 and down < (45.0 if height < 1.0 else 56.0))
 		body.free()
 
+## Kendi gözünden: çömelince de gövdesi gözün altında kalır, yakındaki elleri görüşün altına iner ama kaybolmaz.
+func test_own_body_stays_out_of_sight() -> void:
+	const CHEST_LID := Vector3(0.0, 0.95, -0.35)
+	for height: float in [0.5, 0.9, 1.2, 1.5, 1.85]:
+		for crouched: bool in [false, true]:
+			for act: String in ["tutar", "verir", "alır"]:
+				var pair := _friends(height, 1.6)
+				var body := pair[0]
+				body.set_physics_process(false)
+				if crouched:
+					body.body_height = height * 0.6
+				var view := _view(body)
+				var camera := Camera3D.new()
+				camera.position.y = body.eye_height()
+				body.add_child(camera)
+				camera.make_current()
+				await frames(10)
+				match act:
+					"tutar": EventBus.hide_held.emit(4, 1, CHEST_LID)
+					"verir": EventBus.height_flow_started.emit(1, 2)
+					"alır": EventBus.height_flow_started.emit(2, 1)
+				await frames(60)
+				var who := "%.2f m, %s%s" % [height, "çömelip " if crouched else "", act]
+				var seen := camera.global_transform.affine_inverse()
+				var neck := seen * _bone(view, HumanRig.HEAD)
+				check("%s: boynu gözün %.2f m altında" % [who, -neck.y], neck.y < -0.2 * view.girth)
+				for bone: int in [HumanRig.L_HAND, HumanRig.R_HAND]:
+					var hand := seen * _bone(view, bone)
+					var tip := (hand.y + 0.12 * view.girth) / -hand.z
+					check("%s: eli gözün %.2f m önünde, ucu %.2f" % [who, -hand.z, tip], hand.z < -0.15 * view.girth and tip < -0.3)
+					check("%s: eli kadrajda, %s" % [who, hand], height > 1.6 or -hand.y < -hand.z * 1.7)
+				for friend in pair:
+					friend.free()
+
 ## Kapağı tutanın elleri, içeriden zorlanınca da kapağın üstünde kalır.
 func test_hands_stay_on_held_door() -> void:
 	for height: float in [0.5, 1.85, 4.4]:
