@@ -51,8 +51,11 @@ func burst() -> void:
 		way.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 		way.emission_box_extents = Vector3(1.1, 1.2, 0.2)
 		bits.process_material = way
+	# Toz üç ayrı yükseklikten çıkar, tek bir top gibi durmaz.
+	var dust := Color((stone * 0.62).lerp(_theme.ambient, 0.4), 0.20)
 	for side: float in [-1.0, 1.0]:
-		Particles.puff(self, global_position + Vector3(side * 1.3, 0.9, 0.9), 16, 1.7, Color(0.44, 0.42, 0.52, 0.17), 4.2, Vector3(side * 0.7, 0.5, 1.0).normalized(), 55.0)
+		for height: float in [0.3, 1.3, 2.4]:
+			Particles.puff(self, global_position + Vector3(side * (1.6 - height * 0.2), height, 0.7), 10, 1.3, dust, 5.0, Vector3(side, 0.25, 0.8).normalized(), 42.0)
 
 static func brick_paint(stone: Color) -> Material:
 	return Particles.keep([&"brick", stone], func() -> Material:
