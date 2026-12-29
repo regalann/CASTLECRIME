@@ -140,3 +140,24 @@ func test_own_walk_and_run_do_not_meet_at_the_ceiling() -> void:
 	levels[MovementRules.Gait.RUN] -= AudioRules.RUN_DB
 	check("sessiz yürüyüş yürüyüşten kısık: %s" % levels, levels[MovementRules.Gait.CROUCH] < levels[MovementRules.Gait.WALK] - 6.0)
 	check("koşu yürüyüşten gür: %s" % levels, levels[MovementRules.Gait.RUN] > levels[MovementRules.Gait.WALK] + 4.0)
+
+## Adımı kısan basamaklar küçüktür (en çok 3 dB); satın alan farkı sesin renginden de anlasın.
+func test_felt_soles_are_heard() -> void:
+	await _spawn(Tuning.HEIGHT_BASE)
+	ground.set_meta(&"surface", "stone")
+	var levels: Array[float] = []
+	for level in HideoutCatalog.SOLES_STEP_NOISE.size():
+		EventBus.hideout_changed.emit({ "upgrades": { &"felt_soles": level } })
+		await _go(MovementRules.Gait.RUN)
+		var wanted := &"step/carpet_run" if level > 0 else &"step/stone_run"
+		check("%d. basamak: %s" % [level, cues], cues.size() >= 2 and cues.all(func(cue: StringName) -> bool: return cue == wanted))
+		levels.append(at_ear.max())
+	for i in range(1, levels.size()):
+		check("her basamak daha kısık: %s" % [levels], levels[i] < levels[i - 1])
+	ground.set_meta(&"surface", "grass")
+	await _go(MovementRules.Gait.WALK)
+	check("çimen yine çimen: %s" % [cues], cues.all(func(cue: StringName) -> bool: return cue == &"step/grass"))
+	EventBus.session_ended.emit(&"net_left")
+	ground.set_meta(&"surface", "stone")
+	await _go(MovementRules.Gait.WALK)
+	check("yeni oyunda taban yok: %s" % [cues], cues.all(func(cue: StringName) -> bool: return cue == &"step/stone"))
