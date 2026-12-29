@@ -10,6 +10,7 @@
 #   tests/trial.sh 3 --bad-net     kötü internet: 80-110 ms gecikme, %5 kayıp; --bad-net=200 daha uzak
 #   tests/trial.sh 3 --homes       her oyun ayrı evdedir: ayrı ağ, Radmin'deki gibi 26'lı adres, 20-28 ms, %0,5 kayıp;
 #                                  --homes=1 odayı kuranın yüklemesini 1 Mbit/sn yapar (yazılmazsa 5). Linux ve root ister
+#   tests/trial.sh 3 --slow=20     hepsi oyunu ilk kez açan yavaş bilgisayarda: her yeni şatoyu çizerken 20 saniye donarlar
 #   tests/trial.sh 3 --outage=8    ortasında bağlantı 8 saniye kesilir; --nights ile sıradaki şato kurulurken de
 #   tests/trial.sh 3 --rejoin      ortasında birinin oyunu kapanır, yeniden açıp döner; --players=4 ile yeni biri de gelir,
 #                                  --players=3 --nights=2 ile biri de tam güne geçilirken girer, --players=2 ile biri de
