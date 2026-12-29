@@ -83,7 +83,7 @@ Horlarken duymaz. Nefes alırken salondaki sesleri biriktirir: önce tek gözün
 | `switch_changed(hazard_id, tag, on, switch_id)` | `interact/` yayar: `geese` için `on` sürgü kapalı, `portrait` ve `parrot` için örtülü, `ghost` için avize yanık (oda, `switch_id` noktasının `settings.room` alanı). |
 | `key_pulled(obstacle_id, member_id)` | `interact/` yayar: askerin anahtarı çekildi. Çekilebilir mi: `ToySoldier.can_pull_key(oyuncunun yeri)`. |
 | `item_snatched`, `snatch_ended` | Biz yayarız (hayalet). Eşyayı `interact/` taşır. |
-| `player_grabbed(peer_id, obstacle_id)` | Biz yayarız (taklit sandık). `player_released` süre dolunca bizden, arkadaşı kurtarınca `interact/`'tan gelir. |
+| `player_grabbed(peer_id, obstacle_id)` | Biz yayarız (taklit sandık). Tutulan, `player_released` gelene kadar yürüyemez. Süre dolunca, tutulan yakalanınca ve soygun bitince bizden, arkadaşı kurtarınca `interact/`'tan gelir. |
 | `castle_cycle_changed` | `rules/` yayar: `soldiers` açıkken müzik susmuştur, `dragon` açıkken horlar. Uyanan ejderha `castle_cycle_hold_requested` ile horlamayı durdurur. |
 | `bait_finished(id)` | Biz yayarız; kabı `interact/` boşaltır. |
 | `drop_forced(peer_id)` | Biz yayarız; elindekini `interact/` düşürür. |

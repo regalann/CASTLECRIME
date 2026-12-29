@@ -213,6 +213,9 @@ func _on_castle_ready(day: int) -> void:
 		setup(castles.castle)
 
 func _on_phase_changed(phase: EventBus.Phase, _new_day: int) -> void:
+	if is_deciding() and phase != EventBus.Phase.HEIST:
+		for creature in _all:
+			creature.let_go()
 	active = phase == EventBus.Phase.HEIST
 	if phase == EventBus.Phase.LOBBY:
 		thieves.reset()

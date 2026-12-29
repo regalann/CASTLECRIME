@@ -18,7 +18,9 @@ func setup(p_world: Creatures, marker: LevelMarker) -> void:
 	_show(VIEW, MODEL)
 	EventBus.player_released.connect(_on_player_gone)
 	EventBus.player_left.connect(_on_player_gone)
-	EventBus.player_caught.connect(_on_player_gone)
+	EventBus.player_caught.connect(func(id: int) -> void:
+		if id == victim and world.is_deciding():
+			let_go())
 
 func on_noise(at: Vector3, _heard: float, kind: EventBus.NoiseKind, _peer_id: int) -> void:
 	if state not in [State.HIDDEN, State.GIGGLING]:
@@ -39,7 +41,7 @@ func think(delta: float) -> void:
 			_bite_who_touches()
 		State.BITING:
 			if _left <= 0.0:
-				EventBus.player_released.emit(victim)
+				let_go()
 		State.OPENED:
 			if _left <= 0.0:
 				_set_state(State.HIDDEN)
@@ -59,6 +61,13 @@ func _snap() -> void:
 	_left = CreatureTuning.MIMIC_OPEN_TIME
 	_set_state(State.OPENED)
 	EventBus.noise_made.emit(global_position, CastleTuning.MIMIC_NOISE, EventBus.NoiseKind.OBSTACLE, 0)
+
+## Tuttuğunu bırakır. Nedeni ne olursa olsun duyurulmalıdır: oyuncunun gövdesi ancak player_released ile çözülür.
+func let_go() -> void:
+	if state == State.BITING:
+		# Sinyal alanın kendisini taşır: _on_player_gone onu sıfırlayınca sonraki dinleyenlere 0 giderdi.
+		var freed := victim
+		EventBus.player_released.emit(freed)
 
 func _on_player_gone(peer_id: int) -> void:
 	if state == State.BITING and peer_id == victim and world.is_deciding():
