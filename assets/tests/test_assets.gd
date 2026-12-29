@@ -24,6 +24,7 @@ const CREATURE_BONES: Dictionary[String, Array] = {
 	"dragon": [&"Hips", &"Spine", &"Chest", &"Neck1", &"Neck2", &"Neck3", &"Neck4", &"Head", &"Jaw", &"Tail1", &"Tail6",
 		&"LeftWing1", &"LeftWing2", &"LeftWing3", &"RightWing3", &"LeftFrontUpperLeg", &"LeftFrontLowerLeg", &"LeftFrontPaw", &"RightBackPaw"],
 }
+const FINGERS: Array[String] = ["Thumb", "Index", "Middle", "Ring", "Little"]
 ## Uzun oyuncunun elle tuttuğu parçalar (CastleTuning.HIGH_REACH).
 const HIGH_PARTS: Dictionary[String, String] = {
 	"goose_coop": "coop_latch", "cuckoo_clock": "shutter", "music_box": "crank", "vent_lever": "lever",
@@ -121,6 +122,39 @@ func test_stretched_body_keeps_its_shape() -> void:
 				+ skeleton.get_bone_pose_position(skeleton.find_bone(&"LeftHand")).length()
 		var fingers := _bone_y(skeleton, &"LeftUpperArm") - arm - HAND * BodyStretch.girth(height)
 		check("%.2f m boyda sarkan elin yerden yüksekliği %.2f m" % [height, fingers], fingers > 0.0)
+
+func test_thief_has_ten_fingers() -> void:
+	var skeleton := _open("characters/thief").find_children("*", "Skeleton3D")[0] as Skeleton3D
+	for side: String in ["Left", "Right"]:
+		for finger in FINGERS:
+			var root := skeleton.find_bone("%s%sProximal" % [side, finger])
+			var middle := skeleton.find_bone("%s%sDistal" % [side, finger])
+			check("%s %s kemikleri yok" % [side, finger], root >= 0 and middle >= 0)
+			if root >= 0 and middle >= 0:
+				equal("%s %s ele bağlı" % [side, finger], skeleton.get_bone_parent(root), skeleton.find_bone(side + "Hand"))
+				equal("%s %s ucu köküne bağlı" % [side, finger], skeleton.get_bone_parent(middle), root)
+
+## Eklemin iki yanındaki ağ, boy ne olursa olsun aynı noktada buluşur; yoksa parmak elden kopar.
+func test_fingers_stay_on_the_hand_at_any_height() -> void:
+	var model := _open("characters/thief")
+	var skeleton := model.find_children("*", "Skeleton3D")[0] as Skeleton3D
+	var mesh := model.find_child("Body") as MeshInstance3D
+	for height in STRETCH_HEIGHTS:
+		BodyStretch.apply(skeleton, height)
+		for side: String in ["Left", "Right"]:
+			for finger in FINGERS:
+				var chain := [side + "Hand", "%s%sProximal" % [side, finger], "%s%sDistal" % [side, finger]]
+				for i in [1, 2]:
+					var joint := skeleton.get_bone_global_rest(skeleton.find_bone(chain[i])).origin
+					var gap := _drawn_at(skeleton, mesh.skin, chain[i - 1], joint).distance_to(_drawn_at(skeleton, mesh.skin, chain[i], joint))
+					check("%.2f m boyda %s ekleminde %.4f m boşluk" % [height, chain[i], gap], gap < 0.0005)
+
+## Dinlenme duruşundaki `point`, yalnızca bu kemiğe bağlı olsa nerede çizilirdi?
+func _drawn_at(skeleton: Skeleton3D, skin: Skin, bone: StringName, point: Vector3) -> Vector3:
+	for i in skin.get_bind_count():
+		if skin.get_bind_name(i) == bone:
+			return skeleton.get_bone_global_pose(skeleton.find_bone(bone)) * skin.get_bind_pose(i) * point
+	return Vector3.INF
 
 func test_stretch_does_not_touch_other_thieves() -> void:
 	var skins: Array[Skin] = []
