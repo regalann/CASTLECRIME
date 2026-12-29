@@ -970,6 +970,9 @@ msgstr "Stash"
 msgid "HIDEOUT_TONIGHT"
 msgstr "Tonight"
 
+msgid "HIDEOUT_WAY_OUT"
+msgstr "Go to the driver's door to set off"
+
 msgid "HIDEOUT_LEVEL"
 msgstr "Level %d/%d"
 

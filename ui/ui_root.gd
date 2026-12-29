@@ -271,6 +271,7 @@ func _on_session_ended(reason: StringName) -> void:
 	_paused = false
 	_in_film = false
 	hideout_book.reset()
+	hud.hideout.shows_way_out = true
 	hud.cards.table = null
 	_sync_roster()
 	main_menu.show_message(&"" if session.is_own_choice(reason) else reason)

@@ -970,6 +970,9 @@ msgstr "Kasa"
 msgid "HIDEOUT_TONIGHT"
 msgstr "Bu gece"
 
+msgid "HIDEOUT_WAY_OUT"
+msgstr "Yola çıkmak için şoför kapısına git"
+
 msgid "HIDEOUT_LEVEL"
 msgstr "Basamak %d/%d"
 

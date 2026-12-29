@@ -9,6 +9,11 @@ const _RIGHT := 34.0
 const _FLOAT := 1.8       # sn, "+320" yazısı bu kadar kalır
 
 var hideout: HideoutBook
+## Yola nasıl çıkılacağı bu odada ilk yolculuğa kadar yazar.
+var shows_way_out := true:
+	set(value):
+		shows_way_out = value
+		queue_redraw()
 
 var _money := 0
 var _seen := false        # kasanın ilk hâli kazanç gibi sayılmaz
@@ -30,7 +35,10 @@ func _ready() -> void:
 	EventBus.loot_total_changed.connect(func(_total: int, quota: int) -> void:
 		_quota = quota
 		queue_redraw())
-	EventBus.phase_changed.connect(func(_phase: EventBus.Phase, _day: int) -> void: _change_left = 0.0)
+	EventBus.phase_changed.connect(func(phase: EventBus.Phase, _day: int) -> void:
+		_change_left = 0.0
+		if phase != EventBus.Phase.LOBBY:
+			shows_way_out = false)
 
 
 func setup(book: HideoutBook) -> void:
@@ -117,3 +125,6 @@ func _draw_tonight() -> void:
 		Vector2(x, 98.0), 38.0, _small)
 	_small.fill = UiPalette.CREAM
 	StretchType.draw_centered(self, StretchType.upper("%s %s" % [tr(&"HUD_TARGET"), UiText.money(_quota)]), Vector2(x, 138.0), 28.0, _small)
+	if shows_way_out:
+		_small.fill = UiPalette.GOLD
+		StretchType.draw_centered(self, StretchType.upper(tr(&"HIDEOUT_WAY_OUT")), Vector2(x, 188.0), 30.0, _small)

@@ -40,7 +40,6 @@ func _ready() -> void:
 	hideout.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	cards.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	address_row.anchor_right = 1.0
-	address_row.offset_top = 156.0
 	pockets.size = Vector2(Pockets.LEFT + Pockets.RIGHT, 200)
 	_place(crew, Vector2(0, 1), Rect2(20, -330, 480, 330))
 	_place(candle, Vector2(1, 1), Rect2(-260, -330, 240, 330))
@@ -90,6 +89,7 @@ func _show_parts() -> void:
 	for part: Control in [loot, candle, pockets]:
 		part.visible = not _paused and not in_hideout
 	hideout.visible = not _paused and in_hideout and not at_table()
+	address_row.offset_top = 212.0 if hideout.shows_way_out else 156.0
 	address_row.visible = hideout.visible and crew.book and crew.book.members.size() == 1
 	owner_face.visible = not in_hideout
 	for part: Control in [give, interact, hiding]:
