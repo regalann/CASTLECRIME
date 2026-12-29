@@ -2,7 +2,7 @@ class_name VoiceEcho
 extends Node3D
 ## Papağan: bir oyuncunun son sözünü biraz sonra kendi sesiyle, bağırarak tekrarlar.
 ##
-## Papağan sahnesine çocuk olarak konur; her makinede aynı yolda durmalıdır.
+## Papağan sahnesine çocuk olarak konur; her makinede VoiceChat'e göre aynı yolda durmalıdır.
 ## Host `hear(peer_id, gecikme)` çağırır, gerisini bu düğüm yapar. Söz yalnızca bellekte tutulur.
 ## Gürültüyü (noise_made) papağanın kendisi yayar; bu düğüm yalnızca sesi çalar.
 
@@ -51,6 +51,8 @@ func _exit_tree() -> void:
 	if _memory:
 		_memory.listeners -= 1
 		_memory = null
+		if is_instance_valid(chat):
+			chat.remove_echo(self)
 
 ## Host'ta çağrılır: bu oyuncuyu dinle, `delay` saniye sonra tekrarla.
 ## Meşgulse veya host değilse false döner.
@@ -145,12 +147,8 @@ func _send(flags: int, audio: PackedByteArray) -> void:
 	var packet := VoicePacket.encode(flags, _sequence, loudness, loudness, audio)
 	_sequence = (_sequence + 1) & 0xFFFF
 	speaker.receive(packet)
-	if is_instance_valid(chat) and chat.is_connected_to_peers():
-		_receive.rpc(packet)
-
-@rpc("authority", "call_remote", "unreliable_ordered", VoiceChat.CHANNEL)
-func _receive(packet: PackedByteArray) -> void:
-	speaker.receive(packet)
+	if is_instance_valid(chat):
+		chat.send_echo(self, packet)
 
 func _find_chat() -> bool:
 	if _memory:
@@ -163,4 +161,5 @@ func _find_chat() -> bool:
 		return false
 	_memory = chat.memory
 	_memory.listeners += 1
+	chat.add_echo(self)
 	return true

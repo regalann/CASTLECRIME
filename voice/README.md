@@ -24,7 +24,7 @@ Mikrofon, boya göre perde, uzak/yakın ses ve konuşma şiddeti. Eklenti isteme
 
 ## Papağan
 
-`VoiceEcho` düğümünü (`voice/voice_echo.gd`) papağan sahnesine çocuk olarak koy; her makinede aynı yolda dursun. `VoiceChat`'i kendisi bulur.
+`VoiceEcho` düğümünü (`voice/voice_echo.gd`) papağan sahnesine çocuk olarak koy; her makinede `VoiceChat`'e göre aynı yolda dursun. `VoiceChat`'i kendisi bulur.
 
 | Çağrı | Anlamı |
 |---|---|

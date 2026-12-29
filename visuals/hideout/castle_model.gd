@@ -16,6 +16,7 @@ const GUARDS: Dictionary[StringName, Array] = {
 }
 const GUARD_AT := Vector2(0.088, 0.112)    # m, x ve z
 const COINS_AT := Vector2(-0.092, 0.114)
+const LOCK_AT := Vector3(0.0, 0.012, 0.150)
 const FLAG := 0.030        # m, flamanın eni
 const DIM := 0.12          # yanmayan pencerenin ışığı
 const LIT := 2.4
@@ -33,6 +34,7 @@ var robbed := false:
 var _castle := Node3D.new()
 var _cover := MeshInstance3D.new()
 var _coins: MeshInstance3D
+var _lock: MeshInstance3D
 var _glass: StandardMaterial3D
 var _gilt := StandardMaterial3D.new()
 var _lamp := OmniLight3D.new()
@@ -52,9 +54,12 @@ func _ready() -> void:
 ## Üs kurulurken haber çoktan geçmiş olur; masaya koyan bunu bir kez kendisi çağırır.
 func show_state(state: Dictionary, sudden: bool) -> void:
 	var open: int = state.get("open", 1)
+	# Kapısı eşya isteyen şatonun sırası gelmiştir ama daha açılmaz: örtüsünün önünde asma kilit durur.
+	var barred: bool = day == open and not (state.get("needs", []) as Array).is_empty()
 	robbed = day < open
+	_lock.visible = barred
 	var was_covered := look == Look.COVERED
-	look = Look.COVERED if day > open else (Look.CHOSEN if day == state.get("castle", 0) else Look.OPEN)
+	look = Look.COVERED if day > open or barred else (Look.CHOSEN if day == state.get("castle", 0) else Look.OPEN)
 	if was_covered and look != Look.COVERED and not sudden and is_inside_tree():
 		_sweep()
 
@@ -94,6 +99,10 @@ func _build(plan: LevelLayout) -> void:
 	_cover.mesh = shape.cover(Vector3(GUARD_AT.x, CastleModelMesh.LAND + float(GUARDS[theme.id][1]) + 0.006, GUARD_AT.y))
 	_cover.material_override = LowPoly.earth()
 	add_child(_cover)
+	_lock = _part(_lock_mesh(), LowPoly.paint())
+	_lock.position = LOCK_AT
+	_lock.hide()
+	add_child(_lock)
 	set_look(look)
 
 static func lit_glass(castle: CastleTheme) -> StandardMaterial3D:
@@ -164,6 +173,24 @@ static func _coin_mesh() -> Mesh:
 			for i in roundi(stack.y):
 				var spot := Vector2(stack.x, stack.z) + Vector2(sin(i * 2.4 + stack.x * 90.0), cos(i * 1.7)) * 0.0010
 				pen.slab(LowPoly.disc(spot, 0.0085, 9), i * 0.0034, i * 0.0034 + 0.0030, Color("ffc940").darkened(0.08 * (i % 2)))
+		return pen.commit())
+
+## Pirinç asma kilit; dibi y = 0'dadır.
+static func _lock_mesh() -> Mesh:
+	return Particles.keep([&"castle model lock"], func() -> Mesh:
+		var pen := LowPoly.new()
+		pen.place = Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0.0, 0.026, 0.0))
+		pen.slab(PackedVector2Array([Vector2(-0.030, -0.020), Vector2(-0.024, -0.026), Vector2(0.024, -0.026), Vector2(0.030, -0.020), Vector2(0.030, 0.020), Vector2(0.024, 0.026), Vector2(-0.024, 0.026), Vector2(-0.030, 0.020)]), -0.009, 0.009, Color("e0a93a"))
+		pen.slab(LowPoly.disc(Vector2(0.0, -0.004), 0.0065, 8), 0.008, 0.0105, Color("3a2a1c"))
+		pen.slab(PackedVector2Array([Vector2(-0.003, -0.004), Vector2(0.003, -0.004), Vector2(0.005, 0.014), Vector2(-0.005, 0.014)]), 0.008, 0.0105, Color("3a2a1c"))
+		pen.place = Transform3D.IDENTITY
+		var before := Vector3(-0.018, 0.046, 0.0)
+		for i in 7:
+			var turn := PI - PI * i / 6.0
+			var here := Vector3(cos(turn) * 0.018, 0.062 + sin(turn) * 0.018, 0.0)
+			MillMesh.beam(pen, before, here, 0.0075, LowPoly.IRON.lightened(0.35))
+			before = here
+		MillMesh.beam(pen, before, Vector3(0.018, 0.046, 0.0), 0.0075, LowPoly.IRON.lightened(0.35))
 		return pen.commit())
 
 ## Örtü bir yanından kalkıp savrulur; altındaki şato o anda ortaya çıkar.

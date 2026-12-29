@@ -95,6 +95,16 @@ func test_a_fresh_model_skips_the_show() -> void:
 	model.show_state({ "castle": 2, "open": 2 }, true)
 	check("üs kurulurken örtü uçuyor", not model._cover.visible)
 
+func test_a_barred_castle_wears_a_lock() -> void:
+	var model := CastleModel.of(4)
+	add_child(model)
+	model.show_state({ "castle": 3, "open": 4, "needs": [&"invitation"] }, true)
+	check("eşya isteyen şato açık görünüyor", model.look == CastleModel.Look.COVERED and model._lock.visible)
+	model.show_state({ "castle": 4, "open": 4, "needs": [] }, true)
+	check("eşyası gelen şato kilitli kaldı", model.look == CastleModel.Look.CHOSEN and not model._lock.visible)
+	model.show_state({ "castle": 6, "open": 6, "needs": [&"treasure_map"] }, true)
+	check("soyulmuş şato kilitlendi", model.look == CastleModel.Look.OPEN and not model._lock.visible)
+
 # ---- Değirmen -----------------------------------------------------------------------
 
 func test_the_hideout_is_not_a_castle() -> void:
