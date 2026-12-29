@@ -210,7 +210,7 @@ func test_menu_messages_fit_between_the_crew_and_the_castle() -> void:
 	var before := UiSettings.language
 	for code in UiSettings.LANGUAGES:
 		TranslationServer.set_locale(code)
-		for key: StringName in [&"MENU_CONNECTING", &"MENU_BAD_ADDRESS", &"MENU_HOST_FAILED", &"net_version_mismatch", &"net_kicked",
+		for key: StringName in [&"MENU_STEAM_CLOSED", &"MENU_CONNECTING", &"MENU_BAD_ADDRESS", &"MENU_HOST_FAILED", &"net_version_mismatch", &"net_kicked",
 				&"net_full", &"net_connect_failed", &"net_host_lost"]:
 			menu.show_message(key)
 			check("%s çevrilmiş (%s)" % [key, code], tr(key) != String(key))
@@ -1310,6 +1310,99 @@ func test_steam_buttons_appear_only_with_steam() -> void:
 	equal("seçim yerinde kalır", ui.lobby.menu.selected(), &"MENU_SETTINGS")
 	ui.lobby._on_chosen(&"MENU_INVITE")
 	equal("davet penceresi", session.invites, 1)
+
+
+## Arkadaşın odası ana ekranda görünür, davet gerekmeden girilir.
+func test_friends_rooms_hang_under_the_name_plate() -> void:
+	var menu := ui.main_menu
+	check("oda yoksa hiçbir şey görünmez", not menu.rooms.visible)
+	session.steam = true
+	menu._process(0.016)
+	check("Steam sonradan açılınca düğmesi çıkar", menu.menu._keys.has(&"MENU_HOST_STEAM"))
+	session.set_friends({ 11: "Ada", 12: "Bora" } as Dictionary[int, String])
+	check("odalar görünür", menu.rooms.visible)
+	check("adıyla", menu.rooms.label(11).contains("ADA"))
+	check("levha klavyeyi kapmaz", menu.menu.has_focus())
+	await _tap(KEY_UP)
+	check("okla levhaya çıkılır", menu.rooms.has_focus())
+	await _tap(KEY_DOWN)
+	equal("sıradaki oda", menu.rooms.selected(), 12)
+	session.set_friends({ 13: "Can", 12: "Bora" } as Dictionary[int, String])
+	equal("sıra değişse de seçilen aynı", menu.rooms.selected(), 12)
+	await _tap(KEY_ENTER)
+	equal("o odaya girilir", session.joined_room, 12)
+	check("bağlanırken levhalar kalkar", not menu.rooms.visible)
+	equal("vazgeçilebilir", menu.menu._keys, [&"MENU_CANCEL"] as Array[StringName])
+	check("seçim klavyede", menu.menu.has_focus())
+	session.ended.emit(&"net_full")
+	check("giremeyince levhalar nedenin altında", menu.rooms.visible and menu.rooms.position.y > MainMenu.SHELF + 208.0)
+	menu._on_chosen(&"MENU_JOIN")
+	check("adres yazılırken levha yok", not menu.rooms.visible)
+	menu._on_chosen(&"MENU_BACK")
+	menu.rooms.grab_focus()
+	session.set_friends({} as Dictionary[int, String])
+	check("oda kapanınca seçim menüye döner", not menu.rooms.visible and menu.menu.has_focus())
+
+
+func test_friends_room_is_joined_with_a_click() -> void:
+	session.set_friends({ 11: "Ada", 12: "Bora", 13: "Can", 14: "Derya" } as Dictionary[int, String])
+	var rooms := ui.main_menu.rooms
+	equal("üç levha sığar, dördüncü sırada", rooms.size.y, 3 * FriendRooms.TALL + 2 * FriendRooms.GAP)
+	var wheel := InputEventMouseButton.new()
+	wheel.pressed = true
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	for i in 5:
+		rooms._gui_input(wheel)
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = Vector2(50.0, FriendRooms.TALL + FriendRooms.GAP * 0.5)
+	rooms._gui_input(click)
+	equal("iki levhanın arası boş", session.joined_room, 0)
+	click.position.y = rooms.size.y - 10.0
+	rooms._gui_input(click)
+	equal("kaydırınca sonuncu en altta", session.joined_room, 14)
+
+
+## Steam adı 32 harfe kadar uzar ve içinde her şey olabilir.
+func test_long_steam_names_fit_the_plate() -> void:
+	var rooms := ui.main_menu.rooms
+	var before := UiSettings.language
+	for code in UiSettings.LANGUAGES:
+		TranslationServer.set_locale(code)
+		for name: String in ["Ada", "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW", "%s %d 100%", "xX_Karanlıkların_Efendisi_2009_Xx", "雪の城の泥棒たち", ""]:
+			session.set_friends({ 11: name } as Dictionary[int, String])
+			var words := rooms.label(11)
+			check("sığar (%s): %s" % [code, words], StretchType.width(words, FriendRooms.SMALLEST, rooms._text) <= rooms.size.x - 48.0)
+			check("katıl sözü durur (%s): %s" % [code, words], words.begins_with(StretchType.upper(tr(&"MENU_FRIEND_ROOM").left(4))))
+	UiSettings.language = before
+	UiSettings.apply_language()
+
+
+func test_closed_steam_is_asked_for() -> void:
+	var menu := ui.main_menu
+	equal("Steam'siz pakette söz edilmez", menu.message_lines(), PackedStringArray([""]))
+	session.steam_closed = true
+	menu._process(0.016)
+	equal("aç denir", " ".join(menu.message_lines()), StretchType.upper(tr(&"MENU_STEAM_CLOSED")))
+	menu.show_message(&"net_host_lost")
+	check("neden önce gelir", not menu.message_lines()[0].contains("STEAM"))
+	menu.show_message(&"")
+	session.steam_closed = false
+	session.steam = true
+	menu._process(0.016)
+	equal("açılınca yazı gider", menu.message_lines(), PackedStringArray([""]))
+
+
+## Steam'in davet penceresi açılamasa da arkadaşlar odayı görür.
+func test_steam_room_tells_how_friends_get_in() -> void:
+	ui.hideout = true
+	session.crew = 1
+	session.host_steam()
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	equal("nasıl girilir", ui.hud.address_row.note(), tr(&"LOBBY_STEAM_ROOM"))
+	session.host("Mert")
+	equal("adresli odada yok", ui.hud.address_row.note(), "")
 
 
 ## Davet hiçbir düğmeye basılmamışken de gelebilir.

@@ -16,6 +16,12 @@ var enter_response := 1
 var silent := false
 var left: Array[int] = []
 var invited_to: Array[int] = []
+var overlay := true
+## Arkadaş kimliği -> [adı, oyunun numarası, lobisi]
+var friends: Dictionary[int, Array] = {}
+## Lobi kimliği -> üstündeki bilgiler
+var lobby_data: Dictionary[int, Dictionary] = {}
+var _known: Array[int] = []  # bilgisi istenmiş lobiler
 
 var _name: String
 var _own_lobby: int
@@ -60,3 +66,32 @@ func leaveLobby(lobby_id: int) -> void:
 
 func activateGameOverlayInviteDialog(lobby_id: int) -> void:
 	invited_to.append(lobby_id)
+
+func isOverlayEnabled() -> bool:
+	return overlay
+
+func setLobbyData(lobby_id: int, key: String, value: String) -> bool:
+	lobby_data.get_or_add(lobby_id, {})[key] = value
+	return true
+
+## Gerçeğinde de, girilmemiş lobinin bilgisi istenip gelene kadar boştur.
+func getLobbyData(lobby_id: int, key: String) -> String:
+	return lobby_data.get(lobby_id, {}).get(key, "") if lobby_id in _known else ""
+
+func requestLobbyData(lobby_id: int) -> bool:
+	_callbacks.append(func() -> void: _known.append(lobby_id))
+	return true
+
+func getFriendCount(_flags: int) -> int:
+	return friends.size()
+
+func getFriendByIndex(index: int, _flags: int) -> int:
+	return friends.keys()[index]
+
+func getFriendPersonaName(friend_id: int) -> String:
+	return friends[friend_id][0]
+
+## Oyunda olmayanınki boştur.
+func getFriendGamePlayed(friend_id: int) -> Dictionary:
+	var friend := friends[friend_id]
+	return {"id": friend[1], "ip": "0.0.0.0", "game_port": 0, "query_port": 0, "lobby": friend[2]} if friend[1] else {}

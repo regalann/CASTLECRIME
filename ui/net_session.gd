@@ -10,6 +10,7 @@ func _ready() -> void:
 	EventBus.session_ended.connect(func(reason: StringName) -> void: ended.emit(reason))
 	EventBus.lobby_changed.connect(func() -> void: roster_changed.emit())
 	EventBus.internet_door_changed.connect(func() -> void: door_changed.emit())
+	Net.steam.rooms_changed.connect(func() -> void: rooms_changed.emit())
 
 
 func host(player_name: String) -> Error:
@@ -76,6 +77,22 @@ func address() -> String:
 
 func away_address() -> String:
 	return NetAddress.away() if _joined_by_address() else ""
+
+
+func rooms() -> Dictionary[int, String]:
+	return Net.steam.rooms
+
+
+func join_room(room: int) -> Error:
+	return Net.steam.join(room)
+
+
+func is_steam_closed() -> bool:
+	return Net.steam.is_closed()
+
+
+func is_steam_room() -> bool:
+	return Net.is_host() and _on_steam
 
 
 func door() -> DoorState:
