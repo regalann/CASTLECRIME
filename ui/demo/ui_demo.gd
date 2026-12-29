@@ -3,7 +3,7 @@ extends Node3D
 ## Diğer masaların yayacağı sinyalleri burası taklit eder.
 
 const HELP := """1/2 gürültü -/+   3 sahip uyanır   4 sahip kovalar   5 uyumaya döner   B sersemler   6 çan (gürültü örtülür)
-7 para   8 süreyi atla   9 zindan   0 saklan   H arkadaş bul   J boy ver/bırak   T konuş   G tutul   E nişan   R basılı tut   I eşya   D dev ve cüceler   N sonraki evre   M emote çarkı   P açılış resmini ve simgeyi çizer"""
+7 para   8 süreyi atla   9 zindan   0 saklan   H arkadaş bul   J boy ver/bırak   T konuş   G tutul   E nişan   R basılı tut   I eşya   D dev ve cüceler   N sonraki evre   M emote çarkı   U üs (E, 7, M, N orada da; K kâğıt masası)   P açılış resmini ve simgeyi çizer"""
 
 ## E tuşunun sırayla gösterdiği nişanlar: eylem, konu, değer, engel, gereken boy.
 const TARGETS := [
@@ -15,6 +15,15 @@ const TARGETS := [
 	[&"ACTION_TAKE", &"ITEM_GLOBE", 60, &"BLOCK_POCKETS_FULL", 0.0],
 	[&"ACTION_END_DAY", &"VAN_DOOR", 0, &"BLOCK_QUOTA_LEFT", 0.0],
 	[&"ACTION_END_DAY", &"VAN_DOOR", 0, &"", 0.0],
+	[&"", &"", 0, &"", 0.0],
+]
+## Üste E tuşunun sırayla gösterdiği duraklar.
+const STOPS := [
+	[&"ACTION_BUY", &"UPGRADE_FELT_SOLES", 900, &"", 0.0],
+	[&"ACTION_BUY", &"UPGRADE_CARRY_STRAP", 1200, &"BLOCK_TOO_EXPENSIVE", 0.0],
+	[&"ACTION_PACK", &"ITEM_MILK", 40, &"", 0.0],
+	[&"ACTION_CHOOSE_CASTLE", &"CASTLE_CAT_CASTLE", 0, &"", 0.0],
+	[&"ACTION_DEPART", &"VAN_DOOR", 0, &"", 0.0],
 	[&"", &"", 0, &"", 0.0],
 ]
 ## I tuşunun sırayla taşıdıkları: beş cep, eldeki büyük eşya, seçili olan.
@@ -41,6 +50,8 @@ var _load := -1
 var _giant := 0
 var _hold := 0.0
 var _emote := -2     # -2: çark kapalı
+var _money := 640
+var _cards := CardTable.new()
 
 
 func _ready() -> void:
@@ -48,6 +59,7 @@ func _ready() -> void:
 	_ui.session = FakeSession.new()
 	_ui.captures_mouse = false
 	add_child(_ui.session)
+	add_child(_cards)
 	add_child(_ui)
 	_help.text = HELP
 	_help.position = Vector2(16, 16)
@@ -89,7 +101,7 @@ func _build_room() -> void:
 
 
 func _process(delta: float) -> void:
-	_help.visible = _phase == EventBus.Phase.HEIST and _ui.session.is_active()
+	_help.visible = (_phase == EventBus.Phase.HEIST or _ui.hideout) and _ui.session.is_active()
 	if _phase != EventBus.Phase.HEIST:
 		return
 	var before := ceili(_seconds)
@@ -115,15 +127,44 @@ func _enter(phase: EventBus.Phase) -> void:
 	_noise = 12.0
 	EventBus.phase_changed.emit(phase, _day)
 	EventBus.loot_total_changed.emit(_total, DayRules.quota(_day))
+	match phase:
+		EventBus.Phase.RESULTS, EventBus.Phase.VICTORY:
+			_money += _total - DayRules.quota(_day)
+		EventBus.Phase.GAME_OVER:
+			_money -= int(_money * HideoutCatalog.BAIL_SHARE)
+	_tell_hideout()
 	for i in _heights.size():
 		EventBus.height_changed.emit(i + 1, _heights[i])
 	EventBus.noise_meter_changed.emit(_noise)
 	EventBus.heist_time_changed.emit(ceili(_seconds))
 
 
+func _tell_hideout() -> void:
+	EventBus.hideout_changed.emit({ "money": _money, "upgrades": { &"felt_soles": 1, &"carry_strap": 1 }, "tools": [&"milk"], "castle": _day, "open": _day })
+
+
+func _hideout_key(key: Key) -> void:
+	match key:
+		KEY_E:
+			_target = (_target + 1) % STOPS.size()
+			EventBus.interact_target_changed.emit.callv(STOPS[_target])
+		KEY_7:
+			_money += 320 if _money < 2000 else -900
+			_tell_hideout()
+		KEY_K:
+			_ui.hud.cards.table = _cards
+			_cards.ask(&"stand" if _ui.hud.at_table() else &"sit", 0)
+		KEY_M, KEY_J, KEY_H, KEY_T:
+			_heist_key(key)
+		KEY_N:
+			_advance()
+
+
 func _advance() -> void:
 	match _phase:
 		EventBus.Phase.LOBBY:
+			_enter(EventBus.Phase.TRAVEL if _ui.hideout else EventBus.Phase.HEIST)
+		EventBus.Phase.TRAVEL:
 			_enter(EventBus.Phase.HEIST)
 		EventBus.Phase.HEIST:
 			if _total < DayRules.quota(_day):
@@ -139,9 +180,19 @@ func _advance() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_pressed() or _phase != EventBus.Phase.HEIST:
+	if not event.is_pressed():
 		return
-	match (event as InputEventKey).keycode:
+	var key := (event as InputEventKey).keycode
+	if _phase == EventBus.Phase.HEIST:
+		_heist_key(key)
+	elif _phase == EventBus.Phase.TRAVEL:
+		_advance()
+	elif _phase == EventBus.Phase.LOBBY and _ui.hideout:
+		_hideout_key(key)
+
+
+func _heist_key(key: Key) -> void:
+	match key:
 		KEY_1:
 			_set_noise(_noise - 10.0)
 		KEY_2:
@@ -207,6 +258,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			var items: Array[StringName] = []
 			items.assign(LOADS[_load][0])
 			EventBus.inventory_changed.emit(1, items, LOADS[_load][1])
+		KEY_U:
+			_target = -1
+			_ui.hideout = true
+			_enter(EventBus.Phase.LOBBY)
 		KEY_M:
 			# Sırayla: boş çark, sekiz dilim, kapalı
 			_emote = _emote + 1 if _emote < Emotes.ALL.size() - 1 else -2

@@ -12,12 +12,15 @@ const _HEIGHT_BLOCKS: Dictionary[StringName, int] = {
 const _VOICE_BLOCKS: Array[StringName] = [&"BLOCK_NEEDS_DEEP_VOICE", &"BLOCK_NEEDS_THIN_VOICE"]
 const _DOORS: Array[StringName] = [&"DOOR", &"CELL_DOOR"]
 const _MEASURE := &"ACTION_MEASURE"
+const _TOO_EXPENSIVE := &"BLOCK_TOO_EXPENSIVE"
 ## Tek basışla olmayan işler; altlarında "basılı tut" yazar.
-const HELD: Array[StringName] = [&"ACTION_END_DAY", &"ACTION_FREE", &"ACTION_PULL_FREE", &"ACTION_HOLD_SHUT", &"ACTION_FORCE_OUT"]
+const HELD: Array[StringName] = [&"ACTION_END_DAY", &"ACTION_FREE", &"ACTION_PULL_FREE", &"ACTION_HOLD_SHUT", &"ACTION_FORCE_OUT",
+	&"ACTION_BUY", &"ACTION_DEPART"]
 ## Sahip kapağı açarken; bir saniyesi vardır.
 const _URGENT: Array[StringName] = [&"ACTION_SLAM", &"ACTION_LEAP"]
 
 var book: CrewBook
+var hideout: HideoutBook
 
 var _action := &""
 var _subject := &""
@@ -46,9 +49,11 @@ func _ready() -> void:
 	EventBus.hide_state_changed.connect(_on_hide_state)
 
 
-func setup(crew: CrewBook) -> void:
+func setup(crew: CrewBook, base: HideoutBook) -> void:
 	book = crew
+	hideout = base
 	book.changed.connect(queue_redraw)
+	hideout.changed.connect(queue_redraw)
 
 
 func _on_target(action: StringName, subject: StringName, value: int, blocker: StringName, needed_height: float) -> void:
@@ -93,6 +98,11 @@ func missing_cm() -> int:
 	return mini(floori(gap * 100.0 + 0.01), 0)
 
 
+## Eldeki ok sol tıkla atılır (konu: kalan ok, DARTS_3), geri kalan her iş etkileşim tuşuyladır.
+func key() -> StringName:
+	return Controls.USE_ITEM if _subject.begins_with("DARTS_") else Controls.INTERACT
+
+
 ## Yapılacak işin altındaki açıklama; yoksa &"".
 func note() -> StringName:
 	if _blocker != &"":
@@ -104,6 +114,11 @@ func note() -> StringName:
 	if _action == &"ACTION_HOLD_SHUT" and _pushed and _held_spot >= 0:
 		return &"HIDE_PUSHED"
 	return &"HUD_HOLD_KEY" if HELD.has(_action) else &""
+
+
+## Üsteki durağın açıklaması: basamağı ve etkisi, hedefi, kamyonetteki yer.
+func stop_note() -> String:
+	return hideout.note(_subject, book.members.size())
 
 
 func _process(delta: float) -> void:
@@ -124,16 +139,23 @@ func _draw() -> void:
 		return
 	if _blocker == &"":
 		var text := tr(_action) + ": " + name_text
-		var right := KeyHint.draw(self, Controls.INTERACT, text, at, _progress_heights(StretchType.upper(text), grow))
+		var right := KeyHint.draw(self, key(), text, at, _progress_heights(StretchType.upper(text), grow))
 		if _value > 0:
 			_draw_value(Vector2(right + 26.0, at.y), grow)
+		var under := at + Vector2(0, 48)
 		if note() != &"":
-			_draw_under(tr(note()), at + Vector2(0, 48), grow)
+			_draw_under(tr(note()), under, grow)
+			under.y += 40.0
+		_draw_under(stop_note(), under, grow, UiPalette.CREAM)
 		return
 	var cm := missing_cm()
 	_note.fill = UiPalette.CREAM
 	if cm == 0:
-		StretchType.draw_centered(self, StretchType.upper(name_text + ": " + tr(_blocker)), at, 30.0, _note, [grow])
+		var refused := StretchType.upper(name_text + ": " + tr(_blocker))
+		StretchType.draw_centered(self, refused, at, 30.0, _note, [grow])
+		if _blocker == _TOO_EXPENSIVE:
+			_draw_value(at + Vector2(StretchType.width(refused, 30.0, _note) * 0.5 + 26.0, 0), grow)
+		_draw_under(stop_note(), at + Vector2(0, 44), grow, UiPalette.CREAM)
 		return
 	if _VOICE_BLOCKS.has(_blocker):
 		name_text += ": " + tr(_blocker)
@@ -147,8 +169,8 @@ func _draw() -> void:
 		_draw_under(tr(&"BLOCK_FRIENDS") % friends, at + Vector2(0, 100), grow)
 
 
-func _draw_under(text: String, at: Vector2, grow: float) -> void:
-	_note.fill = UiPalette.GOLD
+func _draw_under(text: String, at: Vector2, grow: float, color := UiPalette.GOLD) -> void:
+	_note.fill = color
 	StretchType.draw_centered(self, StretchType.upper(text), at, 28.0, _note, [grow])
 
 
