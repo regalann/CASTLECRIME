@@ -189,7 +189,7 @@ func test_table_shows_only_your_own_hand() -> void:
 	check("gelen masayı sorup görür", await _until(func() -> bool: return guest.view.has("seats")))
 	host.ask(&"batak")
 	check("oturmadan oyun başlatılmaz", host.view.game == &"")
-	host.ask(&"sit", 1)
+	host.answer(1, &"sit", 1)
 	guest.ask(&"sit", 1)
 	guest.ask(&"sit", 2)
 	check("dolu sandalyeye oturulmaz", await _until(func() -> bool: return guest.view.seats == [0, 1, client, 0]))

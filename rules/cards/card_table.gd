@@ -45,7 +45,7 @@ func _ready() -> void:
 ## "look" (masayı bana gönder; düğüm kurulunca kendisi ister). Olmayacak istek yok sayılır.
 func ask(what: StringName, value := 0) -> void:
 	if _is_host():
-		_answer(multiplayer.get_unique_id(), what, value)
+		answer(multiplayer.get_unique_id(), what, value)
 	elif multiplayer.has_multiplayer_peer() \
 			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		_asked.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, what, value)
@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _asked(what: StringName, value: int) -> void:
 	if _is_host():
-		_answer(multiplayer.get_remote_sender_id(), what, value)
+		answer(multiplayer.get_remote_sender_id(), what, value)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -76,7 +76,8 @@ func _is_host() -> bool:
 	return multiplayer.has_multiplayer_peer() and multiplayer.is_server()
 
 
-func _answer(peer_id: int, what: StringName, value: int) -> void:
+## Host'ta: ask() ile aynı istek, bir oyuncu adına. Sandalyeye oturup kalkmak gibi zaten host'ta karar verilen işler için.
+func answer(peer_id: int, what: StringName, value := 0) -> void:
 	if what == &"look":
 		if not _watchers.has(peer_id):
 			_watchers.append(peer_id)

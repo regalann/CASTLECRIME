@@ -69,9 +69,9 @@ Aletler kullandıkça biter: süt 40, mısır 40, bisküvi 60, bez 60, balık 80
 [E] Dart, pişti ve batak. Para oynanmaz: kasa ortaktır. Kazananın adı masanın üstündeki tahtaya yazılır. [V]
 
 - **Pişti** 2-4, **batak** 4 kişiliktir. Boş kalan sandalyelere değirmenin misafirleri oturur (Miskin Kedi, kaz): iki kişi de batak oynayabilir.
-- **Dart** tahtasına gerçek bir ok atılır. Atış çizgisi yerdedir; boy vermek serbesttir, dev olan tahtaya uzanabilir ama eli ağırdır.
+- **Dart** tahtasına gerçek bir ok atılır; sırası ve puanı `interact/` içindedir. Atış çizgisi yerdedir; boy vermek serbesttir, dev olan tahtaya uzanabilir ama eli ağırdır.
 - Oyun sürerken üs beklemez: şoför kapısı her zaman çalışır, yarım kalan oyun sayılmaz.
-- **Kâğıt masası** `World/CardTable` düğümüdür (`rules/cards/card_table.gd`): sandalyeler, sıra, misafirler ve ağ onun içindedir. Host oynatır, bir oyuncunun eli yalnızca kendisine gönderilir. Sandalye `ask(&"sit", yer)` ve `ask(&"stand")`, ekran `ask(&"pisti")`, `ask(&"batak")` ve `ask(&"play", hamle)` çağırır; `changed` gelince `view` çizilir. Kâğıt 0-51 arası bir sayıdır (`Cards.suit`, `Cards.rank`).
+- **Kâğıt masası** `World/CardTable` düğümüdür (`rules/cards/card_table.gd`): sandalyeler, sıra, misafirler ve ağ onun içindedir. Host oynatır, bir oyuncunun eli yalnızca kendisine gönderilir. Sandalye host'ta `answer(oyuncu, &"sit", yer)` ve `answer(oyuncu, &"stand")`, ekran oyuncunun makinesinde `ask(&"pisti")`, `ask(&"batak")` ve `ask(&"play", hamle)` çağırır; `changed` gelince `view` çizilir. Kâğıt 0-51 arası bir sayıdır (`Cards.suit`, `Cards.rank`).
 - 30 saniye oynamayanın yerine masa oynar. Oyunun ortasında kalkanın elini bir misafir sürdürür.
 
 ## 6. Zorluk
