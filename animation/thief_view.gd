@@ -38,6 +38,7 @@ const CARD_AT := Vector3(0.10, -0.035, 0.03)  # yelpazenin alt ucu, sol bileğe 
 const BOOK := preload("res://assets/props/book_single.glb")
 const BOOK_SIZE := 0.156     # m, kapağından kapağına
 const ARM_SLIDE := 0.10     # m, girth katı; kolun kökü gövdenin önünde en çok bu kadar kayar, daha çoğu kopuk görünür
+const NEARER := 0.3         # emote'ta kendi gövdesinin çizim derinliğinin kısalması; yarım metredeki el 14 cm'de sayılır
 const OUTSIDE := 0.45       # m, girth katı; kamera gövdenin ekseninden bu kadar uzaksa oyuncu kendini dışarıdan görür
 ## Kendi gözünden bakan için gövdenin yeri, girth katı: boyun gözün bu kadar gerisinde ve en az bu kadar altındadır.
 const NECK_BACK := 0.14
@@ -114,6 +115,7 @@ var _hat_node: Node3D
 var carry_anchor := Node3D.new()
 
 static var _headless_mesh: ArrayMesh
+static var _drawn_depth := 1.0  # onun gereçlerindeki çizim derinliği; 1 olduğu yerde
 
 func _ready() -> void:
 	super()
@@ -156,6 +158,7 @@ func set_color(value: Color) -> void:
 			material.albedo_color = color
 			_mesh.set_surface_override_material(i, material)
 			if _headless:
+				material.use_z_clip_scale = true
 				_headless.set_surface_override_material(i, material)
 
 func set_hat(value: String) -> void:
@@ -268,6 +271,7 @@ func _rest_hands() -> void:
 
 ## Kâğıtların arkası parmaklara dayanır, yüzü tutana bakar.
 func _after_solve() -> void:
+	_keep_hand_in_front()
 	if _cards == null:
 		return
 	_cards.visible = _seated and _holding_cards()
@@ -1114,6 +1118,16 @@ func _make_headless() -> void:
 	_headless.skeleton = _headless.get_path_to(_skeleton)
 	set_color(color)
 
+## Duvara yapışık oyuncunun eli duvarın içinde kalırdı; emote sürerken kendi gövdesi duvardan önce çizilir.
+func _keep_hand_in_front() -> void:
+	if _headless == null:
+		return
+	var depth := 1.0 - NEARER * clips.weight_of(_emote) if _first_person else 1.0
+	if not is_equal_approx(depth, _drawn_depth):
+		_drawn_depth = depth
+		for i in _headless_mesh.get_surface_count():
+			(_headless.get_active_material(i) as StandardMaterial3D).z_clip_scale = depth
+
 ## Köşeleri bütünüyle verilen kemiğe bağlı üçgenler çıkarılmış kopya.
 static func _without_bone(mesh: Mesh, skin: Skin, bone: StringName) -> ArrayMesh:
 	var out := ArrayMesh.new()
@@ -1144,7 +1158,9 @@ static func _without_bone(mesh: Mesh, skin: Skin, bone: StringName) -> ArrayMesh
 			kept.append_array([0, 0, 0])
 		arrays[Mesh.ARRAY_INDEX] = kept
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		out.surface_set_material(surface, mesh.surface_get_material(surface))
+		var material := mesh.surface_get_material(surface).duplicate() as StandardMaterial3D
+		material.use_z_clip_scale = true  # hep açık durur, emote başlarken yeni gölgelendirici derlenmesin
+		out.surface_set_material(surface, material)
 	return out
 
 ## Birinci şahısta boyun, kameranın biraz arkasında durur; aşağı bakınca kendi gövdesini görür.

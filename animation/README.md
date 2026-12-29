@@ -35,7 +35,7 @@ Adları, çarktaki sırası ve süreleri `emotes.gd` içinde, duruşları `emote
 
 - Tek elle yapılanlar yürürken ve koşarken de oynar. `Emotes.WHOLE_BODY` olanlar (twerk, tavuk) durarak yapılır; kamera gövdenin dışına çıkınca (`ThiefView.seen_from_outside`) oyuncu kendini başıyla görür.
 - Sağ elinde küçük eşya tutan aynısını sol eliyle yapar: `<ad>_left`, klibin aynalanmışıdır. Büyük eşyayı kucaklayınca hareket biter.
-- Yüze, dizlere ve öteki ele değen eller her boyda `ThiefView._place_emote` ile yerine konur. Kendi gözünden bakan, elini kameranın önünde görür (`SEEN` kanalı).
+- Yüze, dizlere ve öteki ele değen eller her boyda `ThiefView._place_emote` ile yerine konur. Kendi gözünden bakan, elini kameranın önünde görür (`SEEN` kanalı). Emote sürerken kendi gövdesi duvarlardan önce çizilir (`z_clip_scale`), duvara yapışıkken de eli görünür.
 - Yeni emote: `Emotes.ALL`'a adını, `emote_clips.gd`'ye aynı adla işlevini ekle. Yazısı `ui/lang/` içinde `emote_<ad>`.
 
 ## Parmaklar
