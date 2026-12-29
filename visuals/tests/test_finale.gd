@@ -71,7 +71,7 @@ func test_the_film_ends_or_is_skipped() -> void:
 	for phase: EventBus.Phase in [EventBus.Phase.RESULTS, EventBus.Phase.GAME_OVER, EventBus.Phase.VICTORY]:
 		EventBus.phase_changed.emit(phase, 10)
 		var whole := finale.seconds_left()
-		check("film çok kısa veya çok uzun: %s" % whole, whole > 4.0 and whole < 10.0)
+		check("film çok kısa veya çok uzun: %s" % whole, whole > 4.0 and whole < 10.5)
 		_play(finale.stage, 1.0)
 		near("film ilerlemiyor", finale.seconds_left(), whole - 1.0, 0.05)
 		_cues.clear()

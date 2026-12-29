@@ -432,6 +432,7 @@ func _film() -> void:
 		var back := 1.6 if _late or _giants else 0.0
 		var up := maxf(_tallest - 4.5, 0.0)
 		camera.position = Vector3(_x - 5.6 - back * 0.4, 1.3 + sin(t * 0.21) * 0.3, z + 1.0 - back + sin(t * 0.13) * (3.0 - back))
-		camera.look_at(Vector3(_x, 1.75 + up * 0.45, z - 0.3 - back))
-		camera.fov = 52.0 + back * 2.0 + up * 5.0
+		# Üstte başlığa, altta menüye yer kalır.
+		camera.look_at(Vector3(_x, 2.1 + up * 0.45, z - 0.3 - back))
+		camera.fov = 58.0 + back * 2.0 + up * 5.0
 		_fill.light_energy = 0.55
