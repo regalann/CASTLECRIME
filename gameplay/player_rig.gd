@@ -24,6 +24,9 @@ var controls_enabled := true:
 
 ## Saklanırken gözün gövdenin gözünden uzaklığı (dünya, m). Hiding yazar.
 var lean := Vector3.ZERO
+## Nişan alırken elin titremesi (radyan; x sağa, y yukarı). Interaction yazar. Yalnızca göze eklenir: gövde dönmez,
+## sıfırlanınca bakış eski yerindedir.
+var sway := Vector2.ZERO
 
 var _body: PlayerBody
 var _nook := NAN        # saklanma yerinin baktığı yön; baş bunun iki yanına _nook_turn kadar döner
@@ -169,6 +172,7 @@ func _process(delta: float) -> void:
 		if _glide_left <= 0.0 and is_nan(_nook):
 			_body.show()
 	camera.fov = Controls.fov
+	look += Vector2(sway.y, -sway.x)
 	camera.global_transform = Transform3D(Basis.from_euler(Vector3(look.x, look.y, 0.0) + _dizziness(delta)), eye)
 	outside.follow(camera, _body, middle, delta)
 
