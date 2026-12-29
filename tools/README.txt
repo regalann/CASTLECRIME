@@ -69,6 +69,7 @@ KEYS
   E              take, open, hide  G        put an item down gently
   Left click     throw, shove      1-5      pockets (wheel)
   Space          jump              H        hum
+  T              hold: pick a rude gesture (twerk...), tap: do it again
   V              push to talk      Esc      menu
 Change the keys in the game's "Settings" screen.
 

@@ -88,6 +88,9 @@ msgstr "Target reached!"
 msgid "TOAST_GRABBED"
 msgstr "You're stuck! Call for help!"
 
+msgid "TOAST_EMOTE_HANDS_FULL"
+msgstr "Your hands are full"
+
 msgid "OWNER_LIGHT_SLEEP"
 msgstr "Sleeping lightly"
 

@@ -27,9 +27,9 @@ func local_body() -> PlayerBody:
 func rig() -> PlayerRig:
 	return _rig
 
-## Gövde yerel oyuncununsa kamerası, değilse null.
+## Gövde yerel oyuncununsa ve ona kendi gözünden bakılıyorsa kamerası, değilse null.
 func camera_of(body: PlayerBody) -> Camera3D:
-	return _rig.camera if local_body() == body else null
+	return _rig.camera if local_body() == body and not _rig.outside.is_far() else null
 
 func _physics_process(delta: float) -> void:
 	if local_body() == null:
@@ -101,7 +101,7 @@ func _read_keys(body: PlayerBody, key: StringName, o: InteractOffer, delta: floa
 				_hold_key = &""
 				_set_progress(0.0)
 				hub.request_interact(body.peer_id, key)
-	if Input.is_action_just_pressed(Controls.USE_ITEM):
+	if Input.is_action_just_pressed(Controls.USE_ITEM) and not _rig.takes_click():
 		hub.request_use(body.peer_id, _rig.look_direction())
 	if Input.is_action_just_pressed(Controls.DROP_ITEM):
 		hub.request_drop(body.peer_id)
