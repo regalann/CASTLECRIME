@@ -20,11 +20,13 @@ Sonuç `build/windows/CASTLECRIME-windows-<tarih>-<commit>.zip`. İçinde tek `.
 tools/try_windows.sh                    # build/windows/ içindeki paket
 tools/try_windows.sh Ada.exe Bora.exe   # iki ayrı paket
 DRIVER=opengl3 tools/try_windows.sh     # Vulkan'ı olmayan bilgisayar gibi
+FIRST_RUN=1 tools/try_windows.sh        # oyunu ilk kez açan bilgisayarlar gibi
 ```
 
-`CASTLECRIME.exe`'nin kendisini penceresiyle açar ve oyuncunun yapacağı sırayı oynar: Ada menüden oda kurar, Bora adresi yazıp katılır, soygun başlar, Bora sanal mikrofona konuşur, sonra kulaklığı çıkmış gibi olur. Her adım için `tamam` ya da `BOZUK` yazar. Ekran görüntüleri ve günlükler `build/deneme/` içindedir; görüntülere gözle bakılır.
+`CASTLECRIME.exe`'nin kendisini penceresiyle açar ve oyuncunun yapacağı sırayı oynar: Ada menüden oda kurar, Bora adresi yazıp katılır, arabanın şoför kapısından ekibi yola çıkarır, şatoda sanal mikrofona konuşur, sonra kulaklığı çıkmış gibi olur. Her adım için `tamam` ya da `BOZUK` yazar. Ekran görüntüleri ve günlükler `build/deneme/` içindedir; görüntülere gözle bakılır.
 
 - Ubuntu 24.04'te root olarak çalışır. İlk seferde Wine'ı, PulseAudio'yu ve ekran kartsız Vulkan'ı kurar.
+- `FIRST_RUN=1` gölgelendirici önbelleklerini siler: ikisi de üssü ilk kez çizerken bir dakika kadar donar, Bora odaya tam o sırada girmeye çalışır.
 - Ekran kartı olmadığı için saniyede birkaç kare çizilir ve deneme birkaç dakika sürer. Oyunun hızı ve gerçek ekran kartı sürücüleri böyle denenmez.
 
 ## Şato başına boyut
