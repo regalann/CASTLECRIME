@@ -26,6 +26,7 @@ func check_castle(day: int) -> void:
 	check("adı yok", not level.layout.title.is_empty())
 	check_value(day)
 	check_obstacles(day)
+	check_treasures(day)
 	for players in range(1, Tuning.MAX_PLAYERS + 1):
 		level.fit_players(players)
 		await get_tree().physics_frame
@@ -40,13 +41,15 @@ func check_loot(players: int) -> void:
 	var tallest := HeightRules.tallest_possible(players)
 	var high := 0
 	var space := level.get_world_3d().direct_space_state
-	for m in level.markers(K.LOOT) + level.markers(K.TOOL):
+	for m in level.markers(K.LOOT) + level.markers(K.TOOL) + level.markers(K.TREASURE):
 		var name_ := "%s (%s)" % [m.tag, m.room]
 		var ray := PhysicsRayQueryParameters3D.create(m.position, m.position + Vector3.DOWN * (LevelMarker.GRIP + 0.05))
 		if not level.layout.is_hung(m.tag):
 			check("%s bir yüzeyde durmuyor" % name_, not space.intersect_ray(ray).is_empty())
 		check("%s %d kişiye yüksek: %.2f" % [name_, players, m.needed_height()], m.needed_height() <= tallest - 0.045)
-		high += int(m.needed_height() > HIGH)
+		high += int(m.kind == K.LOOT and m.needed_height() > HIGH)
+		if m.kind == K.TREASURE:
+			near("%s %d kişide en yüksekteki eşyalarla aynı boyu ister" % [name_, players], m.needed_height(), Tuning.TOP_NEEDED_HEIGHT[players - 1], 0.01)
 		equal("%s odası" % name_, level.room_at(m.position), m.room)
 		if m.needs_transfer():
 			check("%s yanındaki mobilyadan alınabiliyor" % name_, _climb_distance(m) > ARM)
@@ -146,6 +149,13 @@ func check_obstacles(day: int) -> void:
 				var key_reachable := level.tagged(K.TOOL, &"key").any(func(t: LevelMarker) -> bool: return t.room in open_rooms)
 				check("%s kilidinin boysuz çözümü yok" % m.room, StringName(id) in open_rooms or key_reachable)
 
+## Sonraki şatoların kapısını açan özel eşyalar buradadır, hedefe sayılmaz.
+func check_treasures(day: int) -> void:
+	var here := HideoutCatalog.TREASURES.keys().filter(func(tag: StringName) -> bool: return HideoutCatalog.TREASURES[tag] == day)
+	equal("özel eşyalar", level.markers(K.TREASURE).map(func(m: LevelMarker) -> StringName: return m.tag), here)
+	for m in level.markers(K.TREASURE):
+		equal("%s değeri" % m.tag, m.value, 0)
+
 ## Kilitsiz kapılardan ve merdivenlerden, boy değiştirmeden gidilebilen odalar.
 func _connected_rooms() -> Array[StringName]:
 	var layout := level.layout
@@ -190,9 +200,9 @@ func check_furniture() -> void:
 		for free in o.clearance():
 			for p in solid:
 				check("%s, %s|%s geçişini kapatıyor" % [p.model, o.a, o.b], not free.intersects(p.box().grow(-0.04)))
-			for m in level.markers(K.LOOT):
+			for m in level.markers(K.LOOT) + level.markers(K.TREASURE):
 				check("%s, %s|%s geçişinde duruyor" % [m.tag, o.a, o.b], not free.has_point(m.position))
-			for m: LevelMarker in level.markers(K.SWITCH) + level.markers(K.HAZARD) + level.markers(K.LOOT):
+			for m: LevelMarker in level.markers(K.SWITCH) + level.markers(K.HAZARD) + level.markers(K.LOOT) + level.markers(K.TREASURE):
 				if m.kind != K.HAZARD or m.position.y - m.floor_y > 1.0:
 					var foot := Vector3(m.position.x, m.floor_y + 1.0, m.position.z)
 					check("%s, %s|%s geçişinin önünde asılı" % [m.tag, o.a, o.b], not free.grow(0.3).has_point(foot))
@@ -224,7 +234,7 @@ func check_routes() -> void:
 	var start := level.markers(K.PLAYER_SPAWN)[0].position
 	check("şoför kapısının önüne gidilemiyor", reaches(start, level.layout.driver_door + Vector3.RIGHT * 0.7, 0.5))
 	var bed := level.markers(K.OWNER_BED)[0].position
-	for m in level.markers(K.LOOT) + level.markers(K.HIDE) + level.markers(K.TOOL) + level.markers(K.SWITCH):
+	for m in level.markers(K.LOOT) + level.markers(K.TREASURE) + level.markers(K.HIDE) + level.markers(K.TOOL) + level.markers(K.SWITCH):
 		var tolerance := 1.75 if m.tag == &"bed" else ARM
 		check("%s (%s) yanına gidilemiyor" % [m.tag, m.room], reaches(start, Vector3(m.position.x, m.floor_y, m.position.z), tolerance))
 	for m in level.markers(K.PLAYER_SPAWN) + level.markers(K.PATROL) + level.markers(K.CELL):

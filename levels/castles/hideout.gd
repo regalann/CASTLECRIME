@@ -110,7 +110,10 @@ func _loft() -> void:
 	torch(&"loft", Wall.S, 2.0)
 
 func _yard() -> void:
-	getaway(&"yard", 14.0, 12.8)
+	van(&"yard", 14.0, 12.8)
+	# Kamyonetin iki yanında, yüzleri değirmenin kapısına dönük: ilk karede kule ve kanatlar bütün görünür.
+	for at: Vector2 in [Vector2(9.0, 13.3), Vector2(18.6, 13.3), Vector2(20.2, 13.9), Vector2(7.4, 13.9), Vector2(21.8, 14.4)]:
+		spawn(&"yard", at.x, at.y, rad_to_deg((Vector2(14.0, 4.0) - at).angle_to(Vector2.DOWN)))
 	place(&"structure/well", &"yard", 5.0, 9.0)
 	place(&"structure/tree", &"yard", 24.0, 9.6, 40)
 	place(&"structure/tree", &"yard", 3.0, 13.4, 160)

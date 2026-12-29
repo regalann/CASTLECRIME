@@ -10,6 +10,8 @@ var link: NetTestLink
 var stage: HeistStage
 var hub: Interaction
 var castle := HeistStage.CASTLE
+## Verilirse üsten başlanır; kayıt süreçler arasında paylaşılmaz, istemcininki hiç açılmaz.
+var save_path := ""
 
 func before_each() -> void:
 	port = randi_range(40001, 60000)
@@ -18,6 +20,7 @@ func before_each() -> void:
 	stage = HeistStage.new()
 	stage.name = "Stage"
 	stage.path = castle
+	stage.save_path = save_path
 	get_tree().root.add_child(stage)
 	hub = stage.interaction
 	Net.host("Host")
@@ -40,7 +43,7 @@ func _wait(seconds: float) -> void:
 func _join(bot_name: String) -> int:
 	var before := Net.players.keys()
 	pids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
-			BOT, "--", "--address=127.0.0.1:%d" % port, "--name=" + bot_name, "--castle=" + castle]))
+			BOT, "--", "--address=127.0.0.1:%d" % port, "--name=" + bot_name, "--castle=" + castle, "--save=" + save_path]))
 	var end := Time.get_ticks_msec() + 20000
 	while Net.players.size() == before.size() and Time.get_ticks_msec() < end:
 		await get_tree().process_frame

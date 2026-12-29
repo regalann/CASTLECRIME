@@ -35,12 +35,21 @@ Adları, çarktaki sırası ve süreleri `emotes.gd` içinde, duruşları `emote
 
 - Tek elle yapılanlar yürürken ve koşarken de oynar. `Emotes.WHOLE_BODY` olanlar (twerk, tavuk) durarak yapılır; kamera gövdenin dışına çıkınca (`ThiefView.seen_from_outside`) oyuncu kendini başıyla görür.
 - Sağ elinde küçük eşya tutan aynısını sol eliyle yapar: `<ad>_left`, klibin aynalanmışıdır. Büyük eşyayı kucaklayınca hareket biter.
-- Yüze, dizlere ve öteki ele değen eller her boyda `ThiefView._place_emote` ile yerine konur. Kendi gözünden bakan, elini kameranın önünde görür (`SEEN` kanalı).
+- Yüze, dizlere ve öteki ele değen eller her boyda `ThiefView._place_emote` ile yerine konur. Kendi gözünden bakan, elini kameranın önünde görür (`SEEN` kanalı). Emote sürerken kendi gövdesi duvarlardan önce çizilir (`z_clip_scale`), duvara yapışıkken de eli görünür.
 - Yeni emote: `Emotes.ALL`'a adını, `emote_clips.gd`'ye aynı adla işlevini ekle. Yazısı `ui/lang/` içinde `emote_<ad>`.
 
 ## Parmaklar
 
 Hırsızın her elinde beş parmak, her parmakta iki kemik vardır (`finger_rig.gd`). Duruşta `FINGERS`, `LITTLE` ve `THUMB` kanallarıyla yazılır; hazır eller `HumanPose` içindedir: `LOOSE, FLAT, FAN, FIST, GRIP, POINT`. Klibe `.with(HumanPose.hand(HumanPose.FIST))` diye eklenir. `HumanPose.facing(parmakların yönü, avucun yönü)` elin yönünü bilekten bağımsız verir. Şato sahibinin eli tek parçadır, bu kanallar onu etkilemez.
+
+## Oturma
+
+`ThiefView.sit_on(seat)` hırsızı sandalyeye oturtur, `stand_up()` kaldırır; evre değişince kendiliğinden kalkar. seat oturma yerinin ortasıdır (yerden 0,45 m), +Z'si masaya bakar. Görüntü gövdenin nerede olduğuna bakmaz.
+
+- `seated_eye()` oturanın gözünün dünyadaki yeridir; kamerayı oraya `PlayerRig.lean` ile çağıran getirir, saklanmadaki gibi.
+- `hold_cards(sayı)` sol eline kâğıt yelpazesi verir (`card_fan.gd`). Ötekiler arkalarını ve sayısını görür, tutan kendi gözünde görmez.
+- Duruş `seat_pose.gd` içindedir: kısanın ayakları sallanır, dev dizlerini iki yana açar, 0,90 m'den kısa olan sandalyede ayakta durur, en küçükler bir kitabın üstüne çıkar.
+- Tek elle yapılan emote'lar otururken de oynar; twerk ve tavuk oynamaz.
 
 ## Çağrılacaklar
 
@@ -80,6 +89,7 @@ Hepsi durumunu üstündeki gövdenin `state` (int) alanından her karede okur; a
 | `cat_view.gd` | Dört ayaklı |
 | `human_clips.gd`, `cat_clips.gd` | Kısa hareketler, duruş anahtarları olarak. Yeni hareket: bir fonksiyon ekle, adıyla çağır |
 | `emotes.gd`, `emote_clips.gd` | Emote'ların adları ve duruşları |
+| `seat_pose.gd`, `card_fan.gd` | Kâğıt masasında oturma ve eldeki kâğıtlar |
 | `stepper.gd`, `stride_rules.gd` | Ayakların yere basması, adım uzunluğu ve sıklığı |
 | `pose_rig.gd`, `human_rig.gd`, `finger_rig.gd`, `quad_rig.gd` | Duruştan kemiklere |
 | `castle_look.gd` | Şatoya göre model: sahip kıyafeti, kara kedi |

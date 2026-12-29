@@ -123,11 +123,11 @@
 <text x="71.6" y="66.9" font-size="8" text-anchor="middle" fill="#212529">bench</text>
 <circle cx="33.8" cy="124.0" r="4" fill="#d9480f" stroke="#fff"/>
 <text x="33.8" y="118.0" font-size="8" text-anchor="middle" fill="#212529">rack</text>
-<circle cx="175.2" cy="255.6" r="4" fill="#495057" stroke="#fff"/>
-<circle cx="197.6" cy="261.2" r="4" fill="#495057" stroke="#fff"/>
-<circle cx="220.0" cy="266.8" r="4" fill="#495057" stroke="#fff"/>
-<circle cx="242.4" cy="261.2" r="4" fill="#495057" stroke="#fff"/>
-<circle cx="264.8" cy="255.6" r="4" fill="#495057" stroke="#fff"/>
+<circle cx="150.0" cy="352.2" r="4" fill="#495057" stroke="#fff"/>
+<circle cx="284.4" cy="352.2" r="4" fill="#495057" stroke="#fff"/>
+<circle cx="306.8" cy="360.6" r="4" fill="#495057" stroke="#fff"/>
+<circle cx="127.6" cy="360.6" r="4" fill="#495057" stroke="#fff"/>
+<circle cx="329.2" cy="367.6" r="4" fill="#495057" stroke="#fff"/>
 <text x="220.0" y="138.0" font-size="13" text-anchor="middle" fill="#212529">Değirmen</text>
 <text x="360.0" y="138.0" font-size="13" text-anchor="middle" fill="#212529">Oyun Köşesi</text>
 <text x="80.0" y="110.0" font-size="13" text-anchor="middle" fill="#212529">Atölye</text>

@@ -28,7 +28,7 @@
 <text x="164.0" y="348.0" font-size="9" text-anchor="middle" fill="#212529">merdiven</text>
 <rect x="31.0" y="84.8" width="44.8" height="22.4" fill="#b08968"/>
 <rect x="232.3" y="61.0" width="20.2" height="20.2" fill="#b08968"/>
-<rect x="284.5" y="78.8" width="12.5" height="17.6" fill="#b08968"/>
+<rect x="284.6" y="78.8" width="12.4" height="17.6" fill="#b08968"/>
 <rect x="31.0" y="197.9" width="22.4" height="20.2" fill="#b08968"/>
 <rect x="31.0" y="225.9" width="22.4" height="20.2" fill="#b08968"/>
 <rect x="31.0" y="345.2" width="25.2" height="23.4" fill="#b08968"/>
@@ -188,7 +188,7 @@
 <text x="1150.0" y="474.0" font-size="9" text-anchor="middle" fill="#212529">merdiven</text>
 <rect x="695.0" y="81.4" width="33.6" height="34.7" fill="#b08968"/>
 <rect x="727.2" y="61.0" width="11.2" height="11.2" fill="#b08968"/>
-<rect x="813.6" y="146.5" width="17.6" height="12.5" fill="#b08968"/>
+<rect x="813.6" y="146.6" width="17.6" height="12.4" fill="#b08968"/>
 <rect x="755.2" y="96.0" width="33.6" height="22.4" fill="#ead7c3"/>
 <rect x="914.0" y="61.0" width="24.1" height="7.0" fill="#b08968"/>
 <rect x="940.6" y="61.0" width="24.1" height="7.0" fill="#b08968"/>
@@ -212,7 +212,7 @@
 <rect x="1220.0" y="285.0" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="1274.6" y="322.8" width="22.4" height="22.4" fill="#b08968"/>
 <rect x="1287.2" y="398.7" width="9.8" height="10.7" fill="#b08968"/>
-<rect x="1284.5" y="431.6" width="12.5" height="17.6" fill="#b08968"/>
+<rect x="1284.6" y="431.6" width="12.4" height="17.6" fill="#b08968"/>
 <rect x="1036.5" y="591.7" width="31.1" height="65.8" fill="#b08968"/>
 <rect x="839.5" y="587.4" width="33.0" height="25.2" fill="#b08968"/>
 <rect x="710.8" y="587.7" width="48.8" height="52.9" fill="#b08968"/>
@@ -382,6 +382,8 @@
 <text x="977.8" y="468.0" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
 <circle cx="1158.4" cy="287.8" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="1158.4" y="281.8" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
+<circle cx="1085.6" cy="492.2" r="4" fill="#0c8599" stroke="#fff"/>
+<text x="1085.6" y="486.2" font-size="8" text-anchor="middle" fill="#212529">dragon_key_3</text>
 <circle cx="868.0" cy="336.8" r="4" fill="#1c7ed6" stroke="#fff"/>
 <text x="868.0" y="330.8" font-size="8" text-anchor="middle" fill="#212529">wet_rag</text>
 <circle cx="868.0" cy="367.6" r="4" fill="#e0a800" stroke="#fff"/>
@@ -440,7 +442,7 @@
 <text x="1814.0" y="474.0" font-size="9" text-anchor="middle" fill="#212529">merdiven</text>
 <rect x="1725.8" y="216.4" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="1471.0" y="175.4" width="5.5" height="37.1" fill="#b08968"/>
-<rect x="1948.5" y="302.8" width="12.5" height="17.6" fill="#b08968"/>
+<rect x="1948.6" y="302.8" width="12.4" height="17.6" fill="#b08968"/>
 <rect x="1955.5" y="427.4" width="5.5" height="37.1" fill="#b08968"/>
 <line x1="1464.0" y1="166.0" x2="1520.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="1520.0" y1="166.0" x2="1576.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
@@ -522,4 +524,6 @@
 <text x="783.8" y="692.0" font-size="11" text-anchor="start" fill="#212529">geniş geçiş</text>
 <circle cx="875.0" cy="688.0" r="5" fill="#37b24d"/>
 <text x="884.0" y="692.0" font-size="11" text-anchor="start" fill="#212529">alçak geçit</text>
+<circle cx="975.2" cy="688.0" r="5" fill="#0c8599"/>
+<text x="984.2" y="692.0" font-size="11" text-anchor="start" fill="#212529">giriş eşyası</text>
 </svg>

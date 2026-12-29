@@ -38,7 +38,7 @@ func _ready() -> void:
 		add_child(item)
 		if m.needs_transfer():
 			_label("%.2f m boy" % m.needed_height(), m.position + Vector3.UP * 0.6, 24)
-	for m in level.markers(LevelMarker.Kind.TOOL) + level.markers(LevelMarker.Kind.SWITCH):
+	for m in level.markers(LevelMarker.Kind.TOOL) + level.markers(LevelMarker.Kind.SWITCH) + level.markers(LevelMarker.Kind.TREASURE):
 		_ball(m.position, 0.12, Color(0.4, 0.8, 1.0))
 		_label(m.tag, m.position + Vector3.UP * 0.35, 24)
 	for m in level.markers(LevelMarker.Kind.STATION):

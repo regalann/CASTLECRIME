@@ -3,7 +3,7 @@ extends RefCounted
 ## Seviye planındaki etiketten eşyanın modeli ve ağırlığı.
 ## Modelin adı etiketle aynıysa (assets/loot/crown.glb) satır gerekmez; kendiliğinden bulunur.
 
-const FOLDERS: Array[String] = ["res://assets/loot/", "res://assets/props/"]
+const FOLDERS: Array[String] = ["res://assets/loot/", "res://assets/props/", "res://assets/hideout/"]
 ## Kendi adıyla modeli olmayan etiketler için en yakın model.
 const STAND_INS: Dictionary[StringName, String] = {
 	&"candlestick": "candelabra_silver",

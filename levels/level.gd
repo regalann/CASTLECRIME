@@ -88,13 +88,13 @@ func fit_players(count: int) -> void:
 		return
 	players = count
 	layout.fit(players)
-	var next := 0
-	for p in layout.points:
-		if p.kind == LevelMarker.Kind.LOOT:
-			markers(p.kind)[next].position = p.pos
-			next += 1
-			if p.piece and p.base > 0.0:
-				_models[p.piece].position = p.piece.pos
+	for kind: LevelMarker.Kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.TREASURE]:
+		var list := markers(kind)
+		for p in layout.points:
+			if p.kind == kind:
+				list.pop_front().position = p.pos
+				if p.piece and p.base > 0.0:
+					_models[p.piece].position = p.piece.pos
 	EventBus.castle_heights_changed.emit()
 
 ## Zindan kapısı, gezinme ağının karelerine göre dar kalır; iki yanını bir bağlantı birleştirir.

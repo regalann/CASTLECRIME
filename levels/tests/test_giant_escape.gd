@@ -33,7 +33,7 @@ func _check_day(day: int) -> void:
 	await open_castle(CastleList.PATHS[day - 1])
 	level.fit_players(Tuning.MAX_PLAYERS)
 	var thief := add_thief(lord.global_position, GIANT)
-	for loot in level.markers(K.LOOT):
+	for loot in level.markers(K.LOOT) + level.markers(K.TREASURE):
 		if loot.needed_height() < HIGH or level.layout.room_by_id(loot.room).open_sky:
 			continue
 		var below := Vector3(loot.global_position.x, loot.floor_y, loot.global_position.z) + loot.global_basis.z * 0.6

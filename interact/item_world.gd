@@ -9,6 +9,7 @@ const SOURCES: Dictionary[StringName, int] = {
 	&"level_milk": 1000,
 	&"level_tool": 1000,
 }
+const PACKED := 2000   # üsten getirilen aletler
 
 var hub: Interaction
 var _items: Dictionary[int, GameItem] = {}
@@ -48,6 +49,16 @@ func build() -> void:
 		var van := VanLoad.new(area)
 		_zones.append(van)
 		hub.add_thing(StringName("van:%d" % (_zones.size() - 1)), van)
+
+## Üsten getirilen aletler, kamyonetin yanındaki yerlerine. Noktaları ardında bırakmaz: `under` ile birlikte gider.
+func add_packed(tags: Array[StringName], places: Array[Transform3D], under: Node3D) -> void:
+	for i in mini(tags.size(), places.size()):
+		var marker := LevelMarker.new()
+		marker.kind = LevelMarker.Kind.TOOL
+		marker.tag = tags[i]
+		under.add_child(marker)
+		marker.global_transform = places[i].translated(Vector3.UP * InteractTuning.GRAB_HEIGHT)
+		_add(PACKED + i, marker)
 
 func _add(id: int, marker: LevelMarker) -> void:
 	var item := GameItem.new()
@@ -198,6 +209,7 @@ func place_bait(peer_id: int) -> void:
 	_change(i, GameItem.State.PLACED, 0, -1, i.value, Transform3D(Basis(Vector3.UP, body.rotation.y), ground), &"put")
 	EventBus.item_dropped.emit(i.item_id, ground)
 	EventBus.bait_placed.emit(i.item_id, i.tag, ground)
+	spend(i)
 
 ## Üstündekilerin arabaya konunca edeceği para.
 func loot_value(peer_id: int) -> int:
@@ -216,6 +228,13 @@ func secure(i: GameItem) -> void:
 func use_up(i: GameItem) -> void:
 	_change(i, GameItem.State.USED, 0, -1, i.value, i.global_transform)
 	EventBus.item_dropped.emit(i.item_id, i.global_position)
+	spend(i)
+
+## Alet işe yaradı. Üsten getirildiyse ertesi geceye kalmaz; bu gece elinde kalabilir (örtü, ıslak bez).
+func spend(i: GameItem) -> void:
+	if i.item_id >= PACKED and not i.spent:
+		i.spent = true
+		EventBus.hideout_tool_spent.emit(i.tag)
 
 func set_value(i: GameItem, value: int) -> void:
 	_change(i, i.state, i.holder, i.slot, value, i.global_transform)
@@ -264,9 +283,10 @@ func _on_struck(what: CollisionObject3D, speed: float, i: GameItem) -> void:
 	i.forget_thrower.call_deferred()
 
 func _physics_process(_delta: float) -> void:
+	var strap := hub.stations.level(&"carry_strap")
 	for body in hub.bodies():
 		var big := held(body.peer_id, InteractTuning.HANDS)
-		body.carried_mass = big.mass if big else 0.0
+		body.carried_mass = InteractRules.felt_mass(big.mass, strap) if big else 0.0
 		if big and hub.is_host() and body.is_swimming():
 			drop_forced(body.peer_id, big)
 	if not hub.is_host() or not hub.is_open:
