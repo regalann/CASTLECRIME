@@ -25,6 +25,12 @@ const GRIP_TIME := 0.15        # sn, elin eşyanın yerine gelmesi ve bırakınc
 const GRIP := 0.12             # m, küçük eşya tabanından en çok bu kadar yukarıdan tutulur
 const LAUGH_AFTER := 0.45      # sn, şakayı yapan arkadaşının hâlini görüp güler
 const JOLT := Vector2(26.0, 14.0)  # derece, itilen ya da vurulan gövdenin yatması: bel ve göğüs toplamı, kalça
+## Kendi gözünden bakan için gövdenin yeri, girth katı: boyun gözün bu kadar gerisinde ve en az bu kadar altındadır.
+const NECK_BACK := 0.14
+const NECK_DROP := 0.24
+const NECK_LEAN := 0.17     # kısanın gövdesi, elleri kadraja yetişsin diye en çok bu kadar öne gelir
+const LOW_HANDS := 0.45     # yakındaki elin parmak uçları, gözün her 1 m ilerisi için bu kadar yanda ve aşağıda kalır
+const HAND_SIZE := Vector2(0.06, 0.12)  # elin bilekten yana ve yukarı taşan yeri, girth katı
 
 ## Kazağın rengi.
 @export var color := COLORS[0]: set = set_color
@@ -67,6 +73,7 @@ var _dangle_left := 0.0
 var _stun_left := 0.0
 var _laugh_in := 0.0           # 0'dan büyükse gülmesine kalan süre
 var _own_shift := Vector3.ZERO  # kendi gözünden, ellerini görsün diye gövdenin kayması
+var _low_hands := 0.0           # kendi gözünden: tutan ellerin görüşün altına inmesi, 0-1
 var _shove_pitch := 0.0        # iterken kolların aşağı (eksi) ya da yukarı bakması, radyan
 var _jolt := Spring.new(1.9, 0.38)  # itilince gövdenin savrulması; yatay, modelin yönünde
 var _swimming := false
@@ -646,24 +653,50 @@ func _show_own_hands() -> void:
 	var flail := clips.time_of(&"shoved")
 	var pushing := smoothstep(0.0, 0.05, push) * (1.0 - smoothstep(0.28, 0.5, push))
 	var flailing := smoothstep(0.0, 0.08, flail) * (1.0 - smoothstep(0.55, 0.85, flail))
+	var holding := _shut_spot >= 0 or is_instance_valid(_partner)
+	_low_hands = move_toward(_low_hands, 1.0 if holding else 0.0, get_process_delta_time() / GRIP_TIME)
 	_own_shift = Vector3.ZERO
-	if pushing + flailing + _shut <= 0.0:
+	if pushing + flailing + _low_hands <= 0.0:
 		return
-	var eye := get_viewport().get_camera_3d().global_transform
-	for side in 2:
-		var out := 2.0 * side - 1.0
-		if flailing > 0.0:
-			var turn := flail * 16.5 + PI * side
-			_send_hand(side, eye * (Vector3(out * 0.30, -0.14 + 0.14 * sin(turn), -0.42 + 0.08 * cos(turn)) * view_scale()), flailing)
-		if pushing > 0.0:
-			_send_hand(side, eye * (Vector3(out * 0.14, -0.22, -0.30 - 0.24 * smoothstep(0.02, 0.09, push)) * view_scale()), pushing)
-		# Kısanın kolu göz hizasına yetişmez; eksik kalan kadar gövdesi yükselip öne gelir.
-		var way := rig.hand_goal[side] - rig.shoulder_joint(side)
-		_own_shift += (way - way.limit_length(rig.arm_length * 0.95)) * 0.5 * rig.hand_goal_weight[side]
-	if pushing + flailing <= 0.0:
-		# Kapağa yaslanan uzun oyuncu aşağı bakar; gövdesi öne gelirse kendi yakasının içini görür.
-		_own_shift *= smoothstep(1.5, 1.0, _shown_height)
+	var camera := get_viewport().get_camera_3d().global_transform
+	var neck := rig.at[HumanRig.HEAD]
+	var eye := Vector3(0.0, camera.origin.y - global_position.y, neck.z + NECK_BACK * girth)
+	var above := maxf(neck.y - (eye.y - NECK_DROP * girth), 0.0)
+	if _low_hands > 0.0:
+		_own_shift = Vector3(0.0, -above, NECK_LEAN * girth * smoothstep(1.9, 1.2, _shown_height)) * _low_hands
+		for side in 2:
+			rig.hand_goal[side] = rig.hand_goal[side].lerp(_below_sight(side, eye), _low_hands)
+	if pushing + flailing > 0.0:
+		for side in 2:
+			var out := 2.0 * side - 1.0
+			if flailing > 0.0:
+				var turn := flail * 16.5 + PI * side
+				_send_hand(side, camera * (Vector3(out * 0.30, -0.14 + 0.14 * sin(turn), -0.42 + 0.08 * cos(turn)) * view_scale()), flailing)
+			if pushing > 0.0:
+				_send_hand(side, camera * (Vector3(out * 0.14, -0.22, -0.30 - 0.24 * smoothstep(0.02, 0.09, push)) * view_scale()), pushing)
+			# Kısanın kolu göz hizasına yetişmez; eksik kalan kadar gövdesi yükselip öne gelir.
+			var way := rig.hand_goal[side] - rig.shoulder_joint(side)
+			_own_shift += (way - way.limit_length(rig.arm_length * 0.95)) * 0.5 * rig.hand_goal_weight[side]
 	rig.shift(_own_shift)
+
+## Kapağa ya da arkadaşına uzanan el, göze yakınsa görüşün alt köşesine iner. Kolu yetişmiyorsa, bakınca
+## tuttuğu yerle üst üste gelen noktada durur. eye: gövdenin eksenlerinde.
+func _below_sight(side: int, eye: Vector3) -> Vector3:
+	var out := 1.0 - 2.0 * side
+	var from := rig.shoulders() + _own_shift + Vector3(out * 0.19 * girth, 0.0, 0.0)
+	var reach := rig.arm_length * 0.95
+	var near := smoothstep(0.75, 0.4, (minf(rig.hand_goal[side].z, from.z + reach) - eye.z) / girth)
+	eye += Vector3(out * HAND_SIZE.x, -HAND_SIZE.y, 0.0) * girth * near
+	var way := rig.hand_goal[side] - eye
+	# Uzun arkadaşına uzanan el neredeyse dümdüz yukarı gider ve gözün dibinde kalırdı; öne uzanır.
+	way.z = maxf(way.z, 0.05 if _shut > 0.0 else reach * near)
+	way.x = lerpf(way.x, out * maxf(absf(way.x), LOW_HANDS * way.z), near)
+	way.y = lerpf(way.y, minf(way.y, -LOW_HANDS * way.z), near)
+	# eye + way * k ile omuzun arası kolun boyu olsun; bakış çizgisi kola hiç yetişmiyorsa en yakın yeri.
+	var gap := eye - from
+	var along := -gap.dot(way) / way.length_squared()
+	var spare := along * along - (gap.length_squared() - reach * reach) / way.length_squared()
+	return eye + way * clampf(along + sqrt(maxf(spare, 0.0)), 0.0, 1.0)
 
 func _partner_view() -> ThiefView:
 	for child in _partner.get_children():
@@ -858,4 +891,4 @@ func _place_root(root: Transform3D) -> Transform3D:
 			return root
 		var k := smoothstep(0.0, 1.0, _slide_left / SLIDE_TIME)
 		return root.interpolate_with(_slide_from, k).translated(Vector3.UP * sin(PI * k) * 0.12)
-	return root.translated_local(Vector3.BACK * -(rig.at[HumanRig.HEAD].z - _own_shift.z + 0.14 * girth))
+	return root.translated_local(Vector3.BACK * -(rig.at[HumanRig.HEAD].z - _own_shift.z + NECK_BACK * girth))
