@@ -25,7 +25,7 @@
 "characters/owner_toy_castle": {"size": [2.025, 2.233, 0.73], "bottom": 0.02, "triangles": 3176, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "characters/parrot": {"size": [0.3, 0.785, 0.491], "bottom": -0.148, "triangles": 1570, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "characters/penguin": {"size": [0.585, 0.81, 0.561], "bottom": -0.0, "triangles": 1756, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
-"characters/thief": {"size": [1.865, 1.85, 0.453], "bottom": 0, "triangles": 2332, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
+"characters/thief": {"size": [1.888, 1.85, 0.453], "bottom": 0, "triangles": 6536, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "characters/toy_soldier": {"size": [1.865, 2.225, 0.692], "bottom": 0.015, "triangles": 3508, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "loot/bust_marble": {"size": [0.367, 0.66, 0.261], "bottom": 0, "triangles": 840, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "loot/candelabra_silver": {"size": [0.377, 0.515, 0.193], "bottom": 0, "triangles": 540, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
