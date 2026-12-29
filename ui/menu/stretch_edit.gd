@@ -34,6 +34,26 @@ func _ready() -> void:
 	text_changed.connect(func(_new: String) -> void: queue_redraw())
 	focus_entered.connect(func() -> void: _grow.goal[0] = 108.0)
 	focus_exited.connect(func() -> void: _grow.goal[0] = 100.0)
+	# Godot, okla geçilen kutuya Enter'a basılmadan yazdırmaz; Esc'ten sonra da odakta ama sağır bırakır.
+	focus_entered.connect(edit)
+	editing_toggled.connect(func(on: bool) -> void:
+		if not on and has_focus():
+			_move_focus(SIDE_BOTTOM))
+
+
+## Yazarken de yukarı ve aşağı oklar komşuya geçer.
+func _gui_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_up", true):
+		_move_focus(SIDE_TOP)
+	elif event.is_action_pressed(&"ui_down", true):
+		_move_focus(SIDE_BOTTOM)
+
+
+func _move_focus(side: Side) -> void:
+	var next := find_valid_focus_neighbor(side)
+	if next:
+		next.grab_focus()
+		accept_event()
 
 
 func _process(delta: float) -> void:

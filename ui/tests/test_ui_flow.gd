@@ -184,6 +184,41 @@ func test_menu_shows_the_package_version() -> void:
 	ProjectSettings.set_setting(SETTING, before)
 
 
+## Tuş Input'tan geçer: Godot kutuyu yazmaya açıp açmayacağına o an basılı oka bakarak karar verir.
+func _tap(code: Key, letter := "") -> void:
+	var event := _press(code)
+	event.unicode = letter.unicode_at(0) if letter != "" else 0
+	Input.parse_input_event(event)
+	await frames(1)
+	var up: InputEventKey = event.duplicate()
+	up.pressed = false
+	Input.parse_input_event(up)
+	await frames(1)
+
+
+func test_name_box_takes_letters_right_after_the_arrow() -> void:
+	var edit := ui.main_menu.name_edit
+	edit.text = ""
+	await frames(2)
+	await _tap(KEY_UP)
+	await _tap(KEY_A, "a")
+	equal("okla geçince yazılır", edit.text, "a")
+	await _tap(KEY_DOWN)
+	check("aşağı ok menüye döner", ui.main_menu.menu.has_focus())
+	await _tap(KEY_UP)
+	await _tap(KEY_UP)
+	check("yukarı ok dile çıkar", ui.main_menu.language.has_focus())
+	await _tap(KEY_DOWN)
+	await _tap(KEY_B, "b")
+	equal("dilden inince de yazılır", edit.text.length(), 2)
+	await _tap(KEY_ESCAPE)
+	check("Esc menüye döner", ui.main_menu.menu.has_focus())
+	await _tap(KEY_UP)
+	await _tap(KEY_ENTER)
+	check("Enter menüye döner", ui.main_menu.menu.has_focus())
+	check("oda kurulmaz", not session.is_active())
+
+
 func test_settings_return_focus() -> void:
 	ui.main_menu.settings_requested.emit()
 	await frames(2)
