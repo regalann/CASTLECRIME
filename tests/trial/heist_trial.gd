@@ -119,11 +119,12 @@ func leftovers() -> Array[String]:
 func stuck_bodies() -> Array[String]:
 	return _player.stuck_bodies()
 
-## Cepteki eşyaların resimleri bir kez çizilip saklanır, sayılmaz.
+## Hatıra duvarı her geçilen şatoyla dolar, sayılmaz. Cepteki eşyaların resimleri de bir kez çizilip saklanır.
 func node_count() -> int:
 	var count := get_tree().get_node_count() + int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
-	for icon in get_tree().root.find_children("*", "ItemIcon", true, false):
-		count -= 1 + icon.find_children("*", "", true, false).size()
+	for kind: String in ["Trophies", "ItemIcon"]:
+		for node in get_tree().root.find_children("*", kind, true, false):
+			count -= 1 + node.find_children("*", "", true, false).size()
 	return count
 
 func summary() -> Dictionary:

@@ -48,8 +48,9 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 42 | `seslisohbet` | düzeltildi (PR 201) | Papağanın tekrarı, soygun sürerken odaya giren arkadaşa o daha şatoyu kurmadan gidiyor, günlüğe "Node not found" yazılıyordu. Oyuncu bir şey fark etmez. | `tests/trial.sh 9 --bad-net --rejoin --players=3 --talk --time=40` |
 | 43 | `oynanis` | düzeltildi (PR 204) | Üs açılınca kedi testi kalıyordu: şato artık perdenin arkasında beş kare çizilip hazır oluyor, test soygunu ondan önce başlatıyordu. | `tests/run.sh test_creatures` |
 | 44 | `animasyon` | düzeltildi (PR 211) | `test_hands_ride_on_moving_door` tam takımda bir kez kaldı. El, kapağa `animate()`e verilen süreyle değil motorun son karesinin süresiyle uzanıyor, makine doluyken varmamış oluyordu. Oyunda ikisi aynıdır. | Makine doluyken `tests/run.sh test_human_motion` |
-| 45 | `animasyon` | açık | `test_knees_bend_forward` tam takımda bir kez kaldı: çömelerek yürüyen 0,50 m boyundaki hırsızın dizi 0,034 bacak boyu geride (sınır 0,02). Makine doluydu; tek başına ve sabit 12-45 karede geçti. Oyunda birkaç milimetredir. | Makine doluyken `tests/run.sh test_knees_bend` |
-| 46 | `animasyon` | açık | `test_played_card_reaches_the_table` tam takımda bir kez kaldı: masadaki kazın gagası yerinden 0,1225 m uzakta (sınır 0,12). Boş duran kaz başını rastgele çevirdiği için; ardından 86 koşunun hepsi geçti. | `tests/run.sh test_card_guests`, çok kez |
+| 45 | `animasyon` | düzeltildi (PR 219) | `test_knees_bend_forward` tam takımda bir kez kaldı: çömelerek yürüyen 0,50 m boyundaki hırsızın dizi 0,034 bacak boyu geride (sınır 0,02). Makine doluydu; tek başına ve sabit 12-45 karede geçti. Oyunda birkaç milimetredir. | Makine doluyken `tests/run.sh test_knees_bend` |
+| 46 | `animasyon` | düzeltildi (PR 219) | `test_played_card_reaches_the_table` tam takımda bir kez kaldı: masadaki kazın gagası yerinden 0,1225 m uzakta (sınır 0,12). Boş duran kaz başını rastgele çevirdiği için; ardından 86 koşunun hepsi geçti. | `tests/run.sh test_card_guests`, çok kez |
+| 47 | `etkilesim` | düzeltildi (PR 221) | `test_pranks_net` GitHub'da bir kez "Couldn't create an ENet host" ile kaldı: test, ağ kapısını Linux'un kendi dağıttığı aralıktan boş mu diye bakmadan seçiyordu. | GitHub'daki "Testler" koşusu |
 
 ## Elle yapılan denemeler
 
@@ -114,5 +115,10 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | `97130ea` | Üs açıldıktan sonra beş kişi, iki gece, konuşarak (`--hideout`): alışveriş, kâğıt masasında pişti ve batak, hareket çekmek, yola çıkıp dönmek | Hata yok, beş makine aynı. Üste uzayan herkes soyguna 1,85 m başladı, masada oturan ayağa kalktı. |
 | 29 Aralık | `6826e2a` | `--keys`: üste tezgâh, şapka askısı, dart, alet rafı, pişti; arkadaş şoför kapısından yola çıkardı, soygun, üsse dönüş | 74 işin hepsi oldu. |
 | 29 Aralık | `6826e2a` | Üsten başlayarak 1, 2, 3 ve 10. şatolar, beş kişi, konuşarak. İşlemci yükü `a67b24e` ile yan yana ölçüldü | Hata yok, beş makine aynı, yük aynı. |
+| 29 Aralık | `b921d7e` | On şatonun hepsi üsten başlayarak, beş kişi, konuşarak (`--hideout --talk`): kilitli kapılar açık, alışveriş, kâğıt, dart, şapka | Hata yok, beş makine aynı. |
+| 29 Aralık | `c08866b` | Bütün bir akşam üsten başlayarak: beş kişi, oyunlar kapanmadan on iki gece (`--nights=12 --wins --talk`); on şato, kilitli kapılar, zafer, yeniden ilk şatolar | Kimse düşmedi. Tek uyarı denemenin kendi sayımındandı: üste artan parçalar hatıra duvarındaki hatıralarmış, artık sayılmıyor. |
+| 29 Aralık | `c08866b` | İki ayrı ev (`--keys --homes`): arkadaş ekranda yazan adresi yazıp girdi | 74 işin hepsi oldu, 4757 paketten hiçbiri ev yönlendiricisinin kapasitesini aşmadı. |
+| 29 Aralık | `c08866b` | Yavaş bilgisayar (`--slow=20 --nights=2`): üssü ve şatoyu ilk kez çizerken 20 sn donmak | Hata yok, kimse düşmedi. |
+| 29 Aralık | `c08866b` | Kötü internet ve düşüp dönmek (`8 --bad-net --rejoin --nights=2 --talk --hideout`), yoldayken dönmek (`5 --rejoin --nights=2`), bağlantının yolda ve soygunda 8 sn kesilmesi (`2 --outage=8 --nights=3`) | Hata yok, makineler aynı. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
