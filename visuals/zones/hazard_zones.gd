@@ -7,6 +7,7 @@ const GROUP := &"level_hazard"
 ## Sis engelinin durumu: 0 dolu, başka her değer dağıtılmış.
 const FOG_FULL := 0
 const FOG_FADE := 2.5        # sn
+const FOG_SOFT := 1.0        # m, sisin yanları bu payda dağılır; oyundaki sınır ortasındadır
 const PULSE_PERIOD := 0.9    # sn, çan çalarken iki halka arası
 const PULSE_SIZE := 6.0      # m
 const PULSES: Dictionary[StringName, Color] = {
@@ -110,12 +111,13 @@ func _pulse(at: Vector3, color: Color) -> void:
 	tween.tween_callback(ring.queue_free)
 
 func _fog(zone: AABB) -> MeshInstance3D:
-	var size := Vector3(zone.size.x, CastleTuning.FOG_TOP, zone.size.z)
+	var size := Vector3(zone.size.x + FOG_SOFT, CastleTuning.FOG_TOP, zone.size.z + FOG_SOFT)
 	var box := BoxMesh.new()
 	box.size = size
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("fog_box.gdshader")
 	paint.set_shader_parameter(&"half_size", size / 2.0)
+	paint.set_shader_parameter(&"soft", FOG_SOFT)
 	paint.set_shader_parameter(&"amount", 1.0)
 	var node := MeshInstance3D.new()
 	node.mesh = box

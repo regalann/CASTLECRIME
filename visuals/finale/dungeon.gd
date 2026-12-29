@@ -15,7 +15,7 @@ const TALLEST := 4.4       # m, hücreye bundan uzunu sığmaz; dev bu boyda gö
 const KEYS := Vector3(-2.72, 2.35, 0.40)
 const REACH_EVERY := 2.6   # sn
 const OWNER_AT := Vector3(1.0, 0.0, 1.9)
-const HA_HA := Vector3(0.0, 2.0, 0.0)             # sahibin başının üstü
+const HA_HA := Vector3(-0.42, 1.62, 0.0)           # sahibin başının yanı
 const LAUGHS: Array[float] = [2.75, 4.25, 5.75]   # sn, sahibin kahkahaları
 const LEAVES := 7.4        # sn, sahip bu anda gider
 const STROLL := 1.1        # m/sn
@@ -206,7 +206,7 @@ func _film() -> void:
 	elif time < SHOTS[2]:
 		var t := maxf(time - SHOTS[1], 0.0)
 		camera.position = Vector3(1.36, 1.74, -0.95 + t * 0.06)
-		camera.look_at(OWNER_AT + Vector3(0.0, 1.42, 0.0))
+		camera.look_at(OWNER_AT + Vector3(0.05, 1.56, 0.0))
 		camera.fov = 40.0
 	else:
 		var t := time - SHOTS[2]
