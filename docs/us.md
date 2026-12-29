@@ -106,6 +106,8 @@ Uygulananlar: hafif uyuyan sahip (bölüm 3), kefalet (bölüm 2). Sıradaki: s�
 
 `Interactable.perform()` zaten host'ta çalıştığı için istek sinyalleri ağdan geçmez. İstekler yalnızca `LOBBY`'de işler; parası, yeri ya da izni olmayan istek sessizce yok sayılır, yazıyı durak kendisi gösterir.
 
+**Durak noktaları:** değirmen `levels/castles/hideout.tscn` sahnesidir ve bir `Level`'dir; kamyoneti, doğma yerleri ve çıkışı şatodakinin aynısıdır. Her durak `LevelMarker.Kind.STATION` türünde bir noktadır, `+Z` oyuncunun durduğu yana bakar. `tag` alanı: `map`, `bench`, `rack`, `dart`, `cards`, `trophies`, `hats`. Üstündeki eşyaları (maketler, geliştirmeler, aletler) `etkilesim` noktanın çevresine dizer; plan yalnızca yerini ve boş alanını verir.
+
 **Anahtar:** `CastleLoader.hideout_scene`. Boşken oyun eskisi gibidir (lobi ekranı, `TRAVEL` yok). Sahne verilince her şey değişir, bu yüzden en son yazılır.
 
 | Masa | Yapacağı |
