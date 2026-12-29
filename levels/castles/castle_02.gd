@@ -111,7 +111,7 @@ func _north() -> void:
 	loot(&"candelabra_silver", long, -0.4, 1.0)
 	on(long, &"props/plate_food_b", 0.2, -0.6)
 	for x: float in [7.0, 8.2, 9.4]:
-		place(&"furniture/chair_rustic", &"dining", x, 2.75, 0)
+		place(&"furniture/chair_rustic", &"dining", x, 2.75, 90)
 	wall_loot(&"sword_shield_gold", &"dining", Wall.N, 12.4, 2.30)
 	shelf_loot(&"mantel_clock", &"dining", Wall.N, 4.6, 2.20)
 	wall_loot(&"painting_landscape", &"dining", Wall.S, 13.4, 2.25)

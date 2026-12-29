@@ -105,7 +105,7 @@ func _north() -> void:
 	on(right, &"props/plate_food_b", 0.2, -0.3)
 	on(left, &"props/plate", 0.2, 0.5)
 	for x: float in [3.6, 5.2, 6.8, 8.4]:
-		place(&"furniture/chair_rustic", &"dining", x, 2.95, 0)
+		place(&"furniture/chair_rustic", &"dining", x, 2.95, 90)
 	shelf_loot(&"goblet_gold", &"dining", Wall.N, 2.4, 2.85)
 	shelf_loot(&"mantel_clock", &"dining", Wall.E, 5.4, 2.20)
 	hide(&"wardrobe", &"dining", Wall.S, 10.0)

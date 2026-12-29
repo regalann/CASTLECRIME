@@ -122,7 +122,7 @@ func _north() -> void:
 	loot(&"coin_stack_medium", table, 0.4, -0.8)
 	on(table, &"props/plate_food_a", 0.0, 0.8)
 	for z: float in [3.8, 5.4]:
-		place(&"furniture/chair_rustic", &"mess", 18.4, z, 90)
+		place(&"furniture/chair_rustic", &"mess", 18.4, z, 180)
 	wall_loot(&"painting_portrait", &"mess", Wall.S, 18.0, 2.40)
 	wall_loot(&"sword_shield_gold", &"mess", Wall.N, 16.0, 2.30)
 	hide(&"curtain", &"mess", Wall.N, 21.6)
