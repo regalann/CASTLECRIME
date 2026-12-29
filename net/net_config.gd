@@ -37,7 +37,7 @@ const MAX_RISE_SPEED := 8.0          # m/sn
 const LANDING_ROOM := 0.8            # m, ışınlanınca arkadaşının içine düşen en çok bu kadar itilir (iki devin yarıçapları toplamı)
 const PUSH_FADE := 4.0               # m/sn², rüzgâr dinince payı bu hızla azalır
 
-# Kanallar: biri tıkanınca öteki beklemesin. 0 oturum ve olaylar içindir.
+# Kanallar: biri tıkanınca öteki beklemesin. Sıra yalnızca aynı kanalda korunur, bu yüzden güvenilir giden her şey 0'dadır.
 const CHANNEL_MOVE := 1
 const CHANNEL_ITEM := 2
 # 3. kanal sesli sohbetindir (voice/).

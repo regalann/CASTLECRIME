@@ -97,16 +97,6 @@ func test_five_players_move_and_items() -> void:
 	await link.ask(a, &"set_item_synced", [true])
 	check("bırakılan eşya yeni yerinde", await _until_sees_item(a, item))
 
-## Kötü ağda kaybolan paket yeniden gönderilene kadar saniyeler geçebilir; önemli olan sonunda varması.
-func _until_sees_item(id: int, item: LootBody) -> bool:
-	var deadline := Time.get_ticks_msec() + 8000
-	while Time.get_ticks_msec() < deadline:
-		var view: Variant = await link.ask(id, &"report")
-		if view != null and view.item.distance_to(item.global_position) < 0.02:
-			return true
-		await _wait(0.1)
-	return false
-
 ## Yavaş bilgisayarda bir karede birkaç fizik adımı art arda çalışır; arkadaşları onu yine düzgün görmeli.
 func test_slow_computer() -> void:
 	Net.host("Host")

@@ -208,6 +208,11 @@ func hum(on: bool) -> void:
 func set_item_synced(on: bool) -> void:
 	spawner.get_node("Item").find_children("*", "NetItemBody", true, false)[0].synced = on
 
+## Oyundaki gibi: bırakılan eşya elin hizasına konur, sonraki yeri host'tan gelir.
+func drop_item(at: Vector3) -> void:
+	set_item_synced(true)
+	spawner.get_node("Item").global_position = at
+
 func set_ready(ready: bool) -> void:
 	Net.set_ready(ready)
 
