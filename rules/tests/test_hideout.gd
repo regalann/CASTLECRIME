@@ -86,6 +86,8 @@ func test_every_door_can_be_opened() -> void:
 	var asked: Array[StringName] = []
 	for day in HideoutCatalog.ENTRY:
 		for tag: StringName in HideoutCatalog.ENTRY[day]:
+			if HideoutCatalog.UPGRADES.has(tag):
+				continue
 			asked.append(tag)
 			check("%s, istendiği şatodan önce bulunur" % tag, HideoutCatalog.TREASURES[tag] < day)
 	asked.sort()
@@ -116,6 +118,15 @@ func test_treasure_opens_the_next_castle() -> void:
 			[[], 4, [&"invitation"] as Array[StringName]])
 	s.hideout.lose_night()
 	check("kaybedince özel eşya kalır", s.hideout.owns(&"invitation"))
+
+
+func test_snow_chain_is_bought() -> void:
+	var s := RunState.from_save({ "day": 6, "run_total": 0, "best_day": 6, "hideout": { "treasures": ["pirate_map"] } }, true)
+	s.advance()
+	_win(s)
+	equal("zincirsiz Buz Şatosu'na gidilmez", [s.needs(), s.day], [[&"snow_chain"], 6])
+	s.hideout.money = HideoutCatalog.UPGRADES[&"snow_chain"][0]
+	check("tezgâhtan alınınca yol açılır", s.hideout.buy_upgrade(&"snow_chain") and s.choose_castle(7))
 
 
 func test_old_saves_with_locked_doors() -> void:

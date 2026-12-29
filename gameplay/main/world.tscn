@@ -23,6 +23,7 @@ hideout_scene = "res://levels/castles/hideout.tscn"
 [node name="Director" type="Node" parent="." node_paths=PackedStringArray("castles")]
 script = ExtResource("3")
 castles = NodePath("../Castles")
+entry_items = true
 
 [node name="CardTable" type="Node" parent="."]
 script = ExtResource("cards")
