@@ -12,6 +12,7 @@ signal navigation_ready
 const NAV_RADIUS := 0.5
 const NAV_HEIGHT := 2.0         # sahip; alçak geçitlere giremez
 const SLOPE_STEP := 0.25
+const BOUNDS_HEIGHT := 12.0      # çitin ardındaki görünmez duvar
 ## Kapı kanatlarını `etkilesim` takar; modellerdeki kanat silinir, açıklık boş kalır.
 const DOOR_LEAVES: Array[String] = ["wall_doorway_door", "cell_door"]
 
@@ -65,6 +66,7 @@ func build() -> void:
 		_add(_roots[group], group)
 	_build_floors()
 	_build_walls()
+	_build_fences()
 	_build_stairs()
 	for p in layout.pieces:
 		_models[p] = _model(&"Furniture", p.model, p.transform())
@@ -180,11 +182,33 @@ func _build_walls() -> void:
 		var at := Vector3(corner.y, corner.x, corner.z) * Vector3(LevelLayout.CELL, LevelLayout.STOREY, LevelLayout.CELL)
 		_model(&"Walls", &"structure/pillar", Transform3D(Basis.IDENTITY, at))
 
+## Üssün avlusu: çit ve ardında, kimse kıra çıkmasın diye görünmez duvar. Yolun ağzında çit yoktur.
+func _build_fences() -> void:
+	var bounds := StaticBody3D.new()
+	for key in layout.edges:
+		var edge := layout.edges[key]
+		if edge != LevelLayout.Edge.FENCE and edge != LevelLayout.Edge.ROAD:
+			continue
+		var at := Transform3D(Basis(Vector3.UP, PI / 2.0 * key.y), layout.edge_position(key))
+		if edge == LevelLayout.Edge.FENCE:
+			for x: float in [-1.0, 1.0]:
+				_model(&"Walls", &"decor/fence", at * Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(LevelLayout.CELL, BOUNDS_HEIGHT, 0.2)
+		var node := CollisionShape3D.new()
+		node.shape = shape
+		node.transform = at * Transform3D(Basis.IDENTITY, Vector3.UP * BOUNDS_HEIGHT / 2.0)
+		bounds.add_child(node)
+	if bounds.get_child_count() == 0:
+		bounds.free()
+		return
+	_add(bounds, &"Bounds")
+
 ## Duvarların köşe yaptığı veya bittiği yerler: (kat, x, z). Oradaki boşluğu sütun kapatır.
 func _corners() -> Array[Vector3i]:
 	var ends: Dictionary[Vector3i, Array] = {}
 	for key in layout.edges:
-		if layout.edges[key] in [LevelLayout.Edge.OPEN, LevelLayout.Edge.RAIL]:
+		if layout.edges[key] in [LevelLayout.Edge.OPEN, LevelLayout.Edge.RAIL, LevelLayout.Edge.FENCE, LevelLayout.Edge.ROAD]:
 			continue
 		var from := Vector3i(key.x, key.w, key.z) if key.y == 0 else Vector3i(key.x, key.z, key.w)
 		var step := Vector3i(0, 1, 0) if key.y == 0 else Vector3i(0, 0, 1)

@@ -5,7 +5,7 @@ extends Marker3D
 ## Diğer sistemler sahnedeki yolu değil, `Level.markers(kind)` sonucunu veya grubu kullanır.
 ## Yönü +Z'dir: saklanma yerinden çıkılan, kapının açıldığı, engelin baktığı taraf.
 
-enum Kind { LOOT, HIDE, PLAYER_SPAWN, OWNER_BED, PATROL, HAZARD, SWITCH, TOOL, DOOR, CELL, LIGHT }
+enum Kind { LOOT, HIDE, PLAYER_SPAWN, OWNER_BED, PATROL, HAZARD, SWITCH, TOOL, DOOR, CELL, LIGHT, STATION }
 
 const GROUPS: Dictionary[Kind, StringName] = {
 	Kind.LOOT: &"level_loot",
@@ -19,6 +19,7 @@ const GROUPS: Dictionary[Kind, StringName] = {
 	Kind.DOOR: &"level_door",
 	Kind.CELL: &"level_cell",
 	Kind.LIGHT: &"level_light",
+	Kind.STATION: &"level_station",
 }
 ## Eşya ve çare noktası tutulan yerdir; tabanı bunun kadar altındadır.
 const GRIP := 0.15
@@ -27,7 +28,8 @@ const GRIP := 0.15
 ## Kendi türü içinde 0'dan başlar ve her makinede aynıdır; ağda bu gönderilir.
 @export var id: int
 ## Ne olduğu. Eşyada `assets/loot/` altındaki modelin adı ("crown"), saklanmada "chest",
-## engelde `core/castles.gd` etiketi ("cat"), kolda bağlı olduğu engelin etiketi, çarede "milk".
+## engelde `core/castles.gd` etiketi ("cat"), kolda bağlı olduğu engelin etiketi, çarede "milk",
+## üsteki durakta "map", "bench", "rack", "dart", "cards", "trophies" ya da "hats".
 @export var tag: StringName
 ## Bulunduğu oda. Kapıda iki odanın adı "a|b" biçimindedir.
 @export var room: StringName
@@ -49,12 +51,12 @@ var model: Node3D
 ## Açıklığın eni ve yüksekliği.
 @export var opening: Vector2
 
-@export_group("Engel")
+@export_group("Engel ve durak")
 ## Devriye veya hareket yolu, bölümün eksenlerinde. Boşsa engel yerindedir.
 @export var path: PackedVector3Array
 ## Engelin etki alanı, bölümün eksenlerinde. Hacmi yoksa alanı yoktur.
 @export var zone: AABB
-## Engele özel ayarlar; anahtarları levels/docs/plan.md içinde.
+## Engele ve durağa özel ayarlar; anahtarları levels/docs/plan.md içinde.
 @export var settings: Dictionary
 
 ## Bu eşyaya yerden uzanmak için gereken boy.

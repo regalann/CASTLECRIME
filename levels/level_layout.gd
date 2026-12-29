@@ -17,7 +17,7 @@ const CEILING := 3.75           # tavan tahtalarının alt yüzü; kirişler 18 
 const TORCH_HEIGHT := 1.9
 
 enum Wall { N, E, S, W }
-enum Edge { WALL, DOOR, WIDE, CRAWL, GAP, CELL, BARS, WINDOW, RAIL, OPEN }
+enum Edge { WALL, DOOR, WIDE, CRAWL, GAP, CELL, BARS, WINDOW, RAIL, OPEN, FENCE, ROAD }
 
 const EDGE_MODELS: Dictionary[Edge, StringName] = {
 	Edge.DOOR: &"structure/wall_doorway",
@@ -358,6 +358,25 @@ func fence(a: StringName, b: StringName) -> void:
 		if edges[key] == Edge.WALL:
 			edges[key] = Edge.RAIL
 
+## Açık alanın dışarı bakan kenarları alçak çit olur, kır görünür. Ardında görünmez duvar vardır: kimse dışarı düşmez.
+func open_view(id: StringName) -> void:
+	for key in edges:
+		var sides := edge_rooms(key)
+		if edges[key] == Edge.WALL and key.x == _by_id[id].level and null in sides and _by_id[id] in sides:
+			edges[key] = Edge.FENCE
+
+## Çitin bir parçasını kaldırır: araba oradan gelir. Görünmez duvar kalır.
+func road(id: StringName, side: Wall, along: float) -> void:
+	edges[_edge_behind(id, side, along)] = Edge.ROAD
+
+## Odanın bu yüzünde, bütün katlarda, pencere olmaz.
+func blank_wall(id: StringName, side: Wall) -> void:
+	var r := _by_id[id]
+	var length := r.rect.size.y if side == Wall.E or side == Wall.W else r.rect.size.x
+	for level in roundi((r.height - CEILING) / STOREY) + 1:
+		for i in int(length / CELL):
+			_busy[_edge_behind(id, side, i * CELL) + Vector4i(level, 0, 0, 0)] = true
+
 ## Korkuluğun bir parçasını kaldırır: aşağı atlanabilir.
 func rail_break(a: StringName, b: StringName, nth := -1) -> void:
 	var shared := shared_edges(a, b, false)
@@ -365,9 +384,9 @@ func rail_break(a: StringName, b: StringName, nth := -1) -> void:
 	edges[key] = Edge.OPEN
 	drops.append(key)
 
-## İki odayı tek mekân yapar.
-func merge(a: StringName, b: StringName) -> void:
-	for key in shared_edges(a, b, true):
+## İki odayı tek mekân yapar. `tall` ise üst katlardaki boşlukları da birleşir: dev, çömelmeden geçer.
+func merge(a: StringName, b: StringName, tall := false) -> void:
+	for key in shared_edges(a, b, true) + (shared_edges(a, b, false) if tall else []):
 		edges[key] = Edge.OPEN
 
 func _passage(a: StringName, b: StringName, nth: int, edge: Edge) -> void:
@@ -603,6 +622,27 @@ func owner_bed(bed: Piece) -> void:
 	var foot := bed.transform() * Vector3(0, 0, LevelKit.bounds(bed.model).end.z + 0.7)
 	_point(LevelMarker.Kind.OWNER_BED, &"owner", bed.room, foot, bed.yaw).piece = bed
 
+## Üsteki durak: bir mobilyanın üstü (masa, tezgâh, raf). Nokta yüzeyin ortasındadır, +Z oyuncunun durduğu yana
+## bakar. `size` üstünde boş kalan yerin eni ve derinliğidir.
+func station(tag: StringName, base: Piece, yaw: float, size: Vector2, shelf := 0) -> Point:
+	return _station(tag, base.room, _on_top(base, 0.0, 0.0, shelf), yaw, size)
+
+## Duvardaki durak (dart tahtası, hatıralar, şapkalar). Nokta duvarın yüzünde, boş yerin ortasındadır.
+## `size` boş kalan duvarın eni ve yüksekliğidir.
+func wall_station(tag: StringName, id: StringName, side: Wall, along: float, y: float, size: Vector2) -> Point:
+	var r := _by_id[id].rect.size
+	_busy[_edge_behind(id, side, along)] = true
+	match side:
+		Wall.N: return _station(tag, id, spot(id, along, WALL, y), 0.0, size)
+		Wall.S: return _station(tag, id, spot(id, along, r.y - WALL, y), 180.0, size)
+		Wall.W: return _station(tag, id, spot(id, WALL, along, y), 90.0, size)
+	return _station(tag, id, spot(id, r.x - WALL, along, y), -90.0, size)
+
+func _station(tag: StringName, id: StringName, at: Vector3, yaw: float, size: Vector2) -> Point:
+	var p := _point(LevelMarker.Kind.STATION, tag, id, at, yaw)
+	p.settings = { "size": size }
+	return p
+
 func torch(id: StringName, side: Wall, along: float) -> void:
 	var p := against(&"props/torch_mounted", id, side, along, TORCH_HEIGHT)
 	light(&"torch", p, Vector3(0, 0.5, 0.35))
@@ -696,7 +736,7 @@ func edge_model(key: Vector4i) -> StringName:
 	var edge := edges[key]
 	if edge in EDGE_MODELS:
 		return EDGE_MODELS[edge]
-	if edge == Edge.OPEN:
+	if edge in [Edge.OPEN, Edge.FENCE, Edge.ROAD]:
 		return &""
 	if _busy.has(key):
 		return &"structure/wall"
