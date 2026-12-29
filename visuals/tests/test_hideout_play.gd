@@ -168,7 +168,7 @@ func test_the_hideout_remembers_the_news() -> void:
 	add_child(base)
 	EventBus.castle_ready.emit(Castles.HIDEOUT)
 	var land := air.find_children("*", "Countryside", true, false)[0] as Countryside
-	equal("gecenin şatosu ufukta yok", land._castle.get_child_count(), 2)
+	equal("gecenin şatosu ufukta yok", land._castle.find_children("*", "MeshInstance3D", true, false).size(), 2)
 	equal("alınmış geliştirme yeniden kutlanıyor", air._shopping.get_child_count(), 0)
 	EventBus.session_ended.emit(&"")
 	EventBus.hideout_changed.emit({ "castle": 1, "open": 1 })
