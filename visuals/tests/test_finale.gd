@@ -74,9 +74,13 @@ func test_the_film_ends_or_is_skipped() -> void:
 		check("film çok kısa veya çok uzun: %s" % whole, whole > 4.0 and whole < 10.0)
 		_play(finale.stage, 1.0)
 		near("film ilerlemiyor", finale.seconds_left(), whole - 1.0, 0.05)
+		_cues.clear()
+		finale.stage.cue.connect(_cues.append)
 		finale.skip()
 		equal("geçilen filmin kalanı", finale.seconds_left(), 0.0)
 		check("film geçilince sahne kapandı", finale.visible)
+		_play(finale.stage, finale.stage._clock + TICK * 3.0)
+		check("geçilen anların sesi sonradan çıktı: %s" % [_cues], _cues.all(func(what: StringName) -> bool: return what == &"firework"))
 		var at := finale.stage.time
 		_play(finale.stage, at + 1.0)
 		check("film bitince sahne durdu", finale.stage.time > at + 0.9)
@@ -97,9 +101,8 @@ func test_only_those_left_behind_run() -> void:
 	equal("kamyonetin yanındaki, hücredeki, uzaktaki geç kaldı mı", crew.map(func(a: FinaleStage.Actor) -> bool: return a.late), [false, true, true])
 
 func test_every_sound_exists() -> void:
-	for what: StringName in Finale.SOUNDS:
-		for sound: StringName in Finale.SOUNDS[what]:
-			check("böyle bir ses yok: %s" % sound, SoundBank.CUES.has(sound))
+	for what in Finale.SOUNDS:
+		check("böyle bir ses yok: %s" % Finale.SOUNDS[what], SoundBank.CUES.has(Finale.SOUNDS[what]))
 
 # ---- Kaçış --------------------------------------------------------------------------
 
@@ -112,10 +115,10 @@ func test_the_van_breaks_out_of_every_castle() -> void:
 		check("%s: kamyonetin önündeki duvar bulunmadı" % castle, ride._castle.gap_from < ride._x - 1.5 and ride._castle.gap_to > ride._x + 1.5)
 		check("%s: yol duvarın dibinden başlamıyor" % castle, absf(ride._road.position.z - ride._gate) < 0.5)
 		equal("%s: kovalayan başka şatonun sahibi" % castle, ride._chasers[0].view.castle, castle)
-		_play(ride, 0.4)
-		check("%s: duvar erken yıkıldı" % castle, _cues.is_empty())
-		_play(ride, 1.4)
-		equal("%s: duvar yıkılmadı" % castle, _cues, [&"crash"] as Array[StringName])
+		_play(ride, 0.7)
+		equal("%s: duvar erken yıkıldı" % castle, _cues, [&"drive"] as Array[StringName])
+		_play(ride, 1.8)
+		equal("%s: duvar yıkılmadı" % castle, _cues, [&"drive", &"crash"] as Array[StringName])
 		check("%s: kamyonet duvarı geçemedi" % castle, ride._van.position.z > ride._gate + Getaway.NOSE)
 		_cues.clear()
 		ride.free()
@@ -127,7 +130,7 @@ func test_the_owner_eats_the_pillow_and_stays_behind() -> void:
 	check("sahip kamyonetin içinden geçti: %s" % closest[0], closest[0] > 3.2)
 	check("sahip hiç yaklaşmadı: %s" % closest[0], closest[0] < 7.5)
 	_play(ride, ride.length() + 4.0)
-	equal("sahnenin anları", _cues, [&"crash", &"throw", &"hit"] as Array[StringName])
+	equal("sahnenin anları", _cues, [&"drive", &"crash", &"throw", &"hit"] as Array[StringName])
 	check("yastığı yiyen sahip düşmedi", ride._chasers[0].dazed)
 	check("düşen sahip kamyonetin peşinde", ride._van.position.z - ride._chasers[0].position.z > 30.0)
 
@@ -179,6 +182,9 @@ func test_all_ten_owners_chase_and_tumble() -> void:
 	check("sahipler yastıktan önce düştü", ride._chasers.all(func(c: Getaway.Chaser) -> bool: return not c.fallen))
 	_play(ride, Getaway.SHOTS[4] - 0.4)
 	equal("takılıp düşenler", _cues.count(&"trip"), Castles.count() - 1)
+	equal("kalabalığın sesi", _cues.count(&"crowd"), 1)
+	for what in _cues:
+		check("anın sesi yok: %s" % what, Finale.SOUNDS.has(what))
 	for i in ride._chasers.size():
 		var chaser := ride._chasers[i]
 		check("%d. sahip havada kaldı" % i, chaser.dazed and chaser.position.y < 0.12)

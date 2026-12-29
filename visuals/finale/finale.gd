@@ -7,21 +7,21 @@ extends CanvasLayer
 ## Arayüz için: sahne varken `visible` açıktır. Sonuç ekranı `seconds_left()` bitene kadar bekler, tuşa basılınca
 ## `skip()` çağırır; sonra sahnenin üstüne açılır.
 
-## Sahnede sesi olan bir an; bkz. `FinaleStage.cue`.
-signal cue(what: StringName)
-
 const GROUP := &"finale"
 const DARK := 0.18         # sn, perde açılmadan önceki karanlık
 const OPENING := 0.45      # sn
 const VAN_REACH := 7.0     # m, soygun biterken kamyonete bundan yakın olan ona yetişmiştir
 const LAST := 1000         # öteki düğümler o karedeki işini bitirsin
-## Sahnenin anlarının sesi, eldeki seslerden.
-const SOUNDS: Dictionary[StringName, Array] = {
-	&"crash": [&"item/break", &"item/hit_stone", &"step/quake"],
-	&"throw": [&"item/pick_soft"],
-	&"hit": [&"owner/bonk", &"item/hit_soft"],
-	&"trip": [&"item/hit_soft"],
-	&"laugh": [&"owner/laugh"],
+## Sahnenin anlarının sesi.
+const SOUNDS: Dictionary[StringName, StringName] = {
+	&"drive": &"finale/drive",
+	&"crash": &"finale/crash",
+	&"crowd": &"finale/crowd",
+	&"throw": &"item/pick_soft",
+	&"hit": &"finale/pillow",
+	&"trip": &"item/hit_soft",
+	&"firework": &"finale/firework",
+	&"laugh": &"owner/laugh",
 }
 
 var stage: FinaleStage
@@ -115,9 +115,7 @@ func _process(_delta: float) -> void:
 ## Sesler şatodaki kulağın önünden çıkar.
 func _on_cue(what: StringName) -> void:
 	var ear := get_viewport().get_camera_3d()
-	for sound: StringName in SOUNDS.get(what, []):
-		EventBus.sound_requested.emit(sound, ear.global_position - ear.global_basis.z if ear else Vector3.ZERO)
-	cue.emit(what)
+	EventBus.sound_requested.emit(SOUNDS[what], ear.global_position - ear.global_basis.z if ear else Vector3.ZERO)
 
 func _fit() -> void:
 	if _port:

@@ -12,6 +12,7 @@ const EXHAUST := Vector3(-1.02, 0.26, -1.75)    # yandan tüter, kasanın önün
 ## Kasanın ağzındaki lamba.
 var cargo: OmniLight3D
 
+var _driving := false
 var _engine := Node3D.new()
 var _smoke := Particles.smoke(8, 1.7, 0.75, Color(0.82, 0.84, 0.90, 0.20))
 
@@ -34,6 +35,8 @@ func _ready() -> void:
 	EventBus.loot_total_changed.connect(_on_loot_total)
 
 func _on_loot_total(total: int, quota: int) -> void:
+	if _driving:
+		return
 	var enough := total >= quota
 	if enough and not _engine.visible:
 		for side: float in [-1.0, 1.0]:
@@ -42,6 +45,7 @@ func _on_loot_total(total: int, quota: int) -> void:
 
 ## Hedef beklenmeden yola çıkar: farlar yanar, egzoz arkada ince bir iz bırakır.
 func drive() -> void:
+	_driving = true
 	_engine.show()
 	_smoke.amount = 40
 	_smoke.lifetime = 0.8

@@ -15,6 +15,7 @@ const TALLEST := 4.4       # m, hücreye bundan uzunu sığmaz; dev bu boyda gö
 const KEYS := Vector3(-2.72, 2.35, 0.40)
 const REACH_EVERY := 2.6   # sn
 const OWNER_AT := Vector3(1.0, 0.0, 1.9)
+const HA_HA := Vector3(0.0, 2.0, 0.0)             # sahibin başının üstü
 const LAUGHS: Array[float] = [2.75, 4.25, 5.75]   # sn, sahibin kahkahaları
 const LEAVES := 7.4        # sn, sahip bu anda gider
 const STROLL := 1.1        # m/sn
@@ -175,6 +176,7 @@ func _play(delta: float) -> void:
 	if _laughed < LAUGHS.size() and time > LAUGHS[_laughed]:
 		_laughed += 1
 		_owner_view.clips.play(&"laugh")
+		MoodSign.laugh(_owner, HA_HA, HA_HA.y)
 		cue.emit(&"laugh")
 	var eyes := _owner_view.global_transform * _owner_view.rig.head_top(0.2)
 	_film()

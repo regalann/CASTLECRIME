@@ -6,12 +6,13 @@ extends FinaleStage
 
 const DRIVE := 9.5         # m/sn
 const RUSH := 12.0         # m/sn, duvara doğru
-const START := 8.5         # m, duvarın arkasından
+const QUIET := 0.4         # sn, duvara bakılan sessiz an; sonra motorun sesi gelir
+const START := 8.5 + RUSH * QUIET  # m, duvarın arkasından
 const NOSE := 2.3          # m, kamyonetin ortasından burnuna
 const GROUND := 0.05       # m, yolun üstü
 ## Çekimlerin başladığı anlar (sn): önden, sahibin yüzü, yandan, sahibin arkasından, sonra yolculuk.
-const SHOTS: Array[float] = [0.0, 2.1, 3.0, 4.6, 6.4]
-const THROW := 3.35        # sn
+const SHOTS: Array[float] = [0.0, 2.5, 3.4, 5.0, 6.8]
+const THROW := 3.75        # sn
 const RELEASE := THROW + 0.27  # sn, elin açıldığı an
 const FLIGHT := 0.40       # sn
 const HIT := RELEASE + FLIGHT
@@ -32,6 +33,8 @@ const GIANT := 3.2         # m, bundan uzunu tepeye oturmaz
 ## Koşanların kamyonete göre yerleri (x, z).
 const LATE: Array[Vector2] = [Vector2(-1.5, -4.9), Vector2(-0.55, -5.9), Vector2(-2.2, -6.6), Vector2(1.6, -4.4)]
 const GIANTS: Array[Vector2] = [Vector2(2.0, -5.4), Vector2(3.6, -0.8), Vector2(4.2, -9.0), Vector2(4.4, 3.2), Vector2(3.8, 6.6)]
+## Zaferde devler sonunda öne geçer; güneşe bakan kamera hepsini boydan görür.
+const GIANTS_LEAD: Array[Vector2] = [Vector2(6.4, 1.5), Vector2(-4.6, 10.0), Vector2(3.2, 19.0), Vector2(6.6, 6.5), Vector2(-5.0, 18.0)]
 const CATCH_UP := 1.3      # m, sahip düşünce geç kalanların ilki kamyonete bu kadar yaklaşır
 const HOP := Vector2(3.0, 3.6)   # m, devin duvardan atlayışı: duvardan uzaklığı ve yüksekliği
 ## Kovalayanların kamyonete göre yerleri (x, z). İlki yastığı yer, arkadakiler ona takılıp düşer.
@@ -40,6 +43,7 @@ const PILE: Array[float] = [0.0, 0.9, 0.5, 1.7, 1.3, 1.4, 2.8, 2.5, 2.0, 3.5]   
 const TUMBLE := Vector2(1.0, 0.75)   # m, ilkinin üstünden uçuşları: bu kadar gerisinde başlar, en çok bu kadar yükselir
 const LANTERNS := 3        # kalabalıkta bu kadarının feneri çevresini aydınlatır, yoksa hepsi birden göz alır
 const FIREWORKS := 0.75    # sn, iki havai fişeğin arası
+const UPROAR := 1.6        # sn, kalabalığın sesi bu anda yükselir
 const TOWARDS_SUN := 3.2   # sn, zaferde sonuç ekranı bu kadar geç gelir
 
 ## Kovalayan bir şato sahibi.
@@ -82,6 +86,8 @@ var _speed := RUSH
 var _before := 0.0         # kamyonetin önceki ve son fizik adımındaki z'si
 var _now := 0.0
 var _z := NAN              # gösterildiği yer
+var _started := false
+var _roared := false
 var _burst := false
 var _hit := false
 var _boom_in := 0.0        # sıradaki havai fişeğe kalan süre
@@ -220,6 +226,9 @@ func _step_chaser(chaser: Chaser, i: int, delta: float) -> void:
 func _step_giant(giant: Runner, i: int, delta: float) -> void:
 	if _clock < SHOTS[1] - 0.2 + i * 0.35:
 		return
+	if grand and _clock > SHOTS[3]:
+		giant.way = Vector3(GIANTS_LEAD[i].x, 0.0, GIANTS_LEAD[i].y)
+	giant.position.x = move_toward(giant.position.x, _x + giant.way.x, delta * 3.0)
 	giant.position.z = move_toward(giant.position.z, _now + giant.way.z + sin(_clock * 0.8 + i) * 0.4, delta * (DRIVE + 7.5))
 	var over := absf(giant.position.z - _gate) / HOP.x
 	giant.position.y = GROUND + HOP.y * (1.0 - over * over) if over < 1.0 else GROUND
@@ -240,6 +249,12 @@ func _play(delta: float) -> void:
 	_film()
 
 func _act() -> void:
+	if not _started and time > QUIET:
+		_started = true
+		cue.emit(&"drive")
+	if grand and not _roared and time > UPROAR:
+		_roared = true
+		cue.emit(&"crowd")
 	var head := _head(0.2)
 	for chaser in _chasers:
 		if chaser.fallen and not chaser.dazed and chaser.is_grounded():
@@ -258,7 +273,7 @@ func _act() -> void:
 			rider.target = head
 		if reaching:
 			rider.clips.hold(&"give")   # geç kalana elini uzatır
-		elif rider.clips.is_idle() and time > 0.9 + i * 0.23 and (i > 0 or absf(time - THROW) > 0.9):
+		elif rider.clips.is_idle() and time > 1.3 + i * 0.23 and (i > 0 or absf(time - THROW) > 0.9):
 			rider.clips.play(&"laugh" if (i + int(time)) % 3 else &"cheer")
 	for i in _giants.size():
 		if _giants[i].view.clips.is_idle() and time > SHOTS[-1] and int(time + i) % 7 == 0:
@@ -298,6 +313,8 @@ func _fly(delta: float) -> void:
 		_pillow.position = head + Vector3.BACK * 0.3
 		_pillow_speed = Vector3(1.5, 1.6, 2.4)
 		cue.emit(&"hit")
+		if _riders:
+			MoodSign.laugh(_van.rig, (_riders[0].get_parent() as Node3D).position + Vector3.UP * (0.3 + _riders[0].tall * 0.55), _riders[0].tall)
 	elif _pillow.position.y > 0.12:
 		# Yüzünden sekip yanına düşer.
 		_pillow_speed.y -= 9.8 * delta

@@ -28,6 +28,16 @@ var _bounce := 0.0
 var _covers := 0
 static var _letters: Dictionary[String, TextMesh] = {}
 
+## `tall` boyundaki birinin başından, `who` düğümüne göre `at` noktasından bir kez "HA HA" yükselir; kendini siler.
+static func laugh(who: Node3D, at: Vector3, tall: float) -> void:
+	var mark := MoodSign.new()
+	mark.name = "Laugh"
+	mark.mood = Mood.LAUGH
+	mark.size = clampf(tall * 0.15, 0.16, 0.7)
+	mark.position = at
+	who.add_child(mark)
+	who.get_tree().create_timer(LAUGH_TIME * 2.0).timeout.connect(mark.queue_free)
+
 func _ready() -> void:
 	_symbol = MeshInstance3D.new()
 	_symbol.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -59,7 +69,6 @@ func _show() -> void:
 		Mood.HAPPY: _stream = _rising(Particles.heart_mesh(size * 0.32), 4, 1.6, 0.5)
 		Mood.SCARED: _stream = _drops()
 		Mood.LAUGH:
-			# Bir kez güler, işareti takan kaldırır.
 			_stream = _rising(_letter("HA"), 4, LAUGH_TIME, 1.3, 30.0)
 			_stream.one_shot = true
 	if _symbol.visible:

@@ -239,13 +239,7 @@ func _laugh(peer_id: int) -> void:
 	var who := body(peer_id)
 	if who == null or who.has_node(^"Laugh") or who.find_children("*", "DizzyStars", true, false):
 		return
-	var mark := MoodSign.new()
-	mark.name = "Laugh"
-	mark.mood = MoodSign.Mood.LAUGH
-	mark.size = clampf(_height(who) * 0.15, 0.16, 0.7)
-	mark.position.y = _height(who) + HEAD_GAP
-	who.add_child(mark)
-	get_tree().create_timer(MoodSign.LAUGH_TIME * 2.0).timeout.connect(mark.queue_free)
+	MoodSign.laugh(who, Vector3.UP * (_height(who) + HEAD_GAP), _height(who))
 
 ## Çarpma anının parlaması ve `time` saniye başında dönen yıldızlar.
 func daze(who: Node3D, time: float) -> DizzyStars:
