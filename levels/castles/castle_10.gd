@@ -165,7 +165,6 @@ func _north() -> void:
 	owner_bed(against(&"furniture/bed_double_b", &"bedroom", Wall.W, 3.0))
 	tool(&"key", against(&"furniture/cabinet_small", &"bedroom", Wall.W, 5.4))
 	shelf_loot(&"necklace", &"bedroom", Wall.N, 6.0, 2.40)
-	shelf_loot(&"jewelry_box", &"bedroom", Wall.N, 10.8, 2.65)
 	hide(&"wardrobe", &"bedroom", Wall.S, 12.6)
 	hide(&"curtain", &"bedroom", Wall.N, 13.4)
 	place(&"furniture/rug_oval_a", &"bedroom", 7.4, 4.0)
@@ -229,7 +228,7 @@ func _west() -> void:
 	torch(&"forge", Wall.E, 4.6)
 
 	hide(&"wardrobe", &"guard", Wall.W, 3.0)
-	loot(&"coin_stack_small", against(&"furniture/table_small", &"guard", Wall.N, 5.6))
+	loot(&"dagger", against(&"furniture/table_small", &"guard", Wall.N, 5.6))
 	torch(&"guard", Wall.W, 5.4)
 	against(&"furniture/stool_rustic", &"dungeon", Wall.S, 0.9)
 	jail(&"dungeon", 2.2, 2.4, 180)
@@ -242,7 +241,6 @@ func _east() -> void:
 		place(&"furniture/chair_a", &"banquet", x, 8.4, 180)
 	shelf_loot(&"goblet_gold", &"banquet", Wall.E, 4.0, 2.40)
 	wall_loot(&"painting_portrait", &"banquet", Wall.E, 9.0, 2.40)
-	shelf_loot(&"silver_jug", &"banquet", Wall.S, 6.0, 2.20)
 	hide(&"curtain", &"banquet", Wall.N, 9.4)
 	hide(&"wardrobe", &"banquet", Wall.S, 13.6)
 	torch(&"banquet", Wall.S, 4.4)
@@ -266,7 +264,7 @@ func _east() -> void:
 	torch(&"feed_store", Wall.W, 8.0)
 
 	hide(&"bed", &"guest", Wall.E, 4.0)
-	loot(&"hand_mirror", against(&"furniture/cabinet_small", &"guest", Wall.S, 6.0))
+	against(&"furniture/cabinet_small", &"guest", Wall.S, 6.0)
 	shelf_loot(&"mantel_clock", &"guest", Wall.N, 6.0, 2.40)
 	hide(&"wardrobe", &"guest", Wall.S, 13.4)
 	place(&"furniture/rug_oval_a", &"guest", 8.0, 4.2)
@@ -294,13 +292,12 @@ func _balconies() -> void:
 	for x: float in [6.0, 14.0, 26.0, 40.0]:
 		torch(&"north_balcony", Wall.N, x)
 	hide(&"wardrobe", &"west_balcony", Wall.N, 10.4)
-	wall_loot(&"painting_landscape", &"west_balcony", Wall.W, 10.0, 2.30)
+	wall_loot(&"painting_landscape", &"west_balcony", Wall.W, 10.0, 2.40)
 	torch(&"west_balcony", Wall.N, 8.6)
 	hide(&"curtain", &"east_balcony", Wall.E, 14.0)
 	hide(&"curtain", &"south_balcony", Wall.S, 10.4)
 	hide(&"chest", &"south_balcony", Wall.S, 52.0)
 	shelf_loot(&"mantel_clock", &"south_balcony", Wall.S, 4.0, 2.40)
-	loot(&"coin_stack_small", against(&"furniture/pedestal", &"south_balcony", Wall.E, 2.0))
 	for x: float in [7.0, 13.0, 47.0, 56.0]:
 		torch(&"south_balcony", Wall.S, x)
 
@@ -310,14 +307,12 @@ func _upper_rooms() -> void:
 	place(&"decor/hay_bale", &"hatchery", 5.0, 3.0, 25)
 	place(&"decor/hay_bale", &"hatchery", 11.4, 3.2, -30)
 	shelf_loot(&"egg_golden", &"hatchery", Wall.N, 3.4, 2.65)
-	shelf_loot(&"jewel_egg", &"hatchery", Wall.S, 11.0, 2.40)
 	hide(&"wardrobe", &"hatchery", Wall.W, 4.4)
 	hide(&"curtain", &"hatchery", Wall.N, 13.0)
 	torch(&"hatchery", Wall.S, 8.8)
 	torch(&"hatchery", Wall.W, 6.6)
 
 	shelf_loot(&"golden_mask", &"trophies", Wall.W, 4.0, 2.65)
-	shelf_loot(&"dagger", &"trophies", Wall.N, 8.0, 2.40)
 	against(&"furniture/armor_stand", &"trophies", Wall.S, 2.0)
 	for x: float in [3.0, 10.6]:
 		against(&"props/banner_shield_red", &"trophies", Wall.N, x)
@@ -338,7 +333,6 @@ func _upper_rooms() -> void:
 	torch(&"music", Wall.N, 3.6)
 
 	shelf_loot(&"gem_sapphire", &"tower", Wall.N, 6.4, 2.65)
-	shelf_loot(&"crown", &"tower", Wall.E, 5.0, 2.65)
 	loot(&"coin_pouch", place(&"furniture/table_rustic_small", &"tower", 8.4, 7.0))
 	place(&"furniture/stool_rustic", &"tower", 7.4, 7.0)
 	hide(&"wardrobe", &"tower", Wall.N, 11.0)
