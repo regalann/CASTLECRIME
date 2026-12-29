@@ -151,6 +151,33 @@ func test_arrival_scene_hides_the_hud() -> void:
 	check("sonra Esc duraklatır", ui.pause.visible)
 
 
+## Yolun sahnesi açıksa arayüz yalnızca nereye gidildiğini yazar. Sahne haberi arayüzden önce de duyabilir, sonra da.
+func test_travel_text_sits_on_the_road_scene() -> void:
+	var finale := _finale()
+	for finale_first: bool in [true, false]:
+		finale.hide()
+		session.host("Mert")
+		ui.hideout = true
+		EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 3)
+		if finale_first:
+			finale.show()
+		EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 3)
+		finale.show()
+		equal("yolda başka ekran yok", _shown(), [] as Array[Control])
+		check("yazılar açık", ui.travel.visible and ui.travel.over_scene)
+		check("ekip ve kamyonet iki kez çizilmez", not ui.travel.crew.visible and not ui.travel._van.visible)
+		await frames(2)
+		check("tuş yolu geçmez", not ui._in_film and finale.left > 0.0)
+		if finale_first:
+			finale.hide()
+		EventBus.phase_changed.emit(EventBus.Phase.HEIST, 3)
+		finale.hide()
+		check("şatoda yazı gider", not ui.travel.visible and not ui.castle_card.visible)
+		equal("göstergeler gelir", _shown(), [ui.hud] as Array[Control])
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 3)
+	check("sahne yoksa yol çizilir", not ui.travel.over_scene and ui.travel.crew.visible and ui.travel._van.visible)
+
+
 func test_toasts_stay_off_the_arrival_scene() -> void:
 	var finale := _finale()
 	session.host("Mert")

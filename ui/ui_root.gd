@@ -180,7 +180,7 @@ func _process(delta: float) -> void:
 		_play_results()
 
 
-## Varış filmi açılınca ve bitince. Film düğümü odayla birlikte kurulur, o yüzden evre değişirken aranır.
+## Yol sahnesi ve varış filmi açılınca, bitince. Film düğümü odayla birlikte kurulur, o yüzden evre değişirken aranır.
 func _watch_finale() -> void:
 	var finale := _finale()
 	if finale and not finale.visibility_changed.is_connected(_show_screen):
@@ -215,6 +215,8 @@ func _show_screen() -> void:
 	hud.in_hideout = _in_hideout()
 	hud.set_paused(_paused)
 	if _travelling():
+		var road := _finale()
+		travel.over_scene = road != null and road.visible
 		travel.play(_day)
 	else:
 		travel.stop()
