@@ -85,5 +85,8 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | `de875cc` + PR 151 | `--keys`: iki gerçek oyun, menüden sıradaki şatonun lobisine kadar yalnızca klavye ve fareyle | 49 işin hepsi iki makinede de oldu. |
 | 29 Aralık | `635bd4c` | Bütün bir akşam, soygunların son sahneleriyle: oyunlar kapanmadan on iki gece, on şato, zafer, yeniden 1. ve 2. şato (`--nights=12 --wins`) | Kimse düşmedi, her gece temiz başladı, beş makine aynı. Son sahneler bellekte iz bırakmadı. |
 | 29 Aralık | `635bd4c` | Son sahne sürerken odaya biri girip tam o an güne geçilmesi; `--keys` 1. şatoda; 1, 2, 6 ve 10. şatoların son sahneleri resimle | Giren, sıradaki şatoda herkesle aynı şeyi gördü. Sahneler doğru. |
+| 29 Aralık | `2f8e851` | Şatoya varış sahnesi: 1, 6 ve 10. şatolar resimle, beş oyuncuyla, cüceler ve devlerle; `--keys` 1. şatoda; 9. şato `--rejoin --players=3 --nights=2` | Sahneler doğru, tuşla geçiliyor, bitince herkeste kapanıyor. |
+| 29 Aralık | `2f8e851` | Varış sahnesi sürerken odaya giren arkadaş: 1 ve 3. şatolar, `--rejoin --players=2 --nights=2` | Gireninki 3,9 sn sürdü, çünkü uyuyan sahip onda henüz kurulmamıştı. Sonunda herkes aynı şeyi gördü. |
+| 29 Aralık | `2f8e851` | On şatonun hepsi, Windows paketinden önce | Hata yok, beş makine aynı. En uzun kare 100 ms, iki şato yan yana oynarken. |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, internet üzerinden bağlantı, Steam, gerçek ekran kartı.
