@@ -73,7 +73,7 @@ const BAIT_DISTANCE := 0.75      # m, kabın ayağın önünde konduğu yer
 
 # Kapı ve zindan
 const DOOR_ARM := 1.7            # m
-const DOOR_ANGLE := 1.65         # radyan
+const DOOR_ANGLE := PI * 0.5     # radyan; fazlası kanadı köşedeki yan duvarın içine sokar
 const DOOR_SPEED := 5.0          # radyan/sn
 const CREATURE_DOOR_RANGE := 1.3 # m, kedi veya sahip bu kadar yaklaşınca kapı açılır
 const RESCUE_ARM := 1.6          # m, tutulan arkadaşa uzaklık
