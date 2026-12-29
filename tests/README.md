@@ -50,23 +50,23 @@ tests/trial.sh 3 --pranks # hep birbirlerini iter, kafalarına eşya atar, sakla
 tests/trial.sh 1 --nights=5 --time=20   # oyunlar kapanmadan beş gece üst üste
 tests/trial.sh 9 --nights=3 --dawn      # her gecenin süresi, herkes bir işin ortasındayken dolar
 tests/trial.sh 1 --nights=12 --wins --time=15   # bütün bir akşam: on şato, zafer ve yeniden 1. şato, 7 dakika
-tests/trial.sh --keys     # iki oyun, menüden başlayıp yalnızca klavye ve fareyle oynanır, bir dakika
+tests/trial.sh --keys     # iki oyun, menüden başlayıp yalnızca klavye ve fareyle oynanır, iki dakika
 tests/trial.sh 1 4 --talk          # soygun boyunca konuşurlar
 tests/trial.sh 1 --homes=2 --talk  # her oyun ayrı evde; odayı kuranın yüklemesi 2 Mbit/sn
-tests/trial.sh 1 --slow=20 --nights=2   # hepsi yavaş bilgisayarda: her yeni şatoyu çizerken 20 saniye donarlar
-tests/trial.sh 3 --hideout --nights=2   # üste gezer, alışveriş eder, yola çıkar, gece bitince döner
-tests/trial.sh --keys --homes      # arkadaş, odayı kuranın lobisinde yazan 26'lı adresi yazıp girer
+tests/trial.sh 1 --slow=20 --nights=2   # hepsi yavaş bilgisayarda: üssü ve her yeni şatoyu ilk kez çizerken 20 saniye donarlar
+tests/trial.sh 3 --hideout --nights=2   # soygundan önce üste gezer, alışveriş eder, kâğıt oynarlar
+tests/trial.sh --keys --homes      # arkadaş, odayı kuranın ekranında yazan 26'lı adresi yazıp girer
 ```
 
 Beş ayrı oyun aynı odaya girer ve kendi başına oynar: eşya toplar, arabaya taşır, boy verir, yakalanır, kapıları ve kolları kullanır. Başta biri 2,40 m'ye uzar: yüksek kollara o yetişir, ona boy veren de ince sesli kalır. Sahip uyanınca saklanır, nefesini tutar, dolabın kapağını yüzüne çarpar; elinde eşya varsa kafasına atar. Sonunda beş makinenin gördüğü karşılaştırılır: boylar, eşyalar, arabadaki para, kapılar, canlılar ve olayların sayısı. Fark, motor hatası, oyundan düşen veya duvarın içinde kalan oyuncu varsa deneme bozuktur. Kötü internet (`--bad-net`) ve kesinti (`--outage=8`) da denenir. `--rejoin` ile soygunun ortasında birinin oyunu birden kapanır; yeniden açıp döndüğünde herkesle aynı şeyi görmelidir. Odada yer varsa (`--players=3 --nights=2`) biri soygunun ortasında, biri de sonuç ekranında ilk kez gelir.
 
-`--keys` ötekilerin atladığı yolu dener: oda kurmak, adresi yazıp girmek, hazır demek, eşyayı nişan alıp almak, cep değiştirmek, arabaya yüklemek, koşmak, çömelmek, zıplamak, saklanmak, durdurmak, boy vermek, itmek ve şoför kapısından günü bitirmek. Hepsi gerçek tuş olaylarıyla, iki makinede ayrı ayrı.
+`--keys` ötekilerin atladığı yolu dener: oda kurmak, adresi yazıp girmek, üste tezgâhtan ve raftan almak, masaya oturup pişti oynamak, kamyonetle yola çıkmak, eşyayı nişan alıp almak, cep değiştirmek, arabaya yüklemek, koşmak, çömelmek, zıplamak, saklanmak, durdurmak, boy vermek, itmek, hareket çekmek ve şoför kapısından günü bitirmek. Hepsi gerçek tuş olaylarıyla, iki makinede ayrı ayrı.
 
 `--talk` ile herkes mikrofona konuşuyormuş gibi cümleler kurar, fısıldar, bağırır; sahip ve kedi bu sesi duyar. Sonunda herkes mikrofonunu ayarlardan kapatıp açar ve bağırır: ötekilerin hepsi onu duymalı, sustuğunda da kimsede "konuşuyor" görünmemelidir. Her denemenin sonunda odayı kuranın internetinden saniyede ne kadar geçtiği yazılır.
 
 `--homes` her oyunu ayrı bir ağa koyar (`tests/trial/homes.py`): evlerin hepsinde 192.168.1.x, aralarında Radmin'deki gibi 26 ile başlayan adresler, 20-28 ms gecikme, %0,5 kayıp ve dar bir yükleme hattı vardır. Linux, root ve `iproute2` ister. Windows'un güvenlik duvarını ve Radmin'in kendisini denemez.
 
-`--nights` ile bir gece kazanır, bir gece kaybederler (`--wins` ile hep kazanırlar). Her yeni gece temiz başlamalıdır: kimse saklı, tutsak, uzamış ya da kısalmış değildir, herkes yürüyebilir, eşyalar ve kapılar yerindedir. Aynı şatoya dönünce sahnedeki düğüm sayısı da artmış olmamalıdır; artıyorsa bir şey silinmiyordur ve uzun oyunda birikir.
+`--nights` ile bir gece kazanır, bir gece kaybederler (`--wins` ile hep kazanırlar). Her gece üsten başlar, bitince oraya dönülür (`--hideout` ile yola çıkmadan orada da gezerler). Her yeni gece temiz başlamalıdır: kimse saklı, tutsak, uzamış ya da kısalmış değildir, herkes yürüyebilir, eşyalar ve kapılar yerindedir. Üsse dönünce sahnedeki düğüm sayısı da artmış olmamalıdır; artıyorsa bir şey silinmiyordur ve uzun oyunda birikir.
 
 `tests/run.sh` bunu çalıştırmaz. Birden çok masanın işi birleşince ve paket çıkarmadan önce çalıştır; oyuncular rastgele oynadığı için her koşu başka yerlere bakar.
 

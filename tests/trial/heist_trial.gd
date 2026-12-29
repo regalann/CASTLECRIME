@@ -12,7 +12,7 @@ const SAME_PLACE := 0.5       # m
 const OUT_OF_REACH := 2.0     # m, yürünebilen yerden bu kadar uzaktaki şeye ulaşılamaz
 const LEFTOVERS := 20         # düğüm; o an çalan sesler yüzünden sayı biraz oynar
 const STUCK := 1.0            # m, bütün gece bundan az yürüyen yerine çakılmıştır
-const HIDEOUT_TIME := 15.0    # sn, üste gezip alışveriş ettikleri süre
+const HIDEOUT_TIME := 25.0    # sn, üste gezip alışveriş ettikleri ve kâğıt oynadıkları süre
 const SAVINGS := 3000         # üssün kasasında, her şeyden biraz alınsın diye
 const NAMES: Dictionary[StringName, String] = {
 	&"item_picked_up": "eşya alma", &"item_secured": "arabaya koyma", &"hide_entered": "saklanma",
@@ -31,7 +31,8 @@ var _friends: Dictionary[int, String] = {}   # kimlik -> ad
 var _newcomers: Array[int] = []              # bu gece sonradan girenler; önceki olayları görmediler
 var _pids: Dictionary[String, int] = {}      # ad -> süreç
 var _join_port := 0
-var _drawing := false                        # yalnızca --slow ile: yeni şato daha çizilmedi
+var _drawn: Array[int] = []                  # yalnızca --slow ile: bu makinenin daha önce çizdiği yerler
+var _drawing := false                        # şimdi yenisini çiziyor
 var _save := ""
 var _problems: Array[String] = []
 var _traffic: Array[Vector2] = []            # host'un bu gece her saniye yolladığı ve aldığı, Mbit
@@ -47,9 +48,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_player = HeistPlayer.open(get_tree())
 	if _options.has("--slow"):
-		EventBus.castle_ready.connect(_draw_new_castle)
-	if _options.has("--hideout"):
-		get_tree().node_added.connect(_open_hideout)
+		EventBus.castle_ready.connect(_draw_new_place)
 	if _options.has("--join"):
 		_be_a_friend()
 	else:
@@ -76,20 +75,17 @@ func _be_a_friend() -> void:
 	Net.identity = "%s-%s" % [_options["--name"], _options["--join"]]
 	Net.join(_options.get("--address", "127.0.0.1"), _options["--name"])
 
-## Oyunu ilk kez açan yavaş bilgisayar yeni bir şatoda önce bir an oynar, sonra onu ilk kez çizerken donar.
-func _draw_new_castle(_day: int) -> void:
+## Oyunu ilk kez açan yavaş bilgisayar, üssü ya da yeni bir şatoyu perdenin arkasında ilk kez çizerken donar.
+func _draw_new_place(day: int) -> void:
+	if day in _drawn:
+		return
+	_drawn.append(day)
 	_drawing = true
-	await _until(_player.is_in_castle, OPEN_LIMIT)
-	await _wait(1.0)
+	await get_tree().process_frame
 	OS.delay_msec(roundi(_options["--slow"].to_float() * 1000.0))
 	_drawing = false
 
-## Oyunda üs açılana kadar denemede açılır.
-func _open_hideout(node: Node) -> void:
-	if node is CastleLoader:
-		(node as CastleLoader).hideout_scene = CastleList.HIDEOUT
-
-func is_in_lobby() -> bool:
+func is_in_hideout() -> bool:
 	return not _drawing and _player.is_in_castle() and _player.phase == EventBus.Phase.LOBBY
 
 func is_at_results() -> bool:
@@ -119,6 +115,9 @@ func report() -> Dictionary:
 
 func leftovers() -> Array[String]:
 	return _player.leftovers()
+
+func stuck_bodies() -> Array[String]:
+	return _player.stuck_bodies()
 
 ## Cepteki eşyaların resimleri bir kez çizilip saklanır, sayılmaz.
 func node_count() -> int:
@@ -157,7 +156,7 @@ func _open_room(day: int) -> bool:
 	_player.day = day
 	var port := NetTestLink.free_port()
 	_save = "user://heist_trial_%d.json" % port
-	SaveStore.new(_save).write({ "day": day, "run_total": 0, "best_day": day, "hideout": { "money": SAVINGS } })
+	SaveStore.new(_save).write({ "day": day, "run_total": 0, "best_day": day, "hideout": _savings(day) })
 	_player.main.save_path = _save
 	Net.transport = EnetTransport.new(port)
 	if Net.host(HOST_NAME) != OK:
@@ -182,15 +181,24 @@ func _open_room(day: int) -> bool:
 	for id: int in Net.players:
 		if id != Net.my_id():
 			_friends[id] = Net.players[id].name
-	return await _everyone(&"is_in_lobby", OPEN_LIMIT) or _fail("şato herkeste kurulmadı")
+	return await _everyone(&"is_in_hideout", OPEN_LIMIT) or _fail("üs herkeste kurulmadı")
+
+## O güne kadar gelmiş bir ekibin üssü: kasada para, geçtiği şatolardan getirdiği ve kapıların istediği her şey.
+static func _savings(day: int) -> Dictionary:
+	var chains := {}
+	for door in HideoutCatalog.ENTRY:
+		for tag: StringName in HideoutCatalog.ENTRY[door]:
+			if door <= day and HideoutCatalog.UPGRADES.has(tag):
+				chains[tag] = 1
+	return { "money": SAVINGS, "upgrades": chains,
+			"treasures": HideoutCatalog.TREASURES.keys().filter(func(tag: StringName) -> bool: return HideoutCatalog.TREASURES[tag] < day) }
 
 func _start_game(friend: String) -> void:
 	var command: Array[String] = [OS.get_executable_path(), "--headless", "--max-fps", "60", "--path",
 			ProjectSettings.globalize_path("res://"), scene_file_path, "--",
 			"--join=%d" % _join_port, "--name=" + friend]
-	for shared: String in ["--slow", "--hideout"]:
-		if _options.has(shared):
-			command.append("%s=%s" % [shared, _options[shared]])
+	if _options.has("--slow"):
+		command.append("--slow=" + _options["--slow"])
 	if _options.has("--homes"):
 		command.append("--address=" + NetAddress.away())
 		command = (["ip", "netns", "exec", "ev%d" % (FRIENDS.find(friend) + 2)] as Array[String]) + command
@@ -232,12 +240,15 @@ func _let_in(friend: String, seconds: float, mischief: float) -> void:
 	await _compare_with(id, "girdiğinde ")
 	_link.ask(id, &"play", [seconds, 0, 0, mischief, _options.has("--talk")])
 
-## Kazanılan gece hedef tutar ve gün biter, sıradaki şatoya geçilir; kaybedilende süre dolar, bölümün başına
-## dönülür. Herkes yeni şatoya geceden bir şey taşımadan başlamalıdır.
+## Kazanılan gece hedef tutar ve gün biter, sıradaki şato açılır; kaybedilende süre dolar, aynı şato kalır. İkisinde
+## de üsse dönülür. Herkes oraya geceden bir şey taşımadan varmalıdır.
 func _go_to_next_night(won: bool) -> bool:
-	var director: GameDirector = _player.main.world.get_node(^"Director")
+	var director := _director()
 	if director.state.phase == EventBus.Phase.HEIST:
 		if won:
+			for item in _player._hub().items.all():  # sonraki şatoların kapısı bunları ister
+				if item.is_treasure():
+					EventBus.hideout_treasure_secured.emit(item.tag)
 			director.state.total = director.state.quota()
 			EventBus.phase_advance_requested.emit()
 		else:
@@ -246,17 +257,17 @@ func _go_to_next_night(won: bool) -> bool:
 	if not await _everyone(&"is_at_results", 15.0):
 		return _fail("sonuç ekranı herkeste açılmadı")
 	if _options.has("--rejoin") and _pids.size() < FRIENDS.size():
-		await _join_late(FRIENDS[_pids.size()])  # tam güne geçilirken giren de sıradaki şatoda olmalı
+		await _join_late(FRIENDS[_pids.size()])  # tam gece biterken giren de üsse varmalı
 	else:
 		# Kazanılan gecenin son sahnesi sonuna kadar izlenir, kaybedileninki yarıda kalır.
 		await _until(func() -> bool: return not won or _player.main.ui.results.visible, FILM_LIMIT)
 		await _wait(1.0)
 	EventBus.phase_advance_requested.emit()
 	if _options.has("--outage"):
-		await _wait(0.05 if _player.day % 2 else 0.4)  # haber yoldayken ya da şato kurulurken
+		await _wait(0.05 if _player.day % 2 else 0.4)  # haber yoldayken ya da üs kurulurken
 		await _cut_network()
-	if not await _everyone(&"is_in_lobby", OPEN_LIMIT):
-		return _fail("sıradaki şato herkeste kurulmadı")
+	if not await _everyone(&"is_in_hideout", OPEN_LIMIT):
+		return _fail("gece bitince herkes üsse dönemedi")
 	await _forget_everywhere()
 	await _compare()
 	await _check_fresh_start(report())
@@ -289,6 +300,15 @@ func _check_fresh_start(start: Dictionary) -> void:
 	if start["eşya"] or start["kapı ve kol"]:
 		_fail("yeni gece temiz başlamadı: %s %s" % [start["eşya"], start["kapı ve kol"]])
 
+## Üste boy verenler, masada oturanlar da soyguna herkes gibi başlar.
+func _check_arrival() -> void:
+	for id: int in [Net.my_id()] + _friends.keys():
+		if absf(Net.height_of(id) - Tuning.HEIGHT_BASE) > 0.001:
+			_fail("%s soyguna %.2f m boyla başladı" % [Net.players[id].name, Net.height_of(id)])
+		var stuck: Array = stuck_bodies() if id == Net.my_id() else await _link.ask(id, &"stuck_bodies")
+		for what: String in stuck:
+			_fail("soygun başlarken %s böyle görüyor: %s" % [Net.players[id].name, what])
+
 func _fail(what: String) -> bool:
 	_problems.append("%d. gün: %s" % [_player.day, what])
 	return false
@@ -305,10 +325,8 @@ func _everyone(question: StringName, seconds: float) -> bool:
 		await _wait(0.2)
 	return false
 
-## Üste gezer, haritaya, tezgâha, rafa dokunurlar; sonra gecenin şatosu seçilir. Üs yoksa hiçbir şey yapmaz.
-func _visit_hideout(day: int) -> void:
-	if not _player._hub().in_hideout():
-		return
+## Üste gezer, haritaya, tezgâha, rafa dokunur, kâğıt oynarlar; sonra gecenin şatosu seçilir.
+func _tour_hideout(day: int) -> void:
 	for id in _friends:
 		_link.ask(id, &"play", [HIDEOUT_TIME, 0, 0, 0.3, _options.has("--talk")])
 	play(HIDEOUT_TIME, 0, 0, 0.3, _options.has("--talk"))
@@ -317,22 +335,38 @@ func _visit_hideout(day: int) -> void:
 	EventBus.hideout_castle_requested.emit(day)
 	await _wait(REST)
 	await _compare()
+	_check_rules(report())
 	var state := _player._hub().stations.state
 	print("ÜS: %s. Kasada %d, geliştirmeler %s, aletler %s, gecenin şatosu %d." % [_list_used(await _summaries()),
 			state.money, state.upgrades, state.tools, state.castle])
 
+## Özel eşyalar önceki gecelerden geldi; sıradaki şatonun kapısı başka bir şey istiyorsa tezgâhtan alınır.
+func _unlock_castle() -> void:
+	var state := _director().state
+	var missing := state.needs()
+	if missing:
+		for tag: StringName in missing:
+			EventBus.hideout_upgrade_requested.emit(tag)
+		EventBus.hideout_castle_requested.emit(state.best_day)
+
+func _director() -> GameDirector:
+	return _player.main.world.get_node(^"Director")
+
 func _play(seconds: float, wins: bool, night: int) -> bool:
-	await _visit_hideout(_player.day)
-	var travels := _player._hub().in_hideout()
+	if _options.has("--hideout"):
+		await _tour_hideout(_player.day)
+	_unlock_castle()
 	await _forget_everywhere()
 	EventBus.phase_advance_requested.emit()
 	if _options.has("--rejoin") and night > 0 and _pids.size() < FRIENDS.size():
 		await _join_late(FRIENDS[_pids.size()])  # yolda ya da varış sahnesi sürerken giren
-	# Donmanın hemen ardından kaybolan haberi ENet 20 saniyeye kadar yeniden yollamayabilir.
-	if not await _everyone(&"is_heist_open", OPEN_LIMIT if travels or _options.has("--slow") else 15.0):
+	if _options.has("--outage") and night > 0:
+		await _wait(0.05 if night % 2 else 0.4)  # haber yoldayken ya da şato kurulurken
+		await _cut_network()
+	if not await _everyone(&"is_heist_open", OPEN_LIMIT):
 		return _fail("soygun herkeste başlamadı")
-	if travels:
-		await _forget_everywhere()  # şatoyu geç kuran, canlıların son hâlini bir kez daha duyar
+	await _check_arrival()
+	await _forget_everywhere()  # şatoyu geç kuran, canlıların son hâlini bir kez daha duyar
 	var giant := Net.my_id() if _options.has("--giant") else 0
 	var tall: int = _friends.keys()[0]
 	var mischief := 0.8 if _options.has("--pranks") else 0.15
@@ -341,7 +375,7 @@ func _play(seconds: float, wins: bool, night: int) -> bool:
 	play(seconds, giant, tall, mischief, _options.has("--talk"))
 	_watch_traffic()
 	if _options.has("--dawn"):
-		var state := (_player.main.world.get_node(^"Director") as GameDirector).state
+		var state := _director().state
 		state.time_left = seconds * 0.6
 		if wins:
 			state.total = state.quota()
@@ -396,7 +430,7 @@ func _compare() -> void:
 
 func _compare_with(id: int, when := "") -> void:
 	var found: Array[String] = []
-	for i in TRIES:
+	for i in TRIES * 3 if when else TRIES:  # soygun sürerken ötekiler koşar ve konuşur, denk gelmesi uzun sürer
 		var here := report()
 		var there: Variant = await _link.ask(id, &"report")
 		if id in _newcomers:
@@ -416,7 +450,7 @@ func _check_rules(here: Dictionary) -> void:
 	for id: int in here["oyuncu"]:
 		var body: PlayerBody = _player.main.world.players.bodies[id]
 		total += here["oyuncu"][id]["boy"]
-		if not here["oyuncu"][id]["saklı"] and _is_inside_wall(body):
+		if not here["oyuncu"][id]["saklı"] and not here["oyuncu"][id]["oturuyor"] and _is_inside_wall(body):
 			_fail("%s duvarın içinde kaldı: %s" % [Net.players[id].name, body.global_position])
 		if _way_out(body.global_position) > OUT_OF_REACH:
 			_fail("%s şatonun dışına çıktı: %s" % [Net.players[id].name, body.global_position])

@@ -1,6 +1,6 @@
 extends Node
-## Tuş denemesi: iki gerçek oyun, menüden sıradaki şatonun lobisine kadar yalnızca klavye ve fare olaylarıyla oynar.
-## tests/trial.sh --keys çalıştırır. heist_trial.gd istekleri doğrudan yapar; menüleri, tuş düzenini, nişanı ve
+## Tuş denemesi: iki gerçek oyun, menüden başlayıp üsse, oradan şatoya gidip üsse dönene kadar yalnızca klavye ve
+## fare olaylarıyla oynar. tests/trial.sh --keys çalıştırır. heist_trial.gd istekleri doğrudan yapar; menüleri, tuş düzenini, nişanı ve
 ## ipuçlarını burası dener. Her iş iki makinede de yapılır, çünkü istemcinin isteği başka yoldan gider.
 
 const LOAD_LIMIT := 60.0      # sn, oyunun açılıp şatoyu kurması
@@ -10,6 +10,10 @@ const STUCK_AFTER := 1.2      # sn
 const CORNER := 0.5           # m
 const STEP_CLOSER := 2.0      # m; yolun bittiği yerden bu kadar uzaktakine sokularak yetişilir
 const RESULT_LIMIT := 20.0    # sn, soygunun sonu sahnesiyle birlikte
+const TURN_LIMIT := 40.0      # sn, kâğıt masasında sıranın gelmesi
+const SAVINGS := 1000         # üssün kasasında; tezgâhtan bir şey alınabilsin
+const UPGRADE := &"felt_soles"
+const TOOL := &"cloth"
 const MILK := 1000            # interact/item_world.gd: bundan sonraki numaralar ganimet değildir
 
 var _main: GameMain
@@ -20,6 +24,7 @@ var _quota := 0
 var _day := 0
 var _pid := 0
 var _done := false
+var _may_leave := false          # arkadaş yola çıkabilir
 var _steps := 0
 var _problems: Array[String] = []
 var _errors := ErrorCatcher.new()
@@ -33,7 +38,7 @@ func _ready() -> void:
 	OS.add_logger(_errors)
 	_link = NetTestLink.open(get_tree(), self)
 	await get_tree().process_frame
-	for event: StringName in [&"height_flow_started", &"height_flow_stopped", &"player_shoved", &"humming_changed"]:
+	for event: StringName in [&"height_flow_started", &"height_flow_stopped", &"player_shoved", &"humming_changed", &"player_emoted"]:
 		EventBus.connect(event, func(..._args: Array) -> void: _seen[event] = _seen.get(event, 0) + 1)
 	EventBus.interact_target_changed.connect(
 			func(action: StringName, _subject: StringName, _value: int, blocker: StringName, _height: float) -> void:
@@ -55,17 +60,20 @@ func _exit_tree() -> void:
 func _hold_trial(day: int, homes: bool) -> void:
 	var port := NetConfig.DEFAULT_PORT if homes else NetTestLink.free_port()
 	_main.save_path = "user://key_trial_%d.json" % port
-	SaveStore.new(_main.save_path).write({ "day": day, "run_total": 0, "best_day": day })
+	SaveStore.new(_main.save_path).write({ "day": day, "run_total": 0, "best_day": day, "hideout": { "money": SAVINGS } })
 	Net.transport = EnetTransport.new(port)
 	await _write_name("Ada")
 	await _choose(_main.ui.main_menu, &"MENU_HOST")
-	if await _check("oda kuruldu", is_in_lobby, LOAD_LIMIT):
+	if await _check("oda kuruldu, üs açıldı", is_in_hideout, LOAD_LIMIT):
+		var addresses := _main.ui.hud.address_row
+		await _check("arkadaşa okunacak adres ekranda", func() -> bool:
+			return addresses.is_visible_in_tree() and not (homes and addresses.addresses().is_empty()))
 		# Arkadaş başka bir evdedir: kendi ayarları, kendi kimliği.
 		OS.set_environment("XDG_DATA_HOME", OS.get_user_data_dir().path_join("friend"))
 		var command: Array[String] = [OS.get_executable_path(), "--headless", "--max-fps", "60", "--path",
 				ProjectSettings.globalize_path("res://"), scene_file_path, "--", "--keys", "--join=127.0.0.1:%d" % port]
 		if homes:
-			command[-1] = "--join=" + _main.ui.lobby.addresses().values()[-1]  # lobide "Uzaktakiler için adres"
+			command[-1] = "--join=" + addresses.addresses().values()[-1]  # "Uzaktakiler için adres"
 			command = (["ip", "netns", "exec", "ev2"] as Array[String]) + command
 		_pid = OS.create_process(command[0], command.slice(1))
 		if await _check("arkadaş adresi yazıp girdi", func() -> bool: return Net.players.size() == 2, LOAD_LIMIT):
@@ -82,12 +90,12 @@ func _hold_trial(day: int, homes: bool) -> void:
 
 func _play_together(day: int) -> void:
 	var friend: int = Net.players.keys().filter(func(id: int) -> bool: return id != Net.my_id())[0]
-	# Arkadaşın şatosu kurulurken başlat tuşu "daha hazır değil" der; oyuncu da yeniden basar.
-	for i in 30:
-		await _choose(_main.ui.lobby, &"MENU_START")
-		if await _until(is_heist_open, 1.0):
-			break
-	if not await _check("soygun başladı", is_heist_open):
+	await _shop()
+	await _throw_darts()
+	await _play_cards(0, friend)
+	await _until_there(friend, &"is_done")
+	await _link.ask(friend, &"leave_hideout")
+	if not await _check("arkadaş yola çıkardı, soygun başladı", is_heist_open, LOAD_LIMIT):
 		return
 	(_main.world.get_node(^"Creatures") as Creatures).active = false  # yakalanan oyuncu işini bitiremez
 	await _play_alone(0)
@@ -97,9 +105,10 @@ func _play_together(day: int) -> void:
 	await _check("sonuç ekranı açıldı", is_at_results, RESULT_LIMIT)
 	await _until_there(friend, &"is_at_results")
 	await _wait(1.0)  # ekran, açıldığı anda basılan tuşu saymaz
-	await _choose(_main.ui.results, &"MENU_NEXT_DAY")
-	await _check("sıradaki şatonun lobisi açıldı", func() -> bool: return is_in_lobby() and _day == day + 1, LOAD_LIMIT)
-	await _until_there(friend, &"is_in_lobby")
+	await _choose(_main.ui.results, &"MENU_HIDEOUT")
+	await _check("üsse dönüldü, haritada sıradaki şato açık",
+			func() -> bool: return is_in_hideout() and _day == day + 1 and _hub().stations.open == day + 1, LOAD_LIMIT)
+	await _until_there(friend, &"is_in_hideout")
 	var theirs: Variant = await _link.ask(friend, &"report")
 	if theirs is Array:
 		_steps += theirs[0]
@@ -115,12 +124,18 @@ func _be_the_friend(address: String) -> void:
 	await _choose(menu, &"MENU_JOIN")
 	await _check("adres kutusu yazmaya hazır", menu.address_edit.is_editing)
 	await _type(address)  # sondaki Enter bağlanır
-	await _check("odaya girdi", is_in_lobby, LOAD_LIMIT)
-	await _choose(_main.ui.lobby, &"MENU_READY")
+	if not await _check("odaya girdi, üs açıldı", is_in_hideout, LOAD_LIMIT):
+		return
 	var me: NetPlayer = Net.players[Net.my_id()]
 	await _check("adı görünüyor (%s)" % me.name, func() -> bool: return me.name == "Şükrü")
-	await _check("hazır görünüyor", func() -> bool: return Net.players[Net.my_id()].ready)
-	if await _check("soygun başladı", is_heist_open, LOAD_LIMIT):
+	await _pack_tools()
+	await _play_cards(1, Net.HOST_ID)
+	await _pause()
+	_done = true
+	await _until(func() -> bool: return _may_leave, LOAD_LIMIT)
+	_done = false
+	await _drive_away()
+	if await _check("yola çıkardı, soygun başladı", is_heist_open, LOAD_LIMIT):
 		await _play_alone(1)
 	_done = true
 
@@ -145,11 +160,14 @@ func _play_alone(turn: int) -> void:
 	await _hide(turn)
 	await _pause()
 
-func is_in_lobby() -> bool:
-	return _main.world != null and not _main.world.is_waiting() and _main.ui.lobby.visible
+func is_in_hideout() -> bool:
+	return _main.world != null and not _main.world.is_waiting() and _hub().is_open and _hub().in_hideout()
 
 func is_heist_open() -> bool:
-	return _main.world != null and _hub().is_open
+	return _main.world != null and not _main.world.is_waiting() and _hub().is_open and not _hub().in_hideout()
+
+func leave_hideout() -> void:
+	_may_leave = true
 
 func is_at_results() -> bool:
 	return _main.ui.results.visible
@@ -162,7 +180,88 @@ func report() -> Array:
 		_problems.append("motor hatası: " + error)
 	return [_steps, _problems]
 
+# --- Üste ---
+
+func _shop() -> void:
+	var stations := _hub().stations
+	var bench: BenchPiece = _find(func(thing: Interactable) -> bool: return thing is BenchPiece and thing.id == UPGRADE)
+	var price := HideoutCatalog.upgrade_price(UPGRADE, 0)
+	await _go_to(bench, InteractOffer.BUY)
+	await _tap(KEY_E, InteractTuning.BUY_TIME + 0.3)
+	await _check("E'yi basılı tutup tezgâhtan aldı",
+			func() -> bool: return stations.level(UPGRADE) == 1 and stations.money <= SAVINGS - price)
+
+	var hat := (Net.players[Net.my_id()].hat + 1) % ThiefView.HATS.size()
+	await _go_to(_find(func(thing: Interactable) -> bool: return thing is HatPiece and thing.hat == hat), InteractOffer.WEAR)
+	await _tap(KEY_E)
+	await _check("E ile askıdan şapka taktı", func() -> bool: return Net.players[Net.my_id()].hat == hat)
+
+func _throw_darts() -> void:
+	var darts := _hub().darts
+	await _walk(darts.to_global(Vector3(0.0, 0.0, darts._line + 0.5)), 0.3)
+	var bull := func() -> Vector3: return darts.global_position
+	await _look_for(bull, InteractOffer.TAKE)
+	await _tap(KEY_E)
+	await _check("E ile üç ok aldı", func() -> bool: return darts.thrower == Net.my_id() and darts.darts_left() == Darts.DARTS)
+	for i in Darts.DARTS:
+		await _aim(bull)
+		await _click(MOUSE_BUTTON_LEFT)
+		await _check("sol tık %d. oku attı" % (i + 1), func() -> bool: return darts.throws.size() == i + 1)
+		await _wait(Darts.REST + 0.1)
+	await _check("eli kara tahtaya yazıldı", func() -> bool: return darts.best.has(Net.my_id()) and darts.thrower == 0, 5.0)
+
+func _pack_tools() -> void:
+	var stations := _hub().stations
+	var rack: RackPiece = _find(func(thing: Interactable) -> bool: return thing is RackPiece and thing.tag == TOOL)
+	await _go_to(rack, InteractOffer.PACK)
+	await _tap(KEY_E)
+	await _check("E ile raftan alet aldı", func() -> bool: return stations.tools == [TOOL])
+	var packed: PackedPiece = _find(func(thing: Interactable) -> bool: return thing is PackedPiece and thing.index == 0)
+	await _go_to(packed, InteractOffer.PUT_BACK)
+	await _tap(KEY_E)
+	await _check("E ile geri koydu", func() -> bool: return stations.tools.is_empty())
+
+## Yan yana oturup pişti oynarlar, ikisi de birer kâğıt atınca kalkar.
+func _play_cards(chair: int, friend: int) -> void:
+	var seats := _hub().seats
+	var cards := _main.ui.hud.cards
+	var me := Net.my_id()
+	await _go_to(_hub().thing(StringName("seat:%d" % chair)), InteractOffer.SIT)
+	await _tap(KEY_E)
+	await _check("E ile masaya oturdu", func() -> bool: return seats.chair_of(me) == chair and cards.is_visible_in_tree())
+	await _check("arkadaşı da oturdu", func() -> bool: return seats.is_seated(friend), LOAD_LIMIT)
+	if chair == 0:
+		await _wait(1.0)
+		await _click_card(cards)
+	await _check("tıklayınca oyun başladı", cards.is_playing, ANSWER_LIMIT + 2.0)
+	if await _check("kâğıtta sıra geldi", cards.my_turn, TURN_LIMIT):
+		var before := cards.choices().size()
+		await _click_card(cards)
+		await _check("tıkladığı kâğıdı attı", func() -> bool: return cards.table.view.counts[cards.table.view.me] == before - 1)
+	await _wait(1.0)
+	await _tap(KEY_E)
+	await _check("E ile masadan kalktı", func() -> bool: return not seats.is_seated(me) and _me()._can_move())
+
+## İlk seçeneğe ya da eldeki ilk kâğıda tıklar.
+func _click_card(cards: CardScreen) -> void:
+	if cards.rects():
+		await _click(MOUSE_BUTTON_LEFT, 0.07, cards.get_global_transform_with_canvas() * cards.rects()[0].get_center())
+
+func _drive_away() -> void:
+	await _go_to(_hub().thing(&"van_door"), InteractOffer.DEPART)
+	await _tap(KEY_E, InteractTuning.END_DAY_TIME + 0.3)
+
 # --- İşler ---
+
+func _find(fits: Callable) -> Interactable:
+	return _hub()._things.values().filter(fits)[0]
+
+## Yanına yürüyüp ipucu çıkana kadar bakar.
+func _go_to(thing: Interactable, action: StringName) -> void:
+	await _walk(thing.global_position)
+	await _look_for(func() -> Vector3:
+		var offer := thing.offer(_me(), 5.0)
+		return offer.aim_at if offer else thing.global_position + Vector3.UP * 0.3, action)
 
 func _nearest_item(turn: int) -> GameItem:
 	var best: GameItem = null
@@ -219,6 +318,9 @@ func _move_about() -> void:
 	_key(KEY_H, true)
 	await _check("H ile mırıldandı", func() -> bool: return _seen.has(&"humming_changed"))
 	_key(KEY_H, false)
+	_seen.clear()
+	await _tap(KEY_T)
+	await _check("T ile hareket çekti", func() -> bool: return _seen.has(&"player_emoted"))
 
 func _hide(turn: int) -> void:
 	var spots: Array[Interactable] = _hub()._things.values().filter(
@@ -268,10 +370,8 @@ func _end_the_day() -> void:
 	var state := (_main.world.get_node(^"Director") as GameDirector).state
 	state.total = state.quota()
 	EventBus.loot_total_changed.emit(state.total, state.quota())
-	var door: VanDoor = _hub()._things.values().filter(func(thing: Interactable) -> bool: return thing is VanDoor)[0]
-	await _walk(door.global_position)
-	await _look_for(func() -> Vector3: return door.offer(_me(), 5.0).aim_at, InteractOffer.END_DAY)
-	await _tap(KEY_E, door.offer(_me(), 5.0).hold_time + 0.3)
+	await _go_to(_hub().thing(&"van_door"), InteractOffer.END_DAY)
+	await _tap(KEY_E, InteractTuning.END_DAY_TIME + 0.3)
 
 # --- Klavye ve fare ---
 
