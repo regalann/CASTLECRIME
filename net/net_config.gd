@@ -31,6 +31,7 @@ const SPEED_TOLERANCE := 1.25        # izin verilen hız = koşma hızı x boy �
 const PUSH_REACH := 3.0              # m, istemci bundan uzaktaki eşyayı itemez
 const SPEED_BUDGET_TIME := 1.0       # sn, takılan bağlantının biriktirebileceği hareket
 const MAX_RISE_SPEED := 8.0          # m/sn
+const LANDING_ROOM := 0.8            # m, ışınlanınca arkadaşının içine düşen en çok bu kadar itilir (iki devin yarıçapları toplamı)
 const PUSH_FADE := 4.0               # m/sn², rüzgâr dinince payı bu hızla azalır
 
 # Kanallar: biri tıkanınca öteki beklemesin. 0 oturum ve olaylar içindir.

@@ -19,7 +19,9 @@ func test_five_players_move_and_items() -> void:
 	Engine.max_fps = 25
 	const RUN_TIME := 6.0
 	link.ask(a, &"run", [Vector2(0, 1), RUN_TIME])
-	await _wait(0.8)
+	# Emir kötü ağda kaybolup bir saniye geç varabilir; ölçüm koşu başlayınca başlar.
+	check("koşu başladı", await _until(func() -> bool: return spawner.bodies[a].global_position.z > 1.0))
+	await _wait(0.5)
 	# Üç paketin art arda kaybolduğu saniyede sıçrama kaçınılmazdır; ortanca, olağan görüntüyü ölçer.
 	var jumps: Array[float] = []
 	for i in 3:
@@ -140,6 +142,41 @@ func test_packets_after_freeze() -> void:
 		var got: Variant = await link.ask(id, &"count_moves", [1, 2.0])
 		var expected := NetConfig.MOVE_SEND_RATE * 2.0
 		check("%s donduktan sonra paketlerin çoğunu aldı: %s / %d" % [entry[0], got, expected], got != null and got > expected * 0.8)
+
+## Yer değiştiren iki oyuncudan biri, öteki daha gitmemişken konur; motor onu ilk adımda yarım metre dışarı iter.
+## Host bunu hile sanıp geri çekerse oyuncu titrer.
+func test_landing_where_a_friend_was() -> void:
+	Net.host("Host")
+	var a := await _join("Ada", port)
+	check("istemci girdi", a != 0)
+	if a == 0:
+		return
+	var placed: Array[int] = []
+	var count := func(id: int, _position: Vector3) -> void: placed.append(id)
+	Net.movement.teleported.connect(count)
+	for height: float in [Tuning.HEIGHT_BASE, Tuning.HEIGHT_TALL]:
+		for id: int in Net.players:
+			EventBus.height_changed.emit(id, height)
+		await _wait(1.2)
+		for friend_first: bool in [true, false]:
+			var here := Vector3(randf_range(40.0, 60.0), 0.0, 40.0)
+			Net.movement.teleport(1, here)
+			await _wait(0.4)
+			placed.clear()
+			for id: int in ([1, a] if friend_first else [a, 1]):
+				Net.movement.teleport(id, here if id == a else here + Vector3(5, 0, 0))
+			await _wait(0.6)
+			equal("%.2f m boyunda konan geri çekilmez (arkadaşı %s)" % [height, "önce gitti" if friend_first else "sonra gitti"],
+					placed.count(a), 1)
+	Net.movement.teleported.disconnect(count)
+
+	# O yarım metrelik pay yalnızca host koyunca verilir. Geri çekilene de verilse hile yapan onu her seferinde alırdı.
+	Net.movement.teleport(a, Vector3(40, 0, 60))
+	var began := Time.get_ticks_msec()
+	await link.ask(a, &"dash", [0.7, 2.5])
+	var most := Net.movement.max_speed(a) * (Time.get_ticks_msec() - began) / 1000.0 + NetConfig.LANDING_ROOM
+	var got := Net.movement.position_of(a).distance_to(Vector3(40, 0, 60))
+	check("hızlı atlayan, koşandan uzağa gidemez: %.1f / %.1f m" % [got, most], got > 5.0 and got <= most)
 
 ## Rüzgârı arkasına alan, tek başına koşanın sınırını aşar; esinti iki makinede aynı anda başlayıp bitmez.
 ## Süreye değil sonuca bakar: komutlar kötü ağda geç ulaşır, yavaş makinede oyun ağır akar.

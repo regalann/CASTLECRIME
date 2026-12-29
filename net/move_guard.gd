@@ -9,11 +9,13 @@ var _run_budget := 0.0
 var _rise_budget := 0.0
 var _started := false
 
+## Host oyuncuyu bir yere koydu. Orada bir arkadaşı duruyorsa motor onu ilk adımda dışarı iter; pay bunun içindir.
+## Geri çekilene bu pay verilmez: hile yapan, kendini geri çektire çektire onu biriktirirdi.
 func restart(position: Vector3, now: float) -> void:
 	_position = position
 	_time = now
-	_run_budget = 0.0
-	_rise_budget = 0.0
+	_run_budget = NetConfig.LANDING_ROOM
+	_rise_budget = NetConfig.LANDING_ROOM
 	_started = true
 
 ## Hareket kabul edilirse true. max_speed: yatay, m/sn. Düşme sınırlanmaz.
