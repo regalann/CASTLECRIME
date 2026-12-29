@@ -126,7 +126,7 @@ func test_heavier_item_stuns_longer() -> void:
 	near("tüy gibi", InteractRules.stun_time(0.2), InteractTuning.STUN_TIME, 0.001)
 	check("ağırlaştıkça uzar", InteractRules.stun_time(6.0) > InteractRules.stun_time(2.0))
 	near("en ağırı", InteractRules.stun_time(22.0), InteractTuning.STUN_TIME_HEAVY, 0.001)
-	var big := stage.large_item()
+	var big := stage.tool(&"grandfather_clock")
 	hub.items.take(1, big)
 	friend.teleport(me.global_position + EAST * 1.6)
 	await _seconds(0.2)
