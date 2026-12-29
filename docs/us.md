@@ -57,6 +57,8 @@ Aletler kullandıkça biter: süt 40, mısır 40, bisküvi 60, bez 60, balık 80
 
 **Giriş eşyaları.** [E] Dört şatonun kapısı eşya ister. Eşya önceki şatolardan birinde, hep en yüksekte durur, hedefe sayılmaz; hedefi tutan bir gecede arabaya konunca kalıcı olur (`HideoutCatalog.TREASURES`, `ENTRY`). Geçilmiş şatoya eşyasız da dönülür. Kapı kilitliyse haritada eksik eşyanın bulunduğu şato seçili gelir.
 
+Planda `LevelMarker.Kind.TREASURE` türünde bir noktadır: `tag` özel eşyanın adıdır, modeli `assets/loot/<tag>.glb`. Yüksekliği öteki eşyalar gibi kişi sayısıyla değişir, tek kişi de yetişir. Küçük eşya gibi cebe girer, değeri 0'dır. Üste zaten olan (`hideout_changed`, `treasures`) o gece konmaz.
+
 Kuralları hazırdır ama kapalıdır: `GameDirector.entry_items`, eşyalar şatolara konunca açılır. Kar zinciri o zaman tezgâha eklenir.
 
 | Şato | İstediği | Nerede |
