@@ -6,6 +6,10 @@ extends Node
 signal started
 signal ended(reason_key: StringName)
 signal roster_changed
+signal door_changed
+
+## Oda kuranın modemindeki kapı. Açılırsa başka evdekiler ek program kurmadan girer.
+enum DoorState { CLOSED, OPENING, OPEN, FAILED }
 
 
 func host(player_name: String) -> Error:
@@ -72,6 +76,20 @@ func address() -> String:
 ## Uzaktaki arkadaşların yazacağı adres: Radmin VPN gibi bir sanal ağ açıksa dolu.
 func away_address() -> String:
 	return ""
+
+
+func door() -> DoorState:
+	return DoorState.CLOSED
+
+
+## Başka evdekilerin yazacağı internet adresi; yalnızca kapı açıkken dolu.
+func door_address() -> String:
+	return ""
+
+
+## Kapı neden açılmadı? Metni bu adla dil dosyalarındadır.
+func door_problem() -> StringName:
+	return &""
 
 
 ## Oyundan çıkışın nedeni oyuncunun kendisiyse uyarı gösterilmez.

@@ -61,6 +61,9 @@ msgstr "Ctrl"
 msgid "KEY_ENTER"
 msgstr "Enter"
 
+msgid "KEY_ESCAPE"
+msgstr "Esc"
+
 msgid "KEY_LEFT"
 msgstr "Sol ok"
 
@@ -111,6 +114,9 @@ msgstr "Steam'de kur"
 
 msgid "MENU_INVITE"
 msgstr "Davet et"
+
+msgid "MENU_COPY_ADDRESS"
+msgstr "Adresi kopyala"
 
 msgid "MENU_HOST"
 msgstr "Oyun kur"
@@ -195,6 +201,24 @@ msgstr "Aynı evdekiler için adres"
 
 msgid "LOBBY_ADDRESS_AWAY"
 msgstr "Uzaktakiler için adres (%s)"
+
+msgid "LOBBY_INTERNET"
+msgstr "internet"
+
+msgid "LOBBY_SEARCHING"
+msgstr "Aranıyor…"
+
+msgid "LOBBY_READY"
+msgstr "Kopyala, arkadaşına gönder"
+
+msgid "LOBBY_COPY_KEY"
+msgstr "Kopyalamak için %s"
+
+msgid "LOBBY_COPIED"
+msgstr "Kopyalandı, arkadaşına gönder"
+
+msgid "LOBBY_TRY_FRIEND"
+msgstr "Odayı başka bir arkadaşın kursun."
 
 msgid "LOBBY_ALONE"
 msgstr "Arkadaşların bekleniyor"
@@ -447,6 +471,15 @@ msgstr "Odayı kuran gitti"
 
 msgid "net_kicked"
 msgstr "Odadan çıkarıldın"
+
+msgid "net_door_no_router"
+msgstr "İnternet adresi yok: modem cevap vermedi, UPnP kapalı olabilir."
+
+msgid "net_door_refused"
+msgstr "İnternet adresi yok: modem kapıyı açmadı."
+
+msgid "net_door_shared"
+msgstr "İnternet adresi yok: bu hatta dışarıdan girilemiyor."
 
 msgid "CASTLE_CAT_CASTLE"
 msgstr "Miskin Kedi Şatosu"

@@ -75,6 +75,7 @@ signal player_joined(peer_id: int)
 signal player_left(peer_id: int)
 signal player_rejoined(old_peer_id: int, new_peer_id: int)  # yalnızca host'ta, player_joined'den önce
 signal lobby_changed()  # ad, hazır olma, şapka veya oyuncu listesi değişti
+signal internet_door_changed()  # yalnızca oda kuranda: Net.door değişti (NetDoor)
 ## Host'ta: üsteki askıdan şapka seçildi. hat: ThiefView.HATS'taki sırası. Sonucu Net.players[...].hat ve lobby_changed.
 signal hat_requested(peer_id: int, hat: int)
 signal hide_entered(spot_id: int, peer_id: int)

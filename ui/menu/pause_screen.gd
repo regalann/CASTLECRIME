@@ -11,6 +11,7 @@ var address_row := AddressRow.new()
 
 var _session: UiSession
 var _inviting := false
+var _copying := false
 
 
 func _init() -> void:
@@ -18,8 +19,9 @@ func _init() -> void:
 	backdrop.see_through = true
 	add_child(address_row)
 	address_row.anchor_right = 1.0
-	address_row.offset_top = 180.0
-	address_row.offset_bottom = 260.0
+	address_row.has_button = true
+	address_row.offset_top = 120.0
+	address_row.offset_bottom = 200.0
 	menu.chosen.connect(_on_chosen)
 
 
@@ -35,15 +37,18 @@ func _refresh() -> void:
 	_inviting = in_hideout and _session.can_invite()
 	if _inviting:
 		items.insert(1, &"MENU_INVITE")
+	_copying = in_hideout and address_row.can_copy()
+	if _copying:
+		items.insert(1, &"MENU_COPY_ADDRESS")
 	menu.set_items(items)
 	address_row.visible = in_hideout
 	queue_redraw()
 
 
-## Steam odası hazır olunca davet kendiliğinden çıkar.
+## Steam odası ya da modemin kapısı hazır olunca düğmesi kendiliğinden çıkar.
 func _process(delta: float) -> void:
 	super(delta)
-	if visible and in_hideout and _session.can_invite() != _inviting:
+	if visible and in_hideout and (_session.can_invite() != _inviting or address_row.can_copy() != _copying):
 		_refresh()
 
 
@@ -53,6 +58,8 @@ func _on_chosen(key: StringName) -> void:
 			resumed.emit()
 		&"MENU_INVITE":
 			_session.invite()
+		&"MENU_COPY_ADDRESS":
+			address_row.copy()
 		&"MENU_SETTINGS":
 			settings_requested.emit()
 		&"MENU_LEAVE":

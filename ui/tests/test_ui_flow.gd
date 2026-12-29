@@ -1211,6 +1211,89 @@ func test_addresses_stay_while_there_is_room() -> void:
 	equal("yalnızca oda kuranda", ui.lobby.addresses().size(), 0)
 
 
+## İnternet adresi yayında görünmesin: rakamları yazılmaz, mola menüsünden kopyalanır.
+func test_internet_address_is_copied_never_shown() -> void:
+	const HOME := "192.168.1.20"
+	ui.hideout = true
+	session.crew = 1
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	var row := ui.hud.address_row
+	equal("kapı açılmadan yalnız ev adresi", row.shown().values(), [HOME])
+	session.set_door(UiSession.DoorState.OPENING)
+	equal("aranıyor", row.shown().values(), [HOME, tr(&"LOBBY_SEARCHING")])
+	equal("aranırken adres yok", row.addresses().values(), [HOME])
+	session.set_door(UiSession.DoorState.OPEN)
+	equal("adres bilinir", row.addresses().values(), [HOME, session.door_address()])
+	check("rakamlar yazılmaz", not row.shown().values().has(session.door_address()))
+	equal("hangi tuş", row.shown().values()[1], tr(&"LOBBY_COPY_KEY") % "Esc")
+	ui.set_paused(true)
+	check("molada düğme", ui.pause.menu._keys.has(&"MENU_COPY_ADDRESS"))
+	equal("daha kopyalanmadı", ui.pause.address_row.shown().values()[1], tr(&"LOBBY_READY"))
+	ui.pause._on_chosen(&"MENU_COPY_ADDRESS")
+	equal("kopyalandı", ui.pause.address_row.shown().values()[1], tr(&"LOBBY_COPIED"))
+	ui.set_paused(false)
+	session.away = "26.12.34.56"
+	row._process(AddressRow.EVERY + 0.1)
+	equal("Radmin adresi en sonda", row.addresses().values()[-1], session.away)
+	# En dar pencerede, en büyük göstergede üçü yan yana hafifçe küçülür, okunmaz olmaz.
+	var before := UiSettings.language
+	for code in UiSettings.LANGUAGES:
+		TranslationServer.set_locale(code)
+		var fit := (UiRoot.DESIGN_WIDTH_MIN / float(UiSettings.HUD_SCALES.max()) - 40.0) / row._wide(row.shown())
+		check("üç adres okunur (%s): %.2f" % [code, fit], fit > 0.85)
+	UiSettings.language = before
+	UiSettings.apply_language()
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
+	ui.set_paused(true)
+	check("soygunda düğme yok", not ui.pause.menu._keys.has(&"MENU_COPY_ADDRESS"))
+
+
+## Asıl oyunda bilgi Net.door'dan gelir.
+func test_real_session_reads_the_router_door() -> void:
+	var real := NetSession.new()
+	add_child(real)
+	var news: Array = []
+	real.door_changed.connect(func() -> void: news.append(real.door()))
+	Net.door._become(NetDoor.State.OPENING)
+	Net.door._become(NetDoor.State.OPEN, "88.10.20.30:24566")
+	equal("adres", real.door_address(), "88.10.20.30:24566")
+	Net.door._become(NetDoor.State.FAILED, "net_door_refused")
+	equal("neden", real.door_problem(), &"net_door_refused")
+	equal("başarısızken adres yok", real.door_address(), "")
+	Net.door._become(NetDoor.State.CLOSED)
+	equal("durumlar", news, [UiSession.DoorState.OPENING, UiSession.DoorState.OPEN, UiSession.DoorState.FAILED, UiSession.DoorState.CLOSED])
+	real.free()
+
+
+## Kapı açılmazsa nedeni ve ne yapılacağı yazar; sanal ağ açıksa gerekmez.
+func test_closed_door_tells_why() -> void:
+	ui.hideout = true
+	session.crew = 1
+	session.host("Mert")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	var row := ui.hud.address_row
+	equal("sorun yok", row.trouble(), "")
+	session.set_door(UiSession.DoorState.FAILED)
+	check("nedeni", row.trouble().contains(tr(&"net_door_shared")) and row.trouble().contains(tr(&"LOBBY_TRY_FRIEND")))
+	ui.set_paused(true)
+	check("kopyalanacak bir şey yok", not ui.pause.menu._keys.has(&"MENU_COPY_ADDRESS"))
+	ui.set_paused(false)
+	session.away = "26.12.34.56"
+	row._process(AddressRow.EVERY + 0.1)
+	equal("Radmin varsa susar", row.trouble(), "")
+	var before := UiSettings.language
+	for code in UiSettings.LANGUAGES:
+		TranslationServer.set_locale(code)
+		for problem: StringName in [&"net_door_no_router", &"net_door_refused", &"net_door_shared"]:
+			check("%s çevrilmiş (%s)" % [problem, code], tr(problem) != String(problem))
+			var line := StretchType.upper(tr(problem) + " " + tr(&"LOBBY_TRY_FRIEND"))
+			# En büyük gösterge boyunda, en dar pencerede
+			check("sığar (%s): %s" % [code, line], StretchType.width(line, 26.0, row._label) < UiRoot.DESIGN_WIDTH_MIN / UiSettings.HUD_SCALES.max() - 40.0)
+	UiSettings.language = before
+	UiSettings.apply_language()
+
+
 func test_steam_buttons_appear_only_with_steam() -> void:
 	check("Steam yokken düğme yok", not ui.main_menu.menu._keys.has(&"MENU_HOST_STEAM"))
 	session.steam = true
