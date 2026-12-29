@@ -178,6 +178,24 @@ func test_travel_text_sits_on_the_road_scene() -> void:
 	check("sahne yoksa yol çizilir", not ui.travel.over_scene and ui.travel.crew.visible and ui.travel._van.visible)
 
 
+## Bağlanamama nedenleri iki dilde de ekip ile şatonun arasına sığar.
+func test_menu_messages_fit_between_the_crew_and_the_castle() -> void:
+	var menu := ui.main_menu
+	var before := UiSettings.language
+	for code in UiSettings.LANGUAGES:
+		TranslationServer.set_locale(code)
+		for key: StringName in [&"MENU_CONNECTING", &"MENU_BAD_ADDRESS", &"MENU_HOST_FAILED", &"net_version_mismatch", &"net_kicked",
+				&"net_full", &"net_connect_failed", &"net_host_lost"]:
+			menu.show_message(key)
+			check("%s çevrilmiş (%s)" % [key, code], tr(key) != String(key))
+			for line in menu.message_lines():
+				check("%s sığar (%s): %s" % [key, code, line], StretchType.width(line, MainMenu.MESSAGE, menu._note) <= MainMenu.MESSAGE_WIDE)
+	menu.show_message(&"")
+	equal("neden yoksa yazı yok", menu.message_lines(), PackedStringArray([""]))
+	UiSettings.language = before
+	UiSettings.apply_language()
+
+
 ## Menünün arkasındaki gecenin arayüzün gördüğü yanı.
 class FakeNight extends CanvasLayer:
 	var heard: Array[StringName] = []

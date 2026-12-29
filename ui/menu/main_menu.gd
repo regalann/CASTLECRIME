@@ -7,6 +7,9 @@ signal settings_requested
 signal quit_requested
 
 const SHELF := 350.0       # rafın ekranın tepesinden uzaklığı; altındaki geniş yer arkadaki sahnenindir
+const CHAIN := 128.0       # alt alta iki levhanın arası
+const MESSAGE := 32.0
+const MESSAGE_WIDE := 660.0
 const WALL_FADE := 0.7     # sn
 ## Enter'a üst üste basan, başlayan bağlantıyı hemen iptal etmesin.
 const DEAF := 600   # ms
@@ -48,6 +51,8 @@ func _init() -> void:
 		add_child(edit)
 		edit.anchor_left = 0.5
 		edit.anchor_right = 0.5
+		edit.offset_left = -210.0
+		edit.offset_right = 210.0
 		edit.offset_top = SHELF + 92.0
 		edit.offset_bottom = SHELF + 154.0
 		edit.text_submitted.connect(func(_text: String) -> void: menu.grab_focus())
@@ -64,8 +69,9 @@ func _init() -> void:
 	address_edit.title = &"LABEL_ADDRESS"
 	name_edit.hint = &"NAME_DEFAULT"
 	address_edit.max_length = 64
-	address_edit.offset_left = 40
-	address_edit.offset_right = 540
+	# Ad levhasının altına asılır; iki yandaki ekip ve şato açık kalır
+	address_edit.offset_top += CHAIN
+	address_edit.offset_bottom += CHAIN
 	menu.chosen.connect(_on_chosen)
 
 
@@ -73,10 +79,8 @@ func setup(session: UiSession) -> void:
 	_session = session
 	name_edit.text = UiSettings.player_name
 	address_edit.text = UiSettings.last_address
-	menu.focus_neighbor_top = menu.get_path_to(name_edit)
-	name_edit.focus_neighbor_bottom = name_edit.get_path_to(menu)
 	name_edit.focus_neighbor_top = name_edit.get_path_to(language)
-	address_edit.focus_neighbor_top = address_edit.get_path_to(language)
+	address_edit.focus_neighbor_top = address_edit.get_path_to(name_edit)
 	language.focus_neighbor_bottom = language.get_path_to(name_edit)
 	address_edit.focus_neighbor_bottom = address_edit.get_path_to(menu)
 
@@ -90,8 +94,8 @@ func show_message(key: StringName) -> void:
 
 func _refresh() -> void:
 	address_edit.visible = _joining
-	name_edit.offset_left = -480.0 if _joining else -210.0
-	name_edit.offset_right = -40.0 if _joining else 210.0
+	menu.focus_neighbor_top = menu.get_path_to(address_edit if _joining else name_edit)
+	name_edit.focus_neighbor_bottom = name_edit.get_path_to(address_edit if _joining else menu)
 	if _message == &"MENU_CONNECTING":
 		menu.set_items([&"MENU_CANCEL"])
 	elif _joining:
@@ -161,5 +165,20 @@ func _draw() -> void:
 	# Sağ altta, zeminin üstünde: "sürümleriniz farklı" denince kimin paketi eski, buradan anlaşılır
 	var version := StretchType.upper(version_text())
 	StretchType.draw(self, version, Vector2(size.x - 40.0 - StretchType.width(version, 24.0, _text), size.y - 24.0), 24.0, _text)
-	if _message != &"":
-		_write(tr(_message), Vector2(size.x * 0.5, SHELF + 208.0), 32.0, _note)
+	# Levhanın sol kenarından başlar; ekip solda, şato sağda kalır
+	var at := Vector2(name_edit.position.x, SHELF + 208.0 + (CHAIN if _joining else 0.0))
+	for line in message_lines():
+		StretchType.draw(self, line, at, MESSAGE, _note)
+		at.y += MESSAGE * 1.4
+
+
+## Uzun neden iki satıra bölünür.
+func message_lines() -> PackedStringArray:
+	var why := StretchType.upper(tr(_message)) if _message != &"" else ""
+	if StretchType.width(why, MESSAGE, _note) <= MESSAGE_WIDE:
+		return [why]
+	var cut := -1
+	for i in why.length():
+		if why[i] == " " and (cut < 0 or absi(i * 2 - why.length()) < absi(cut * 2 - why.length())):
+			cut = i
+	return [why.left(cut), why.substr(cut + 1)]
