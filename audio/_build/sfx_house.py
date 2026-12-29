@@ -1,5 +1,6 @@
 """Her şatoda duyulan sesler: adımlar, kedi, şato sahibi, eşyalar, ortam, arayüz."""
 import numpy as np
+from scipy.signal import fftconvolve
 
 from dsp import *
 from recipes import cue
@@ -680,6 +681,17 @@ def ambience_house(i):
 @cue("ambience/drip", 3, -27)
 def ambience_drip(i):
     return fade(trim([kit("freesound/drip-1"), kit("freesound/drip-2"), kit("opengameart/bubbles-5")][i])[: seconds(0.8)], 0.002, 0.2)
+
+
+@cue("weather/thunder", 4, -27, quality=2, window=0.5)
+def weather_thunder(i):
+    """Uzak gök gürlemesi: patlamaz; kabarır, bulutlarda yuvarlanır, söner."""
+    clip, start, end, speed = [("4-161519-A", 0.8, 4.6, 0.95), ("3-144891-A", 0.3, 4.5, 0.95), ("1-101296-B", 0.75, 4.9, 1.0), ("4-156993-A", 0.5, 3.7, 0.9)][i]
+    x = fade(lowpass(pitch(esc(clip, start, end), speed), 450, 2), 0.1, 0.5)
+    # Uzaktan gelen gürleme pek çok buluttan seker: çatırtısı, yavaş kabaran bu kuyrukta dağılır.
+    t = np.arange(seconds(1.8)) / SR
+    x = fftconvolve(x, noise(1.8, 90 + i) * t * np.exp(-4.5 * t))[: len(x) + seconds(0.7)]
+    return fade(highpass(x, 40), 1.6, 1.5)
 
 
 # --- Arayüz ---

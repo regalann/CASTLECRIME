@@ -55,6 +55,8 @@ Dolap ve sahip için hazır, çağıranın `sound_requested` ile istediği sesle
 
 Nefes sesleri, konumun 3 m yakınındaki oyuncunun boyuna göre incelir veya kalınlaşır.
 
+`weather/thunder` uzak gök gürlemesidir: yönsüz, dört çeşit, 4-5 sn, patlaması yok, 1. saniyeye doğru kabarır. Çağıran, şimşeğin ışığından birkaç saniye sonra ister. Kısıktır ve kalındır; ayak sesinin ve fısıltının tizini örtmez. Gürültü sayılmaz.
+
 Soygunun başındaki ve sonundaki sahneler için yönsüz sesler; konumun önemi yoktur:
 
 | Ses | İçindeki |
