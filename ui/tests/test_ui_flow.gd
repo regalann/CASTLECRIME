@@ -61,6 +61,92 @@ func test_each_phase_has_its_screen() -> void:
 	equal("menü değişimleri", open_changes, [false, true] as Array[bool])
 
 
+## Gün sonu filmini oynatan düğümün (visuals/finale/finale.gd) arayüzün gördüğü yanı.
+class FakeFinale extends CanvasLayer:
+	var left := 6.0
+
+	func seconds_left() -> float:
+		return left
+
+	func skip() -> void:
+		left = 0.0
+
+
+func _finale() -> FakeFinale:
+	var finale := FakeFinale.new()
+	finale.add_to_group(UiRoot.FINALE)
+	ui.add_child(finale)
+	return finale
+
+
+func test_results_wait_for_the_last_scene() -> void:
+	var finale := _finale()
+	_heist()
+	EventBus.loot_total_changed.emit(1200, 1000)
+	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
+	equal("film sürerken arayüz boş", _shown(), [] as Array[Control])
+	check("uyarılar da gizli", not ui.toast.visible)
+	check("oyuncu yürüyemez", ui.menu_open)
+	await frames(2)
+	check("film bitmeden açılmaz", not ui.results.visible)
+	finale.left = 0.0
+	await frames(2)
+	equal("film bitince sonuç", _shown(), [ui.results] as Array[Control])
+	check("sahne arkada görünür", ui.results.backdrop.see_through)
+	check("ekip iki kez çizilmez", not ui.results.row.visible)
+	check("para baştan sayılır", ui.results.loot._shown < 1200.0)
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	equal("yeni gün", _shown(), [ui.lobby] as Array[Control])
+	finale.hide()
+	EventBus.phase_changed.emit(EventBus.Phase.GAME_OVER, 2)
+	await frames(2)
+	check("sahne yoksa duvar kapalı", ui.results.visible and not ui.results.backdrop.see_through)
+	check("ekip rafta", ui.results.row.visible)
+
+
+func test_any_key_skips_the_last_scene() -> void:
+	var finale := _finale()
+	_heist()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	var talk: InputEvent = InputMap.action_get_events(Controls.PUSH_TO_TALK)[0].duplicate()
+	talk.set(&"pressed", true)
+	for event: InputEvent in [_press(KEY_SPACE), click]:
+		finale.left = 6.0
+		EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
+		await frames(1)
+		get_viewport().push_input(event)
+		equal("soygunun son tuşu geçmez", finale.left, 6.0)
+		ui._film_time = UiRoot.SKIP_AFTER
+		get_viewport().push_input(talk)
+		equal("konuşma tuşu geçmez", finale.left, 6.0)
+		get_viewport().push_input(event)
+		equal("tuş filmi geçer", finale.left, 0.0)
+		await frames(2)
+		check("sonuç açılır", ui.results.visible)
+
+
+func test_leaving_during_the_last_scene_opens_the_menu() -> void:
+	_finale()
+	_heist()
+	EventBus.phase_changed.emit(EventBus.Phase.VICTORY, 10)
+	session.leave()
+	await frames(2)
+	equal("ana menü", _shown(), [ui.main_menu] as Array[Control])
+
+
+## Zıplarken ya da filmi geçerken üst üste basılan tuş, konuğu odadan çıkarmasın.
+func test_results_menu_ignores_the_first_moment() -> void:
+	_heist()
+	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
+	ui.results.menu.chosen.emit(&"MENU_LEAVE")
+	check("hemen basılan sayılmaz", session.is_active())
+	ui.results._open_for = ResultScreen.DEAF
+	ui.results.menu.chosen.emit(&"MENU_LEAVE")
+	check("sonra ayrılır", not session.is_active())
+
+
 func test_pause_keeps_owner_visible_and_closes_with_phase() -> void:
 	_heist()
 	ui.set_paused(true)

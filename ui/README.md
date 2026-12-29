@@ -28,6 +28,7 @@ Ana sahneye bir `res://ui/ui_root.tscn` koymak yeter. Hangi ekranın açılacağ
 - `voice`: oyuncunun `VoiceChat` düğümünü ver; vermezsen mikrofon ayarları görünmez.
 - Görüntü kalitesi: `castle_atmosphere` grubundaki düğüme uygulanır (`UiSettings.apply_quality`). "Otomatik" varsayılandır ve seçimi görsel masasına bırakır.
 - Lobideki ve sonuç ekranındaki "başla" düğmesi `EventBus.phase_advance_requested` yayar. Soygunu menü bitirmez; o iş arabanın şoför kapısındadır (`interact/van_door.gd`).
+- Gün sonu filmi: `finale` grubundaki düğümün (`visuals/finale/finale.gd`) `seconds_left()` değeri 0 olana kadar sonuç ekranı bekler, gösterge gizlidir ve menü açık sayılır. Tuş ya da tık `skip()` çağırır (konuşma tuşu sayılmaz). Düğüm görünürse sonuç ekranı saydam açılır. Düğüm yoksa sonuç hemen gelir.
 
 Göstergelerin gerisi `core/event_bus.gd` sinyallerini dinler. Arayüz oyunun durumunu hiçbir zaman değiştirmez.
 

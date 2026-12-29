@@ -9,6 +9,10 @@ signal menu_open_changed(open: bool)
 const DESIGN_HEIGHT := 1080.0
 ## Bundan dar ekranda (4:3, 16:10) yanlar sığsın diye her şey biraz küçülür.
 const DESIGN_WIDTH_MIN := 1900.0
+## Gün sonu filmini oynatan düğümün grubu (visuals/finale/finale.gd). Yoksa sonuç ekranı hemen açılır.
+const FINALE := &"finale"
+## Soygun biterken basılan son tuşlar filmi geçmesin.
+const SKIP_AFTER := 0.7   # sn
 
 ## Boş bırakılırsa gerçek ağa bağlanır. Deneme sahnesi buraya sahtesini koyar.
 @export var session: UiSession
@@ -39,6 +43,9 @@ var _stage := Control.new()
 var _phase := EventBus.Phase.LOBBY
 var _day := 1
 var _paused := false
+## Gün bitti, sonuç ekranı filmin bitmesini bekliyor.
+var _in_film := false
+var _film_time := 0.0
 
 
 func _ready() -> void:
@@ -111,6 +118,21 @@ func _in_heist() -> bool:
 	return session.is_active() and _phase == EventBus.Phase.HEIST
 
 
+func _finale() -> CanvasLayer:
+	return get_tree().get_first_node_in_group(FINALE) as CanvasLayer
+
+
+func _process(delta: float) -> void:
+	if not _in_film:
+		return
+	_film_time += delta
+	var finale := _finale()
+	if finale == null or finale.call(&"seconds_left") <= 0.0:
+		_in_film = false
+		_show_screen()
+		_play_results()
+
+
 func _show_screen() -> void:
 	var wanted: Control = main_menu
 	if session.is_active():
@@ -120,23 +142,32 @@ func _show_screen() -> void:
 			EventBus.Phase.HEIST:
 				wanted = pause if _paused else null
 			_:
-				wanted = results
+				wanted = null if _in_film else results
 	hud.visible = _in_heist()
 	hud.set_paused(_paused)
 	# Lobide "şato daha hazır değil" gibi uyarılar da çıkar.
-	toast.visible = session.is_active() and (wanted == null or wanted == lobby)
+	toast.visible = _in_heist() and not _paused or wanted == lobby
 	for screen: MenuScreen in [main_menu, lobby, results, pause]:
 		if screen == wanted:
 			screen.open()
 		else:
 			screen.close()
 	# Ayarlar açıkken soygun başlarsa oyuncu kapatana kadar menüdedir.
-	_set_menu_open(wanted != null or settings.visible)
+	_set_menu_open(not _in_heist() or _paused or settings.visible)
+
+
+func _play_results() -> void:
+	if results.visible:
+		var finale := _finale()
+		results.show_result(_phase, _day, finale != null and finale.visible)
 
 
 func _set_menu_open(open: bool) -> void:
 	if captures_mouse and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+		if _in_film and not settings.visible:
+			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 	if menu_open != open:
 		menu_open = open
 		menu_open_changed.emit(open)
@@ -163,6 +194,7 @@ func _on_session_ended(reason: StringName) -> void:
 	_apply_voice.call_deferred()
 	_phase = EventBus.Phase.LOBBY
 	_paused = false
+	_in_film = false
 	_sync_roster()
 	main_menu.show_message(&"" if session.is_own_choice(reason) else reason)
 	_show_screen()
@@ -172,9 +204,11 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 	_phase = phase
 	_day = day
 	_paused = false
+	# Film bu haberi arayüzden sonra alabilir; süresine _process bakar.
+	_in_film = _finale() != null and phase != EventBus.Phase.LOBBY and phase != EventBus.Phase.HEIST
+	_film_time = 0.0
 	_show_screen()
-	if results.visible:
-		results.show_result(phase, day)
+	_play_results()
 
 
 func _on_settings_closed() -> void:
@@ -185,7 +219,20 @@ func _on_settings_closed() -> void:
 			screen.menu.grab_focus()
 
 
+## Tuş ya da tık. Konuşma tuşu sayılmaz: arkadaşlar filmin üstüne konuşur.
+func _skips_film(event: InputEvent) -> bool:
+	if not _in_film or _film_time < SKIP_AFTER or settings.visible or keys.visible:
+		return false
+	if not event.is_pressed() or event.is_echo() or event.is_action(Controls.PUSH_TO_TALK):
+		return false
+	return event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _skips_film(event):
+		_finale().call(&"skip")
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(Controls.PAUSE) and _in_heist() and not settings.visible:
 		set_paused(not _paused)
 		get_viewport().set_input_as_handled()

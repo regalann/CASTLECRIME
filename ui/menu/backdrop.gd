@@ -9,6 +9,8 @@ const WATCHERS: Array[Vector2] = [Vector2(0.94, 0.13), Vector2(0.05, 0.10), Vect
 
 ## Duraklatmada oyun arkadan görünsün.
 @export var see_through := false
+## Arkası görünürken üstüne çekilen karanlık.
+@export var veil := 0.80
 ## Tabandan yükseklikler, piksel. Raf 0 ise çizilmez.
 @export var floor_height := 96.0
 @export var shelf_height := 0.0
@@ -50,7 +52,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if see_through:
-		Ink.triangles(self, _triangles(Rect2(Vector2.ZERO, size)), [Color(UiPalette.DARK, 0.80)])
+		Ink.triangles(self, _triangles(Rect2(Vector2.ZERO, size)), [Color(UiPalette.DARK, veil)])
 	else:
 		Ink.triangles(self, _triangles(Rect2(Vector2.ZERO, size)), [UiPalette.DARK])
 		_draw_glow()
