@@ -51,6 +51,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 45 | `animasyon` | düzeltildi (PR 219) | `test_knees_bend_forward` tam takımda bir kez kaldı: çömelerek yürüyen 0,50 m boyundaki hırsızın dizi 0,034 bacak boyu geride (sınır 0,02). Makine doluydu; tek başına ve sabit 12-45 karede geçti. Oyunda birkaç milimetredir. | Makine doluyken `tests/run.sh test_knees_bend` |
 | 46 | `animasyon` | düzeltildi (PR 219) | `test_played_card_reaches_the_table` tam takımda bir kez kaldı: masadaki kazın gagası yerinden 0,1225 m uzakta (sınır 0,12). Boş duran kaz başını rastgele çevirdiği için; ardından 86 koşunun hepsi geçti. | `tests/run.sh test_card_guests`, çok kez |
 | 47 | `etkilesim` | düzeltildi (PR 221) | `test_pranks_net` GitHub'da bir kez "Couldn't create an ENet host" ile kaldı: test, ağ kapısını Linux'un kendi dağıttığı aralıktan boş mu diye bakmadan seçiyordu. | GitHub'daki "Testler" koşusu |
+| 48 | `ag` | açık | Yavaş bilgisayar art arda iki kez 25 sn donunca (sonuç ekranında giren arkadaş önce biten şatoyu, sonra üssü ilk kez çizer) oyunu yeniden akar, ama güvenilir haberler iki yönde de 47-50 sn daha gelmez: üsse vardığı, yaptıkları ve ona yapılanlar gecikir. Host o sırada onun gecikmesini 8-13 sn ölçer. `c08866b`de de vardı. | `tests/trial.sh 1 --slow=25 --rejoin --players=2 --nights=2 --time=3` |
 
 ## Elle yapılan denemeler
 

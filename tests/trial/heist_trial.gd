@@ -259,6 +259,8 @@ func _go_to_next_night(won: bool) -> bool:
 		return _fail("sonuç ekranı herkeste açılmadı")
 	if _options.has("--rejoin") and _pids.size() < FRIENDS.size():
 		await _join_late(FRIENDS[_pids.size()])  # tam gece biterken giren de üsse varmalı
+		if _options.has("--slow"):
+			await _wait(3.0)  # önce biten şatoyu, hemen ardından üssü çizsin: art arda iki kez donar
 	else:
 		# Kazanılan gecenin son sahnesi sonuna kadar izlenir, kaybedileninki yarıda kalır.
 		await _until(func() -> bool: return not won or _player.main.ui.results.visible, FILM_LIMIT)
