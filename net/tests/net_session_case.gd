@@ -61,9 +61,9 @@ func _exit_of(pid: int, seconds := 15.0) -> int:
 
 ## Girenin numarası, giremezse 0. İlk hareketine kadar bekler: istemci girdiğini öğrenmeden baştan bağlanırsa
 ## numarası değişir.
-func _join(bot_name: String, to_port: int, seconds := 15.0) -> int:
+func _join(bot_name: String, to_port: int, seconds := 15.0, extra: Array = []) -> int:
 	var before := Net.players.keys()
-	var pid := _bot(bot_name, to_port)
+	var pid := _bot(bot_name, to_port, extra)
 	var arrived := func() -> int:
 		for id: int in Net.players:
 			if id not in before and Net.movement.has_heard(id):

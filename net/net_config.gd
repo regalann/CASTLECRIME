@@ -11,8 +11,9 @@ const STEAM_APP_ID := 480
 # sn, host'tan hiç cevap gelmezse istemci bu sürede vazgeçer. Kısaltma: odayı o an kuran bilgisayar donmuş olabilir,
 # "kapıyı açan olmadı" yazısı da boşuna adres ve güvenlik duvarı arattırır. Beklemek istemeyen "Vazgeç"e basar.
 const JOIN_TIMEOUT := 30.0
-# sn, yavaş bilgisayar bir şatoyu ilk kez çizerken bu kadar donabilir: ekran kartı olmayanda ilk şato 47, ikinci günün
-# şatosu 13 sn sürdü. Kapıda cevap vermiş host, odaya yeni giren ve yeni şatoya yeni geçen bu kadar beklenir.
+# sn, yavaş bilgisayar bir şatoyu ilk kez çizerken bu kadar donabilir: ekran kartı olmayanda üs 54, ilk şato 47, ikinci
+# günün şatosu 13 sn sürdü. Kapıda cevap vermiş host (son cevabından başlayarak), odaya yeni giren ve yeni şatoya yeni
+# geçen bu kadar beklenir.
 const FIRST_RUN_LIMIT := 60.0
 # sn, girerken host'tan bu kadar haber gelmezse bağlantı baştan kurulur. Host cevap verdikten sonraki her denemede ve
 # kabul haberinden sonra iki katına çıkar: yoksa donan bilgisayarda her deneme yarıda kesilir ve kimse giremez.

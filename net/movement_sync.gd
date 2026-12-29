@@ -18,7 +18,7 @@ var _guards: Dictionary[int, MoveGuard] = {}      # yalnızca host
 ## Son hareket paketinden, hiç gelmediyse odaya girdiğinden beri geçen süre, sn. İstemci yalnızca host'unkini tutar.
 ## Fizik adımlarıyla sayılır: kendi oyunumuz donunca herkes susmuş görünmez.
 var _silence: Dictionary[int, float] = {}
-var _castle_ages: Dictionary[int, float] = {}     # odaya gireli ya da yeni şatoya geçeli kaç sn oldu
+var _castle_ages: Dictionary[int, float] = {}     # odaya gireli ya da yeni şatoya geçeli kaç sn oldu, donmaları sayılmaz
 var _heard: Dictionary[int, bool] = {}            # hareketi en az bir kez gelenler
 var _pushes: Dictionary[int, float] = {}          # yalnızca host, rüzgârın kattığı hız
 var _since_send := 0.0
@@ -69,6 +69,9 @@ func silent_for(peer_id: int) -> float:
 	return _silence.get(peer_id, 0.0)
 
 func _hear(peer_id: int) -> void:
+	# İlk çizim art arda birkaç donma olabilir (üste 54, sonra 9 sn). Açılan, daha yeni gelmiş sayılmayı sürdürür.
+	if silent_for(peer_id) > NetConfig.GHOST_AFTER:
+		_castle_ages[peer_id] = maxf(_castle_ages.get(peer_id, 0.0) - silent_for(peer_id), 0.0)
 	_silence[peer_id] = 0.0
 	_heard[peer_id] = true
 

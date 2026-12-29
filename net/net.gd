@@ -38,7 +38,7 @@ var _seats: Dictionary[String, int] = {}    # host: kimlik -> o kişinin son pee
 var _hats: Dictionary[int, int] = {}        # host: peer_id -> askıdan seçtiği şapka; çıkana da saklanır
 var _windows: Dictionary[int, int] = {}     # host: oyun penceresi -> son bağlantısının peer_id'si
 var _attempt := 0
-var _join_time := 0.0                       # sn, katılmak istenen andan beri
+var _waited := 0.0                          # sn, katılmak istenen andan ya da host'un son cevabından beri
 var _answered := false                      # katılırken host bir kez olsun cevap verdi
 var _unanswered := 0.0                      # sn, girerken host'tan gelen son haberden beri
 var _patience := 0.0                        # sn, _unanswered bunu geçince baştan bağlanılır; 0 ise bağlanılmaz
@@ -92,7 +92,7 @@ func join(address: String, player_name: String, via: NetTransport = transport) -
 	_link = via
 	_my_name = player_name
 	_address = address
-	_join_time = 0.0
+	_waited = 0.0
 	_answered = false
 	_patience = via.retry_after
 	state = State.CONNECTING
@@ -119,9 +119,9 @@ func _connect_to(address: String, attempt: int) -> void:
 ## kurulurken sıradaki deneme saniyeler sonraya kalır; onu beklemek yerine bağlantı baştan kurulur.
 ## Süreler fizik adımlarıyla sayılır: kendi oyunumuz donarken gelen cevaplar gecikmiş görünmez.
 func _watch_join(delta: float) -> void:
-	_join_time += delta
+	_waited += delta
 	_unanswered += delta
-	if _join_time > (NetConfig.FIRST_RUN_LIMIT if _answered else NetConfig.JOIN_TIMEOUT):
+	if _waited > (NetConfig.FIRST_RUN_LIMIT if _answered else NetConfig.JOIN_TIMEOUT):
 		_end(REASON_FAILED)
 	elif _patience > 0.0 and _unanswered > _patience:
 		NetLog.write("Cevap gelmedi, yeniden bağlanılıyor")
@@ -184,6 +184,7 @@ func _on_peer_authenticating(peer_id: int) -> void:
 	else:
 		NetLog.write("Odayı kuran cevap verdi")
 		_answered = true
+		_waited = 0.0
 		_unanswered = 0.0
 		_api.send_auth(peer_id, var_to_bytes([_version(), _my_name, identity, _window]))
 
@@ -193,6 +194,7 @@ func _on_auth_data(peer_id: int, data: PackedByteArray) -> void:
 		return
 	var answer := data.get_string_from_utf8()
 	if answer.is_empty():
+		_waited = 0.0
 		_unanswered = 0.0
 		_patience *= 2.0  # yavaş bilgisayar bizi odaya eklerken donabilir
 		_api.complete_auth(peer_id)

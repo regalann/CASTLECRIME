@@ -31,3 +31,25 @@ func _freeze(network: BadNetwork) -> void:
 	await _wait(FREEZE)
 	network.loss = 0.0
 	await _wait(0.5)
+
+## Üssün ilk çizimi iki donmadır: 54 saniye, sonra 9 saniye daha. İkincisi bir dakika dolduktan sonra başlayabilir.
+func test_two_freezes_on_arrival() -> void:
+	var movement := MovementSync.new()
+	movement.expect(7)
+	_pass(movement, 57.0)
+	check("ilk donmada beklenir", not movement.is_lost(7))
+	movement._hear(7)
+	_pass(movement, 5.0, true)
+	_pass(movement, FREEZE)
+	check("arkasından gelen ikinci donmada da", not movement.is_lost(7))
+	movement._hear(7)
+	_pass(movement, NetConfig.FIRST_RUN_LIMIT, true)
+	_pass(movement, FREEZE)
+	check("bir dakika uyanık kaldıktan sonra susan kopmuştur", movement.is_lost(7))
+	movement.free()
+
+func _pass(movement: MovementSync, seconds: float, awake := false) -> void:
+	for clock: Dictionary in [movement._silence, movement._castle_ages]:
+		clock[7] += seconds
+	if awake:
+		movement._silence[7] = 0.0
