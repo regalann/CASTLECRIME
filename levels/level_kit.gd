@@ -25,6 +25,14 @@ const SURFACES: Dictionary[StringName, Array] = {
 	&"furniture/trunk_medium_a": [0.55],
 	&"furniture/couch": [0.40],
 	&"furniture/armchair": [0.40],
+	&"hideout/map_table": [0.806],
+	&"hideout/workbench": [0.865],
+	&"hideout/tool_shelf": [0.55, 1.13],
+	&"hideout/card_table": [0.808],
+}
+## Milleri odaya uzanan modellerin yerde kapladığı yer; millerin altından geçilir. Ötekilerde bütün kutudur.
+const BODIES: Dictionary[StringName, AABB] = {
+	&"hideout/mill_gears": AABB(Vector3(-1.0, 0.0, -1.0), Vector3(2.0, 11.5, 2.0)),
 }
 
 static var _bounds: Dictionary[StringName, AABB] = {}
@@ -52,6 +60,9 @@ static func bounds(key: StringName) -> AABB:
 		model.free()
 		_bounds[key] = box
 	return _bounds[key]
+
+static func body(key: StringName) -> AABB:
+	return BODIES[key] if key in BODIES else bounds(key)
 
 static func surface(key: StringName, index := 0) -> float:
 	return SURFACES[key][index] if key in SURFACES else bounds(key).end.y
