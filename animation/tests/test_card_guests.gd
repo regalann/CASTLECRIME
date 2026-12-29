@@ -15,6 +15,9 @@ func _guest(chair: int) -> CardGuest:
 	guest.transform = PLACE
 	add_child(guest)
 	guest.view.set_process(false)  # kareler _pass() ile ilerler
+	guest.view._clock = 3.0        # kedi esnemez
+	if guest.view is GooseGuest:
+		guest.view._glance_in = INF  # kaz başını rastgele çevirmez
 	await frames(2)
 	return guest
 
