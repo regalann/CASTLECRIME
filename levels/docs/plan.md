@@ -42,7 +42,7 @@ Bazı şatoların kapısını açan özel eşyalar (`HideoutCatalog.TREASURES`) 
 
 ## Üs
 
-[Eski Değirmen](hideout.svg) iki soygun arasında gezilen evdir ([docs/us.md](../../docs/us.md)). Değirmen (12 x 12 m, 11,75 m yüksek) ile oyun köşesi tek mekândır, beş kişinin bütün boyunu alan 7,25 m'lik dev orada dik gezer. Alçak atölye tezgâh ile aletlerin, üstündeki yatakhane yatakların yeridir; yatakhanenin kırık korkuluğundan değirmene atlanır. Avlunun çiti alçaktır, ardında 12 m yüksek görünmez duvar vardır; arabanın çıktığı yerde çit yoktur, duvar yine vardır. Değirmenin dişlileri için ortada 1,4 m yarıçaplı daire, kanatlar için kulenin güney yüzü boştur.
+[Eski Değirmen](hideout.svg) iki soygun arasında gezilen evdir ([docs/us.md](../../docs/us.md)). Değirmen (12 x 12 m, 11,75 m yüksek) ile oyun köşesi tek mekândır, beş kişinin bütün boyunu alan 7,25 m'lik dev orada dik gezer. Alçak atölye tezgâh ile aletlerin, üstündeki yatakhane yatakların yeridir; yatakhanenin kırık korkuluğundan değirmene atlanır. Avlunun çiti alçaktır, ardında 12 m yüksek görünmez duvar vardır; arabanın çıktığı yerde çit yoktur, duvar yine vardır. Oyuncular kamyonetin iki yanında, yüzleri kapıya dönük doğar: ilk karede kule ve kanatlar bütün görünür. Değirmenin dişlileri için ortada 1,4 m yarıçaplı daire, kanatlar için kulenin güney yüzü boştur.
 
 Her durak bir `STATION` noktasıdır: +Z oyuncunun durduğu yana bakar, `settings.size` ayrılan yerdir (en, derinlik; duvardakilerde en, boy). Masa ve rafta konum üst yüzün ortasıdır, mobilya `model` alanındadır; duvarda konum ayrılan yerin ortasıdır. O yere başka mobilya konmaz (`tests/test_hideout.gd`).
 

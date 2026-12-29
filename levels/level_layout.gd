@@ -604,14 +604,17 @@ func _index_of(point: Point) -> int:
 			i += 1
 	return -1
 
-## Kaçış kamyoneti: kasasının ağzı kuzeye bakar. Bırakma alanı kasayı ve önünü kaplar, oyuncular önünde doğar.
-## Şoför kapısı doğudadır (sürücünün solu).
+## Kaçış kamyoneti ve önünde doğan oyuncular.
 func getaway(id: StringName, x: float, z: float) -> void:
+	van(id, x, z)
+	for i in 5:
+		spawn(id, x + (i - 2) * 1.6, z - 5.6 - absf(i - 2) * 0.4, 180)
+
+## Kasasının ağzı kuzeye bakar, bırakma alanı kasayı ve önünü kaplar. Şoför kapısı doğudadır (sürücünün solu).
+func van(id: StringName, x: float, z: float) -> void:
 	place(&"vehicles/getaway_van", id, x, z)
 	extraction = area(id, x - 2.0, z - 4.4, 4.0, 5.2)
 	driver_door = spot(id, x + 1.0, z + 0.93)
-	for i in 5:
-		spawn(id, x + (i - 2) * 1.6, z - 5.6 - absf(i - 2) * 0.4, 180)
 
 ## Cam vitrin: kaidenin üstündeki eşyalar cam kırılmadan alınamaz.
 func vitrine(id: StringName, x: float, z: float, yaw: float, tags: Array[StringName]) -> Point:

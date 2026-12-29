@@ -42,6 +42,21 @@ func test_everyone_can_walk_everywhere() -> void:
 		check("%s tek çıkışlı" % r.title, _exits(r) >= 2)
 	check_tallest_player()
 
+## Üste gelen, ilk bakışta kapıyı ve kulenin kanatlarını görür.
+func test_arrivals_see_the_whole_mill() -> void:
+	await open(CastleList.HIDEOUT, 0)
+	var space := level.get_world_3d().direct_space_state
+	var mill := level.layout.room_by_id(&"mill").rect
+	for m in level.markers(K.PLAYER_SPAWN):
+		var eye := m.position + Vector3.UP * 1.65
+		for y: float in [2.0, 10.0]:
+			var target := Vector3(mill.get_center().x, y, mill.end.y + 1.0)
+			var way := target - eye
+			check("%s kanatlara sırtını dönmüş" % m.name, m.basis.z.dot((way * Vector3(1, 0, 1)).normalized()) > 0.99)
+			check("%s, kuleye çok yakın" % m.name, Vector2(way.x, way.z).length() > 8.0)
+			if y > 3.0:
+				check("%s kanatları göremiyor" % m.name, space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, target)).is_empty())
+
 ## Durakların üstüne ve önüne `interact/` eşya dizer: ayrılan yerde başka mobilya durmaz.
 func test_stations_are_clear() -> void:
 	await open(CastleList.HIDEOUT, 0)
