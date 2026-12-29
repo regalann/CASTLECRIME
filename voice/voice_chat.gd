@@ -26,6 +26,7 @@ var _bodies: Dictionary[int, Node3D] = {}
 var _heights: Dictionary[int, float] = {}
 var _speakers: Dictionary[int, VoiceSpeaker] = {}
 var _talking: Dictionary[int, bool] = {}
+var _last_packet: Dictionary[int, int] = {}   # ms
 var _heard: Dictionary[int, float] = {}     # host: son aralıktaki en yüksek şiddet
 var _budget: Dictionary[int, float] = {}
 var _noise_timer := 0.0
@@ -55,6 +56,7 @@ func unregister_player(peer_id: int) -> void:
 	_bodies.erase(peer_id)
 	_heard.erase(peer_id)
 	_budget.erase(peer_id)
+	_last_packet.erase(peer_id)
 	memory.forget(peer_id)
 	_set_talking(peer_id, false)
 	_talking.erase(peer_id)
@@ -114,6 +116,7 @@ func _process(delta: float) -> void:
 		var available := AudioServer.get_input_frames_available()
 		if available > 0:
 			feed(AudioServer.get_input_frames(available))
+	_end_silent(Time.get_ticks_msec())
 	_noise_timer += delta
 	if _noise_timer >= NOISE_INTERVAL:
 		_noise_timer = 0.0
@@ -135,14 +138,11 @@ func _send(packets: Array[PackedByteArray]) -> void:
 		if not _connected():
 			continue
 		for peer_id in multiplayer.get_peers():
-			if peer_id == 1 or _in_range(me, peer_id, packet):
+			if peer_id == 1 or _in_range(me, peer_id):
 				_receive.rpc_id(peer_id, packet)
 
-## Konuşma bitti paketi herkese gider; uzaklaşan kişide "konuşuyor" işareti kalmasın.
-func _in_range(from: int, to: int, packet: PackedByteArray) -> bool:
+func _in_range(from: int, to: int) -> bool:
 	if not (is_instance_valid(_bodies.get(from)) and is_instance_valid(_bodies.get(to))):
-		return true
-	if packet.decode_u8(0) & VoicePacket.FLAG_END:
 		return true
 	var reach := VoiceRules.audible_range(sender.reach) * CULL_MARGIN
 	return _bodies[from].global_position.distance_to(_bodies[to].global_position) <= reach
@@ -162,11 +162,18 @@ func _hear(from: int, packet: PackedByteArray) -> void:
 		return
 	if is_host():
 		memory.add(from, Time.get_ticks_msec(), packet)
+	_last_packet[from] = Time.get_ticks_msec()
 	_heard[from] = maxf(_heard.get(from, 0.0), info.loudness)
 	if from != _my_id():
 		_set_talking(from, info.flags & VoicePacket.FLAG_END == 0)
 	if _speakers.has(from):
 		_speakers[from].receive(packet)
+
+## Paketi kesilen kişi susmuş sayılır; yoksa "konuşuyor" işareti sonraki cümlesi bitene kadar kalırdı.
+func _end_silent(now: int) -> void:
+	for peer_id: int in _talking.keys():
+		if _talking[peer_id] and now - _last_packet.get(peer_id, 0) > VoicePacket.SILENCE_MSEC:
+			_set_talking(peer_id, false)
 
 ## Gürültüye host karar verir. Şiddet bir saniyelik konuşma değeridir, süreye bölünmez.
 func _publish_noise() -> void:

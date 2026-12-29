@@ -8,6 +8,8 @@ const FLAG_START := 1   # konuşmanın ilk paketi
 const FLAG_END := 2     # konuşma bitti; ses verisi taşımaz
 const MAX_SIZE := 600   # daha büyüğü bozuk ya da kötü niyetlidir
 const MAX_LOUDNESS := Tuning.VOICE_SHOUT
+## Bu kadar süre paketi gelmeyen susmuştur: FLAG_END kaybolabilir, uzaklaşan kişiden de paket gelmez.
+const SILENCE_MSEC := 400
 
 static func encode(flags: int, sequence: int, loudness: float, audio: PackedByteArray) -> PackedByteArray:
 	var packet := PackedByteArray()

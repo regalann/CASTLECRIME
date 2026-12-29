@@ -46,6 +46,7 @@ Mikrofon, 24 kHz'e indirme, şiddet ölçümü ve konuşma algılama, perde, IMA
 - **Her santim farklı duyulur.** Perde basamaklı değil, süreklidir. 0,50-2,70 m arasında santim başına en az %0,35 değişir ve test her santimi ölçer. 2,70 m'den sonra eğri yatıktır (santim başına yaklaşık %0,1); test orada her beş santimi ölçer.
 - **Cüce ve dev sesinde ünlüler bozulmaz.** 1,00 m'nin altında ve 2,70 m'nin üstünde perde ile formantlar ayrılır; ayrıntısı aşağıda.
 - **Şiddet perdeden önce ölçülür.** Boy, konuşmanın gürültüsünü değiştirmez.
+- **Kaybolan paket iz bırakmaz.** "Konuşma bitti" paketi tek ve güvenilmezdir; 0,4 saniye paketi gelmeyen kişi susmuş sayılır (`VoicePacket.SILENCE_MSEC`). Yeni konuşma her sıra numarasından başlayabilir, bu yüzden mikrofonunu kapatıp açan hemen duyulur.
 - **Menzil, kedinin duyma yarıçapıyla aynı kuraldan gelir** (`NoiseRules.hear_radius`), 5 ile 45 m arasında tutulur. Uzak ses kısılır ve boğuklaşır; her duvar 7 dB kısar ve tizleri keser. Bu denge sayıları şimdilik `voice_rules.gd` içindedir.
 
 ## Perde ölçümü
