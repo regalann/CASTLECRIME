@@ -589,6 +589,11 @@ func report() -> Dictionary:
 	for creature: Creature in (main.world.get_node(^"Creatures") as Creatures)._all:
 		var kind := String(creature.get_script().get_global_name())
 		creatures["%s %d" % [kind, creatures.size()]] = { "durum": creature.get(&"state"), "yer": creature.global_position }
+	for night: Level in main.world.find_children("*", "Level", true, false):
+		things["gece"] = [night.night_seed, night.star(), NightRules.surprise(night.night_seed, night.day), (main.world.get_node(^"Creatures") as Creatures).dark]
+		for item in hub.items.all():
+			if item.state == GameItem.State.RESTING:
+				things["rafta %d %s" % [item.item_id, item.tag]] = item.global_position
 	var talking := Net.players.keys().filter(main.voice.is_talking)
 	talking.sort()
 	var cards := _table().view.duplicate()
