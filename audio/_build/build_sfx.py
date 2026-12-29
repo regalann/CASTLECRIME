@@ -13,7 +13,7 @@ import sfx_emotes
 import sfx_finale
 import sfx_house
 import sfx_obstacles
-from dsp import SR, audible_bass, level, write_ogg
+from dsp import SR, audible_bass, level, level_by_ear, write_ogg
 from recipes import RECIPES
 from sources import used
 
@@ -21,7 +21,7 @@ OUT = Path(__file__).parent.parent / "sfx"
 
 
 def build(name):
-    make, index, db, quality, window, looped = RECIPES[name]
+    make, index, db, quality, window, looped, ear = RECIPES[name]
     x = make(index)
     if looped:
         # Süzgeç döngünün başını sonundan sonra gelmiş gibi görsün.
@@ -29,7 +29,8 @@ def build(name):
         x = audible_bass(np.concatenate([x[-n:], x, x[:n]]))[n:-n]
     else:
         x = audible_bass(x)
-    write_ogg(OUT / f"{name}.ogg", level(x, db, window=window), quality)
+    x = level_by_ear(x, db, window) if ear else level(x, db, window=window)
+    write_ogg(OUT / f"{name}.ogg", x, quality)
     return name, len(x) / SR, dict(used)
 
 

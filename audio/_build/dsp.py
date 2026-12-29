@@ -153,6 +153,21 @@ def level(x, db, ceiling=-1.0, window=0.08):
     return x
 
 
+def by_ear(x):
+    """Kulağın duyduğu: bası ve en tizi az sayan A eğrisi."""
+    n = 2 * len(x)
+    f2 = np.fft.rfftfreq(n, 1 / SR) ** 2
+    curve = 12194**2 * f2**2 / ((f2 + 20.6**2) * np.sqrt((f2 + 107.7**2) * (f2 + 737.9**2)) * (f2 + 12194**2)) * 1.26
+    return np.fft.irfft(np.fft.rfft(x, n) * curve, n)[: len(x)]
+
+
+def level_by_ear(x, db, window=0.08):
+    """Birbiriyle kıyaslanan sesler için: aynı sayı, kulağa aynı gürlükte gelir. Tepeler tavanı aşmaz."""
+    for _ in range(4):
+        x = limit(x * 10 ** ((db - loudest(by_ear(x), window)) / 20))
+    return x
+
+
 def limit(x, ceiling=-1.0):
     """Tepeleri duyulmadan bastırır; sesin geri kalanı değişmez."""
     top = 10 ** (ceiling / 20)

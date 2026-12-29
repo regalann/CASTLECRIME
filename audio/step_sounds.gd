@@ -59,7 +59,7 @@ func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer
 
 func _step(body: Node3D, at: Vector3, loudness: float, gait: MovementRules.Gait) -> void:
 	var height: float = body.height if body else Tuning.HEIGHT_BASE
-	var volume := AudioRules.step_db(loudness) + (AudioRules.MASKED_DB if _masked else 0.0)
+	var volume := AudioRules.step_db(loudness, gait) + (AudioRules.MASKED_DB if _masked else 0.0)
 	var pitch := AudioRules.step_pitch(height)
 	var reach := AudioRules.step_reach(loudness)
 	var floor_tag: StringName = body.floor_tag() if body and body.has_method(&"floor_tag") else &""
@@ -73,17 +73,19 @@ func _step(body: Node3D, at: Vector3, loudness: float, gait: MovementRules.Gait)
 		foot = AudioRules.own_step_db(volume) - Sfx.near_gain(_sfx.distance_to_ear(at), reach)
 	var gait_cue := StringName(cue + GAITS.get(gait, ""))
 	if gait_cue != cue and SoundBank.CUES.has(gait_cue):
-		_sfx.play(gait_cue, at, foot + (AudioRules.RUN_DB if gait == MovementRules.Gait.RUN else 0.0), pitch, reach)
+		_sfx.play(gait_cue, at, foot, pitch, reach)
 	else:
 		_sfx.play(cue, at, foot, pitch, reach)
+	var layer: float = AudioRules.GAIT_LAYER_DB.get(gait, 0.0)
+	var ceiling := AudioRules.LAYER_CEILING_DB + layer
 	var heavy := AudioRules.heavy_db(height)
 	if heavy > AudioRules.SILENT_DB and not swims:
-		_sfx.play(&"step/heavy", at, foot + heavy, 1.0, reach)
+		_sfx.play(&"step/heavy", at, foot + heavy + layer, 1.0, reach, ceiling)
 	var quake := AudioRules.quake_db(height, volume)
 	if quake > AudioRules.SILENT_DB and not swims:
-		_sfx.play(&"step/quake", at, quake, 1.0, reach)
+		_sfx.play(&"step/quake", at, quake + layer, 1.0, reach, ceiling)
 	if floor_tag == &"creaky_floor":
-		_sfx.play(&"step/creak", at, volume, pitch, reach)
+		_sfx.play(&"step/creak", at, volume + layer, pitch, reach, ceiling)
 
 ## Dinleyenin kendi ayağı mı? Yalnızca kamerası gövdesinin üstündeyken: seyreden, kendi gövdesini uzaktan duyar.
 func _is_own(body: Node3D, at: Vector3) -> bool:

@@ -4,7 +4,7 @@ import numpy as np
 from dsp import *
 from recipes import cue
 from sampler import Track
-from sfx_house import _wah
+from sfx_house import WALK, _wah
 from sources import esc, kit
 
 
@@ -516,7 +516,7 @@ def dragon_soothed(_):
     return mix((level(fade(purr, 0.3, 0.8), -15, window=0.3), 0, 0), (level(harp, -20), 0.6, 0))
 
 
-@cue("step/gold", 5, -18)
+@cue("step/gold", 5, WALK + 4, ear=True)
 def step_gold(i):
     """Altın yığınına basmak."""
     coins = kit(f"rpg-audio/{['handleCoins', 'handleCoins2'][i % 2]}")
