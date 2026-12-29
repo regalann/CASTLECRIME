@@ -13,11 +13,13 @@ const int RICH = 6;     // hazine odasının yaldızlı kumaşı
 const float SKIRT = 0.52;     // m, alttaki koyu kuşağın üstü
 const float RAIL = 1.60;      // m, alt kaplamanın bittiği yer; iki taş sırasının arasına gelir
 const float CROWN = 3.20;     // m, üst kuşağın altı
+const float DARK = 0.13;      // koyu taşın parlaklığı bunun altındadır
 const float FACE = 0.262;     // m, bundan dışarıda duran taş düz yüzün parçası değildir
+const float NICHE = 0.062;    // m, kemerli duvarın içerlek yüzü için aynı ölçü
 
-uniform vec3 cloth : source_color = vec3(0.2, 0.35, 0.6);
 uniform vec3 thread : source_color = vec3(0.95, 0.88, 0.72);
 uniform vec3 growth : source_color = vec3(0.39, 0.48, 0.27);
+uniform bool arched = false;  // duvarın ortasında kemerli bir niş var
 uniform sampler2D emblem : filter_linear_mipmap_anisotropic, repeat_disable;
 // x, y: ön yüzün kaplaması ve odanın zemininden kaç metre yukarıda başladığı; z, w: arka yüzünki.
 instance uniform vec4 sides = vec4(0.0);
@@ -30,6 +32,15 @@ varying flat vec3 paint;
 varying float inner_height;   // m, duvar parçasının dibinden
 varying float facing;         // 1: odaya bakan düz yüz
 
+// Eski ekran kartı çizicisi renkleri doğrusala çevirmeden hesaplar: elle yazılan renk ve parlaklık ona göre okunur.
+vec3 native(vec3 linear) {
+	return OUTPUT_IS_SRGB ? pow(linear, vec3(1.0 / 2.2)) : linear;
+}
+
+float linear_light(float light) {
+	return OUTPUT_IS_SRGB ? pow(light, 2.2) : light;
+}
+
 struct Coat {
 	vec3 color;
 	vec3 bend;      // dünyada; yüzeyin eğimi
@@ -39,8 +50,12 @@ struct Coat {
 // Kaplamanın altında kalan taşlar yüzün arkasına çekilir. Koyu taş (kapı ve pencere çerçevesi) yerinde kalır.
 vec3 tuck_bricks(vec3 at, int coat, float height, float light, float woody) {
 	bool covered = coat == PAPER || coat == RICH || ((coat == PANEL || coat == TILES) && height < RAIL + 0.06);
-	if (covered && woody < 0.5 && light > 0.13 && abs(at.z) > FACE && at.y > SKIRT && at.y < CROWN) {
-		at.z = sign(at.z) * (FACE - 0.03);
+	if (covered && woody < 0.5 && linear_light(light) > DARK && at.y > SKIRT && at.y < CROWN) {
+		if (abs(at.z) > FACE) {
+			at.z = sign(at.z) * (FACE - 0.03);
+		} else if (arched && abs(at.z) > NICHE && abs(at.z) < 0.16) {
+			at.z = sign(at.z) * (NICHE - 0.03);
+		}
 	}
 	return at;
 }
@@ -53,7 +68,7 @@ float bevel(float d, float wide) {
 // Koyu ceviz. Mobilyadan koyudur ki dolaplar ve sandıklar önünde seçilsin.
 vec3 walnut(float along, float height) {
 	float grain = noise(vec3(along * 9.0, height * 0.9, 3.0)) * 0.5 + noise(vec3(along * 31.0, height * 1.7, 9.0)) * 0.5;
-	return vec3(0.128, 0.060, 0.032) * wood * (0.80 + grain * 0.42);
+	return native(vec3(0.128, 0.060, 0.032)) * wood * (0.80 + grain * 0.42);
 }
 
 Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
@@ -65,7 +80,8 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 	float along = dot(world_position, across);
 	float height = inner_height + lift;
 	float blur = max(fwidth(along) + fwidth(height), 0.002) * 0.5;
-	bool trim = light < 0.13 && (inner_height < SKIRT || inner_height > CROWN);
+	light = linear_light(light);
+	bool trim = light < DARK && (inner_height < SKIRT || inner_height > CROWN);
 	float wear = 1.0 + (patches - 0.5) * 0.22;
 
 	if (kind == DAMP) {
@@ -131,7 +147,7 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 			vec2 left = 0.5 - abs(fract(at) - 0.5);
 			float joint = on(min(left.x, left.y) * SIDE - 0.010, blur);
 			float tone = 0.86 + 0.22 * hash(vec3(cell, 4.0));
-			vec3 glaze = vec3(0.50, 0.47, 0.41) * tone;
+			vec3 glaze = native(vec3(0.50, 0.47, 0.41)) * tone;
 			float top = step(3.0, cell.y);
 			glaze = mix(glaze, paint * 1.10 * tone, top);
 			// En üst sırada baklava, aralarda tek tük boyalı çini.
@@ -140,7 +156,7 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 			glaze = mix(glaze, thread * 0.62, gem * top);
 			float odd = step(0.86, hash(vec3(cell, 11.0))) * (1.0 - top);
 			glaze = mix(glaze, paint * 1.15, odd * on(0.36 - length(fract(at) - 0.5), blur / SIDE));
-			coat.color = mix(vec3(0.10, 0.09, 0.08), glaze * wear, joint);
+			coat.color = mix(native(vec3(0.10, 0.09, 0.08)), glaze * wear, joint);
 			vec2 lean = (fract(at) - 0.5) * smoothstep(0.36, 0.5, max(mid.x, mid.y));
 			bend = across * lean.x + vec3(0.0, lean.y, 0.0);
 			coat.gloss = 1.0;

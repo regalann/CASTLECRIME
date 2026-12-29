@@ -68,6 +68,8 @@ func test_no_wall_is_red() -> void:
 		for turn in RoomWalls.TURNS.size():
 			var paint := RoomWalls.paint(theme, turn)
 			check("%d. şatoda kırmızı duvar: %s" % [day, paint], paint.h > 0.04 and paint.h < 0.97 or paint.s < 0.2)
+			if turn > 0:
+				check("%d. şatoda mum ışığında kırmızıya dönen duvar: %s" % [day, paint], paint.h < 0.80 or paint.s < 0.2)
 			check("%d. şatoda duvar çok parlak ya da karanlık: %s" % [day, paint], paint.get_luminance() > 0.08 and paint.get_luminance() < 0.60)
 			if seen.all(func(other: Color) -> bool: return Vector3(other.r - paint.r, other.g - paint.g, other.b - paint.b).length() > 0.06):
 				seen.append(paint)

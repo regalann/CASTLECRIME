@@ -8,6 +8,7 @@ extends RefCounted
 enum Coat { BARE, PANEL, PAPER, TILES, BAND, DAMP, RICH }
 
 const WALL := CastlePaint.FOLDER + "wall"
+const NICHED := WALL + "_arched."   # yüzü 20 cm içeride duran kemerli niş
 ## Odanın adı ya da adındaki bir sözcük (`left_boxes`: `boxes`). Hiçbiri yoksa zemini karar verir.
 const BY_NAME: Dictionary[String, Coat] = {
 	"treasury": Coat.RICH, "vault": Coat.RICH, "hoard": Coat.RICH,
@@ -21,7 +22,7 @@ const BY_NAME: Dictionary[String, Coat] = {
 
 ## Bayrağın renginden kaç adım öteye gidildiği, renk çemberinin payı olarak.
 const TURNS: Array[float] = [0.0, 0.48, 0.80, 0.30, 0.62]
-const PINK_FROM := 0.82    # komşu renkte pembe de olmaz; bayrağı pembe olan şatonun kendi rengi kalır
+const PINK_FROM := 0.72    # mor, mum ışığında kırmızıya döner: komşu renkte çivit olur; bayrağı mor olanın kendi rengi kalır
 const RED_FROM := 0.955
 const RED_TO := 0.085
 ## Nemli taşın üstünde biten; buz şatosunda kırağı.
@@ -58,15 +59,17 @@ static func gilded(theme: CastleTheme) -> Color:
 static func paint(theme: CastleTheme, turn: int) -> Color:
 	var away := TURNS[turn % TURNS.size()]
 	var hue := fposmod(theme.cloth.h + away, 1.0)
-	if hue < RED_TO or hue > (PINK_FROM if away > 0.0 else RED_FROM):
+	if hue < RED_TO or hue > RED_FROM:
 		hue = RED_TO
+	elif away > 0.0:
+		hue = minf(hue, PINK_FROM)
 	# Fıstık yeşili öbür renklerden çok bağırır.
 	var loud := 0.6 if hue > 0.14 and hue < 0.31 else 1.0
 	return Color.from_hsv(hue, clampf(theme.cloth.s * 0.75, 0.28, 0.50) * loud, 0.56) * theme.stone
 
 ## Giydirilen duvar sayısını döndürür. `CastlePaint.apply`dan sonra çağrılır.
 static func apply(castle: Node3D, layout: LevelLayout, theme: CastleTheme) -> int:
-	var coats: Dictionary[Material, ShaderMaterial] = {}
+	var coats: Dictionary[String, ShaderMaterial] = {}
 	var tones := paints(layout, theme)
 	var count := 0
 	for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
@@ -80,9 +83,11 @@ static func apply(castle: Node3D, layout: LevelLayout, theme: CastleTheme) -> in
 		var back := _room(layout, place * Vector3(0.0, 0.5, -1.0))
 		if coat_of(front) == Coat.BARE and coat_of(back) == Coat.BARE:
 			continue
-		if not coats.has(plain):
-			coats[plain] = _material(plain, theme)
-		mesh.set_surface_override_material(0, coats[plain])
+		var arched := mesh.mesh.resource_path.begins_with(NICHED)
+		var key := "%d%s" % [plain.get_instance_id(), arched]
+		if not coats.has(key):
+			coats[key] = _material(plain, theme, arched)
+		mesh.set_surface_override_material(0, coats[key])
 		mesh.set_instance_shader_parameter(&"sides", Vector4(coat_of(front), _lift(front, place), coat_of(back), _lift(back, place)))
 		if front:
 			mesh.set_instance_shader_parameter(&"paint_front", tones[front.id])
@@ -98,10 +103,10 @@ static func _room(layout: LevelLayout, at: Vector3) -> LevelLayout.Room:
 static func _lift(room: LevelLayout.Room, place: Transform3D) -> float:
 	return place.origin.y - room.floor_y() if room else 0.0
 
-static func _material(plain: ShaderMaterial, theme: CastleTheme) -> ShaderMaterial:
+static func _material(plain: ShaderMaterial, theme: CastleTheme, arched: bool) -> ShaderMaterial:
 	var m := plain.duplicate() as ShaderMaterial
 	m.shader = preload("castle_wall.gdshader")
-	m.set_shader_parameter(&"cloth", theme.cloth)
+	m.set_shader_parameter(&"arched", arched)
 	m.set_shader_parameter(&"thread", theme.thread)
 	m.set_shader_parameter(&"growth", FROST if theme.cold else MOSS)
 	m.set_shader_parameter(&"emblem", load("res://visuals/materials/emblems/%s.svg" % theme.emblem))
