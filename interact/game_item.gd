@@ -29,6 +29,8 @@ var fragile := false
 var size := Vector3.ONE * 0.2
 var home := Transform3D.IDENTITY
 var marker: LevelMarker   # rafı; kişi sayısı değişince yükselip alçalabilir
+## Host'ta: üsten getirilen alet kullanıldı mı?
+var spent := false
 ## Host'ta: havadayken fırlatan ve fırlattığı yer. Durunca veya birine çarpınca unutulur (0).
 var thrower := 0
 var thrown_from := Vector3.ZERO

@@ -4,6 +4,8 @@ extends Node
 ## Yerel oyuncuyu PlayerRig'inden tanır; ayrıca bağlanması gerekmez.
 
 var hub: Interaction
+## Nişandaki şey, engelli de olsa; yoksa &"".
+var aimed: StringName
 var _rig: PlayerRig
 var _shown: InteractOffer
 var _hold_key: StringName
@@ -36,6 +38,7 @@ func _physics_process(delta: float) -> void:
 		_rig = _find_rig()
 	var body := local_body()
 	if body == null or not hub.is_open or not _rig.controls_enabled or body.is_stunned():
+		aimed = &""
 		_show(null)
 		_show_friend(null)
 		_let_go(body)
@@ -43,6 +46,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_read_pose(body)
 	var best := best_offer(body, _rig.camera.global_position, _rig.look_direction())
+	aimed = best[0]
 	_show(best[1])
 	var empty_handed := hub.items.active_item(body.peer_id) == null and not hub.hiding.is_hidden(body.peer_id)
 	_show_friend(hub.pranks.target_of(body, _rig.look_direction()) if empty_handed else null)
