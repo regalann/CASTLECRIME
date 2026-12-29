@@ -248,7 +248,11 @@ func test_the_drive_shows_everyone_above_the_caption() -> void:
 		_open(drive, day, _crew(heights))
 		equal("%d. gün: yoldaki ekip" % day, drive._van.riders.size() + drive._giants.size(), heights.size())
 		equal("%d. gün: iskele" % day, drive._road is GetawayPier, CastleThemes.for_day(day).outside == CastleTheme.Outside.SEA)
-		await process_frames(1)
+		for rider in drive._van.riders:
+			var gap: float = rider.global_position.z - (drive._van.position.z + (rider.get_parent() as Node3D).position.z)
+			check("%d. gün: ilk karede yerinde değil: %s m" % [day, gap], absf(gap) < 0.6)
+		for giant in drive._giants:
+			near("%d. gün: dev ilk karede koşmuyor" % day, giant.view.motion.velocity.z, NightDrive.SPEED, 2.0)
 		_check_frame(drive, "%d. gün, ilk kare" % day)
 		for second in 4:
 			_play(drive, drive._clock + 1.0)

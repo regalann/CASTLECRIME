@@ -136,6 +136,11 @@ func open(new_stage: FinaleStage, layout: LevelLayout, theme: CastleTheme, crew:
 	stage.cue.connect(_on_cue)
 	stage.setup(layout, theme, crew)
 	stage.camera.make_current()
+	# Haber bir sayaçtan geldiyse yerler ve kemikler bu karede kendiliğinden ekran kartına gitmez: kamera sıfır
+	# noktasında, gövdeler görünmez kalırdı.
+	for skeleton: Skeleton3D in stage.find_children("*", "Skeleton3D", true, false):
+		skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+	stage.propagate_call(&"force_update_transform")
 	match_quality()
 	_fit()
 	_iris.show()

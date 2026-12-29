@@ -11,6 +11,8 @@ const EYE := Vector3(-5.3, 1.35, 4.3)   # m, kameranın kamyonete göre yeri
 const LOOK := Vector3(0.1, 1.62, 0.1)   # m, baktığı yer; altta yazıya yol kalır
 const VIEW := 50.0         # derece
 const TALLER := 5.0        # derece, sığmayan devin her metresi için
+const RUN_UP := 12         # adım; ilk karede kamyonet çoktan yoldadır, herkes yerine oturmuştur
+const RUN_UP_STEP := 1.0 / 30.0   # sn
 const BUMPS := 1.15        # sn, iki tümsek arası
 const FILL := 0.55         # ay arkada kalır, yüzleri kameranın yanından gelen ışık seçtirir
 const DUST := Color(0.40, 0.37, 0.40, 0.20)
@@ -63,6 +65,15 @@ func setup(_layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void
 	fill.light_specular = 0.0
 	fill.rotation_degrees = Vector3(-24.0, -62.0, 0.0)
 	add_child(fill)
+	var views := _van.riders.duplicate()
+	for giant in _giants:
+		views.append(giant.view)
+	for i in RUN_UP:
+		_step(RUN_UP_STEP)
+		_van.position.z = _now
+		for view in views:
+			view._physics_process(RUN_UP_STEP)
+			view._process(RUN_UP_STEP)
 	_play(0.0)
 
 func _run(actor: Actor, at: Vector2) -> Runner:
