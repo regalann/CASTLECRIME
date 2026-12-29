@@ -31,6 +31,7 @@ func _ready() -> void:
 	EventBus.player_left.connect(_despawn)
 	EventBus.session_started.connect(_request_placing)
 	Net.movement.placing_requested.connect(_on_placing_requested)
+	EventBus.phase_changed.connect(_on_phase_changed)
 	EventBus.castle_ready.connect(use_castle)
 	EventBus.player_caught.connect(func(id: int) -> void: _captive[id] = true)
 	EventBus.player_freed.connect(func(id: int) -> void: _captive.erase(id))
@@ -49,6 +50,11 @@ func spawn_position(slot: int) -> Vector3:
 func respawn_all() -> void:
 	for id: int in bodies:
 		Net.movement.teleport(id, spawn_position(Net.players[id].slot))
+
+## Eski yer yıkıldı, yenisi kuruluyor: üsse geç yerleşenin isteği yolda gelirse silinmiş noktalara bakılmasın.
+func _on_phase_changed(phase: EventBus.Phase, _day: int) -> void:
+	if phase in [EventBus.Phase.LOBBY, EventBus.Phase.TRAVEL]:
+		_castle_day = NO_CASTLE
 
 ## Bu makinede şato kuruldu.
 func use_castle(day: int) -> void:
