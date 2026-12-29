@@ -66,7 +66,7 @@ Test ana sahnede soygun istiyorsa `await MainBot.start_heist(main)` çağırır.
 | Bak | Fare | Sağ çubuk |
 | Koş | Shift | Sol çubuğa bas |
 | Çömel | Ctrl | B |
-| Zıpla | Boşluk | A |
+| Zıpla (kısa basınca alçak ve sessiz) | Boşluk | A |
 | Boy ver (basılı tut) | Sağ tık | LT |
 | Saklanırken nefesini tut (basılı tut) | Boşluk | A |
 | Saklanırken kapağı arala (basılı tut) | W | Sol çubuk ileri |
@@ -84,7 +84,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 ## Diğer masalarla anlaşma
 
 - **ag:** `height_give_requested` istemciden host'a gider; host `giver_id` gönderenle aynı mı bakar ve sinyali kendinde yeniden yayar. `height_changed`, `height_flow_started`, `height_flow_stopped` host'tan herkese gider. Akış sürerken `height_changed` saniyede en çok 20 kez gelir. Sonradan katılana bütün boylar bir kez gönderilir. Kopup dönen oyuncu için host, gövde sahneye girmeden önce `player_rejoined(old_peer_id, new_peer_id)` yayar; saklanan boy yeni kimliğe geçer.
-- **fizik:** gövde `players` grubundadır; `peer_id`, `height`, `body_height`, `eye_height()` verir, `move_input`, `wants_run`, `wants_crouch`, `wants_jump` alır. `rotation.y` bu klasörden yazılır.
+- **fizik:** gövde `players` grubundadır; `peer_id`, `height`, `body_height`, `eye_height()` verir, `move_input`, `wants_run`, `wants_crouch`, `wants_jump`, `holds_jump` alır. `rotation.y` bu klasörden yazılır. Çömelme "bas ve kalsın" ayarındayken zıplama ve koşma tuşları da doğrultur; çömelikken basılan zıplama gövde doğrulana kadar bekler (`JUMP_FROM_CROUCH`).
 - **etkilesim:** eşya almak için oyuncu yerde olmalı (`PlayerBody.is_grounded()`; `is_on_floor()` uzak oyuncuların kopyasında hep `false` döner). Yoksa zıplamak, boy istemenin yerini tutar. Saklanınca gövdenin `movement_enabled` alanı kapatılır, `controls_enabled` açık kalır ki oyuncu etrafına bakabilsin; `PlayerRig.tuck_in()` kamerayı içeri alır ve bakışı sınırlar, `step_out()` bırakır. Kâğıt masasında oturan için `pitch` kamerayı eğik başlatır, `shows_body` kendi ellerini gösterir. Masada fare serbesttir: imleç ekranın kenarına gidince baş o yana döner, emote çarkında imlecin üstünde durduğu dilim seçilir.
 - **ses, seviye:** mırıldanma `humming_changed` ile başlar ve biter; host saniyede dört kez `noise_made` (VOICE, `VOICE_NORMAL`) yayar. Sesle açılan engel konuşmayla mırıldanmayı ayırmaz.
 - **Emote:** adlar, sıra ve süreler `animation/emotes.gd` içindedir. Yerel oyuncu `emote_requested` yayar, ağ bunu host'a taşır; `Emoting` kabul ederse `player_emoted` herkese gider, boş ad hareketin bittiğini söyler. Kucağında büyük eşya olan, sersem, tutulmuş, saklanan, yüzen, boy alıp veren ve dolabın kapağını tutan yapamaz; küçük eşya engel değildir, zindanda beklerken de yapılır. Twerk ve tavuk yürüyünce ya da zıplayınca biter; yürürken seçilen, oyuncu 1,5 sn içinde durursa başlar. Oturan yalnızca elleriyle yapar; ötekiler için masadan kalkması söylenir. Çarkın durumu `emote_wheel_changed(open, pick)` ile, uyarılar `own_toast_requested` ile yalnızca bu makinede yayılır.
