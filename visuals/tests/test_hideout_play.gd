@@ -187,19 +187,27 @@ func test_buying_sparkles_where_it_was_bought() -> void:
 	for p: Node3D in sparks.get_children():
 		check("kıvılcım başka yerde: %s" % p.global_position, p.global_position.distance_to(slot.global_position) < ShoppingSparks.ABOVE + 0.05)
 
+## Puan da konfeti de tahtanın önünü kapatmaz.
 func test_darts_show_their_points() -> void:
 	var board := _station(&"dart", "dart_board")
 	var hits := DartHits.new()
 	add_child(hits)
 	hits.setup(null, null)
-	var bull := (board.model.find_child("bull", true, false) as Node3D).global_position
-	var numbers := func() -> Array: return hits.find_children("*", "MeshInstance3D", true, false)
-	hits.show_hit(Vector3.ZERO, 0)
+	var bull := (board.model.find_child("bull", true, false) as Node3D).global_transform
+	var numbers := func() -> Array: return hits.find_children("*", "MeshInstance3D", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	hits.show_hit(bull * Vector3(-0.8, 0.0, 0.0), 0)
 	equal("ıskalayan okun puanı", numbers.call().size(), 0)
-	hits.show_hit(bull, 18)
-	hits.show_hit(bull, DartHits.BULL)
-	equal("puanlar", numbers.call().map(func(number: MeshInstance3D) -> String: return (number.mesh as TextMesh).text), ["18", "50"])
-	for number: MeshInstance3D in numbers.call():
-		check("puan tahtanın arkasında", (number.global_position - bull).dot(board.global_basis.z) > 0.05)
+	hits.show_hit(bull.origin, 18)
+	hits.show_hit(bull.origin, DartHits.BULL)
+	equal("yeni puan eskisinin yerine geçer", numbers.call().map(func(number: MeshInstance3D) -> String: return (number.mesh as TextMesh).text), ["50"])
+	await get_tree().create_timer(0.5).timeout
+	var number: MeshInstance3D = numbers.call()[0]
+	var frame := board.model.global_transform * LevelKit.bounds(&"hideout/dart_board")
+	var written := number.global_transform * number.get_aabb()
+	check("puan çerçevenin üstüne biniyor: %s, %s" % [written.position.y, frame.end.y], written.position.y > frame.end.y)
+	for p: GPUParticles3D in hits.find_children("*", "GPUParticles3D", true, false):
+		var at := bull.affine_inverse() * p.global_position
+		var dust := at.length() < 0.01 and p.amount <= 3
+		check("tahtanın önünde efekt: %s" % at, dust or absf(at.x) > DartHits.FRAME.x)
 	await get_tree().create_timer(DartHits.LIFE + 0.3).timeout
 	equal("puan havada kaldı", numbers.call().size(), 0)
