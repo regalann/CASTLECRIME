@@ -37,6 +37,7 @@ var _heard: Dictionary[int, float] = {}     # host: son aralıktaki en yüksek �
 var _budget: Dictionary[int, float] = {}
 var _noise_timer := 0.0
 var _level := VoiceLevel.new()
+var _leak := VoiceLeak.new()
 var _echo := 0.0                    # sn
 
 func _enter_tree() -> void:
@@ -111,6 +112,9 @@ func set_mic_enabled(value: bool) -> void:
 		sender.gain_db = gain
 		sender.level = _level
 		_level.relearn()
+		# Kendini dinleyenin çaldığı ses kendi sesidir; onu sızıntı saymak sözünü keserdi.
+		sender.leak = null if hear_self else _leak
+		_leak.reset()
 		sender.height = _heights.get(_my_id(), Tuning.HEIGHT_BASE)
 	else:
 		if sender:
@@ -126,6 +130,7 @@ func _process(delta: float) -> void:
 		if peer_id != _my_id() and _speakers[peer_id].is_heard():
 			_echo = ECHO_SECONDS
 	if mic_enabled and sender:
+		_leak.play(maxf(AudioServer.get_bus_peak_volume_left_db(0, 0), AudioServer.get_bus_peak_volume_right_db(0, 0)))
 		var frames := mic.read(delta)
 		if frames:
 			feed(frames)
@@ -222,6 +227,7 @@ func _publish_noise() -> void:
 func _on_mic_interrupted() -> void:
 	sender.set_input_rate(mic.rate)
 	_level.relearn()
+	_leak.reset()
 
 func _on_height_changed(peer_id: int, height: float) -> void:
 	_heights[peer_id] = height
