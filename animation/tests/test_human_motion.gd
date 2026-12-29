@@ -174,12 +174,15 @@ func test_knees_bend_forward() -> void:
 		for crouched: bool in [false, true]:
 			var body := _thief(height)
 			var view := _view(body)
+			view.set_process(false)  # görüntü her fizik karesinde bir kez ilerler, makinenin hızı sonucu değiştirmez
 			body.move_input = Vector2(0, -1)
 			body.wants_crouch = crouched
-			await frames(60)
 			var worst := INF
-			for i in 120:
+			for i in 180:
 				await get_tree().physics_frame
+				view.animate(1.0 / 60.0)
+				if i < 60:
+					continue
 				for side in 2:
 					var hip := view.rig.at[HumanRig.L_UPPER_LEG + side * 3]
 					var shin := view.rig.at[HumanRig.L_LOWER_LEG + side * 3] - hip
