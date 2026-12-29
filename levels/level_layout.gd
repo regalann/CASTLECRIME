@@ -60,8 +60,8 @@ const LOOT_VALUES: Dictionary[StringName, int] = {
 	&"vase_tall": 40, &"ring_box": 45, &"coin_stack_large": 45, &"gem_ruby": 50, &"gem_emerald": 50,
 	&"gem_sapphire": 50, &"gramophone": 50, &"painting_landscape": 55, &"grandfather_clock": 55,
 	&"jewelry_box": 55, &"gold_bar": 60, &"painting_portrait": 60, &"jewel_egg": 65, &"suit_of_armor": 65,
-	&"sword_jeweled": 70, &"scepter": 75, &"golden_mask": 75, &"sword_shield_gold": 80, &"chest_gold": 90,
-	&"statue_golden_cat": 90, &"crown": 110,
+	&"egg_golden": 65, &"sword_jeweled": 70, &"scepter": 75, &"golden_mask": 75, &"sword_shield_gold": 80,
+	&"chest_gold": 90, &"statue_golden_cat": 90, &"crown": 110,
 }
 const FRAGILE: Array[StringName] = [
 	&"vase_porcelain", &"vase_tall", &"globe", &"hand_mirror", &"mantel_clock", &"grandfather_clock",
