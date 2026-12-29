@@ -12,6 +12,7 @@ Ana fikir: **her şey boyla ölçülür.** Yazılar hırsızların bacakları gi
 | Basılı tutulan iş | İpucunun altında "basılı tut" yazar, tuttukça harfler soldan sağa uzar |
 | Saklanınca | Kapağı aralama ve nefes tutma tuşları; tutunca kabarcıklar azalır. Sahip yaklaştıkça nefes yazısı kabarır, nefesi duyacak kadar yakınken kızarır. Kapağı tutunca yalnızca çarpma tuşu ve "Şimdi!" kalır |
 | Boy yetmeyince | Eksik ya da fazla santim: "40 CM DAHA LAZIM", 1 m'den fazlası metreyle. Birden çok arkadaş gerekiyorsa kaç kişi olduğu; 4,8 m'yi geçen deve kapıya sığmadığı söylenir |
+| Emote çarkı | Seçilen dilim uzar, iki komşusu ona boy verip kısalır; ortadaki baş seçime bakar. Resimleri yerel oyuncunun kazağı ve şapkasıyla çizilir. Seçimi kontroller yapar, çark yalnızca `emote_wheel_changed` sinyalini gösterir |
 | Menü | Seçilen kelime boyunu komşularından alır |
 | On gün | Lobideki merdiven; her günün basamağı istenen para kadar yüksek |
 
@@ -35,8 +36,9 @@ Göstergelerin gerisi `core/event_bus.gd` sinyallerini dinler. Arayüz oyunun du
 
 ## Diğer masalar için
 
-- **Uyarı:** `EventBus.toast_requested.emit(&"TOAST_…")`, metni `lang/` içine. Kendi rengi olsun istersen `hud/toast.gd` içindeki `_COLORS`.
+- **Uyarı:** `EventBus.toast_requested.emit(&"TOAST_…")`, metni `lang/` içine. Kendi rengi olsun istersen `hud/toast.gd` içindeki `_COLORS`. Bu sinyal host'tan herkese gider; yalnızca bu oyuncunun göreceği uyarı `own_toast_requested` ile gelir.
 - **Yeni eşya:** anahtarı `ITEM_` + model adının büyük hâlidir. Cepteki resmi `assets/loot/` ya da `assets/props/` içindeki modelden kendiliğinden çıkar; yalnızca adını `lang/` içine ekle.
+- **Yeni emote:** `Emotes.ALL` listesine ekle, adını `lang/` içine `emote_` + ad anahtarıyla, resmini `hud/emote_art.gd` içine yaz.
 - **Yeni engel ya da şato:** `OBSTACLE_` + etiket, `CASTLE_` + kimlik.
 - **Yeni tuş:** `Controls` içinde tanımla, `key_binds.gd` listesine ve `lang/` içine `ACT_` + eylem adıyla ekle; tuş ayarlarında çıkar.
 - **Metin:** `lang/tr.po` ve `lang/en.po` birlikte değişir. Eksik kalan anahtarı ve alfabede olmayan harfi testler söyler; başka masaların anahtarlarını, şatolardaki adları ve koda gömülü yazıyı `tests/test_language.gd` denetler.

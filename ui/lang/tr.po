@@ -397,6 +397,33 @@ msgstr "Bas-konuş"
 msgid "ACT_HUM"
 msgstr "Mırıldan"
 
+msgid "ACT_EMOTE"
+msgstr "El hareketi"
+
+msgid "emote_middle_finger"
+msgstr "Orta parmak"
+
+msgid "emote_nose_thumb"
+msgstr "Nanik"
+
+msgid "emote_twerk"
+msgstr "Twerk"
+
+msgid "emote_fig"
+msgstr "Nah"
+
+msgid "emote_chicken"
+msgstr "Korkak tavuk"
+
+msgid "emote_slow_clap"
+msgstr "Alay alkışı"
+
+msgid "emote_loser"
+msgstr "Ezik"
+
+msgid "emote_come_on"
+msgstr "Gel gel"
+
 msgid "SET_OFF"
 msgstr "Kapalı"
 

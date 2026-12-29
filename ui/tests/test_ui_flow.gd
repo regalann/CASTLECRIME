@@ -687,6 +687,62 @@ func test_holding_a_friends_lid() -> void:
 	equal("bıraktı", ui.hud.interact.note(), &"HUD_HOLD_KEY")
 
 
+func test_emote_wheel_follows_the_controls() -> void:
+	_heist()
+	var wheel: EmoteWheel = ui.hud.wheel
+	check("kapalı başlar", not wheel.is_open())
+	EventBus.emote_wheel_changed.emit(true, -1)
+	check("açılır, seçim yok", wheel.is_open() and wheel.picked() == &"")
+	check("ortadaki ipuçları çekilir", not ui.hud.interact.visible and not ui.hud.give.visible)
+	EventBus.emote_wheel_changed.emit(true, 2)
+	equal("seçilen", wheel.picked(), Emotes.ALL[2])
+	check("seçilen dilim uzar, yanındaki kısalır, uzaktaki aynı kalır",
+		wheel._slices.goal[2] > 100.0 and wheel._slices.goal[1] < 100.0 and wheel._slices.goal[3] < 100.0 and wheel._slices.goal[6] == 100.0)
+	EventBus.emote_wheel_changed.emit(true, 0)
+	check("çember kapanır: ilk dilimin komşusu sonuncudur", wheel._slices.goal[Emotes.ALL.size() - 1] < 100.0)
+	check("ilk dilim tepede, sıra saat yönünde", EmoteWheel.direction(0).is_equal_approx(Vector2.UP) and EmoteWheel.direction(2).is_equal_approx(Vector2.RIGHT))
+	ui.set_paused(true)
+	check("duraklatınca görünmez", not wheel.visible)
+	ui.set_paused(false)
+	EventBus.emote_wheel_changed.emit(false, -1)
+	check("kapanınca ipuçları döner", not wheel.is_open() and ui.hud.interact.visible and ui.hud.give.visible)
+	EventBus.emote_wheel_changed.emit(true, 1)
+	EventBus.phase_changed.emit(EventBus.Phase.RESULTS, 1)
+	check("soygun bitince kapanır", not wheel.is_open())
+
+
+## Her dilimin resmi, adı ve ayarlarda tuşu olur; ad dilimine sığar.
+func test_every_emote_has_a_name_that_fits() -> void:
+	_heist()
+	for language: String in ["tr", "en"]:
+		TranslationServer.set_locale(language)
+		for i in Emotes.ALL.size():
+			var key := Emotes.text_key(Emotes.ALL[i])
+			check("%s adı var (%s)" % [key, language], tr(key) != String(key))
+			var lines := ui.hud.wheel._lines(i)
+			check("en çok iki satır (%s)" % key, lines.size() <= 2)
+			for line in lines:
+				check("%s sığar (%s)" % [line, language], StretchType.width(line, EmoteWheel.NAME, StretchStyle.small()) <= EmoteWheel.ONE_LINE)
+	TranslationServer.set_locale(UiSettings.language)
+	check("ayarlarda tuşu var", KeyBinds.ACTIONS.has(&"emote"))
+
+
+## Tutulan oyuncunun uyarısı host'tan arkadaşlarına gitmez.
+func test_grabbed_toast_stays_on_this_machine() -> void:
+	_heist()
+	var sent: Array[StringName] = []
+	var note := func(key: StringName) -> void: sent.append(key)
+	EventBus.toast_requested.connect(note)
+	EventBus.player_grabbed.emit(FRIEND, 0)
+	await frames(2)
+	equal("arkadaş tutulunca uyarı yok", ui.toast.current(), &"")
+	EventBus.player_grabbed.emit(ui.book.local_id, 0)
+	await frames(2)
+	equal("kendisi görür", ui.toast.current(), &"TOAST_GRABBED")
+	equal("herkese yayılmaz", sent, [] as Array[StringName])
+	EventBus.toast_requested.disconnect(note)
+
+
 func test_joining_friend_shows_up() -> void:
 	session.host("Mert")
 	equal("beş kişi", ui.book.members.size(), 5)

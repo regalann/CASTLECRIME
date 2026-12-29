@@ -397,6 +397,33 @@ msgstr "Push to talk"
 msgid "ACT_HUM"
 msgstr "Hum"
 
+msgid "ACT_EMOTE"
+msgstr "Emote"
+
+msgid "emote_middle_finger"
+msgstr "Middle finger"
+
+msgid "emote_nose_thumb"
+msgstr "Nyah-nyah"
+
+msgid "emote_twerk"
+msgstr "Twerk"
+
+msgid "emote_fig"
+msgstr "Fig sign"
+
+msgid "emote_chicken"
+msgstr "Chicken"
+
+msgid "emote_slow_clap"
+msgstr "Slow clap"
+
+msgid "emote_loser"
+msgstr "Loser"
+
+msgid "emote_come_on"
+msgstr "Come on then"
+
 msgid "SET_OFF"
 msgstr "Off"
 

@@ -26,6 +26,9 @@ func _ready() -> void:
 	material = StretchType.material()
 	_heights.damping = 11.0
 	EventBus.toast_requested.connect(show_toast)
+	# Yalnızca bu makinede kalan uyarı; sinyal oynanış masasının işiyle gelir.
+	if EventBus.has_signal(&"own_toast_requested"):
+		EventBus.connect(&"own_toast_requested", show_toast)
 
 
 func show_toast(key: StringName) -> void:
