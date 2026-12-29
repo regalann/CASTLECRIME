@@ -225,16 +225,22 @@ func test_own_hand_is_seen() -> void:
 	for height in HEIGHTS:
 		var view: ThiefView = await _thief(height)
 		var body := view.get_parent() as PlayerBody
-		view.set_process(true)
 		var eye: PlayerRig = RIG.instantiate()
 		body.add_child(eye)
-		await frames(20)
+		await frames(3)
+		eye.set_process(false)
+		# Oyundaki sırayla: önce gövde çizilir, sonra kamera yerine gelir.
+		var advance := func(count: int) -> void:
+			for i in count:
+				view.animate(1.0 / 60.0)
+				eye._process(1.0 / 60.0)
+		advance.call(20)
 		for emote: StringName in Emotes.SECONDS:
 			_start(view, emote)
 			var last := Vector3.INF
 			var jump := 0.0
 			for i in 60:
-				await process_frames()
+				advance.call(1)
 				var wrist := view.global_transform * view.rig.at[HumanRig.R_HAND]
 				var seen := eye.camera.global_transform.affine_inverse() * wrist / view.girth
 				if i > 25:
@@ -247,7 +253,7 @@ func test_own_hand_is_seen() -> void:
 			var neck := eye.camera.global_transform.affine_inverse() * (view.global_transform * view.rig.at[HumanRig.HEAD])
 			check("%.2f m, %s: boynu gözün önüne geçmedi (%s)" % [height, emote, neck / view.girth], neck.z > 0.05 * view.girth)
 			_start(view, &"")
-			await process_frames(20)
+			advance.call(20)
 		check("%.2f m: kol yerine döndü" % height, view.rig.arm_shift[0] == Vector3.ZERO and view.rig.arm_shift[1] == Vector3.ZERO)
 		body.free()
 
