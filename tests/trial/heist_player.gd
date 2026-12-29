@@ -44,6 +44,8 @@ var _walked := 0.0            # m, bu gece kendi yürüdüğü yol
 var _last_at := Vector3.ZERO
 var _random := RandomNumberGenerator.new()
 var _end := 0
+var _chatter: Chatter         # yalnızca --talk ile
+var _heard: Dictionary[int, bool] = {}
 
 ## Asıl oyunu açar; çağırmadan önce bir kare beklenmiş olmalı.
 static func open(tree: SceneTree) -> HeistPlayer:
@@ -59,6 +61,11 @@ func _ready() -> void:
 	EventBus.phase_changed.connect(_on_phase_changed)
 
 func _process(delta: float) -> void:
+	if _chatter:
+		for id: int in Net.players:
+			var mouth := main.voice.get_speaker(id)
+			if mouth and mouth.talking:
+				_heard[id] = true
 	if playing:
 		_frame_ms.append(delta * 1000.0)
 		if is_in_castle():
@@ -91,10 +98,14 @@ func is_heist_open() -> bool:
 
 ## `giant` verilirse önce herkes boyunu ona aktarır. Yoksa host `tall` olana biraz boy verir: yüksek kollara o
 ## yetişir, kalın sesli odur; kısalan host'un sesi de incelir. Süre bundan sonra başlar.
-## mischief: arkadaşlarına ne kadar bulaşacağı, 0-1.
-func play(seconds: float, giant: int, tall: int, mischief: float) -> void:
+## mischief: arkadaşlarına ne kadar bulaşacağı, 0-1. talks: oynarken konuşur.
+func play(seconds: float, giant: int, tall: int, mischief: float, talks := false) -> void:
 	playing = true
 	_mischief = mischief
+	if talks and _chatter == null:
+		_chatter = Chatter.open(main.voice, _random.randf_range(100.0, 240.0))
+	if _chatter:
+		_chatter.start()
 	_frame_ms.clear()
 	_walked = 0.0
 	_used.clear()
@@ -110,6 +121,8 @@ func play(seconds: float, giant: int, tall: int, mischief: float) -> void:
 		await _do_something()
 	if is_in_castle():
 		_stand_still()
+	if _chatter:
+		_chatter.stop()
 	playing = false
 
 func _hub() -> Interaction:
@@ -470,7 +483,17 @@ func _nearest_friend(within: float) -> int:
 			best = id
 	return best
 
+## Mikrofonunu ayarlardan kapatıp açar, sonra bağırır.
+func call_out() -> void:
+	_heard.clear()
+	await _chatter.switch_mic()
+	_chatter.shout(1.5)
+	await _wait(2.5)
+
 # --- Gördüğünü anlatmak ---
+
+func heard() -> Array:
+	return _heard.keys()
 
 ## Bu makinede görünen durum.
 func report() -> Dictionary:
@@ -496,8 +519,10 @@ func report() -> Dictionary:
 	for creature: Creature in (main.world.get_node(^"Creatures") as Creatures)._all:
 		var kind := String(creature.get_script().get_global_name())
 		creatures["%s %d" % [kind, creatures.size()]] = { "durum": creature.get(&"state"), "yer": creature.global_position }
+	var talking := Net.players.keys().filter(main.voice.is_talking)
+	talking.sort()
 	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "film": _is_film_open(), "ganimet ve hedef": _money, "oyuncu": players, "eşya": items, "kapı ve kol": things,
-			"canlı": creatures, "olay sayısı": _seen }
+			"canlı": creatures, "konuşan": talking, "olay sayısı": _seen }
 
 ## Yeni geceye önceki geceden kalanlar; hiçbiri olmamalı. Her makine bütün oyunculara kendi gözüyle bakar.
 func leftovers() -> Array[String]:

@@ -106,7 +106,7 @@ func test_client_follows_host() -> void:
 	creatures.free()
 	var sides: Array[Creatures] = []
 	var peers: Array[ENetMultiplayerPeer] = []
-	var port := randi_range(20000, 40000)
+	var port := NetTestLink.free_port()
 	for side: String in ["Host", "Client"]:
 		var root := Node3D.new()
 		root.name = side

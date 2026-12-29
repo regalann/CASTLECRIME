@@ -44,7 +44,7 @@ func _ready() -> void:
 	if options.has("--join"):
 		await _be_the_friend(options["--join"])
 	else:
-		await _hold_trial(options.get("--day", "1").to_int())
+		await _hold_trial(options.get("--day", "1").to_int(), options.has("--homes"))
 
 func _exit_tree() -> void:
 	if _link:
@@ -52,8 +52,8 @@ func _exit_tree() -> void:
 
 # --- Oyunun akışı ---
 
-func _hold_trial(day: int) -> void:
-	var port := randi_range(20000, 40000)
+func _hold_trial(day: int, homes: bool) -> void:
+	var port := NetConfig.DEFAULT_PORT if homes else NetTestLink.free_port()
 	_main.save_path = "user://key_trial_%d.json" % port
 	SaveStore.new(_main.save_path).write({ "day": day, "run_total": 0, "best_day": day })
 	Net.transport = EnetTransport.new(port)
@@ -62,8 +62,12 @@ func _hold_trial(day: int) -> void:
 	if await _check("oda kuruldu", is_in_lobby, LOAD_LIMIT):
 		# Arkadaş başka bir evdedir: kendi ayarları, kendi kimliği.
 		OS.set_environment("XDG_DATA_HOME", OS.get_user_data_dir().path_join("friend"))
-		_pid = OS.create_process(OS.get_executable_path(), ["--headless", "--max-fps", "60", "--path",
-				ProjectSettings.globalize_path("res://"), scene_file_path, "--", "--keys", "--join=%d" % port])
+		var command: Array[String] = [OS.get_executable_path(), "--headless", "--max-fps", "60", "--path",
+				ProjectSettings.globalize_path("res://"), scene_file_path, "--", "--keys", "--join=127.0.0.1:%d" % port]
+		if homes:
+			command[-1] = "--join=" + _main.ui.lobby.addresses().values()[-1]  # lobide "Uzaktakiler için adres"
+			command = (["ip", "netns", "exec", "ev2"] as Array[String]) + command
+		_pid = OS.create_process(command[0], command.slice(1))
 		if await _check("arkadaş adresi yazıp girdi", func() -> bool: return Net.players.size() == 2, LOAD_LIMIT):
 			await _play_together(day)
 	Net.leave()
@@ -104,13 +108,13 @@ func _play_together(day: int) -> void:
 	else:
 		_problems.append("arkadaş cevap vermedi")
 
-func _be_the_friend(port: String) -> void:
+func _be_the_friend(address: String) -> void:
 	EventBus.session_ended.connect(func(_reason: StringName) -> void: get_tree().quit())
 	var menu := _main.ui.main_menu
 	await _write_name("Şükrü")
 	await _choose(menu, &"MENU_JOIN")
 	await _check("adres kutusu yazmaya hazır", menu.address_edit.is_editing)
-	await _type("127.0.0.1:" + port)
+	await _type(address)
 	await _choose(menu, &"MENU_CONNECT")
 	await _check("odaya girdi", is_in_lobby, LOAD_LIMIT)
 	await _choose(_main.ui.lobby, &"MENU_READY")

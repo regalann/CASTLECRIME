@@ -12,7 +12,7 @@ var pid := 0
 var friend := 0
 
 func before_each() -> void:
-	var port := randi_range(20000, 40000)
+	var port := NetTestLink.free_port()
 	Net.transport = EnetTransport.new(port)
 	link = NetTestLink.open(get_tree())
 	main = MainBot.open_main(get_tree())

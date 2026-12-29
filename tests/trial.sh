@@ -6,7 +6,10 @@
 #   tests/trial.sh 3 --players=2   iki kişi oynar (yazılmazsa 5)
 #   tests/trial.sh 3 --giant       önce dört cüce ve bir dev olurlar
 #   tests/trial.sh 3 --pranks      hep birbirlerine sataşırlar: iterler, kafalarına eşya atarlar
+#   tests/trial.sh 3 --talk        soygun boyunca konuşurlar; mikrofon yerine yapay ses
 #   tests/trial.sh 3 --bad-net     kötü internet: 80-110 ms gecikme, %5 kayıp; --bad-net=200 daha uzak
+#   tests/trial.sh 3 --homes       her oyun ayrı evdedir: ayrı ağ, Radmin'deki gibi 26'lı adres, 20-28 ms, %0,5 kayıp;
+#                                  --homes=1 odayı kuranın yüklemesini 1 Mbit/sn yapar (yazılmazsa 5). Linux ve root ister
 #   tests/trial.sh 3 --outage=8    ortasında bağlantı 8 saniye kesilir; --nights ile sıradaki şato kurulurken de
 #   tests/trial.sh 3 --rejoin      ortasında birinin oyunu kapanır, yeniden açıp döner; --players=4 ile yeni biri de gelir,
 #                                  --players=3 --nights=2 ile biri de tam güne geçilirken girer, --players=2 ile biri de
@@ -25,8 +28,11 @@ source "$root/tests/godot.sh"
 days=()
 options=()
 scene=heist_trial
+upload=
 for arg in "$@"; do
 	[[ "$arg" != --keys ]] || scene=key_trial
+	[[ "$arg" != --homes ]] || upload=5
+	[[ "$arg" != --homes=* ]] || upload=${arg#*=}
 	if [[ "$arg" == --* ]]; then options+=("$arg"); else days+=("$arg"); fi
 done
 [[ ${#days[@]} -gt 0 || $scene == heist_trial ]] || days=(1)
@@ -37,23 +43,39 @@ mkdir -p "$root/.godot/tests"
 logs=$(mktemp -d "$root/.godot/tests/$(date +%H%M%S)-deneme-XXXX")
 "$godot" --headless --path "$root" --import >"$logs/import.log" 2>&1
 
+first_home=
+if [[ -n $upload ]]; then
+	JOBS=1
+	first_home="ip netns exec ev1"
+	python3 "$root/tests/trial/homes.py" "$upload" >"$logs/homes.txt" 2>&1 &
+	until grep -q hazır "$logs/homes.txt"; do
+		kill -0 $! 2>/dev/null || { cat "$logs/homes.txt"; exit 1; }
+		sleep 0.1
+	done
+	trap 'kill %1 2>/dev/null || true; wait' EXIT
+fi
+
 run_one() {
 	local day=$1 log="$logs/$1.log"
 	shift
 	export XDG_DATA_HOME="$logs/$day.data"  # user:// ayrı: oyuncunun kendi ayarı ve kaydı karışmaz
 	mkdir -p "$XDG_DATA_HOME"
-	if ! "$godot" --headless --max-fps 60 --path "$root" "res://tests/trial/$scene.tscn" -- "--day=$day" "$@" >"$log" 2>&1; then
+	if ! $first_home "$godot" --headless --max-fps 60 --path "$root" "res://tests/trial/$scene.tscn" -- "--day=$day" "$@" >"$log" 2>&1; then
 		echo "BOZUK" >>"$log"
 	fi
 	rm -rf "$logs/$day.data"
-	if ! grep '^DENEME\|^HATA\|^  Kullan' "$log"; then
+	if ! grep '^DENEME\|^HATA\|^  Kullan\|^  Odayı' "$log"; then
 		echo "HATA: $day. gün sonuna kadar çalışmadı, kaydı: $log"
 	fi
 }
 export -f run_one
-export godot root logs scene
+export godot root logs scene first_home
 printf '%s\0' "${days[@]}" | xargs -0 -n 1 -P "$JOBS" bash -c 'run_one "${@: -1}" "${@:1:$#-1}"' _ ${options[@]+"${options[@]}"}
 
+if [[ -n $upload ]]; then
+	kill %1; wait
+	tail -1 "$logs/homes.txt"
+fi
 broken=$( (grep -l '^BOZUK' "$logs"/*.log || true) | wc -l | tr -d ' ')
 echo
 echo "TOPLAM: ${#days[@]} şato, $broken bozuk. Kayıtlar: $logs"
