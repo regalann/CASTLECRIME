@@ -51,7 +51,7 @@ func local_id() -> int:
 	return 1
 
 
-## peer_id -> { name, slot, ready }
+## peer_id -> { name, slot, hat, ready }
 func roster() -> Dictionary:
 	return {}
 

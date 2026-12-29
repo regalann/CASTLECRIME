@@ -8,32 +8,32 @@ const _THUMB := Color("77748a")     # yumruğun arasından çıkan başparmak ay
 const _EDGE := 3.0
 
 
-static func draw(item: CanvasItem, emote: StringName, middle: Vector2, radius: float, slot: int, time := 0.0) -> void:
+static func draw(item: CanvasItem, emote: StringName, middle: Vector2, radius: float, who: CrewBook.Member, time := 0.0) -> void:
 	var at := Transform2D(0.0, Vector2(radius, -radius), 0.0, middle)
 	var ink := Ink.new(_EDGE)
 	var wave := sin(time * 9.0)
 	match emote:
 		&"middle_finger":
-			_fist(item, ink, at * Transform2D(0.06 * wave, Vector2(0.0, -0.08)), slot, 1)
+			_fist(item, ink, at * Transform2D(0.06 * wave, Vector2(0.0, -0.08)), who, 1)
 		&"nose_thumb":
-			_nose_thumb(item, ink, at, slot, wave)
+			_nose_thumb(item, ink, at, who, wave)
 		&"twerk":
-			_twerk(item, ink, at, slot, wave)
+			_twerk(item, ink, at, who, wave)
 		&"fig":
-			_fig(item, ink, at * Transform2D(0.08 * wave, Vector2(0.0, 0.04)), slot)
+			_fig(item, ink, at * Transform2D(0.08 * wave, Vector2(0.0, 0.04)), who)
 		&"chicken":
-			_chicken(item, ink, at, slot, wave)
+			_chicken(item, ink, at, who, wave)
 		&"slow_clap":
-			_slow_clap(item, ink, at, slot, absf(sin(time * 4.0)))
+			_slow_clap(item, ink, at, who, absf(sin(time * 4.0)))
 		&"loser":
-			_loser(item, ink, at, slot, wave)
+			_loser(item, ink, at, who, wave)
 		&"come_on":
-			_come_on(item, ink, at, slot, 0.5 + 0.5 * wave)
+			_come_on(item, ink, at, who, 0.5 + 0.5 * wave)
 
 
 ## Elin sırtı, parmaklar kapalı; up numaralı parmak havada (-1: hiçbiri).
-static func _fist(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, up := -1) -> void:
-	_sleeve(item, ink, at, Vector2(0.0, -0.98), Vector2(0.0, -0.44), 0.27, slot)
+static func _fist(item: CanvasItem, ink: Ink, at: Transform2D, who: CrewBook.Member, up := -1) -> void:
+	_sleeve(item, ink, at, Vector2(0.0, -0.98), Vector2(0.0, -0.44), 0.27, who)
 	if up >= 0:
 		_finger(item, ink, at, Vector2(-0.285 + up * 0.19, 0.0), Vector2(-0.285 + up * 0.19, 0.80), 0.115)
 	ink.shape(at * PackedVector2Array([Vector2(-0.28, -0.52), Vector2(0.28, -0.52), Vector2(0.40, -0.10),
@@ -46,8 +46,8 @@ static func _fist(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, up := 
 
 
 ## Başparmak işaret ile orta parmağın arasından çıkar.
-static func _fig(item: CanvasItem, ink: Ink, at: Transform2D, slot: int) -> void:
-	_sleeve(item, ink, at, Vector2(0.0, -0.98), Vector2(0.0, -0.44), 0.27, slot)
+static func _fig(item: CanvasItem, ink: Ink, at: Transform2D, who: CrewBook.Member) -> void:
+	_sleeve(item, ink, at, Vector2(0.0, -0.98), Vector2(0.0, -0.44), 0.27, who)
 	ink.shape(at * PackedVector2Array([Vector2(-0.28, -0.52), Vector2(0.28, -0.52), Vector2(0.42, -0.10),
 		Vector2(0.40, 0.30), Vector2(-0.40, 0.30), Vector2(-0.42, -0.10)]), _GLOVE)
 	ink.flush(item)
@@ -56,14 +56,14 @@ static func _fig(item: CanvasItem, ink: Ink, at: Transform2D, slot: int) -> void
 	_finger(item, ink, at, Vector2(-0.105, 0.22), Vector2(-0.105, 0.70), 0.11, _THUMB)
 
 
-static func _nose_thumb(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, wave: float) -> void:
+static func _nose_thumb(item: CanvasItem, ink: Ink, at: Transform2D, who: CrewBook.Member, wave: float) -> void:
 	var scale_by := at.get_scale().x
 	var chin := Vector2(-0.30, -0.62)
-	ThiefFigure.head(ink, at * chin, scale_by * 2.15, slot, 1.0, Vector2(1.0, 0.0))
+	ThiefFigure.head(ink, at * chin, scale_by * 2.15, who.hat, 1.0, Vector2(1.0, 0.0))
 	ink.flush(item)
 	_finger(item, ink, at, chin + Vector2(0.02, 0.14), chin + Vector2(0.05, -0.12 - 0.04 * wave), 0.085, UiPalette.SHOE)
 	var palm := Vector2(0.42, -0.24)
-	_sleeve(item, ink, at, Vector2(0.62, -0.96), palm + Vector2(0.04, -0.14), 0.17, slot)
+	_sleeve(item, ink, at, Vector2(0.62, -0.96), palm + Vector2(0.04, -0.14), 0.17, who)
 	for i in 4:
 		var angle := deg_to_rad(88.0 - i * 34.0 + wave * 9.0 * (1.0 if i % 2 == 0 else -1.0))
 		_finger(item, ink, at, palm, palm + Vector2.from_angle(angle) * 0.44, 0.075)
@@ -73,8 +73,8 @@ static func _nose_thumb(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, 
 
 
 ## Yandan: öne eğilmiş, elleri dizinde; sallandığını çizgiler anlatır.
-static func _twerk(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, wave: float) -> void:
-	var jersey := CrewBook.color(slot)
+static func _twerk(item: CanvasItem, ink: Ink, at: Transform2D, who: CrewBook.Member, wave: float) -> void:
+	var jersey := CrewBook.color(who.slot)
 	var hips := Vector2(-0.36, -0.10 + 0.07 * wave)
 	var chest := Vector2(0.20, 0.10)
 	var knee := Vector2(0.10, -0.46)
@@ -92,7 +92,7 @@ static func _twerk(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, wave:
 	_limb(ink, at, chest + Vector2(0.02, -0.04), knee + Vector2(0.10, 0.10), 0.08, jersey)
 	ink.disc(at * (knee + Vector2(0.10, 0.06)), Vector2.ONE * 0.10 * at.get_scale().x, _GLOVE, 6)
 	ink.flush(item)
-	ThiefFigure.head(ink, at * Vector2(0.50, 0.04), at.get_scale().x * 1.25, slot, 0.8, Vector2(-1.0, 0.0))
+	ThiefFigure.head(ink, at * Vector2(0.50, 0.04), at.get_scale().x * 1.25, who.hat, 0.8, Vector2(-1.0, 0.0))
 	for side: float in [-1.0, 1.0]:
 		_limb(ink, at, hips + Vector2(-0.34, side * 0.16), hips + Vector2(-0.46, side * 0.26), 0.035, UiPalette.CREAM)
 	_limb(ink, at, hips + Vector2(-0.38, 0.0), hips + Vector2(-0.54, 0.0), 0.035, UiPalette.CREAM)
@@ -100,8 +100,8 @@ static func _twerk(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, wave:
 
 
 ## Elleri koltuk altında, dirsekleri kanat gibi çırpar.
-static func _chicken(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, wave: float) -> void:
-	var jersey := CrewBook.color(slot)
+static func _chicken(item: CanvasItem, ink: Ink, at: Transform2D, who: CrewBook.Member, wave: float) -> void:
+	var jersey := CrewBook.color(who.slot)
 	for side: float in [-1.0, 1.0]:
 		ink.shape(at * PackedVector2Array([Vector2(side * 0.05, -0.98), Vector2(side * 0.27, -0.98),
 			Vector2(side * 0.29, -0.66), Vector2(side * 0.03, -0.66)]), ThiefFigure.TROUSERS)
@@ -118,14 +118,14 @@ static func _chicken(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, wav
 		# Uçuşan tüyler
 		var feather := Vector2(side * 0.72, 0.36 - 0.10 * wave * side)
 		_limb(ink, at, feather, feather + Vector2(side * 0.14, 0.12), 0.05, UiPalette.WHITE)
-	ThiefFigure.head(ink, at * Vector2(0.05 * wave, -0.04), at.get_scale().x * 1.7, slot, 0.5 + 0.5 * wave, Vector2(wave, 0.0))
+	ThiefFigure.head(ink, at * Vector2(0.05 * wave, -0.04), at.get_scale().x * 1.7, who.hat, 0.5 + 0.5 * wave, Vector2(wave, 0.0))
 	ink.flush(item)
 
 
-static func _slow_clap(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, open: float) -> void:
+static func _slow_clap(item: CanvasItem, ink: Ink, at: Transform2D, who: CrewBook.Member, open: float) -> void:
 	for side: float in [-1.0, 1.0]:
 		var place := at * Transform2D(side * 0.34, Vector2(side * (0.16 + 0.18 * open), -0.06))
-		_sleeve(item, ink, place, Vector2(side * 0.08, -0.98), Vector2(side * 0.06, -0.40), 0.20, slot)
+		_sleeve(item, ink, place, Vector2(side * 0.08, -0.98), Vector2(side * 0.06, -0.40), 0.20, who)
 		for i in 3:
 			_finger(item, ink, place, Vector2(side * (0.16 - i * 0.05), 0.0), Vector2(side * (0.24 - i * 0.11), 0.46 + 0.05 * i), 0.085)
 		ink.shape(place * PackedVector2Array([Vector2(side * -0.06, -0.44), Vector2(side * 0.18, -0.44),
@@ -139,12 +139,12 @@ static func _slow_clap(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, o
 
 
 ## Alnında L: işaret parmağı yukarı, başparmak yana. Eldiven şapkaya karışmasın diye konturu açık renktir.
-static func _loser(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, wave: float) -> void:
+static func _loser(item: CanvasItem, ink: Ink, at: Transform2D, who: CrewBook.Member, wave: float) -> void:
 	var chin := Vector2(-0.10, -0.92)
-	ThiefFigure.head(ink, at * chin, at.get_scale().x * 2.35, slot, 0.9, Vector2(0.0, -0.4))
+	ThiefFigure.head(ink, at * chin, at.get_scale().x * 2.35, who.hat, 0.9, Vector2(0.0, -0.4))
 	ink.flush(item)
 	var hand := chin + Vector2(0.14 + 0.03 * wave, 0.90)
-	_sleeve(item, ink, at, Vector2(0.96, -0.80), hand + Vector2(0.24, -0.16), 0.15, slot)
+	_sleeve(item, ink, at, Vector2(0.96, -0.80), hand + Vector2(0.24, -0.16), 0.15, who)
 	ink.edge_color = UiPalette.WHITE
 	_limb(ink, at, hand + Vector2(0.02, 0.0), hand + Vector2(0.02, 0.72), 0.10, _GLOVE)
 	_limb(ink, at, hand + Vector2(0.0, -0.05), hand + Vector2(-0.58, -0.05), 0.10, _GLOVE)
@@ -155,8 +155,8 @@ static func _loser(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, wave:
 
 
 ## Avucu yukarıda, parmaklarını kendine çeker.
-static func _come_on(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, curl: float) -> void:
-	_sleeve(item, ink, at, Vector2(-0.96, -0.56), Vector2(-0.40, -0.36), 0.22, slot)
+static func _come_on(item: CanvasItem, ink: Ink, at: Transform2D, who: CrewBook.Member, curl: float) -> void:
+	_sleeve(item, ink, at, Vector2(-0.96, -0.56), Vector2(-0.40, -0.36), 0.22, who)
 	for i in 4:
 		var root := Vector2(0.20 + i * 0.03, -0.16 - i * 0.10)
 		var knuckle := root + Vector2.from_angle(deg_to_rad(10.0 + 25.0 * curl)) * 0.30
@@ -181,9 +181,9 @@ static func _come_on(item: CanvasItem, ink: Ink, at: Transform2D, slot: int, cur
 
 
 ## Çizgili kazağın kolu; bileği to noktasındadır.
-static func _sleeve(item: CanvasItem, ink: Ink, at: Transform2D, from: Vector2, to: Vector2, wide: float, slot: int) -> void:
+static func _sleeve(item: CanvasItem, ink: Ink, at: Transform2D, from: Vector2, to: Vector2, wide: float, who: CrewBook.Member) -> void:
 	for i in 3:
-		_limb(ink, at, from.lerp(to, i / 3.0), from.lerp(to, (i + 1) / 3.0), wide, UiPalette.CREAM if i == 1 else CrewBook.color(slot))
+		_limb(ink, at, from.lerp(to, i / 3.0), from.lerp(to, (i + 1) / 3.0), wide, UiPalette.CREAM if i == 1 else CrewBook.color(who.slot))
 	ink.flush(item)
 
 

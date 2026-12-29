@@ -57,7 +57,7 @@ func roster() -> Dictionary:
 	var out := {}
 	for id: int in Net.players:
 		var player: NetPlayer = Net.players[id]
-		out[id] = { "name": player.name, "slot": player.slot, "ready": player.ready }
+		out[id] = { "name": player.name, "slot": player.slot, "hat": player.hat, "ready": player.ready }
 	return out
 
 
