@@ -19,7 +19,7 @@ const SEATS: Array[Transform3D] = [
 ## Beşinci kişiye oturacak yer kalmaz; en kısaları yükün tepesinde ayakta durur.
 const TOP := Transform3D(Basis(Vector3(0.0, 0.0, 1.0), Vector3.UP, Vector3(-1.0, 0.0, 0.0)), Vector3(0.1, ROOF, -0.3))
 
-## Tepedekiler, `SEATS` sırasıyla; ayakta duran `TOP`tadır.
+## Tepedekiler, oturma sırasıyla; ayakta duran `TOP`tadır.
 var riders: Array[VanRider] = []
 
 var _wheels: Array[Node3D] = []
@@ -46,8 +46,8 @@ func build() -> void:
 		_wheels.append(wheel)
 
 ## Ekibi tepesine çıkarır. Gövdeleri `stage` altında kamyonete göre yerlerinde durur, görüntüleri kamyonetle gider.
-## `haul` verilirse şatodaki yük de konur.
-func board(stage: Node3D, crew: Array[FinaleStage.Actor], haul: VanHaul = null) -> void:
+## `haul` verilirse şatodaki yük de konur. `seats`: oturulan yerler, dolma sırasıyla.
+func board(stage: Node3D, crew: Array[FinaleStage.Actor], haul: VanHaul = null, seats: Array[Transform3D] = SEATS) -> void:
 	if haul:
 		rig.add_child(haul.copy())
 	var top: FinaleStage.Actor = null
@@ -58,7 +58,7 @@ func board(stage: Node3D, crew: Array[FinaleStage.Actor], haul: VanHaul = null) 
 	var seated := 0
 	for actor in crew:
 		var seat := Node3D.new()
-		seat.transform = TOP if actor == top else SEATS[seated]
+		seat.transform = TOP if actor == top else seats[seated]
 		if haul and seat.position.y == ROOF:   # tavanda yük varsa onun üstüne çıkar
 			seat.position.y += haul.roof_load(Vector2(seat.position.x, seat.position.z))
 		stage.add_child(seat)
