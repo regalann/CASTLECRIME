@@ -2,7 +2,11 @@ class_name Particles
 extends RefCounted
 ## Parçacıkların ortak kurulumu. Hepsi köşeli küçük mesh'lerdir, doku kullanmaz.
 
-const IN_FACE := 0.6   # m, gözün bundan yakınındaki kırık, yıldız ve hız çizgisi silinir: birkaç cm ötede ekranı kaplardı
+## Gözün bundan yakınındaki hız çizgisi ve cam soluklaşır, kırık ve yıldız silinir: birkaç cm ötede ekranı kaplarlardı.
+## Saydam olmayan nokta nokta silinir, o yüzden ancak dibe girince başlar.
+const IN_FACE := 0.6     # m
+const SOLID_IN_FACE := 0.3
+const CLIP := 0.1        # m, kamera bundan yakındakini keser
 const CONFETTI: Array[Color] = [Color("ff4f6d"), Color("ffd23f"), Color("3fd0ff"), Color("6ee06a"), Color("c07aff")]
 
 static var _kept: Dictionary[Array, Resource] = {}
@@ -225,7 +229,7 @@ static func glow(color: Color) -> StandardMaterial3D:
 		m.albedo_color = color
 		if color.a < 1.0:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_fade_near(m, IN_FACE)
+		_fade_near(m, IN_FACE if color.a < 1.0 else SOLID_IN_FACE)
 		return m)
 
 ## Işık alan düz renk; kırık parçaları karanlık odada parlamasın.
@@ -234,7 +238,7 @@ static func matte(color: Color) -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color
 		m.roughness = 0.35
-		_fade_near(m, IN_FACE)
+		_fade_near(m, SOLID_IN_FACE)
 		return m)
 
 ## Işık almayan boya; `color` ile parçacığın veya mesh'in kendi rengi çarpılır.
@@ -273,7 +277,7 @@ static func _smoke_paint(color: Color, near: float) -> StandardMaterial3D:
 static func _fade_near(m: StandardMaterial3D, near: float) -> void:
 	var solid := m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
 	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER if solid else BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	m.distance_fade_min_distance = near * 0.25
+	m.distance_fade_min_distance = minf(maxf(near * 0.25, CLIP), near * 0.5)
 	m.distance_fade_max_distance = near
 
 ## Ortası dolu, kenarı eriyen beyaz benek.

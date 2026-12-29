@@ -51,7 +51,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var stacks: Array[Transform3D] = []
 	for spot in chimneys(layout, standing):
 		stacks.append(Transform3D(Basis.IDENTITY, spot))
-		_smoke(spot + Vector3.UP * TowerMesh.CHIMNEY.y)
+		add_child(smoke(spot + Vector3.UP * TowerMesh.CHIMNEY.y))
 	_repeat(TowerMesh.chimney(), stacks, stone)
 	_raise_towers(standing, stone)
 
@@ -73,12 +73,16 @@ func _raise_towers(standing: Array[Tower], stone: Material) -> void:
 				brackets.append(Transform3D(Basis(Vector3.UP, -PI / 2.0 * quarter).scaled(size), tower.at))
 		_repeat(TowerMesh.build(_theme, keep, [stone, _paint(), _awake, _asleep]), spots)
 	_repeat(TowerMesh.bracket(), brackets, stone)
+	_repeat(TowerMesh.flag(), flags, bunting(_theme))
+
+## Şatonun armasını taşıyan, rüzgârda dalgalanan bez.
+static func bunting(theme: CastleTheme) -> ShaderMaterial:
 	var cloth := ShaderMaterial.new()
 	cloth.shader = preload("pennant.gdshader")
-	cloth.set_shader_parameter(&"cloth", _theme.cloth)
-	cloth.set_shader_parameter(&"thread", _theme.thread)
-	cloth.set_shader_parameter(&"emblem", load("res://visuals/materials/emblems/%s.svg" % _theme.emblem))
-	_repeat(TowerMesh.flag(), flags, cloth)
+	cloth.set_shader_parameter(&"cloth", theme.cloth)
+	cloth.set_shader_parameter(&"thread", theme.thread)
+	cloth.set_shader_parameter(&"emblem", load("res://visuals/materials/emblems/%s.svg" % theme.emblem))
+	return cloth
 
 func _repeat(mesh: Mesh, spots: Array[Transform3D], paint: Material = null) -> void:
 	var node := MultiMeshInstance3D.new()
@@ -93,7 +97,7 @@ func _repeat(mesh: Mesh, spots: Array[Transform3D], paint: Material = null) -> v
 	add_child(node)
 
 ## Yükseldikçe rüzgârla yana yatan baca dumanı.
-func _smoke(at: Vector3) -> void:
+static func smoke(at: Vector3) -> GPUParticles3D:
 	var p := Particles.smoke(14, 6.0, 1.9, SMOKE)
 	p.process_material = Particles.keep([&"chimney"], func() -> Resource:
 		var m: ParticleProcessMaterial = p.process_material
@@ -105,7 +109,7 @@ func _smoke(at: Vector3) -> void:
 		return m)
 	p.preprocess = 6.0
 	p.position = at
-	add_child(p)
+	return p
 
 func _paint() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

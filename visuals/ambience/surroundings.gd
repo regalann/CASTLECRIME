@@ -12,7 +12,7 @@ const SEA_Y := -0.7
 const GRID := 2.0          # m, zemin parçalarının ve dalganın ortak ızgarası (kat planındaki karonun yarısı)
 
 ## `pits`: zeminin altında odası olan yerler (dünya konumunda x, z). Zemin oralarda deliktir.
-func setup(theme: CastleTheme, bounds: AABB, pits: Array[Rect2] = []) -> void:
+func setup(theme: CastleTheme, bounds: AABB, pits: Array[Rect2] = [], forest := true) -> void:
 	var sea_around := theme.outside == CastleTheme.Outside.SEA
 	var whole := Rect2(bounds.position.x, bounds.position.z, bounds.size.x, bounds.size.z).grow(REACH)
 	var from := (whole.position / GRID).floor() * GRID
@@ -35,7 +35,7 @@ func setup(theme: CastleTheme, bounds: AABB, pits: Array[Rect2] = []) -> void:
 		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ground.position = Vector3(piece.get_center().x, SEA_Y if sea_around else GROUND_Y, piece.get_center().y)
 		add_child(ground)
-	if not sea_around:
+	if forest and not sea_around:
 		_plant(theme, bounds)
 
 ## `piece` dikdörtgeninden `pit` çıkınca kalan parçalar.
