@@ -97,6 +97,7 @@ func _physics_process(delta: float) -> void:
 	player.wants_run = Input.is_physical_key_pressed(KEY_SHIFT)
 	player.wants_crouch = Input.is_physical_key_pressed(KEY_CTRL)
 	player.wants_jump = Input.is_physical_key_pressed(KEY_SPACE)
+	player.holds_jump = player.wants_jump
 	if Input.is_physical_key_pressed(KEY_Q):
 		_give(player, friend, delta)
 	elif Input.is_physical_key_pressed(KEY_E):

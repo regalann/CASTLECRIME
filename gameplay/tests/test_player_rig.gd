@@ -33,8 +33,9 @@ func before_each() -> void:
 func after_each() -> void:
 	Engine.physics_ticks_per_second = 60
 	Controls.crouch_toggles = false
+	Controls.run_toggles = false
 	for action: StringName in [Controls.GIVE_HEIGHT, Controls.MOVE_BACK, Controls.JUMP, Controls.CROUCH,
-			Controls.HUM]:
+			Controls.RUN, Controls.HUM]:
 		press(action, false)
 	left_trigger(0.0)
 	await frames(2)
@@ -188,14 +189,7 @@ func test_sway_moves_the_eye_but_not_the_look() -> void:
 func test_one_press_one_jump() -> void:
 	await frames(20)
 	press(Controls.JUMP, true)
-	var takeoffs := 0
-	var grounded := true
-	for i in 150:
-		await frames(1)
-		if grounded and not me.is_on_floor():
-			takeoffs += 1
-		grounded = me.is_on_floor()
-	equal("basılı tutulan zıplama bir kez zıplatır", takeoffs, 1)
+	equal("basılı tutulan zıplama bir kez zıplatır", await _takeoffs(150), 1)
 
 func test_crouch_toggle() -> void:
 	Controls.crouch_toggles = true
@@ -207,6 +201,69 @@ func test_crouch_toggle() -> void:
 	press(Controls.CROUCH, true)
 	await seen()
 	check("ikinci basışta kalkar", not me.wants_crouch)
+
+## Çömelme "bas ve kalsın" ayarındayken zıplama tuşu doğrultup zıplatır.
+func test_jump_ends_the_crouch_toggle() -> void:
+	await _crouch_and_let_go()
+	press(Controls.JUMP, true)
+	var takeoffs := await _takeoffs(70)
+	check("doğrulur", not me.wants_crouch)
+	equal("aynı basışla bir kez zıplar", takeoffs, 1)
+
+func test_run_ends_the_crouch_toggle() -> void:
+	await _crouch_and_let_go()
+	press(Controls.MOVE_BACK, true)
+	Controls.run_toggles = true
+	press(Controls.RUN, true)
+	await seen()
+	check("koşma tuşu doğrultup koşturur", me.wants_run and not me.wants_crouch)
+	press(Controls.CROUCH, true)
+	await seen()
+	check("yeniden çömelince koşmaz", me.wants_crouch and not me.wants_run)
+
+## Saklanan zıplama tuşuyla nefesini tutar; dolaptan yine çömelik çıkmalı.
+func test_holding_the_breath_keeps_the_crouch() -> void:
+	await _crouch_and_let_go()
+	me.movement_enabled = false
+	press(Controls.JUMP, true)
+	await seen()
+	me.movement_enabled = true
+	await seen()
+	check("çömelik kalır, zıplamaz", me.wants_crouch and not me.wants_jump)
+
+## Çömelme tuşunu bırakır bırakmaz basılan zıplama, gövde daha doğrulurken kaybolmaz.
+func test_jump_right_after_letting_go_of_crouch() -> void:
+	press(Controls.CROUCH, true)
+	await frames(30)
+	press(Controls.CROUCH, false)
+	press(Controls.JUMP, true)
+	equal("doğrulunca zıplar", await _takeoffs(70), 1)
+
+func test_short_press_is_told_to_the_body() -> void:
+	press(Controls.JUMP, true)
+	await seen()
+	check("basılıyken", me.holds_jump)
+	press(Controls.JUMP, false)
+	await seen()
+	check("bırakınca", not me.holds_jump)
+
+func _crouch_and_let_go() -> void:
+	Controls.crouch_toggles = true
+	press(Controls.CROUCH, true)
+	await seen()
+	press(Controls.CROUCH, false)
+	await frames(20)
+	check("çömelik kaldı", me.wants_crouch and me.is_bent())
+
+func _takeoffs(count: int) -> int:
+	var takeoffs := 0
+	var grounded := true
+	for i in count:
+		await frames(1)
+		if grounded and not me.is_on_floor():
+			takeoffs += 1
+		grounded = me.is_on_floor()
+	return takeoffs
 
 func test_controls_disabled() -> void:
 	press(Controls.MOVE_BACK, true)

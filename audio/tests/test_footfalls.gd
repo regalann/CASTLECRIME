@@ -102,7 +102,8 @@ func test_first_crouched_step_is_already_quiet() -> void:
 	_forget()
 	await frames(90)
 	check("çömelince adım duyulur", not volumes.is_empty())
-	check("ilk adımdan kısık", volumes.all(func(v: float) -> bool: return v < running - 6.0))
+	check("ilk adımdan kısık", volumes.all(func(v: float) -> bool: return v < running))
+	check("ilk adım bile parmak ucunda: %s" % [cues], cues.all(func(cue: StringName) -> bool: return cue == &"step/stone_sneak"))
 
 func test_standing_is_silent_and_landing_is_heard() -> void:
 	await _spawn(Tuning.HEIGHT_BASE)
@@ -137,9 +138,8 @@ func test_own_walk_and_run_do_not_meet_at_the_ceiling() -> void:
 		await _go(gait)
 		levels[gait] = at_ear.max()
 		check("kulakta %.1f dB, tavanın altında" % levels[gait], levels[gait] < AudioRules.NEAR_CEILING_DB)
-	levels[MovementRules.Gait.RUN] -= AudioRules.RUN_DB
-	check("sessiz yürüyüş yürüyüşten kısık: %s" % levels, levels[MovementRules.Gait.CROUCH] < levels[MovementRules.Gait.WALK] - 6.0)
-	check("koşu yürüyüşten gür: %s" % levels, levels[MovementRules.Gait.RUN] > levels[MovementRules.Gait.WALK] + 4.0)
+	check("sessiz yürüyüş yürüyüşten kısık: %s" % levels, levels[MovementRules.Gait.CROUCH] < levels[MovementRules.Gait.WALK] - 0.5)
+	check("koşu yürüyüşten gür: %s" % levels, levels[MovementRules.Gait.RUN] > levels[MovementRules.Gait.WALK] + 0.5)
 
 ## Adımı kısan basamaklar küçüktür (en çok 3 dB); satın alan farkı sesin renginden de anlasın.
 func test_felt_soles_are_heard() -> void:

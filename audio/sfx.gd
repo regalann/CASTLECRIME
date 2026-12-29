@@ -34,8 +34,8 @@ func _ready() -> void:
 	EventBus.sound_requested.connect(func(cue: StringName, at: Vector3) -> void:
 		play(cue, at, 0.0, _breath_pitch(at) if cue in BREATHS else 1.0))
 
-## Dünyadaki bir noktadan çalar. reach 0 ise sesin kendi uzaklığı kullanılır.
-func play(cue: StringName, at: Vector3, volume_db := 0.0, pitch := 1.0, reach := 0.0) -> void:
+## Dünyadaki bir noktadan çalar. reach 0 ise sesin kendi uzaklığı kullanılır. ceiling: ses yakında bundan yükseğe çıkmaz (dB).
+func play(cue: StringName, at: Vector3, volume_db := 0.0, pitch := 1.0, reach := 0.0, ceiling := AudioRules.NEAR_CEILING_DB) -> void:
 	if not SoundBank.CUES.has(cue):
 		push_error("Bilinmeyen ses: %s" % cue)
 		return
@@ -53,6 +53,7 @@ func play(cue: StringName, at: Vector3, volume_db := 0.0, pitch := 1.0, reach :=
 	voice.stream = bank.pick(cue)
 	voice.global_position = at
 	voice.volume_db = volume_db + (WALL_DB if blocked else 0.0)
+	voice.max_db = ceiling
 	voice.pitch_scale = pitch * bank.random_pitch(cue)
 	voice.bus = &"Muffled" if blocked else &"World"
 	set_reach(voice, reach)

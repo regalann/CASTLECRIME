@@ -50,6 +50,7 @@ const SPEED_CROUCH := 1.6
 const SPEED_WALK := 3.2
 const SPEED_RUN := 5.2
 const JUMP_BUFFER := 0.12        # sn, yere değmeden bu kadar önce basılan zıplama sayılır
+const JUMP_FROM_CROUCH := 0.3    # sn, çömelikken basılan zıplama doğrulmayı en çok bu kadar bekler
 
 # Gürültü: tek adımın ve bir saniyelik konuşmanın şiddeti
 const STEP_CROUCH := 0.1

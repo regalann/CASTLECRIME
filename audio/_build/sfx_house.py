@@ -9,34 +9,46 @@ from sources import esc, kit, vcsl, vsco
 
 # --- Adımlar: zemin türüne göre beşer çeşit ---
 
-def _heel_toe(floor, i, toe_db):
+#: Üç yürüyüşün kulağa gelen düzeyi (dB, cue'da ear=True). Farkın çoğu kayıttadır ki yakında tavana dayanan adımda da
+#: kalsın; geri kalanını oyun ekler (AudioRules.GAIT_DB). Hışırtı ve çıtırtı da aynı sırada olmalı: baslar küçük
+#: hoparlörde duyulmaz, geriye yalnızca onlar kalır.
+SNEAK, WALK, RUN = -36, -27.5, -21
+
+
+def _grit(i, db):
+    """Tabanın çıtırtısı; db, adımın geri kalanına göre."""
+    return level(fade(highpass(_snow(i), 2200)[: seconds(0.09)], 0.003, 0.05), db)
+
+
+def _heel_toe(floor, i, toe_db, grit_db):
     """Yürüyüş: topuk, ardından usulca burun."""
     heel, toe = (trim(kit(f"impact-sounds/footstep_{floor}_00{n}"), -35) for n in (i, (i + 2) % 5))
-    return fade(mix((heel, 0, 0), (level(fade(pitch(toe, 1.2), 0.003, 0.03), loudest(heel) + toe_db), 0.085, 0)), 0.001, 0.05)
+    step = mix((heel, 0, 0), (level(fade(pitch(toe, 1.2), 0.003, 0.03), loudest(heel) + toe_db), 0.085, 0))
+    return fade(mix((step, 0, 0), (_grit(i, loudest(step) + grit_db), 0.006, 0), (_grit((i + 1) % 5, loudest(step) + grit_db - 5), 0.09, 0)), 0.001, 0.05)
 
 
-@cue("step/stone", 5, -20)
+@cue("step/stone", 5, WALK, ear=True)
 def step_stone(i):
-    return lowpass(_heel_toe("concrete", i, -8), 7500)
+    return lowpass(_heel_toe("concrete", i, -8, -9), 7500)
 
 
-@cue("step/wood", 5, -20)
+@cue("step/wood", 5, WALK, ear=True)
 def step_wood(i):
-    return _heel_toe("wood", i, -9)
+    return _heel_toe("wood", i, -9, -14)
 
 
-@cue("step/carpet", 5, -22)
+@cue("step/carpet", 5, WALK, ear=True)
 def step_carpet(i):
-    return _heel_toe("carpet", i, -8)
+    return _heel_toe("carpet", i, -8, -14)
 
 
-@cue("step/grass", 5, -21)
+@cue("step/grass", 5, WALK, ear=True)
 def step_grass(i):
-    return _heel_toe("grass", i, -7)
+    return _heel_toe("grass", i, -7, -14)
 
 
 # Koşu ve parmak ucu ayrı kayıtlardır; üç yürüyüş yalnızca gürlükle ayrılsaydı yakında aynı duyulurdu.
-# Koşan ayak tek parça ve sert iner, arkasından sürter. Kaydı yürüyüşten gürdür (AudioRules.RUN_DB).
+# Koşan ayak tek parça ve sert iner, arkasından sürter.
 # Parmak ucunda vuruş yoktur: taban yavaşça yayılır, topuk usulca iner, pantolon hışırdar. Saniyede dört adım
 # atılır; ses bir sonrakine değmeden biter ki adımlar tek tek seçilsin.
 
@@ -54,12 +66,17 @@ def _swish(i, speed):
     return shape(bandpass(pitch(esc("5-234855-A", a, b), speed), 350, 4500), [(0, 0), (0.05, 1), (0.1, 0.55), (0.19, 0)])[: seconds(0.19)]
 
 
+def _soft(x):
+    """Sessiz yürüyüşün hışırtısı boğuktur; tizi kalırsa normal adımdan daha çok duyulur."""
+    return lowpass(x, 1900, 2)
+
+
 def _cloth(i):
     x = bandpass(kit(f"rpg-audio/{['cloth2', 'cloth4', 'cloth1', 'cloth3', 'clothBelt'][i]}", 0.03), 1000, 6000)
     return shape(x[: seconds(0.16)], [(0, 0), (0.06, 1), (0.16, 0)])
 
 
-@cue("step/stone_run", 5, -16)
+@cue("step/stone_run", 5, RUN, ear=True)
 def step_stone_run(i):
     at = [0.388, 0.930, 2.564, 3.646, 4.184][i]
     heel = highpass(esc("1-155858-E", at - 0.004, at + 0.07), 110)
@@ -69,7 +86,7 @@ def step_stone_run(i):
                     (level(sole, -23), 0.035, 0), (level(fade(grit, 0.02, 0.08), -29), 0.05, 0)), 0.001, 0.08)
 
 
-@cue("step/wood_run", 5, -16)
+@cue("step/wood_run", 5, RUN, ear=True)
 def step_wood_run(i):
     at = [0.578, 1.122, 1.708, 2.250, 2.850][i]
     heel = esc("5-51149-A", at - 0.004, at + 0.10)
@@ -78,7 +95,7 @@ def step_wood_run(i):
                     (level(_thud("impactWood_heavy", i, 0.62, 700), -17), 0.002, 0)), 0.001, 0.1)
 
 
-@cue("step/carpet_run", 5, -17)
+@cue("step/carpet_run", 5, RUN, ear=True)
 def step_carpet_run(i):
     at = [3.848, 4.192, 3.468, 3.148, 3.848][i]
     hit = highpass(esc("5-234855-A", at - 0.004, at + 0.16), 90)
@@ -87,7 +104,7 @@ def step_carpet_run(i):
                     (level(_swish(i, 1.35), -25), 0.02, 0)), 0.001, 0.07)
 
 
-@cue("step/grass_run", 5, -17)
+@cue("step/grass_run", 5, RUN, ear=True)
 def step_grass_run(i):
     at = [0.536, 1.246, 1.996, 2.634, 3.988][i]
     leaves = highpass(esc("4-218304-A", at - 0.004, at + 0.24), 150)
@@ -96,34 +113,34 @@ def step_grass_run(i):
                     (level(_thud("impactSoft_heavy", i, 0.8, 380), -19), 0, 0)), 0.001, 0.08)
 
 
-@cue("step/stone_sneak", 5, -22)
+@cue("step/stone_sneak", 5, SNEAK, ear=True)
 def step_stone_sneak(i):
     toe = fade(trim(lowpass(pitch(kit(f"impact-sounds/footstep_concrete_00{i}"), 0.8), 1100), -30), 0.012, 0.05)
-    return fade(mix((level(_swish(i, 1.2), -17), 0, 0), (level(toe, -26), 0.015, 0), (level(toe, -29), 0.11, 0),
-                    (level(_cloth(i), -23), 0.05, 0)), 0.01, 0.05)
+    return fade(_soft(mix((level(_swish(i, 1.2), -17), 0, 0), (level(toe, -26), 0.015, 0), (level(toe, -29), 0.11, 0),
+                    (level(_cloth(i), -23), 0.05, 0))), 0.01, 0.05)
 
 
-@cue("step/wood_sneak", 5, -22)
+@cue("step/wood_sneak", 5, SNEAK, ear=True)
 def step_wood_sneak(i):
     at = [0.596, 1.178, 1.830, 3.748, 2.420][i]
     board = lowpass(esc("4-198962-B", at - 0.01, at + 0.2), 900)
-    return fade(mix((level(fade(board, 0.03, 0.1), -20), 0, 0), (level(_swish(i, 1.0), -21), 0.005, 0), (level(_cloth(i), -23), 0.05, 0)), 0.01, 0.05)
+    return fade(_soft(mix((level(fade(board, 0.03, 0.1), -20), 0, 0), (level(_swish(i, 1.0), -21), 0.005, 0), (level(_cloth(i), -23), 0.05, 0))), 0.01, 0.05)
 
 
-@cue("step/carpet_sneak", 5, -23)
+@cue("step/carpet_sneak", 5, SNEAK, ear=True)
 def step_carpet_sneak(i):
-    return fade(mix((level(lowpass(_swish(i, 0.85), 3000), -18), 0, 0), (level(lowpass(_cloth(i), 4000), -23), 0.05, 0)), 0.01, 0.05)
+    return fade(_soft(mix((level(lowpass(_swish(i, 0.85), 3000), -18), 0, 0), (level(lowpass(_cloth(i), 4000), -23), 0.05, 0))), 0.01, 0.05)
 
 
-@cue("step/grass_sneak", 5, -23)
+@cue("step/grass_sneak", 5, SNEAK, ear=True)
 def step_grass_sneak(i):
     clip, a, b = [("leaves-3", 0.05, 0.40), ("leaves-5", 0.30, 0.66), ("leaves-1", 0.02, 0.36), ("leaves-4", 0.05, 0.42), ("leaves-5", 0.70, 1.05)][i]
     rustle = shape(bandpass(kit(f"opengameart/{clip}", a, b), 500, 6000), [(0, 0), (0.06, 1), (0.12, 0.5), (0.21, 0)])[: seconds(0.21)]
     toe = fade(trim(lowpass(pitch(kit(f"impact-sounds/footstep_grass_00{i}"), 0.8), 1200), -30), 0.012, 0.05)
-    return fade(mix((level(rustle, -18), 0, 0), (level(toe, -25), 0.02, 0), (level(_cloth(i), -26), 0.05, 0)), 0.01, 0.05)
+    return fade(_soft(mix((level(rustle, -18), 0, 0), (level(toe, -25), 0.02, 0), (level(_cloth(i), -26), 0.05, 0))), 0.01, 0.05)
 
 
-@cue("step/gold_run", 4, -15)
+@cue("step/gold_run", 4, RUN + 4, ear=True)
 def step_gold_run(i):
     """Altın yığınında koşmak: her adımda bir avuç para saçılır."""
     spill = pitch(kit("rpg-audio/handleCoins2" if i % 2 else "rpg-audio/handleCoins"), 0.8 + 0.05 * i)[: seconds(0.45)]
@@ -131,7 +148,7 @@ def step_gold_run(i):
     return fade(mix((step_stone_run(i), 0, -5), (level(spill, -16), 0.01, 0), (chips[i % 2], 0.05, 0), (chips[1 - i % 2], 0.14, -3)), 0.001, 0.1)
 
 
-@cue("step/gold_sneak", 4, -22)
+@cue("step/gold_sneak", 4, SNEAK + 4, ear=True)
 def step_gold_sneak(i):
     """Parmak ucunda bile birkaç para kayar."""
     slide = pitch(kit("rpg-audio/handleCoins" if i % 2 else "rpg-audio/handleCoins2"), 1.05 - 0.05 * i)[: seconds(0.22)]

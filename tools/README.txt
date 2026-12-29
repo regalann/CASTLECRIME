@@ -96,9 +96,10 @@ KEYS
   Right click    look at a friend and hold: give them your height
   E              take, open, hide  G        put an item down gently
   Left click     throw, shove      1-5      pockets (wheel)
-  Space          jump              H        hum
+  Space          jump (a quick tap makes a low, quiet hop)
   T              hold: pick a rude gesture (twerk...), tap: do it again
-  V              push to talk      Esc      menu
+  H              hum               V        push to talk
+  Esc            menu
 Change the keys in the game's "Settings" screen.
 
 IF SOMETHING GOES WRONG

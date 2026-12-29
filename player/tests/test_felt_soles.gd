@@ -31,7 +31,8 @@ func test_landing_is_softer_too() -> void:
 	var p := spawn(1.85, Vector3(0, 1.5, 0))
 	buy(3)
 	await frames(60)
-	near("yere iniş", noises[-1].loudness, MovementRules.step_loudness(Gait.RUN, 1.85) * HideoutCatalog.SOLES_STEP_NOISE[3])
+	var bare := MovementRules.step_loudness(Gait.RUN, 1.85) * MovementRules.landing_mult(1.85, 1.5)
+	near("yere iniş", noises[-1].loudness, bare * HideoutCatalog.SOLES_STEP_NOISE[3], 0.02)
 
 func test_late_friend_has_them_too() -> void:
 	fresh()

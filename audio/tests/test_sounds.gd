@@ -7,6 +7,7 @@ const PEER := 1
 class FakePlayer extends Node3D:
 	var peer_id := PEER
 	var height := Tuning.HEIGHT_BASE
+	var gait := MovementRules.Gait.WALK
 
 class FakeCat extends Node3D:
 	var cat_id := 0
@@ -150,16 +151,68 @@ func test_dwarf_patters_and_giant_shakes_the_ground() -> void:
 	check("yer, boy büyüdükçe daha çok titrer", AudioRules.quake_db(4.5, loud) < AudioRules.quake_db(Tuning.HEIGHT_MAX, loud) - 6.0)
 	check("titreme yakında tavanı aşmaz", AudioRules.quake_db(Tuning.HEIGHT_MAX, loud) <= AudioRules.NEAR_CEILING_DB)
 
+const GAITS: Array[MovementRules.Gait] = [MovementRules.Gait.CROUCH, MovementRules.Gait.WALK, MovementRules.Gait.RUN]
+const HEIGHTS: Array[float] = [Tuning.HEIGHT_MIN, 0.75, Tuning.HEIGHT_SMALL, Tuning.HEIGHT_BASE, Tuning.HEIGHT_TALL, 4.5, Tuning.HEIGHT_MAX]
+
 ## Kedinin duyduğu ne kadar artıyorsa oyuncunun duyduğu da o sırayla artar; hiçbir yerde sabit kalmaz.
 func test_heard_level_follows_the_noise_meter() -> void:
-	var steps: Array[float] = []
-	for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.WALK, MovementRules.Gait.RUN]:
-		for height: float in [Tuning.HEIGHT_MIN, 0.75, Tuning.HEIGHT_SMALL, Tuning.HEIGHT_BASE, Tuning.HEIGHT_TALL, 4.5, Tuning.HEIGHT_MAX]:
-			steps.append(MovementRules.step_loudness(gait, height))
-	steps.sort()
-	for i in range(1, steps.size()):
-		if steps[i] - steps[i - 1] > 0.001:
-			check("%.2f, %.2f'den gür duyulur" % [steps[i], steps[i - 1]], AudioRules.step_db(steps[i]) > AudioRules.step_db(steps[i - 1]))
+	for gait in GAITS:
+		for i in range(1, HEIGHTS.size()):
+			var shorter := AudioRules.step_db(MovementRules.step_loudness(gait, HEIGHTS[i - 1]), gait)
+			var taller := AudioRules.step_db(MovementRules.step_loudness(gait, HEIGHTS[i]), gait)
+			check("%.2f m, %.2f m'den gür duyulur" % [HEIGHTS[i], HEIGHTS[i - 1]], taller > shorter)
+
+## Koşma > yürüme > sessiz yürüme: sahibin duyduğu şiddet her boyda ve keçeyle bu sıradadır.
+func test_owner_hears_the_gaits_in_order() -> void:
+	for height in HEIGHTS:
+		for soles: float in HideoutCatalog.SOLES_STEP_NOISE:
+			var noise: Array = GAITS.map(func(g: MovementRules.Gait) -> float: return MovementRules.step_loudness(g, height) * soles)
+			check("%.2f m: %s" % [height, noise], noise[1] >= noise[0] * 2.0 and noise[2] >= noise[1] * 2.0)
+
+## Aynı sıra kulakta: fark kayıtların kendisindedir, hem bütününde hem yalnız tizinde (küçük hoparlör bası çalmaz).
+func test_recordings_keep_the_gaits_apart() -> void:
+	for surface: String in ["stone", "wood", "carpet", "grass", "gold"]:
+		for band: float in [500.0, 2000.0]:
+			var level: Array = ["_sneak", "", "_run"].map(func(gait: String) -> float: return _loudest("step/" + surface + gait, band))
+			check("%s, %d Hz üstü: sessiz %.1f, yürüme %.1f, koşma %.1f dB" % [surface, band, level[0], level[1], level[2]],
+					level[1] >= level[0] + 5.0 and level[2] >= level[1] + 2.0)
+
+## Gümlemenin ve titremenin tek kaydı var; sessiz yürüyen dev koşan dev gibi gümlemesin.
+func test_giant_thumps_by_gait() -> void:
+	var body: FakePlayer = _put(FakePlayer.new(), &"players")
+	body.height = Tuning.HEIGHT_MAX
+	var levels := { &"step/heavy": [], &"step/quake": [] }
+	for gait in GAITS:
+		heard.clear()
+		body.gait = gait
+		EventBus.noise_made.emit(Vector3.ZERO, MovementRules.step_loudness(gait, body.height), EventBus.NoiseKind.STEP, PEER)
+		for cue: StringName in levels:
+			levels[cue].append(heard.filter(func(h: Array) -> bool: return h[0] == cue)[0][1])
+	for cue: StringName in levels:
+		check("%s: %s" % [cue, levels[cue]], levels[cue][1] > levels[cue][0] + 6.0 and levels[cue][2] > levels[cue][1] + 4.0)
+
+## Sesin çeşitlerinin, verilen frekansın üstündeki en gür 50 ms'lerinin ortalaması (dB).
+func _loudest(cue: String, above: float) -> float:
+	var total := 0.0
+	var files := SoundBank.files(cue)
+	for file in files:
+		var stream: AudioStream = load(file)
+		var playback := stream.instantiate_playback()
+		playback.start()
+		var keep := exp(-TAU * above / AudioServer.get_mix_rate())
+		var last := 0.0
+		var high := 0.0
+		var best := 0.0
+		for block in ceili(stream.get_length() / 0.05):
+			var power := 0.0
+			var frames := playback.mix_audio(1.0, int(AudioServer.get_mix_rate() * 0.05))
+			for frame in frames:
+				high = keep * (high + frame.x - last)
+				last = frame.x
+				power += high * high
+			best = maxf(best, power / maxi(frames.size(), 1))
+		total += linear_to_db(sqrt(best) + 0.000001)
+	return total / files.size()
 
 func test_giant_hears_its_own_feet() -> void:
 	var camera := Camera3D.new()

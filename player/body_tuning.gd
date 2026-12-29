@@ -19,6 +19,19 @@ const BRAKE := [40.0, 36.0, 26.0, 9.0, 4.0]        # m/sn²
 # Cücenin bacağı kısadır ama basamaktan (STEP_UP) yükseğe zıplar. Dev daha alçağa inmez:
 # LAND_NOISE_DROP altında kalırsa inişi duyulmazdı.
 const JUMP_HEIGHT := [0.35, 0.45, 0.40, 0.20, 0.20]  # m
+# Tepe yüksekliği değişmez, havada geçen süre kısalır: inerken yer daha güçlü çeker. Dev ağır kalkar, sert iner.
+const RISE_GRAVITY := [1.10, 1.05, 1.00, 0.95, 0.85]  # yerçekiminin katı
+const FALL_GRAVITY := [1.25, 1.30, 1.35, 1.40, 1.50]
+const AIR_CONTROL := [0.65, 0.55, 0.45, 0.35, 0.25]   # havada yön verirken ivmenin kaçta kaçı kalır
+const HOP_CUT := [0.65, 0.65, 0.65, 0.85, 0.85]  # tuşu erken bırakınca yükselme hızının kalanı
+const LAND_DIP := [0.015, 0.025, 0.04, 0.08, 0.16]  # m, kendi zıplamasından inince gözün çökmesi
+
+# Zıplama
+const AIR_DRIFT := 0.25           # tuşa basmayan havada bu kadar yavaşlar; momentumu sürer
+const COYOTE_TIME := 0.1          # sn, kenardan çıktıktan sonra bu kadar geç basılan zıplama da sayılır
+const HOP_AFTER := 0.05           # sn, tuş daha erken bırakılsa da yükselme bundan önce kesilmez
+const DIP_DOWN := 0.06            # sn, inişte gözün çökmesi
+const DIP_UP := 0.16              # sn, yeniden doğrulması
 
 # Gövde
 const CROUCH_RATIO := 0.6         # çömelince boyun kaçta kaçı kalır
@@ -28,7 +41,6 @@ const AT_ONCE := 1000.0           # sn, perde kapalıyken boy bu kadar süre ge�
 const WIDEN_SPEED := 0.4          # m/sn, gövde yarıçapının büyümesi
 const POSE_SPEED := 4.0           # m/sn, çömelme ve doğrulma
 const EYE_BELOW_TOP := 0.12       # m
-const AIR_CONTROL := 0.25         # havadayken ivmenin kaçta kaçı kalır
 const STEP_UP := 0.30             # m, çıkılabilen en yüksek basamak
 const STEP_IN := 0.06             # m, basamağa çıkarken en az ilerleme
 const STEP_SMOOTH := 2.5          # m/sn, basamakta gözün gövdeye yetişmesi
@@ -40,6 +52,7 @@ const STRIDE_WALK := 1.6
 const STRIDE_RUN := 1.733
 const STRIDE_SWIM := 1.2
 const LAND_NOISE_DROP := 0.15      # m, bundan yüksekten iniş ses çıkarır
+const LAND_MULT_MAX := 2.5        # yüksekten düşenin inişi, kendi zıplamasınınkinden en çok bu kat sert
 const REPLICA_GROUND_GAP := 0.1   # m, uzaktaki kopya yere bu kadar yakınsa yerde sayılır
 const REPLICA_VELOCITY_RATE := 8.0  # /sn, kopyanın hızını yumuşatma
 const REST_TIME := 0.2            # sn, bu kadar durunca yürüyüş baştan başlar
