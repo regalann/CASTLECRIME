@@ -135,7 +135,7 @@ func test_client_follows_host() -> void:
 	EventBus.noise_meter_changed.emit(100.0)
 	sides[0].castle_owner._step_left = 0.0  # kalkmasını bekleme
 	await frames(60)
-	noise(Vector3(27, 0, 14), 30.0)
+	noise(Vector3(35, 0, 14), 30.0)
 	await frames(30)
 	var gap := sides[0].castle_owner.global_position.distance_to(sides[1].castle_owner.global_position)
 	check("host'ta sahip yürümedi", sides[0].castle_owner.flat_distance(level.markers(K.OWNER_BED)[0].position) > 1.0)

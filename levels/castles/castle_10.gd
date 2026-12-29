@@ -325,7 +325,6 @@ func _upper_rooms() -> void:
 	place(&"decor/cello", &"music", 8.6, 8.4, -150)
 	place(&"decor/music_stand", &"music", 7.4, 9.6, 30)
 	place(&"decor/timpani", &"music", 9.6, 3.2)
-	floor_loot(&"gramophone", &"music", 10.9, 5.8, -90)
 	shelf_loot(&"figurine", &"music", Wall.N, 9.2, 2.40)
 	hide(&"curtain", &"music", Wall.S, 3.0)
 	hide(&"wardrobe", &"music", Wall.S, 10.4)

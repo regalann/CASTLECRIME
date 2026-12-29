@@ -211,6 +211,7 @@ func _west() -> void:
 	loot(&"coin_stack_small", against(&"furniture/table_small", &"guard", Wall.N, 5.0))
 	torch(&"guard", Wall.E, 5.4)
 	against(&"furniture/stool_rustic", &"dungeon", Wall.S, 0.9)
+	blank_wall(&"dungeon", Wall.W)   # tutsakların karalamalarına yer
 	jail(&"dungeon", 2.0, 1.4, 90)
 
 	# Koğuş: askerler geceyi burada, kurulmayı bekleyerek geçirir.
