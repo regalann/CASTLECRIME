@@ -25,6 +25,14 @@ static func paint() -> StandardMaterial3D:
 		m.roughness = 0.9
 		return m)
 
+## Toprağınki parlamaz: alçaktaki ay yolun kenarını ağartmasın.
+static func earth() -> StandardMaterial3D:
+	return Particles.keep([&"low poly earth"], func() -> Resource:
+		var m: StandardMaterial3D = paint().duplicate()
+		m.roughness = 1.0
+		m.metallic_specular = 0.1
+		return m)
+
 ## Aynı şeyden çok sayıda; hepsi tek seferde çizilir. `colors` verilirse sırayla gölgelendiriciye gider (INSTANCE_CUSTOM).
 static func many(mesh: Mesh, spots: Array[Transform3D], skin: Material = paint(), colors: Array[Color] = [], shadows := false) -> MultiMeshInstance3D:
 	var node := MultiMeshInstance3D.new()
