@@ -136,4 +136,4 @@ func _draw() -> void:
 		StretchType.draw_centered(self, StretchType.upper(label), Vector2(middle, 26.0), 26.0 * fit, _label)
 		StretchType.draw_centered(self, StretchType.upper(lines[label]), Vector2(middle, 76.0), _letter(label) * fit, _digits)
 		x += wide + _GAP * fit
-	StretchType.draw_centered(self, StretchType.upper(trouble()), Vector2(size.x * 0.5, 118.0), 26.0, _label)
+	StretchType.draw_centered(self, StretchType.upper(trouble()), Vector2(size.x * 0.5, 26.0 if lines.is_empty() else 118.0), 26.0, _label)
