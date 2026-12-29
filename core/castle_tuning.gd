@@ -8,6 +8,9 @@ const LOOT_RATIO_FIRST := 1.6
 const LOOT_RATIO_LAST := 1.35
 const LOOT_EASY_MAX := 0.33      # normal boyla alınabilenler / beş kişilik hedef; iki kişinin hedefi (0,55) boysuz tutmaz
 
+# Soygun her yeni bölümde bu kadar kısalır: 10, 9, 8 dakika
+const HEIST_TIME_CUT := 60.0     # sn
+
 # Hedefin oyuncu sayısına göre payı: 1, 2, 3, 4, 5 kişi
 const QUOTA_BY_PLAYERS := [0.35, 0.55, 0.7, 0.85, 1.0]
 

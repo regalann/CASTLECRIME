@@ -26,8 +26,8 @@ Kasa ortaktır. Herkes harcayabilir, herkes seçebilir; tartışma oyunun parça
 
 `LOBBY` (üs) → `TRAVEL` (yol) → `HEIST` → sonuç → `LOBBY`
 
-- Üste şoför kapısı `phase_advance_requested` yayar. `TRAVEL` boyunca ekran karanlıktır, şato kurulur. Herkes kurunca soygun kendiliğinden başlar, varış filmi oynar. Süre yolda işlemez.
-- Kazanınca haritada sıradaki şato, kaybedince aynı şato seçili gelir. Ekip açık olan her şatoya dönebilir.
+- Üste şoför kapısı `phase_advance_requested` yayar. `TRAVEL` boyunca ekran karanlıktır, şato kurulur. Yol en az 2,5 saniye sürer (`GameDirector.travel_time`), herkes kurunca soygun kendiliğinden başlar, varış filmi oynar. Süre yolda işlemez.
+- Kazanınca haritada daha geçilmemiş şato, kaybedince aynı şato seçili gelir. Ekip açık olan her şatoya dönebilir.
 - **Kaybedince** gecenin ganimeti, götürülen aletler ve kasanın beşte biri (kefalet) gider. Geliştirmeler ve açık şatolar kalır; kimse geri gönderilmez.
 - 10. şato geçilince oyun biter ama üs kalır: bütün şatolar açık, kasa ve geliştirmeler yerinde.
 
@@ -55,23 +55,28 @@ Aletler kullandıkça biter: süt 40, mısır 40, bisküvi 60, bez 60, balık 80
 
 **Sıradaki işler, daha kodda yok:** keşif haritası (250, 1.000), zindan maymuncuğu (800), kamyonet kornası (1.000), telsiz (1.500), kurmalı fare (120), papatya çayı (150).
 
-**Giriş eşyaları, daha kodda yok.** Dört şatonun kapısı eşya ister. Eşya bir öncekilerde, hep en yüksekte durur, hedefe sayılmaz; hedefi tutan bir gecede arabaya konunca kalıcı olur.
+**Giriş eşyaları.** [E] Dört şatonun kapısı eşya ister. Eşya önceki şatolardan birinde, hep en yüksekte durur, hedefe sayılmaz; hedefi tutan bir gecede arabaya konunca kalıcı olur (`HideoutCatalog.TREASURES`, `ENTRY`). Geçilmiş şatoya eşyasız da dönülür. Kapı kilitliyse haritada eksik eşyanın bulunduğu şato seçili gelir.
+
+Planda `LevelMarker.Kind.TREASURE` türünde bir noktadır: `tag` özel eşyanın adıdır, modeli `assets/loot/<tag>.glb`. Yüksekliği öteki eşyalar gibi kişi sayısıyla değişir, tek kişi de yetişir. Küçük eşya gibi cebe girer, değeri 0'dır. Üste zaten olan (`hideout_changed`, `treasures`) o gece konmaz.
+
+Kuralları hazırdır ama kapalıdır: `GameDirector.entry_items`, eşyalar şatolara konunca açılır. Kar zinciri o zaman tezgâha eklenir.
 
 | Şato | İstediği | Nerede |
 |---|---|---|
-| 4. Portreler Köşkü | Mühürlü davetiye | Kaz Malikânesi |
-| 6. Korsan Kalesi | Hazine haritası | Portreler Köşkü |
-| 7. Buz Şatosu | Kar zinciri | Atölye tezgâhı, 1.500 |
-| 10. Ejderha Şatosu | Üç parçalı anahtar | 7, 8 ve 9. şatolar |
+| 4. Portreler Köşkü | `invitation` mühürlü davetiye | Kaz Malikânesi |
+| 6. Korsan Kalesi | `pirate_map` korsan haritası | Portreler Köşkü |
+| 7. Buz Şatosu | `snow_chain` kar zinciri | Atölye tezgâhı, 1.500 |
+| 10. Ejderha Şatosu | `dragon_key_1`, `_2`, `_3` ejderha anahtarının parçaları | 7, 8 ve 9. şatolar |
 
 ## 5. Oyun köşesi
 
 [E] Dart, pişti ve batak. Para oynanmaz: kasa ortaktır. Kazananın adı masanın üstündeki tahtaya yazılır. [V]
 
 - **Pişti** 2-4, **batak** 4 kişiliktir. Boş kalan sandalyelere değirmenin misafirleri oturur (Miskin Kedi, kaz): iki kişi de batak oynayabilir.
-- **Dart** tahtasına gerçek bir ok atılır. Atış çizgisi yerdedir; boy vermek serbesttir, dev olan tahtaya uzanabilir ama eli ağırdır.
+- **Dart** tahtasına gerçek bir ok atılır; sırası ve puanı `interact/` içindedir. Atış çizgisi yerdedir; boy vermek serbesttir, dev olan tahtaya uzanabilir ama eli ağırdır.
 - Oyun sürerken üs beklemez: şoför kapısı her zaman çalışır, yarım kalan oyun sayılmaz.
-- Kâğıtların kuralları `rules/cards/` içindedir ve ağdan habersizdir: host oynatır. Bir oyuncunun eli yalnızca kendisine gönderilir.
+- **Kâğıt masası** `World/CardTable` düğümüdür (`rules/cards/card_table.gd`): sandalyeler, sıra, misafirler ve ağ onun içindedir. Host oynatır, bir oyuncunun eli yalnızca kendisine gönderilir. Sandalye host'ta `answer(oyuncu, &"sit", yer)` ve `answer(oyuncu, &"stand")`, ekran oyuncunun makinesinde `ask(&"pisti")`, `ask(&"batak")` ve `ask(&"play", hamle)` çağırır; `changed` gelince `view` çizilir. Kâğıt 0-51 arası bir sayıdır (`Cards.suit`, `Cards.rank`).
+- 30 saniye oynamayanın yerine masa oynar. Oyunun ortasında kalkanın elini bir misafir sürdürür.
 
 ## 6. Zorluk
 
@@ -89,7 +94,7 @@ Aletler kullandıkça biter: süt 40, mısır 40, bisküvi 60, bez 60, balık 80
 - Sahibin bir uyanışı 90 saniye alır. Bu yüzden zorluk hedefi büyütmekten değil, gürültünün bedelinden gelir.
 - Bunlar en iyi hâldir, gerçek oyuncunun süresi değildir. Fiyatlar ve hedefler gerçek ekiple oynanmadan ince ayarlanmaz (bölüm 8, 3. adım).
 
-Uygulananlar: hafif uyuyan sahip (bölüm 3), kefalet (bölüm 2). Sıradaki: süre bölümden bölüme kısalır (10, 9, 8 dakika).
+Uygulananlar: soygun bölümden bölüme kısalır (10, 9, 8 dakika), soyulmuş şatonun sahibi hafif uyur (bölüm 3), kaybeden kefalet öder (bölüm 2).
 
 **Usta işi, daha kodda yok:** her şatonun üç mührü vardır: sahibi hiç uyandırmadan, bütün ganimeti alarak, sürenin yarısında. Geçmek için gerekmez, haritadaki makette yanar. Şatoyu geçmek orta, üç mührünü toplamak zordur; geçilen şatoya dönmenin nedeni budur.
 
@@ -97,16 +102,19 @@ Uygulananlar: hafif uyuyan sahip (bölüm 3), kefalet (bölüm 2). Sıradaki: s�
 
 | Sinyal | Kim yayar | Anlamı |
 |---|---|---|
-| `hideout_changed(state)` | `mantik` (host) | Kasa, basamaklar, aletler, seçili ve açık olan son şato. Her evre değişiminde ve üste bir şey değişince gelir; ağdan geçer, sonradan katılana anlatılır |
+| `hideout_changed(state)` | `mantik` (host) | Kasa, basamaklar, aletler, özel eşyalar, seçili ve açık olan son şato, onun kapısının eksikleri. Her evre değişiminde ve üste bir şey değişince gelir; ağdan geçer, sonradan katılana anlatılır |
 | `hideout_upgrade_requested(id)` | `etkilesim` (host) | Tezgâhtan sıradaki basamak |
 | `hideout_tool_requested(tag, take)` | `etkilesim` (host) | Raftan alet alma, geri koyma. Geri konanın parası döner |
 | `hideout_castle_requested(day)` | `etkilesim` (host) | Haritadan şato seçme |
 | `hideout_tool_spent(tag)` | `etkilesim` (host) | Üsten getirilen alet şatoda kullanıldı |
+| `hideout_treasure_secured(tag)` | `etkilesim` (host) | Özel eşya arabaya kondu; `item_secured` yerine yayılır |
 | `castle_ready(Castles.HIDEOUT)` | `mantik` (her makine) | Üs kuruldu. Şatoya özgü iş yapan her dinleyici bu günü atlar |
 
 `Interactable.perform()` zaten host'ta çalıştığı için istek sinyalleri ağdan geçmez. İstekler yalnızca `LOBBY`'de işler; parası, yeri ya da izni olmayan istek sessizce yok sayılır, yazıyı durak kendisi gösterir.
 
 **Durak noktaları:** değirmen `levels/castles/hideout.tscn` sahnesidir ve bir `Level`'dir; kamyoneti, doğma yerleri ve çıkışı şatodakinin aynısıdır. Her durak `LevelMarker.Kind.STATION` türünde bir noktadır, `+Z` oyuncunun durduğu yana bakar. `tag` alanı: `map`, `bench`, `rack`, `dart`, `cards`, `trophies`, `hats`. Üstündeki eşyaları (maketler, geliştirmeler, aletler) `etkilesim` noktanın çevresine dizer; plan yalnızca yerini ve boş alanını verir.
+
+**Götürülen aletler** kamyonetin yanındaki küçük rafta durur; orada E'ye basınca geri konur. Alet başına bir kez harcanır: yem yere konunca, örtü asılınca, ıslak bez siste ilk kez koruyunca. Örtü o gece geri alınabilir ama ertesi geceye kalmaz; şatoda unutulan alet harcanmış sayılmaz.
 
 **Anahtar:** `CastleLoader.hideout_scene`. Boşken oyun eskisi gibidir (lobi ekranı, `TRAVEL` yok). Sahne verilince her şey değişir, bu yüzden en son yazılır.
 

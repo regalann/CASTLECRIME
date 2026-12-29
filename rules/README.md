@@ -11,6 +11,7 @@ Oyun sahnesine iki düğüm konur, gerisi `EventBus` üzerinden yürür:
 | `castle_loader.gd` | Üssü ve günün şatosunu kurar |
 | `run_state.gd` | Evreler, açık şatolar, hedef, toplam, zindan |
 | `hideout.gd` | Üssün kasası, geliştirmeleri, geceye alınan aletler ([docs/us.md](../docs/us.md)); fiyatlar `core/hideout_catalog.gd` |
+| `cards/` | Üsteki pişti ve batak: `CardTable` masayı ve ağı, `Pisti` ile `Batak` kuralları yürütür |
 | `castle_clock.gd` | Çan, gelgit, rüzgâr, asker müziği ve horlamanın zamanı |
 | `noise_meter.gd` | Gürültü sayacı |
 | `save_store.gd` | `user://save.json` kaydı |
@@ -33,6 +34,7 @@ Test: `tests/run.sh rules`
 | `player_rejoined` | `ag`: zindandayken çıkıp dönen oyuncu zindanda kalır. |
 | `hideout_upgrade_requested`, `hideout_tool_requested`, `hideout_castle_requested` | `etkilesim`: üsteki duraklar. Yalnızca `LOBBY`'de işler, olmayacak istek yok sayılır. |
 | `hideout_tool_spent` | `etkilesim`: üsten getirilen alet soygunda kullanılınca. |
+| `hideout_treasure_secured` | `etkilesim`: özel eşya arabaya konunca. Hedef tutarsa üssün olur. |
 | `castle_cycle_hold_requested` | `yapayzeka`, `etkilesim`: `true` geldiği sürece engel kapalı kalır, `false` gelince dönemi baştan başlar. Müzik kutusunun kolu müziği böyle uzatır, uyanan ejderha horlamayı böyle keser. |
 
 **Yaydıklarımız**
@@ -59,7 +61,7 @@ Test: `tests/run.sh rules`
 
 | Sonuç | Sonraki gün | Üs |
 |---|---|---|
-| Hedef tuttu: `RESULTS` | Ertesi gün | Hedefi aşan para kasaya girer |
+| Hedef tuttu: `RESULTS` | Daha geçilmemiş şato; kapısı kilitliyse eksik eşyanın şatosu | Hedefi aşan para kasaya girer |
 | 10. gün hedef tuttu: `VICTORY` | 1. gün | Aynı |
 | Hedef tutmadı: `GAME_OVER` | Aynı gün | Aletler gider, kasanın beşte biri kefalet olur |
 

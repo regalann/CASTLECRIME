@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://gameplay/main/world.gd" id="1"]
 [ext_resource type="Script" path="res://rules/castle_loader.gd" id="2"]
 [ext_resource type="Script" path="res://rules/game_director.gd" id="3"]
+[ext_resource type="Script" path="res://rules/cards/card_table.gd" id="cards"]
 [ext_resource type="Script" path="res://gameplay/height_transfer.gd" id="4"]
 [ext_resource type="Script" path="res://net/player_spawner.gd" id="5"]
 [ext_resource type="PackedScene" path="res://animation/thief_player.tscn" id="6"]
@@ -21,6 +22,9 @@ script = ExtResource("2")
 [node name="Director" type="Node" parent="." node_paths=PackedStringArray("castles")]
 script = ExtResource("3")
 castles = NodePath("../Castles")
+
+[node name="CardTable" type="Node" parent="."]
+script = ExtResource("cards")
 
 [node name="HeightTransfer" type="Node" parent="."]
 script = ExtResource("4")

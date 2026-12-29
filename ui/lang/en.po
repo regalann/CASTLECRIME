@@ -82,6 +82,9 @@ msgstr "The castle isn't ready yet"
 msgid "TOAST_OWNER_ASLEEP"
 msgstr "The owner went back to bed"
 
+msgid "TOAST_TREASURE"
+msgstr "Special item in the van!"
+
 msgid "TOAST_QUOTA_REACHED"
 msgstr "Target reached!"
 
