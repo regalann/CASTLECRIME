@@ -13,7 +13,9 @@ const REACH_FALL := 0.97            # her blokta; saniyede yaklaşık beşte bir
 const LOUDNESS_SMOOTH := 0.08       # tek bir tıkırtı bağırma sayılmasın
 
 var height := Tuning.HEIGHT_BASE
-var gain_db := 0.0                  # ayarlardaki mikrofon seviyesi
+var gain_db := 0.0                  # ayarlardaki mikrofon seviyesi; 0 ise `level` öğrenir
+var level: VoiceLevel               # yoksa ses olduğu gibi alınır
+var alone := true                   # hiçbir arkadaşın sesi duyulmuyor
 var force_open := false             # bas-konuş basılı
 var allow_auto := true              # ses algılanınca kendiliğinden açılır
 
@@ -47,9 +49,8 @@ func set_input_rate(input_rate: float) -> void:
 func push(frames: PackedVector2Array) -> Array[PackedByteArray]:
 	var mono := PackedFloat32Array()
 	mono.resize(frames.size())
-	var gain := db_to_linear(gain_db) * 0.5
 	for i in frames.size():
-		mono[i] = (frames[i].x + frames[i].y) * gain
+		mono[i] = (frames[i].x + frames[i].y) * 0.5
 	_pending.append_array(_resampler.process(mono))
 	var packets: Array[PackedByteArray] = []
 	while _pending.size() >= VoiceCodec.BLOCK:
@@ -68,6 +69,9 @@ func stop() -> Array[PackedByteArray]:
 
 func _process_block(block: PackedFloat32Array, packets: Array[PackedByteArray]) -> void:
 	var is_voice := _measure(block)
+	var gain := db_to_linear(_gain())
+	for i in block.size():
+		block[i] *= gain
 	# Perde sürekli işler; konuşma başlarken geçiş sesi olmaz.
 	var shifted := _shifter.process(block, HeightRules.voice_pitch(height))
 	if is_voice:
@@ -92,14 +96,21 @@ func _process_block(block: PackedFloat32Array, packets: Array[PackedByteArray]) 
 	else:
 		_emit(0, shifted, packets)
 
+func _gain() -> float:
+	return level.gain_db if level and gain_db == 0.0 else gain_db
+
 func _measure(block: PackedFloat32Array) -> bool:
 	var sum := 0.0
 	for s in block:
 		sum += s * s
 	var power := sum / block.size()
-	level_db = maxf(linear_to_db(sqrt(power)), -80.0)
+	var raw_db := maxf(linear_to_db(sqrt(power)), -80.0)
 	if log_levels:
-		level_log.append(level_db - gain_db)
+		level_log.append(raw_db)
+	if level and gain_db == 0.0:
+		level.hear(block, raw_db, alone and (allow_auto or force_open))
+	level_db = raw_db + _gain()
+	power *= db_to_linear(_gain()) ** 2
 	var threshold := maxf(_noise_floor() + GATE_ABOVE_FLOOR_DB, VoiceRules.DB_WHISPER - 6.0)
 	var above_floor := level_db > threshold
 	var open := force_open or (allow_auto and above_floor)
