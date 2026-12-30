@@ -107,6 +107,42 @@ func test_nose_thumb_touches_nose() -> void:
 			check("%.2f m: iki el burunda yan yana (%s)" % [height, next], next.x > 0.03 and next.length() < 0.15)
 		view.get_parent().free()
 
+## Aynaya bakıp nanik yapan, kendini herkesin gördüğü gibi görür; başını çevirince elleri yeniden gözünün önüne gelir.
+func test_nose_thumb_before_a_mirror() -> void:
+	for height in HEIGHTS:
+		var view: ThiefView = await _thief(height)
+		var eye: PlayerRig = RIG.instantiate()
+		view.get_parent().add_child(eye)
+		await frames(3)
+		eye.set_process(false)
+		var last := Vector3.INF
+		var jump := 0.0
+		var advance := func(count: int) -> void:
+			for i in count:
+				view.animate(1.0 / 60.0)
+				eye._process(1.0 / 60.0)
+				var hand := view.rig.at[HumanRig.R_HAND] / view.girth
+				jump = maxf(jump, hand.distance_to(last)) if last != Vector3.INF else 0.0
+				last = hand
+		view.before_mirror = true
+		advance.call(20)
+		check("%.2f m: aynanın karşısında gövdesi yerinde" % height, view._headless.visible)
+		_start(view, &"nose_thumb")
+		advance.call(78)
+		var head := Transform3D(Basis(view.rig.turn[HumanRig.HEAD]), view.rig.at[HumanRig.HEAD])
+		var nose := head * (ThiefView.NOSE * view._head_height() / BodyStretch.HEAD)
+		var tip := _pose(view, "RightThumbDistal") * Vector3(0, 0.044 * view.girth, 0)
+		var gap := nose.distance_to(tip) / view.girth
+		check("%.2f m: aynada başparmak burunda (%.3f m)" % [height, gap], gap < 0.06)
+		check("%.2f m: elleri kendi gözünü kapatmıyor" % height, not view._headless.visible)
+		jump = 0.0
+		view.before_mirror = false
+		advance.call(40)
+		var wrist := eye.camera.global_transform.affine_inverse() * (view.global_transform * view.rig.at[HumanRig.R_HAND]) / view.girth
+		check("%.2f m: başını çevirince el önünde %s" % [height, wrist], view._headless.visible and wrist.z < -0.2 and wrist.z > -0.6)
+		check("%.2f m: el oraya kayarak gitti (%.3f)" % [height, jump], jump < 0.12)
+		view.get_parent().free()
+
 func test_loser_is_on_the_forehead() -> void:
 	for height in HEIGHTS:
 		var view: ThiefView = await _thief(height)
@@ -289,10 +325,10 @@ func test_outside_camera_shows_the_head() -> void:
 	camera.position = Vector3(0, 1.7, 0)
 	camera.make_current()
 	_pass(view, 0.05)
-	equal("gözündeyken baş yalnızca gölge", view._mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	equal("gözündeyken başını kendi kamerası görmez", camera.cull_mask & view._mesh.layers, 0)
 	camera.position = Vector3(0, 2.2, 2.0)
 	_pass(view, 0.05)
-	equal("arkadayken baş görünür", view._mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	check("arkadayken baş görünür", camera.cull_mask & view._mesh.layers != 0)
 	check("başsız gövde gizli", not view._headless.visible)
 	camera.position = Vector3(0, 1.7, 0)
 	_pass(view, 0.05)
