@@ -42,7 +42,8 @@ const FORCED_SPEED := 1.2        # m/sn, elinden düşen eşyanın savrulması
 const HAND_RATIO := 0.6          # elin yüksekliği / gövde yüksekliği
 
 # Arkadaşa şaka
-const STUN_SPEED := 2.0          # m/sn, atılan eşya bundan yavaş değerse sersemletmez
+const STUN_SPEED := 2.0          # m/sn, atılan eşya bundan yavaş değerse sersemletmez; 1 kg ve altı
+const STUN_SPEED_HEAVY := 1.0    # m/sn, STUN_HEAVY ve üstü; ağır eşya elden yavaş çıkar ama yavaşken de devirir
 const STUN_TIME := 1.7           # sn, 1 kg ve altı
 const STUN_TIME_HEAVY := 3.0     # sn, STUN_HEAVY ve üstü
 const STUN_HEAVY := 12.0         # kg

@@ -134,6 +134,25 @@ func test_heavier_item_stuns_longer() -> void:
 	await _seconds(0.8)
 	near("kucağındaki büyük eşya", stuns[0][2] if stuns else 0.0, InteractRules.stun_time(big.mass), 0.01)
 
+## Büyük eşya elden yavaş çıkar; dibindekine atılınca da onun içinde belirir. İkisinde de sersemletir.
+func test_big_items_stun_at_every_distance() -> void:
+	near("ağır olan yavaşken de sersemletir", InteractRules.stun_speed(22.0), InteractTuning.STUN_SPEED_HEAVY, 0.001)
+	near("hafif olan hızlı gelmeli", InteractRules.stun_speed(0.5), InteractTuning.STUN_SPEED, 0.001)
+	var tags: Array[StringName] = []
+	for i: GameItem in hub.items.all():
+		if not i.large or i.tag in tags:
+			continue
+		tags.append(i.tag)
+		for gap: float in [0.62, 0.8, 1.2, 1.6]:
+			await _pair(Tuning.HEIGHT_BASE, Tuning.HEIGHT_BASE, gap)
+			hub.items.take(1, i)
+			hub.request_use(1, _face(me, friend))
+			await _seconds(0.8)
+			equal("%s, %.1f m" % [i.tag, gap], stuns, [[2, 1, InteractRules.stun_time(i.mass)]])
+			hub.pranks._safe_until.clear()
+		i.release(i.home.origin)  # sıradakinin yolunda durmasın
+	check("büyük eşya var", tags.size() > 1)
+
 ## Uzun olan uzağa savurur, dev bir de sersemletir. Savrulmanın kendisi player/ testlerindedir.
 func test_shove_depends_on_height() -> void:
 	for pair: Vector2 in [Vector2(0.5, 1.85), Vector2(1.85, 1.85), Vector2(3.2, 0.5)]:
