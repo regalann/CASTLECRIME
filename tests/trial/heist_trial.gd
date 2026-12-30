@@ -12,6 +12,7 @@ const SAME_PLACE := 0.5       # m
 const OUT_OF_REACH := 2.0     # m, yürünebilen yerden bu kadar uzaktaki şeye ulaşılamaz
 const LEFTOVERS := 20         # düğüm; o an çalan sesler yüzünden sayı biraz oynar
 const STUCK := 1.0            # m, bütün gece bundan az yürüyen yerine çakılmıştır
+const MOVES_IN := 5.0         # sn, serbest kalan bu kadar sürede yola çıkmış olmalıdır
 const HIDEOUT_TIME := 25.0    # sn, üste gezip alışveriş ettikleri ve kâğıt oynadıkları süre
 const SAVINGS := 3000         # üssün kasasında, her şeyden biraz alınsın diye
 const NAMES: Dictionary[StringName, String] = {
@@ -398,16 +399,26 @@ func _play(seconds: float, wins: bool, night: int) -> bool:
 			_friends.erase(id)
 	return true
 
-## Herkes mikrofonunu kapatıp açar ve birden bağırır; bağıranı bütün şato duymalıdır.
+## Herkes mikrofonunu kapatıp açar ve birden bağırır; sesi en çok VoiceRules.MAX_RANGE uzağa gider, o kadar yakındaki
+## herkes bağıranı duymalıdır.
 func _roll_call() -> void:
 	for id in _friends:
 		_link.ask(id, &"call_out")
 	await call_out()
 	for id: int in [Net.my_id()] + _friends.keys():
 		var known: Array = heard() if id == Net.my_id() else await _link.ask(id, &"heard")
-		var unheard := Net.players.keys().filter(func(other: int) -> bool: return other != id and other not in known)
-		if unheard:
-			_fail("%s, mikrofonunu kapatıp açan %d arkadaşını duymuyor" % [Net.players[id].name, unheard.size()])
+		for other: int in Net.players:
+			if other == id or other in known:
+				continue
+			var problem := "%s, mikrofonunu kapatıp açan %s adlı arkadaşını duymuyor, araları %.0f m" % [Net.players[id].name, Net.players[other].name, _apart(id, other)]
+			if _apart(id, other) < VoiceRules.MAX_RANGE:
+				_fail(problem)
+			else:
+				print("  Ses yetişmedi: ", problem)
+
+func _apart(one: int, other: int) -> float:
+	var bodies: Dictionary = _player.main.world.players.bodies
+	return bodies[one].global_position.distance_to(bodies[other].global_position)
 
 func _watch_traffic() -> void:
 	_traffic.clear()
@@ -441,6 +452,10 @@ func _compare_with(id: int, when := "") -> void:
 			here.erase("olay sayısı")
 			if there is Dictionary:
 				there.erase("olay sayısı")
+		if there is Dictionary:
+			# Uzakta konuşanın sesi ona yollanmaz, host ise herkesi duyar.
+			for seen: Dictionary in [here, there]:
+				seen["konuşan"] = seen.get("konuşan", []).filter(func(talker: int) -> bool: return _apart(id, talker) < VoiceRules.MIN_RANGE)
 		found = _differences(here, there)
 		if found.is_empty():
 			break
@@ -507,8 +522,8 @@ func _summaries() -> Array[Dictionary]:
 		if one is not Dictionary:
 			continue
 		out.append(one)
-		if one.walked < STUCK:
-			_fail("%s bütün gece yerinden kıpırdamadı" % Net.players[id].name)
+		if one.walked < STUCK and one.idle > MOVES_IN:
+			_fail("%s yürüyebildiği %.0f saniyede yerinden kıpırdamadı" % [Net.players[id].name, one.idle])
 		for error: String in one.errors:
 			_fail("motor hatası: " + error)
 	return out
@@ -540,7 +555,7 @@ func _tell(summaries: Array[Dictionary]) -> void:
 			events.append("%s %d" % [NAMES[event], _player.seen(event)])
 	print("DENEME %d. gün (%s): %s. En uzun kare %.0f ms, %%99'u %.0f ms'nin altında." % [day,
 			Castles.for_day(day).id, ", ".join(events), frames[0], frames[1]])
-	print("  Gece: ", report()["kapı ve kol"].get("gece"))
+	print("  Gece: ", report()["gece"])
 	print("  Kullanılanlar: ", _list_used(summaries))
 	var most := _traffic.reduce(func(a: Vector2, b: Vector2) -> Vector2: return a.max(b), Vector2.ZERO) as Vector2
 	var mean := (_traffic.reduce(func(a: Vector2, b: Vector2) -> Vector2: return a + b, Vector2.ZERO) as Vector2) / maxi(_traffic.size(), 1)

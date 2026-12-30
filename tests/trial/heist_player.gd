@@ -43,6 +43,7 @@ var _used: Dictionary[StringName, int] = {}
 var _visited: Dictionary[StringName, bool] = {}
 var _frame_ms: Array[float] = []
 var _walked := INF            # m, bu gece kendi yürüdüğü yol; hiç oynamadıysa sonsuz
+var _idle := 0.0              # sn, yürüyebilecekken geçen süre: tutsak, saklı, oturan ve sersem sayılmaz
 var _last_at := Vector3.ZERO
 var _random := RandomNumberGenerator.new()
 var _end := 0
@@ -83,6 +84,8 @@ func _process(delta: float) -> void:
 			if step < 1.0:  # daha uzunu ışınlanmaktır
 				_walked += step
 			_last_at = _body().global_position
+			if is_open() and _is_free():
+				_idle += delta
 
 func _on_phase_changed(new_phase: EventBus.Phase, new_day: int) -> void:
 	phase = new_phase
@@ -122,6 +125,7 @@ func play(seconds: float, giant: int, tall: int, mischief: float, talks := false
 		_chatter.start()
 	_frame_ms.clear()
 	_walked = 0.0
+	_idle = 0.0
 	_used.clear()
 	_visited.clear()
 	main.world.set_controls_enabled(false)
@@ -589,17 +593,19 @@ func report() -> Dictionary:
 	for creature: Creature in (main.world.get_node(^"Creatures") as Creatures)._all:
 		var kind := String(creature.get_script().get_global_name())
 		creatures["%s %d" % [kind, creatures.size()]] = { "durum": creature.get(&"state"), "yer": creature.global_position }
-	for night: Level in main.world.find_children("*", "Level", true, false):
-		things["gece"] = [night.night_seed, night.star(), NightRules.surprise(night.night_seed, night.day), (main.world.get_node(^"Creatures") as Creatures).dark]
+	var night := []
+	var shelves := {}
+	for level: Level in main.world.find_children("*", "Level", true, false):
+		night = [level.night_seed, level.star(), NightRules.surprise(level.night_seed, level.day), (main.world.get_node(^"Creatures") as Creatures).dark]
 		for item in hub.items.all():
 			if item.state == GameItem.State.RESTING:
-				things["rafta %d %s" % [item.item_id, item.tag]] = item.global_position
+				shelves["%d %s" % [item.item_id, item.tag]] = item.global_position
 	var talking := Net.players.keys().filter(main.voice.is_talking)
 	talking.sort()
 	var cards := _table().view.duplicate()
 	for own: String in ["me", "hand", "moves"]:  # herkes kendi elini görür
 		cards.erase(own)
-	return { "gün": hub.day, "soygun sürüyor": hub.is_open, "üs": hub.stations.state, "masa": cards,
+	return { "gün": hub.day, "gece": night, "raf": shelves, "soygun sürüyor": hub.is_open, "üs": hub.stations.state, "masa": cards,
 			"dart": [hub.darts.thrower, hub.darts.total, hub.darts.throws, hub.darts.best] if hub.in_hideout() else [],
 			"film": _is_film_open(), "ganimet ve hedef": _money, "oyuncu": players, "eşya": items, "kapı ve kol": things,
 			"canlı": creatures, "konuşan": talking, "emote": _emotes, "olay sayısı": _seen }
@@ -630,4 +636,4 @@ func _is_film_open() -> bool:
 func summary() -> Dictionary:
 	_frame_ms.sort()
 	var count := _frame_ms.size()
-	return { "used": _used, "walked": _walked, "frames": [_frame_ms.back(), _frame_ms[int(count * 0.99)]] if count else [0.0, 0.0] }
+	return { "used": _used, "walked": _walked, "idle": _idle, "frames": [_frame_ms.back(), _frame_ms[int(count * 0.99)]] if count else [0.0, 0.0] }
