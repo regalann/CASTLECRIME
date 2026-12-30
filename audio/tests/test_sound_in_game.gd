@@ -46,6 +46,7 @@ func test_a_heist_sounds_alive() -> void:
 	equal("oda kuruldu", Net.host("Ada"), OK)
 	check("soygun başladı", await MainBot.start_heist(main))
 	await frames(10)
+	await process_frames(2)
 	var music: MusicDirector = audio.get_node("Music")
 	check("soygun müziği", music.is_heist_playing())
 	check("sahip horluyor", &"owner/snore" in _loops())

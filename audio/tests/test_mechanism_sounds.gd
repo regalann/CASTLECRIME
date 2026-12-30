@@ -66,6 +66,7 @@ func _loop(cue: StringName) -> SoundLoop:
 func _stand(node: Node3D, at: Vector3) -> void:
 	me.teleport(node.global_transform * at)
 	await frames(5)
+	await process_frames()   # kapı parolayı _process içinde sorar
 
 func _speak(height: float, seconds: float) -> void:
 	stage.set_height(me, height)
@@ -91,7 +92,7 @@ func test_cuckoo_clock_whirrs_calls_and_can_be_held_shut() -> void:
 	clock.become(Cuckoo.WARNING)
 	check("kurulur", _heard(&"cuckoo/whirr", clock.global_position))
 	clock._left = 0.0
-	await frames(3)
+	await process_frames(2)
 	check("öter", _heard(&"cuckoo/call", clock.global_position))
 	clock.perform(1)
 	check("kapağı kapanır", _heard(&"cuckoo/shut", clock.global_position))
@@ -132,7 +133,7 @@ func test_glass_rings_then_cracks() -> void:
 	check("çınlar", _loop(&"glass/ring") != null)
 	await _speak(CastleTuning.THIN_VOICE, 2.0)
 	check("çatlar", _heard(&"glass/crack", glass.global_position))
-	await frames(5)
+	await process_frames(2)
 	equal("çınlama biter", _loop(&"glass/ring"), null)
 
 func test_cloth_rustles_over_portrait_and_parrot() -> void:
@@ -156,14 +157,14 @@ func test_fog_stops_hissing_while_it_is_cleared() -> void:
 	await _open(9)
 	var fogs := _hazards(&"fog")
 	me.teleport(fogs[0].global_position)
-	await frames(5)
+	await process_frames(2)
 	check("sis tıslar", _loop(&"fog/hiss") != null)
 	for fog in fogs:
 		EventBus.obstacle_state_changed.emit(fog.id, &"fog", 1)
-	await frames(5)
+	await process_frames(2)
 	equal("dağılınca susar", _loop(&"fog/hiss"), null)
 	EventBus.obstacle_state_changed.emit(fogs[0].id, &"fog", 0)
-	await frames(5)
+	await process_frames(2)
 	check("dönünce yine tıslar", _loop(&"fog/hiss") != null)
 
 ## Yan yana duran engellerde de gürültü, onu çıkaranın sesiyle duyulur. On şatonun hepsi denenir.

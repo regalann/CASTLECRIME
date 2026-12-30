@@ -357,7 +357,11 @@ func test_finale_plays_over_clicks_and_stops_with_the_scene() -> void:
 	equal("kamyonet duyulur", _playing_flat("finale/drive"), 1)
 	for i in Sfx.FLAT_VOICES * 2:
 		EventBus.sound_requested.emit(&"ui/click", Vector3.ZERO)
-		await get_tree().create_timer(0.1).timeout
+		# Tık bitsin; ses gerçek saatle akar, yüklü makinede oyun saatinin gerisinde kalır.
+		var wait := 0
+		while _playing_flat("ui/click") > 0 and wait < 1000:
+			wait += 1
+			await get_tree().process_frame
 	equal("düğme tıkları kamyoneti kesmez", _playing_flat("finale/drive"), 1)
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
 	await _settle()
