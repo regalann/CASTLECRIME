@@ -1,4 +1,5 @@
-"""Şatoların gösterişli düzenekleri: kristal ve buz vitrin, orkestranın gongu, gözleri oynayan tablo ile örtüsü."""
+"""Şatoların gösterişli düzenekleri: sergi kaidesi, kristal ve buz vitrin, orkestranın gongu, gözleri oynayan tablo ile örtüsü."""
+import random
 from math import cos, pi, sin
 
 from gilding import (HALF, Piece, Vector, ball, box, curve, cylinder, finish, joined, leaf, moulding, orb, placed, ring, slab,
@@ -9,11 +10,128 @@ from shapes import Part
 EYE = 1.75  # tablonun göz hizası: PORTRAIT_EYE_MIN ile PORTRAIT_EYE_MAX'ın ortası
 
 
-# --- Vitrin ---
+# --- Kaide ve vitrin ---
 
 def _flat_frame(w, z, profile):
     """Yatay kare çerçeve: (dıştan içe uzaklık, yükseklik) kesiti."""
     return placed(moulding(w, w, profile), (0, -w / 2, z), (-HALF, 0, 0))
+
+
+def _square(rows, at=(0, 0, 0)):
+    """Dört köşeli torna: (yarım en, yükseklik) listesi."""
+    return turned([(h * 2 ** 0.5, z) for h, z in rows], 4, at)
+
+
+def _corner(k, x):
+    return ((-x, -x), (x, -x), (x, x), (-x, x))[k]
+
+
+def _stand(p):
+    """Sergi kaidesi: ayağı 0,55 x 0,55 m, tablası y = 1."""
+    p.add(_square([(0.275, 0), (0.275, 0.054), (0.268, 0.062), (0.254, 0.064), (0.252, 0.076), (0.242, 0.092), (0.222, 0.102), (0.212, 0.104), (0.212, 0.114), (0.170, 0.118)]), "stone", "matte", lift=0.04)
+    p.add(_flat_frame(0.440, 0.1015, [(0, 0), (0.004, 0.012), (0.014, 0.016), (0.022, 0.010), (0.022, 0)]), "gold")
+    p.add(_square([(0.174, 0.110), (0.174, 0.900)]), "marble", "matte", lift=-0.14)
+    for k in range(4):
+        put = lambda shape: placed(shape, (0, 0, 0), (0, 0, k * HALF))
+        # Pano: yaldız çıtanın içinde mor mermer
+        p.add(put(moulding(0.262, 0.690, [(0, 0), (0.002, 0.010), (0.009, 0.015), (0.018, 0.008), (0.018, 0)], (0, -0.173, 0.160))), "gold")
+        p.add(put(box((0.232, 0.006, 0.660), (0, -0.1745, 0.505), 0)), "purple", "matte", lift=-0.10)
+        # Defne askısı
+        swag = curve([(-0.082, -0.188, 0.792), (-0.050, -0.193, 0.748), (0, -0.196, 0.730), (0.050, -0.193, 0.748), (0.082, -0.188, 0.792)], 3)
+        p.add(put(tube(swag, [0.007 + 0.009 * sin(pi * i / (len(swag) - 1)) for i in range(len(swag))], 6)), "gold", lift=0.04)
+        for s in (1, -1):
+            p.add(put(placed(turned([(0.018, 0), (0.019, 0.006), (0.010, 0.013), (0, 0.015)], 10), (s * 0.082, -0.180, 0.795), (HALF, 0, 0))), "gold", lift=0.14)
+            p.add(put(placed(leaf(0.090, 0.024, 0.010), (s * 0.084, -0.183, 0.786), (0, pi, 0))), "gold", lift=0.08)
+        if k:  # öbür yüzlerde baklava
+            p.add(put(slab([(0, 0.330), (0.058, 0.470), (0, 0.610), (-0.058, 0.470)], 0.012, (0, -0.180, 0))), "gold", lift=-0.04)
+            p.add(put(slab([(0, 0.365), (0.043, 0.470), (0, 0.575), (-0.043, 0.470)], 0.014, (0, -0.1815, 0))), "marble", "matte", lift=0.06)
+        x, y = _corner(k, 0.170)
+        p.add(turned([(0.030, 0.108), (0.030, 0.128), (0.021, 0.138), (0.028, 0.152), (0.020, 0.166)], 12, (x, y, 0)), "gold", lift=0.02)
+        p.add(turned([(0.021, 0.164, 0.08), (0.026, 0.186, 0.22), (0.026, 0.826, 0.22), (0.021, 0.848, 0.08)], 18, (x, y, 0), lobes=6), "marble", "matte", lift=-0.02)
+        p.add(turned([(0.020, 0.846), (0.028, 0.860), (0.021, 0.874), (0.030, 0.884), (0.030, 0.904)], 12, (x, y, 0)), "gold", lift=0.02)
+    # Künye
+    p.add(slab([(-0.086, 0.490), (0.086, 0.490), (0.100, 0.504), (0.100, 0.566), (0.086, 0.580), (-0.086, 0.580), (-0.100, 0.566), (-0.100, 0.504)], 0.016, (0, -0.182, 0)), "gold", lift=0.05)
+    for z, w in ((0.552, 0.110), (0.535, 0.140), (0.518, 0.090)):
+        p.add(box((w, 0.004, 0.006), (0, -0.1905, z), 0), "gold_dark", "matte", lift=-0.30)
+    for s in (1, -1):
+        p.add(orb((0.006, 0.005, 0.006), (s * 0.086, -0.190, 0.535), 6, 3), "gold", lift=0.20)
+    # Tabla
+    p.add(_square([(0.170, 0.884), (0.194, 0.890), (0.202, 0.898), (0.205, 0.908), (0.226, 0.914), (0.242, 0.928), (0.247, 0.940), (0.252, 0.942), (0.260, 0.950), (0.260, 0.982), (0.254, 0.992), (0.244, 0.996), (0, 0.996)]), "stone", "matte", lift=0.08)
+    p.add(_flat_frame(0.4185, 0.8985, [(0, 0), (0.002, 0.010), (0.010, 0.012), (0.014, 0)]), "gold", lift=0.06)
+    p.add(box((0.452, 0.452, 0.012), (0, 0, 0.994), 0.003), "purple", "matte", lift=-0.30)
+    p.add(_flat_frame(0.470, 0.990, [(0, 0), (0.001, 0.008), (0.005, 0.0095), (0.009, 0.008), (0.010, 0)]), "gold", lift=0.06)
+
+
+def pedestal():
+    p = Piece("pedestal", smooth=45)
+    _stand(p)
+    return finish([p], (0.550, 1.000, 0.550), reach=0.12)
+
+
+def _note(p, at, k):
+    """Altın nota: vitrini tiz ses kırar."""
+    put = lambda shape: placed(shape, at, scale=(k, 1.0, k))
+    for x, z in ((-0.056, -0.072), (0.046, -0.054)):
+        p.add(put(placed(orb((0.034, 0.010, 0.025), (0, 0, 0), 10, 6), (x, 0, z), (0, -0.35, 0))), "gold", lift=0.08)
+        p.add(put(box((0.014, 0.010, 0.135), (x + 0.027, 0, z + 0.070), 0.002)), "gold", lift=0.08)
+    p.add(put(slab([(-0.036, 0.050), (0.080, 0.070), (0.080, 0.100), (-0.036, 0.080)], 0.012)), "gold", lift=0.08)
+
+
+def _flake(p, at, k):
+    for i in range(6):
+        put = lambda shape: placed(shape, at, (0, i * pi / 3, 0), (k, 1.0, k))
+        p.add(put(box((0.016, 0.010, 0.088), (0, 0, 0.046), 0.002)), "silver", "glaze", lift=0.16)
+        for s in (1, -1):
+            p.add(put(box((0.013, 0.008, 0.038), (s * 0.014, 0, 0.066), 0.002, (0, s * 0.95, 0))), "silver", "glaze", lift=0.16)
+
+
+def _cased(ice):
+    """Vitrinin camı tutan tepsisi ve çerçevesi. Kaidenin tablasını sarar; cam kırılınca da yerinde kalır."""
+    f = Piece("glass_frame", (0, 0, 1.0), smooth=45)
+    trim, kind, velvet, cushion, emblem = ("silver", "glaze", "white", "blue_dark", "blue_dark") if ice else ("gold", "gilt", "red_dark", "purple", "red")
+    under = ("diamond", "glaze", -0.20) if ice else ("wood_dark", "matte", 0.04)
+    f.add(_square([(0.255, 0.902), (0.268, 0.904), (0.282, 0.914), (0.330, 0.926), (0.372, 0.944), (0.384, 0.952), (0.402, 0.954), (0.402, 0.990)]), *under[:2], lift=under[2])
+    f.add(_flat_frame(0.828, 0.962, [(0.012, 0), (0.002, 0.008), (0, 0.022), (0.004, 0.040), (0.014, 0.050), (0.026, 0.050), (0.034, 0.040), (0.036, 0.020), (0.036, 0)]), trim, kind, lift=0.04)
+
+    def pad(u, v, puff):
+        x, y = (2 * u - 1) * 0.384, (2 * v - 1) * 0.384
+        flat = min(max((max(abs(x), abs(y)) - 0.215) / 0.050, 0.0), 1.0)  # eşyanın durduğu yer düzdür
+        return x, y, 1.0015 + 0.009 * flat * _tucked(u, v, puff)
+    f.add(quilted(pad, 12, 12, (0, 0, -0.010), 2), cushion, "matte", lift=-0.22)
+    # Dört yana sarkan saçaklı kumaş
+    n = 24
+    for k in range(4):
+        put = lambda shape: placed(shape, (0, 0, 0), (0, 0, k * HALF))
+        drop = lambda t, deep: deep * abs(sin(3 * pi * t)) ** 0.75
+        row = lambda z, out, deep: [Vector(((2 * i / n - 1) * 0.400, -0.4035 - out * (0.6 + 0.4 * cos(6 * pi * i / n)), z - drop(i / n, deep))) for i in range(n + 1)]
+        rows = [row(0.968, 0.000, 0.0), row(0.930, 0.007, 0.016), row(0.892, 0.012, 0.042)]
+        hem = row(0.880, 0.012, 0.044)
+        f.add(put(cloth(rows, (0, 0.006, 0))), velvet, "matte", lift=0.04)
+        f.add(put(cloth([rows[-1], hem, row(0.868, 0.013, 0.045)], (0, 0.005, 0))), trim, "matte", lift=0.04)
+        f.add(put(tube([v - Vector((0, 0.002, 0)) for v in rows[-1]], 0.0045, 5)), trim, kind, lift=0.12)
+        for i in (1, 2):
+            at = put(([Vector(((2 * i / 3 - 1) * 0.400, -0.418, 0.880))], []))[0][0]
+            tassel(f, at, 0.052, trim, 0.0085)
+        x, y = _corner(k, 0.404)
+        tassel(f, (x, y, 0.966), 0.150, trim, 0.0140)
+        # Köşe direği ve tepesindeki top
+        x, y = _corner(k, 0.397)
+        f.add(turned([(0.023, 1.002), (0.026, 1.012), (0.016, 1.022), (0.021, 1.034), (0.012, 1.050)], 12, (x, y, 0)), trim, kind, lift=0.06)
+        f.add(tube([(x, y, 1.020), (x, y, 1.800)], 0.0100, 8), trim, kind, lift=0.06)
+        f.add(turned([(0.010, 1.752), (0.017, 1.762), (0.012, 1.772), (0.020, 1.784), (0.024, 1.800), (0.019, 1.816), (0.008, 1.826), (0, 1.842)], 12, (x, y, 0)), trim, kind, lift=0.10)
+        f.add(put(tube([(-0.397, -0.397, 1.804), (0.397, -0.397, 1.804)], 0.0100, 8)), trim, kind, lift=0.06)
+        for s in (1, -1):  # köşelerde kıvrım destekler
+            f.add(put(wire([(s * 0.390, -0.397, 1.690), (s * 0.374, -0.397, 1.756), (s * 0.336, -0.397, 1.780), (s * 0.300, -0.397, 1.772), (s * 0.304, -0.397, 1.752)], [0.006, 0.008, 0.007, 0.004], 5, 3)), trim, kind, lift=0.10)
+        if ice:  # tepsiden sarkan buz saçakları
+            for i, long in enumerate((0.060, 0.038, 0.085, 0.050, 0.070, 0.040)):
+                f.add(put(turned([(0.012, 0.880), (0.008, 0.880 - long * 0.5), (0, 0.880 - long)], 6, (-0.333 + 0.1333 * i, -0.412, -0.040))), "diamond", "glaze", lift=-0.05)
+    # Önde madalyon
+    turn = lambda shape: placed(shape, (0, -0.414, 0.924), (HALF, 0, 0))
+    f.add(turn(turned([(0.068, -0.006), (0.072, 0.008), (0.064, 0.016), (0.056, 0.010), (0, 0.011)], 24)), trim, kind, lift=0.04)
+    f.add(turn(joined([orb(0.0050, (cos(a) * 0.0635, sin(a) * 0.0635, 0.0155), 5, 3) for a in (2 * pi * i / 16 for i in range(16))])), trim, kind, lift=0.16)
+    f.add(turn(turned([(0.055, 0.009), (0.053, 0.0135), (0, 0.0145)], 24)), emblem, "matte", lift=0.05)
+    (_flake if ice else _note)(f, (-0.002 if not ice else 0, -0.431, 0.922), 0.44)
+    return f
 
 
 def _tucked(u, v, puff):
@@ -21,80 +139,62 @@ def _tucked(u, v, puff):
     return puff * min(1.0, 7 * min(u, 1 - u), 7 * min(v, 1 - v))
 
 
-def _note(p):
-    """Altın nota: vitrini tiz ses kırar."""
-    put = lambda shape: placed(shape, (0, -0.392, 0.532), scale=(0.80, 1.0, 0.80))
-    for x, z in ((-0.056, -0.072), (0.046, -0.054)):
-        p.add(put(placed(orb((0.034, 0.013, 0.025), (0, 0, 0), 12, 7), (x, 0, z), (0, -0.35, 0))), "gold", lift=0.08)
-        p.add(put(box((0.012, 0.014, 0.135), (x + 0.027, 0, z + 0.070), 0.003)), "gold", lift=0.08)
-    p.add(put(slab([(-0.035, 0.054), (0.079, 0.074), (0.079, 0.100), (-0.035, 0.080)], 0.016)), "gold", lift=0.08)
-
-
-def _flake(p):
-    y = -0.392
-    for k in range(6):
-        put = lambda shape: placed(shape, (0, y, 0.530), (0, k * pi / 3, 0))
-        p.add(put(box((0.012, 0.014, 0.088), (0, 0, 0.046), 0.003)), "silver", "glaze", lift=0.16)
-        for s in (1, -1):
-            p.add(put(box((0.009, 0.012, 0.036), (s * 0.012, 0, 0.066), 0.002, (0, s * 0.95, 0))), "silver", "glaze", lift=0.16)
-
-
 def glass_case(name="glass_case", ice=False):
-    """Kristal vitrin. Eşya y = 0,98 tablasına konur; glass gizlenip glass_broken konunca kırılmış görünür."""
+    """Kristal vitrin. Oyunda kaide seviyenin, glass_frame görselin, glass etkileşimindir; kırılınca yalnız glass gider."""
     p = Piece(name, smooth=45)
-    stone, body, trim, kind, cushion = ("diamond", "blue", "silver", "glaze", "white") if ice else ("wood_dark", "red_dark", "gold", "gilt", "purple")
-    base, cool = ("glaze", -0.20) if ice else ("matte", 0.0)  # buz camgöbeği kalsın diye koyulur
-    p.add(box((0.920, 0.920, 0.062), (0, 0, 0.031), 0.012), stone, base, lift=cool - 0.02)
-    p.add(box((0.860, 0.860, 0.036), (0, 0, 0.078), 0.014), stone, base, lift=cool + 0.08)
-    p.add(box((0.800, 0.800, 0.030), (0, 0, 0.108), 0.010), stone, base, lift=cool)
-    p.add(_flat_frame(0.812, 0.0935, [(0, 0), (0.014, 0.010), (0.028, 0)]), trim, kind, lift=0.08)
-    # Gövde: dört yüzü kapitone kadife, köşelerinde yivli sütun
-    p.add(box((0.660, 0.660, 0.740), (0, 0, 0.490), 0.004), stone, base, lift=cool - 0.05)
+    _stand(p)
+    f = _cased(ice)
+    g = Part("glass", (0, 0, 1.0))
+    g.add(box((0.760, 0.760, 0.790), (0, 0, 1.399), 0.012), "glass", "pane", flat=True)
+    # Camın üstünde çapraz iki parıltı
     for k in range(4):
-        way = k * HALF
-        put = lambda shape: placed(shape, (0, 0, 0), (0, 0, way))
-        p.add(put(quilted(lambda u, v, puff: ((2 * u - 1) * 0.262, -0.334 - 0.026 * _tucked(u, v, puff), 0.190 + 0.600 * v), 6, 8, (0, 0.008, 0), 2)), body, "matte", lift=0.04)
-        p.add(put(moulding(0.560, 0.636, [(0, 0), (0.004, 0.024), (0.016, 0.030), (0.026, 0.018), (0.026, 0)], (0, -0.330, 0.172))), trim, kind, lift=0.06)
-        x = 0.334
-        p.add(turned([(0.050, 0.122), (0.050, 0.150), (0.036, 0.160), (0.048, 0.176), (0.034, 0.192)], 14, (*_corner(k, x), 0)), trim, kind, lift=0.02)
-        p.add(turned([(0.034, 0.192, 0.10), (0.041, 0.220, 0.24), (0.041, 0.752, 0.24), (0.034, 0.780, 0.10)], 24, (*_corner(k, x), 0), lobes=8), stone, base, lift=cool + 0.10)
-        p.add(turned([(0.034, 0.780), (0.048, 0.796), (0.036, 0.812), (0.050, 0.824), (0.050, 0.862)], 14, (*_corner(k, x), 0)), trim, kind, lift=0.02)
-    # Ortada madalyon
-    p.add(placed(turned([(0.128, 0), (0.134, 0.012), (0.120, 0.024), (0.108, 0.016), (0, 0.018)], 26), (0, -0.362, 0.530), (HALF, 0, 0)), trim, kind)
-    p.add(placed(joined([orb(0.0085, (cos(a) * 0.1205, sin(a) * 0.1205, 0.024), 5, 3) for a in (2 * pi * i / 18 for i in range(18))]), (0, -0.362, 0.530), (HALF, 0, 0)), trim, kind, lift=0.16)
-    p.add(placed(turned([(0.106, 0.0175), (0.104, 0.0215), (0, 0.0225)], 26), (0, -0.362, 0.530), (HALF, 0, 0)), "blue_dark" if ice else "red", "matte", lift=0.05)
-    (_flake if ice else _note)(p)
-    # Tabla ve minder
-    p.add(box((0.800, 0.800, 0.026), (0, 0, 0.873), 0.008), stone, base, lift=cool)
-    p.add(box((0.864, 0.864, 0.024), (0, 0, 0.896), 0.010), stone, base, lift=cool + 0.06)
-    p.add(box((0.920, 0.920, 0.048), (0, 0, 0.932), 0.014), stone, base, lift=cool + 0.10)
-    p.add(_flat_frame(0.846, 0.950, [(0, 0), (0.004, 0.026), (0.018, 0.036), (0.032, 0.034), (0.040, 0.020), (0.040, 0)]), trim, kind, lift=0.06)
-    p.add(quilted(lambda u, v, puff: ((2 * u - 1) * 0.386, (2 * v - 1) * 0.386, 0.968 + 0.012 * _tucked(u, v, puff)), 10, 10, (0, 0, -0.012), 2), cushion, "matte", lift=0.05)
-    for k in range(4):
-        x, y = _corner(k, 0.414)
-        p.add(turned([(0.030, 0.954), (0.032, 0.964), (0.018, 0.974), (0.026, 0.988), (0.022, 1.004), (0.008, 1.018), (0, 1.022)], 14, (x, y, 0)), trim, kind, lift=0.06)
-        if ice:  # tabladan sarkan buz saçakları
-            put = lambda shape: placed(shape, (0, 0, 0), (0, 0, k * HALF))
-            for i, long in enumerate((0.075, 0.045, 0.100, 0.055, 0.070, 0.040, 0.090, 0.050)):
-                p.add(put(turned([(0.017, 0.914), (0.012, 0.914 - long * 0.5), (0, 0.914 - long)], 7, (-0.392 + 0.112 * i, -0.442, 0))), "diamond", "glaze", lift=-0.05)
-        else:
-            tassel(p, (*_corner(k, 0.4395), 0.916), 0.090, r=0.014)
-    g = Part("glass", (0, 0, 0.98))
-    g.add(box((0.76, 0.76, 0.80), (0, 0, 1.385), 0.02), "glass", "clear", flat=True)
-    e = Piece("glass_edges", (0, 0, 0.98), parent="glass", smooth=45)
-    for s in (1, -1):
-        for t in (1, -1):
-            e.add(tube([(s * 0.380, t * 0.380, 0.985), (s * 0.380, t * 0.380, 1.780)], 0.0125, 8), trim, kind, lift=0.08)
-            e.add(orb(0.024, (s * 0.380, t * 0.380, 1.772), 10, 6), trim, kind, lift=0.12)
-            e.add(ring(0.015, 0.006, (s * 0.380, t * 0.380, 1.735), 10, tube_sides=5), trim, kind, lift=0.14)
-        e.add(tube([(-0.380, s * 0.380, 1.782), (0.380, s * 0.380, 1.782)], 0.0125, 8), trim, kind, lift=0.08)
-        e.add(tube([(s * 0.380, -0.380, 1.782), (s * 0.380, 0.380, 1.782)], 0.0125, 8), trim, kind, lift=0.08)
-    finish([p, e], reach=0.14)
-    return [p, g, e]
+        for x0, w, z0, z1 in ((-0.270, 0.070, 1.140, 1.700), (-0.150, 0.026, 1.140, 1.700)):
+            lean = 0.300
+            streak = [Vector((x0, -0.3812, z0)), Vector((x0 + w, -0.3812, z0)), Vector((x0 + w + lean, -0.3812, z1)), Vector((x0 + lean, -0.3812, z1))]
+            g.add(placed((streak, [[0, 1, 2, 3]]), (0, 0, 0), (0, 0, k * HALF)), "white", "pane", flat=True)
+    e = Piece("glass_edges", (0, 0, 1.0), parent="glass", smooth=45)
+    e.add(_flat_frame(0.768, 1.004, [(0, 0), (0, 0.012), (0.006, 0.014), (0.010, 0.008), (0.010, 0)]), "diamond", "glaze", lift=0.10)
+    e.add(_flat_frame(0.768, 1.782, [(0, 0), (0, 0.010), (0.006, 0.012), (0.010, 0.008), (0.010, 0)]), "diamond", "glaze", lift=0.10)
+    finish([p, f, e], reach=0.12)
+    return [p, f, g, e]
 
 
-def _corner(k, x):
-    return ((-x, -x), (x, -x), (x, x), (-x, x))[k]
+def glass_broken():
+    """Kırılmış vitrinin çerçevesinde kalan camlar, tepsiye ve yere saçılanlar; kaideyle aynı yere konur."""
+    p = Part("glass_broken", smooth=20)
+    e = Piece("glass_shards_edges", smooth=60)
+    dice = random.Random(23)
+    for side in range(4):
+        put = lambda shape: placed(placed(shape, (0, 0, 0), (0, 0, side * HALF)), scale=(0.80 / 0.76, 1, 1))  # tek eşyalık camın eni
+        # Dibinde kalan dişler: köşelerde uzun, ortada kısa
+        x, low, tops = -0.376, 1.004, [(-0.376, dice.uniform(0.34, 0.52))]
+        while x < 0.376:
+            x = min(x + dice.uniform(0.050, 0.120), 0.376)
+            far = abs(x) / 0.376
+            tops.append((x, dice.choice((0.03, 0.07, 0.12)) + 0.40 * far ** 3 * dice.uniform(0.6, 1.1)))
+        p.add(put(slab([(-0.376, low), (0.376, low)] + [(x, low + h) for x, h in tops[::-1]], 0.010, (0, -0.375, 0))), "glass", "pane", flat=True)
+        e.add(put(tube([(x, -0.375, low + h) for x, h in tops], 0.0042, 4)), "diamond", "glaze", lift=0.16)
+        # Üst köşelerde asılı kalan üçgenler
+        for s in (1, -1):
+            a, b = dice.uniform(0.09, 0.20), dice.uniform(0.09, 0.24)
+            q = [(s * 0.376, 1.790), (s * (0.376 - a), 1.790), (s * (0.376 - a * 0.42), 1.790 - b * 0.46), (s * 0.376, 1.790 - b)]
+            p.add(put(slab(q if s < 0 else q[::-1], 0.010, (0, -0.375, 0))), "glass", "pane", flat=True)
+            e.add(put(tube([(x, -0.375, z) for x, z in q[1:]], 0.0042, 4)), "diamond", "glaze", lift=0.16)
+    lying = []
+    while len(lying) < 30:  # yere ve tepsiye saçılanlar; birbirinin üstüne binmezler
+        spread = len(lying) >= 7
+        a, r = dice.uniform(0, 2 * pi), dice.uniform(0.52, 1.10) if spread else dice.uniform(0.24, 0.34)
+        k = dice.uniform(0.030, 0.095) if spread else dice.uniform(0.020, 0.045)
+        at = Vector((cos(a) * r, sin(a) * r, (0.006 if spread else 1.014) + k * 0.08))
+        if any((at - other).length < (k + size) * 1.35 for other, size in lying):
+            continue
+        lying.append((at, k))
+        q = [(-k, -k * dice.uniform(0.3, 0.8)), (k * dice.uniform(0.6, 1.0), -k * 0.4), (k * dice.uniform(0.2, 0.7), k * 0.5), (-k * dice.uniform(0.1, 0.5), k * dice.uniform(0.7, 1.2))]
+        way = (HALF + dice.uniform(-0.10, 0.10), 0, a)
+        p.add(slab(q, 0.008, at, way), "glass", "pane", flat=True)
+        e.add(placed(tube([(x, 0, z) for x, z in q], 0.0055, 3, closed=True), at, way), "diamond", "glaze", lift=0.16)
+    finish([e], reach=0.05)
+    return [p, e]
 
 
 # --- Gong ---
@@ -257,7 +357,7 @@ def portrait_drape():
     return finish([p], (1.728, 2.040, 0.331), floor=False, reach=0.12)
 
 
-CATALOG = {"obstacles": {
-    "glass_case": glass_case, "glass_case_ice": lambda: glass_case("glass_case_ice", True), "gong_stand": gong_stand,
+CATALOG = {"furniture": {"pedestal": pedestal}, "obstacles": {
+    "glass_case": glass_case, "glass_case_ice": lambda: glass_case("glass_case_ice", True), "glass_broken": glass_broken, "gong_stand": gong_stand,
     "portrait_watcher": portrait_watcher, "portrait_drape": portrait_drape,
 }}

@@ -49,15 +49,6 @@ def bookcase_tall():
     return [p]
 
 
-def pedestal():
-    p = Part("pedestal")
-    p.add(box((0.55, 0.55, 0.12), (0, 0, 0.06), 0.02), "stone_dark")
-    p.add(box((0.40, 0.40, 0.80), (0, 0, 0.50), 0.02), "stone")
-    p.add(box((0.52, 0.52, 0.10), (0, 0, 0.95), 0.02), "stone_dark")
-    p.add(box((0.24, 0.02, 0.10), (0, -0.205, 0.72), 0.005), "gold", "metal")
-    return [p]
-
-
 def fireplace():
     p = Part("fireplace")
     for s in (1, -1):
@@ -481,7 +472,7 @@ def getaway_van():
 
 CATALOG = {
     "furniture": {
-        "bookcase_tall": bookcase_tall, "pedestal": pedestal, "fireplace": fireplace,
+        "bookcase_tall": bookcase_tall, "fireplace": fireplace,
         "kitchen_counter": kitchen_counter, "kitchen_stove": kitchen_stove, "armor_stand": armor_stand,
     },
     "structure": {

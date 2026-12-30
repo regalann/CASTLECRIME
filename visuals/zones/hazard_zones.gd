@@ -33,6 +33,8 @@ func build(hazards: Array[Marker3D], theme: CastleTheme, castle_transform := Tra
 		var zone: AABB = castle_transform * (m.get(&"zone") as AABB)
 		if PULSES.has(tag):
 			_sources.get_or_add(tag, []).append(m.global_position)
+		if tag == &"glass":
+			CaseFrame.stand(self, m, theme.id == &"ice_castle")
 		if not zone.has_volume():
 			continue
 		match tag:

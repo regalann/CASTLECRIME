@@ -199,7 +199,7 @@
 | `keg` |  | 1,44 x 1,64 x 1,60 | 807 | 2 |  |
 | `kitchen_counter` | Mutfak tezgâhı | 2,00 x 0,94 x 0,72 | 748 | 1 |  |
 | `kitchen_stove` | Ocak | 1,28 x 2,94 x 0,93 | 536 | 2 |  |
-| `pedestal` | Sergi kaidesi | 0,55 x 1,00 x 0,55 | 176 | 3 |  |
+| `pedestal` | Sergi kaidesi | 0,55 x 1,00 x 0,55 | 3658 | 3 |  |
 | `rug_oval_a` |  | 2,40 x 0,08 x 1,60 | 176 |  |  |
 | `rug_rectangle_a` |  | 2,40 x 0,08 x 1,60 | 44 |  |  |
 | `rug_rectangle_stripes_a` |  | 2,40 x 0,08 x 1,60 | 68 |  |  |
@@ -317,9 +317,9 @@
 | `cuckoo_clock` | Guguklu saat (3. ve 8.) | 1,64 x 3,16 x 0,81 | 2852 | 1 | `bird_spring`, `hour_hand`, `minute_hand`, `pendulum`, `shutter` |
 | `floor_creaky` | Gıcırdayan zemin, 2 x 2 m (2. ve 3.) | 2,00 x 0,14 x 2,00 | 700 | 1 | `plank_1`, `plank_2`, `plank_3`, `plank_4` |
 | `floor_gold_large` | Altın zemin (10.) | 4,00 x 0,19 x 4,00 | 7564 | 1 |  |
-| `glass_broken` | Kırılmış vitrin camı | 1,67 x 1,30 x 1,87 | 296 |  |  |
-| `glass_case` | Kristal vitrin (5.) | 0,92 x 1,80 x 0,92 | 8710 | 4 | `glass`, `glass_edges` |
-| `glass_case_ice` | Buz vitrin (7.) | 0,92 x 1,80 x 0,92 | 9642 | 4 | `glass`, `glass_edges` |
+| `glass_broken` | Kırılmış vitrin camı | 1,88 x 1,79 x 2,25 | 1852 |  | `glass_shards_edges` |
+| `glass_case` | Kristal vitrin (5.) | 0,86 x 1,84 x 0,87 | 12896 | 4 | `glass`, `glass_edges`, `glass_frame` |
+| `glass_case_ice` | Buz vitrin (7.) | 0,86 x 1,84 x 0,87 | 13916 | 4 | `glass`, `glass_edges`, `glass_frame` |
 | `gong_stand` | Orkestra gongu (5.) | 2,20 x 2,36 x 0,70 | 9408 | 4 | `gong` |
 | `goose_coop` | Kümes (2. şato) | 3,35 x 4,12 x 3,25 | 3248 | 10 | `coop_door`, `coop_latch` |
 | `height_gate` | Boy ölçer kapı (8. ve 10.) | 4,00 x 4,13 x 1,09 | 5196 | 10 | `gate_left`, `gate_right`, `height_bar` |

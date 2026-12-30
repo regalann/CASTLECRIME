@@ -126,6 +126,7 @@ func test_awake_owner_alarms_the_lights() -> void:
 class Hazard extends Lamp:
 	var id := 0
 	var zone: AABB
+	var settings := {}
 
 func _hazard(tag: StringName) -> Marker3D:
 	var hazard := Hazard.new()
@@ -174,6 +175,30 @@ func test_gong_pulses_only_while_ringing() -> void:
 	EventBus.castle_cycle_changed.emit(&"clock_gong", false)
 	await frames(150)
 	equal("halka kaldı", atmosphere.zones.get_child_count(), 0)
+
+func test_the_frame_of_a_case_outlives_its_glass() -> void:
+	var looks: Array[Mesh] = []
+	for day: int in [5, 7]:
+		var case := _hazard(&"glass") as Hazard
+		case.zone = AABB()
+		case.position = Vector3(2, 1.05, 3)
+		case.settings = { "loot": [4] }
+		atmosphere.dress_with(visuals, day, [], [])
+		atmosphere.add_hazards([case])
+		var frames_: Array[Node] = atmosphere.zones.find_children(CaseFrame.PART, "MeshInstance3D", true, false)
+		equal("%d. günün vitrin çerçevesi" % day, frames_.size(), 1)
+		var frame: MeshInstance3D = frames_[0]
+		var box := frame.global_transform * frame.get_aabb()
+		var size := CaseFrame.glass_size(case)
+		check("cam çerçevesinden taşıyor", box.grow(0.001).encloses(AABB(case.position - Vector3(size.x, 0, size.z) * 0.5, size)))
+		check("tepsi kaidenin tablasını sarmıyor", box.position.y < case.position.y - 0.08)
+		equal("çerçeve oyuncuyu durduruyor", frame.find_children("*", "CollisionObject3D", true, false).size(), 0)
+		EventBus.obstacle_state_changed.emit(7, &"glass", GlassCase.BROKEN)
+		await frames(3)
+		check("çerçeve camla birlikte gitti", is_instance_valid(frame) and frame.is_visible_in_tree())
+		looks.append(frame.mesh)
+		case.free()
+	check("buz şatosunun vitrini opera şatosununkiyle aynı", looks[0] != looks[1])
 
 func test_gold_covers_the_noisy_floor() -> void:
 	atmosphere.dress_with(visuals, 10, [], [])

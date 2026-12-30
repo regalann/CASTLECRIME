@@ -563,7 +563,7 @@ func test_broken_loot_scatters_in_its_own_colors() -> void:
 
 func test_glass_flies_once_when_the_case_breaks() -> void:
 	equal("kırık camın durumu", WorldEffects.GLASS_BROKEN, GlassCase.BROKEN)
-	equal("camın ölçüsü", Breakage.PANE, Vector2(GlassCase.PANE.y, GlassCase.PANE.z))
+	equal("camın ölçüsü", CaseFrame.PANE, GlassCase.PANE)
 	var case := _hazard(&"glass")
 	case.settings = { "loot": [4, 5] }
 	_in_group(case, HazardZones.GROUP, Vector3(1, 1, 1))

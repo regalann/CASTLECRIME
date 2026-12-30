@@ -51,25 +51,6 @@ def easel():
 
 # --- 5. şato: Opera Şatosu ---
 
-def glass_broken():
-    """Kırılmış vitrinin kenarında kalan camlar ve yere saçılanlar; glass_case ile aynı yere konur."""
-    p = Part("glass_broken")
-    rng = random.Random(12)
-    for side in range(4):
-        x, points, tops = -0.37, [(-0.37, 0)], []
-        while x < 0.37:
-            x = min(x + rng.uniform(0.07, 0.15), 0.37)
-            tops.append((x, rng.choice((0.04, 0.10, 0.16, 0.27)) + rng.uniform(0, 0.05)))
-        points += [(0.37, 0)] + tops[::-1]
-        a = HALF * side
-        p.add(slab(points, 0.014, (sin(a) * 0.375, -cos(a) * 0.375, 0.985), (0, 0, a)), "glass", "gem", flat=True)
-    for i in range(20):
-        a, r = rng.uniform(0, 2 * pi), rng.uniform(0.55, 1.05)
-        k = rng.uniform(0.035, 0.085)
-        p.add(slab([(-k, -k * 0.6), (k * 0.9, -k * 0.3), (rng.uniform(-k, k), k)], 0.010, (cos(a) * r, sin(a) * r, 0.012), (HALF + rng.uniform(-0.15, 0.15), 0, a)), "glass", "gem", flat=True)
-    return [p]
-
-
 LEAF_HINGE = -0.8201  # wall_doorway kanadının menteşesiyle aynı
 
 
@@ -530,7 +511,6 @@ def fish_bucket():
 
 CATALOG = {
     "obstacles": {
-        "glass_broken": glass_broken,
         "voice_door_low": lambda: voice_door("low"), "voice_door_high": lambda: voice_door("high"),
         "voice_door_pirate": lambda: voice_door("pirate"),
         "parrot_cage": parrot_cage, "parrot_cover": parrot_cover, "tide_gauge": tide_gauge,

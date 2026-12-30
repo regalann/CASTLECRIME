@@ -3,7 +3,6 @@ extends RefCounted
 ## Kırılan eşyadan ve vitrinden uçan parçalar.
 
 const GLASS := Color(0.72, 0.95, 1.0, 0.8)
-const PANE := Vector2(0.80, 0.76)   # m, vitrin camının yüksekliği ve derinliği; interact/glass_case.gd
 ## Eşyanın modelindeki iki ana renk. Burada olmayan her kırılgan eşya mermer beyazıdır.
 const MARBLE: Array[Color] = [Color("ebe6da"), Color("cfcabe")]
 const COLORS: Dictionary[StringName, Array] = {
@@ -25,10 +24,9 @@ static func scatter(parent: Node, middle: Vector3, size: Vector3, tag: StringNam
 	_shards(parent, middle, size, 14, piece, Particles.matte(colors[0]))
 	_shards(parent, middle, size, 9, piece * 0.7, Particles.matte(colors[1]))
 
-## `case`: vitrinin noktası; camın tabanındadır. Cam, içindeki eşya sayısı kadar uzundur.
+## `case`: vitrinin noktası; camın tabanındadır.
 static func glass(parent: Node, case: Node3D) -> void:
-	var loot: Array = case.get(&"settings").get("loot", [])
-	var size := Vector3(0.3 + 0.5 * maxi(loot.size(), 1), PANE.x, PANE.y)
+	var size := CaseFrame.glass_size(case)
 	shatter(parent, case.global_transform * Vector3(0, size.y * 0.5, 0), size)
 
 static func shatter(parent: Node, middle: Vector3, size: Vector3) -> void:

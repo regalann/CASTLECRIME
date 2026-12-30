@@ -52,7 +52,7 @@ Boyla ilgili düzeneklerin başlangıç noktası **yerdedir**: y = 0'a koyunca t
 | 3, 8 | `cuckoo_clock` | Arkası duvara. `shutter`: `rotation.x` = -1,7 açık. `bird_spring`: `scale.z` 1 içeride, 3 dışarıda. `cuckoo` kuşu y = 2,385, z = 0,06 + 0,30 x ölçek. `pendulum`: `rotation.z` |
 | 4, 9 | `portrait_watcher` | Arkası duvara, gözler 1,75 m'de. `eye_left` / `eye_right`: x ±0,05, y ±0,02 kayar. `mouth`: y -0,06 açık. Örtülünce aynı yere `portrait_drape` |
 | 4 | `chandelier`, `candelabra_floor` | `flames` gizlenince söner |
-| 5, 7 | `glass_case`, `glass_case_ice` | Eşya y = 0,98 tablasına. Kırılınca `glass` silinir, aynı yere `glass_broken` konur |
+| 5, 7 | `glass_case`, `glass_case_ice` | Eşya y = 1,00 tablasına. Kaidesi `furniture/pedestal` ile aynıdır, oyunda kaide seviyeden gelir. `glass_frame`: tepsi ve çerçeve, hep yerindedir. Kırılınca `glass` silinir, aynı yere `glass_broken` konur |
 | 5, 10 | `voice_door_low`, `voice_door_high` | `wall_doorway` ile aynı duvar. `voice_door_leaf`: `rotation.y` = -1,6 açık. `mouth`: y -0,15 ağzı açık. `eye_*` kayar |
 | 6 | `voice_door_pirate` | Aynısı; tek gözlü |
 | 5 | `gong_stand` | `gong`: `rotation.x` |

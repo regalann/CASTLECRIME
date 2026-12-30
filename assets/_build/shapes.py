@@ -204,7 +204,7 @@ def material(kind: str):
     tex.image = bpy.data.images[texture]
     link = mat.node_tree.links.new
     link(tex.outputs["Color"], shader.inputs["Base Color"])
-    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1), "clear": (0.08, 0.1),
+    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1), "clear": (0.08, 0.1), "pane": (0.05, 0.0),
                     "gilt": (0.30, 0.28), "glaze": (0.14, 0.0), "jewel": (0.06, 0.0), "matte": (0.72, 0.0), "flame": (0.9, 0.0)}.get(kind, (0.45 if kind == "kaykit" else 0.75, 0.0))
     shader.inputs["Roughness"].default_value = rough
     shader.inputs["Metallic"].default_value = metal
@@ -217,8 +217,8 @@ def material(kind: str):
     if kind == "ghost":  # hafifçe kendinden ışıklı kumaş
         link(tex.outputs["Color"], shader.inputs["Emission Color"])
         shader.inputs["Emission Strength"].default_value = 0.35
-    if kind == "clear":  # arkası görünen cam ve hayalet
-        shader.inputs["Alpha"].default_value = 0.38
+    if kind in ("clear", "pane"):  # arkası görünen cam ve hayalet; pane vitrin camıdır, içindeki seçilir
+        shader.inputs["Alpha"].default_value = 0.38 if kind == "clear" else 0.20
         mat.surface_render_method = "BLENDED"
     mat.use_backface_culling = True
     MATERIALS[kind] = mat
