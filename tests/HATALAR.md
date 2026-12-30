@@ -59,6 +59,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 53 | `gorseller` | düzeltildi (PR 263) | 7. şatoda ikinci kattaki pencerenin önündeki baykuş avludan bakınca havada duruyor, gövdesinin kesik ucu görünüyor. `NightLife.eyes` arkasında oda olmayan pencereyi dışarısı sanıyor; onun dışı alt kattaki avlunun üstü. Öteki dokuz şatoda ve öteki 72 bakanda yok. | 7. şatoda avlunun (26.5, 4.5) noktasından yukarı bakmak |
 | 54 | `gorseller` | düzeltildi (PR 263) | 4. şatoda çalının üstündeki yarasa sinince kulağının ucu ve ayağı çalının yanından çıkıyor. | 4. şatonun avlusunda (35.2, 15.6) yakınındaki çalıya 6 m'den bakmak |
 | 55 | `gorseller` | düzeltildi (PR 264) | 10. şatoda kamyonetin kasası ve tavanı dolunca sığmayan eşya sonsuz uzağa gidiyor (`VanHaul._place`, `_roof.lay` `Vector3.INF` döndürünce): eşya görünmez, tavanın ipleri kaybolur, her karede hata basılır. Para sayılır, oyun sürer. | Bütün ganimeti rastgele sırayla koymak: 2.000 sıranın 381'inde, en erken 20. eşyada. Öteki dokuz şatoda 400 sırada hiç yok |
+| 56 | `test` | düzeltildi | `run.sh`'ta süresi dolan ağ testinin açtığı oyunlar dakikalarca çalışmayı sürdürüp ötekileri yavaşlatıyor, kaydın sonunu da ezip "BOZUK" satırını siliyordu: özet "0 bozuk dosya" diyordu (çıkış kodu yine 1'di). | `TEST_TIMEOUT=60 TEST_JOBS=2 tests/run.sh test_campaign` |
 
 ## Elle yapılan denemeler
 
@@ -143,5 +144,6 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 30 Aralık | PR 261 | Bütün testler; `10 --players=5 --talk --rejoin --time=60`; 1., 4. ve 10. şatoda 118 bakışta ay gölgesinin eski ve yeni hâli; altı şatoda gece canlılarının resmi | 1.118 test, 0 bozuk; gölge aynı, çizim ortalama 526'dan 493'e indi; 53 ve 54 görüldü |
 | 30 Aralık | PR 263 | Bütün testler; `10 4 --players=5 --talk --rejoin --time=60`; 41 eşyaya elde (kendi gözünden ve arkadaşından) ve kamyonette, 4. şatonun yarasasına resimle bakmak | 0 bozuk. `test_campaign` ve `test_campaign_five` öteki testlerin yanında 420 sn'ye sığmadı, yalnız başına geçti (163 ve 244 sn; ilki 263'süz de 163 sn). 55 görüldü |
 | 30 Aralık | PR 264 | Bütün testler; `10 --players=5 --rejoin --time=60`; 10. şatonun ganimeti 2.000, ötekilerinki 400'er rastgele sırayla kamyonete; 45 eşyayla dolu kamyonete asıl oyunda resimle bakmak | 1.119 test, 0 bozuk; kaybolan eşya 0, yığın en çok 5,2 m |
+| 30 Aralık | PR 265 | Bütün testler; `1 10 --players=5 --talk --rejoin --time=45`; yedi özel eşyaya elde, kamyonette ve 1., 9., 10. şatonun hazine odasında resimle bakmak | 1.120 test, 0 bozuk. `test_campaign_five` dört işle 420 sn'ye yine sığmadı, tek başına 214 sn; `run.sh` artık onu önden başlatıyor |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, gerçek bir ev modemi, gerçek Steam, gerçek ekran kartı.

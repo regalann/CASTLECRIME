@@ -5,7 +5,7 @@ tests/run.sh             # hepsi
 tests/run.sh transfer    # dosya veya fonksiyon adında "transfer" geçenler
 ```
 
-Betik Godot 4.8'i `GODOT` değişkeninde, PATH'te ve önbellekte arar; Linux'ta bulamazsa indirip doğrular. Hata varsa 0'dan farklı kodla çıkar, 420 saniyeyi aşarsa durur (`TEST_TIMEOUT` ile değişir). Windows'ta Git Bash içinde `GODOT=/c/yol/Godot_console.exe tests/run.sh` ile çalıştır.
+Betik Godot 4.8'i `GODOT` değişkeninde, PATH'te ve önbellekte arar; Linux'ta bulamazsa indirip doğrular. Hata varsa 0'dan farklı kodla çıkar, bir dosya 600 saniyeyi aşarsa durur (`TEST_TIMEOUT` ile değişir). Windows'ta Git Bash içinde `GODOT=/c/yol/Godot_console.exe tests/run.sh` ile çalıştır.
 
 Her dosya kendi sürecinde çalışır, çekirdek sayısının yarısı kadarı aynı anda (`TEST_JOBS` ile değişir). GitHub dosyaları üç makineye böler (`TEST_PART=2/3` ikinci üçte biri çalıştırır); üçü birden yeşilse hepsi geçmiştir. Bu yüzden testler dosya adı ve ağ portu paylaşmamalı. En uzun dosya toplam süreyi belirler; 60 saniyeyi aşanı bölmek herkesi hızlandırır. Gerçek zaman ölçtüğü için dolu makinede yanılan dosya `tests/solo.txt` listesine yazılır; o dosyalar sonda, tek başına çalışır. Kayıtlar `.godot/tests/` klasöründedir.
 
