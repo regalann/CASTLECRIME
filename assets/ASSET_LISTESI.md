@@ -310,7 +310,7 @@
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
 | `driver_cap` | Şoför kazın kasketi ve göz maskesi | 0,23 x 0,21 x 0,28 | 1098 |  |  |
-| `getaway_van` | Kaçış minibüsü, ekip gibi giyinik | 2,34 x 2,30 x 4,84 | 23958 | 13 | `van_door_left`, `van_door_right`, `van_lid_left`, `van_lid_right`, `van_wheel_front_left`, `van_wheel_front_right`, `van_wheel_rear_left`, `van_wheel_rear_right` |
+| `getaway_van` | Kaçış minibüsü, ekip gibi giyinik | 2,34 x 2,30 x 4,84 | 23958 | 18 | `van_door_left`, `van_door_right`, `van_lid_left`, `van_lid_right`, `van_wheel_front_left`, `van_wheel_front_right`, `van_wheel_rear_left`, `van_wheel_rear_right` |
 
 ## On şatonun engel düzenekleri (`obstacles/`)
 

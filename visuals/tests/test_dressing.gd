@@ -372,8 +372,69 @@ func _live(node: Node, seconds: float) -> void:
 	for i in int(seconds * 30.0):
 		node.call(&"_process", 1.0 / 30.0)
 
-## Bütün şatoların ganimeti: hepsi kasaya, duvarlarına, yanına veya tavanına sığar, iç içe geçmez.
+## Kamyonete konmuş eşya, kutusuyla değil üçgenleriyle.
+class Solid:
+	var parts: Array[Array] = []      # [üçgenler, dünyaya, dünyadan]
+	var box := AABB()
+
+	func _init(model: Node3D) -> void:
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			var shape := part.mesh.generate_triangle_mesh()
+			for corner in part.global_transform * shape.get_faces():
+				box = box.expand(corner) if box.size or parts else AABB(corner, Vector3.ONE * 0.0001)
+			parts.append([shape, part.global_transform, part.global_transform.affine_inverse()])
+
+	## O noktadaki altı ve üstü (m); orada yoksa boş dizi.
+	func span(x: float, z: float) -> PackedFloat32Array:
+		var out := PackedFloat32Array()
+		for part in parts:
+			var shape: TriangleMesh = part[0]
+			var back: Transform3D = part[2]
+			for y: float in [-1.0, 9.0]:
+				var hit := shape.intersect_ray(back * Vector3(x, y, z), back.basis * Vector3(0.0, -signf(y), 0.0))
+				if hit:
+					out.append(((part[1] as Transform3D) * (hit.position as Vector3)).y)
+		out.sort()
+		return PackedFloat32Array([out[0], out[-1]]) if out else out
+
+## Eşyanın başkalarının içinde kalan payı ve dört yarısından en havada olanının altındaki boşluk (m).
+func _fit(solids: Array[Solid], i: int) -> Vector2:
+	const LOOK := 0.05
+	const NESTED := 0.04
+	var box := solids[i].box
+	var near := solids.filter(func(other: Solid) -> bool: return other != solids[i] and other.box.grow(0.01).intersects(AABB(Vector3(box.position.x, -1.0, box.position.z), Vector3(box.size.x, box.end.y + 1.0, box.size.z))))
+	var ground := VanHaul.ROOF.position.y if box.end.y > VanHaul.ROOF.position.y + 0.05 else VanHaul.HOLD.position.y
+	var looked := 0
+	var nested := 0
+	var gaps: Array[float] = [INF, INF, INF, INF]
+	for ix in ceili(box.size.x / LOOK):
+		for iz in ceili(box.size.z / LOOK):
+			var x := box.position.x + (ix + 0.5) * LOOK
+			var z := box.position.z + (iz + 0.5) * LOOK
+			var own := solids[i].span(x, z)
+			if own.is_empty():
+				continue
+			looked += 1
+			var under := ground
+			var inside := false
+			for other: Solid in near:
+				if x < other.box.position.x or x > other.box.end.x or z < other.box.position.z or z > other.box.end.z:
+					continue
+				var its := other.span(x, z)
+				if its:
+					inside = inside or minf(own[1], its[1]) - maxf(own[0], its[0]) > NESTED
+					if its[0] < own[0]:
+						under = maxf(under, its[1])
+			nested += int(inside)
+			for half: int in [0 if x < box.get_center().x else 1, 2 if z < box.get_center().z else 3]:
+				gaps[half] = minf(gaps[half], own[0] - under)
+	return Vector2(float(nested) / maxi(looked, 1), gaps.max() if gaps.max() < INF else 0.0)
+
+## Bütün şatoların ganimeti: hepsi kasaya, duvarlarına, yanına veya tavanına sığar, iç içe geçmez, havada durmaz.
 func test_the_van_holds_everything_a_castle_has() -> void:
+	const MOST_NESTED := 0.20
+	const MOST_GAP := 0.75
+	var worst := Vector2.ZERO
 	for day in range(1, Castles.count() + 1):
 		var haul := VanHaul.new()
 		add_child(haul)
@@ -388,18 +449,23 @@ func test_the_van_holds_everything_a_castle_has() -> void:
 			haul.put(models[-1], Vector3(0.5, 1.0, -4.0))
 		_live(haul, tags.size() * VanHaul.EVERY + 2.0)
 		equal("%d. şatoda yüklenen" % day, haul.count(), tags.size())
-		var laid: Array[AABB] = []
+		var solids: Array[Solid] = []
+		for model in models:
+			solids.append(Solid.new(model))
 		for i in models.size():
 			var where := "%d. şatoda %s" % [day, tags[i]]
-			var box := ItemCatalog.bounds(models[i])
+			var box := solids[i].box
 			var middle := box.get_center()
 			var inside := VanHaul.HOLD.grow(0.12).encloses(box)
-			check("%s kamyonetten taşıyor: %s" % [where, box], inside or box.position.y > VanHaul.ROOF.position.y - 0.05 and absf(middle.x) < 1.0 or middle.x < -1.0 and middle.y > 1.0)
-			for other in laid:
-				var shared := box.intersection(other).get_volume()
-				check("%s başkasının içinde" % where, shared < 0.45 * minf(box.get_volume(), other.get_volume()))
-			laid.append(box)
+			var outside := middle.x < -1.0 and middle.y > 1.0
+			check("%s kamyonetten taşıyor: %s" % [where, box], inside or outside or box.position.y > VanHaul.ROOF.position.y - 0.05 and absf(middle.x) < 1.0)
+			var fit := _fit(solids, i)
+			var hung := outside or inside and minf(box.size.x, box.size.z) < 0.20 and box.size.y > 0.35 and box.position.y > 1.0
+			check("%s başkasının içinde: yüzde %.0f" % [where, fit.x * 100.0], fit.x < MOST_NESTED)
+			check("%s havada: %.2f m" % [where, fit.y], hung or fit.y < MOST_GAP)
+			worst = worst.max(Vector2(fit.x, 0.0 if hung else fit.y))
 		haul.free()
+	print("en iç içe %.2f, en havada %.2f" % [worst.x, worst.y])
 
 ## Eşyalar her gece başka sırayla gelir. Kasa ve tavan dolunca da hiçbiri kaybolmaz: 10. şatoda altın sandık açıkta kalıyordu.
 func test_the_van_takes_loot_in_any_order() -> void:

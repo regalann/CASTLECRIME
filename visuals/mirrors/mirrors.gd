@@ -84,14 +84,14 @@ func setup(castle: Level, dressing: Node3D, theme: CastleTheme, air: CastleAir, 
 		add_child(model)
 		_finish(model, theme, lights)
 		var glass := model.find_child(MirrorGlass.PART, true, false) as MeshInstance3D
+		var bend := Vector4(1.0, 1.0, 0.0, 0.0)
 		if frame == FUN:
-			_eye.add(glass, _depth_of(castle, glass), BENDS[bends % BENDS.size()])
+			bend = BENDS[bends % BENDS.size()]
 			bends += 1
-			# Camından taşan yeri de gösterir; orada çerçevenin arkası görünmesin.
-			for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-				part.layers = MirrorGlass.LAYER
-		else:
-			_eye.add(glass, _depth_of(castle, glass))
+		_eye.add(glass, _depth_of(castle, glass), bend)
+		# Bükülen ve yaslanan camın resmi, camın düz ve dik haline göredir; orada kendi çerçevesinin arkası görünmesin.
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			part.layers = MirrorGlass.LAYER
 
 ## Madalyona şatonun arması, kollarındaki mumlara alev; ampullü çerçevenin yalnızca ışığı.
 func _finish(model: Node3D, theme: CastleTheme, lights: CastleLights) -> void:

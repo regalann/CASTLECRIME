@@ -7,13 +7,17 @@ const LATE := 900           # kamera, gövdeler ve eldeki eşya yerini aldıktan
 const REACH := 9.0          # m, bundan uzaktaki ayna eski görüntüsünü gösterir
 const NEAR := 7.0           # m, bundan yakındaki tümüyle canlıdır
 const LEAST := 0.03         # m, camın dibindeki göz
+const RIM := 0.06           # m, camın önündeki bu kadar yer görünmez: duvarın süpürgeliği
 const FADE := 0.25          # sn
 const STICKY := 1.3         # çizilen ayna yerini ötekine kolay bırakmaz
 const WARM_UP := 12         # şato kurulduktan sonra eski görüntülerin çekilmesine kadar geçen kare
 const MEMORY := 0.05e6      # nokta, eski görüntünün büyüklüğü
+const CRISP := 1.6          # yansıma, camın ekranda tuttuğu yerin bu katı kadar noktayla çizilir; fazlası seçilmez
+const COARSEST := 3         # en az, `PIXELS`in bu kadar kez yarısı
+const SLACK := 1.4          # yürürken boyu gidip gelmesin diye geç küçülür
 const ONLOOKER := 2.6       # m, eski görüntü camın bu kadar önündeki gözden çekilir
 const OLD_CARD_SHADOWS := 1024
-## Yansımanın nokta sayısı.
+## Yansımanın en çok nokta sayısı.
 const PIXELS: Dictionary[CastleAtmosphere.Quality, float] = {
 	CastleAtmosphere.Quality.LOW: 0.2e6, CastleAtmosphere.Quality.MEDIUM: 0.6e6, CastleAtmosphere.Quality.HIGH: 1.1e6,
 }
@@ -28,6 +32,7 @@ var camera := Camera3D.new()
 var _air: CastleAir
 var _wait := WARM_UP
 var _unseen: Array[MirrorGlass] = []  # eski görüntüsü daha çekilmemiş
+var _halved := -1                     # nokta sayısı kaç kez yarıya indi; eksi: daha belli değil
 var _viewer: ThiefView                # kendi gözünden bakan oyuncunun görüntüsü
 
 func _init(air: CastleAir) -> void:
@@ -99,6 +104,7 @@ func _process(delta: float) -> void:
 			if camera.environment.get(what) != now:
 				camera.environment.set(what, now)
 		aim(glass, eye)
+		_fit(viewer, main)
 
 ## Ekranda en büyük duran ayna; hepsi uzaksa null. `held`: o anda çizilen.
 static func best_of(among: Array[MirrorGlass], eye: Vector3, held: MirrorGlass) -> MirrorGlass:
@@ -117,23 +123,37 @@ func _turn_to(one: MirrorGlass, main: Viewport) -> void:
 	glass = one
 	render_target_update_mode = UPDATE_ALWAYS if glass else UPDATE_DISABLED
 	if glass:
-		var atmosphere: CastleAtmosphere = get_tree().get_first_node_in_group(CastleAtmosphere.GROUP)
 		msaa_3d = main.msaa_3d
-		size = _pixels(PIXELS[atmosphere.quality if atmosphere else CastleAtmosphere.Quality.MEDIUM], glass)
+		_halved = -1
+
+## Ekranda az yer tutan cam az noktayla çizilir.
+func _fit(viewer: Camera3D, main: Viewport) -> void:
+	var atmosphere: CastleAtmosphere = get_tree().get_first_node_in_group(CastleAtmosphere.GROUP)
+	var most := PIXELS[atmosphere.quality if atmosphere else CastleAtmosphere.Quality.MEDIUM]
+	var tall := main.get_texture().get_height() * main.scaling_3d_scale
+	var dense := tall / (2.0 * tan(deg_to_rad(viewer.fov) / 2.0)) / maxf(glass.distance_to(viewer.get_camera_transform().origin), LEAST)
+	var spare := log(most / (glass.span.x * glass.span.y * dense * dense * CRISP)) / log(2.0)
+	if _halved >= 0 and spare >= _halved and spare < _halved + SLACK:
+		return
+	var halved := clampi(floori(spare), 0, COARSEST)
+	if halved != _halved:
+		_halved = halved
+		size = _pixels(most / (1 << halved), glass)
 
 static func _pixels(count: float, one: MirrorGlass) -> Vector2i:
 	var wide := one.span.x / one.span.y
 	return Vector2i(roundi(sqrt(count * wide)), roundi(sqrt(count / wide)))
 
-## Göz dünyada `eye` noktasındayken yansımanın kamerası camın arkasındaki eş noktadadır. Yakın düzlemi camın kendisidir:
-## duvar ve arkasındakiler görünmez.
+## Göz dünyada `eye` noktasındayken yansımanın kamerası camın arkasındaki eş noktadadır. Yakın düzlemi camın hemen
+## önündedir: duvar ve arkasındakiler görünmez.
 func aim(one: MirrorGlass, eye: Vector3) -> void:
 	var place := one.plane()
 	var away := maxf(one.ahead(eye), LEAST)
 	var back := eye - place.basis.z * (one.ahead(eye) + away)
 	camera.global_transform = Transform3D(Basis(-place.basis.x, place.basis.y, -place.basis.z), back)
 	var middle := place * Vector3(0.0, one.rise, 0.0) - back
-	camera.set_frustum(one.span.y, Vector2(-middle.dot(place.basis.x), middle.dot(place.basis.y)), away, away + one.depth)
+	var near := (away + RIM) / away
+	camera.set_frustum(one.span.y * near, Vector2(-middle.dot(place.basis.x), middle.dot(place.basis.y)) * near, away + RIM, away + one.depth)
 
 ## Aynasına bakan oyuncunun görüntüsü bunu bilmek ister: el hareketini aynada göreceği gibi yapar.
 func _tell(from: Camera3D) -> void:

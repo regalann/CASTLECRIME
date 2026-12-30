@@ -145,26 +145,28 @@ func test_frames_fit_their_place() -> void:
 			check("%s: ışığı yok" % frame, model.find_child("wick_*", true, false) != null or model.find_child("glow", true, false) != null)
 		model.free()
 
-## Boydan boya kendini görmek için camın üst kenarı gözün, alt kenarı dizin hizasına yetmelidir.
-func test_a_grown_thief_sees_the_whole_body() -> void:
+## Boydan boya kendini görmek için camın üst kenarı gözün, alt kenarı dizin hizasına yetmelidir. Üsteki ayna cüceye de
+## boydan boya yeter, şatolardakiler dizinden yukarısını gösterir.
+func test_everyone_sees_the_body_in_the_glass() -> void:
 	for day: int in [Castles.HIDEOUT, 1, 2, 7]:
 		var eye := _dressed(day)
 		for glass in eye.glasses:
 			if glass.size.y < 1.5:
 				continue
 			var at := glass.plane()
+			near("%d. gün: duvara yaslanan ayna dik gibi gösterir" % day, at.basis.z.y, 0.0, 0.0001)
 			var foot := floorf(at.origin.y / LevelLayout.STOREY) * LevelLayout.STOREY + LevelLayout.FLOOR_TOP
-			for height: float in [0.5, 1.0, Tuning.HEIGHT_BASE]:
-				var head := at.origin + Vector3(at.basis.z.x, 0.0, at.basis.z.z).normalized() * 2.0
-				head.y = foot + height * 0.95
-				# Duvara yaslandığı için biraz yukarı bakar: cüce dizinden yukarısını görür.
-				for part: float in [0.04 if height >= 1.0 else 0.5, 1.0]:
-					# Ayağın ya da başın aynadaki yeri: gözle eşi arasındaki doğrunun camı kestiği nokta.
-					var point := Vector3(head.x, foot + height * part, head.z)
-					var twin := point - at.basis.z * (point - at.origin).dot(at.basis.z) * 2.0
-					var hit: Variant = Plane(at.basis.z, at.origin).intersects_segment(head, twin)
-					var local := at.affine_inverse() * (hit as Vector3)
-					check("%d. gün, %.2f m: %s görünmüyor (%.2f)" % [day, height, "başı" if part == 1.0 else "ayağı", local.y], absf(local.y) < glass.size.y / 2.0)
+			for away: float in [0.8, 2.0, 4.0]:
+				for height: float in [Tuning.HEIGHT_MIN, 1.0, Tuning.HEIGHT_BASE]:
+					var head := at.origin + at.basis.z * away
+					head.y = foot + height - BodyTuning.EYE_BELOW_TOP
+					for part: float in [0.02 if height >= 1.0 or day == Castles.HIDEOUT else 0.3, 1.0]:
+						# Ayağın ya da başın aynadaki yeri: gözle eşi arasındaki doğrunun camı kestiği nokta.
+						var point := Vector3(head.x, foot + height * part, head.z)
+						var twin := point - at.basis.z * (point - at.origin).dot(at.basis.z) * 2.0
+						var hit: Variant = Plane(at.basis.z, at.origin).intersects_segment(head, twin)
+						var local := (at.affine_inverse() * (hit as Vector3)).y - glass.rise
+						check("%d. gün, %.2f m, %.1f m uzaktan: %s görünmüyor (%.2f)" % [day, height, away, "başı" if part == 1.0 else "ayağı", local], absf(local) < glass.span.y / 2.0)
 		for child in get_children():
 			child.free()
 
@@ -176,7 +178,7 @@ func test_the_reflection_lands_where_a_mirror_shows_it() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 7
 	for i in 12:
-		var place := Transform3D(Basis(Vector3.UP, random.randf() * TAU) * Basis(Vector3.RIGHT, random.randf_range(-0.1, 0.1)), Vector3(random.randf_range(-9, 9), 1.3, random.randf_range(-9, 9)))
+		var place := Transform3D(Basis(Vector3.UP, random.randf() * TAU) * Basis(Vector3.RIGHT, random.randf_range(0.0, 0.1)), Vector3(random.randf_range(-9, 9), 1.3, random.randf_range(-9, 9)))
 		var glass := _glass(eye, place)
 		var from := place * Vector3(random.randf_range(-1.5, 1.5), random.randf_range(-0.8, 1.0), random.randf_range(0.3, 6.0))
 		eye.aim(glass, from)
@@ -186,6 +188,20 @@ func test_the_reflection_lands_where_a_mirror_shows_it() -> void:
 			var way := (hit - from).bounce(place.basis.z).normalized()
 			var seen := _seen_at(eye.camera, hit + way * random.randf_range(0.5, 6.0))
 			check("%d: %s yerine %s" % [i, on_glass, seen], (seen * Vector2(-0.5, 0.5)).distance_to(on_glass) < 0.002)
+
+## Duvara yaslanan aynanın resmi, aynı yerde dimdik duran ve altından bir karış daha uzun olan aynanınkidir.
+func test_a_leaning_mirror_shows_the_room_upright() -> void:
+	var eye := _eye()
+	var from := Vector3(0.4, 0.5, 1.8)
+	var thing := Vector3(0.2, 0.4, 2.0)
+	var upright := Transform3D(Basis(Vector3.UP, 0.3), Vector3(0.0, 1.5, 0.0))
+	var longer := MirrorGlass.sheet(upright.translated_local(Vector3.DOWN * MirrorGlass.LOW / 2.0), GLASS + Vector2(0.0, MirrorGlass.LOW))
+	add_child(longer)
+	eye.add(longer, 12.0)
+	eye.aim(eye.glasses[-1], from)
+	var seen := _seen_at(eye.camera, thing)
+	eye.aim(_glass(eye, upright * Transform3D(Basis(Vector3.RIGHT, -0.06), Vector3.ZERO)), from)
+	check("yaslanan ayna başka gösteriyor: %s yerine %s" % [seen, _seen_at(eye.camera, thing)], _seen_at(eye.camera, thing).distance_to(seen) < 0.001)
 
 ## Eğri ayna döşemenin altını göstermez: resminin alt kenarı camın alt kenarındadır.
 func test_bent_glass_shows_nothing_under_the_floor() -> void:
@@ -238,6 +254,35 @@ func test_no_mirror_near_costs_nothing() -> void:
 		if child is Level:
 			child.free()
 	check("şatoyla birlikte kapanır", eye.glasses.is_empty())
+
+## Yansıma, camın ekranda tuttuğu yerden çok daha keskin çizilmez; boyu yürürken gidip gelmez.
+func test_a_far_glass_is_drawn_small() -> void:
+	var eye := _eye()
+	var glass := _glass(eye, Transform3D(Basis.IDENTITY, Vector3(0.0, 1.3, 0.0)))
+	var screen := SubViewport.new()
+	screen.size = Vector2i(1280, 720)
+	add_child(screen)
+	var viewer := Camera3D.new()
+	screen.add_child(viewer)
+	var seen: Array[int] = []
+	for away: float in [0.4, 2.0, 4.0, 8.0]:
+		eye._turn_to(null, screen)
+		eye._turn_to(glass, screen)
+		viewer.position = Vector3(0.0, 1.3, away)
+		eye._fit(viewer, screen)
+		seen.append(eye.size.x * eye.size.y)
+		var tall := screen.size.y / (2.0 * tan(deg_to_rad(viewer.fov) / 2.0)) / away * glass.span.y
+		check("%.1f m: %d satırlık cama %d satır az" % [away, tall, eye.size.y], eye.size.y >= minf(tall, sqrt(MirrorEye.PIXELS[CastleAtmosphere.Quality.MEDIUM] * glass.span.y / glass.span.x) - 1.0))
+	near("dibinde en keskini", seen[0], MirrorEye.PIXELS[CastleAtmosphere.Quality.MEDIUM], 2000.0)
+	check("uzaklaştıkça küçülmüyor: %s" % [seen], seen[0] >= seen[1] and seen[1] > seen[2] and seen[2] >= seen[3] and seen[3] * 7 < seen[0])
+	var changes := 0
+	var last := eye.size
+	for i in 40:
+		viewer.position.z = 4.0 + 0.35 * sin(i * 0.9)
+		eye._fit(viewer, screen)
+		changes += int(eye.size != last)
+		last = eye.size
+	check("bir adım gidip gelende boyu %d kez değişti" % changes, changes <= 2)
 
 ## Oyuncu kamerasının gördüğü bütün katmanları ayna da görür; yalnız bakanın başsız gövdesi ve camlar kalmaz.
 func test_the_mirror_shows_the_whole_thief() -> void:

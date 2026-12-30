@@ -110,6 +110,8 @@ func setup(castle: Node3D, lights: CastleLights) -> void:
 				var van := VanBody.new()
 				add_child(van)
 				van.setup(piece)
+				if castle is Level:
+					van.haul.study(castle)
 	mesh(_gears)
 
 func _process(delta: float) -> void:
