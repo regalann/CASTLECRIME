@@ -9,6 +9,11 @@ const DARK := WallPegsMesh.DARK
 const PAPER := WallPegsMesh.PAPER
 const INK := WallPegsMesh.INK
 const BRICK := WallPegsMesh.BRICK
+## Makyaj aynasının camı (m) ve ortası. Yüksekte asılıdır; karşısındaki yüzünü görsün diye öne eğilir.
+const GLASS := Vector2(0.72, 0.70)
+const GLASS_AT := Vector3(0.0, 2.13, 0.042)
+const GLASS_LEAN := 0.16    # radyan
+const GLASS_FOOT := Vector3(0.0, 1.66, 0.0)
 
 static func draw(pen: LowPoly, kind: WallPegs.Kind, theme: CastleTheme) -> void:
 	match kind:
@@ -33,19 +38,24 @@ static func _stand(pen: LowPoly, at: Vector3, draw_it: Callable) -> void:
 	draw_it.call()
 	pen.place = before
 
-## Çevresi ampullü ayna, altında pudra kutusu ve fırça duran raf.
+## Makyaj aynasının dibinden öne eğilmesi.
+static func leaning() -> Transform3D:
+	return Transform3D(Basis(Vector3.RIGHT, GLASS_LEAN), GLASS_FOOT).translated_local(-GLASS_FOOT)
+
+## Çevresi ampullü ayna, altında pudra kutusu ve fırça duran raf. Yansıtan camını `WallPegs` üstüne takar.
 static func _mirror(pen: LowPoly) -> void:
-	pen.box(Rect2(-0.50, 1.66, 1.0, 0.92), -BRICK, 0.030, DARK)
-	pen.box(Rect2(-0.36, 1.78, 0.72, 0.70), 0.030, 0.036, Color("9db8c8"))
-	for shine: Array in [[-0.16, 0.10], [0.02, 0.04]]:
-		var x: float = shine[0]
-		var wide: float = shine[1]
-		pen.board(PackedVector2Array([Vector2(x, 1.80), Vector2(x + wide, 1.80), Vector2(x + wide + 0.20, 2.46), Vector2(x + 0.20, 2.46)]), 0.036, 0.038, Color("c4dae4"))
+	for x: float in [-0.34, 0.34]:
+		pen.box(Rect2(x - 0.02, 2.38, 0.04, 0.04), -BRICK, 0.12, WOOD)
+	var before := pen.place
+	pen.place = before * leaning()
+	pen.box(Rect2(-0.50, 1.66, 1.0, 0.92), -0.010, 0.030, DARK)
+	pen.box(Rect2(GLASS_AT.x - GLASS.x / 2.0, GLASS_AT.y - GLASS.y / 2.0, GLASS.x, GLASS.y), 0.030, 0.036, Color("9db8c8"))
 	for i in 4:
 		for side: float in [-1.0, 1.0]:
 			pen.ball(Vector3(side * 0.43, 1.84 + i * 0.195, 0.055), 0.040, 7, Color("ffe6a8"))
 	for x: float in [-0.21, 0.0, 0.21]:
 		pen.ball(Vector3(x, 2.53, 0.055), 0.040, 7, Color("ffe6a8"))
+	pen.place = before
 	_shelf(pen, 1.62, 0.54, 0.17)
 	_stand(pen, Vector3(-0.28, 1.62, 0.09), func() -> void:
 		pen.lathe(PackedVector2Array([Vector2(0.0, 0.075), Vector2(0.062, 0.066), Vector2(0.066, 0.0)]), 10, Color("d98fa6"))

@@ -52,11 +52,11 @@ func express(lids: float, open: float) -> void:
 		_mouth.visible = open > 0.03
 		_mouth.basis = Basis.from_scale(_mouth_size * Vector3(lerpf(0.75, 1.0, open), maxf(open, 0.03), 1.0))
 
-func set_layers(cast: GeometryInstance3D.ShadowCastingSetting) -> void:
+func set_layers(seen: int) -> void:
 	for lid in _lids:
-		lid.cast_shadow = cast
+		lid.layers = seen
 	if _mouth:
-		_mouth.cast_shadow = cast
+		_mouth.layers = seen
 
 static func _blob(color: Color, half: bool) -> MeshInstance3D:
 	var mesh := SphereMesh.new()

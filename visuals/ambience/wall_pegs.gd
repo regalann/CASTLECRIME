@@ -38,6 +38,8 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		var at: Array[Transform3D] = []
 		for spot: Transform3D in spots[kind]:
 			at.append(spot * Transform3D(Basis.from_scale(Vector3.ONE * SIZE), Vector3.UP * WallPegsMesh.RAIL_Y * (1.0 - SIZE)))
+			if kind == Kind.MIRROR:
+				add_child(MirrorGlass.sheet(at[-1] * RoomPegsMesh.leaning().translated_local(RoomPegsMesh.GLASS_AT), RoomPegsMesh.GLASS * SIZE))
 		add_child(LowPoly.many(WallPegsMesh.build(kind, theme), at))
 
 static func kinds_of(room: LevelLayout.Room) -> Array:

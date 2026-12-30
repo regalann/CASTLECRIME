@@ -1,6 +1,6 @@
 # Asset listesi
 
-369 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+374 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -366,6 +366,10 @@
 | `hay_bale` | Saman balyası | 1,10 x 0,57 x 0,74 | 324 | 1 |  |
 | `height_ruler` | Zürafalı boy cetveli | 0,47 x 3,01 x 0,29 | 2144 | 1 |  |
 | `icicles` | Buz sarkıtları, 2 m | 2,00 x 0,93 x 0,25 | 330 |  |  |
+| `mirror_carved` | Meşe oymalı boy aynası | 1,54 x 2,71 x 0,31 | 9338 |  | `mirror_glass` |
+| `mirror_fun` | Lunapark aynası (8.) | 1,48 x 3,03 x 0,25 | 9892 |  | `mirror_glass` |
+| `mirror_gilded` | Altın yaldızlı boy aynası | 1,51 x 2,76 x 0,33 | 10320 |  | `mirror_glass` |
+| `mirror_ice` | Buz kristalli boy aynası (7.) | 1,55 x 2,95 x 0,34 | 7596 |  | `mirror_glass` |
 | `music_stand` | Nota sehpası | 0,52 x 1,39 x 0,44 | 340 | 2 |  |
 | `pendulum_great` | Büyük sarkaç | 1,03 x 3,47 x 0,40 | 856 |  |  |
 | `rocking_horse` | Sallanan at | 0,51 x 1,50 x 1,60 | 1070 | 2 |  |
@@ -394,11 +398,12 @@
 | `dart_line` | Dart atış çizgisi | 1,20 x 0,01 x 0,09 | 196 |  |  |
 | `flour_sack` | Un çuvalı | 0,46 x 0,61 x 0,36 | 852 | 1 |  |
 | `flour_sack_pile` | Un çuvalı yığını | 1,42 x 0,82 x 0,98 | 4516 | 3 |  |
-| `hat_rack` | Şapka askısı | 1,86 x 1,75 x 0,50 | 5310 | 10 |  |
+| `hat_rack` | Şapka askısı ve küçük aynası | 1,86 x 2,02 x 0,50 | 5378 | 10 | `mirror_glass` |
 | `map_flag` | Seçilen şatonun bayrağı | 0,20 x 0,25 x 0,06 | 584 |  |  |
 | `map_table` | Harita masası | 2,62 x 0,84 x 1,32 | 6304 | 6 |  |
 | `mill_gears` | Değirmenin dişlileri | 5,96 x 11,54 x 7,34 | 10908 | 11 | `lay_shaft`, `main_shaft`, `wind_shaft` |
 | `millstones` | Değirmen taşları | 1,78 x 3,21 x 1,89 | 6246 | 9 | `runner_stone` |
+| `mirror_crew` | Karalamalı ekip aynası | 2,58 x 3,21 x 0,20 | 12044 |  | `mirror_glass` |
 | `plan_board` | Soygun planı panosu | 1,80 x 1,20 x 0,06 | 1792 |  |  |
 | `radio` | Radyo | 0,45 x 0,57 x 0,24 | 1162 |  |  |
 | `score_board` | Kazananların kara tahtası | 1,00 x 0,85 x 0,10 | 1228 |  |  |

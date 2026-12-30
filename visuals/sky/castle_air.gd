@@ -19,6 +19,8 @@ const FLASH_LIGHT := Color("dfe7ff")
 const FLASH_MOON := 1.6    # ay ışığı en çok bu kadar katı artar
 const FLASH_AIR := 0.9
 const BLACKOUT_AIR := 0.55
+## Ayın görüntü katmanı: onu görmeyen kamera ne ışığını ne gölgesini çizer (`MirrorEye`).
+const MOON_LAYER := 1 << 14
 
 var theme: CastleTheme
 var environment := Environment.new()
@@ -58,6 +60,7 @@ func _ready() -> void:
 	world.environment = environment
 	add_child(world)
 	moon.rotation_degrees = MOON_ANGLES
+	moon.layers = MOON_LAYER
 	moon.light_cull_mask &= ~CastlePaint.CEILING_LAYER
 	moon.shadow_caster_mask &= ~MoonShelter.LAYER
 	moon.light_angular_distance = 0.0

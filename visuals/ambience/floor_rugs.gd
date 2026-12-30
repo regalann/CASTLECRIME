@@ -64,8 +64,15 @@ static func _deserves_rug(layout: LevelLayout, room: LevelLayout.Room) -> bool:
 static func _is_any(model: StringName, names: Array[String]) -> bool:
 	return names.any(func(part: String) -> bool: return part in String(model))
 
-## Odanın zemininde halının değmemesi gereken yerler.
+## Odanın zemininde halının değmemesi gereken yerler: planın koydukları ve duvara yaslanan ayna.
 static func taken(layout: LevelLayout, room: LevelLayout.Room) -> Array[Rect2]:
+	var out := in_use(layout, room)
+	for stand in Mirrors.stands(layout):
+		if stand.room == room:
+			out.append(_flat(stand.box()))
+	return out
+
+static func in_use(layout: LevelLayout, room: LevelLayout.Room) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for p in layout.pieces:
 		if p.room == room.id and not _is_any(p.model, LIGHT):

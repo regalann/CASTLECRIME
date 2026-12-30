@@ -67,6 +67,8 @@ TURKISH = {
     "snow_pile": "Kar yığını", "height_ruler": "Zürafalı boy cetveli", "toy_block_star": "Oyuncak küp, yıldız", "toy_block_crown": "Oyuncak küp, taç",
     "toy_block_heart": "Oyuncak küp, kalp", "toy_ball": "Oyuncak top", "toy_train": "Oyuncak tren", "rocking_horse": "Sallanan at",
     "cauldron": "Kazan", "alembic": "Damıtma takımı", "dragon_arch": "Ejder başlı kemer", "gold_pile_small": "Altın yığını, küçük", "gold_pile_large": "Altın yığını, büyük",
+    "mirror_gilded": "Altın yaldızlı boy aynası", "mirror_carved": "Meşe oymalı boy aynası", "mirror_ice": "Buz kristalli boy aynası (7.)",
+    "mirror_fun": "Lunapark aynası (8.)",
     # On şato: yemler, eşyalar, ganimet
     "corn": "Mısır koçanı", "corn_sack": "Mısır çuvalı", "corn_scattered": "Serpilmiş mısır", "biscuit": "Bisküvi", "biscuit_tin": "Bisküvi kutusu",
     "fish": "Balık", "fish_bucket": "Balık kovası", "cloth_folded": "Katlı örtü (tablo ve kafes için)", "cloth_wet": "Yüze takılı ıslak bez",
@@ -79,7 +81,7 @@ TURKISH = {
     "dragon_key_2": "Ejderha anahtarının gövdesi (10.)", "dragon_key_3": "Ejderha anahtarının dişi (10.)",
     # Üs: duraklar
     "map_table": "Harita masası", "map_flag": "Seçilen şatonun bayrağı", "workbench": "Atölye tezgâhı", "tool_shelf": "Alet rafı",
-    "van_shelf": "Kamyonetin alet rafı", "hat_rack": "Şapka askısı",
+    "van_shelf": "Kamyonetin alet rafı", "hat_rack": "Şapka askısı ve küçük aynası", "mirror_crew": "Karalamalı ekip aynası",
     "upgrade_felt_soles": "Keçe tabanlar", "upgrade_tool_rack": "Alet sepeti", "upgrade_carry_strap": "Taşıma kayışı", "upgrade_snow_chain": "Kar zinciri",
     # Üs: oyun köşesi
     "dart_board": "Dart tahtası ve panosu", "dart": "Dart oku, tüyü oyuncunun renginde", "dart_line": "Dart atış çizgisi", "card_table": "Kart masası",

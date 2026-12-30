@@ -800,5 +800,9 @@ func test_first_person_hides_head_keeps_shadow() -> void:
 	await frames(5)
 	var view := _view(body)
 	var mesh: MeshInstance3D = view.rig.skeleton.get_node("Body")
-	equal("asıl gövde yalnız gölge", mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	check("asıl gövde kendi kamerasında görünmez", camera.cull_mask & mesh.layers == 0)
+	equal("ama gölgesi düşer", mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	for light: Light3D in [OmniLight3D.new(), SpotLight3D.new(), DirectionalLight3D.new()]:
+		check("ışık onu görür", light.light_cull_mask & light.shadow_caster_mask & mesh.layers != 0)
+		light.free()
 	check("boyun kameranın arkasında", (body.global_transform.affine_inverse() * _bone(view, HumanRig.HEAD)).z > 0.05)
