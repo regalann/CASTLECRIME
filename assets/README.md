@@ -70,6 +70,8 @@ Boyla ilgili düzeneklerin başlangıç noktası **yerdedir**: y = 0'a koyunca t
 
 Bütün şatolar: `wall_safe`, sahibin duvar kasası. Arkası duvara, başlangıç noktası tabanının ortasıdır. `safe_dial`: `rotation.z` çevrilir, `safe_door`: `rotation.y` = -1,9 açık. İçine `loot/gold_stack` konur, anahtarı `props/safe_key` yatıktır: belde +X ucundaki halkasından asılır.
 
+Aynalar (`decor/mirror_*`, `hideout/mirror_crew`, `hat_rack`): `mirror_glass` camdır, başlangıcı ortası, +Z'si yüzüdür; `visuals/mirrors/` onu canlandırır. `badge`: şatonun arması, `wick_1..2`: mum alevleri, `glow`: ampullü çerçevenin ışığı.
+
 Yemler: `milk_bottle` (kedi), `corn`, `corn_sack`, `corn_scattered` (kaz), `biscuit`, `biscuit_tin` (papağan), `fish`, `fish_bucket` (penguen). Örtü `cloth_folded`; ıslak bez `cloth_wet` (`Head` kemiğine), kovası `cloth_bucket`.
 
 ## Hırsızların üssü
@@ -82,7 +84,8 @@ Tasarımı `docs/us.md`, modelleri `hideout/` içindedir. Üstüne bir şey kona
 | `workbench` | `slot_1..4`: `upgrade_<geliştirme>` modelleri, 0,46 m arayla |
 | `tool_shelf` | `slot_1..4` üst sıra, `5..8` alt sıra; göz 0,52 x 0,52 m |
 | `van_shelf` | Üstü y = 0'dadır, arkası z = 0'da kamyonete dayanır. `slot_1..5`, 0,32 m arayla |
-| `hat_rack` | `slot_1..5`: şapka olduğu gibi konur |
+| `hat_rack` | `slot_1..5`: şapka olduğu gibi konur. Tepesinde küçük ayna |
+| `mirror_crew` | Ekip aynası; duvara yaslanır |
 | `trophy_wall` | Arkası duvara. `slot_1..5` üst, `6..10` alt sıra: `trophy_<şato kimliği>` |
 | `dart_board` | Arkası duvara. `bull`: tahtanın yüzünün ortası, y = 1,73. Oku çarpışması tam çizilen yüzde durdurur. `at = bull.to_local(isabet)` ise puan `DartFace.score(Vector2(at.x, at.y))`. `dart_line` 2,37 m uzağa |
 | `dart` | Ucu başlangıç noktasındadır, `look_at` ile -Z'ye uçar. Tüyü `player_color` malzemesidir |

@@ -5,6 +5,7 @@
 from math import cos, hypot, pi, sin
 
 from castle_kit import HALF, disc
+from mirrors import inset, pane, swept
 from shapes import Part, Vector, ball, box, cylinder, lathe, loft, moved, ring, slab, tube
 
 # slab() bununla yere yatar: çizimin yatayı X, dikeyi masanın önü olur
@@ -569,9 +570,10 @@ def hat_rack():
                     16, (x, front, 0), squash=(1, 0.94)), "skin", shade=(top - 0.55, top + 0.05))
         _painted_mask(p, (x, front, top - 0.158))
         parts.append(slot(f"slot_{i + 1}", (x, front, top)))
-    # Şapkayı denemek için ayna
-    p.add(ball((0.125, 0.022, 0.19), (0, 0.135, 1.555), 18, 8), "gold_dark", "metal")
-    p.add(ball((0.103, 0.022, 0.165), (0, 0.124, 1.555), 18, 8), "glass", "gem")
+    # Şapka takan, başını bu aynada görür: camı oyunda yansıtır (visuals/mirrors)
+    oval = [(sin(-2 * pi * k / 32) * 0.195, 1.74 + cos(2 * pi * k / 32) * 0.275) for k in range(32)]
+    p.add(moved(swept(oval, [(0, 0), (0, 0.020), (0.010, 0.032), (0.024, 0.026), (0.030, 0.010), (0.030, 0)]), (0, 0.147, 0)), "gold_dark", "metal")
+    parts.append(pane(inset(oval, 0.025), out=-0.134, bevel=0.016))
     return parts
 
 

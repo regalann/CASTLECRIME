@@ -210,7 +210,7 @@ func _put(castle: Level, parts: Array[Node3D]) -> void:
 		part.global_transform = castle.global_transform
 		part.call(&"setup", castle.layout, theme)
 
-## Ayak izleri, pencerelerden süzülen ışık ve kımıldayan süsler.
+## Ayak izleri, pencerelerden süzülen ışık, kımıldayan süsler ve aynalar.
 func _let_live(castle: Level, puddles: Puddles) -> void:
 	var prints := Footprints.new()
 	prints.zones = zones
@@ -223,6 +223,10 @@ func _let_live(castle: Level, puddles: Puddles) -> void:
 	var pieces := LivingPieces.new()
 	_dressing.add_child(pieces)
 	pieces.setup(castle, lights)
+	var mirrors := Mirrors.new()
+	_dressing.add_child(mirrors)
+	mirrors.global_transform = castle.global_transform
+	mirrors.setup(castle, _dressing, theme, air, lights)
 
 ## Yüksek odaların üst yarısını aydınlatacak noktalar. `lamps`: ışık noktalarının yerleri; hepsi şatonun
 ## kendi konumundadır. Tepesinde zaten avize olan yer atlanır.

@@ -36,8 +36,15 @@ static func banner_spots(layout: LevelLayout, size: AABB) -> Array[Transform3D]:
 		out.append(face.at.translated_local(Vector3(0, 0, OFF_WALL)))
 	return out
 
-## Duvara bir şey asılınca kapanmaması gereken yerler: mobilya, eşya, kol, merdiven, açılan kapının kanadı.
+## Duvara bir şey asılınca kapanmaması gereken yerler: planın koydukları ve aynalar.
 static func kept_clear(layout: LevelLayout) -> Array[AABB]:
+	var out := in_use(layout)
+	for stand in Mirrors.stands(layout):
+		out.append(stand.box())
+	return out
+
+## Planın koydukları: mobilya, eşya, kol, merdiven, açılan kapının kanadı.
+static func in_use(layout: LevelLayout) -> Array[AABB]:
 	var out := DoorLeaf.when_open(layout)
 	for p in layout.pieces:
 		out.append(_reach_of(p.box(), layout.room_by_id(p.room)))
