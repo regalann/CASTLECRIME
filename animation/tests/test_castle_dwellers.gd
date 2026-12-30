@@ -187,9 +187,11 @@ func test_cat_drinks_only_when_stopped() -> void:
 func test_cat_paws_stay_on_floor() -> void:
 	for state: EventBus.CatState in EventBus.CatState.values():
 		var cat: CatView = _dweller(CAT, state)
+		cat.set_process(false)  # yüklü makinede birkaç fizik karesi tek çizim karesine sığar
 		var lowest := INF
 		for i in 60:
 			await get_tree().physics_frame
+			cat.animate(1.0 / 60.0)
 			for leg in 4:
 				lowest = minf(lowest, cat.rig.at[QuadRig.L_FRONT_PAW + leg * 3].y)
 		check("durum %d: en alçak pati %.3f" % [state, lowest], lowest > 0.015)
