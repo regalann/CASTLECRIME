@@ -296,6 +296,8 @@ func _top() -> void:
 	hide(&"chest", &"belfry", Wall.S, 5.0)
 	torch(&"belfry", Wall.E, 6.2)
 	torch(&"belfry", Wall.S, 7.0)
+	place(&"decor/clockwork_box", &"belfry", 11.6, 3.8, 20)
+	place(&"furniture/trunk_medium_a", &"belfry", 13.2, 4.4, -30)
 
 	hide(&"wardrobe", &"walk", Wall.W, 18.6)
 	shelf_loot(&"figurine", &"walk", Wall.W, 21.4, 2.40)

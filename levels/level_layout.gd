@@ -14,6 +14,7 @@ const STOREY := 4.0
 const WALL := 0.5               # duvarın odaya taşan yarısı
 const FLOOR_TOP := 0.05         # döşeme modellerinin üst yüzü
 const CEILING := 3.75           # tavan tahtalarının alt yüzü; kirişler 18 cm daha sarkar
+const UNDER_FLOOR := -0.1       # 4 m'lik sütunun tepesi üst katın döşemesinden görünmesin
 const TORCH_HEIGHT := 1.9
 
 enum Wall { N, E, S, W }
