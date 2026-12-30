@@ -71,6 +71,14 @@ ENDING THE DAY
 - Press a key to skip the short films at the start and end of the night. V
   doesn't skip them, so you can talk over them.
 
+NOISE AND THE OWNER
+- The face at the top is the owner's. When his ears reach the bells, he wakes.
+- Loot in your pockets jingles as you walk, more as they fill. Crouch to
+  keep it quiet.
+- Once or twice a night he gets up by himself, walks through a few rooms and
+  goes back to bed. Stay out of sight.
+- Each time you wake him he sleeps more lightly. After the third he stays up.
+
 HIDING
 - Press E to get in and out of wardrobes, chests, beds and curtains.
 - When the owner comes near, hold Space to hold your breath, or he hears you.

@@ -8,6 +8,8 @@ const METER_EMIT_INTERVAL := 0.1
 
 const TOAST_OWNER_AWAKE := &"TOAST_OWNER_AWAKE"
 const TOAST_OWNER_ASLEEP := &"TOAST_OWNER_ASLEEP"
+const TOAST_OWNER_SLEEPLESS := &"TOAST_OWNER_SLEEPLESS"
+const TOAST_OWNER_STROLL := &"TOAST_OWNER_STROLL"
 const TOAST_QUOTA_REACHED := &"TOAST_QUOTA_REACHED"
 const TOAST_STILL_LOADING := &"TOAST_STILL_LOADING"
 const TOAST_TREASURE := &"TOAST_TREASURE"
@@ -30,6 +32,9 @@ var _emitted_meter := 0.0
 var _emitted_seconds := -1
 var _emitted_crew := 0
 var _since_meter_emit := 0.0
+## Sahip bu gece kaç kez uyandırıldı. meter.wakings soyulmuş şatoda 1'den başlar, bu hep 0'dan.
+var _wakings := 0
+var _strolling := false   # sahip kendiliğinden kalktı, kimse uyandırmadı
 ## Oyuncunun en son yüklediği şatonun günü. Yalnızca host'ta dolar.
 var _loaded_day: Dictionary[int, int] = {}
 ## Yola çıkılan an, ms. Kare sayılmaz: şato kurulurken oyun donar.
@@ -70,7 +75,7 @@ func _physics_process(delta: float) -> void:
 
 	_tick_clock(delta)
 	if meter.tick(delta):
-		EventBus.toast_requested.emit(TOAST_OWNER_AWAKE)
+		_tell_awake()
 	_since_meter_emit += delta
 	if meter.is_full() or _since_meter_emit >= METER_EMIT_INTERVAL:
 		_emit_meter()
@@ -118,6 +123,7 @@ func _everyone_loaded() -> bool:
 func _start_from_save() -> void:
 	state = RunState.from_save(_store.read(), entry_items)
 	state.set_player_count(_players().size())
+	meter.players = _players().size()
 	_emitted_crew = 0
 	_announce_phase()
 
@@ -136,6 +142,8 @@ func _save() -> void:
 func _announce_phase() -> void:
 	var on_guard := state.phase == EventBus.Phase.HEIST and state.is_robbed()
 	meter.reset(1 if on_guard else 0)
+	_wakings = 0
+	_strolling = false
 	_stop_clock()
 	if state.phase == EventBus.Phase.LOBBY:
 		_loaded_day.clear()
@@ -274,21 +282,35 @@ func _closeness(at: Vector3) -> float:
 	return NoiseRules.closeness(sleeper.global_position.distance_to(at)) if sleeper else 1.0
 
 
-## Yatağına dönünce sayaç sıfırlanır, ama artık daha hafif uyur. Gürültüden başka bir şeyle (kafasına gelen
-## eşyayla) uyandıysa sayaç dolar.
+## Yatağına dönünce sayaç sıfırlanır, ama artık daha hafif uyur; gezintiden döndüyse uykusu da sayaç da olduğu gibi
+## kalır. Gürültüden başka bir şeyle (kafasına gelen eşyayla, gezerken gördüğü hırsızla) alarma geçtiyse sayaç dolar.
 func _on_owner_state_changed(owner_state: EventBus.OwnerState) -> void:
 	if not _is_host() or state.phase != EventBus.Phase.HEIST:
 		return
+	var strolled := _strolling
+	_strolling = owner_state == EventBus.OwnerState.RETURNING and not meter.is_full()
 	if owner_state == EventBus.OwnerState.SLEEPING:
 		if meter.is_full():
 			meter.doze()
 			_emit_meter()
 			EventBus.owner_sleep_changed.emit(meter.wakings)
-			EventBus.toast_requested.emit(TOAST_OWNER_ASLEEP)
+		elif not strolled:
+			return
+		EventBus.toast_requested.emit(TOAST_OWNER_ASLEEP)
+	elif _strolling:
+		EventBus.toast_requested.emit(TOAST_OWNER_STROLL)
 	elif not meter.is_full():
 		meter.fill()
 		_emit_meter()
-		EventBus.toast_requested.emit(TOAST_OWNER_AWAKE)
+		_tell_awake()
+
+
+func _tell_awake() -> void:
+	_wakings += 1
+	var sleepless := NoiseRules.is_sleepless(_wakings)
+	if sleepless:
+		EventBus.owner_sleepless.emit()
+	EventBus.toast_requested.emit(TOAST_OWNER_SLEEPLESS if sleepless else TOAST_OWNER_AWAKE)
 
 
 func _on_item_secured(item_id: int, value: int) -> void:
@@ -302,6 +324,7 @@ func _on_item_secured(item_id: int, value: int) -> void:
 func _set_player_count(count: int) -> void:
 	var was_met := state.quota_met()
 	var quota_changed := state.set_player_count(count)
+	meter.players = count
 	_emit_crew()
 	if quota_changed:
 		_announce_loot(was_met)

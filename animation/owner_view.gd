@@ -84,6 +84,9 @@ func set_state(value: EventBus.OwnerState) -> void:
 				clips.play(&"spot")
 		EventBus.OwnerState.RETURNING:
 			clips.hold(&"tired")
+			# Gezintiye kendiliğinden kalktı.
+			if before == EventBus.OwnerState.SLEEPING:
+				clips.play(&"wake")
 	for clip_name: StringName in DAZE_CLIPS:
 		clips.lift(clip_name)  # yerdeyken durumu değişse de oturmaya devam eder
 

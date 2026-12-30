@@ -104,11 +104,15 @@ func _follow(delta: float) -> void:
 	_mew_left -= delta
 	if _mew_left <= 0.0:
 		_mew_left = CastleTuning.KITTEN_MEW_TIME
-		EventBus.noise_made.emit(members[0].global_position, CastleTuning.KITTEN_MEW, EventBus.NoiseKind.OBSTACLE, 0)
+		EventBus.noise_made.emit(members[0].global_position, mew(), EventBus.NoiseKind.OBSTACLE, 0)
 	var from_bed := center.distance_to(_bed)
 	_strayed = _strayed or from_bed > CreatureTuning.KITTEN_STRAY
 	if _strayed and from_bed < CreatureTuning.KITTEN_HOME_RANGE:
 		_go_home()
+
+## Peşindeyken sayacın inmesini tam karşılar.
+func mew() -> float:
+	return NoiseRules.meter_decay(_world.level.players) * CastleTuning.KITTEN_MEW_TIME
 
 func _giant_near() -> bool:
 	var center := _center()

@@ -79,6 +79,12 @@ msgstr "Down arrow"
 msgid "TOAST_OWNER_AWAKE"
 msgstr "The owner is awake!"
 
+msgid "TOAST_OWNER_SLEEPLESS"
+msgstr "The owner won't sleep again!"
+
+msgid "TOAST_OWNER_STROLL"
+msgstr "The owner is up for a stroll"
+
 msgid "TOAST_STILL_LOADING"
 msgstr "The castle isn't ready yet"
 
@@ -120,6 +126,12 @@ msgstr "Sleeping lightly"
 
 msgid "OWNER_DAZED"
 msgstr "Dazed: %d s"
+
+msgid "OWNER_STROLL"
+msgstr "Out for a stroll"
+
+msgid "OWNER_SLEEPLESS"
+msgstr "Wide awake"
 
 msgid "OWNER_DEAF"
 msgstr "Can't hear a thing"

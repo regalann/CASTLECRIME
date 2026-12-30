@@ -51,6 +51,16 @@ func _in_hall(guest: Guest) -> void:
 
 func test_the_night_decides() -> void:
 	equal("sayı yoksa sürpriz yok", NightRules.surprise(0, 1), NightRules.NONE)
+	equal("sayı yoksa gezinti de yok", NightRules.strolls(0, 1), [] as Array[float])
+	for day in range(1, Castles.count() + 1):
+		var seen: Array[float] = []
+		for i in range(1, 60):
+			var strolls := NightRules.strolls(i, day)
+			equal("aynı sayı aynı gezinti", NightRules.strolls(i, day), strolls)
+			equal("%d. şatoda gezinti" % day, strolls.size(), CastleTuning.STROLLS[DayRules.chapter(day)])
+			check("%d. şatoda gezinti soyguna sığmıyor: %s" % [day, strolls], strolls[0] >= CastleTuning.STROLL_FIRST[0] and strolls.back() < DayRules.heist_time(day) - 30.0)
+			seen.append(strolls[0])
+		check("%d. şatoda hep aynı anda kalkıyor" % day, seen.max() - seen.min() > 40.0)
 	var seen: Dictionary[StringName, int] = {}
 	for i in range(1, 2001):
 		var first := NightRules.surprise(i, 1)
@@ -155,7 +165,8 @@ func test_kittens_wake_before_their_mother_and_follow() -> void:
 	run(2.0)
 	for kitten in litter.members:
 		check("yavru peşinde: %.1f m" % kitten.flat_distance(thief.body.global_position), kitten.flat_distance(thief.body.global_position) < 3.0)
-	check("miyavlıyorlar", noises.size() >= 2 and noises[0] == CastleTuning.KITTEN_MEW)
+	check("miyavlıyorlar", noises.size() >= 2 and noises[0] == litter.mew())
+	near("sayacın inmesini karşılar", litter.mew() / CastleTuning.KITTEN_MEW_TIME, NoiseRules.meter_decay(level.players), 0.001)
 	walk(thief, litter._bed)
 	run(25.0, func() -> bool: return litter.state != KittenLitter.State.FOLLOWING)
 	equal("annelerine varınca", litter.state, KittenLitter.State.HOMING)

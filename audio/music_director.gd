@@ -27,6 +27,7 @@ var _sting := AudioStreamPlayer.new()
 var _lobby_level := 0.0
 var _phase := EventBus.Phase.LOBBY
 var _owner := EventBus.OwnerState.SLEEPING
+var _roused := false   # sahip hırsızları duydu; kendiliğinden gezinirken duymamıştır
 var _chasing_cats: Dictionary[int, bool] = {}
 var _meter := 0.0
 var _hidden := false
@@ -89,6 +90,7 @@ func _on_phase_changed(phase: EventBus.Phase, day: int) -> void:
 	_phase = phase
 	if phase != EventBus.Phase.HEIST:
 		_owner = EventBus.OwnerState.SLEEPING
+		_roused = false
 		_chasing_cats.clear()
 		_meter = 0.0
 		_hidden = false
@@ -110,10 +112,12 @@ func _on_owner_state_changed(state: EventBus.OwnerState) -> void:
 	_owner = state
 	if _phase != EventBus.Phase.HEIST or state == before:
 		return
-	if before == EventBus.OwnerState.SLEEPING:
-		_play_sting("sting_owner_awake")
-	elif state == EventBus.OwnerState.SLEEPING:
+	if state == EventBus.OwnerState.SLEEPING:
+		_roused = false
 		_play_sting("sting_owner_asleep")
+	elif state != EventBus.OwnerState.RETURNING and not _roused:
+		_roused = true
+		_play_sting("sting_owner_awake")
 
 func _on_loot_total_changed(total: int, quota: int) -> void:
 	var over := quota > 0 and total >= quota

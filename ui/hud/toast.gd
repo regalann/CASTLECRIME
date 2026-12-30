@@ -8,11 +8,14 @@ const HOLD := 2.8
 ## Anahtara göre renk. Listede olmayan uyarı krem renginde çıkar.
 const _COLORS := {
 	&"TOAST_OWNER_AWAKE": UiPalette.ALARM,
+	&"TOAST_OWNER_SLEEPLESS": UiPalette.ALARM,
+	&"TOAST_OWNER_STROLL": UiPalette.GOLD,
 	&"TOAST_OWNER_ASLEEP": UiPalette.NIGHTCAP,
 	&"TOAST_QUOTA_REACHED": UiPalette.GOLD,
 	&"TOAST_GRABBED": UiPalette.CREW[4],
 	&"TOAST_NIGHT_STAR": UiPalette.GOLD,
 }
+const _URGENT: Array[StringName] = [&"TOAST_OWNER_AWAKE", &"TOAST_OWNER_SLEEPLESS"]
 const _LETTER := 72.0
 
 ## Gecenin gözdesinin etiketi; TOAST_NIGHT_STAR onun adını yazar.
@@ -39,7 +42,7 @@ func show_toast(key: StringName) -> void:
 	if key == _key or _queue.has(key):
 		return
 	# Sahibin uyanması beklemez, ekrandakini iter.
-	if key == &"TOAST_OWNER_AWAKE":
+	if key in _URGENT:
 		_queue.push_front(key)
 		_left = minf(_left, 0.0)
 	else:
@@ -89,7 +92,7 @@ func _start(key: StringName) -> void:
 ## Her uyarının duruşu farklı: uyanınca harfler dimdik, uyuyunca hafifçe çöker.
 func _goal(i: int) -> float:
 	match _key:
-		&"TOAST_OWNER_AWAKE":
+		&"TOAST_OWNER_AWAKE", &"TOAST_OWNER_SLEEPLESS":
 			return 136.0
 		&"TOAST_OWNER_ASLEEP":
 			return maxf(116.0 - i * 1.0, 92.0)

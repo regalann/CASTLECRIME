@@ -165,7 +165,7 @@ func test_meter() -> void:
 	m.tick(0.0)
 	check("aynı karedeki gürültüler toplanır", is_equal_approx(m.value, 20.0))
 	m.tick(2.0)
-	check("sessizlikte azalır", is_equal_approx(m.value, 20.0 - 2.0 * Tuning.METER_DECAY))
+	check("sessizlikte azalır", is_equal_approx(m.value, 20.0 - 2.0 * NoiseRules.meter_decay(Tuning.MAX_PLAYERS)))
 	m.tick(100.0)
 	check("sıfırın altına inmez", m.value == 0.0)
 	m.add(Tuning.METER_MAX * 5.0, EventBus.NoiseKind.ITEM, 1)
@@ -178,7 +178,7 @@ func test_meter() -> void:
 	var slow := _voice_fill_time(Tuning.VOICE_SHOUT, 1)
 	var fast := _voice_fill_time(Tuning.VOICE_SHOUT, 20)
 	print("bağırınca dolma: saniyede 1 ölçüm %.1f sn, 20 ölçüm %.1f sn" % [slow, fast])
-	var expected := Tuning.METER_MAX / (Tuning.VOICE_SHOUT - Tuning.METER_DECAY)
+	var expected := Tuning.METER_MAX / (Tuning.VOICE_SHOUT - NoiseRules.meter_decay(Tuning.MAX_PLAYERS))
 	check("bağırma hesaplanan sürede doldurur", absf(slow - expected) < expected * 0.1)
 	check("ölçüm sıklığı sonucu değiştirmez", absf(slow - fast) < expected * 0.15)
 	m.add(1.0, EventBus.NoiseKind.VOICE, 1)
@@ -199,8 +199,28 @@ func test_closeness() -> void:
 	var shout := Tuning.METER_MAX / (Tuning.VOICE_SHOUT * Tuning.METER_CLOSE_MAX)
 	check("başucunda bağıran %.1f sn'de uyandırır" % shout, shout < 2.0)
 	var sneak := Tuning.STEP_CROUCH * Tuning.METER_CLOSE_MAX * Tuning.SPEED_CROUCH / BodyTuning.STRIDE_CROUCH
-	check("çömelip yanına sokulan uyandırmaz", sneak < Tuning.METER_DECAY)
-	check("uykusu en hafifken de uyandırmaz", sneak * NoiseRules.light_sleep(99) < Tuning.METER_DECAY)
+	for players in range(1, Tuning.MAX_PLAYERS + 1):
+		var decay := NoiseRules.meter_decay(players)
+		check("%d kişi: çömelip yanına sokulan uyandırmaz" % players, sneak < decay)
+		var lightest := Tuning.METER_MAX / maxf(sneak * NoiseRules.light_sleep(99) - decay, 0.001)
+		check("%d kişi: uykusu en hafifken başucunda %.0f sn kalınır" % [players, lightest], lightest > 45.0)
+
+
+## Küçük ekipte sayaç daha yavaş iner: iki kişi de yürüyüp durmadan konuşursa uyandırır, sessizce yürürse uyandırmaz.
+func test_meter_and_crew_size() -> void:
+	var walker := Tuning.STEP_WALK * Tuning.SPEED_WALK / BodyTuning.STRIDE_WALK
+	for players in range(2, Tuning.MAX_PLAYERS + 1):
+		var decay := NoiseRules.meter_decay(players)
+		check("%d kişide daha yavaş inmiyor" % (players - 1), NoiseRules.meter_decay(players - 1) <= decay)
+		check("%d kişi: yürümek uyandırır" % players, players * walker <= decay + 0.001)
+		check("%d kişi: yürüyüp konuşmak hiç uyandırmıyor" % players, players * (walker + Tuning.VOICE_NORMAL) > decay)
+	var m := NoiseMeter.new()
+	for players: int in [2, 5]:
+		m.reset()
+		m.players = players
+		m.add(50.0, EventBus.NoiseKind.ITEM, 1)
+		m.tick(10.0)
+		near("%d kişide 10 saniyede inişi" % players, 50.0 - m.value, 10.0 * NoiseRules.meter_decay(players), 0.001)
 
 
 ## Uyandırılıp yeniden uyuyan sahip daha kolay uyanır; yeni gece derin uykuda başlar.
@@ -314,6 +334,58 @@ func test_director() -> void:
 	EventBus.player_caught.emit(1)
 	check("tek oyuncu yakalanınca biter", log.back() == "GAME_OVER 2")
 	d.free()
+
+
+## Kendiliğinden kalkan sahip uyandırılmış sayılmaz; gezerken hırsız görürse sayılır.
+func test_stroll() -> void:
+	var d := _director(self)
+	d._physics_process(0.1)
+	EventBus.phase_advance_requested.emit()
+	_noise(30.0)
+	d.meter.tick(0.0)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.RETURNING)
+	check("gezinti söylenir, sayaç olduğu gibi kalır", log.back() == "TOAST_OWNER_STROLL" and d.meter.value == 30.0)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	check("yattığı söylenir, uykusu hafiflemez", log.back() == "TOAST_OWNER_ASLEEP" and sleeps.is_empty() and d.meter.value == 30.0)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.RETURNING)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.CHASING)
+	check("gezerken hırsız gördü", log.back() == "TOAST_OWNER_AWAKE" and d.meter.is_full())
+	var before := log.size()
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.RETURNING)
+	equal("aramadan dönüş gezinti sayılmaz", log.size(), before)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+	equal("uykusu hafifler", sleeps, [1])
+	d.free()
+
+
+## Aynı gece üçüncü kez uyandırılan bir daha yatmaz. Soyulmuş şatonun sahibi hafif uyur ama üç kez uyandırılması gerekir.
+func test_third_waking() -> void:
+	var told: Array[int] = []
+	var note := func() -> void: told.append(log.size())
+	EventBus.owner_sleepless.connect(note)
+	for robbed: bool in [false, true]:
+		var d := _director(self)
+		d._physics_process(0.1)
+		if robbed:
+			d.state.best_day = d.state.day + 1
+		EventBus.phase_advance_requested.emit()
+		equal("ilk uykusu", d.meter.wakings, 1 if robbed else 0)
+		told.clear()
+		for waking in range(1, Tuning.OWNER_SLEEPLESS_AT + 1):
+			var last := waking == Tuning.OWNER_SLEEPLESS_AT
+			if waking % 2:
+				_noise(Tuning.METER_MAX)
+				d._physics_process(0.01)
+				EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+			else:  # kafasına eşya geldi
+				EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+			equal("%d. uyanış" % waking, log.back(), "TOAST_OWNER_SLEEPLESS" if last else "TOAST_OWNER_AWAKE")
+			equal("%d. uyanışta uykusu kaçtı mı" % waking, told.size(), 1 if last else 0)
+			if not last:
+				EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
+		d.free()
+		_clean()
+	EventBus.owner_sleepless.disconnect(note)
 
 
 ## Aynı süreçte gerçek ENet ile bir host, bir istemci. Boş portu işletim sistemi seçer.

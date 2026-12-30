@@ -30,6 +30,8 @@ var movement_enabled := true
 var waiting := false
 ## Elde taşınan büyük eşyanın ağırlığı (kg).
 var carried_mass := 0.0
+## Ceplerindeki ganimet sayısı. Yürürken ve koşarken şıngırdar.
+var pocket_load := 0
 
 ## Host'un bildirdiği boy. Hız ve ses bundan hesaplanır.
 var height := Tuning.HEIGHT_BASE
@@ -152,11 +154,14 @@ func floor_tag() -> StringName:
 	var zone := _loudest_floor()
 	return zone.tag if zone else &""
 
-## Bir adımının gürültüsü: boyu, bastığı zemin ve ayağındaki keçeyle. Kulaç keçeyle hafiflemez.
+## Bir adımının gürültüsü: boyu, bastığı zemin, ayağındaki keçe ve cebinde şıngırdayan ganimetle. Kulaç keçeyle
+## hafiflemez; çömelen çantasını tutar, şıngırdatmaz.
 func step_loudness(kind: MovementRules.Gait) -> float:
 	var loudness := MovementRules.step_loudness(kind, height)
 	if kind != MovementRules.Gait.SWIM:
 		loudness *= HideoutCatalog.SOLES_STEP_NOISE[_felt_soles]
+	if MovementRules.jingles(kind):
+		loudness *= NoiseRules.jingle(pocket_load)
 	var ground := _loudest_floor()
 	return loudness * ground.step_mult(height) if ground else loudness
 

@@ -105,4 +105,18 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 
 ## Gürültü dengesi
 
-`VOICE_NORMAL` 1, `VOICE_SHOUT` 9 ve `METER_DECAY` 4. Aralıksız: beş yürüyen uyandırmaz; durup konuşan beş kişi 100 sn; beş yürüyen ve bir konuşan 100 sn; beşi yürüyüp konuşursa 20 sn; beş koşan 7 sn; tek bağıran 20 sn. Bu süreler uyuyan sahipten 20 m ve ötesi içindir; yakında `Tuning.METER_FAR / uzaklık` kat hızlı dolar (en çok 8): tek bağıran 10 m'de 7, 5 m'de 3, başucunda 1-2 sn. Uyandırılıp yeniden uyuyan sahipte hepsi `Tuning.METER_LIGHT_SLEEP` kat (2, sonra 3) hızlanır: uzakta tek bağıran 7, sonra 4 sn; derin uykuda hiç uyandırmayan tek koşan 31, sonra 15 sn. Normal boyda çömelerek yürüyen, en hafif uykuda başucunda bile uyandırmaz. Kaba bir benzetimde dikkatli ekip sahibi hiç, sıradan ekip on soygunun dördünde, gürültülü ekip her soygunda uyandırdı. Gerçek oyuncularla denenmedi.
+`VOICE_NORMAL` 1, `VOICE_SHOUT` 9. Sayaç kişi başına saniyede 1 iner, en az 2 (`METER_DECAY`): ekip yalnızca yürürse ya da durup konuşursa uyandırmaz, yürürken konuşursa uyandırır. Aralıksız sürerse kaç saniyede uyandırır:
+
+| | 2 kişi | 3 kişi | 5 kişi |
+|---|---|---|---|
+| Hepsi yürüyüp konuşuyor | 62 | 42 | 25 |
+| Hepsi koşuyor | 19 | 13 | 8 |
+| Biri bağırıyor | 14 | 17 | 25 |
+| Biri koşuyor | 62 | 167 | uyandırmaz |
+
+- **Uzaklık:** süreler uyuyan sahipten 20 m ve ötesi içindir; yakında `Tuning.METER_FAR / uzaklık` kat hızlı dolar (en çok 8). Tek bağıran 10 m'de 6-8, 5 m'de 3, başucunda 1-2 sn.
+- **Hafif uyku:** uyandırılıp yeniden uyuyan sahipte hepsi `Tuning.METER_LIGHT_SLEEP` kat (2, sonra 3) hızlanır. O zaman yalnızca yürümek de uyandırır: iki kişi 83, sonra 36 sn; beş kişi 33, sonra 14 sn.
+- **Çömelen:** derin uykuda başucunda bile uyandırmaz. İki kişilik ekipte uykusu hafif sahibin başucunda 3 dakika, iki kez uyandırılmışsa 54 sn kalınabilir.
+- **Dolu cep** (`JINGLE_PER_ITEM`): cepteki her ganimet yürüyenin ve koşanın adımına onda bir ekler; beş eşyayla koşmak bir buçuk kat gürültüdür. Çömelen, yüzen ve eldeki büyük eşya şıngırdamaz.
+
+Sıradan bir ekibin gecesini oynatan benzetimde (kedi, engel ve üs geliştirmesi olmadan) ekip yeni bir şatoyu ilk denemede on geceden şu kadarında geçti: iki kişi 6, üç kişi 5, dört kişi 4-5, beş kişi 2. Bu ayarlardan önce 7-8, 8, 6-7 ve 3'tü; iki kişi sahibi neredeyse hiç uyandırmıyordu. Gerçek oyuncularla denenmedi.

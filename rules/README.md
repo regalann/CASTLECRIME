@@ -31,7 +31,7 @@ Test: `tests/run.sh rules`
 | `phase_advance_requested` | `hud`: host'un başla/devam düğmesi; soygunda `etkilesim`: arabanın şoför kapısı. İstemciden gelirse yok sayılır. |
 | `noise_made` | Şiddet boy çarpanı uygulanmış gelir. `VOICE` için şiddet "bir saniyelik konuşma"dır, kare süresine bölünmez; daha sık gelirse saniyenin en yükseği sayılır. Sayaca, sesin uyuyan sahibe yakınlığıyla (`NoiseRules.closeness`) ve o gece kaç kez uyandırıldığıyla (`NoiseRules.light_sleep`) çarpılıp eklenir. |
 | `item_secured` | `etkilesim`: eşya arabaya konunca. Değer, kırılma payı düşülmüş son değerdir. Aynı `item_id` bir günde bir kez sayılır. |
-| `owner_state_changed` | `yapayzeka`: sahip yatağına varınca `SLEEPING`. Sayaç o an sıfırlanır. Sayaç dolmadan uyanırsa (üstüne eşya atıldı) sayacı doldurur ve uyarıyı gösteririz. |
+| `owner_state_changed` | `yapayzeka`: sahip yatağına varınca `SLEEPING`. Sayaç o an sıfırlanır. Sayaç dolmadan alarma geçerse (üstüne eşya atıldı, gezerken hırsız gördü) sayacı doldurur ve uyarıyı gösteririz. Sayaç dolu değilken gelen `RETURNING` kendiliğinden gezintidir: yalnızca söylenir, sayaca dokunulmaz. |
 | `player_caught`, `player_freed` | Zindana giren ve çıkan oyuncu. |
 | `player_rejoined` | `ag`: zindandayken çıkıp dönen oyuncu zindanda kalır. |
 | `hideout_upgrade_requested`, `hideout_tool_requested`, `hideout_castle_requested` | `etkilesim`: üsteki duraklar. Yalnızca `LOBBY`'de işler, olmayacak istek yok sayılır. |
@@ -53,7 +53,8 @@ Test: `tests/run.sh rules`
 | `noise_mask_changed` | Çan veya horlama gürültüyü örtüyor. Açıkken sayaca hiçbir şey eklenmez. |
 | `noise_meter_changed` | En çok saniyede 10 kez. `Tuning.METER_MAX` değeri bir kez gelir ve **sahibi uyandırma işaretidir**. |
 | `owner_sleep_changed` | Uyandırılan sahip yatağına döndü; `wakings` o gece kaç kez uyandığıdır, uykusu o kadar hafiftir. Yeni gün 0'dan başlar, ayrıca duyurulmaz: dinleyen `phase_changed`'de sıfırlar. Daha önce soyulan şatoda soygun 1 ile başlar ve hemen duyurulur. |
-| `toast_requested` | `TOAST_OWNER_AWAKE`, `TOAST_OWNER_ASLEEP`, `TOAST_QUOTA_REACHED`, `TOAST_STILL_LOADING`. Başka masa bunları ayrıca yaymaz. |
+| `owner_sleepless` | Sahip bu gece `Tuning.OWNER_SLEEPLESS_AT` kez uyandırıldı, bir daha yatmayacak. Daha önce soyulan şatoda da üç uyandırış ister. Yeni gün için `phase_changed`'de sıfırlanır. |
+| `toast_requested` | `TOAST_OWNER_AWAKE`, `TOAST_OWNER_SLEEPLESS`, `TOAST_OWNER_STROLL`, `TOAST_OWNER_ASLEEP`, `TOAST_QUOTA_REACHED`, `TOAST_STILL_LOADING`. Başka masa bunları ayrıca yaymaz. |
 
 ## Akış
 

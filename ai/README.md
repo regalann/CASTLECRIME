@@ -41,6 +41,8 @@ Test: `tests/run.sh ai/`
 - **Bildiği dolabın** önüne gelince kulpu tutar (`hide_spot_checked`: `HANDLE`), 1 saniye sonra açar (`OPENED`), içeridekini çıkarır. O bir saniyede kapağı yüzüne yerse (`hide_slammed`) 1,4 m geri sendeler, 2,4 saniye sersemler, kaçanın ilk 0,8 saniyede gittiği yere koşar. Her çarpılışta kulpu daha kısa tutar (0,7, sonra 0,45 saniye).
 - Boş dolaplara da eğilip bakar. Dolu ama şüphelenmediği dolabı açmaz.
 - Süre bitince yatağına yürür. Yatınca `owner_state_changed(SLEEPING)` yayar, sayacı `rules/` sıfırlar. Dönerken gördüğünü yine kovalar.
+- **Gezinti:** saatini `NightRules.strolls` verir (ilk üç şatoda bir, sonra iki kez; gece sayısı 0 ise hiç). 4 saniyede kalkar, yatağından 6-60 m uzaktaki bir yere ve ona en yakın iki yere uğrar, on şatoda 37-81 saniyede yatağına döner. O sırada `RETURNING` durumundadır, dolaplara bakmaz. Gördüğünü kovalar, belirgin sese (`OWNER_HEAR_SURE`) ya da eşyanın geldiği yere gider, sayaç dolarsa olduğu yerden aramaya başlar; hafif sese ve engellerin sesine yalnızca bakar. O an ayaktaysa o gezinti atlanır.
+- **Uykusu kaçınca** (`owner_sleepless`, üçüncü uyandırış) arama süresi bitmez.
 
 ## Gecenin sürprizi (her şatoda)
 
@@ -48,12 +50,12 @@ Hangi gecede ne olacağı `Level.night_seed`den çıkar (`core/night_rules.gd`);
 
 - **Işıklar kesilince** (`power_changed`) sahip ve misafir %55 uzağı görür, en az 4 m: fenerin ve mumun aydınlattığı yer. Tablolar kördür. Kulaklar aynıdır.
 - **Misafir** girişten en uzak odadan başlar, mumuyla oda oda gezer, kimseyi yakalamaz. 8 m'den ve 0,8 saniyede fark eder; saklananı görmez. 1,35 m ve altına el sallar, bağırmaz. Daha uzununu görünce çığlık atar (30, sayacın üçte biri; uyuyan sahibe 6 m yakınsa tek başına uyandırır; uyanık sahip oraya gelir), kaçar, 12 saniye siner. 2,20 m ve üstünü görünce veya kafasına eşya yiyince sessizce bayılır, 10 saniye yatar.
-- **Yavrular** annelerinin yanında uyur, ondan önce uyanırlar (0,6). En yakın hırsızın peşine takılıp 3 saniyede bir miyavlarlar (12). Saklanan, 14 m uzaklaşan veya koşan onlardan kurtulur; annelerinin yanına getirilince 25 saniye uyurlar. Süt onları 30 saniye oyalar, 2,20 m ve üstünden kaçarlar.
+- **Yavrular** annelerinin yanında uyur, ondan önce uyanırlar (0,6). En yakın hırsızın peşine takılıp 3 saniyede bir miyavlarlar; her miyav sayacın üç saniyelik inişini karşılar. Saklanan, 14 m uzaklaşan veya koşan onlardan kurtulur; annelerinin yanına getirilince 25 saniye uyurlar. Süt onları 30 saniye oyalar, 2,20 m ve üstünden kaçarlar.
 
 ## Kazlar (2. şato)
 
 - Beş kaz avluda elebaşının arkasında gezer. Yürüyene karışmazlar.
-- Avluda koşana 0,2 saniyede başlarını kaldırır, 0,8 saniyede peşine takılırlar. Her kaz saniyede bir bağırır; koşmayı sürdüren sayacı 29 saniyede doldurur. 3 saniye koşmayınca, saklanınca veya avludan çıkınca yatışırlar.
+- Avluda koşana 0,2 saniyede başlarını kaldırır, 0,8 saniyede peşine takılırlar. Her kaz saniyede bir bağırır; koşmayı sürdüren sayacı beş kişide 29, iki kişide 16 saniyede doldurur. 3 saniye koşmayınca, saklanınca veya avludan çıkınca yatışırlar.
 - 1,40 m ve altından kaçarlar ve onu kovalamazlar. Arkalarından yürüyen kısa oyuncu onları kümese sokar; sürgü kapanınca içeridekiler kilitli kalır, kapanmazsa 12 saniye sonra çıkarlar.
 - 14 m yakına, avluya veya kümese konan mısırı 30 saniye yerler, o sırada kimseye aldırmazlar.
 
@@ -86,7 +88,7 @@ Horlarken duymaz. Nefes alırken salondaki sesleri biriktirir: önce tek gözün
 
 | Yön | Sinyal |
 |---|---|
-| Dinleriz | `castle_ready`, `phase_changed`, `noise_made`, `noise_meter_changed` (dolunca uyanır), `noise_mask_changed` (açıkken sağırdırlar), `hide_entered`/`hide_exited` (`spot_id`, `LevelMarker` HIDE kimliğidir), `hide_state_changed` (nefesini tutuyor mu, kapağı aralık mı), `hide_slammed`, `player_freed`, `player_rejoined` |
+| Dinleriz | `castle_ready`, `phase_changed`, `heist_time_changed` (gezinti saati), `owner_sleepless`, `noise_made`, `noise_meter_changed` (dolunca uyanır), `noise_mask_changed` (açıkken sağırdırlar), `hide_entered`/`hide_exited` (`spot_id`, `LevelMarker` HIDE kimliğidir), `hide_state_changed` (nefesini tutuyor mu, kapağı aralık mı), `hide_slammed`, `player_freed`, `player_rejoined` |
 | `owner_struck(peer_id, from)` | `interact/` yayar: atılan eşya sahibe çarptı. `from`, atıldığı yerdir. |
 | `bait_placed(id, kind, konum)` | `interact/` yayar. Kedi `&"milk"`, kazlar `&"corn"`, papağan `&"biscuit"`, penguenler `&"fish"` ile ilgilenir. Biri geri alınırsa `item_picked_up` yeter. |
 | `switch_changed(hazard_id, tag, on, switch_id)` | `interact/` yayar: `geese` için `on` sürgü kapalı, `portrait` ve `parrot` için örtülü, `ghost` için avize yanık (oda, `switch_id` noktasının `settings.room` alanı). |
@@ -122,7 +124,7 @@ Horlarken duymaz. Nefes alırken salondaki sesleri biriktirir: önce tek gözün
 | `SLEEPING` | Yatağında uyur |
 | `SEARCHING` | 4 sn kalkar, sonra arar. Saklanma yerine bakarken `peek`, yakalayınca `catch_player` çağrılır. Sersemken de bu durumdadır. |
 | `CHASING` | Hırsızı gösterir, sonra koşar |
-| `RETURNING` | Yatağına yürür |
+| `RETURNING` | Yatağına yürür ya da kendiliğinden kalkmış geziniyordur (`SLEEPING`'den gelmişse) |
 
 | Kazlar (`geese`) | |
 |---|---|

@@ -215,6 +215,16 @@ func test_table_shows_only_your_own_hand() -> void:
 		root.multiplayer.multiplayer_peer = null
 
 
+## Geride kalanlar zindandayken kopan arkadaş soygunu da bitirir: bu haber masaya, onun ayrılığından önce gelir.
+func test_a_lost_player_gets_no_news() -> void:
+	var t := CardTable.new()
+	add_child(t)
+	t.answer(1, &"sit", 0)
+	t._watchers.append(5)
+	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 1)
+	equal("masa boşalır", t.view.seats, [0, 0, 0, 0])
+
+
 func test_a_returning_player_gets_the_hand_back() -> void:
 	var t := CardTable.new()
 	add_child(t)

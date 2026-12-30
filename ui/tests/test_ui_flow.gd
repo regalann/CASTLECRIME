@@ -634,6 +634,32 @@ func test_light_sleeper_keeps_one_eye_open() -> void:
 	equal("yeni gün derin uyur", face.peek(), 0.0)
 
 
+## Kendiliğinden kalkıp gezinen uyanmış sayılmaz. Uykusu kaçanın gözleri aradıkça kapanmaz.
+func test_strolling_and_sleepless_owner() -> void:
+	_heist()
+	var face: OwnerFace = ui.hud.owner_face
+	equal("uyurken yazı yok", face.note(), "")
+	EventBus.noise_meter_changed.emit(40.0)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.RETURNING)
+	equal("gezinirken", face.note(), tr(&"OWNER_STROLL"))
+	EventBus.noise_meter_changed.emit(Tuning.METER_MAX)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	equal("ararken", face.note(), "")
+	face._process(Tuning.OWNER_SEARCH_TIME)
+	check("aradıkça uykusu gelir", face.openness() < 0.6)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.RETURNING)
+	equal("aramadan dönerken", face.note(), "")
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	EventBus.owner_sleepless.emit()
+	face._process(Tuning.OWNER_SEARCH_TIME)
+	check("uykusu kaçınca gözü açık arar", face.openness() > 0.9)
+	equal("altında yazar", face.note(), tr(&"OWNER_SLEEPLESS"))
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 2)
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 2)
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	equal("yeni güne taşınmaz", face.note(), "")
+
+
 ## Sersemken yüz arıyormuş gibi bakmaz; süre bitince ya da kovalamaya başlayınca eski hâline döner.
 func test_dazed_owner_counts_down() -> void:
 	_heist()
