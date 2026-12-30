@@ -167,13 +167,15 @@ def _box_body(p):
     outer = right + [(0.0, 2.306)] + [(-x, z) for x, z in right[::-1]]
     inner = [(-0.895, SILL), (-0.895, 2.140), (-0.875, 2.175), (-0.835, 2.190), (0.835, 2.190), (0.875, 2.175), (0.895, 2.140), (0.895, SILL)]
     rows = []
-    for y, tuck in ((FRONT, 0.034), (FRONT + 0.012, 0.012), (FRONT + 0.040, 0.0), (0.45, 0.0), (1.55, 0.0), (BACK - 0.040, 0.0), (BACK - 0.010, 0.010), (BACK, 0.026)):
+    for y, tuck in ((FRONT, 0.034), (FRONT + 0.012, 0.012), (FRONT + 0.026, 0.005), (FRONT + 0.040, 0.0), (0.45, 0.0), (1.55, 0.0), (BACK - 0.040, 0.0), (BACK - 0.010, 0.010), (BACK, 0.026)):
         rows.append([Vector((x * (1 - tuck), y, z - tuck * max(z - 1.4, 0) / 0.9)) for x, z in outer] + [Vector((x, y, z)) for x, z in inner])
     shell = carved(loft(rows), _wells(AXLES[1]))
 
     calm = lambda v, tone, way: 0.24 + 0.45 * tone
 
     def paint(mid):
+        if mid.y < FRONT + 0.024 and mid.z < ROOF_Z - 0.04 and abs(mid.x) > 0.9:
+            return "black", "matte", 0.04  # şoför bölümüyle birleştiği aralık: boyalıyken fenerde parlak çizgi olurdu
         if not FRONT + 0.02 < mid.y < BACK - 0.02:
             return PAINT, "glaze", 0.0, fresh
         if abs(mid.x) < 0.8951 and mid.z < 2.1901:
@@ -393,7 +395,7 @@ def _cabin(p):
             loop = line + [(inner, WINDOW + 0.004), (inner, line[0][1])]
             rows = [[Vector((s * (x - (tuck if x > 0.92 else 0)), y, z)) for x, z in loop] for y, tuck in ((y0, 0.012), (y0 + 0.010, 0.0), (-1.380, 0.0), (y1 - 0.010, 0.0), (y1, 0.012)) if not out or y != -1.380]
             wells = [w for w in _wells(AXLES[0]) if w[0][0].x * s > 0]
-            gap = lambda y: out and not y0 + 0.008 < y < y1 - 0.008     # kapının iki kenarı: aralık koyu durur
+            gap = lambda y: y > y1 - 0.008 or (out and y < y0 + 0.008)     # kapının iki kenarı ve kasayla birleşen uç: aralık koyu durur
             coat(p, carved(loft(rows), wells), lambda mid: (("black", "matte", 0.04) if abs(mid.x) < inner + 0.0001 or gap(mid.y) else (FELT, "matte", 0.03) if not out and mid.y < -1.379 and _striped(mid.z) and mid.z > 1.0 and abs(mid.x) > 0.93 else (STRIPE if _striped(mid.z) and abs(mid.x) > 0.93 else PAINT, "glaze", 0.0, fresh)))
         # Pencereli üst: gövdenin direkleri, sonra kapının çerçevesi
         place = lambda out: lambda u, v, d: Vector((s * (_lean(WINDOW + v) + out - d), front(v) + u * (FRONT + 0.02 - front(v)), WINDOW + v))

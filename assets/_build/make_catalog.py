@@ -55,7 +55,7 @@ TURKISH = {
     "glass_case": "Kristal vitrin (5.)", "glass_case_ice": "Buz vitrin (7.)", "glass_broken": "Kırılmış vitrin camı", "wall_safe": "Duvar kasası (bütün şatolar)",
     "voice_door_low": "Kalın ses isteyen kapı (5. ve 10.)", "voice_door_high": "İnce ses isteyen kapı (5. ve 10.)", "voice_door_pirate": "Korsan sesli kapı (6.)",
     "gong_stand": "Orkestra gongu (5.)", "parrot_cage": "Papağan kafesi (6. ve 9.)", "parrot_cover": "Kafesin üstüne atılmış örtü",
-    "tide_gauge": "Su cetveli (6.)", "wind_face": "Rüzgâr üfleyen yüz (7.)", "ice_bridge": "Buz köprü, 4 m (7.)", "ice_pillar": "Rüzgâr siperi sütun (7.)",
+    "tide_gauge": "Su cetveli (6.)", "wind_face": "Rüzgârı üfleyen bulut (7.)", "ice_bridge": "Buz köprü, 4 m (7.)", "ice_pillar": "Rüzgâr siperi sütun (7.)",
     "music_box": "Müzik kutusu (8.)", "height_gate": "Boy ölçer kapı (8. ve 10.)", "vent_lever": "Havalandırma ve kolu (9.)",
     "floor_gold_large": "Altın zemin (10.)",
     # On şato: süsler

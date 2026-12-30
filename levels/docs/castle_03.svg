@@ -177,7 +177,7 @@
 <rect x="415.6" y="370.6" width="17.6" height="12.4" fill="#b08968"/>
 <rect x="143.0" y="249.6" width="12.4" height="17.6" fill="#b08968"/>
 <rect x="143.0" y="230.4" width="11.2" height="11.2" fill="#b08968"/>
-<rect x="316.5" y="591.7" width="31.1" height="65.8" fill="#b08968"/>
+<rect x="315.6" y="591.2" width="32.8" height="67.7" fill="#b08968"/>
 <rect x="71.0" y="593.5" width="45.6" height="40.3" fill="#b08968"/>
 <rect x="549.1" y="528.2" width="57.8" height="59.7" fill="#b08968"/>
 <rect x="455.5" y="603.9" width="60.9" height="60.2" fill="#b08968"/>
@@ -647,6 +647,7 @@
 <text x="1534.0" y="418.0" font-size="9" text-anchor="middle" fill="#212529">merdiven</text>
 <rect x="1359.0" y="278.0" width="42.0" height="84.4" fill="#c9b08a"/>
 <text x="1380.0" y="320.0" font-size="9" text-anchor="middle" fill="#212529">merdiven</text>
+<rect x="1707.8" y="426.9" width="44.4" height="27.0" fill="#b08968"/>
 <rect x="1808.4" y="483.8" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="1725.4" y="489.5" width="37.1" height="5.5" fill="#b08968"/>
 <rect x="1524.0" y="482.2" width="20.0" height="12.8" fill="#b08968"/>

@@ -120,29 +120,6 @@ def biscuit_tin():
     return [p]
 
 
-def tide_gauge():
-    """Mahzen duvarındaki su cetveli: 1,80 m su sınırı, 2,05 m yürüyebilme çizgisi. marker suyla yükselir."""
-    p = Part("tide_gauge")
-    p.add(box((0.44, 0.07, 2.70), (0, -0.035, 1.35), 0.015), "wood_dark")
-    for i in range(13):
-        z = 0.20 * (i + 1)
-        long = 0.26 if (i + 1) % 5 == 0 else 0.14
-        p.add(box((long, 0.03, 0.022), (0.20 - long / 2, -0.075, z), 0.004), "white", flat=True)
-    p.add(box((0.46, 0.03, 0.05), (0, -0.080, 1.80), 0.008), "blue", flat=True)
-    p.add(box((0.46, 0.03, 0.05), (0, -0.080, 2.05), 0.008), "red", flat=True)
-    for k in range(3):  # dalga
-        p.add(tube([(-0.17 + 0.0, -0.09, 1.62 - 0.12 * k), (-0.12, -0.09, 1.66 - 0.12 * k), (-0.07, -0.09, 1.62 - 0.12 * k), (-0.02, -0.09, 1.66 - 0.12 * k)], 0.012, 5), "blue", flat=True)
-    p.add(ball((0.07, 0.03, 0.08), (0, -0.09, 2.45), 9, 6), "white", flat=True)
-    for s in (1, -1):
-        p.add(ball((0.020, 0.02, 0.026), (s * 0.028, -0.115, 2.46), 6, 5), "black", flat=True)
-        p.add(box((0.30, 0.02, 0.035), (0, -0.075, 2.33), 0.008, (0, s * 0.45, 0)), "white", flat=True)
-    m = Part("marker", (-0.30, -0.08, 0.0))
-    m.add(ball((0.10, 0.08, 0.10), (-0.30, -0.08, 0.0), 10, 7), "red")
-    m.add(ring(0.095, 0.022, (-0.30, -0.08, 0.0), 12), "white")
-    m.add(cylinder(0.012, 0.16, (-0.30, -0.08, 0.08), 5), "iron", "metal")
-    return [p, m]
-
-
 def rowboat():
     p = Part("rowboat", smooth=35)
     stations = [(-1.55, 0.06, 0.78), (-1.05, 0.44, 0.62), (0.0, 0.62, 0.55), (0.95, 0.52, 0.57), (1.40, 0.40, 0.60)]
@@ -233,29 +210,6 @@ def ship_wheel():
 
 
 # --- 7. şato: Buz Şatosu ---
-
-def wind_face():
-    """Yanaklarını şişirip üfleyen buz yüz: rüzgârın geldiği yer. Arkası duvara dayanır, başlangıç noktası ortasıdır."""
-    p = Part("wind_face")
-    p.add(ball((0.85, 0.42, 0.88), (0, 0, 0), 16, 9), "glass", "gem", shade=(-1.3, 0.9))
-    for i in range(11):  # buzdan yele
-        a = pi * 2 * i / 11 + 0.12
-        x, z = sin(a), cos(a)
-        long = 0.42 + 0.14 * (i % 2)
-        p.add(tube([(x * 0.70, 0.02, z * 0.72), (x * (0.85 + long * 0.5) + 0.08 * z, -0.02, z * (0.88 + long * 0.5) - 0.08 * x), (x * (0.85 + long), 0.0, z * (0.88 + long))], [0.20, 0.14, 0.02], 6, 0.7), "white")
-    for s, side in ((1, "left"), (-1, "right")):
-        p.add(ball((0.15, 0.07, 0.17), (s * 0.27, -0.38, 0.30), 10, 6), "white", flat=True)
-        p.add(ball((0.055, 0.03, 0.07), (s * 0.24, -0.445, 0.27), 8, 5), "blue_dark", flat=True)
-        p.add(box((0.34, 0.09, 0.09), (s * 0.29, -0.40, 0.54), 0.03, (0, s * -0.35, 0)), "white")
-    p.add(ball((0.10, 0.12, 0.12), (0, -0.44, 0.06), 9, 6), "blue", "gem")
-    p.add(ring(0.155, 0.065, (0, -0.44, -0.30), 14, (HALF, 0, 0)), "blue", "gem")
-    p.add(disc(0.14, 0.02, (0, -0.42, -0.30), 14), "black", flat=True)
-    cheeks = Part("cheeks", (0, -0.20, -0.16))
-    for s in (1, -1):
-        cheeks.add(ball((0.29, 0.24, 0.27), (s * 0.44, -0.27, -0.16), 12, 7), "glass", "gem", shade=(-0.7, 0.2))
-        cheeks.add(ball((0.13, 0.05, 0.10), (s * 0.47, -0.49, -0.13), 9, 5), "pink", flat=True)
-    return [p, cheeks]
-
 
 def _ice(p, size, at, bevel=0.05, rot=(0, 0, 0), taper=1.0, color="glass"):
     p.add(box(size, at, bevel, rot, taper), color, "gem")
@@ -378,7 +332,7 @@ def fish_bucket():
 
 CATALOG = {
     "obstacles": {
-        "tide_gauge": tide_gauge, "wind_face": wind_face, "ice_bridge": ice_bridge, "ice_pillar": ice_pillar,
+        "ice_bridge": ice_bridge, "ice_pillar": ice_pillar,
     },
     "decor": {
         "candelabra_floor": candelabra_floor, "easel": easel, "cello": cello, "music_stand": music_stand, "timpani": timpani,

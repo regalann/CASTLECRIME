@@ -291,6 +291,7 @@ func _upper() -> void:
 ## En üst kat: çan, kulenin çevresini dolanan yol ve kum saatlerinin odası.
 func _top() -> void:
 	hazard(&"clock_gong", &"belfry", 19.0, 3.6)
+	place(&"obstacles/bell_great", &"belfry", 19.0, 3.6)
 	shelf_loot(&"crown", &"belfry", Wall.E, 4.0, 2.85)
 	against(&"furniture/box_small", &"belfry", Wall.S, 25.0)
 	hide(&"curtain", &"belfry", Wall.S, 20.0)
