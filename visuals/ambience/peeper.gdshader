@@ -46,6 +46,9 @@ void vertex() {
 		up *= smoothstep(4.0, 5.2, length(at - feet[i].xyz));
 	}
 	at.y -= DUCK * (1.0 - up);
+	// İnce çalının yanından taşmasın diye sinerken büzülür, sinince hiç çizilmez.
+	p.xz *= mix(0.3, 1.0, up);
+	p *= step(0.001, up);
 	// Dik durur, bakana döner.
 	vec3 toward = normalize(vec3(INV_VIEW_MATRIX[3].x - at.x, 0.0, INV_VIEW_MATRIX[3].z - at.z));
 	mat4 facing = mat4(vec4(cross(vec3(0.0, 1.0, 0.0), toward), 0.0), vec4(0.0, 1.0, 0.0, 0.0), vec4(toward, 0.0), vec4(at, 1.0));

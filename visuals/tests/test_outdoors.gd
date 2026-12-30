@@ -139,11 +139,16 @@ func test_night_creatures_stay_outdoors() -> void:
 		check("%d. şatoda bakan yok ya da çok: %d" % [day, spots.size()], spots.size() in range(1, NightLife.EYES + 1))
 		for i in spots.size():
 			check("%d. şatoda bakan içeride: %s" % [day, spots[i]], not _is_indoors(layout, spots[i], 0.0))
+			# Çalının tepesindekiler avludadır, onlar alçaktır.
+			check("%d. şatoda bakan avlunun üstünde havada: %s" % [day, spots[i]], spots[i].y < 2.0 and _in_hedge(layout, spots[i]) or not NightLife.is_over_yard(layout, spots[i]))
 			for j in i:
 				check("%d. şatoda iki bakan yan yana" % day, spots[i].distance_to(spots[j]) >= NightLife.EYES_APART)
 		var yards := YardMeadow.yards(layout)
 		for fly in NightLife.fireflies(layout, random):
 			check("%d. şatoda ateş böceği avluda değil: %s" % [day, fly], yards.any(func(yard: LevelLayout.Room) -> bool: return yard.rect.has_point(Vector2(fly.x, fly.z))))
+
+func _in_hedge(layout: LevelLayout, at: Vector3) -> bool:
+	return layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return "hedge" in String(p.model) and p.box().grow(0.2).has_point(at))
 
 ## Uçanların iki kanadı eştir, bütün sürü hafiftir; bükülen eklem kanadın içindedir.
 func test_flyers_are_whole_and_light() -> void:
