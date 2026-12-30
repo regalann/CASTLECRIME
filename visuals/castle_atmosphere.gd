@@ -99,6 +99,7 @@ func _paint_doors() -> void:
 		DoorLeaf.fit(door)
 	for leaf: MeshInstance3D in get_tree().root.find_children(VoiceDoorBack.LEAF, "MeshInstance3D", true, false):
 		VoiceDoorBack.fit(leaf, theme.wood)
+		VoiceDoorFace.fit(leaf)
 
 func _on_session_ended(_reason: StringName) -> void:
 	undress()
