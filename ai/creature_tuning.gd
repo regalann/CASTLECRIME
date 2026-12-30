@@ -199,3 +199,31 @@ const DRAGON_CALM_DECAY := 0.2     # /sn
 const DRAGON_AWAKE_TIME := 12.0    # sn
 const DRAGON_LULL_KEEP := 1.3      # sn, saniyede bir gelen iki ses arası ninniyi bozmaz
 const DRAGON_DEEP_SLEEP := 20.0    # sn, ninniden sonra hiçbir şey duymaz
+
+# Sahibin misafiri. Çığlığı core/castle_tuning.gd içindedir.
+const GUEST_WALK_SPEED := 1.3      # m/sn
+const GUEST_FLEE_SPEED := 4.2      # m/sn
+const GUEST_PAUSE := 5.0           # sn, vardığı odada oyalanır
+const GUEST_SIGHT := 8.0           # m
+const GUEST_NOTICE_TIME := 0.8     # sn
+const GUEST_SCREAM_TIME := 1.4     # sn, sonra kaçar
+const GUEST_COWER_TIME := 12.0     # sn, kaçtığı yerde kimseye bakmadan bekler
+const GUEST_GREET_TIME := 3.0      # sn, cüceye el sallar
+const GUEST_GREET_REST := 20.0     # sn, aynı cüceye yeniden el sallamaz
+const GUEST_FAINT_TIME := 10.0     # sn
+const GUEST_CALM_TIME := 6.0       # sn, ayılınca bu süre kimseyi fark etmez
+
+# Yavru kediler. Sayıları ve miyavlamaları core/castle_tuning.gd içindedir.
+const KITTEN_WAKE_AT := 0.6        # annelerinden (Tuning.CAT_WAKE_AT) önce uyanırlar
+const KITTEN_CALM_DECAY := 0.3     # /sn
+const KITTEN_SPEED := 3.4          # m/sn; yürüyene yetişir, koşan kurtulur
+const KITTEN_HOME_SPEED := 2.4     # m/sn
+const KITTEN_RANGE := 8.0          # m, uyanınca bu yakındakinin peşine takılırlar
+const KITTEN_KEEP_RANGE := 14.0    # m, onu bu uzaklıkta kaybederler
+const KITTEN_LOST_TIME := 2.0      # sn, kaybedince durup beklerler, sonra dönerler
+const KITTEN_STRAY := 4.0          # m, yataktan bu kadar uzaklaşınca dışarı çıkmış sayılırlar
+const KITTEN_HOME_RANGE := 2.0     # m, annelerine bu kadar yaklaşınca yanına kıvrılırlar
+const KITTEN_FULL_TIME := 25.0     # sn, dönünce bu süre uyanmazlar
+const KITTEN_SMELL_RANGE := 8.0    # m
+const KITTEN_DRINK_TIME := 30.0    # sn
+const KITTEN_SCARE_RANGE := 3.0    # m, uzun oyuncudan kaçarlar

@@ -272,10 +272,15 @@ static func sight_range(body_height: float) -> float:
 	var reach := remap(minf(body_height, Tuning.HEIGHT_TALL), Tuning.HEIGHT_SMALL, Tuning.HEIGHT_TALL, CreatureTuning.OWNER_SIGHT[0], CreatureTuning.OWNER_SIGHT[1])
 	return maxf(reach, CreatureTuning.OWNER_SIGHT_MIN)
 
+## Işıklar sönükken yalnızca feneri kadar uzağı seçer.
+func _sight(body: PlayerBody) -> float:
+	var reach := sight_range(body.body_height)
+	return maxf(reach * CastleTuning.BLACKOUT_SIGHT, CastleTuning.BLACKOUT_SIGHT_MIN) if world.dark else reach
+
 func can_see(body: PlayerBody) -> bool:
 	var at := body.global_position
 	var distance := global_position.distance_to(at)
-	if distance > sight_range(body.body_height):
+	if distance > _sight(body):
 		return false
 	var half_fov := CreatureTuning.OWNER_CHASE_HALF_FOV if state == State.CHASING else CreatureTuning.OWNER_HALF_FOV
 	if distance > CreatureTuning.OWNER_FEEL_RANGE and angle_to(at) > half_fov:
@@ -296,7 +301,7 @@ func _watch(delta: float) -> void:
 			_notice[id] = maxf(so_far - CreatureTuning.OWNER_NOTICE_FADE * delta, 0.0)
 			continue
 		_seen_ago[id] = 0.0
-		var far := clampf(inverse_lerp(2.0, sight_range(body.body_height), global_position.distance_to(body.global_position)), 0.0, 1.0)
+		var far := clampf(inverse_lerp(2.0, _sight(body), global_position.distance_to(body.global_position)), 0.0, 1.0)
 		_notice[id] = minf(so_far + delta / lerpf(CreatureTuning.OWNER_NOTICE_TIME[0], CreatureTuning.OWNER_NOTICE_TIME[1], far), 1.0)
 		_suspect(so_far, _notice[id], body.global_position)
 

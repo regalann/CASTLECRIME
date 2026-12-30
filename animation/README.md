@@ -74,6 +74,8 @@ Hepsi durumunu üstündeki gövdenin `state` (int) alanından her karede okur; a
 | `penguin_view.tscn` | `CALM, FOLLOWING, CONFUSED, EATING` | `honk()` |
 | `soldier_view.tscn` | `MARCHING, WATCHING, ALARM, UNWOUND` | `trumpet()`; borusu yalnızca öttürürken görünür |
 | `mimic_view.tscn` | `HIDDEN, GIGGLING, BITING, OPENED` | `HIDDEN` iken gerçek sandıktan ayırt edilemez |
+| `guest_view.tscn` | `STROLLING, GREETING, SCREAMING, FLEEING, FAINTED` | Sahibin modeli, şapkalı ve mumlu |
+| `kitten_view.tscn` | `SLEEPING, FOLLOWING, DRINKING, HOMING` | Kedinin modeli, küçüğü |
 | `dragon_view.tscn` | `BREATHING, SNORING, STIRRING, AWAKE` | `roar()`; uyanınca kendiliğinden bir kez kükrer (2,6 sn) |
 
 ## Hareket listesi

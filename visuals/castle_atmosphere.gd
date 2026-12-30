@@ -30,6 +30,7 @@ const FILL_EVERY := 8.0    # m, dolgu ışıklarının aralığı
 const FILL_BELOW_CEILING := 1.7
 const ALARM_SPEED := 0.6   # /sn
 const SINK_SPEED := 7.0    # /sn, baş suya girince görüşün bulanması
+const POWER_SPEED := 1.25  # /sn, elektrik kesilince ışıkların sönmesi; ani yanıp sönme göz yorar
 const DAWN_TIME := 150.0   # sn, soygunun son bu kadarında gün ağarır
 const DAWN_STEP := 0.02    # gök her saniye değil, bu kadar değişince boyanır
 ## Seviye masasının ışık noktaları (LevelMarker, `tag`: torch, chandelier, fireplace).
@@ -51,6 +52,7 @@ var skyline: CastleSkyline
 
 var _frames := FrameWatch.new()
 var _alarm_target := 0.0
+var _power_target := 1.0
 ## Şatoya bağlı olan her şey; şato değişince birlikte silinir.
 var _dressing: Node3D
 var _trophies: Trophies
@@ -70,6 +72,7 @@ func _ready() -> void:
 	EventBus.hideout_changed.connect(_on_hideout_changed)
 	EventBus.owner_state_changed.connect(func(state: EventBus.OwnerState) -> void: _alarm_target = ALARM[state])
 	EventBus.heist_time_changed.connect(_on_heist_time)
+	EventBus.power_changed.connect(func(on: bool) -> void: _power_target = float(on))
 	if theme == null:
 		use_theme(CastleThemes.for_day(1))
 
@@ -132,6 +135,8 @@ func undress() -> void:
 	_shopping = null
 	air.alarm = 0.0
 	_alarm_target = 0.0
+	air.power = 1.0
+	_power_target = 1.0
 
 ## Kurulmuş şatoyu giydirir. Yeniden çağrılınca eskisini siler; şato sahneden kalkınca süsleri de kalkar.
 func dress(castle: Level, day: int) -> void:
@@ -183,7 +188,7 @@ func _furnish(castle: Level) -> void:
 	riches.lights = lights
 	var storm := FarLightning.new()
 	storm.air = air
-	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), WantedPosters.new(), MouseHouse.new(), YardMeadow.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
+	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), CellDoodles.new(), WantedPosters.new(), WallPegs.new(), TableRunners.new(), MouseHouse.new(), YardMeadow.new(), YardWalls.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
 	_let_live(castle, puddles)
 
 ## Üs şato değildir: kulesi, hazinesi, zindanı yoktur; dışını değirmen ve kır tamamlar.
@@ -191,7 +196,7 @@ func _furnish_hideout(castle: Level) -> void:
 	var country := Countryside.new()
 	_trophies = Trophies.new()
 	_shopping = ShoppingSparks.new()
-	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), Cobwebs.new(), CeilingHangings.new(), MouseHouse.new(), YardMeadow.new(), NightLife.new(), ShootingStars.new(), MillHouse.new(), FairyLights.new(), TableCards.new(), DartHits.new(), _trophies, _shopping, country])
+	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), Cobwebs.new(), CeilingHangings.new(), MouseHouse.new(), YardMeadow.new(), YardWalls.new(), NightLife.new(), ShootingStars.new(), MillHouse.new(), FairyLights.new(), TableCards.new(), DartHits.new(), _trophies, _shopping, country])
 	_let_live(castle, null)
 	if _hideout:
 		country.show_castle(_hideout.get("castle", 0))
@@ -336,6 +341,12 @@ func _process(delta: float) -> void:
 	_update_water_view(delta)
 	if auto_quality and _dressing and quality > Quality.LOW and _frames.is_slow(delta):
 		quality = (quality - 1) as Quality
+	if air.power != _power_target:
+		air.power = move_toward(air.power, _power_target, delta * POWER_SPEED)
+		if lights:
+			lights.power = air.power
+		if skyline:
+			skyline.power = air.power
 	if air.alarm == _alarm_target:
 		return
 	air.alarm = move_toward(air.alarm, _alarm_target, delta * ALARM_SPEED)
