@@ -4,18 +4,10 @@ from math import cos, pi, sin
 
 from castle_kit import HALF, disc
 from props import _v
-from shapes import Euler, Matrix, Part, Vector, ball, box, cylinder, lathe, ring, slab, tube
+from shapes import Part, ball, box, cylinder, lathe, ring, slab, tube
 
 
 # --- 4. şato: Portreler Köşkü ---
-
-def cloth_folded():
-    p = Part("cloth_folded")
-    for i in range(3):
-        p.add(box((0.42 - 0.015 * i, 0.32 - 0.01 * i, 0.045), (0.004 * i, 0, 0.0235 + 0.044 * i), 0.018), "purple")
-    p.add(box((0.05, 0.335, 0.142), (0.09, 0, 0.071), 0.004), "gold")
-    return [p]
-
 
 def candelabra_floor():
     """1,65 m'lik ayaklı şamdan. Alevler ayrı parçadır, gizlenirse söner."""
@@ -99,26 +91,6 @@ def timpani():
 
 
 # --- 6. şato: Korsan Kalesi ---
-
-def biscuit():
-    p = Part("biscuit")
-    p.add(lathe([(0.058, 0), (0.062, 0.006), (0.058, 0.018), (0, 0.022)], 12), "wood_light")
-    for i in range(6):
-        a, r = i * 2.4, 0.012 + 0.006 * i
-        p.add(ball((0.009, 0.009, 0.006), (cos(a) * r, sin(a) * r, 0.020), 5, 4), "wood_dark")
-    return [p]
-
-
-def biscuit_tin():
-    p = Part("biscuit_tin")
-    p.add(lathe([(0.13, 0), (0.135, 0.01), (0.135, 0.13), (0.125, 0.13), (0.12, 0.09), (0, 0.09)], 14), "red", "metal")
-    p.add(ring(0.133, 0.008, (0, 0, 0.125), 14), "gold", "metal")
-    for i in range(6):
-        a = 2 * pi * i / 6
-        p.add(lathe([(0.055, 0), (0.058, 0.008), (0, 0.016)], 9, (cos(a) * 0.055, sin(a) * 0.055, 0.098 + 0.012 * (i % 3)), (0.35 * sin(a), -0.35 * cos(a), 0)), "wood_light")
-    p.add(cylinder(0.14, 0.03, (0.20, -0.06, 0.10), 14, (0, 0.95, 0), 0.006), "red", "metal")
-    return [p]
-
 
 def rowboat():
     p = Part("rowboat", smooth=35)
@@ -299,37 +271,6 @@ def snow_pile():
     return [p]
 
 
-def fish():
-    p = Part("fish")
-    p.add(tube([(0, -0.17, 0.045), (0, -0.13, 0.045), (0, -0.05, 0.045), (0, 0.05, 0.045), (0, 0.12, 0.045)], [0.016, 0.036, 0.052, 0.036, 0.014], 9, 0.85), "steel", "metal")
-    p.add(slab([(0, -0.012), (0.075, -0.05), (0.055, 0), (0.075, 0.05), (0, 0.012)], 0.014, (0, 0.11, 0.045), (0, 0, HALF)), "blue")
-    p.add(slab([(-0.05, 0.0), (0.05, 0.0), (0.035, 0.035), (-0.01, 0.04)], 0.012, (0, -0.02, 0.083), (0, 0, HALF)), "blue")
-    for s in (1, -1):
-        p.add(ball((0.008, 0.014, 0.014), (s * 0.030, -0.125, 0.058), 7, 5), "white", flat=True)
-        p.add(ball((0.005, 0.007, 0.007), (s * 0.037, -0.127, 0.058), 6, 4), "black", flat=True)
-    return [p]
-
-
-def fish_bucket():
-    p = Part("fish_bucket")
-    p.add(lathe([(0.13, 0), (0.175, 0.28), (0.165, 0.28), (0.15, 0.20), (0, 0.20)], 12), "steel", "metal")
-    p.add(ring(0.172, 0.010, (0, 0, 0.28), 14), "iron", "metal")
-    p.add(tube([(sin(a) * 0.18, 0, 0.27 + cos(a) * 0.17) for a in (-1.5, -0.9, -0.3, 0.3, 0.9, 1.5)], 0.009, 5), "iron", "metal")
-    f = fish()[0]
-    for i, (x, y, lean, turn) in enumerate(((0.05, -0.04, 0.35, 0.3), (-0.06, 0.02, -0.25, 1.9), (0.02, 0.07, 0.2, 3.6))):
-        m = Matrix.Translation((x, y, 0.29)) @ Euler((HALF + 0.15, lean, turn)).to_matrix().to_4x4()
-        base = len(p.verts)
-        for kind in f.mats:
-            if kind not in p.mats:
-                p.mats.append(kind)
-        p.verts += [m @ Vector(v) for v in f.verts]
-        p.weights += [{} for _ in f.verts]
-        p.faces += [[base + k for k in face] for face in f.faces]
-        p.uvs += f.uvs
-        p.kinds += [p.mats.index(f.mats[k]) for k in f.kinds]
-    return [p]
-
-
 CATALOG = {
     "obstacles": {
         "ice_bridge": ice_bridge, "ice_pillar": ice_pillar,
@@ -339,5 +280,4 @@ CATALOG = {
         "rowboat": rowboat, "cannon": cannon, "cannonballs": cannonballs, "anchor": anchor, "ship_wheel": ship_wheel,
         "floor_ice_large": floor_ice_large, "icicles": icicles, "snowman": snowman, "snow_pile": snow_pile,
     },
-    "props": {"cloth_folded": cloth_folded, "biscuit": biscuit, "biscuit_tin": biscuit_tin, "fish": fish, "fish_bucket": fish_bucket},
 }
