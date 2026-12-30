@@ -476,7 +476,7 @@ def mirror_crew():
         for s in (1, -1):
             p.add(flat(orb((0.0085, 0.002, 0.0070), (s * 0.017, 0, 0.014), 7, 3), 0.0074), "white", "matte", lift=0.2)
     # Kalemle karalanmış yüzler: (yer, yansıyan başın tepesi)
-    for draw, x, z, colors in ((_king, -0.66, 1.715, ("yellow", LIP)), (_cat, 0.70, 0.865, (INK, LIP)), (_gnome, -0.42, 0.372, (INK, "red")), (_imp, 0.62, 2.505, (INK, LIP))):
+    for draw, x, z, colors in ((_king, -0.66, 1.833, ("yellow", LIP)), (_cat, 0.70, 1.012, (INK, LIP)), (_gnome, -0.42, 0.536, (INK, "red")), (_imp, 0.56, 2.567, (INK, LIP))):
         for shapes_, color in zip(draw(x, z), colors):
             if shapes_:
                 p.add(joined(shapes_), color, "matte", lift=0.16)

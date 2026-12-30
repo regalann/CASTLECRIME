@@ -6,6 +6,7 @@ extends Node3D
 const PART := "mirror_glass"
 const LAYER := 1 << 13     # yansımanın kamerası camların kendisini görmez
 const FACING := 0.82       # cama en çok 35 derece yandan bakan, yüzünü ekranının içinde görür
+const LOW := 0.09          # m, duvara yaslanan ayna alt kenarının altından bu kadar yeri de içine sığdırır: cüce ayağını görür
 
 var size := Vector2.ONE
 ## Yansımanın cam düzleminde kapladığı yer (m) ve ortasının camın ortasından yüksekliği; düz aynada camın kendisidir.
@@ -37,8 +38,10 @@ static func fit(part: MeshInstance3D, reflection: Texture2D, bend := Vector4(1.0
 	glass.size = Vector2(box.size.x, box.size.y)
 	glass._paint.shader = preload("mirror.gdshader")
 	glass._paint.set_shader_parameter(&"seen", reflection)
+	var low := LOW if part.global_basis.z.y > 0.001 else 0.0
+	bend.y += low / glass.size.y
 	glass.span = glass.size * Vector2(maxf(bend.x + absf(bend.z), 1.0), maxf(bend.y, 1.0)) + Vector2(absf(bend.w) * 2.0, 0.0)
-	glass.rise = (glass.span.y - glass.size.y) / 2.0
+	glass.rise = (glass.span.y - glass.size.y) / 2.0 - low
 	glass._paint.set_shader_parameter(&"span", glass.span)
 	glass._paint.set_shader_parameter(&"bend", bend)
 	part.material_override = glass._paint
@@ -60,9 +63,14 @@ static func sheet(at: Transform3D, wide: Vector2) -> MeshInstance3D:
 	node.transform = at.orthonormalized()
 	return node
 
-## Camın yeri ve yönü, dünyada.
+## Yansıtan düzlemin yeri ve yönü, dünyada. Duvara yaslanan ayna dikmiş gibi gösterir: geriye yatık cam tavanı gösterir,
+## cücenin gövdesini keserdi. Öne eğilen ayna olduğu gibidir.
 func plane() -> Transform3D:
-	return global_transform.orthonormalized()
+	var place := global_transform.orthonormalized()
+	if place.basis.z.y > 0.0:
+		var front := (place.basis.z * Vector3(1.0, 0.0, 1.0)).normalized()
+		place.basis = Basis(Vector3.UP.cross(front), Vector3.UP, front)
+	return place
 
 ## Oyuncunun ekranında mı; duvarın arkasındaysa değildir.
 func is_on_screen() -> bool:

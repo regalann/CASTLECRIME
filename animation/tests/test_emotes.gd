@@ -119,8 +119,8 @@ func test_nose_thumb_before_a_mirror() -> void:
 		var jump := 0.0
 		var advance := func(count: int) -> void:
 			for i in count:
-				view.animate(1.0 / 60.0)
 				eye._process(1.0 / 60.0)
+				view.animate(1.0 / 60.0)
 				var hand := view.rig.at[HumanRig.R_HAND] / view.girth
 				jump = maxf(jump, hand.distance_to(last)) if last != Vector3.INF else 0.0
 				last = hand
