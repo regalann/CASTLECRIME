@@ -36,7 +36,7 @@ assert len(NAMES) == SIZE // STRIP
 # Resmin dokudaki yeri: sol, üst, en, boy (nokta)
 PLACES = {
     "globe": (0, 0, 512, 256), "porcelain": (512, 0, 512, 256), "landscape": (0, 256, 480, 306), "portrait": (480, 256, 288, 408),
-    "cat": (768, 256, 256, 256), "clock": (768, 512, 192, 192), "peacock": (0, 562, 480, 206), "tray": (480, 664, 144, 104),
+    "cat": (768, 256, 256, 256), "clock": (768, 512, 192, 192), "peacock": (0, 562, 240, 206), "island": (240, 562, 240, 206), "tray": (480, 664, 144, 104),
     "record": (624, 664, 104, 104), "mirror": (768, 704, 64, 64), "coin": (832, 704, 64, 64), "satin": (896, 704, 64, 64),
 }
 
@@ -454,10 +454,10 @@ def porcelain():
 
 def peacock():
     """Turkuaz sır üstünde altın çizgili tavus tüyleri."""
-    c = Canvas("peacock", 4, wrap=True)
+    c = Canvas("peacock", 5, wrap=True)
     c.sky("#0f4c50 #1f8078 #35ab99")
     top = c.h / c.w
-    cols = 10
+    cols = 5
     r = 0.5 / cols
     rows = int(top / (r * 0.92)) + 2
     for row in range(rows, -2, -1):
@@ -471,6 +471,78 @@ def peacock():
             c.add(oval(x, y + r * 0.44, r * 0.32, r * 0.35), color="#14407e #3f8fd4")
             c.add(oval(x, y + r * 0.40, r * 0.17, r * 0.18), color="#0e1a40")
     return c.done()
+
+
+def island():
+    """Korsan haritası: yıpranmış kâğıtta palmiyeli ada, kesik yol, çarpı, gemi ve pusula."""
+    c = Canvas("island", 6)
+    top = c.h / c.w
+    c.sky("#d9ae70 #ecd09a #f6e3b8")
+    rng = np.random.default_rng(5)
+    for _ in range(26):  # lekeler
+        r = 0.02 + 0.05 * rng.random()
+        c.add(oval(rng.random(), rng.random() * top, r, r * 0.7, rng.random() * 3), color="#b98448" if rng.random() < 0.6 else "#fff0cc", alpha=0.16, blur=0.014)
+    for k in range(1, 6):
+        c.add([(k / 6, 0), (k / 6, top)], [(0, k * top / 5.2), (1, k * top / 5.2)], color="#a87440", alpha=0.35, thick=0.003)
+    coast = smooth([(0.16, 0.24), (0.27, 0.14), (0.44, 0.17), (0.60, 0.11), (0.78, 0.17), (0.86, 0.29), (0.79, 0.42), (0.66, 0.44), (0.57, 0.53), (0.41, 0.56), (0.27, 0.49), (0.19, 0.38)], 8, True)
+    grow = lambda k: [(0.51 + (x - 0.51) * k, 0.33 + (y - 0.33) * k) for x, y in coast]
+    for k, a in ((1.24, 0.35), (1.13, 0.55)):  # kıyıya vuran dalgalar
+        c.add(grow(k) + grow(k)[:1], color="#3f86a8", alpha=a, thick=0.007)
+    c.add(grow(1.045), color="#5b3216")
+    c.add(grow(1.0), color="#e6ad48 #ffdf8e", relief=0.5)
+    c.add(grow(0.87), color="#2f7a3a #57a84c #96cc62", relief=0.7, soft=0.02)
+    for x, y, r in ((0.665, 0.335, 0.075), (0.60, 0.385, 0.090), (0.51, 0.40, 0.065)):  # dağlar
+        c.add([(x - r, y - r * 0.55), (x - r * 0.25, y + r * 0.8), (x, y + r), (x + r * 0.3, y + r * 0.7), (x + r, y - r * 0.55)], color="#7a4f2c #b98452 #ecc898", relief=0.7, soft=0.012)
+        c.add([(x - r * 0.3, y + r * 0.74), (x, y + r), (x + r * 0.34, y + r * 0.66), (x + r * 0.10, y + r * 0.50), (x - r * 0.06, y + r * 0.66)], color="#fff8e6")
+    for x, y, s in ((0.315, 0.385, 1.0), (0.375, 0.425, 0.8), (0.255, 0.315, 0.75)):  # palmiyeler
+        trunk = smooth([(x, y - 0.075 * s), (x + 0.010 * s, y - 0.030 * s), (x + 0.030 * s, y + 0.012 * s)], 5)
+        c.add(trunk, color="#4a2412", thick=0.022 * s)
+        c.add(trunk, color="#a4642f", thick=0.013 * s)
+        for a in (-0.35, 0.45, 1.25, 2.0, 2.8, 3.55):
+            c.add(petal(x + 0.030 * s, y + 0.014 * s, 0.076 * s, 0.032 * s, a), color="#123f26")
+            c.add(petal(x + 0.031 * s, y + 0.016 * s, 0.066 * s, 0.021 * s, a), color="#2c8a42 #6cc75a")
+    road = smooth([(0.27, 0.225), (0.36, 0.265), (0.455, 0.225), (0.50, 0.285), (0.585, 0.270), (0.655, 0.225), (0.715, 0.225)], 12)
+    for k in range(0, len(road) - 5, 9):
+        c.add(road[k:k + 5], color="#fff2d0", thick=0.030)
+        c.add(road[k:k + 5], color="#c81f2c", thick=0.020)
+    for wide, color in ((0.050, "#fff2d0"), (0.034, "#c81f2c")):
+        c.add([(0.725, 0.185), (0.815, 0.275)], [(0.725, 0.275), (0.815, 0.185)], color=color, thick=wide)
+    # Kurukafa
+    x, y = 0.17, 0.70
+    for s in (1, -1):
+        c.add([(x - 0.095, y - 0.060 * s), (x + 0.095, y + 0.060 * s)], color="#2b1a16", thick=0.026)
+        for t in (1, -1):
+            c.add(oval(x + 0.096 * t, y + 0.060 * s * t + 0.014, 0.018), oval(x + 0.104 * t, y + 0.060 * s * t - 0.012, 0.018), color="#2b1a16")
+    c.add(oval(x, y + 0.014, 0.068, 0.062), [(x - 0.036, y - 0.066), (x + 0.036, y - 0.066), (x + 0.042, y), (x - 0.042, y)], color="#2b1a16")
+    c.add(oval(x, y + 0.014, 0.056, 0.050), [(x - 0.026, y - 0.055), (x + 0.026, y - 0.055), (x + 0.032, y), (x - 0.032, y)], color="#e9d3a6 #fffaea", relief=0.4)
+    for s in (1, -1):
+        c.add(oval(x + 0.024 * s, y + 0.008, 0.016, 0.018), [(x + 0.010 * s, y - 0.055), (x + 0.010 * s, y - 0.034)], color="#2b1a16")
+        c.add([(x + 0.010 * s, y - 0.056), (x + 0.010 * s, y - 0.036)], color="#2b1a16", thick=0.006)
+    c.add([(x - 0.009, y - 0.022), (x + 0.009, y - 0.022), (x, y - 0.006)], color="#2b1a16")
+    # Pusula gülü
+    x, y = 0.845, 0.665
+    c.add(oval(x, y, 0.092), color="#6b3d1c")
+    c.add(oval(x, y, 0.078), color="#f2d699 #fff4d2")
+    for k in (1, 3, 5, 7, 0, 2, 4, 6):
+        a, long, w = k * pi / 4, 0.115 if k % 2 == 0 else 0.070, 0.026 if k % 2 == 0 else 0.018
+        ux, uy = sin(a), cos(a)
+        dark, pale = ("#a8172a", "#ef5a50") if k == 0 else ("#1d3d6b", "#5e93cc")
+        c.add([(x, y), (x + ux * long, y + uy * long), (x + uy * w, y - ux * w)], color=dark)
+        c.add([(x, y), (x + ux * long, y + uy * long), (x - uy * w, y + ux * w)], color=pale)
+    c.add(oval(x, y, 0.014), color="#ffd978")
+    # Yelkenli
+    x, y = 0.505, 0.705
+    c.add([(x, y - 0.02), (x, y + 0.115)], color="#4a2412", thick=0.010)
+    c.add([(x - 0.074, y), (x + 0.082, y), (x + 0.056, y - 0.046), (x - 0.050, y - 0.046)], color="#5a2d14 #a5602e", relief=0.5)
+    c.add(smooth([(x - 0.062, y + 0.016), (x - 0.040, y + 0.055), (x - 0.050, y + 0.092), (x + 0.044, y + 0.092), (x + 0.062, y + 0.055), (x + 0.050, y + 0.016)], 4, True), color="#e6cfa0 #fffaf0", relief=0.6)
+    c.add(oval(x + 0.004, y + 0.054, 0.017), color="#2b1a16")
+    c.add([(x, y + 0.112), (x + 0.040, y + 0.122), (x, y + 0.134)], color="#c81f2c")
+    for x, y in ((0.40, 0.655), (0.615, 0.650), (0.075, 0.115), (0.93, 0.115), (0.93, 0.47), (0.055, 0.50), (0.34, 0.79), (0.66, 0.79)):
+        wave = smooth([(x - 0.050, y), (x - 0.025, y + 0.014), (x, y), (x + 0.025, y + 0.014), (x + 0.050, y)], 5)
+        c.add(wave, color="#2f7ba3", thick=0.009)
+    for edge in ([(0, 0), (1, 0)], [(0, top), (1, top)], [(0, 0), (0, top)], [(1, 0), (1, top)]):  # kavrulmuş kenar
+        c.add(edge, color="#7a441c", alpha=0.75, thick=0.05, blur=0.016)
+    return c.strokes(0.03, 0.02).done()
 
 
 # Romen rakamının eni ve kalem yolları (kalın mı, noktalar)

@@ -67,6 +67,22 @@ class Piece(Part):
             self.tones.append(None)
         return self
 
+    def take(self, other, at=(0, 0, 0), rot=(0, 0, 0), scale=1.0):
+        """Bitmiş bir modeli (tonları bulunmuş) olduğu gibi içine koyar: sandıktaki kadeh, kalkanın arkasındaki kılıç."""
+        base, first = len(self.verts), len(self.faces)
+        ways = [other.normals.get(i, Vector()) for i in range(len(other.verts))]
+        verts, _, ways = placed(([v + other.origin for v in other.verts], [], ways), at, rot, scale)
+        self.verts += [v - self.origin for v in verts]
+        self.normals |= {base + i: ways[i] for i in other.normals}
+        self.sided |= {first + k for k in other.sided}
+        self.weights += [{} for _ in verts]
+        self.faces += [[base + i for i in f] for f in other.faces]
+        self.uvs += other.uvs
+        self.tones += [None] * len(other.faces)
+        self.mats += [m for m in other.mats if m not in self.mats]
+        self.kinds += [self.mats.index(other.mats[k]) for k in other.kinds]
+        return self
+
     def _put(self, shape, kind):
         """Şeklin üçüncü öğesi varsa köşe yönleridir: az köşeli boncuk da yuvarlak görünür."""
         verts, faces = shape[:2]

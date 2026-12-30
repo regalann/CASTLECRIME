@@ -13,18 +13,25 @@ const CORNICE := 0.52         # m, duvarın tepesindeki taşın ortadan çıkın
 ## Kadifenin asıldığı yükseklik ve boyunun katı: tavanı açık yerde, tavanın altında.
 const HIGH := Vector2(3.88, 1.0)
 const LOW := Vector2(3.50, 0.64)
+## Kadifenin altına ya da önüne eşya gelirse bu katlardan sığan ilkine toplanır; hiçbiri sığmazsa orada asılmaz.
+const TUCKED: Array[float] = [1.0, 0.8, 0.64, 0.5, 0.36, 0.24]
 const SIGN := Vector3(0.0, 3.33, 0.50)
 const CROWN_AT := 2.30        # m, tavandan avizenin çemberine
 
 ## Alevleri ve ışığı koyar.
 var lights: CastleLights
 
+var _velvets: Node3D
+
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var velvet := theme.rug if theme.rug.a > 0.0 else theme.cloth
+	var swag := TreasuryMesh.swag(velvet)
+	var tail := TreasuryMesh.tail(velvet)
+	_hang(layout, swag, tail)
+	EventBus.crew_size_changed.connect(func(_count: int) -> void: _hang(layout, swag, tail), CONNECT_DEFERRED)
 	for spot in seals(layout):
 		add_child(_seal(spot, velvet, theme.emblem))
 	var spots := crowns(layout)
-	add_child(LowPoly.many(TreasuryMesh.swag(velvet), swags(layout)))
 	add_child(LowPoly.many(TreasuryMesh.door_crown(), signs(layout)))
 	add_child(LowPoly.many(TreasuryMesh.crown(velvet, CROWN_AT - TreasuryMesh.TOP), spots))
 	for spot in spots:
@@ -33,6 +40,17 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		for wick in TreasuryMesh.wicks():
 			flames.append(global_transform * spot * wick)
 		lights.add_flames(flames, 0.24)
+
+## Raflar oyuncu sayısına göre yükselip alçalır; kadife her seferinde yeniden asılır.
+func _hang(layout: LevelLayout, swag: ArrayMesh, tail: ArrayMesh) -> void:
+	if _velvets:
+		_velvets.queue_free()
+	_velvets = Node3D.new()
+	add_child(_velvets)
+	var ends: Array[Transform3D] = []
+	_velvets.add_child(LowPoly.many(swag, swags(layout, ends)))
+	if not ends.is_empty():
+		_velvets.add_child(LowPoly.many(tail, ends))
 
 static func rooms(layout: LevelLayout) -> Array[LevelLayout.Room]:
 	return layout.rooms.filter(func(room: LevelLayout.Room) -> bool: return room.id in ROOMS)
@@ -80,9 +98,11 @@ static func signs(layout: LevelLayout) -> Array[Transform3D]:
 			out.append(face.at.translated_local(SIGN))
 	return out
 
-## Kadifelerin yerleri: her duvarın iki köşe arasında kalan boyu eşit bölünür.
-static func swags(layout: LevelLayout) -> Array[Transform3D]:
+## Kadifelerin yerleri: her duvarın iki köşe arasında kalan boyu eşit bölünür. Eşya yüzünden boş kalan yerin solundaki
+## kadifenin sağ ucu `ends` dizisine yazılır; oraya ayrıca bir halka ve sarkan uç asılır.
+static func swags(layout: LevelLayout, ends: Array[Transform3D] = []) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
+	var loot := shown_loot(layout)
 	var walls: Dictionary[Array, CastleWalls.Face] = {}
 	for face in CastleWalls.faces(layout):
 		if face.front and face.front.id in ROOMS and face.key.x == face.front.level:
@@ -98,10 +118,33 @@ static func swags(layout: LevelLayout) -> Array[Transform3D]:
 		var to := at.origin.distance_to(last.origin) + CELL / 2.0 - _corner(walls, last, 1.0)
 		var count := maxi(roundi((to - from) / TreasuryMesh.SPAN), 1)
 		var wide := (to - from) / count
+		var before := false
 		for i in count:
 			var x := from + wide * (i + 0.5)
 			var hung := _hung_at(walls[place].front, at * Vector3(x, 0.0, CELL / 2.0))
-			out.append(at * Transform3D(Basis.from_scale(Vector3(wide / TreasuryMesh.SPAN, hung.y, 1.0)), Vector3(x, hung.x, CORNICE)))
+			var fits := false
+			for tuck in TUCKED:
+				var spot := at * Transform3D(Basis.from_scale(Vector3(wide / TreasuryMesh.SPAN, hung.y * tuck, 1.0)), Vector3(x, hung.x, CORNICE))
+				var room_needed := spot * TreasuryMesh.SWAG
+				if not loot.any(func(box: AABB) -> bool: return box.intersects(room_needed)):
+					out.append(spot)
+					fits = true
+					break
+			if before and not fits:
+				ends.append(out[-1] * Transform3D(Basis.IDENTITY, Vector3(TreasuryMesh.SPAN / 2.0, 0.0, 0.0)))
+			before = fits
+	return out
+
+## Hazine odalarının duvarlarındaki eşyaların ve raflarının şu anki yerleri.
+static func shown_loot(layout: LevelLayout) -> Array[AABB]:
+	var out: Array[AABB] = []
+	for p in layout.points:
+		if p.room not in ROOMS or p.kind not in [LevelMarker.Kind.LOOT, LevelMarker.Kind.TREASURE]:
+			continue
+		var place := Transform3D(Basis(Vector3.UP, deg_to_rad(p.yaw)), p.pos + Vector3.DOWN * LevelMarker.GRIP)
+		out.append(place * LevelKit.bounds(StringName("loot/%s" % p.tag)))
+		if p.piece:
+			out.append(p.piece.box())
 	return out
 
 static func _place_of(at: Transform3D) -> Array:
