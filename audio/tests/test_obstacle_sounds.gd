@@ -87,9 +87,11 @@ func test_tables_name_real_sounds() -> void:
 		check("%s döngüsü var" % cue, SoundBank.LOOPS.has(cue))
 
 func test_wind_warns_then_blows() -> void:
-	await _start(&"wind")
 	var obstacles: ObstacleSounds = sfx.get_parent().get_node("Obstacles")
-	near("uyarı esintiden 2 sn önce", obstacles._warn_in[&"wind"], CastleTuning.WIND_PERIOD - CastleTuning.WIND_TIME - 2.0, 0.2)
+	_obstacle(&"wind", Vector3(2, 0, 0))
+	EventBus.phase_changed.emit(EventBus.Phase.HEIST, _day_of(&"wind"))
+	# Kare beklemeden bakılır; yüklü makinede iki kare çeyrek saniyeyi aşar.
+	near("uyarı esintiden 2 sn önce", obstacles._warn_in[&"wind"], CastleTuning.WIND_PERIOD - CastleTuning.WIND_TIME - 2.0, 0.01)
 	obstacles._process(20.0)
 	check("uyarı ıslığı", _heard(&"wind/warn"))
 	EventBus.castle_cycle_changed.emit(&"wind", true)

@@ -75,13 +75,14 @@ func test_steps_are_heard_when_feet_land() -> void:
 		await _spawn(height)
 		body.move_input = Vector2(0, -1)
 		await frames(420 if height > Tuning.HEIGHT_TALL else 240)
+		var end := Engine.get_physics_frames()
 		count[height] = landed.size()
 		check("%.2f m: %d basış, %d ses" % [height, landed.size(), heard.size()], heard.size() >= 4 and heard.size() <= landed.size())
 		for at in heard:
 			check("%.2f m: ses basışla aynı anda" % height, landed.any(func(l: int) -> bool: return at - l >= 0 and at - l <= LATE))
-		# Sessiz geçen basış ancak bir öncekinin sesine çok yakın olandır; en sondaki henüz çalmamış olabilir.
+		# Sessiz geçen basış ancak bir öncekinin sesine çok yakın olandır; en sondakiler henüz çalmamış olabilir.
 		var unheard := landed.filter(func(l: int) -> bool:
-			return not heard.any(func(at: int) -> bool: return at - l <= LATE and l - at <= Strides.MIN_GAP))
+			return l < end - LATE and not heard.any(func(at: int) -> bool: return at - l <= LATE and l - at <= Strides.MIN_GAP))
 		check("%.2f m: sessiz geçen basış %s" % [height, unheard], unheard.size() <= 1)
 		var busiest := 0
 		for at in heard:
