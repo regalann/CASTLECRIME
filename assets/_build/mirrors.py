@@ -294,14 +294,23 @@ def _bell(p, at, r):
     p.add(orb((r * 0.24, r * 0.10, r * 0.42), (at[0], at[1] - r * 0.95, at[2] - r * 0.38), 7, 4), "black", "matte")
 
 
+def _round_feet(path, r, steps=6):
+    """Kemerli yolun iki alt köşesini yuvarlar: kalın çerçeve köşede kendi üstüne binmesin."""
+    (left, low), (right, _) = path[:2]
+    turns = [HALF * k / steps for k in range(steps + 1)]
+    return [(left + r - r * cos(a), low + r - r * sin(a)) for a in turns] + [(right - r + r * sin(a), low + r - r * cos(a)) for a in turns] + path[2:]
+
+
 def mirror_fun():
     """Oyuncak şatonun lunapark aynası: dalgalı şeker çerçeve, çevresinde ampuller, tepesinde soytarı külahı. Eğri gösterir."""
     p = Piece("mirror_fun", smooth=50)
     n = 96
     base = arched(1.34, 0.110, 1.92, 2.44, 40)
     # Yolu eşit aralıklarla yeniden örnekle, sonra dalgalandır
-    points = [(x, z) for x, z, _ in spread(base, sum(hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(base, base[1:] + base[:1])) / n, 0.0)]
-    ways = [a for _, _, a in spread(base, sum(hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(base, base[1:] + base[:1])) / n, 0.0)]
+    soft = _round_feet(base, 0.22)
+    even = spread(soft, sum(hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(soft, soft[1:] + soft[:1])) / n, 0.0)
+    points = [(x, z) for x, z, _ in even]
+    ways = [a for _, _, a in even]
     m = len(points)
     path = [(x - cos(a + HALF) * 0.020 * cos(2 * pi * 12 * k / m), z - sin(a + HALF) * 0.020 * cos(2 * pi * 12 * k / m)) for k, ((x, z), a) in enumerate(zip(points, ways))]
     _striped(p, path, [(0, 0), (-0.006, 0.030), (0.004, 0.062), (0.030, 0.084), (0.064, 0.088), (0.096, 0.076), (0.116, 0.052), (0.124, 0.030), (0.124, 0)], 4, ("red", "white"))
@@ -475,8 +484,8 @@ def mirror_crew():
 
 
 def loft_box(x, wide, deep, z0, z1):
-    """Pençenin üstündeki yastık."""
-    return loft([[Vector((x + sx * wide / 2 * k, y, z)) for sx, y in ((-1, 0.0), (1, 0.0), (1, -deep * k), (-1, -deep * k))] for z, k in ((z0, 0.92), (z0 + 0.012, 1.0), (z1 - 0.02, 0.96), (z1, 0.80))])
+    """Pençenin üstündeki yastık; arkası çerçeveninkiyle aynı düzlemde değildir."""
+    return loft([[Vector((x + sx * wide / 2 * k, y, z)) for sx, y in ((-1, 0.004), (1, 0.004), (1, -deep * k), (-1, -deep * k))] for z, k in ((z0, 0.92), (z0 + 0.012, 1.0), (z1 - 0.02, 0.96), (z1, 0.80))])
 
 
 CATALOG = {"decor": {"mirror_gilded": mirror_gilded, "mirror_carved": mirror_carved, "mirror_ice": mirror_ice, "mirror_fun": mirror_fun},

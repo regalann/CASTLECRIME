@@ -367,8 +367,8 @@
 | `height_ruler` | Zürafalı boy cetveli | 0,47 x 3,01 x 0,29 | 2144 | 1 |  |
 | `icicles` | Buz sarkıtları, 2 m | 2,00 x 0,93 x 0,25 | 330 |  |  |
 | `mirror_carved` | Meşe oymalı boy aynası | 1,54 x 2,71 x 0,31 | 9338 |  | `mirror_glass` |
-| `mirror_fun` | Lunapark aynası (8.) | 1,48 x 3,03 x 0,25 | 10040 |  | `mirror_glass` |
-| `mirror_gilded` | Altın yaldızlı boy aynası | 1,51 x 2,76 x 0,32 | 10320 |  | `mirror_glass` |
+| `mirror_fun` | Lunapark aynası (8.) | 1,48 x 3,03 x 0,25 | 9892 |  | `mirror_glass` |
+| `mirror_gilded` | Altın yaldızlı boy aynası | 1,51 x 2,76 x 0,33 | 10320 |  | `mirror_glass` |
 | `mirror_ice` | Buz kristalli boy aynası (7.) | 1,55 x 2,95 x 0,34 | 7596 |  | `mirror_glass` |
 | `music_stand` | Nota sehpası | 0,52 x 1,39 x 0,44 | 340 | 2 |  |
 | `pendulum_great` | Büyük sarkaç | 1,03 x 3,47 x 0,40 | 856 |  |  |
