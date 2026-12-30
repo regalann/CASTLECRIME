@@ -127,6 +127,19 @@ func test_walking_creatures_are_heard_step_by_step() -> void:
 		check("%s: 2,4 m yürürken %d adım duyuldu" % [tag, steps.size()], steps.size() >= 3 and steps.size() <= 24)
 		check("%s: adımlar yürüyenin yerinden" % tag, steps.all(func(h: Array) -> bool: return h[1].distance_to(body.global_position) < 3.0))
 
+func test_the_guest_screams_over_the_whole_castle() -> void:
+	await _open(1, NightRules.GUEST)
+	var at := _alive(&"guest")[0].global_position
+	camera.global_position = at + Vector3(70, 0, 0)
+	await frames(2)
+	heard.clear()
+	EventBus.noise_made.emit(at, CastleTuning.GUEST_SCREAM, EventBus.NoiseKind.OBSTACLE, 0)
+	check("çığlık duyuldu", _heard_at(&"portrait/scream", at))
+	var voices := sfx._voices.filter(func(v: AudioStreamPlayer3D) -> bool: return v.playing and v.max_distance >= 100.0)
+	equal("70 m öteden çalıyor", voices.size(), 1)
+	if voices:
+		check("yakında tablodan gür", voices[0].max_db > AudioRules.NEAR_CEILING_DB)
+
 func test_a_flock_on_the_move_does_not_chatter_without_pause() -> void:
 	await _open(CREATURES[&"penguins"])
 	var body: Node3D = _alive(&"penguins")[0]
