@@ -127,7 +127,7 @@ python assets/_build/make_catalog.py
 
 İki parçanın yüzleri aynı düzleme gelmesin, arada en az 3 mm kalsın; yoksa iki renk ekranda kırpışır. `tests/test_flicker.gd` bütün modellerde bunu denetler.
 
-Betikler: `props.py` ortak eşyalar, `characters.py` insanlar, `creatures.py` hayalet, asker ve sandık, `cats.py` kediler, `birds.py` kuşlar, `dragon.py` ejderha, `mouse.py` fare, `pelt.py` hayvan derisi, `castle_*.py` şatoların düzenekleri ve süsleri, `loot.py`, `treasure.py` ve `hoard.py` ganimetler, `gilding.py` onların işçiliği (altın kaplama, taş, boncuk, çıta), `entry_items.py` kapı açan eşyalar, `colliders.py` çarpışma. Üs: `hideout.py` duraklar, `mill.py` değirmen, `game_corner.py` dart ve kart masası, `trophies.py` hatıralar.
+Betikler: `props.py` ortak eşyalar, `characters.py` insanlar, `creatures.py` hayalet, asker ve sandık, `cats.py` kediler, `birds.py` kuşlar, `dragon.py` ejderha, `mouse.py` fare, `pelt.py` hayvan derisi, `castle_*.py` şatoların düzenekleri ve süsleri, `hideaways.py` saklanma yerleri, `gallery.py` vitrinler, gong ve gözleri oynayan tablo, `loot.py`, `treasure.py` ve `hoard.py` ganimetler, `gilding.py` hepsinin işçiliği (altın kaplama, oyma, taş, boncuk, çıta), `entry_items.py` kapı açan eşyalar, `colliders.py` çarpışma. Üs: `hideout.py` duraklar, `mill.py` değirmen, `game_corner.py` dart ve kart masası, `trophies.py` hatıralar.
 
 `treasure_art.py` ganimetin dokusunu (`textures/treasure.png`) boyar: altta altın, gümüş, taş ve kumaş tonları, üstte tablolar, küre, porselen, saat yüzü. Rengi değiştirmek için doku yeter, model yeniden üretilmez. Ganimetin ölçüsü `SIZE` tablosundadır, model her zaman tam o ölçüye getirilir: raflar ve çarpışma kutusu ona göredir, rastgele değiştirme.
 

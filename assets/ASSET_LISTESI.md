@@ -19,7 +19,7 @@
 | `hat_bowler` | Melon şapka | 0,61 x 0,20 x 0,58 | 278 |  |  |
 | `hat_propeller` | Pervaneli şapka | 0,43 x 0,27 x 0,52 | 296 |  | `propeller` |
 | `hat_top` | Silindir şapka | 0,61 x 0,37 x 0,58 | 276 |  |  |
-| `mimic` | Taklit sandık (iskeletli), kapalıyken hide_chest gibi | 1,43 x 1,02 x 0,92 | 1780 |  |  |
+| `mimic` | Taklit sandık (iskeletli), kapalıyken hide_chest gibi | 1,43 x 1,02 x 0,92 | 8108 |  |  |
 | `mouse` |  | 0,11 x 0,17 x 0,18 | 4312 |  | `mouse_arm` |
 | `owner` | Şato sahibi (iskeletli) | 2,02 x 2,25 x 0,68 | 2932 |  |  |
 | `owner_alchemist_castle` | Şato sahibi, simyacı | 2,02 x 2,43 x 0,69 | 2948 |  |  |
@@ -93,10 +93,10 @@
 
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
-| `hide_bed` | Yatak altı (en çok 1,60 m) | 2,14 x 2,38 x 2,52 | 1476 | 11 |  |
-| `hide_chest` | Sandık (en çok 1,30 m) | 1,43 x 1,02 x 0,92 | 1028 | 6 | `chest_lid` |
-| `hide_curtain` | Perde (sınırsız, ayaklar görünür) | 2,65 x 3,12 x 0,39 | 2260 | 1 | `curtain_left`, `curtain_right` |
-| `hide_wardrobe` | Dolap (en çok 2,00 m) | 1,26 x 2,46 x 0,88 | 1352 | 7 | `wardrobe_door_left`, `wardrobe_door_right` |
+| `hide_bed` | Yatak altı (en çok 1,60 m) | 2,14 x 2,38 x 2,52 | 24288 | 11 |  |
+| `hide_chest` | Sandık (en çok 1,30 m) | 1,43 x 1,02 x 0,92 | 7356 | 6 | `chest_lid` |
+| `hide_curtain` | Perde (sınırsız, ayaklar görünür) | 2,65 x 3,12 x 0,39 | 8772 | 1 | `curtain_left`, `curtain_right` |
+| `hide_wardrobe` | Dolap (en çok 2,00 m) | 1,26 x 2,46 x 0,88 | 10818 | 7 | `wardrobe_door_left`, `wardrobe_door_right` |
 
 ## Etkileşim ve süs eşyaları (`props/`)
 
@@ -318,9 +318,9 @@
 | `floor_creaky` | Gıcırdayan zemin, 2 x 2 m (2. ve 3.) | 2,00 x 0,14 x 2,00 | 700 | 1 | `plank_1`, `plank_2`, `plank_3`, `plank_4` |
 | `floor_gold_large` | Altın zemin (10.) | 4,00 x 0,19 x 4,00 | 7564 | 1 |  |
 | `glass_broken` | Kırılmış vitrin camı | 1,67 x 1,30 x 1,87 | 296 |  |  |
-| `glass_case` | Kristal vitrin (5.) | 0,92 x 1,80 x 0,92 | 1032 | 4 | `glass`, `glass_edges` |
-| `glass_case_ice` | Buz vitrin (7.) | 0,92 x 1,80 x 0,92 | 1032 | 4 | `glass`, `glass_edges` |
-| `gong_stand` | Orkestra gongu (5.) | 2,20 x 2,36 x 0,70 | 924 | 4 | `gong` |
+| `glass_case` | Kristal vitrin (5.) | 0,92 x 1,80 x 0,92 | 8710 | 4 | `glass`, `glass_edges` |
+| `glass_case_ice` | Buz vitrin (7.) | 0,92 x 1,80 x 0,92 | 9642 | 4 | `glass`, `glass_edges` |
+| `gong_stand` | Orkestra gongu (5.) | 2,20 x 2,36 x 0,70 | 9408 | 4 | `gong` |
 | `goose_coop` | Kümes (2. şato) | 3,35 x 4,12 x 3,25 | 3248 | 10 | `coop_door`, `coop_latch` |
 | `height_gate` | Boy ölçer kapı (8. ve 10.) | 4,00 x 4,13 x 1,09 | 5196 | 10 | `gate_left`, `gate_right`, `height_bar` |
 | `ice_bridge` | Buz köprü, 4 m (7.) | 2,40 x 1,35 x 4,00 | 480 | 3 |  |
@@ -328,8 +328,8 @@
 | `music_box` | Müzik kutusu (8.) | 2,34 x 2,71 x 1,21 | 3376 | 3 | `crank`, `dancer` |
 | `parrot_cage` | Papağan kafesi (6. ve 9.) | 0,92 x 2,59 x 0,92 | 1654 | 3 |  |
 | `parrot_cover` | Kafesin üstüne atılmış örtü | 1,15 x 1,40 x 1,18 | 656 |  |  |
-| `portrait_drape` | Tablonun üstüne asılmış örtü | 1,73 x 2,04 x 0,33 | 336 |  |  |
-| `portrait_watcher` | Gözleri oynayan tablo (4. ve 9.) | 1,47 x 1,95 x 0,28 | 1880 | 1 | `eye_left`, `eye_right`, `mouth` |
+| `portrait_drape` | Tablonun üstüne asılmış örtü | 1,73 x 2,04 x 0,33 | 2768 |  |  |
+| `portrait_watcher` | Gözleri oynayan tablo (4. ve 9.) | 1,47 x 1,95 x 0,28 | 8718 | 1 | `eye_left`, `eye_right`, `mouth` |
 | `tide_gauge` | Su cetveli (6.) | 0,64 x 2,80 x 0,23 | 1366 | 1 | `marker` |
 | `vent_lever` | Havalandırma ve kolu (9.) | 1,30 x 3,42 x 0,43 | 2046 | 3 | `fan`, `lever` |
 | `voice_door_high` | İnce ses isteyen kapı (5. ve 10.) | 4,00 x 4,00 x 1,00 | 3484 | 7 | `eye_left`, `eye_right`, `mouth`, `voice_door_leaf` |

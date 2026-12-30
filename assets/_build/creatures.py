@@ -6,7 +6,8 @@ Kemiğin Y ekseni kemik boyuncadır, köşe başına en çok dört ağırlık va
 from math import cos, pi, sin
 
 from characters import face, human_bones, limbs, spread
-from props import _v, hide_chest
+from hideaways import hide_chest
+from props import _v
 from shapes import Part, ball, box, chain, cylinder, lathe, ring, skeleton, slab, tube
 
 HALF = pi / 2
@@ -156,6 +157,8 @@ def mimic():
     p = Part("Body")
     for source, bone in zip(hide_chest(), ("Hips", "Lid")):
         base = len(p.verts)
+        p.normals |= {base + i: way for i, way in source.normals.items()}
+        p.sided |= {len(p.faces) + k for k in source.sided}
         slots = []
         for kind in source.mats:
             if kind not in p.mats:
