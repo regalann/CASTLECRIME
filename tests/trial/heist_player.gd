@@ -15,6 +15,7 @@ const SHOVE_RANGE := 1.2      # m
 const CHASE_TIME := 3.0       # sn, şaka yapacağı arkadaşının peşinden bu kadar koşar
 const HIDE_LIMIT := 15.0      # sn, sahip gitmese de saklandığı yerde en çok bu kadar kalır
 const HOLD_FROM := 4.0        # m, uyanık sahip bundan yakınsa nefesini tutar
+const SNEAK_FROM := 8.0       # m, anahtarı çalmaya giden yatağa bu kadar kala çömelir
 const SAFE_FROM := 7.0        # m, sahip bundan uzaktaysa çıkmayı düşünür
 ## Sesli kilidin istediği ses.
 const VOICES: Dictionary[StringName, StringName] = {
@@ -49,6 +50,9 @@ var _random := RandomNumberGenerator.new()
 var _end := 0
 var _chatter: Chatter         # yalnızca --talk ile
 var _heard: Dictionary[int, bool] = {}
+var _thief := 0              # yalnızca --safe ile: anahtarı sahipten çalan
+var _cracker := 0            # kasayı açan dev
+var _sneaks := false         # hedefine yaklaşınca çömelir
 
 ## Asıl oyunu açar; çağırmadan önce bir kare beklenmiş olmalı.
 static func open(tree: SceneTree) -> HeistPlayer:
@@ -116,9 +120,12 @@ func is_open() -> bool:
 
 ## `giant` verilirse önce herkes boyunu ona aktarır. Yoksa host `tall` olana biraz boy verir: yüksek kollara o
 ## yetişir, kalın sesli odur; kısalan host'un sesi de incelir. Süre bundan sonra başlar.
-## mischief: arkadaşlarına ne kadar bulaşacağı, 0-1. talks: oynarken konuşur.
-func play(seconds: float, giant: int, tall: int, mischief: float, talks := false) -> void:
+## mischief: arkadaşlarına ne kadar bulaşacağı, 0-1. talks: oynarken konuşur. robs: `tall` sahibin anahtarını çalıp
+## `giant`a götürür, kasayı o açar.
+func play(seconds: float, giant: int, tall: int, mischief: float, talks := false, robs := false) -> void:
 	playing = true
+	_thief = tall if robs else 0
+	_cracker = giant if robs else 0
 	_mischief = mischief
 	if talks:
 		_open_mouth()
@@ -130,7 +137,9 @@ func play(seconds: float, giant: int, tall: int, mischief: float, talks := false
 	_visited.clear()
 	main.world.set_controls_enabled(false)
 	_end = Time.get_ticks_msec() + int((seconds + POUR_LIMIT) * 1000.0)
-	if giant:
+	if robs:
+		await _pour_into(giant, (_hub().thing(&"safe:0") as WallSafe).marker.needed_height() + 0.1)
+	elif giant:
 		await _pour_into(giant, Net.players.size() * Tuning.HEIGHT_BASE - (Net.players.size() - 1) * Tuning.HEIGHT_MIN)
 	elif Net.is_host() or Net.my_id() == tall:
 		await _pour_into(tall, TALL_ENOUGH)
@@ -195,6 +204,8 @@ func _do_something() -> void:
 	if not _is_free():
 		await _wait(0.5)
 		return
+	if me in [_thief, _cracker] and await _rob(me):
+		return
 	var goal := _pick_goal()
 	await _walk_to(_place_of(goal), goal is VanLoad or goal is HighSwitch)
 	if not (_is_on() and _is_free() and is_instance_valid(goal)):
@@ -210,6 +221,62 @@ func _do_something() -> void:
 		await _use_nearby()
 	if _is_on() and _is_free():
 		await _fool_around()
+
+## Kasa soygununda sıradaki iş. Yapacak bir şeyi yoksa ya da sahip uyanıksa false; o zaman ötekiler gibi oynar.
+func _rob(me: int) -> bool:
+	var hub := _hub()
+	var safe := hub.thing(&"safe:0") as WallSafe
+	var gold := safe.gold()
+	var key := hub.items.item(ItemWorld.OWNER_KEY)
+	var goal: Interactable
+	if _owner_distance() < INF:
+		return false
+	if me == _thief and key.holder == me:
+		await _walk_to(main.world.players.bodies[_cracker].global_position, true, GIVE_RANGE)
+		if _is_on() and _is_free():
+			hub.request_select(me, key.slot)
+			await _wait(0.3)
+			hub.request_drop(me)
+			await _wait(1.0)
+		return true
+	if me == _thief and key.state == GameItem.State.RESTING or me == _cracker and key.state == GameItem.State.LOOSE:
+		goal = hub.thing(StringName("item:%d" % key.item_id))
+	elif me == _thief:
+		return false
+	elif key.holder == me:
+		goal = safe
+	elif gold.holder == me:
+		goal = hub.thing(&"van:0")
+	elif safe.state == WallSafe.OPEN and gold.is_free():
+		goal = hub.thing(StringName("item:%d" % gold.item_id))
+	elif safe.state == WallSafe.SHUT:   # kasanın önünde hırsızı bekler; dev gezerse sahibi uyandırır
+		if InteractRules.flat_distance(_body().global_position, safe.grip()) > GIVE_RANGE:
+			await _walk_to(safe.grip(), true)
+		await _wait(0.5)
+		return true
+	else:
+		return false
+	_sneaks = me == _thief
+	await _walk_to(_beside(key.global_position) if _sneaks else _place_of(goal), true)
+	_sneaks = false
+	if not (_is_on() and _is_free() and await _use(goal)):
+		await _wait(0.5)
+	return true
+
+## Yatakla duvar arasındaki anahtara uzanılacak yer: çevresinde, yolun en yakınına vardığı nokta.
+func _beside(at: Vector3) -> Vector3:
+	var body := _body()
+	var map := body.get_world_3d().navigation_map
+	var best := at
+	var nearest := INF
+	for i in 12:
+		var spot := at + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 12.0)
+		var path := NavigationServer3D.map_get_path(map, body.global_position, spot, true)
+		var left := InteractRules.flat_distance(path[-1], spot) if path else INF
+		if left < nearest:
+			nearest = left
+			best = spot
+	return best
 
 ## Tutsak arkadaş, sahip uyanıksa saklanacak yer, yüklü cep, boy vereceği arkadaş, bir canlı; çoğu zaman da
 ## şatodaki şeylerden biri. Az bulunan türler de denensin diye önce tür seçilir, sonra daha önce gitmediği
@@ -413,6 +480,8 @@ func _face(way: Vector3) -> void:
 func _walk_to(goal: Vector3, upright := false, near := CORNER) -> void:
 	var body := _body()
 	var path := NavigationServer3D.map_get_path(body.get_world_3d().navigation_map, body.global_position, goal, true)
+	if _sneaks:   # yol mobilyadan yarım metre uzakta biter
+		path.append(goal)
 	body.wants_run = _chance(0.4)
 	body.wants_crouch = not (upright or body.wants_run) and _chance(0.3)
 	var limit := Time.get_ticks_msec() + WALK_LIMIT * 1000.0
@@ -427,6 +496,9 @@ func _walk_to(goal: Vector3, upright := false, near := CORNER) -> void:
 			corner += 1
 			continue
 		_face(way)
+		if _sneaks:
+			body.wants_run = false
+			body.wants_crouch = body.global_position.distance_to(goal) < SNEAK_FROM
 		body.move_input = Vector2(0, -1)
 		await get_tree().physics_frame
 		since += get_physics_process_delta_time()
