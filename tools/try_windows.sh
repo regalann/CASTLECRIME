@@ -107,6 +107,7 @@ play() {
 # menu_up <oyuncu>: ana menü gelene kadar bekler. Açılış resminde de mum titrer ama ad levhası yoktur.
 menu_up() {
 	for _ in {1..90}; do
+		kill -0 "${game[$1]}" 2>/dev/null || { echo "BOZUK   ${1^} oynarken oyun kapandı: $out/$1.log"; exit 1; }
 		(($(light "$1" 220:20:530:310) > 150)) && break
 		sleep 1
 	done
@@ -198,8 +199,11 @@ setup
 start_sound
 ada_exe=${1:-$root/build/windows/CASTLECRIME/CASTLECRIME.exe}
 bora_exe=${2:-$ada_exe}
-if [[ ${FIRST_RUN:-} ]]; then
+# Ekran kartsız Vulkan gölgelendiricileri bu işlemciye göre derleyip saklar; başka bir makinede oyun onlarla çöker.
+cpu=$(grep -m1 ^flags /proc/cpuinfo | sha256sum)
+if [[ ${FIRST_RUN:-} || $cpu != "$(cat "$cache/cpu" 2>/dev/null)" ]]; then
 	rm -rf "$cache"/*/.cache/mesa_shader_cache* "$cache"/*/prefix/drive_c/users/*/AppData/Roaming/Godot
+	echo "$cpu" >"$cache/cpu"
 fi
 play bora "$bora_exe" 'volumes={&"Master": 0.0}'
 play ada "$ada_exe" $'mic=2\nvolumes={&"Music": 0.0, &"Effects": 0.0}'
@@ -250,8 +254,11 @@ import socket, time
 s = socket.socket(socket.AF_UNIX); s.connect('$work/cli'); s.sendall(b'kill-source-output $id\n'); time.sleep(0.2)"
 	done
 	sleep 1.5 # yoldaki son hece bitsin
-	back=$(heard 12)
-	[[ -n $back ]] && ok=0 || ok=1
+	# Oyun kopan mikrofonu kendi saatiyle üç saniye sonra yeniden açar; yavaş çizilirken o saat de yavaştır.
+	for _ in {1..6}; do
+		back=$(heard 10)
+		[[ -n $back ]] && ok=0 && break || ok=1
+	done
 	check "Mikrofonu kopan Bora yeniden duyuluyor" $ok
 	leave bora
 	until_log ada "Bora çıktı" 20 && ok=0 || ok=1
