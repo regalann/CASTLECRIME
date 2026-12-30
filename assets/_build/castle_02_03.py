@@ -129,37 +129,6 @@ def floor_creaky():
     return [p] + finish(creaky_planks(), floor=False, reach=0.10)
 
 
-def corn():
-    p = Part("corn")
-    p.add(lathe([(0, 0), (0.026, 0.015), (0.032, 0.06), (0.026, 0.14), (0.012, 0.185), (0, 0.19)], 9), "yellow")
-    for i in range(3):
-        a = 2 * pi * i / 3
-        p.add(slab([(-0.024, 0), (0.024, 0), (0.031, 0.05), (0, 0.13), (-0.031, 0.05)], 0.006, (sin(a) * 0.026, -cos(a) * 0.026, -0.002), (0.10, 0, a)), "green")
-    return [p]
-
-
-def corn_sack():
-    p = Part("corn_sack")
-    p.add(lathe([(0.13, 0), (0.19, 0.04), (0.205, 0.17), (0.18, 0.31), (0.165, 0.36), (0.19, 0.40), (0.165, 0.40), (0.15, 0.34)], 10), "cream")
-    p.add(ball((0.15, 0.15, 0.07), (0, 0, 0.36), 10, 5), "yellow")
-    p.add(slab([(-0.03, -0.07), (0.03, -0.07), (0.045, 0.0), (0, 0.10), (-0.045, 0.0)], 0.02, (0, -0.203, 0.18)), "gold")
-    for s in (1, -1):
-        p.add(slab([(0, -0.08), (s * 0.055, -0.03), (s * 0.05, 0.04), (s * 0.012, -0.02)][::s], 0.026, (0, -0.205, 0.18)), "green")
-    return [p]
-
-
-def corn_scattered():
-    """Yere serpilmiş mısır, kazların toplanacağı yer."""
-    p = Part("corn_scattered")
-    rng = random.Random(9)
-    p.add(lathe([(0.30, 0.0), (0.18, 0.035), (0, 0.055)], 11, squash=(1, 0.8)), "gold", shade=(-0.03, 0.05))
-    for _ in range(46):
-        a, r = rng.uniform(0, 2 * pi), 0.62 * rng.random() ** 0.6
-        z = max(0.0, 0.05 - r * 0.17)
-        p.add(box((0.032, 0.026, 0.022), (cos(a) * r, sin(a) * r, z + 0.012), 0.006, (0, 0, rng.uniform(0, pi))), "yellow")
-    return [p]
-
-
 # --- 3. şato: Saat Kulesi ---
 
 def clock_face_large():
@@ -248,7 +217,6 @@ def clockwork_box():
 CATALOG = {
     "obstacles": {
         "goose_coop": goose_coop, "floor_creaky": floor_creaky,
-        
     },
     "decor": {
         "fence": fence, "hay_bale": hay_bale, "scarecrow": scarecrow, "trough": trough,
@@ -257,5 +225,4 @@ CATALOG = {
         "gear_medium": lambda: gear("gear_medium", 15, 0.60, 0.12, 0.18, "steel", 5),
         "gear_small": lambda: gear("gear_small", 9, 0.34, 0.12, 0.18, "bronze", 4),
     },
-    "props": {"corn": corn, "corn_sack": corn_sack, "corn_scattered": corn_scattered},
 }

@@ -201,29 +201,6 @@ def alembic():
     return [p]
 
 
-def cloth_wet():
-    """Sise karşı yüze takılan ıslak bez; Head kemiğinde ağzı örter. Başlangıç noktası arkasının ortasıdır."""
-    p = Part("cloth_wet", smooth=60)
-    p.add(tube([(sin(a) * 0.205, -cos(a) * 0.195 + 0.0, 0) for a in (-1.9, -1.3, -0.7, 0, 0.7, 1.3, 1.9)], [0.03, 0.05, 0.075, 0.085, 0.075, 0.05, 0.03], 8, 0.3), "blue")
-    p.add(slab([(-0.12, 0), (0.12, 0), (0.04, -0.15), (-0.04, -0.15)], 0.03, (0, -0.20, -0.04), (-0.08, 0, 0)), "blue")
-    for x, z in ((-0.06, -0.22), (0.05, -0.25), (0.0, -0.31)):
-        p.add(lathe([(0, -0.02), (0.016, 0), (0, 0.045)], 6, (x, -0.20, z)), "glass", "gem", flat=True)
-    return [p]
-
-
-def cloth_bucket():
-    """Islak bezlerin alındığı kova."""
-    p = Part("cloth_bucket")
-    p.add(lathe([(0.19, 0), (0.24, 0.32), (0.225, 0.32), (0.21, 0.26), (0, 0.26)], 12), "wood_light")
-    for z, r in ((0.06, 0.203), (0.26, 0.234)):
-        p.add(ring(r, 0.012, (0, 0, z), 14), "iron", "metal")
-    p.add(cylinder(0.213, 0.01, (0, 0, 0.268), 12), "blue", "gem", flat=True)
-    for x, y, a in ((0.20, -0.06, 0.2), (-0.17, -0.13, 1.1), (-0.05, 0.21, -1.4)):
-        p.add(box((0.13, 0.03, 0.17), (x * 1.13, y * 1.13, 0.26), 0.012, (0, 0, a + HALF)), "blue")
-        p.add(box((0.13, 0.09, 0.03), (x * 0.95, y * 0.95, 0.332), 0.012, (0, 0, a + HALF)), "blue")
-    return [p]
-
-
 # --- 10. şato: Ejderha Şatosu ---
 
 def coins(p, rng, count, place, size=0.075):
@@ -307,7 +284,7 @@ CATALOG = {
         "gold_pile_large": lambda: gold_pile("gold_pile_large", 2.0, 1.15, 210, 22),
     },
     "props": {
-        "toy_trumpet": toy_trumpet, "cloth_wet": cloth_wet, "cloth_bucket": cloth_bucket,
+        "toy_trumpet": toy_trumpet,
         "potion_red": lambda: potion("potion_red", "round", "red"),
         "potion_green": lambda: potion("potion_green", "cone", "green"),
         "potion_purple": lambda: potion("potion_purple", "tall", "purple"),

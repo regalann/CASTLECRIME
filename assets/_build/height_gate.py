@@ -380,7 +380,21 @@ def _height_bar():
         pole.add(placed(turned([(0.0335, 0.0), (0.041, 0.010), (0.041, 0.022), (0.034, 0.032)], 14, rot=(0, -s * HALF, 0)), (s * (x - 0.050), y, 0.0335)), "gold", lift=0.10)
         pole.add(orb(0.026, (s * (x + 0.060), y, 0.034), 12, 7), "red", "glaze", lift=0.12)
     _twisted(pole, (-x + 0.075, y, 0.0335), (x - 0.075, y, 0.0335), 0.0315, lift=0.10)
-    return [bar, pole] + _owl((0, y, 0.064))
+    return [bar, pole, _bar_tag(y)] + _owl((0, y, 0.064))
+
+
+def _bar_tag(y):
+    """Baykuşun yanında, çubuğa dikili küçük levha: boyu kod yazar. Çubukla birlikte kalkar."""
+    x, z, out = -0.520, 0.172, -y
+    tag = Piece("bar_tag", (x, y, z), smooth=46, parent="bar_pole")
+    for s in (1, -1):
+        tag.add(turned([(0.0085, 0.058), (0.0085, 0.100)], 9, (x + s * 0.130, y, 0)), "gold", lift=0.04)
+        tag.add(band([(0.0335, -0.015), (0.0395, -0.013), (0.0395, 0.013), (0.0335, 0.015)], 16, (x + s * 0.130, y, 0.0335), (0, HALF, 0)), "gold", lift=0.08)
+    plate = _round((x, z), 0.430, 0.172, 0.050)
+    tag.add(slab(inset(plate, 0.004), 0.026, (0, y, 0)), "red", "glaze", lift=0.0)
+    tag.add(swept(plate, [(0.0, out - 0.020), (0.0, out + 0.018), (0.006, out + 0.026), (0.014, out + 0.026), (0.020, out + 0.018), (0.020, out + 0.010)]), "gold", lift=0.12)
+    tag.add(_pillow(inset(plate, 0.016), y - 0.012, 0.006, 0.002), "blue_dark", "glaze", tones=lambda v, t, way: 0.30)
+    return tag
 
 
 # --- Çerçeve ---

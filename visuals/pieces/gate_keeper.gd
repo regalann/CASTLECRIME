@@ -7,6 +7,7 @@ extends WatchingEyes
 const BAR := "height_bar"
 const HEAD := Vector2(1.15, 0.50)    # rad, başın yana ve yukarı en çok dönüşü
 const HEAD_FOLLOW := 5.0             # 1/sn
+const TAG_AHEAD := 0.022              # m, yazının levhanın önünde durduğu yer
 const UP := 2.58                     # m, kapı açıkken çubuğun yüksekliği; baykuş tabelaya değmez
 const LIFT_TIME := 0.7               # sn, çubuğun kalkması ve inmesi
 const FLAP := 5.5                    # 1/sn, kanat çırpması
@@ -43,9 +44,24 @@ static func fit(gate: HeightGate) -> GateKeeper:
 	keeper._watch(bar.find_child("keeper_head", true, false))
 	var moving: Array[Node3D] = [keeper._pole, keeper._body, keeper._face]
 	moving.append_array(keeper._wings.values())
+	var tag: Node3D = bar.find_child("bar_tag", true, false)
+	tag.add_child(_number(gate.wanted))
+	moving.append(tag)
 	_no_shadow(moving)
 	bar.add_child(keeper)
 	return keeper
+
+## İstenen boy çubuğun üstünde de yazar: kapının ortasına bakan, tepedeki tabelayı görmeden okur.
+static func _number(wanted: float) -> Label3D:
+	var text := Label3D.new()
+	text.text = ("%.2f m" % wanted).replace(".", ",")
+	text.font_size = 96
+	text.pixel_size = 0.00128
+	text.position = Vector3(0.0, 0.0, TAG_AHEAD)
+	text.modulate = Color(1.0, 0.93, 0.72)
+	text.outline_modulate = Color(0.2, 0.1, 0.05)
+	text.outline_size = 24
+	return text
 
 func _act(delta: float, state: int) -> void:
 	_since = _since + delta if state == _state else 0.0
