@@ -39,12 +39,14 @@ func _open(day := 1) -> void:
 	key = hub.items.item(ItemWorld.OWNER_KEY)
 	safe = hub.thing(SAFE)
 	await frames(5)
+	await process_frames(2)   # anahtar yerini çizim karesinde alır
 
 func _tick(seconds: float) -> void:
 	for i in ceili(seconds * 60.0):
 		creatures.tick(1.0 / 60.0)
 		if i % 4 == 0:
 			await frames(1)
+	await process_frames(2)
 
 func _offer() -> InteractOffer:
 	return stage.offer_for(me, stage.key_of(key))
@@ -109,7 +111,7 @@ func test_key_is_stolen_behind_his_back() -> void:
 		if i % 28 == 0:
 			EventBus.noise_made.emit(me.global_position, Tuning.STEP_WALK, EventBus.NoiseKind.STEP, 1)
 		if i % 4 == 0:
-			await frames(1)
+			await process_frames(1)
 			var o := _offer()
 			held = held + 4.0 / 60.0 if o and o.action == InteractOffer.STEAL else 0.0
 		if held >= InteractTuning.STEAL_TIME:
