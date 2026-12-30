@@ -130,5 +130,8 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | PR 245 | 1. ve 8. şatonun bütün odalarına asıl oyunda resimle bakmak | Duvar kaplamaları düzgün; yazılımla çizimde kare süresi %7 uzadı |
 | 29 Aralık | PR 247 + 246 | Otuz ayrı gecede on şatonun ganimeti (`test_every_night_can_be_played`, başka sayılarla) | 4,7 milyon kontrol, 0 hata: hepsine yetişiliyor, duvara ve mobilyaya giren yok |
 | 29 Aralık | PR 247 + 246 | Seçilmiş gecelerle: elektrik kesintisi `1 --time=110 --rejoin --bad-net`, yavru kediler `4 --time=75 --talk --rejoin`, misafir `3 --time=75 --talk --hideout --pranks`; ayrıca `--keys` | 0 bozuk. Beşi de, çıkıp dönen de aynı geceyi, aynı gözdeyi ve raflarda aynı eşyaları gördü; deneme artık bunları da karşılaştırır |
+| 29 Aralık | PR 248 | 1. şatonun dokuz odasına asıl oyunda resimle bakmak | Süsler düzgün duruyor |
+| 30 Aralık | PR 249 + 250 + 252 + 253 | On büyüyen şatonun hepsi, `--time=60 --players=5 --rejoin`; `10 --players=5 --talk --pranks --giant --bad-net --time=75`; `--keys` | 0 bozuk; tuşlarla 74 iş, 0 sorun. 10. şatoda beş kişi konuşurken odayı kuran 1,09 Mbit/sn yükledi, en yoğun saniyede 2,05 |
+| 30 Aralık | PR 249 + 250 + 252 + 253 | Büyüyen on şatonun otuz ayrı gecedeki ganimeti (`test_every_night_can_be_played`, başka sayılarla) | 10,4 milyon kontrol, 0 hata |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, gerçek bir ev modemi, gerçek Steam, gerçek ekran kartı.
