@@ -149,7 +149,7 @@ Linux'ta sanal mikrofon ve gerçek ses sürücüsüyle, ağ olmadan: ağızdan k
 
 Godot'nun Windows sürümü Wine'da, sanal mikrofonla denendi: mikrofon açılıyor (WASAPI, 48 kHz), bağlantısı koparılınca üç saniyede geri geliyor.
 
-`session_tests.tscn` ağ dahil ölçer (ses sürücüsünün gecikmesi hariç): düz ağda 60-130 ms, kötü ağda 150-250 ms, kesinti en çok %4. Konuşma, dinleyen hazır olunca başlar. Makinenin takıldığı süre gecikmeden ve kesintiden düşülür.
+`session_tests.tscn` ağ dahil ölçer (ses sürücüsünün gecikmesi hariç): düz ağda çoğunlukla 70-110 ms, kötü ağda 130-230 ms, kesinti en çok %4. Konuşma, dinleyen hazır olunca başlar. Makinenin takıldığı süre gecikmeden ve kesintiden düşülür.
 
 ## Bilinen sınırlar
 

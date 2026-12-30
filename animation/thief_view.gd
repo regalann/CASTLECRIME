@@ -23,7 +23,6 @@ const REACH_TIME := 0.55       # sn, uzanıp geri çekme; ortasında el en uzakt
 const SLIDE_TIME := 0.32       # sn, saklanma yerine atlaması ve çıkması
 const SLIDE_FAR := 3.5         # m, bundan uzağa (zindana) atlanmaz
 const GRIP_TIME := 0.15        # sn, elin eşyanın yerine gelmesi ve bırakınca inmesi
-const GRIP := 0.12             # m, küçük eşya tabanından en çok bu kadar yukarıdan tutulur
 const LAUGH_AFTER := 0.45      # sn, şakayı yapan arkadaşının hâlini görüp güler
 const JOLT := Vector2(26.0, 14.0)  # derece, itilen ya da vurulan gövdenin yatması: bel ve göğüs toplamı, kalça
 const NOSE := Vector3(0.0, 0.165, 0.245)      # burnun ucu ve alın, Head kemiğine göre (başın katı 1 iken)
@@ -70,6 +69,7 @@ var _reach_left := 0.0
 var _carry_box := Vector3.ZERO  # taşınan eşyanın ölçüsü, sıfırsa taşımıyor
 var _held_frames := 0          # hold_item bu kadar kare daha çağrılmazsa el boşalmıştır
 var _held_small := false
+var _holding := HandGrip.new()  # küçük eşyanın tutuluşu
 var _grip := 0.0               # sağ el küçük eşyayı ne kadar tutuyor
 var _taking := false           # eşya henüz raftan ele geliyor
 var _taken_from := Transform3D.IDENTITY
@@ -302,23 +302,22 @@ func reach_to(point: Vector3) -> void:
 
 ## Eşya eldeyken her karede, görüntü yerini aldıktan sonra çağrılır; eşyanın duracağı yeri (tabanının ortası) verir.
 ## Çağrı kesilince kollar iner. Kendi gözünden bakan oyuncuda eşya seen_at'ta kalır, eller oraya gider.
-func hold_item(item_size: Vector3, large: bool, seen_at: Transform3D) -> Transform3D:
+## grip: küçük eşyanın elde görünen büyüklüğüyle tutuluşu.
+func hold_item(item_size: Vector3, large: bool, seen_at: Transform3D, grip: HandGrip = null) -> Transform3D:
 	_held_frames = 2
 	if large:
 		start_carry(item_size)
 	else:
 		stop_carry()
 		clips.hold(&"hold")
+		_holding = grip if grip else HandGrip.new()
 	_held_small = not large
 	if _first_person:
 		_held_seen = get_viewport().get_camera_3d().global_transform.affine_inverse() * seen_at
 		return seen_at
-	var facing := global_transform.basis.orthonormalized()
-	var at := carry_anchor.global_position - Vector3.UP * item_size.y * 0.5
+	var held := Transform3D(global_transform.basis.orthonormalized(), carry_anchor.global_position - Vector3.UP * item_size.y * 0.5)
 	if not large:
-		at = global_transform * _palm() + facing.z * maxf(item_size.z * 0.5 - 0.05, 0.0) \
-				- Vector3.UP * minf(item_size.y * 0.5, GRIP)
-	var held := Transform3D(facing, at)
+		held = _gripping() * _holding.at.affine_inverse()
 	if _taken_size == Vector3.ZERO:
 		_taken_size = item_size
 	if _taking and _taken_size == item_size and _reach_left > 0.0:
@@ -350,6 +349,14 @@ func _empty_hands() -> void:
 	clips.release(&"hold")
 	stop_carry()
 
+## Sağ elin küçük eşyayı tuttuğu yer, dünyada.
+func gripping_at() -> Vector3:
+	return _gripping().origin
+
+func _gripping() -> Transform3D:
+	var hand := Transform3D(Basis(rig.turn[HumanRig.R_HAND]), rig.at[HumanRig.R_HAND])
+	return global_transform.orthonormalized() * hand * _holding.in_hand(girth)
+
 ## Büyük eşyayı kucaklar. box: eşyanın ölçüsü (m); carry_anchor eşyanın ortasının yeridir.
 func start_carry(box: Vector3) -> void:
 	_carry_box = box
@@ -361,10 +368,6 @@ func stop_carry() -> void:
 		return
 	_carry_box = Vector3.ZERO
 	clips.release(&"carry")
-
-## Sağ avucun ortası, model uzayında.
-func _palm() -> Vector3:
-	return rig.at[HumanRig.R_HAND] + rig.turn[HumanRig.R_HAND] * (Vector3.LEFT * PALM * 0.8 * girth)
 
 # --- Olaylar ---
 
@@ -860,9 +863,7 @@ func _send_wrist(side: int, point: Vector3, part: Vector3, weight: float) -> voi
 
 func _see_emote(weight: float) -> void:
 	var camera := get_viewport().get_camera_3d().global_transform
-	# Kameranın önü -Z'dir, modelin önü +Z.
-	var looking := global_transform.basis.inverse() * camera.basis * Basis(Vector3.UP, PI)
-	rig.palm_frame = looking.get_rotation_quaternion()
+	rig.palm_frame = _looking(camera)
 	for side in 2:
 		var seen := pose[HumanPose.L_SEEN + side] * Vector3(1.0 - 2.0 * side, 1.0, 1.0) * girth
 		rig.hand_goal[side] = global_transform.affine_inverse() * (camera * (Basis(Vector3.UP, PI) * seen))
@@ -995,7 +996,9 @@ func _stoop_to(point: Vector3, reach: float) -> float:
 func _after_clips() -> void:
 	_jolt_pose()
 	if _grip > 0.0:
-		HumanPose.put_fingers(pose, 1, HumanPose.GRIP, _grip)
+		HumanPose.put_fingers(pose, 1, _holding.fingers(girth), _grip)
+		pose[HumanPose.R_PALM] = _holding.palm(_held_frame())
+		pose[HumanPose.R_LITTLE].z = _grip
 	if _first_person and clips.weight_of(_emote) > 0.0:
 		_stand_straight(clips.weight_of(_emote))
 	if _emote.begins_with("loser") and not _first_person:
@@ -1065,12 +1068,23 @@ func _reach_partner() -> void:
 
 ## Küçük eşya sağ elde, göğsün önünde durur; yürürken kolla birlikte sallanmaz.
 func _hold_small() -> void:
-	var wrist := rig.shoulders() + Vector3(-0.17 * girth, -0.45 * rig.arm_length, 0.60 * rig.arm_length)
+	var weight := smoothstep(0.0, 1.0, _grip)
+	rig.hand_goal[1] = rig.shoulders() + Vector3(-0.17 * girth, -0.45 * rig.arm_length, 0.60 * rig.arm_length)
 	if _first_person:
-		var seen := get_viewport().get_camera_3d().global_transform * _held_seen
-		wrist = global_transform.affine_inverse() * seen.origin - Vector3(0.0, 0.07 * view_scale(), PALM * girth)
-	rig.hand_goal[1] = wrist
-	rig.hand_goal_weight[1] = smoothstep(0.0, 1.0, _grip)
+		var camera := get_viewport().get_camera_3d().global_transform
+		var seen := global_transform.affine_inverse() * camera * _holding.held_at(_held_seen)
+		rig.palm_frame = _looking(camera)
+		rig.hand_goal[1] = seen * _holding.in_hand(girth).affine_inverse().origin
+		rig.arm_shift[1] = _lend_arm(1, global_transform.basis.inverse() * -camera.basis.y) * weight
+	rig.hand_goal_weight[1] = weight
+
+## Tutulan yerin yönü, PALM açılarının ekseninde (`HumanRig.palm_frame`).
+func _held_frame() -> Basis:
+	return (Basis(Vector3.UP, PI) * _holding.held_at(_held_seen).basis).orthonormalized() if _first_person else _holding.worn()
+
+## Kameranın baktığı yöne dönük eksenler, model uzayında. Kameranın önü -Z'dir, modelin önü +Z.
+func _looking(camera: Transform3D) -> Quaternion:
+	return (global_transform.basis.inverse() * camera.basis * Basis(Vector3.UP, PI)).get_rotation_quaternion()
 
 func _hold_box() -> void:
 	var middle := rig.at[HumanRig.CHEST] + Vector3(0.0, -0.10 * rig.leg_length, 0.24 * girth + _carry_box.z * 0.5)

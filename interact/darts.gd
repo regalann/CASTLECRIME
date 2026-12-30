@@ -24,6 +24,7 @@ const HIT_STUN := 1.2         # sn, önüne geçen arkadaşın kafasına gelirse
 const SIZE := Vector3(0.03, 0.03, 0.2)
 const HELD_AT := Vector3(0.2, -0.17, -0.5)     # kendi gözünden elinin yeri
 const GRIP := Vector3(0.0, 0.045, -0.16)      # okun ucu, tutan parmakların önünde
+const BARREL := Vector3(0.0, 0.045, 0.075)    # parmak uçlarının tuttuğu yer, elin önü +Z iken
 const STUCK_SIZE := 2.0      # tahtadaki ok çizgiden görünsün diye uçarken bu kadar büyür
 const DROOP := deg_to_rad(15.0)   # saplanınca kuyruğu sarkar, yandan görünür
 const QUIVER := deg_to_rad(10.0)  # ve kısa bir an titrer
@@ -245,8 +246,9 @@ func _hold_dart() -> void:
 	if camera:
 		seen = camera.global_transform.translated_local(HELD_AT * (view.view_scale() if view else 1.0))
 	if view:
-		var at := view.hold_item(SIZE, false, Transform3D(seen.basis.rotated(seen.basis.y.normalized(), PI), seen.origin))
-		seen = seen if camera else Transform3D(at.basis.rotated(at.basis.y.normalized(), PI), at.origin + Vector3.UP * SIZE.y)
+		var pinched := HandGrip.new(HandGrip.Kind.TIPS, Transform3D(Basis(Vector3.LEFT, PI * 0.5), BARREL))
+		var at := view.hold_item(SIZE, false, Transform3D(seen.basis.rotated(seen.basis.y.normalized(), PI), seen.origin), pinched)
+		seen = Transform3D(at.basis.rotated(at.basis.y.normalized(), PI), at.origin)
 	_held.global_transform = seen.translated_local(GRIP)
 
 # --- Görünüş ---

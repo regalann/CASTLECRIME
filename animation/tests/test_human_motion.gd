@@ -273,8 +273,9 @@ func test_small_item_stays_in_hand() -> void:
 		for i in 40:
 			await get_tree().process_frame
 			at = view.hold_item(BOTTLE, false, Transform3D.IDENTITY)
-		var gap := _bone(view, HumanRig.R_HAND).distance_to(at.origin + Vector3.UP * 0.12)
-		check("%.2f m: el eşyadan %.2f m uzakta" % [height, gap], gap < 0.16 * view.girth + 0.05)
+		var gap := _bone(view, HumanRig.R_HAND).distance_to(at.origin)
+		check("%.2f m: el eşyanın tabanından %.2f m uzakta" % [height, gap], gap < 0.12 * view.girth)
+		check("%.2f m: eşya avucunda dik durmuyor" % height, at.basis.y.y > 0.97)
 		check("%.2f m: eşya yere battı" % height, at.origin.y > 0.0)
 		check("%.2f m: eşya arkada kaldı" % height, (body.global_transform.affine_inverse() * at.origin).z < 0.0)
 		for i in 5:
@@ -348,6 +349,36 @@ func test_own_hand_reaches_item() -> void:
 		var gap := _bone(view, HumanRig.R_HAND).distance_to(seen.origin)
 		check("%.2f m: el eşyaya %.2f m kala durdu" % [height, gap], gap < 0.2 * view.girth + 0.04)
 		body.free()
+
+## Sapından tutulan eşya her boyda yumruğun içindedir: dışarıdan da, tutanın kendi gözünden de.
+func test_handle_stays_in_the_fist() -> void:
+	const SCEPTER := Vector3(0.13, 0.69, 0.13)
+	var grip := HandGrip.new(HandGrip.Kind.FIST, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.12, 0.0)), 0.013, 0.0, 0.12)
+	for height in HEIGHTS:
+		for own: bool in [false, true]:
+			var body := _thief(height)
+			var view := _view(body)
+			var camera := Camera3D.new()
+			if own:
+				body.add_child(camera)
+				camera.position.y = body.eye_height()
+				camera.make_current()
+			var at := Transform3D.IDENTITY
+			for i in 40:
+				await get_tree().process_frame
+				if own:
+					camera.position.y = body.eye_height()
+				var near := view.view_scale()
+				at = view.hold_item(SCEPTER, false, camera.global_transform * grip.scaled(near).seen(near) if own else Transform3D.IDENTITY, grip.scaled(near) if own else grip)
+			var held := at * (grip.at.origin * (view.view_scale() if own else 1.0))
+			var gap := view.gripping_at().distance_to(held)
+			var who := "%.2f m, %s" % [height, "kendi gözünden" if own else "dışarıdan"]
+			check("%s: sap yumruktan %.3f m uzakta" % [who, gap], gap < 0.02 * view.girth)
+			var thumb := view.global_basis.orthonormalized() * (Basis(view.rig.turn[HumanRig.R_HAND]) * Vector3.BACK)
+			check("%s: yumruk sapı çaprazlama tutuyor" % who, thumb.angle_to(at.basis.y) < deg_to_rad(8.0))
+			body.free()
+			if not own:
+				camera.free()
 
 func test_receives_until_last_giver_stops() -> void:
 	var taker := _thief(1.5)
