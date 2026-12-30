@@ -12,7 +12,7 @@ from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 import shapes
-from shapes import Part, _skin, ball, box, cylinder, slab  # noqa: F401  (modeller buradan alır)
+from shapes import Part, _skin, ball, box, cylinder, loft, slab  # noqa: F401  (modeller buradan alır)
 from treasure_art import art_uv, ramp_uv
 
 HALF = pi / 2
@@ -28,14 +28,15 @@ class Piece(Part):
         self.tones = []  # yüz başına (renk, kaydırma, yüz tonları ya da None, cila); resimli yüzde None
 
     def add(self, shape, color, kind="gilt", lift=0.0, tones=None):
-        """lift: parçanın tümü ne kadar açık (+) ya da koyu (-). tones: yüz başına sabit ton (taşların yüzeyleri)."""
+        """lift: parçanın tümü ne kadar açık (+) ya da koyu (-). tones: yüz başına sabit ton (taşların yüzeyleri) ya da
+        (köşe, bulunan ton, köşenin yönü) -> ton: kuytusu lekelenmesin istenen geniş sac, krom, dönen tekerlek."""
         faces = shape[1]
-        if tones:
+        if tones and not callable(tones):
             self.sided |= set(range(len(self.faces), len(self.faces) + len(faces)))
         self._put(shape)
         for k, f in enumerate(faces):
             self.uvs += [(0.0, 0.0)] * len(f)
-            self.tones.append((color, lift, tones[k] if tones else None, kind))
+            self.tones.append((color, lift, tones if callable(tones) else tones[k] if tones else None, kind))
         return self
 
     def draw(self, shape, art, place):
@@ -135,10 +136,11 @@ def _tone(p, tree, low, high, reach, floor):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.normal_update()
     bm.verts.index_update()
-    tone = []
+    tone, ways = [], []
     tall = max(high.z - low.z, 1e-6)
     for v in bm.verts:
         n = v.normal
+        ways.append(n.copy())
         bend = [n.dot((v.co - e.other_vert(v).co).normalized()) for e in v.link_edges if (v.co - e.other_vert(v).co).length > 1e-7]
         bend = sum(bend) / len(bend) if bend else 0.0
         turn = n.to_track_quat("Z", "Y") if n.length > 0.5 else None
@@ -161,7 +163,8 @@ def _tone(p, tree, low, high, reach, floor):
         if mark is not None:
             color, lift, own, finish_ = mark
             for j, i in enumerate(f):
-                p.uvs[k + j] = ramp_uv(color, min(max(own if own is not None else tone[i] + lift, 0.03), 0.97), finish_)
+                t = own(points[i], tone[i], ways[i]) + lift if callable(own) else own if own is not None else tone[i] + lift
+                p.uvs[k + j] = ramp_uv(color, min(max(t, 0.03), 0.97), finish_)
         k += len(f)
 
 
