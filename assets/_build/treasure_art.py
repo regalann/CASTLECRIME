@@ -473,8 +473,16 @@ def peacock():
     return c.done()
 
 
+# Romen rakamının eni ve kalem yolları (kalın mı, noktalar)
+ROMAN = {
+    "I": (0.42, [(True, (0.21, 0), (0.21, 1)), (False, (0.06, 0), (0.36, 0)), (False, (0.06, 1), (0.36, 1))]),
+    "V": (0.80, [(True, (0.12, 1), (0.40, 0)), (False, (0.40, 0), (0.68, 1)), (False, (0.02, 1), (0.26, 1)), (False, (0.56, 1), (0.78, 1))]),
+    "X": (0.80, [(True, (0.12, 1), (0.68, 0)), (False, (0.12, 0), (0.68, 1)), (False, (0.02, 1), (0.26, 1)), (False, (0.54, 0), (0.78, 0)),
+                 (False, (0.02, 0), (0.24, 0)), (False, (0.56, 1), (0.78, 1))]),
+}
+
+
 def clock():
-    from PIL import Image, ImageDraw, ImageFont
     c = Canvas("clock", 5)
     c.sky("#e2cfa4 #f8ecd0 #fffaea")
     c.add(oval(0.5, 0.5, 0.5), color="#e9d6ab #fffaec", relief=0.3)
@@ -486,16 +494,16 @@ def clock():
     for k in range(12):
         c.add(petal(0.5, 0.5, 0.17, 0.05, 2 * pi * k / 12), color="#2d4b86 #7fa8dc" if k % 2 else "#c98f2c #ffdf86", relief=0.6, soft=0.006)
     c.add(oval(0.5, 0.5, 0.055), color="#b87318 #ffdf78", relief=0.8, soft=0.008)
-    big = Image.fromarray((np.clip(c.px, 0, 1) * 255).astype(np.uint8))
-    font = ImageFont.load_default(c.unit * 0.092)
     for k, text in enumerate(("XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI")):
-        tag = Image.new("L", (c.unit // 3, c.unit // 3))
-        ImageDraw.Draw(tag).text((tag.width / 2, tag.height / 2), text, 255, font, "mm", stroke_width=round(c.unit * 0.004))
         a = 2 * pi * k / 12
-        tag = tag.rotate(-k * 30 + (180 if 3 < k < 9 else 0), Image.Resampling.BICUBIC)
-        at = (round(c.unit * (0.5 + sin(a) * 0.335) - tag.width / 2), round(c.unit * (0.5 - cos(a) * 0.335) - tag.height / 2))
-        big.paste(Image.new("RGB", tag.size, "#3a2418"), at, tag)
-    c.px = np.asarray(big, float) / 255
+        up = -1 if 3 < k < 9 else 1  # alttakiler de okunsun diye dik durur
+        x = -sum(ROMAN[letter][0] for letter in text) / 2
+        for letter in text:
+            wide, strokes = ROMAN[letter]
+            for bold, *path in strokes:
+                line = [((x + px) * 0.074 * up, (py - 0.5) * 0.086 * up + 0.335) for px, py in path]
+                c.add([(0.5 + px * cos(a) + py * sin(a), 0.5 - px * sin(a) + py * cos(a)) for px, py in line], color="#3a2418", thick=0.015 if bold else 0.008)
+            x += wide
     return c.done()
 
 

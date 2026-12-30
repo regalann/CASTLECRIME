@@ -4,7 +4,7 @@
 |---|---|---|---|
 | KayKit: Dungeon Remastered 1.0, Kay Lousberg | CC0 1.0 | `structure/`, `furniture/`, `props/`, `loot/` içindeki modellerin bir bölümü, `textures/dungeon_texture.png` | [depo](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0), sürüm `b0ca9bd` |
 | KayKit: Furniture Bits 1.0, Kay Lousberg | CC0 1.0 | `furniture/`, `props/` içindeki modellerin bir bölümü, `textures/furniturebits_texture.png` | [depo](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0), sürüm `96d5930` |
-| Projeye özel modeller | Projenin kendisi | Karakterler, bütün canlılar, `obstacles/`, `decor/`, `hideout/`, ganimetin çoğu, saklanma yerleri, araba, `textures/palette.png`, `textures/cards.png` | `_build/` betikleriyle üretildi |
+| Projeye özel modeller | Projenin kendisi | Karakterler, bütün canlılar, `obstacles/`, `decor/`, `hideout/`, ganimetin çoğu, saklanma yerleri, araba, `textures/palette.png`, `textures/cards.png`, `textures/treasure.png` | `_build/` betikleriyle üretildi |
 
 Her modelin kaynağı `catalog.json` içindeki `source` alanındadır. Paketlerin özgün lisans metinleri `licenses/` klasöründedir.
 CC0 ticari kullanıma izin verir ve isim yazmayı zorunlu tutmaz; yine de jenerikte "KayKit, Kay Lousberg (kaylousberg.com)" yazmak iyi olur.
