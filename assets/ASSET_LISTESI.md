@@ -325,12 +325,12 @@
 | `glass_case_ice` | Buz vitrin (7.) | 0,86 x 1,84 x 0,87 | 13916 | 4 | `glass`, `glass_edges`, `glass_frame` |
 | `gong_stand` | Orkestra gongu (5.) | 2,20 x 2,36 x 0,70 | 9408 | 4 | `gong` |
 | `goose_coop` | Kümes (2. şato) | 3,35 x 4,12 x 3,25 | 4896 | 10 | `coop_door`, `coop_latch` |
-| `height_gate` | Boy ölçer kapı (8. ve 10.) | 4,00 x 4,06 x 1,12 | 31780 | 8 | `bar_pole`, `bulbs_a`, `bulbs_b`, `eye_left`, `eye_right`, `gate_frame`, `gate_left`, `gate_right`, `gate_stars`, `height_bar`, `keeper`, `keeper_head`, `lid_left`, `lid_right`, `wing_left`, `wing_right` |
+| `height_gate` | Boy ölçer kapı (8. ve 10.) | 4,00 x 4,06 x 1,12 | 31770 | 8 | `bar_pole`, `bulbs_a`, `bulbs_b`, `eye_left`, `eye_right`, `gate_frame`, `gate_left`, `gate_right`, `gate_stars`, `height_bar`, `keeper`, `keeper_head`, `lid_left`, `lid_right`, `wing_left`, `wing_right` |
 | `ice_bridge` | Buz köprü, 4 m (7.) | 2,40 x 1,35 x 4,00 | 480 | 3 |  |
 | `ice_pillar` | Rüzgâr siperi sütun (7.) | 1,64 x 3,26 x 1,72 | 250 | 1 |  |
 | `music_box` | Müzik kutusu (8.) | 2,26 x 2,62 x 1,08 | 25606 | 3 | `crank`, `dancer` |
 | `parrot_cage` | Papağan kafesi (6. ve 9.) | 0,99 x 2,61 x 1,00 | 10806 | 3 |  |
-| `parrot_cover` | Kafesin üstüne atılmış örtü | 1,24 x 1,40 x 1,27 | 5472 |  |  |
+| `parrot_cover` | Kafesin üstüne atılmış örtü | 1,24 x 1,40 x 1,27 | 6508 |  |  |
 | `portrait_drape` | Tablonun üstüne asılmış örtü | 1,73 x 2,04 x 0,33 | 2768 |  |  |
 | `portrait_watcher` | Gözleri oynayan tablo (4. ve 9.) | 1,47 x 1,95 x 0,28 | 8718 | 1 | `eye_left`, `eye_right`, `mouth` |
 | `tide_gauge` | Su cetveli (6.) | 0,64 x 2,80 x 0,23 | 1366 | 1 | `marker` |

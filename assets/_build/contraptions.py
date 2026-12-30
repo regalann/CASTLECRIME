@@ -630,6 +630,11 @@ def _stitched(rows, a, z, out=0.005):
     return verts, faces
 
 
+def _rows(a, b, n):
+    """İki çizginin arasını n şeride böler: geniş işleme kıvrımın sırtına gömülmesin."""
+    return [[(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n) for (x0, z0), (x1, z1) in zip(a, b)] for k in range(n + 1)]
+
+
 def parrot_cover():
     """Kafesin üstüne atılmış yıldızlı kadife örtü; parrot_cage ile aynı yere konur, tepesindeki delikten kırmızı halka çıkar."""
     p = Piece("parrot_cover", smooth=70)
@@ -660,10 +665,10 @@ def parrot_cover():
             if (k + level) % 2 or (k, level) in ((0, 1), (0, 0)) or (level == 3 and k % 4):
                 continue
             size = (0.050, 0.060, 0.046, 0.036)[level] * dice.uniform(0.88, 1.08)
-            p.add(_stitched([[(x * size, y * size) for x, y in star], [(0.0, 0.0)] * 11], 2 * pi * k / FOLDS, z + dice.uniform(-0.035, 0.035)), "yellow", "matte", lift=0.10)
+            p.add(_stitched(_rows([(x * size, y * size) for x, y in star], [(0.0, 0.0)] * 11, 2), 2 * pi * k / FOLDS, z + dice.uniform(-0.035, 0.035)), "yellow", "matte", lift=0.10)
     # Önde uyuyan ay: kapalı gözü, gülümsemesi
     arc = lambda r, x0, half, middle=pi, z0=0.0, n=12: [(x0 + r * cos(b), z0 + r * sin(b)) for b in (middle - half + 2 * half * i / n for i in range(n + 1))]
-    p.add(_stitched([arc(0.132, 0.016, 2.05), arc(0.115, 0.076, 1.84)], 0.0, 1.640, 0.007), "yellow", "matte", lift=0.12)
+    p.add(_stitched(_rows(arc(0.132, 0.016, 2.05), arc(0.115, 0.076, 1.84), 4), 0.0, 1.640, 0.007), "yellow", "matte", lift=0.12)
     ink = lambda v, t, way: 0.12
     p.add(_stitched([arc(0.030, -0.070, 1.15, -HALF, 0.042, 6), arc(0.021, -0.070, 1.00, -HALF, 0.042, 6)], 0.0, 1.640, 0.016), "blue_dark", "matte", tones=ink)
     p.add(_stitched([arc(0.034, -0.056, 0.80, -HALF - 0.25, -0.026, 6), arc(0.026, -0.056, 0.70, -HALF - 0.25, -0.026, 6)], 0.0, 1.640, 0.016), "blue_dark", "matte", tones=ink)
