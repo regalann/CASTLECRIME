@@ -52,7 +52,7 @@ func test_item_waits_on_the_shelf_for_the_hand() -> void:
 		await get_tree().process_frame
 		check("%.2f m: rafta bekler" % height, i.visible and i.global_position.distance_to(shelf) < 0.05)
 		await _wait(SETTLE)
-		check("%.2f m: avucundadır, %.2f m" % [height, stage.hand_gap(1)], absf(stage.hand_gap(1)) < 0.1 * view.girth)
+		check("%.2f m: avucundadır, %.2f m" % [height, stage.hand_gap(1)], stage.hand_gap(1) < 0.03 * view.girth)
 		items.put_down(1)
 		check("%.2f m: koyar" % height, _drawn(&"put") and not _drawn(&"hold"))
 		await _wait(0.2)
@@ -107,10 +107,71 @@ func test_own_item_is_as_big_on_screen_at_every_height() -> void:
 		await _wait(SETTLE)
 		var seen := rig.camera.global_transform.affine_inverse() * i.global_position
 		var near := view.view_scale()
-		check("%.2f m: ekranda aynı yerde" % height, (seen / near).distance_to(Vector3(0.36, -0.42, -0.62)) < 0.05)
-		near("%.2f m: ekranda aynı boyda" % height, i._model.scale.x * i.size[i.size.max_axis_index()] / near,
-				minf(InteractTuning.VIEW_SIZE, i.size[i.size.max_axis_index()] / near), 0.001)
-		check("%.2f m: eli eşyaya yetişir, %.2f m" % [height, stage.hand_gap(1)], stage.hand_gap(1) < 0.2 * view.girth + 0.1)
+		var longest := i.size[i.size.max_axis_index()]
+		check("%.2f m: ekranda aynı yerde" % height, (seen / near).distance_to(i.grip().seen(near).origin / near) < 0.05)
+		near("%.2f m: ekranda aynı boyda" % height, i._model.scale.x * longest / near, minf(i.view_length(), longest / near), 0.001)
+		check("%.2f m: eli eşyaya yetişir, %.2f m" % [height, stage.hand_gap(1)], stage.hand_gap(1) < 0.03 * view.girth + 0.01)
+
+## Kendi elindeki hiçbir küçük eşya ekranın altında kaybolmaz, ortasını da kapatmaz.
+func test_own_items_stay_in_the_corner() -> void:
+	var i := stage.low_item()
+	for tag in _small_tags():
+		i._show_model(ItemCatalog.make_model(tag, false))
+		var size := ItemCatalog.bounds(i._model).size
+		i.size = size
+		i._grip = ItemGrips.of(tag, size)
+		i.shrink_to(i.view_length())
+		var seen := i.grip().seen(1.0) * AABB(Vector3(-size.x * 0.5, 0.0, -size.z * 0.5) * i._model.scale.x, size * i._model.scale.x)
+		var low := seen.position.y / -seen.get_center().z
+		var top := seen.end.y / -seen.get_center().z
+		check("%s: altı %.0f derece aşağıda" % [tag, rad_to_deg(-atan(low))], rad_to_deg(-atan(low)) < 40.0)
+		check("%s: üstü %.0f derecede" % [tag, rad_to_deg(atan(top))], rad_to_deg(atan(top)) < 14.0)
+		check("%s: bakılan yeri kapatmaz" % tag, seen.position.x > 0.04)
+
+## Sapından tutulan eşyanın sapı gerçekten yumruğun içindedir; modeli yeniden çizilince tablo da yenilensin.
+func test_grip_table_matches_the_models() -> void:
+	var tags := _small_tags()
+	for tag: StringName in ItemGrips.TABLE:
+		check("%s: oyunda var" % tag, tag in tags)
+		var kind: int = ItemGrips.TABLE[tag][0]
+		if kind not in [HandGrip.Kind.FIST, HandGrip.Kind.STEM] or tag == &"necklace":
+			continue
+		var model := ItemCatalog.make_model(tag, false)
+		add_child(model)
+		var grip := ItemGrips.of(tag, ItemCatalog.bounds(model).size)
+		var found := _thickness(model, grip.at)
+		model.queue_free()
+		check("%s: tutulan yerde sap var" % tag, not found.is_empty())
+		if found:
+			var half := found[found.size() / 2]
+			check("%s: sap %.3f m, tabloda %.3f m" % [tag, half, grip.radius], absf(half - grip.radius) < 0.004 + grip.radius * 0.2)
+
+func _small_tags() -> Array[StringName]:
+	var out: Array[StringName] = [&"key"]
+	for list: Array in [LevelLayout.LOOT_VALUES.keys(), HideoutCatalog.TOOLS.keys(), HideoutCatalog.TREASURES.keys()]:
+		for tag: StringName in list:
+			if tag not in LevelLayout.LARGE and tag not in out:
+				out.append(tag)
+	return out
+
+## Tutulan yerden sapa dik sekiz yönde modelin yüzeyine uzaklıklar, küçükten büyüğe.
+func _thickness(model: Node3D, at: Transform3D) -> Array[float]:
+	var faces := PackedVector3Array()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var place := model.global_transform.affine_inverse() * mesh.global_transform
+		faces.append_array(place * mesh.mesh.get_faces())
+	var out: Array[float] = []
+	for k in 8:
+		var way := at.basis * Vector3(cos(k * PI / 4.0), 0.0, sin(k * PI / 4.0))
+		var least := INF
+		for i in range(0, faces.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(at.origin, way, faces[i], faces[i + 1], faces[i + 2])
+			if hit != null:
+				least = minf(least, at.origin.distance_to(hit))
+		if least < 0.2:
+			out.append(least)
+	out.sort()
+	return out
 
 ## Kucağındaki eşyanın üstü ekranın altında kaybolmaz, önünü de kapatmaz.
 func test_own_large_item_stays_in_sight() -> void:
