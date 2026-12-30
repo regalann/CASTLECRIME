@@ -89,7 +89,7 @@ func test_noise_budget() -> void:
 			CastleTuning.PARROT_NOISE, CastleTuning.SOLDIER_NOISE, CastleTuning.MIMIC_NOISE]:
 		check("tek hata (%s) sahibi uyandırmaz" % noise, noise <= Tuning.METER_MAX / 4.0)
 	var flock := CastleTuning.GOOSE_HONK * CastleTuning.GOOSE_COUNT
-	check("susturulmayan kaz sürüsü sahibi uyandırır", flock > Tuning.METER_DECAY)
+	check("susturulmayan kaz sürüsü sahibi uyandırır", flock > NoiseRules.meter_decay(Tuning.MAX_PLAYERS))
 
 ## Kişi sayısına göre yükseklik: her ekip her şeye yetişir, kalabalık ekip daha yükseğe çıkmak zorundadır.
 func test_heights_follow_crew_size() -> void:

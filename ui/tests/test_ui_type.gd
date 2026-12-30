@@ -64,7 +64,7 @@ func test_size_differences_stay_gentle() -> void:
 		check("menüde en uzun, en kısanın 1,7 katını geçmez", heights[0] <= heights[1] * 1.7)
 		check("menüde hiçbir kelime ezilmez", heights[1] >= 85.0)
 	var toast := Toast.new()
-	for key: StringName in [&"TOAST_OWNER_AWAKE", &"TOAST_OWNER_ASLEEP", &"TOAST_QUOTA_REACHED", &"TOAST_GRABBED"]:
+	for key: StringName in [&"TOAST_OWNER_AWAKE", &"TOAST_OWNER_SLEEPLESS", &"TOAST_OWNER_STROLL", &"TOAST_OWNER_ASLEEP", &"TOAST_QUOTA_REACHED", &"TOAST_GRABBED"]:
 		toast._key = key
 		for i in 24:
 			check("uyarı harfi okunur", toast._goal(i) >= 90.0 and toast._goal(i) <= 140.0)

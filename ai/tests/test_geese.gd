@@ -78,24 +78,31 @@ func test_short_sprint_is_forgiven() -> void:
 	run(5.0)
 	equal("hemen yürüyen", seen(), [S.ALERT, S.GUARD])
 
-## Bağırışları sayacı yarım dakikada doldurur.
+## Bağırışları sayacı beş kişide yarım dakikada, iki kişide onun yarısında doldurur.
 func test_honking_fills_the_meter() -> void:
 	var thief := add_thief(corner(3, 5))
-	var meter := NoiseMeter.new()
+	var crowd := NoiseMeter.new()
+	var pair := NoiseMeter.new()
+	pair.players = 2
 	var add := func(_at: Vector3, loudness: float, kind: EventBus.NoiseKind, id: int) -> void:
 		if kind == EventBus.NoiseKind.OBSTACLE:
-			meter.add(loudness, kind, id)
+			crowd.add(loudness, kind, id)
+			pair.add(loudness, kind, id)
 	EventBus.noise_made.connect(add)
 	var passed := 0.0
-	while not meter.is_full() and passed < 60.0:
+	var pair_time := 0.0
+	while not crowd.is_full() and passed < 60.0:
 		if thief.arrived():
 			walk(thief, corner(24, 5) if thief.body.global_position.x < corner(13, 0).x else corner(3, 5), MovementRules.Gait.RUN)
 		run(DT)
-		meter.tick(DT)
 		passed += DT
+		crowd.tick(DT)
+		if pair.tick(DT):
+			pair_time = passed
 	EventBus.noise_made.disconnect(add)
-	print("  sayaç %.0f sn'de doldu" % passed)
-	check("%.0f sn" % passed, passed > 15.0 and passed < 35.0)
+	print("  sayaç beş kişide %.0f, iki kişide %.0f sn'de doldu" % [passed, pair_time])
+	check("beş kişide %.0f sn" % passed, passed > 25.0 and passed < 35.0)
+	check("iki kişide %.0f sn" % pair_time, pair_time > 12.0 and pair_time < 20.0)
 
 func test_leaving_the_yard_ends_the_chase() -> void:
 	var thief := add_thief(corner(13, 13))

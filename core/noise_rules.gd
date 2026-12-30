@@ -20,6 +20,18 @@ static func closeness(distance: float) -> float:
 static func light_sleep(wakings: int) -> float:
 	return Tuning.METER_LIGHT_SLEEP[clampi(wakings, 0, Tuning.METER_LIGHT_SLEEP.size() - 1)]
 
-static func meter_after(meter: float, added: float, delta: float) -> float:
-	return clampf(meter + added - Tuning.METER_DECAY * delta, 0.0, Tuning.METER_MAX)
+## Sessizlikte sayaç saniyede bu kadar iner; küçük ekipte daha yavaş.
+static func meter_decay(players: int) -> float:
+	return Tuning.METER_DECAY[clampi(players, 1, Tuning.MAX_PLAYERS) - 1]
+
+static func meter_after(meter: float, added: float, delta: float, players := Tuning.MAX_PLAYERS) -> float:
+	return clampf(meter + added - meter_decay(players) * delta, 0.0, Tuning.METER_MAX)
+
+## Bu gece `waking`. kez uyanan sahip bir daha yatmaz mı?
+static func is_sleepless(waking: int) -> bool:
+	return waking >= Tuning.OWNER_SLEEPLESS_AT
+
+## Cebinde bu kadar ganimet olanın adımı kaç kat duyulur. Çömelen ve yüzen şıngırdamaz.
+static func jingle(items: int) -> float:
+	return 1.0 + Tuning.JINGLE_PER_ITEM * items
 

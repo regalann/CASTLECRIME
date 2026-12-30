@@ -24,11 +24,12 @@ Test: `tests/run.sh audio/`. Hazır turu kaydetmek için: `godot --path . --writ
 
 - **Boy:** uzunun adımı daha gür, daha kalın ve uzaktan duyulur; 1,95 m'den sonra altına gümleme biner. Kısanınki ince ve hafiftir. Düzey, `noise_made` ile gelen şiddetten hesaplanır: kedi neyi duyuyorsa oyuncu da onu duyar.
 - **Yürüyüş:** her zeminin üç ayrı kaydı var. Yürüyen topuk ve burun basar (`step/stone`), koşan sert vurur ve sürter (`step/stone_run`), çömelen parmak ucunda süzülür, pantolonu hışırdar (`step/stone_sneak`). Zıplayan koşan ayak gibi iner. Sıra hep aynıdır: koşma > yürüme > sessiz yürüme, aralarında en az 5 dB (çoğu boyda 8-10 dB). Farkın çoğu kayıttadır ve kulağa göre ölçülür (`_build/sfx_house.py`: `SNEAK`, `WALK`, `RUN`); `AudioRules.GAIT_DB` ve `GAIT_LAYER_DB` üstüne biner. Kendi ayağının düzeyi uzaklıktan değil `AudioRules.own_step_db`'den gelir; yoksa kulağa yakın olduğu için yürüyüş de koşu da tavana dayanır ve aynı duyulurdu.
+- **Dolu cep:** cebinde ganimet olan yürürken ve koşarken her adımda şıngırdar (`item/pick_coins`, `AudioRules.jingle_db`), cepler doldukça daha çok. Çömelince susar.
 - **Keçe taban:** üste alınınca taş ve tahta, halıya basar gibi tok duyulur (`step/carpet`); her basamak adımı biraz daha kısar. Kısılma tek başına en çok 3 dB'dir, kulak onu zor seçer.
 - **Cüce ve dev:** boyun sınırı yok (0,50 m - 7,25 m). Cüce minik minik tıpırdar; ayakları saniyede on beş kez bassa da ses saniyede en çok on kez çıkar. 3,2 m'den sonra her adımda yer titrer, raflardaki tabaklar şıngırdar (`step/quake`); titreme boyla artar. Dev kendi adımını da duyar: ses kulağının en çok 2 m altından gelir. Boy aktarma ve mırıldanma sesi 7 m'ye kadar kalınlaşarak sürer ve gövdenin göğsünde kalır.
 - **An:** gövdenin `foot_down` bildiren bir görüntüsü varsa (`animation/thief_player.tscn`) adım sesi `noise_made`'i beklemez, ayak yere değince çıkar; şiddeti aynı kuraldan hesaplanır. Zıplayıp inme ve yüzme yine `noise_made` ile duyulur.
 - **Kedi:** mırlar, kıpırdanır, uyanınca tıslar, koşarken patileri duyulur, süt içer.
-- **Şato sahibi:** horlar, uyanınca bağırır, ararken homurdanır, görünce seslenir, vazgeçer. Yatınca "uyumaya gitti" müziği çalar. Saklanan oyuncunun kalbi, sahip yaklaştıkça hızlanır.
+- **Şato sahibi:** horlar, uyanınca bağırır, ararken homurdanır, görünce seslenir, vazgeçer. Kendiliğinden kalkıp gezinirken bağırmaz, homurdanıp öksürür; vurgu müziği de çalmaz. Yatınca "uyumaya gitti" müziği çalar. Saklanan oyuncunun kalbi, sahip yaklaştıkça hızlanır.
 - **Müzik:** dört katman hep birlikte döner. Sayaç doldukça gerilir, sahip ararken timpani, kovalarken tam orkestra girer.
 - **Duvar arkası** boğuk ve kısık duyulur.
 

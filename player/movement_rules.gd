@@ -37,6 +37,10 @@ static func step_loudness(gait: Gait, height: float) -> float:
 	var base: float = [Tuning.STEP_CROUCH, Tuning.STEP_WALK, Tuning.STEP_RUN, BodyTuning.STEP_SWIM][gait]
 	return base * HeightRules.step_noise_mult(height)
 
+## Cepteki ganimet bu yürüyüşte şıngırdar mı? Çömelen çantasını tutar, yüzeninki suyun içindedir.
+static func jingles(gait: Gait) -> bool:
+	return gait == Gait.WALK or gait == Gait.RUN
+
 static func impact_loudness(mass: float, speed: float) -> float:
 	if speed < BodyTuning.IMPACT_MIN_SPEED:
 		return 0.0

@@ -304,9 +304,14 @@ func _on_struck(what: CollisionObject3D, speed: float, i: GameItem) -> void:
 
 func _physics_process(_delta: float) -> void:
 	var strap := hub.stations.level(&"carry_strap")
+	var loads: Dictionary[int, int] = {}
+	for i: GameItem in _items.values():
+		if i.state == GameItem.State.HELD and i.slot != InteractTuning.HANDS and i.is_haul():
+			loads[i.holder] = loads.get(i.holder, 0) + 1
 	for body in hub.bodies():
 		var big := held(body.peer_id, InteractTuning.HANDS)
 		body.carried_mass = InteractRules.felt_mass(big.mass, strap) if big else 0.0
+		body.pocket_load = loads.get(body.peer_id, 0)
 		if big and hub.is_host() and body.is_swimming():
 			drop_forced(body.peer_id, big)
 	if not hub.is_host() or not hub.is_open:

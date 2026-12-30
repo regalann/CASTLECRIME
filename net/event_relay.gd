@@ -11,6 +11,7 @@ const RELAYED: Dictionary[StringName, Array] = {
 	&"night_rolled": [&"night", -1],
 	&"owner_state_changed": [&"owner", -1],
 	&"owner_sleep_changed": [&"sleep", -1],
+	&"owner_sleepless": [&"sleepless", -1],
 	&"loot_total_changed": [&"loot", -1],
 	&"heist_time_changed": [&"time", -1],
 	&"hideout_changed": [&"hideout", -1],
@@ -43,7 +44,7 @@ const ENDINGS: Array[StringName] = [&"height_flow_stopped", &"hide_exited", &"pl
 ## yerleştirir, eşyaları gecenin sayısına göre dağıtır; ikisi de ondan önce bilinmeli. Öteki sistemler de evre değişince kendini sıfırlayabilir.
 const FIRST_GROUPS: Array[StringName] = [&"crew", &"night", &"phase"]
 const PEER_GROUPS: Array[StringName] = [&"height", &"flow", &"hide", &"caught", &"grabbed", &"humming", &"emote"]
-const DAILY_GROUPS: Array[StringName] = [&"sleep", &"cat", &"item", &"hide", &"caught", &"obstacle", &"mask", &"cycle", &"grabbed"]
+const DAILY_GROUPS: Array[StringName] = [&"sleep", &"sleepless", &"cat", &"item", &"hide", &"caught", &"obstacle", &"mask", &"cycle", &"grabbed"]
 ## Bir oyuncunun saniyede başlatabileceği en çok emote. Bırakma isteği sayılmaz: atılsa hareket hiç bitmezdi.
 const MAX_EMOTES := 10
 

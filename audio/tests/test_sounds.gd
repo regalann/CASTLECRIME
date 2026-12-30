@@ -275,6 +275,11 @@ func test_owner_follows_his_state() -> void:
 	check("vazgeçer", _heard(&"owner/give_up"))
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
 	check("yatağına girer", _heard(&"owner/bed"))
+	heard.clear()
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.RETURNING)
+	check("kendiliğinden kalkınca bağırmaz, homurdanır", _heard(&"owner/mutter") and not _heard(&"owner/wake"))
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.SEARCHING)
+	check("gezerken duyunca bağırır", _heard(&"owner/wake") and not _heard(&"owner/give_up"))
 
 # --- Olaylar ---
 
@@ -425,6 +430,10 @@ func test_music_follows_the_game() -> void:
 	check("gergin katman açıldı", music.levels[AudioRules.Layer.TENSE] > 0.8)
 	EventBus.owner_state_changed.emit(EventBus.OwnerState.SLEEPING)
 	equal("uyuyunca haber verir", music.current_sting(), "sting_owner_asleep")
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.RETURNING)
+	equal("kendiliğinden kalkınca vurgu yok", music.current_sting(), "sting_owner_asleep")
+	EventBus.owner_state_changed.emit(EventBus.OwnerState.CHASING)
+	equal("gezerken görünce vurgu", music.current_sting(), "sting_owner_awake")
 	EventBus.phase_changed.emit(EventBus.Phase.GAME_OVER, 1)
 	equal("kaybedince", music.current_sting(), "jingle_lose")
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)

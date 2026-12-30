@@ -34,6 +34,28 @@ func test_speed_and_steps() -> void:
 	await frames(60)
 	verify("duran ses çıkarmaz", noises.is_empty() and flat_speed(r) < 0.01)
 
+## Cepteki ganimet yürüyenin ve koşanın adımına biner; çömelen torbasını tutar. Cüce dolu cebiyle de devden sessizdir.
+func test_pockets_jingle() -> void:
+	fresh()
+	var p := spawn(1.85)
+	await frames(10)
+	var bare := {}
+	for gait: MovementRules.Gait in MovementRules.Gait.values():
+		bare[gait] = p.step_loudness(gait)
+	for load: int in [1, InteractTuning.POCKETS]:
+		p.pocket_load = load
+		for gait: MovementRules.Gait in [MovementRules.Gait.WALK, MovementRules.Gait.RUN]:
+			near("cebinde %d eşyayla" % load, p.step_loudness(gait), bare[gait] * (1.0 + Tuning.JINGLE_PER_ITEM * load))
+		for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.SWIM]:
+			near("çömelen ve yüzen şıngırdamaz", p.step_loudness(gait), bare[gait])
+	noises.clear()
+	p.move_input = Vector2(0, -1)
+	await frames(90)
+	check("yürürken duyulur", noises.size() >= 2 and is_equal_approx(noises[-1].loudness, p.step_loudness(MovementRules.Gait.WALK)))
+	var dwarf := spawn(Tuning.HEIGHT_MIN, Vector3(5, 0, 0), 2)
+	dwarf.pocket_load = InteractTuning.POCKETS
+	check("cepleri dolu cüce boş devden sessiz", dwarf.step_loudness(MovementRules.Gait.WALK) < MovementRules.step_loudness(MovementRules.Gait.WALK, Tuning.HEIGHT_TALL))
+
 func test_clumsiness() -> void:
 	var speed := {}
 	for h: float in [1.0, 1.85, 2.7]:

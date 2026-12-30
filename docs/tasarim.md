@@ -44,12 +44,13 @@ Aradaki boylarda değerler akıcı değişir; normal boyda (1,85 m) hepsi 1'dir.
 Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [E] Değişim iki yönde de anlık değil, akıcıdır.
 
 ### Gürültü sayacı
-- 0-100 arası tek sayaç, herkesin ekranında görünür. Adım, konuşma şiddeti ve düşen eşya doldurur; sessizlikte yavaşça azalır (`METER_DECAY`).
+- 0-100 arası tek sayaç, herkesin ekranında görünür. Adım, konuşma şiddeti ve düşen eşya doldurur; sessizlikte yavaşça azalır (`METER_DECAY`). Küçük ekipte daha yavaş iner: kişi başına saniyede 1, en az 2. [V]
 - 100 olunca şato sahibi uyanır. [E]
 - Uyuyan sahibe yaklaştıkça aynı ses sayacı daha hızlı doldurur. [E] 20 m ve ötesinde olduğu gibi, 10 m'de 2 kat, 5 m'de 4 kat, başucunda 8 kat sayılır; çömelerek yürümek her yerde sessizdir. [V]
 - Uyandırılıp yeniden uyuyan sahip o gece daha hafif uyur. [E] Aynı ses sayacı bir uyanıştan sonra 2, iki ve sonrasında 3 kat hızlı doldurur; tek gözü aralık uyur ve yüzünün altında "Uykusu hafif" yazar. Yeni gün derin uykuyla başlar. [V]
+- Cebinde ganimet olan yürürken ve koşarken şıngırdar: her eşya adımını onda bir gürültülü yapar. Çömelince susar. Dolu cep ya sessizce taşınır ya arabaya erken bırakılır. [V]
 - Konuşma şiddeti, perde değişmeden önceki mikrofon sesinden ölçülür. Boy konuşmanın gürültüsünü değiştirmez, yalnızca perdesini değiştirir. [V]
-- Denge hedefi [V]: yalnızca yürümek sahibi uyandırmaz, beş kişi birden koşarsa birkaç saniyede, tek kişi uzakta aralıksız bağırırsa yaklaşık 20, başucunda bağırırsa 1-2 saniyede uyanır. Kesin sayılar `core/tuning.gd` içindedir.
+- Denge hedefi [V]: derin uykudaki sahibi yalnızca yürümek uyandırmaz, yürürken konuşmak uyandırır; beş kişi birden koşarsa birkaç saniyede, tek kişi uzakta aralıksız bağırırsa yaklaşık 15-25, başucunda bağırırsa 1-2 saniyede uyanır. Kesin sayılar `core/tuning.gd` içindedir.
 
 ### Kedi
 - Uyur. Yakınındaki adım veya konuşma onu önce kıpırdatır, sonra uyandırır. [E] Kedi sayacı değil, kendi duyduğunu dinler.
@@ -69,6 +70,8 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 - Bulunan son bir şans alır: sahip kapağı tutunca (ilkinde 1, sonra 0,7 ve 0,45 saniye) E ile kapağı yüzüne çarpar. Sahip 1,4 m geri sendeler, 2,4 saniye sersemler, sonra peşine düşer. Kapağı olmayan yerden üstüne atlanır, sonucu aynıdır.
 - Gördüğünü kovalar; hırsızdan yalnızca biraz hızlı koşar. [E] Önce onu gösterir, 4 saniyede hızlanır, sonra kovaladığının koşusundan 0,5 m/sn hızlıdır: uzunun ve yüklünün peşinden de fırlamaz. [V] Yakaladığını zindana atar; bir arkadaşı kapıyı açınca çıkar. Herkes zindandaysa gün biter. [V]
 - Kimseyi bulamayınca döner, "Ev sahibi uyumaya gitti" uyarısı çıkar [E] ve sayaç sıfırlanır, ama artık daha hafif uyur (bkz. Gürültü sayacı). [V]
+- Gece kendiliğinden de kalkar: ilk üç şatoda bir, sonrakilerde iki kez. Kalktığı ekranda yazar; fenerini alıp üç yer dolaşır, bir dakika kadar sonra yatar. Dolaplara bakmaz, uykusu hafiflemez. Gezerken birini görür, belirgin bir ses duyar ya da eşya yerse uyandırılmış sayılır. [V]
+- Aynı gece üçüncü kez uyandırılanın uykusu kaçar: soygun bitene kadar arar, bir daha yatmaz. [V]
 
 ### Gecenin sürprizi
 

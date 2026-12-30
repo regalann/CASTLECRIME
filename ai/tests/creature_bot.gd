@@ -15,6 +15,7 @@ func creatures() -> Dictionary:
 	if part.castle_owner == null or main.world.is_waiting():
 		return {}
 	var seen := described(part)
+	seen.owner_note = main.ui.hud.owner_face.note()
 	seen.errors = _errors.take()
 	return seen
 
