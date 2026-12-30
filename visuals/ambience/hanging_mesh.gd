@@ -17,6 +17,10 @@ static func build(kind: CastleTheme.Hanging) -> ArrayMesh:
 		CastleTheme.Hanging.STARS: _stars(pen)
 		CastleTheme.Hanging.HERBS: _herbs(pen)
 		CastleTheme.Hanging.CAGE: _cage(pen)
+		CastleTheme.Hanging.CHEESE: _cheese(pen)
+		CastleTheme.Hanging.WHEAT: _wheat(pen)
+		CastleTheme.Hanging.PLANTER: _planter(pen)
+		CastleTheme.Hanging.CRYSTAL: _crystal(pen)
 	return pen.commit()
 
 ## Yassı duran levhayı ayağa kaldırır: x ekseni aşağı bakar, `turn` kadar kendi çevresinde döner.
@@ -149,3 +153,82 @@ static func _cage(pen: LowPoly) -> void:
 	pen.lathe(PackedVector2Array([Vector2(0.044, -0.045), Vector2(0.038, -0.08)]), 6, LitterMesh.IVORY)
 	for side: float in [-1.0, 1.0]:
 		pen.ball(Vector3(side * 0.027, 0.004, 0.058), 0.019, 5, LitterMesh.INK)
+
+## Bağlanıp kurutulan iki peynir, arasında bir but.
+static func _cheese(pen: LowPoly) -> void:
+	var drops: Array[float] = [0.34, 0.52, 0.42]
+	for i in 3:
+		pen.place = _at(0, 0, (i - 1) * 0.30)
+		pen.rope(drops[i] + 0.03, 0.016)
+		pen.place = _at(0, -drops[i], (i - 1) * 0.30)
+		if i == 1:
+			pen.lathe(PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.030, -0.01), Vector2(0.024, -0.11), Vector2(0.075, -0.19), Vector2(0.105, -0.31), Vector2(0.070, -0.41), Vector2(0.0, -0.43)]), 9, Color("a85a44"))
+			pen.lathe(PackedVector2Array([Vector2(0.078, -0.185), Vector2(0.078, -0.205)]), 9, LowPoly.ROPE)
+			continue
+		pen.lathe(PackedVector2Array([Vector2(0.0, 0.01), Vector2(0.055, -0.015), Vector2(0.060, -0.05), Vector2(0.032, -0.085), Vector2(0.100, -0.16), Vector2(0.118, -0.25), Vector2(0.080, -0.34), Vector2(0.0, -0.365)]), 9, Color("e6c878") if i else Color("dcb56a"))
+		pen.lathe(PackedVector2Array([Vector2(0.040, -0.072), Vector2(0.040, -0.096)]), 9, LowPoly.ROPE)
+
+## Ters asılmış başak demeti: sapları yukarıda bağlı, başakları aşağıda açılır.
+static func _wheat(pen: LowPoly) -> void:
+	pen.rope(0.24, 0.018)
+	pen.place = _at(0, -0.20, 0)
+	pen.lathe(PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.075, -0.01), Vector2(0.036, -0.14), Vector2(0.050, -0.20)]), 8, Color("cbab62"))
+	pen.lathe(PackedVector2Array([Vector2(0.044, -0.115), Vector2(0.044, -0.155)]), 8, Color("9c4a3c"))
+	for i in 20:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var reach := 0.04 + 0.15 * sqrt(i / 20.0)
+		var root := way * 0.03 + Vector3.DOWN * 0.15
+		var neck := way * reach + Vector3.DOWN * (0.42 + 0.10 * fmod(i * 0.61, 1.0))
+		var wide := way.cross(Vector3.UP)
+		pen.triangle(root + wide * 0.008, neck, root - wide * 0.008, Color("c9a95e"))
+		pen.place = _at(0, -0.20, 0) * Transform3D(Basis(Quaternion(Vector3.DOWN, (neck - root).normalized())), neck)
+		pen.lathe(PackedVector2Array([Vector2(0.0, 0.03), Vector2(0.022, 0.0), Vector2(0.025, -0.07), Vector2(0.0, -0.16)]), 5, Color("e0bd68") if i % 3 else Color("d0a652"))
+		pen.place = _at(0, -0.20, 0)
+
+## İplerle asılı saksı: kenarından yapraklı dallar ve birkaç çiçek sarkar.
+static func _planter(pen: LowPoly) -> void:
+	var clay := Color("b8694a")
+	for i in 3:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 3.0)
+		var low := way * 0.155 + Vector3.DOWN * 0.42
+		pen.place = Transform3D(Basis(Quaternion(Vector3.DOWN, low.normalized())), Vector3.ZERO)
+		pen.rope(low.length(), 0.012)
+	pen.place = _at(0, -0.40, 0)
+	pen.lathe(PackedVector2Array([Vector2(0.0, -0.02), Vector2(0.150, -0.02), Vector2(0.158, 0.012), Vector2(0.178, 0.012), Vector2(0.178, -0.045), Vector2(0.160, -0.045), Vector2(0.115, -0.19), Vector2(0.0, -0.20)]), 10, clay)
+	pen.lathe(PackedVector2Array([Vector2(0.153, -0.100), Vector2(0.144, -0.125)]), 10, Color("ecd9b8"))
+	for i in 12:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var long := 0.20 + 0.10 * ((i * 5) % 4)
+		var green := Color("5f9150").lerp(Color("8ab65e"), ((i * 7) % 5) / 4.0)
+		_leaf(pen, way * 0.04, way * 0.17 + Vector3.UP * (0.08 + 0.04 * (i % 3)), 0.075, green)
+		if i % 4 == 0:
+			pen.ball(way * 0.11 + Vector3.UP * 0.10, 0.036, 6, Color("f4e3ea"))
+		if i % 2:
+			continue
+		# Kenardan sarkan dal, yaprakları sağlı sollu.
+		var last := way * 0.18
+		for k in 5:
+			var t := (k + 1.0) / 5.0
+			var next := way * (0.20 + 0.03 * sin(t * PI)) + Vector3.DOWN * long * t
+			var side := way.cross(Vector3.UP)
+			pen.triangle(last + side * 0.006, next, last - side * 0.006, green.darkened(0.25))
+			_leaf(pen, last, next + side * (0.075 if k % 2 else -0.075) + way * 0.02, 0.070, green.darkened(0.05 * k))
+			last = next
+
+static func _leaf(pen: LowPoly, root: Vector3, tip: Vector3, wide: float, color: Color) -> void:
+	var way := (tip - root).normalized()
+	var side := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized() * wide / 2.0
+	var middle := root.lerp(tip, 0.55)
+	pen.triangle(root, middle + side, middle - side, color)
+	pen.triangle(middle - side, middle + side, tip, color)
+
+## Kirişten aşağı büyümüş kristal öbeği.
+static func _crystal(pen: LowPoly) -> void:
+	var tones: Array[Color] = [Color("8fd4f0"), Color("b8a4ee"), Color("c9f0f4")]
+	for i in 9:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var far := 0.20 * sqrt(i / 9.0)
+		var long := 0.62 - far * 1.7 + 0.06 * (i % 3)
+		var wide := 0.058 - far * 0.08
+		pen.place = Transform3D(Basis(Quaternion(Vector3.DOWN, (Vector3.DOWN + way * far * 1.6).normalized())), way * far)
+		pen.lathe(PackedVector2Array([Vector2(wide * 0.8, 0.0), Vector2(wide, -long * 0.70), Vector2(0.0, -long)]), 6, tones[i % 3])

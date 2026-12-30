@@ -1,6 +1,7 @@
 class_name FloorLitter
-extends MultiMeshInstance3D
-## Duvar diplerine dökülmüş küçük şeyler: balık kılçığı, tüy, yırtık sayfa, denizyıldızı, kemik... Ne olduğu temadadır.
+extends Node3D
+## Duvar diplerine dökülmüş küçük şeyler: balık kılçığı, tüy, yırtık sayfa, denizyıldızı, kemik... Ne olduğu temada, kendi
+## döküntüsü olan odalarda (saman, kömür, çorap) `RoomSets` içindedir.
 ## Çarpışmaları yoktur, üstüne basılır; eşya sanılmasın diye küçük ve mattır. Cüce onları dev gibi görür.
 
 const EVERY := 7.0                         # m², bir tane
@@ -16,17 +17,19 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	random.seed = SEED
 	var den := MouseHouse.place(layout, theme.id).origin
 	var spots := places(layout, random).filter(func(spot: Transform3D) -> bool: return spot.origin.distance_to(den) > MouseHouse.YARD)
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = LitterMesh.build(theme.litter)
-	multimesh.instance_count = spots.size()
-	for i in spots.size():
-		multimesh.set_instance_transform(i, spots[i])
-		var tint: Color = theme.petals[random.randi() % theme.petals.size()] if theme.litter in TINTED else Color.WHITE.darkened(random.randf_range(0.0, 0.22))
-		multimesh.set_instance_color(i, tint)
-	material_override = LowPoly.paint()
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var by_kind: Dictionary[CastleTheme.Litter, Array] = {}
+	for spot: Transform3D in spots:
+		var kind := RoomSets.litter_of(layout.room_by_id(layout.room_at(spot.origin + Vector3.UP * 0.3)), theme)
+		if not by_kind.has(kind):
+			by_kind[kind] = []
+		by_kind[kind].append(spot)
+	for kind: CastleTheme.Litter in by_kind:
+		var at: Array[Transform3D] = []
+		at.assign(by_kind[kind])
+		var tints: Array[Color] = []
+		for spot in at:
+			tints.append(theme.petals[random.randi() % theme.petals.size()] if kind in TINTED else Color.WHITE.darkened(random.randf_range(0.0, 0.22)))
+		add_child(LowPoly.many(LitterMesh.build(kind), at, LowPoly.paint(), [], false, tints))
 
 static func places(layout: LevelLayout, random: RandomNumberGenerator) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []

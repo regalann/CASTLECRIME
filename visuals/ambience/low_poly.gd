@@ -7,6 +7,8 @@ const IRON := Color("4b4d58")
 
 ## Bundan sonra çizilenin yeri ve duruşu.
 var place := Transform3D.IDENTITY
+## Verilirse köşenin saydamlığı, bu yükseklikten kaç metre aşağıda olduğunu taşır; gölgelendirici onunla sallar.
+var hung_at := INF
 
 var _tool := SurfaceTool.new()
 
@@ -33,20 +35,22 @@ static func earth() -> StandardMaterial3D:
 		m.metallic_specular = 0.1
 		return m)
 
-## Aynı şeyden çok sayıda; hepsi tek seferde çizilir. `colors` verilirse sırayla gölgelendiriciye gider (INSTANCE_CUSTOM).
-static func many(mesh: Mesh, spots: Array[Transform3D], skin: Material = paint(), colors: Array[Color] = [], shadows := false) -> MultiMeshInstance3D:
+## Aynı şeyden çok sayıda; hepsi tek seferde çizilir. `colors` verilirse sırayla gölgelendiriciye gider (INSTANCE_CUSTOM),
+## `tints` köşelerin rengiyle çarpılır.
+static func many(mesh: Mesh, spots: Array[Transform3D], skin: Material = paint(), colors: Array[Color] = [], shadows := false, tints: Array[Color] = []) -> MultiMeshInstance3D:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = MultiMesh.new()
 	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	node.multimesh.use_custom_data = not colors.is_empty()
 	# Vulkan bilmeyen eski kartlarda, rengi verilmeyen parça simsiyah çizilir.
-	node.multimesh.use_colors = node.multimesh.use_custom_data
+	node.multimesh.use_colors = node.multimesh.use_custom_data or not tints.is_empty()
 	node.multimesh.mesh = mesh
 	node.multimesh.instance_count = spots.size()
 	for i in spots.size():
 		node.multimesh.set_instance_transform(i, spots[i])
+		if node.multimesh.use_colors:
+			node.multimesh.set_instance_color(i, tints[i % tints.size()] if tints else Color.WHITE)
 		if colors:
-			node.multimesh.set_instance_color(i, Color.WHITE)
 			node.multimesh.set_instance_custom_data(i, colors[i % colors.size()].srgb_to_linear())
 	node.material_override = skin
 	if not shadows:
@@ -60,6 +64,8 @@ func triangle(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 	_tool.set_color(color)
 	_tool.set_normal((r - p).cross(q - p).normalized())
 	for point: Vector3 in [p, q, r]:
+		if hung_at < INF:
+			_tool.set_color(Color(color, clampf(hung_at - point.y, 0.0, 1.0)))
 		_tool.add_vertex(point)
 
 ## Kurabiye gibi: `outline` (x, z) biçiminde, `low` ile `high` arasında, kenarları biraz koyu.
@@ -82,6 +88,23 @@ func slab(outline: PackedVector2Array, low: float, high: float, color: Color) ->
 		var q := outline[(i + 1) % outline.size()]
 		triangle(Vector3(p.x, low, p.y), Vector3(q.x, low, q.y), Vector3(q.x, high, q.y), side)
 		triangle(Vector3(p.x, low, p.y), Vector3(q.x, high, q.y), Vector3(p.x, high, p.y), side)
+
+## Duvara paralel levha. `outline`: (x, y), yukarısı +Y; `near` ile `far` arasında kalınlaşır (z).
+func board(outline: PackedVector2Array, near: float, far: float, color: Color) -> void:
+	var before := place
+	place = before * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3.ZERO)
+	var flat := PackedVector2Array()
+	for p in outline:
+		flat.append(Vector2(p.x, -p.y))
+	slab(flat, near, far, color)
+	place = before
+
+func box(rect: Rect2, near: float, far: float, color: Color) -> void:
+	board(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]), near, far, color)
+
+func bar(from: Vector2, to: Vector2, width: float, near: float, far: float, color: Color) -> void:
+	var side := (to - from).normalized().orthogonal() * width / 2.0
+	board(PackedVector2Array([from - side, to - side, to + side, from + side]), near, far, color)
 
 func strip(from: Vector2, to: Vector2, width: float, low: float, high: float, color: Color) -> void:
 	var side := (to - from).normalized().orthogonal() * width / 2.0

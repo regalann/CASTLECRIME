@@ -146,8 +146,10 @@ func test_hangings_leave_the_way_clear() -> void:
 		check("%d. süs kirişten aşağı sarkmıyor: %s" % [kind, box], absf(box.end.y) < 0.03 and box.size.y > 0.5 and box.size.y < HangingMesh.LONGEST + 0.03)
 	for day in range(1, Castles.count() + 1):
 		var layout := _layout(day)
-		var long := HangingMesh.build(CastleThemes.for_day(day).hanging).get_aabb().size.z
-		var spots := CeilingHangings.places(layout, _random(CeilingHangings.SEED), long)
+		var spots: Array[Transform3D] = []
+		var rooms := CeilingHangings.rooms_by_kind(layout, CastleThemes.for_day(day))
+		for kind: CastleTheme.Hanging in rooms:
+			spots.append_array(CeilingHangings.places(layout, _random(CeilingHangings.SEED), HangingMesh.build(kind).get_aabb().size.z, rooms[kind]))
 		check("%d. şatoda tavandan sarkan az: %d" % [day, spots.size()], spots.size() >= 15)
 		for spot in spots:
 			var low := spot * Vector3(0, -HangingMesh.LONGEST, 0)

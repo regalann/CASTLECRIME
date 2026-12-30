@@ -13,9 +13,9 @@ enum Bloom { DAISY, TULIP, MUSHROOM, CRYSTAL, COAL }
 ## Kulelerin çevresinde uçan.
 enum Flyer { NONE, BAT, GULL, GOOSE, DRAKE, BALLOON }
 ## Odalarda duvar diplerine dökülen.
-enum Litter { FISH_BONE, FEATHER, COG, PAGE, STARFISH, SHARD, BLOCK, SPLAT, BONE }
+enum Litter { FISH_BONE, FEATHER, COG, PAGE, STARFISH, SHARD, BLOCK, SPLAT, BONE, COAL, STRAW, SHAVING, SOCK, EGGSHELL, LEAF, SWEET, YARN }
 ## Tavan kirişlerinden sarkan.
-enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS, HERBS, CAGE }
+enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS, HERBS, CAGE, CHEESE, WHEAT, PLANTER, CRYSTAL }
 
 @export var id: StringName
 @export var outside := Outside.FOREST

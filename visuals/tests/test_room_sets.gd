@@ -1,0 +1,131 @@
+extends TestCase
+## Odaların kendi süsü (`rooms/`): ipler, yığınlar, büyük parçalar ve duvardakiler. Yolu kapatmaz, eşyaya değmez.
+
+const NAMED: Array[StringName] = [&"laundry", &"makeup", &"granary", &"candy", &"observatory", &"trophies", &"forge", &"sauna"]
+
+func _layout(day: int) -> LevelLayout:
+	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+	castle.day = day
+	add_child(castle)
+	return castle.layout
+
+func _days() -> Array:
+	return range(1, Castles.count() + 1)
+
+## Tabloda adı geçen her oda bir şatoda vardır: adı değişen oda sessizce süssüz kalmasın.
+func test_every_named_room_exists() -> void:
+	var words: Dictionary[String, bool] = {}
+	for day: int in _days():
+		for room in _layout(day).rooms:
+			for word: String in [String(room.id)] + Array(String(room.id).split("_")):
+				words[word] = true
+	for name: String in RoomSets.BY_NAME.keys() + RoomSets.IN_SNOW.keys():
+		check("hiçbir şatoda '%s' odası yok" % name, words.has(name))
+
+func test_named_rooms_get_their_own_things() -> void:
+	var dressed: Dictionary[StringName, bool] = {}
+	for day: int in _days():
+		var layout := _layout(day)
+		var theme := CastleThemes.for_day(day)
+		for cord in RoomLines.places(layout, theme):
+			dressed[cord.room.id] = true
+		var heaps := RoomHeaps.places(layout, theme)
+		for kind: RoomSets.Heap in heaps:
+			for spot: Transform3D in heaps[kind]:
+				dressed[layout.room_at(spot.origin + Vector3.UP * 0.3)] = true
+		for room in layout.rooms:
+			var big := RoomSets.big_of(room, theme)
+			if big != RoomSets.Big.NONE and Centerpieces.place(layout, room, CenterpieceMesh.reach(big, CenterpieceMesh.build(big, theme))).origin != Vector3.INF:
+				dressed[room.id] = true
+	for id in NAMED:
+		check("%s odasında kendi süsü yok" % id, dressed.has(id))
+
+## İp duvardan duvaradır; altından uzamamış oyuncu geçer, rafa, avizeye, eşyaya ve merdivene değmez.
+func test_lines_hang_clear_of_everything() -> void:
+	for day: int in _days():
+		var layout := _layout(day)
+		var theme := CastleThemes.for_day(day)
+		var cords := RoomLines.places(layout, theme)
+		for cord in cords:
+			var what := "%d. şato, %s" % [day, cord.room.id]
+			var long := cord.from.distance_to(cord.to)
+			check(what + ": ip çok kısa ya da uzun: %.1f" % long, long > 2.0 and long < 12.5)
+			for i in 11:
+				var at := cord.from.lerp(cord.to, 0.05 + i * 0.09)
+				equal(what + ": ip odadan çıkıyor", layout.room_at(at - Vector3.UP * 2.0), cord.room.id)
+			var mesh := RoomLineMesh.build(RoomSets.line_of(cord.room, theme), [cord], theme)
+			var box := mesh.get_aabb()
+			check(what + ": ipteki alçakta: %.2f" % (box.position.y - cord.room.floor_y()), box.position.y - cord.room.floor_y() > Tuning.HEIGHT_BASE + 0.4)
+			check(what + ": ip kirişe giriyor", box.end.y < cord.room.floor_y() + LevelLayout.CEILING - CeilingHangings.BEAM)
+			for piece in layout.pieces:
+				check(what + ": ip %s ile iç içe" % piece.model, not piece.box().intersects(box))
+			for other in cords:
+				check(what + ": iki ip iç içe", other == cord or other.room != cord.room or other.from.distance_to(cord.from) >= RoomLines.APART - 0.01)
+
+## Yığın alçaktır, duvarın dibindedir; mobilyanın, merdivenin, halının ve kapının altında kalmaz.
+func test_heaps_lie_low_by_the_walls() -> void:
+	for kind: RoomSets.Heap in RoomSets.Heap.values().slice(1):
+		var box := RoomHeapMesh.build(kind).get_aabb()
+		check("%d. yığın yüksek: %.2f" % [kind, box.end.y], box.end.y < 0.45)
+	for day: int in _days():
+		var layout := _layout(day)
+		var spots := RoomHeaps.places(layout, CastleThemes.for_day(day))
+		for kind: RoomSets.Heap in spots:
+			for spot: Transform3D in spots[kind]:
+				var room := layout.room_by_id(layout.room_at(spot * Vector3(0, 0.3, 0.3)))
+				var what := "%d. şato, %s: yığın %s" % [day, room.id, spot.origin.snappedf(0.1)]
+				equal(what + " yanlış odada", RoomSets.heap_of(room, CastleThemes.for_day(day)), kind)
+				var body := (spot * RoomHeapMesh.BOX).grow(-0.05)
+				for piece in layout.pieces:
+					check(what + " %s ile iç içe" % piece.model, not piece.box().intersects(body))
+				check(what + " merdivende", not layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return s.box().intersects(body)))
+				for opening in layout.openings:
+					check(what + " kapının ağzında", opening.pos.distance_to(spot.origin) > 1.4)
+				check(what + " duvardan uzakta", CastleWalls.faces(layout).any(func(f: CastleWalls.Face) -> bool: return f.front == room and absf((f.at.affine_inverse() * spot.origin).z) < 0.7))
+
+func test_big_pieces_leave_head_room() -> void:
+	for day: int in _days():
+		var layout := _layout(day)
+		var theme := CastleThemes.for_day(day)
+		for room in layout.rooms:
+			var kind := RoomSets.big_of(room, theme)
+			if kind == RoomSets.Big.NONE:
+				continue
+			var what := "%d. şato, %s" % [day, room.id]
+			var reach := CenterpieceMesh.reach(kind, CenterpieceMesh.build(kind, theme))
+			var spot := Centerpieces.place(layout, room, reach)
+			check(what + ": büyük parça sığmadı", spot.origin != Vector3.INF)
+			var box := spot * reach
+			check(what + ": başa değiyor, altı %.2f" % (box.position.y - room.floor_y()), box.position.y - room.floor_y() > Tuning.HEIGHT_BASE + 0.4)
+			check(what + ": odadan taşıyor", room.rect.grow(-0.3).encloses(Rect2(box.position.x, box.position.z, box.size.x, box.size.z)))
+			for piece in layout.pieces:
+				check(what + ": %s ile iç içe" % piece.model, not piece.box().intersects(box))
+
+## Kirişinde ipi ya da büyük parçası olan odada başka sarkan yoktur; ikisi birbirine dolanmasın.
+func test_busy_ceilings_hold_nothing_else() -> void:
+	for day: int in _days():
+		var layout := _layout(day)
+		var theme := CastleThemes.for_day(day)
+		var rooms := CeilingHangings.rooms_by_kind(layout, theme)
+		for kind: CastleTheme.Hanging in rooms:
+			for room: LevelLayout.Room in rooms[kind]:
+				check("%d. şato, %s: ipin arasında sarkan var" % [day, room.id], not RoomSets.has_busy_ceiling(room, theme))
+				equal("%d. şato, %s: yanlış sarkan" % [day, room.id], RoomSets.hanging_of(room, theme), kind)
+
+func test_room_sets_stay_light() -> void:
+	for day: int in _days():
+		var layout := _layout(day)
+		var triangles := 0
+		var calls := 0
+		for part: Node3D in [RoomLines.new(), RoomHeaps.new(), Centerpieces.new(), CeilingHangings.new(), FloorLitter.new()]:
+			add_child(part)
+			part.call(&"setup", layout, CastleThemes.for_day(day))
+			for many: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):
+				triangles += many.multimesh.mesh.get_faces().size() / 3 * many.multimesh.instance_count
+				calls += 1
+			for one: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
+				triangles += one.mesh.get_faces().size() / 3
+				calls += 1
+			part.free()
+		check("%d. şatoda oda süsleri ağır: %d üçgen" % [day, triangles], triangles < 90000)
+		check("%d. şatoda oda süsleri %d ayrı çizim" % [day, calls], calls <= 24)

@@ -53,7 +53,8 @@ static func _deserves_banner(layout: LevelLayout, face: CastleWalls.Face) -> boo
 		# Yalnızca avludan görünen cephe: önü bahçe, arkası şatonun içi.
 		var below := layout.occupant(0, face.cell.x, face.cell.y)
 		return below != null and below.open_sky and not CastleWalls.is_outdoors(face.back)
-	return not face.front.dead_end and face.front.floor_model != LevelLayout.DIRT
+	# Kendi askısı olan odanın duvarı ona kalır.
+	return not face.front.dead_end and face.front.floor_model != LevelLayout.DIRT and RoomSets.pegs_of(face.front).is_empty()
 
 ## Parçanın kapladığı yer; asılı olan, rafı gezdiği için odanın bütün yüksekliğini tutar.
 static func _reach_of(box: AABB, room: LevelLayout.Room) -> AABB:
