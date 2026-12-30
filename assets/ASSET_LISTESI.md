@@ -132,24 +132,24 @@
 | `candle_triple` |  | 0,25 x 0,44 x 0,20 | 198 |  |  |
 | `cat_bowl_empty` | Boş kedi kabı | 0,24 x 0,08 x 0,24 | 2840 |  |  |
 | `cat_bowl_milk` | Süt dolu kedi kabı | 0,24 x 0,08 x 0,24 | 3526 |  |  |
-| `chandelier` | Avize | 1,33 x 1,05 x 1,33 | 1104 |  | `flames` |
-| `chandelier_long` | Uzun zincirli avize (5,05 m) | 1,33 x 5,05 x 1,33 | 2064 |  | `flames` |
+| `chandelier` | Avize | 1,33 x 1,05 x 1,33 | 12270 |  | `flames` |
+| `chandelier_long` | Uzun zincirli avize (5,05 m) | 1,33 x 5,05 x 1,33 | 15662 |  | `flames` |
 | `cheese` | Peynir | 0,25 x 0,09 x 0,26 | 1874 |  |  |
 | `cloth_bucket` | Islak bez kovası | 0,52 x 0,34 x 0,49 | 6948 |  |  |
 | `cloth_folded` | Katlı örtü (tablo ve kafes için) | 0,42 x 0,14 x 0,34 | 4978 |  |  |
 | `cloth_mask` | Islak bandana (yüzde) | 0,43 x 0,38 x 0,45 | 4196 |  |  |
 | `cloth_wet` | Islak bandana (elde) | 0,16 x 0,36 x 0,15 | 5784 |  |  |
-| `cooking_pot` | Tencere | 0,48 x 0,18 x 0,36 | 390 |  |  |
+| `cooking_pot` | Tencere | 0,48 x 0,18 x 0,36 | 4174 |  |  |
 | `corn` | Mısır koçanı | 0,09 x 0,19 x 0,09 | 5076 |  |  |
 | `corn_sack` | Mısır çuvalı | 0,39 x 0,43 x 0,42 | 15828 |  |  |
 | `corn_scattered` | Serpilmiş mısır | 1,11 x 0,08 x 1,08 | 5366 |  |  |
 | `fish` | Balık | 0,10 x 0,13 x 0,35 | 4200 |  |  |
 | `fish_bucket` | Balık kovası | 0,37 x 0,48 x 0,35 | 15476 |  |  |
-| `frying_pan` | Tava | 0,53 x 0,07 x 0,31 | 142 |  |  |
+| `frying_pan` | Tava | 0,53 x 0,07 x 0,31 | 1646 |  |  |
 | `key` | Anahtar | 0,45 x 0,20 x 0,07 | 2210 |  |  |
 | `keyring` | Anahtarlık | 0,55 x 0,06 x 0,54 | 5408 |  |  |
 | `keyring_hanging` |  | 0,53 x 0,99 x 0,17 | 5328 |  |  |
-| `lantern` | Fener | 0,15 x 0,32 x 0,15 | 332 |  |  |
+| `lantern` | Fener | 0,15 x 0,32 x 0,15 | 2360 |  |  |
 | `loot_sack` | Ganimet çuvalı | 0,48 x 0,53 x 0,50 | 350 |  |  |
 | `milk_bottle` | Süt şişesi | 0,12 x 0,28 x 0,12 | 3762 |  |  |
 | `pillow_a` |  | 0,52 x 0,16 x 0,40 | 86 |  |  |
@@ -175,7 +175,7 @@
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
 | `armchair` |  | 1,44 x 0,98 x 1,28 | 528 | 4 |  |
-| `armor_stand` | Zırh | 0,83 x 2,14 x 0,58 | 1524 | 2 |  |
+| `armor_stand` | Zırh | 0,88 x 2,14 x 0,58 | 22782 | 2 |  |
 | `barrel_large` |  | 1,44 x 1,60 x 1,44 | 561 | 1 |  |
 | `barrel_small` |  | 0,80 x 0,81 x 0,80 | 207 | 1 |  |
 | `barrel_small_stack` |  | 1,48 x 1,42 x 0,80 | 1149 | 3 |  |
@@ -185,7 +185,7 @@
 | `bed_frame` |  | 1,20 x 0,85 x 2,40 | 304 | 1 |  |
 | `bed_single_a` |  | 1,28 x 0,80 x 2,40 | 474 | 2 |  |
 | `bed_single_b` |  | 1,28 x 0,80 x 2,40 | 534 | 3 |  |
-| `bookcase_tall` | Uzun kitaplık | 1,72 x 2,95 x 0,50 | 3432 | 14 |  |
+| `bookcase_tall` | Uzun kitaplık | 1,72 x 2,95 x 0,50 | 15802 | 14 |  |
 | `box_large` |  | 1,20 x 1,20 x 1,20 | 188 | 1 |  |
 | `box_small` |  | 0,80 x 0,80 x 0,80 | 188 | 1 |  |
 | `cabinet_medium` |  | 1,60 x 0,80 x 0,80 | 428 | 1 |  |
@@ -198,10 +198,10 @@
 | `chest` |  | 1,36 x 1,04 x 1,16 | 728 | 2 | `chest_lid` |
 | `couch` |  | 2,40 x 0,98 x 1,28 | 636 | 4 |  |
 | `crates_stacked` |  | 1,67 x 1,71 x 1,80 | 1331 | 2 |  |
-| `fireplace` | Şömine | 2,35 x 4,00 x 0,78 | 676 | 6 | `fire` |
+| `fireplace` | Şömine | 2,35 x 4,00 x 0,79 | 8464 | 6 | `fire` |
 | `keg` |  | 1,44 x 1,64 x 1,60 | 807 | 2 |  |
-| `kitchen_counter` | Mutfak tezgâhı | 2,00 x 0,94 x 0,72 | 748 | 1 |  |
-| `kitchen_stove` | Ocak | 1,28 x 2,94 x 0,93 | 536 | 2 |  |
+| `kitchen_counter` | Mutfak tezgâhı | 2,00 x 0,94 x 0,72 | 6022 | 1 |  |
+| `kitchen_stove` | Ocak | 1,28 x 2,94 x 0,93 | 10166 | 2 |  |
 | `pedestal` | Sergi kaidesi | 0,55 x 1,00 x 0,55 | 3658 | 3 |  |
 | `rug_oval_a` |  | 2,40 x 0,08 x 1,60 | 176 |  |  |
 | `rug_rectangle_a` |  | 2,40 x 0,08 x 1,60 | 44 |  |  |
@@ -348,7 +348,7 @@
 |---|---|---|---|---|---|
 | `alembic` | Damıtma takımı | 0,70 x 0,50 x 0,30 | 598 |  |  |
 | `anchor` | Çapa | 1,39 x 1,72 x 0,22 | 502 | 2 |  |
-| `candelabra_floor` | Ayaklı şamdan | 0,58 x 1,59 x 0,61 | 778 | 1 | `flames` |
+| `candelabra_floor` | Ayaklı şamdan | 0,60 x 1,59 x 0,60 | 9644 | 1 | `flames` |
 | `cannon` | Top | 0,81 x 0,89 x 1,51 | 1396 | 2 |  |
 | `cannonballs` | Gülle yığını | 0,62 x 0,51 x 0,62 | 1444 | 1 |  |
 | `cauldron` | Kazan | 1,62 x 1,48 x 1,29 | 1600 | 1 | `brew` |
