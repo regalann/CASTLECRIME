@@ -102,8 +102,8 @@ func forget_events() -> void:
 	_player.forget_events()
 
 ## Beklemeden döner; bitip bitmediği is_resting ile sorulur.
-func play(seconds: float, giant: int, tall: int, mischief: float, talks: bool) -> void:
-	_player.play(seconds, giant, tall, mischief, talks)
+func play(seconds: float, giant: int, tall: int, mischief: float, talks: bool, robs := false) -> void:
+	_player.play(seconds, giant, tall, mischief, talks, robs)
 
 func call_out() -> void:
 	await _player.call_out()
@@ -372,12 +372,13 @@ func _play(seconds: float, wins: bool, night: int) -> bool:
 		return _fail("soygun herkeste başlamadı")
 	await _check_arrival()
 	await _forget_everywhere()  # şatoyu geç kuran, canlıların son hâlini bir kez daha duyar
-	var giant := Net.my_id() if _options.has("--giant") else 0
+	var robs := _options.has("--safe")
+	var giant := Net.my_id() if robs or _options.has("--giant") else 0
 	var tall: int = _friends.keys()[0]
 	var mischief := 0.8 if _options.has("--pranks") else 0.15
 	for id in _friends:
-		_link.ask(id, &"play", [seconds, giant, tall, mischief, _options.has("--talk")])
-	play(seconds, giant, tall, mischief, _options.has("--talk"))
+		_link.ask(id, &"play", [seconds, giant, tall, mischief, _options.has("--talk"), robs])
+	play(seconds, giant, tall, mischief, _options.has("--talk"), robs)
 	_watch_traffic()
 	if _options.has("--dawn"):
 		var state := _director().state

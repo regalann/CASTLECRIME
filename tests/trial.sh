@@ -5,6 +5,7 @@
 #   tests/trial.sh 3 --time=90     90 saniye oynarlar (yazılmazsa 60)
 #   tests/trial.sh 3 --players=2   iki kişi oynar (yazılmazsa 5)
 #   tests/trial.sh 3 --giant       önce dört cüce ve bir dev olurlar
+#   tests/trial.sh 3 --safe        biri sahibin anahtarını çalar, dev olan duvar kasasını açar; --players=2 ile en kolay izlenir
 #   tests/trial.sh 3 --pranks      hep birbirlerine sataşırlar: iterler, kafalarına eşya atarlar
 #   tests/trial.sh 3 --talk        soygun boyunca konuşurlar; mikrofon yerine yapay ses
 #   tests/trial.sh 3 --bad-net     kötü internet: 80-110 ms gecikme, %5 kayıp; --bad-net=200 daha uzak
