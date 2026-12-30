@@ -393,12 +393,16 @@ def _cabin(p):
             loop = line + [(inner, WINDOW + 0.004), (inner, line[0][1])]
             rows = [[Vector((s * (x - (tuck if x > 0.92 else 0)), y, z)) for x, z in loop] for y, tuck in ((y0, 0.012), (y0 + 0.010, 0.0), (-1.380, 0.0), (y1 - 0.010, 0.0), (y1, 0.012)) if not out or y != -1.380]
             wells = [w for w in _wells(AXLES[0]) if w[0][0].x * s > 0]
-            coat(p, carved(loft(rows), wells), lambda mid: (("black", "matte", 0.04) if abs(mid.x) < inner + 0.0001 else (FELT, "matte", 0.03) if not out and mid.y < -1.379 and _striped(mid.z) and mid.z > 1.0 and abs(mid.x) > 0.93 else (STRIPE if _striped(mid.z) and abs(mid.x) > 0.93 else PAINT, "glaze", 0.0, fresh)))
+            gap = lambda y: out and not y0 + 0.008 < y < y1 - 0.008     # kapının iki kenarı: aralık koyu durur
+            coat(p, carved(loft(rows), wells), lambda mid: (("black", "matte", 0.04) if abs(mid.x) < inner + 0.0001 or gap(mid.y) else (FELT, "matte", 0.03) if not out and mid.y < -1.379 and _striped(mid.z) and mid.z > 1.0 and abs(mid.x) > 0.93 else (STRIPE if _striped(mid.z) and abs(mid.x) > 0.93 else PAINT, "glaze", 0.0, fresh)))
         # Pencereli üst: gövdenin direkleri, sonra kapının çerçevesi
         place = lambda out: lambda u, v, d: Vector((s * (_lean(WINDOW + v) + out - d), front(v) + u * (FRONT + 0.02 - front(v)), WINDOW + v))
         p.add(pierced(*framed((0, 0, 1, tall), (0.075, 0.035, 0.900, tall - 0.050), 0.07), place(0.0), 0.050), PAINT, "glaze", lift=0.0)
         rim, hole = framed((0.045, 0.004, 0.925, tall - 0.020), (0.115, 0.070, 0.860, tall - 0.085), 0.075)
-        p.add(pierced(rim, hole, place(0.014), 0.030), PAINT, "glaze", lift=0.03)
+        frame = pierced(rim, hole, place(0.014), 0.030)
+        p.add(frame, PAINT, "glaze", lift=0.03)
+        for k in range(2, len(frame[1]), 4):     # dış kenarı: kapının aralığı
+            p.tones[k - len(frame[1])] = ("black", 0.04, None, "matte")
         glass(p, pane(hole, place(0.0), 0.004))
         shine(p, place(0.0), -0.003, ((0.22, 0.10), (0.36, 0.04)), 0.12, tall - 0.12, 0.26)
         path = [place(0.017)(u, v, 0.0) for u, v in hole]

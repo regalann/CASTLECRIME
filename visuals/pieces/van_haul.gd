@@ -15,6 +15,7 @@ const SLIM := 2.2           # boyu eninin bu katından çok olan yatırılır
 const PLATE := 0.13         # m, bundan incesi asılır
 const HANG := 1.18          # m, tabloların altı
 const SHOWN := 1.25         # kasadakiler uzaktan da seçilsin diye bu kadar büyük durur
+const SHAPELY := 0.35       # m, bundan küçük eşya yığında kutu sayılır
 const FLIGHT := 0.55        # sn
 const SETTLE := 0.7         # sn, oturanın yaylanması
 const EVERY := 0.11         # sn, art arda uçanların arası
@@ -31,60 +32,222 @@ const HOOK := Color("7d8496")
 const COIN_VALUE := 25      # eşyanın bu kadarlık değerine bir para fışkırır
 const COINS_MAX := 24
 
-## Yere serili kareler ve üstlerindeki yükseklik; yeni eşya en alçak ve en uygun yere konur.
+## Bir eşyanın kapladığı kareler: her karede altının ve üstünün tabanından yüksekliği. Yığında kutusu değil kendisi yer
+## tutar; başkası zırhın bacağının üstüne değil yanına iner.
+class Shape:
+	const CORNERS := 1500     # modelin en çok bu kadar köşesine bakılır
+	const SPARSE := 80        # bundan çok karede her kareye dört yerine tek ışın iner
+	var size: Vector3
+	var wide: int
+	var long: int
+	var low := PackedFloat32Array()      # eşyanın uğramadığı karede INF
+	var high := PackedFloat32Array()
+
+	func _init(p_size: Vector3, heap: Heap) -> void:
+		size = p_size
+		wide = clampi(roundi(size.x / Heap.STEP), 1, heap.cols)
+		long = clampi(roundi(size.z / Heap.STEP), 1, heap.rows)
+		low.resize(wide * long)
+		high.resize(wide * long)
+		high.fill(size.y)
+
+	## Karenin ortası, eşyanın ortasından (m).
+	func spot(i: int) -> Vector2:
+		return Vector2(i % wide + 0.5 - wide * 0.5, i / wide + 0.5 - long * 0.5) * Heap.STEP
+
+	## `model`in `pose` duruşundaki biçimini çıkarır; köşelerine ve her kareye inip çıkan ışınlara bakar.
+	func trace(model: Node3D, pose: Transform3D) -> void:
+		low.fill(INF)
+		high.fill(0.0)
+		var looks := 1 if low.size() > SPARSE else 2
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			var at := pose * model.global_transform.affine_inverse() * part.global_transform
+			var solid := part.mesh.generate_triangle_mesh()
+			var corners := solid.get_faces()
+			for i in range(0, corners.size(), maxi(corners.size() / CORNERS, 1)):
+				_touch(at * corners[i])
+			var back := at.affine_inverse()
+			for i in wide * long * looks * looks:
+				var look := (Vector2(i % (wide * looks), i / (wide * looks)) + Vector2.ONE * 0.5) / looks - Vector2(wide, long) * 0.5
+				for y: float in [size.y + 0.1, -0.1]:
+					var hit := solid.intersect_ray(back * Vector3(look.x * Heap.STEP, y, look.y * Heap.STEP), back.basis * Vector3(0.0, -signf(y), 0.0))
+					if hit:
+						_touch(at * (hit.position as Vector3))
+
+	func _touch(point: Vector3) -> void:
+		var i := clampi(floori(point.z / Heap.STEP + long * 0.5), 0, long - 1) * wide + clampi(floori(point.x / Heap.STEP + wide * 0.5), 0, wide - 1)
+		low[i] = minf(low[i], point.y)
+		high[i] = maxf(high[i], point.y)
+
+## Yere serili kareler ve üstlerindeki yükseklik; yeni eşya en alçak ve en uygun yere konur, altındakilere yaslanır.
 class Heap:
-	const STEP := 0.15
+	const STEP := 0.10
+	const HOLLOW := 1.5       # eşyanın altında kalan ortalama boşluğun bir metresi, bu kadar yükselmeye değer
+	const LEAN := 0.24        # eni boyuna eşit eşya en çok bu eğimle yaslanır; yassısı daha çok, dikilen daha az
+	const FLATTEST := 2.5
+	const LEAST_LEAN := 0.01
+	const LEAST_HOLLOW := 0.01
+	const LEANS: Array[Vector2] = [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]
+	const PASSES := 3         # yatan eşyanın izi kısalır; altına yeniden bakılır
+	const TRIED := 200        # en iyi yerlerden kaçında yaslanması denenir: toplam bu kadar kare
 	var area: AABB
 	var cols: int
 	var rows: int
 	var tops := PackedFloat32Array()
+	var caps := PackedFloat32Array()      # karedeki yığın bundan yükseğe çıkmaz
 
-	func _init(p_area: AABB) -> void:
+	func _init(p_area: AABB, tallest: float) -> void:
 		area = p_area
 		cols = floori(area.size.x / STEP)
 		rows = floori(area.size.z / STEP)
 		tops.resize(cols * rows)
+		caps.resize(cols * rows)
+		caps.fill(tallest)
+
+	## Kutunun durduğu kareler.
+	func cells(box: AABB) -> PackedInt32Array:
+		var out := PackedInt32Array()
+		var from := ((box.position - area.position) / STEP).floor()
+		var to := ((box.end - area.position) / STEP).ceil()
+		for row in range(maxi(int(from.z), 0), mini(int(to.z), rows)):
+			for col in range(maxi(int(from.x), 0), mini(int(to.x), cols)):
+				out.append(row * cols + col)
+		return out
 
 	## Kutunun durduğu karelere ancak onun üstünden başlanarak konur.
 	func fill(box: AABB) -> void:
-		var from := ((box.position - area.position) / STEP).round()
-		var to := ((box.end - area.position) / STEP).round()
-		for row in range(int(from.z), int(to.z)):
-			for col in range(int(from.x), int(to.x)):
-				tops[row * cols + col] = box.end.y - area.position.y
+		for at in cells(box):
+			tops[at] = box.end.y - area.position.y
 
-	## `size` boyundaki eşyanın tabanının ortası; `tallest` yüksekliğe sığmazsa INF. `lure`: çekildiği yer; oradan bir
-	## metre uzaklaşmak `pull` kadar (x, z) yükselmeye değer.
-	func lay(size: Vector3, lure: Vector2, pull: Vector2, tallest := area.size.y) -> Vector3:
-		var wide := clampi(roundi(size.x / STEP), 1, cols)
-		var long := clampi(roundi(size.z / STEP), 1, rows)
-		var best := Vector2i(-1, -1)
-		var least := INF
-		var height := 0.0
-		for row in rows - long + 1:
-			for col in cols - wide + 1:
-				var off := (Vector2(col + wide / 2.0, row + long / 2.0) * STEP - lure).abs()
+	## Duvara asılanın altına konur, üstüne değil; oradaki yığın şimdiden ona değiyorsa asılmaz.
+	func hang(box: AABB) -> bool:
+		var under := cells(box)
+		for at in under:
+			if tops[at] > box.position.y - area.position.y:
+				return false
+		for at in under:
+			caps[at] = minf(caps[at], box.position.y - area.position.y)
+		return true
+
+	## Eşyanın tabanının ortası ve yatıklığı; hiçbir yere sığmazsa yeri INF. `lure`: çekildiği yer; oradan bir metre
+	## uzaklaşmak `pull` kadar (x, z) yükselmeye değer.
+	func lay(shape: Shape, lure: Vector2, pull: Vector2) -> Transform3D:
+		var places: Array[Vector3] = []     # (bedeli, sütun, sıra); en ucuzu başta
+		var most := clampi(TRIED / shape.low.size(), 1, 6)
+		for row in rows - shape.long + 1:
+			for col in cols - shape.wide + 1:
+				var off := (Vector2(col + shape.wide / 2.0, row + shape.long / 2.0) * STEP - lure).abs()
 				var cost := off.dot(pull)
-				if cost >= least:
+				var limit := places[-1].x if places.size() == most else INF
+				if cost >= limit:
 					continue
-				var top := _top(col, row, wide, long)
-				if top + size.y <= tallest and top + cost < least:
-					least = top + cost
-					best = Vector2i(col, row)
-					height = top
-		if best.x < 0:
-			return Vector3.INF
-		for row in range(best.y, best.y + long):
-			for col in range(best.x, best.x + wide):
-				tops[row * cols + col] = height + size.y
-		return area.position + Vector3((best.x + wide / 2.0) * STEP, height, (best.y + long / 2.0) * STEP)
+				var rest := _rest(shape, col, row)
+				cost += rest.x + rest.y * HOLLOW
+				if cost >= limit:
+					continue
+				places.insert(places.bsearch(Vector3(cost, col, row)), Vector3(cost, col, row))
+				if places.size() > most:
+					places.pop_back()
+		var best := Vector3.INF             # yaslandığı düzlem: (x eğimi, ortasının yüksekliği, z eğimi)
+		var middle := Vector2.ZERO
+		var least := INF
+		for place in places:
+			var at := Vector2(place.y + shape.wide * 0.5, place.z + shape.long * 0.5) * STEP
+			var plane := _lean(shape, at)
+			var cost := plane.y + _hollow(shape, at, plane) * HOLLOW + (at - lure).abs().dot(pull)
+			if cost < least:
+				least = cost
+				best = plane
+				middle = at
+		if places.is_empty():
+			return Transform3D(Basis.IDENTITY, Vector3.INF)
+		var squeeze := _squeeze(best)
+		for i in shape.low.size():
+			if shape.low[i] < INF:
+				var spot := shape.spot(i) * squeeze
+				var at := _cell(middle + spot)
+				tops[at] = maxf(tops[at], best.y + shape.high[i] + best.x * spot.x + best.z * spot.y)
+		return Transform3D(Basis(Quaternion(Vector3.UP, Vector3(-best.x, 1.0, -best.z).normalized())), area.position + Vector3(middle.x, best.y, middle.y))
 
-	func _top(col: int, row: int, wide: int, long: int) -> float:
-		var top := 0.0
-		for r in range(row, row + long):
-			for c in range(col, col + wide):
-				top = maxf(top, tops[r * cols + c])
-		return top
+	func _cell(at: Vector2) -> int:
+		return clampi(floori(at.y / STEP), 0, rows - 1) * cols + clampi(floori(at.x / STEP), 0, cols - 1)
+
+	## Eşya bu kareye dümdüz konunca tabanının yüksekliği (sığmazsa INF) ve altında kalan ortalama boşluk.
+	func _rest(shape: Shape, col: int, row: int) -> Vector2:
+		var low := shape.low
+		var high := shape.high
+		var height := 0.0
+		var room := INF
+		var total := 0.0
+		var count := 0
+		var i := 0
+		for r in shape.long:
+			var at := (row + r) * cols + col
+			for c in shape.wide:
+				var under := low[i]
+				if under < INF:
+					var need := tops[at + c] - under
+					height = maxf(height, need)
+					room = minf(room, caps[at + c] - high[i])
+					total += need
+					count += 1
+				i += 1
+		return Vector2(height if height <= room else INF, height - total / maxi(count, 1))
+
+	## Yatan eşyanın yerdeki izi bu kadar kısalır.
+	static func _squeeze(plane: Vector3) -> Vector2:
+		return Vector2(1.0 / sqrt(1.0 + plane.x * plane.x), 1.0 / sqrt(1.0 + plane.z * plane.z))
+
+	## Eşyanın her karesinin yeri (x, z) ve tabanının orada inebileceği en alçak yer.
+	func _spots(shape: Shape, middle: Vector2, plane: Vector3) -> PackedVector3Array:
+		var low := shape.low
+		var squeeze := _squeeze(plane)
+		var out := PackedVector3Array()
+		for i in low.size():
+			if low[i] < INF:
+				var spot := shape.spot(i) * squeeze
+				out.append(Vector3(spot.x, tops[_cell(middle + spot)] - low[i], spot.y))
+		return out
+
+	## Yaslanan eşyanın altındaki ortalama boşluk.
+	func _hollow(shape: Shape, middle: Vector2, plane: Vector3) -> float:
+		var spots := _spots(shape, middle, plane)
+		var total := 0.0
+		for spot in spots:
+			total += plane.y + plane.x * spot.x + plane.z * spot.z - spot.y
+		return total / maxi(spots.size(), 1)
+
+	## Ağırlığı ortasında olan eşyanın yaslanıp kaldığı düzlem. Yukarıda bir şeye değecekse dümdüz durur.
+	func _lean(shape: Shape, middle: Vector2) -> Vector3:
+		var steepest := Vector2(minf(shape.size.x / shape.size.y, FLATTEST), minf(shape.size.z / shape.size.y, FLATTEST)) * LEAN
+		var flat := _drop(_spots(shape, middle, Vector3.ZERO), Vector2.ZERO)
+		if _hollow(shape, middle, flat) < LEAST_HOLLOW:
+			return flat
+		var best := flat
+		for turn in PASSES:
+			var spots := _spots(shape, middle, best)
+			best = _drop(spots, Vector2(best.x, best.z))
+			var step := maxf(steepest.x, steepest.y) * 0.5
+			while step > LEAST_LEAN:
+				var before := best.y
+				for way in LEANS:
+					var tried := _drop(spots, (Vector2(best.x, best.z) + way * step).clamp(-steepest, steepest))
+					if tried.y < best.y - 0.001:
+						best = tried
+				if best.y == before:
+					step *= 0.5
+		var squeeze := _squeeze(best)
+		for i in shape.low.size():
+			var spot := shape.spot(i) * squeeze
+			if shape.low[i] < INF and best.y + shape.high[i] + best.x * spot.x + best.z * spot.y > caps[_cell(middle + spot)]:
+				return flat
+		return best
+
+	static func _drop(spots: PackedVector3Array, slope: Vector2) -> Vector3:
+		var height := -INF
+		for spot in spots:
+			height = maxf(height, spot.y - slope.x * spot.x - slope.y * spot.z)
+		return Vector3(slope.x, height, slope.y)
 
 class Flight:
 	var node: Node3D
@@ -97,8 +260,8 @@ class Flight:
 	var power := 1.0
 	var coins := 0
 
-var _hold := Heap.new(HOLD)
-var _roof := Heap.new(ROOF)
+var _hold := Heap.new(HOLD, HOLD.size.y)
+var _roof := Heap.new(ROOF, INF)      # tavanda yükseklik sınırı yoktur
 ## Duvarlarda tablolardan kalan yer (m): karşı, sağ, sol.
 var _walls: Array[float] = [HOLD.size.x, HOLD.size.z, HOLD.size.z]
 var _flank_free := true
@@ -110,6 +273,8 @@ var _takers: Dictionary[int, int] = {}
 var _next := 0.0
 var _wait := 0.0
 var _count := 0
+## Biçimi önceden okunan eşyaların parçaları; ağ, üçgenlerini kendi saklar.
+var _studied: Dictionary[StringName, Array] = {}
 var _random := RandomNumberGenerator.new()
 var _straps := MeshInstance3D.new()
 var _glitter := Particles.make(9, 1.1, Particles.star_mesh(0.07), Color("ffe27a"))
@@ -132,6 +297,24 @@ func _ready() -> void:
 	EventBus.item_secured.connect(func(item_id: int, value: int) -> void:
 		if not _collect(item_id, value):
 			_waiting.append(Vector3i(item_id, value, 0)))
+
+## Şatonun ganimetinin biçimine şato kurulurken bakar: üçgenleri ekran kartından geri okumak soygunda oyunu takar.
+func study(castle: Level) -> void:
+	for kind: LevelMarker.Kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.TREASURE, LevelMarker.Kind.SAFE]:
+		for marker in castle.markers(kind):
+			if marker.tag in _studied:
+				continue
+			var model := ItemCatalog.make_model(marker.tag, marker.large)
+			var meshes: Array[Mesh] = []
+			for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+				meshes.append(part.mesh)
+				if _is_shapely(ItemCatalog.bounds(model).size * SHOWN):
+					part.mesh.generate_triangle_mesh()
+			_studied[marker.tag] = meshes
+			model.free()
+
+static func _is_shapely(size: Vector3) -> bool:
+	return size[size.max_axis_index()] > SHAPELY
 
 func count() -> int:
 	return _count
@@ -187,7 +370,9 @@ func put(model: Node3D, from: Vector3, first_scale := 1.0, coins := 0, tumbles :
 	flight.time = -_next
 	var size := ItemCatalog.bounds(model).size
 	flight.power = clampf(size.length() * 0.8, 0.25, 1.3)
-	flight.to = _place(size)
+	model.visible = false
+	add_child(model)
+	flight.to = _place(size, model)
 	var start := flight.from.origin
 	var end := flight.to.origin
 	if not HOLD.grow(0.1).has_point(end):
@@ -201,15 +386,13 @@ func put(model: Node3D, from: Vector3, first_scale := 1.0, coins := 0, tumbles :
 		flight.aim = MOUTH.lerp(HOLD.get_center(), clampf(1.0 - start.distance_to(MOUTH), 0.0, 0.6))
 	_next += EVERY
 	_count += 1
-	model.visible = false
 	if HOLD.grow(0.1).has_point(end):   # kasa zaten gölgededir
 		for part: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(model)
 	_flights.append(flight)
 
-## Modelin kasadaki, duvardaki veya tavandaki duruşu.
-func _place(size: Vector3) -> Transform3D:
+## Modelin kasadaki, duvardaki veya tavandaki duruşu. `model` verilmezse kutu sayılır.
+func _place(size: Vector3, model: Node3D = null) -> Transform3D:
 	var longest := maxf(size.x, maxf(size.y, size.z))
 	var plate := size.z < PLATE and minf(size.x, size.y) > 0.4
 	if plate and longest < HUGE:
@@ -228,13 +411,20 @@ func _place(size: Vector3) -> Transform3D:
 		size = Vector3(size.x, size.z, size.y)
 	pose = pose.scaled_local(shown)
 	if longest < HUGE:
-		var turn := _random.randf_range(-0.5, 0.5)
-		var spot := _hold.lay(_turned(size, turn), Vector2(HOLD.size.x * 0.5, HOLD.size.z * 0.75), Vector2(0.05, 0.26))
-		if spot != Vector3.INF:
-			return Transform3D(Basis(Vector3.UP, turn), spot) * pose
-	# Tavanda yükseklik sınırı yoktur: hiçbir yere sığmayan da yığının en alçak yerine biner.
-	var askew := _random.randf_range(-0.16, 0.16)
-	return Transform3D(Basis(Vector3.UP, askew), _roof.lay(_turned(size, askew), Vector2(ROOF.size.x * 0.5, ROOF.size.z), Vector2(0.3, 0.3), INF)) * pose
+		var laid := _lay(_hold, size, pose, model, 0.5, Vector2(HOLD.size.x * 0.5, HOLD.size.z * 0.75), Vector2(0.05, 0.26))
+		if laid.is_finite():
+			return laid
+	# Kasaya sığmayan da tavandaki yığının en alçak yerine biner.
+	return _lay(_roof, size, pose, model, 0.16, Vector2(ROOF.size.x * 0.5, ROOF.size.z), Vector2(0.3, 0.3))
+
+## `pose` duruşundaki eşyayı en çok `most` radyan çevirip yığına koyar.
+func _lay(heap: Heap, size: Vector3, pose: Transform3D, model: Node3D, most: float, lure: Vector2, pull: Vector2) -> Transform3D:
+	var turn := _random.randf_range(-most, most)
+	pose = Transform3D(Basis(Vector3.UP, turn), Vector3.ZERO) * pose
+	var shape := Shape.new(_turned(size, turn), heap)
+	if model and _is_shapely(size):
+		shape.trace(model, pose)
+	return heap.lay(shape, lure, pull) * pose
 
 ## Boş duvardaki yer; yoksa boş Transform3D.
 func _hang(size: Vector3) -> Transform3D:
@@ -243,13 +433,15 @@ func _hang(size: Vector3) -> Transform3D:
 		if _walls[wall] < size.x + 0.08:
 			continue
 		var along := _walls[wall] - size.x * 0.5 - 0.06
-		_walls[wall] -= size.x + 0.08
 		var y := minf(HANG, HOLD.end.y - size.y - 0.04)
 		var tilt := Basis(Vector3.BACK, _random.randf_range(-0.07, 0.07))
-		if wall == 0:
-			return Transform3D(Basis(Vector3.UP, PI) * tilt, Vector3(HOLD.position.x + along, y, HOLD.end.z - size.z * 0.5))
 		var side := 1.0 if wall == 1 else -1.0
-		return Transform3D(Basis(Vector3.UP, -side * PI / 2.0) * tilt, Vector3(side * (HOLD.end.x - size.z * 0.5), y, HOLD.position.z + along))
+		var hung := Transform3D(Basis(Vector3.UP, -side * PI / 2.0) * tilt, Vector3(side * (HOLD.end.x - size.z * 0.5), y, HOLD.position.z + along))
+		if wall == 0:
+			hung = Transform3D(Basis(Vector3.UP, PI) * tilt, Vector3(HOLD.position.x + along, y, HOLD.end.z - size.z * 0.5))
+		if _hold.hang(hung * AABB(size * Vector3(-0.5, 0.0, -0.5), size)):
+			_walls[wall] -= size.x + 0.08
+			return hung
 	return Transform3D()
 
 ## Dönmüş kutunun yerde kapladığı.
