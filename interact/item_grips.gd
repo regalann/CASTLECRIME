@@ -25,7 +25,7 @@ const TABLE: Dictionary[StringName, Array] = {
 	&"fish": [FIST, Vector3(0.0, 0.050, -0.100), Vector3(90, 0, 0), 0.017, 0.0],
 	&"corn": [STEM, Vector3(0.0, 0.055, 0.0), Vector3.ZERO, 0.030, 0.0],
 	&"milk": [STEM, Vector3(0.0, 0.080, 0.0), Vector3.ZERO, 0.055, 130.0],
-	&"wet_rag": [FIST, Vector3(0.0, 0.350, 0.160), Vector3(0, 180, 0), 0.006, 0.0],
+	&"wet_rag": [STEM, Vector3(0.0, 0.250, 0.0), Vector3.ZERO, 0.018, 0.0],
 	&"painting_cat": [PINCH, Vector3.ZERO, Vector3.ZERO, 0.036, 0.0],
 	&"painting_portrait": [PINCH, Vector3.ZERO, Vector3.ZERO, 0.038, 0.0],
 	&"pirate_map": [PINCH, Vector3(0.0, 0.040, 0.0), Vector3.ZERO, 0.008, 0.0],

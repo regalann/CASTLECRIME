@@ -403,9 +403,48 @@ def _dots(p, on, spots, put=lambda shape: shape, r=0.0125):
 
 
 def cloth_wet():
-    """Sise karşı yüze takılan ıslak hırsız bandanası; Head kemiğinde ağzı örter. Başlangıç noktası arkasının ortasıdır."""
-    p = Piece("cloth_wet", smooth=65)
-    m, n, half = 9, 33, 2.10
+    """Elde tutulan ıslak bandana: ortasından toplanmış, benekli etekleri su damlatarak sarkar."""
+    p = Piece("cloth_wet", smooth=70)
+    n = 48
+    corner = lambda a: (0.5 + 0.5 * cos(4 * a - pi)) ** 1.6   # dört köşesi, biri önde değil çaprazda
+    fold = lambda a: 0.62 * cos(8 * a + 0.4) + 0.38 * cos(13 * a + 1.1)
+    rows = []
+    for k in range(11):  # sıkılan boyundan aşağı etek
+        t, row = k / 10, []
+        for i in range(n + 1):
+            a = 2 * pi * i / n
+            low = 0.066 - 0.044 * corner(a)
+            swell = t ** 0.72
+            rr = 0.0195 + (0.056 + 0.010 * corner(a)) * swell + 0.0125 * fold(a) * min(1.0, 2.2 * t) * (0.55 + 0.45 * t) - 0.008 * t ** 4
+            row.append((sin(a) * rr, -cos(a) * rr * 0.92, 0.222 + (low - 0.222) * t))
+        rows.append(row)
+    skirt = _sheet(rows, 0.0060)
+    p.add(skirt, "blue", "matte", lift=-0.02)
+    p.add(tube([Vector(q) for q in rows[-1]], 0.0046, 5), "blue_dark", "matte", lift=0.14)
+    # Yumruğun içindeki boyun ve üstünde açılan tepe
+    p.add(turned([(0, 0.214), (0.0205, 0.214), (0.0180, 0.236), (0.0195, 0.290), (0, 0.290)], 36, wave=lambda a, rr, z, k: (rr * (1 + 0.075 * cos(9 * a)), z)), "blue", "matte", lift=-0.06)
+    tuft = []
+    for k in range(5):
+        t = k / 4
+        tuft.append([(sin(a) * rr, -cos(a) * rr * 0.92, 0.286 + (0.046 + 0.026 * corner(a)) * t) for a in (2 * pi * i / n for i in range(n + 1)) for rr in (0.0165 + 0.031 * t ** 1.25 + 0.0078 * fold(a) * t,)])
+    p.add(_sheet(tuft[::-1], 0.0056), "blue", "matte", lift=0.04)
+    p.add(tube([Vector(q) for q in tuft[-1]], 0.0042, 5), "blue_dark", "matte", lift=0.14)
+    p.add(orb((0.015, 0.014, 0.012), (0, 0, 0.292), 10, 6), "blue_dark", "matte", lift=0.0)
+    for turn in range(8):  # benekler her yanında
+        way = 2 * pi * turn / 8
+        on = Skin(placed(skirt, rot=(0, 0, -way)))
+        for x, z, rr in ((0, 0.176, 0.0072), (0.016 if turn % 2 else -0.016, 0.134, 0.0086), (-0.012 if turn % 2 else 0.012, 0.094, 0.0092)):
+            p.add(placed(on.patch(x, z, rr, rr, 0.0018, n=9), rot=(0, 0, way)), "white", "matte", lift=0.16)
+    for k, (a, rr, tall, down) in enumerate(((pi / 4, 0.0090, 0.030, 0.003), (3 * pi / 4, 0.0075, 0.026, 0.001), (-pi / 4, 0.0075, 0.026, 0.002), (-3 * pi / 4, 0.0095, 0.032, 0.0))):  # köşelerde damla
+        x, y, z = rows[-1][round(a / (2 * pi) * n) % n]
+        p.add(_drop((x, y, rr + down), rr, tall), "blue", "glaze", lift=0.34)
+    return finish([p], reach=0.06)
+
+
+def cloth_mask():
+    """Siste yüze takılmış ıslak bandana: ağzı örter, ensede düğümlüdür. Başlangıç noktası Head kemiğidir (visuals/zones/fog_masks.gd)."""
+    p = Piece("cloth_mask", smooth=65)
+    m, n, half = 9, 45, pi
     rows = []
     for k in range(m):
         t, row = k / (m - 1), []
@@ -425,11 +464,11 @@ def cloth_wet():
     p.add(tube([v + Vector((0, 0, 0.002)) for v in edge], 0.0062, 6), "blue_dark", "matte", lift=0.12)
     p.add(tube([Vector(q) for q in rows[0]], 0.0070, 6), "blue", "matte", lift=0.10)
     _dots(p, on, [(x, z) for z, xs in ((0.022, (-0.100, -0.036, 0.036, 0.100)), (-0.022, (-0.135, -0.070, 0.0, 0.070, 0.135)), (-0.068, (-0.092, -0.034, 0.034, 0.092)), (-0.114, (-0.055, 0.0, 0.055)), (-0.156, (-0.026, 0.026))) for x in xs])
-    for s in (1, -1):  # arkada düğüm uçları
-        a = half
-        end = Vector((s * sin(a) * 0.207, -cos(a) * 0.199, 0.0))
-        p.add(orb((0.017, 0.022, 0.020), end + Vector((-s * 0.010, 0.012, 0)), 9, 6), "blue", "matte", lift=0.06)
-        p.add(placed(leaf(0.078, 0.042, 0.008, bend=0.010), end + Vector((-s * 0.010, 0.016, -0.004)), (pi - 0.25, s * 0.30, 0)), "blue", "matte", lift=0.02)
+    # Ensede düğüm ve iki ucu
+    back = Vector((0, 0.207, -0.009))
+    p.add(orb((0.030, 0.021, 0.031), back, 12, 8), "blue", "matte", lift=0.08)
+    for s, long, open_ in ((1, 0.120, 0.46), (-1, 0.098, 0.62)):
+        p.add(placed(leaf(long, 0.058, 0.009, bend=0.016), back + Vector((s * 0.008, 0.006, -0.012)), (pi - 0.16, s * open_, 0)), "blue", "matte", lift=0.02)
     for x, z, r in ((-0.018, -0.236, 0.0125), (0.040, -0.212, 0.0095), (0.004, -0.290, 0.0140)):  # damlalar
         y = on.at(x, max(z, -0.190)).y
         p.add(_drop((x, y, z), r, r * 3.2), "blue", "glaze", lift=0.34)
@@ -576,6 +615,6 @@ def cat_bowl(full):
 
 CATALOG = {"props": {
     "milk_bottle": milk_bottle, "fish": fish, "fish_bucket": fish_bucket, "corn": corn, "corn_sack": corn_sack, "corn_scattered": corn_scattered, "biscuit": biscuit, "biscuit_tin": biscuit_tin,
-    "key": key, "keyring": keyring, "keyring_hanging": keyring_hanging, "cloth_folded": cloth_folded, "cloth_wet": cloth_wet, "cloth_bucket": cloth_bucket,
+    "key": key, "keyring": keyring, "keyring_hanging": keyring_hanging, "cloth_folded": cloth_folded, "cloth_wet": cloth_wet, "cloth_mask": cloth_mask, "cloth_bucket": cloth_bucket,
     "cheese": cheese, "cat_bowl_empty": lambda: cat_bowl(False), "cat_bowl_milk": lambda: cat_bowl(True),
 }}

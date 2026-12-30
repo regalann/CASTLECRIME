@@ -1,6 +1,6 @@
 # Asset listesi
 
-374 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+375 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -137,7 +137,8 @@
 | `cheese` | Peynir | 0,25 x 0,09 x 0,26 | 1874 |  |  |
 | `cloth_bucket` | Islak bez kovası | 0,52 x 0,34 x 0,49 | 6948 |  |  |
 | `cloth_folded` | Katlı örtü (tablo ve kafes için) | 0,42 x 0,14 x 0,34 | 4978 |  |  |
-| `cloth_wet` | Yüze takılı ıslak bez | 0,43 x 0,38 x 0,35 | 3488 |  |  |
+| `cloth_mask` | Islak bandana (yüzde) | 0,43 x 0,38 x 0,45 | 4196 |  |  |
+| `cloth_wet` | Islak bandana (elde) | 0,16 x 0,36 x 0,15 | 5784 |  |  |
 | `cooking_pot` | Tencere | 0,48 x 0,18 x 0,36 | 390 |  |  |
 | `corn` | Mısır koçanı | 0,09 x 0,19 x 0,09 | 5076 |  |  |
 | `corn_sack` | Mısır çuvalı | 0,39 x 0,43 x 0,42 | 15828 |  |  |

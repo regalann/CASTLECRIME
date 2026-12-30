@@ -71,7 +71,7 @@ TURKISH = {
     "mirror_fun": "Lunapark aynası (8.)",
     # On şato: yemler, eşyalar, ganimet
     "corn": "Mısır koçanı", "corn_sack": "Mısır çuvalı", "corn_scattered": "Serpilmiş mısır", "biscuit": "Bisküvi", "biscuit_tin": "Bisküvi kutusu",
-    "fish": "Balık", "fish_bucket": "Balık kovası", "cloth_folded": "Katlı örtü (tablo ve kafes için)", "cloth_wet": "Yüze takılı ıslak bez",
+    "fish": "Balık", "fish_bucket": "Balık kovası", "cloth_folded": "Katlı örtü (tablo ve kafes için)", "cloth_wet": "Islak bandana (elde)", "cloth_mask": "Islak bandana (yüzde)",
     "cloth_bucket": "Islak bez kovası", "toy_trumpet": "Askerin borusu", "potion_red": "Kırmızı iksir", "potion_green": "Yeşil iksir", "potion_purple": "Mor iksir",
     "egg_golden": "Altın yumurta", "gramophone": "Gramofon (büyük)", "suit_of_armor": "Zırh (büyük)", "golden_mask": "Altın maske", "gold_bar": "Külçe altın", "gold_stack": "Külçe yığını (büyük, kasada durur)",
     "golden_ladle": "Altın kepçe", "dagger": "Taşlı hançer", "silver_jug": "Gümüş sürahi", "spice_box": "Baharat kutusu", "coin_pouch": "Para kesesi",
