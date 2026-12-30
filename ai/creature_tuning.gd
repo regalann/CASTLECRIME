@@ -60,6 +60,7 @@ const OWNER_STROLL_SPEED := 2.2    # m/sn, kendiliğinden kalkıp gezinirken
 const OWNER_STROLL_STOPS := 3      # bir gezintide uğradığı yer
 const OWNER_STROLL_NEAR := 6.0     # m, yolun uzunluğu; yatak odasında dönüp durmaz
 const OWNER_STROLL_FAR := 60.0     # m
+const OWNER_STROLL_CLIMB := 6.0    # kat; durak seçerken bir metre yükseklik düz yolun bu kadarı sayılır
 const OWNER_WAKE_TIME := 4.0       # sn, yatağından kalkar; uyku sersemidir, kimseyi görmez
 const OWNER_LOOK_TIME := 2.4       # sn, vardığı yerde sağa sola bakar
 const OWNER_LOOK_SWING := 75.0     # derece

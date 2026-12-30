@@ -27,6 +27,24 @@ func test_strolls_and_goes_back_to_bed() -> void:
 		check("%s: %.0f saniye sürdü" % [path, seconds], seconds > 15.0 and seconds < 100.0)
 		check("%s: yatağına dönmedi" % path, lord.flat_distance(bed) < 0.5)
 
+## Hangi odaları seçerse seçsin yolu kısadır: kat kat inip çıkmaz, gecenin yarısını ayakta geçirmez.
+func test_never_strolls_too_far() -> void:
+	for path in CastleList.PATHS:
+		await open_castle(path)
+		var bed := lord.global_position
+		var longest := 0.0
+		for night in 30:
+			var length := 0.0
+			var from := bed
+			for stop: Vector3 in lord._pick_stops() + [bed]:
+				lord.global_position = from
+				length += lord.path_length(stop)
+				from = stop
+			lord.global_position = bed
+			longest = maxf(longest, length)
+		print("  %s: en uzun gezinti %.0f m" % [path.get_file(), longest])
+		check("%s: %.0f m gezdi" % [path, longest], longest < 180.0)
+
 ## Doğrulana kadar kimseyi görmez, duymaz: yanındaki bile kaçacak zaman bulur.
 func test_sees_nobody_while_getting_up() -> void:
 	add_thief(lord.global_position - lord.global_basis.z * 1.5)
