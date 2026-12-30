@@ -52,7 +52,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 46 | `animasyon` | düzeltildi (PR 219) | `test_played_card_reaches_the_table` tam takımda bir kez kaldı: masadaki kazın gagası yerinden 0,1225 m uzakta (sınır 0,12). Boş duran kaz başını rastgele çevirdiği için; ardından 86 koşunun hepsi geçti. | `tests/run.sh test_card_guests`, çok kez |
 | 47 | `etkilesim` | düzeltildi (PR 221) | `test_pranks_net` GitHub'da bir kez "Couldn't create an ENet host" ile kaldı: test, ağ kapısını Linux'un kendi dağıttığı aralıktan boş mu diye bakmadan seçiyordu. | GitHub'daki "Testler" koşusu |
 | 48 | `ag` | düzeltildi (PR 235) | Yavaş bilgisayar art arda iki kez 25 sn donunca (sonuç ekranında giren arkadaş önce biten şatoyu, sonra üssü ilk kez çizer) oyunu yeniden akar, ama güvenilir haberler iki yönde de 47-50 sn daha gelmez: üsse vardığı, yaptıkları ve ona yapılanlar gecikir. Host o sırada onun gecikmesini 8-13 sn ölçer. `c08866b`de de vardı. | `tests/trial.sh 1 --slow=25 --rejoin --players=2 --nights=2 --time=3` |
-| 49 | `etkilesim` | açık | `test_hats_from_the_rack` odayı oyunun sabit kapısında (24565) açar. Aynı bilgisayarda oda kurmuş bir oyun açıksa "Couldn't create an ENet host" ile kalır; öteki testler `NetTestLink.free_port()` ister. | Oyunda oda kurup `tests/run.sh test_hideout_stations` |
+| 49 | `etkilesim` | düzeltildi (PR 254) | `test_hats_from_the_rack` odayı oyunun sabit kapısında (24565) açıyordu. Aynı bilgisayarda oda kurmuş bir oyun açıksa "Couldn't create an ENet host" ile kalıyordu; artık öteki testler gibi `NetTestLink.free_port()` ister. | Oyunda oda kurup `tests/run.sh test_hideout_stations` |
 | 50 | `ag` | düzeltildi (PR 240) | Steam eklentisi kendiliğinden 4 kanal açıyor, oyun 5 kullanıyor. Hayvanların yeri bu yüzden 0. kanaldan gidiyor, eklenti her pakette uyarı basıyordu: iki oyuncuda 12 saniyede 156 uyarı. | Steam'li oyunda soyguna çıkıp kayda bakmak |
 
 ## Elle yapılan denemeler
@@ -130,5 +130,8 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 29 Aralık | PR 245 | 1. ve 8. şatonun bütün odalarına asıl oyunda resimle bakmak | Duvar kaplamaları düzgün; yazılımla çizimde kare süresi %7 uzadı |
 | 29 Aralık | PR 247 + 246 | Otuz ayrı gecede on şatonun ganimeti (`test_every_night_can_be_played`, başka sayılarla) | 4,7 milyon kontrol, 0 hata: hepsine yetişiliyor, duvara ve mobilyaya giren yok |
 | 29 Aralık | PR 247 + 246 | Seçilmiş gecelerle: elektrik kesintisi `1 --time=110 --rejoin --bad-net`, yavru kediler `4 --time=75 --talk --rejoin`, misafir `3 --time=75 --talk --hideout --pranks`; ayrıca `--keys` | 0 bozuk. Beşi de, çıkıp dönen de aynı geceyi, aynı gözdeyi ve raflarda aynı eşyaları gördü; deneme artık bunları da karşılaştırır |
+| 29 Aralık | PR 248 | 1. şatonun dokuz odasına asıl oyunda resimle bakmak | Süsler düzgün duruyor |
+| 30 Aralık | PR 249 + 250 + 252 + 253 | On büyüyen şatonun hepsi, `--time=60 --players=5 --rejoin`; `10 --players=5 --talk --pranks --giant --bad-net --time=75`; `--keys` | 0 bozuk; tuşlarla 74 iş, 0 sorun. 10. şatoda beş kişi konuşurken odayı kuran 1,09 Mbit/sn yükledi, en yoğun saniyede 2,05 |
+| 30 Aralık | PR 249 + 250 + 252 + 253 | Büyüyen on şatonun otuz ayrı gecedeki ganimeti (`test_every_night_can_be_played`, başka sayılarla) | 10,4 milyon kontrol, 0 hata |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, gerçek bir ev modemi, gerçek Steam, gerçek ekran kartı.
