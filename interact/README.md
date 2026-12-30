@@ -31,6 +31,7 @@ Test: `tests/run.sh interact/`
 - **Örtü** tabloya ya da papağan kafesine asılınca envanterden çıkar, geri alınabilir.
 - **Sesli kapı** kalın ya da ince sesle konuşulunca açılır ve açık kalır. Ses tanıma yoktur: konuşanın boyuna bakılır, mırıldanmak da sayılır.
 - **Vitrin** ince sesle sessizce çatlar. Eşya fırlatmak da kırar, ama çok ses çıkarır ve içindekilerin değeri yarıya iner.
+- **Sahibin kasası:** anahtarı (`owner_key.gd`) sahibin üstündedir: uyurken yanında yatar, gezerken belinde sallanır. E 2 saniye basılı tutularak çalınır (`STEAL_TIME`) ve şıngırdar: yatağın yanında yüksek sesle (`STEAL_NOISE`), sahip ayaktayken hafifçe (`STEAL_NOISE_AFOOT`), o zaman yalnızca omzunun üstünden bakar; kovalayan sahipten alınmaz, sersemletilenden alınır. Alındıktan sonra öteki küçük eşyalar gibidir: cebe girer, düşer, elden ele geçer. Kasa (`wall_safe.gd`) en yüksek eşyalar kadar boy ister; anahtar içinde kalır, kapak gıcırdayarak açılır (`SAFE_NOISE`) ve bir daha kapanmaz. İçindeki 18 kiloluk külçe yığını büyük eşyadır, kapak açılana kadar ne görünür ne alınır.
 - **Boy ölçer kapı** önünde duran herkesin boyu tam ölçüdeyse açılır, geçince kapanır. Anahtar kilidi kalıcı açar ve harcanmaz.
 - **Kilitli kapılar** içeriden elle açılır. Sahip geçerken de açılır; arkasından süzülmek serbesttir.
 - **Yer sisi:** başı sisin altında kalan 3 saniyede bir öksürür. Islak bez hangi cepte olursa olsun korur.
@@ -76,6 +77,7 @@ Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler
 | `held_switch.gd`, `cuckoo.gd`, `music_crank.gd` | Basılı tutuldukça çalışan kollar |
 | `timed_switch.gd`, `chandelier_switch.gd`, `vent_lever.gd` | Süreli kollar |
 | `locked_door.gd`, `voice_door.gd`, `height_gate.gd` | Elle açılmayan kapılar |
+| `owner_key.gd`, `wall_safe.gd` | Sahibin belindeki anahtar ve duvardaki kasası |
 | `voice_lock.gd`, `glass_case.gd`, `fog_cough.gd` | Ses kilidi, vitrin, sis |
 | `rescue.gd`, `key_puller.gd` | Tutulan arkadaşı çekmek, askerin anahtarını çekmek |
 
@@ -110,7 +112,7 @@ Yeni bir şey eklemek (kol, kapak, vitrin): `Interactable`'ı genişlet, `offer(
 | `drop_forced(peer_id)` | Bir engel oyuncuya elindekini düşürtür. Cepteki öbür eşyalar kalır. |
 | `player_caught(peer_id)` | `ai/` yayar. Saklandığı yerden çıkarmak, eşyaları düşürmek ve hücreye taşımak burada olur. |
 
-- **Eşya numarası:** ganimette nokta kimliği + 1, araçlarda (süt) nokta kimliği + 1000, üsten getirilen aletlerde raftaki sırası + 2000.
+- **Eşya numarası:** ganimette nokta kimliği + 1, araçlarda (süt) nokta kimliği + 1000, kasanın anahtarında 1900, üsten getirilen aletlerde raftaki sırası + 2000.
 - **Durakların yerleri:** mobilyasının modelinde (`LevelMarker.model`) `slot_1`, `slot_2`... düğümleri varsa oraya, yoksa `settings["size"]` alanına dizilir. Modeller adından bulunur: maket `CastleModel.of(gün)`, geliştirme `assets/hideout/upgrade_<ad>.glb`, bayrak `map_flag.glb`, raf `van_shelf.glb`; olmayanın yerinde sarı kutu durur.
 - **Eldeki eşyanın görüntüsü** `ThiefView`'dan gelir: `item_world.gd` eşya eldeyken her karede `hold_item`, alınınca `take_from`, koyunca ve fırlatınca `let_go` çağırır. Durum host'ta hemen değişir; rafta bekleyen yalnızca görüntüdür. Kapı ve kol için `perform()`'dan önce el önerinin `aim_at` noktasına uzanır, `aimed()` kullanmayan öneri bu noktayı kendisi yazar.
 - **Saklanan gövde** noktanın içindedir (`HideSpot.STYLES`) ve çarpmaz; fizik işlemi durur, `body_height` o yerin göz hizasına iner. Yalnızca `seen` olan yerlerde (dolap, yatak altı), başkalarına görünür; duruşunu `ThiefView.hide_in()` verir. Kamera gövdeden bağımsızdır: `PlayerRig.tuck_in()` onu yarım saniyede içeri kaydırır, `lean` gözü panjurun aralığına getirir, `step_out()` geri verir.

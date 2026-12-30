@@ -94,6 +94,9 @@ msgstr "Ev sahibi uyumaya gitti"
 msgid "TOAST_TREASURE"
 msgstr "Özel eşya arabada!"
 
+msgid "TOAST_SAFE_KEY"
+msgstr "Kasanın anahtarı sizde!"
+
 msgid "TOAST_NIGHT_STAR"
 msgstr "Gecenin gözdesi: %s"
 
@@ -649,11 +652,17 @@ msgstr "Kilidi aç"
 msgid "ACTION_PULL_FREE"
 msgstr "Çekip kurtar"
 
+msgid "ACTION_STEAL"
+msgstr "Çal"
+
 msgid "GATE_RIGHT"
 msgstr "Boyun tam!"
 
 msgid "BLOCK_NEEDS_CLOTH"
 msgstr "örtü lazım"
+
+msgid "BLOCK_NEEDS_SAFE_KEY"
+msgstr "anahtarı sahibin belinde"
 
 msgid "BLOCK_NEEDS_DEEP_VOICE"
 msgstr "kalın ses istiyor"
@@ -705,6 +714,9 @@ msgstr "örtü"
 
 msgid "ITEM_KEY"
 msgstr "anahtar"
+
+msgid "ITEM_SAFE_KEY"
+msgstr "kasa anahtarı"
 
 msgid "ITEM_WET_RAG"
 msgstr "ıslak bez"
@@ -814,6 +826,9 @@ msgstr "kapı"
 msgid "CELL_DOOR"
 msgstr "zindan"
 
+msgid "SAFE"
+msgstr "kasa"
+
 msgid "VAN"
 msgstr "araba"
 
@@ -888,6 +903,9 @@ msgstr "gümüş şamdan"
 
 msgid "ITEM_CHEST_GOLD"
 msgstr "altın dolu sandık"
+
+msgid "ITEM_GOLD_STACK"
+msgstr "külçe yığını"
 
 msgid "ITEM_COIN"
 msgstr "altın para"

@@ -113,6 +113,9 @@ func hand_gap(peer_id: int) -> float:
 func place_of(item_id: int) -> Vector3:
 	return stage.interaction.items.item(item_id).global_position
 
+func is_shown(item_id: int) -> bool:
+	return stage.interaction.items.item(item_id).is_visible_in_tree()
+
 func where() -> Vector3:
 	return stage.spawner.local_body().global_position
 

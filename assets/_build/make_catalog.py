@@ -31,7 +31,7 @@ TURKISH = {
     "hide_bed": "Yatak altı (en çok 1,60 m)", "hide_curtain": "Perde (sınırsız, ayaklar görünür)",
     "milk_bottle": "Süt şişesi", "cat_bowl_empty": "Boş kedi kabı", "cat_bowl_milk": "Süt dolu kedi kabı",
     "lantern": "Fener", "loot_sack": "Ganimet çuvalı", "chandelier": "Avize", "chandelier_long": "Uzun zincirli avize (5,05 m)", "cooking_pot": "Tencere",
-    "frying_pan": "Tava", "cheese": "Peynir", "key": "Anahtar", "keyring": "Anahtarlık",
+    "frying_pan": "Tava", "cheese": "Peynir", "key": "Anahtar", "safe_key": "Kasa anahtarı", "keyring": "Anahtarlık",
     "bookcase_tall": "Uzun kitaplık", "pedestal": "Sergi kaidesi", "fireplace": "Şömine",
     "kitchen_counter": "Mutfak tezgâhı", "kitchen_stove": "Ocak", "armor_stand": "Zırh",
     "dungeon_cell_door": "Zindan parmaklığı ve kapısı", "stairs_2m": "Merdiven, 2 m yükselir",
@@ -52,7 +52,7 @@ TURKISH = {
     # On şato: engeller
     "goose_coop": "Kümes (2. şato)", "floor_creaky": "Gıcırdayan zemin, 2 x 2 m (2. ve 3.)", "bell_great": "Büyük çan (3.)",
     "cuckoo_clock": "Guguklu saat (3. ve 8.)", "portrait_watcher": "Gözleri oynayan tablo (4. ve 9.)", "portrait_drape": "Tablonun üstüne asılmış örtü",
-    "glass_case": "Kristal vitrin (5.)", "glass_case_ice": "Buz vitrin (7.)", "glass_broken": "Kırılmış vitrin camı",
+    "glass_case": "Kristal vitrin (5.)", "glass_case_ice": "Buz vitrin (7.)", "glass_broken": "Kırılmış vitrin camı", "wall_safe": "Duvar kasası (bütün şatolar)",
     "voice_door_low": "Kalın ses isteyen kapı (5. ve 10.)", "voice_door_high": "İnce ses isteyen kapı (5. ve 10.)", "voice_door_pirate": "Korsan sesli kapı (6.)",
     "gong_stand": "Orkestra gongu (5.)", "parrot_cage": "Papağan kafesi (6. ve 9.)", "parrot_cover": "Kafesin üstüne atılmış örtü",
     "tide_gauge": "Su cetveli (6.)", "wind_face": "Rüzgâr üfleyen yüz (7.)", "ice_bridge": "Buz köprü, 4 m (7.)", "ice_pillar": "Rüzgâr siperi sütun (7.)",
@@ -71,7 +71,7 @@ TURKISH = {
     "corn": "Mısır koçanı", "corn_sack": "Mısır çuvalı", "corn_scattered": "Serpilmiş mısır", "biscuit": "Bisküvi", "biscuit_tin": "Bisküvi kutusu",
     "fish": "Balık", "fish_bucket": "Balık kovası", "cloth_folded": "Katlı örtü (tablo ve kafes için)", "cloth_wet": "Yüze takılı ıslak bez",
     "cloth_bucket": "Islak bez kovası", "toy_trumpet": "Askerin borusu", "potion_red": "Kırmızı iksir", "potion_green": "Yeşil iksir", "potion_purple": "Mor iksir",
-    "egg_golden": "Altın yumurta", "gramophone": "Gramofon (büyük)", "suit_of_armor": "Zırh (büyük)", "golden_mask": "Altın maske", "gold_bar": "Külçe altın",
+    "egg_golden": "Altın yumurta", "gramophone": "Gramofon (büyük)", "suit_of_armor": "Zırh (büyük)", "golden_mask": "Altın maske", "gold_bar": "Külçe altın", "gold_stack": "Külçe yığını (büyük, kasada durur)",
     "golden_ladle": "Altın kepçe", "dagger": "Taşlı hançer", "silver_jug": "Gümüş sürahi", "spice_box": "Baharat kutusu", "coin_pouch": "Para kesesi",
     "jewelry_box": "Mücevher kutusu", "figurine": "Porselen biblo",
     # Kapı açan özel eşyalar

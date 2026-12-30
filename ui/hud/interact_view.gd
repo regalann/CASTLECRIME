@@ -15,7 +15,7 @@ const _MEASURE := &"ACTION_MEASURE"
 const _TOO_EXPENSIVE := &"BLOCK_TOO_EXPENSIVE"
 ## Tek basışla olmayan işler; altlarında "basılı tut" yazar.
 const HELD: Array[StringName] = [&"ACTION_END_DAY", &"ACTION_FREE", &"ACTION_PULL_FREE", &"ACTION_HOLD_SHUT", &"ACTION_FORCE_OUT",
-	&"ACTION_BUY", &"ACTION_DEPART"]
+	&"ACTION_BUY", &"ACTION_DEPART", &"ACTION_STEAL"]
 ## Sahip kapağı açarken; bir saniyesi vardır.
 const _URGENT: Array[StringName] = [&"ACTION_SLAM", &"ACTION_LEAP"]
 

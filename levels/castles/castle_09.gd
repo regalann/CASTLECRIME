@@ -77,6 +77,7 @@ func _define() -> void:
 	_south()
 	_outside()
 	_decor()
+	safe(&"greenhouse", Wall.W, 5.2)
 	patrol([&"bedroom", &"library", &"gallery", &"treasury", &"laboratory", &"study", &"foundry", &"kitchen",
 		&"pantry", &"cellar", &"potions", &"fog_lab", &"guard", &"greenhouse", &"mezzanine", &"apprentice", &"observatory"])
 

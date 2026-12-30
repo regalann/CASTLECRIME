@@ -180,7 +180,7 @@ func test_grip_table_matches_the_models() -> void:
 			check("%s: sap %.3f m, tabloda %.3f m" % [tag, half, grip.radius], absf(half - grip.radius) < 0.004 + grip.radius * 0.2)
 
 func _small_tags() -> Array[StringName]:
-	var out: Array[StringName] = [&"key"]
+	var out: Array[StringName] = [&"key", OwnerKey.TAG]
 	for list: Array in [LevelLayout.LOOT_VALUES.keys(), HideoutCatalog.TOOLS.keys(), HideoutCatalog.TREASURES.keys()]:
 		for tag: StringName in list:
 			if tag not in LevelLayout.LARGE and tag not in out:

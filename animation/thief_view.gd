@@ -74,7 +74,7 @@ var _grip := 0.0               # sağ el küçük eşyayı ne kadar tutuyor
 var _taking := false           # eşya henüz raftan ele geliyor
 var _taken_from := Transform3D.IDENTITY
 var _taken_size := Vector3.ZERO  # raftan gelen eşyanın ölçüsü; değişirse başka cebe geçilmiştir
-var _held_seen := Transform3D.IDENTITY  # kendi gözünden: eşyanın kameraya göre yeri
+var _held_seen := Transform3D.IDENTITY  # kendi gözünden: eşyanın _seen_from'a göre yeri
 var _still := 0.0
 var _spot := -1                # içinde saklandığı yer
 var _spot_yaw := 0.0           # o yerden dışarı bakış yönü
@@ -313,7 +313,7 @@ func hold_item(item_size: Vector3, large: bool, seen_at: Transform3D, grip: Hand
 		_holding = grip if grip else HandGrip.new()
 	_held_small = not large
 	if _first_person:
-		_held_seen = get_viewport().get_camera_3d().global_transform.affine_inverse() * seen_at
+		_held_seen = _seen_from(large).affine_inverse() * seen_at
 		return seen_at
 	var held := Transform3D(global_transform.basis.orthonormalized(), carry_anchor.global_position - Vector3.UP * item_size.y * 0.5)
 	if not large:
@@ -1094,10 +1094,16 @@ func _held_frame() -> Basis:
 func _looking(camera: Transform3D) -> Quaternion:
 	return (global_transform.basis.inverse() * camera.basis * Basis(Vector3.UP, PI)).get_rotation_quaternion()
 
+## Kendi gözünden eşyanın bağlı olduğu yer. Küçük eşya bakışla birlikte döner; kucaktaki (level) yukarı aşağı
+## bakınca yerinde kalır, yalnızca gövdeyle döner.
+func _seen_from(level: bool) -> Transform3D:
+	var camera := get_viewport().get_camera_3d().global_transform
+	return Transform3D(global_transform.basis.orthonormalized(), camera.origin) if level else camera
+
 func _hold_box() -> void:
 	var middle := rig.at[HumanRig.CHEST] + Vector3(0.0, -0.10 * rig.leg_length, 0.24 * girth + _carry_box.z * 0.5)
 	if _first_person and _held_frames > 0:
-		var seen := get_viewport().get_camera_3d().global_transform * _held_seen
+		var seen := _seen_from(true) * _held_seen
 		middle = global_transform.affine_inverse() * (seen.origin + Vector3.UP * _carry_box.y * 0.5)
 	var grip := middle.y - minf(_carry_box.y * 0.2, 0.15 * girth)
 	middle.y = maxf(middle.y, _carry_box.y * 0.5 + 0.08)  # sarkaçlı saat gibi uzun eşya yere batmaz

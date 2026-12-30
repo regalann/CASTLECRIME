@@ -73,6 +73,7 @@ func _define() -> void:
 	_hidden()
 	_outside()
 	_decor()
+	safe(&"treasury", Wall.N, 4.2)
 	patrol([&"bedroom", &"backstage", &"stage", &"auditorium", &"foyer", &"balcony", &"left_boxes",
 		&"right_boxes", &"instruments", &"rehearsal", &"buffet", &"scenery", &"light_bridge", &"wigs", &"understage",
 		&"costumes", &"treasury", &"makeup", &"guard", &"cloakroom", &"ticket"])

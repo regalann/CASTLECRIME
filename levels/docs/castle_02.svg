@@ -423,9 +423,9 @@
 <line x1="808.0" y1="670.0" x2="808.0" y2="726.0" stroke="#868e96" stroke-width="10.0"/>
 <circle cx="52.0" cy="430.6" r="4" fill="#1c7ed6" stroke="#fff"/>
 <text x="52.0" y="424.6" font-size="8" text-anchor="middle" fill="#212529">corn</text>
-<circle cx="37.2" cy="376.0" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="37.3" cy="376.0" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="37.2" cy="205.2" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="158.4" cy="432.8" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="158.4" cy="432.7" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="182.2" cy="255.6" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="182.2" y="249.6" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
 <circle cx="43.6" cy="488.0" r="4" fill="#1c7ed6" stroke="#fff"/>
@@ -437,7 +437,7 @@
 <circle cx="106.6" cy="66.0" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="126.2" cy="104.4" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="126.2" y="98.4" font-size="8" text-anchor="middle" fill="#212529">2.00 m</text>
-<circle cx="81.4" cy="152.8" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="81.4" cy="152.7" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="200.4" cy="66.0" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="222.8" cy="66.0" r="4" fill="#1c7ed6" stroke="#fff"/>
 <text x="222.8" y="60.0" font-size="8" text-anchor="middle" fill="#212529">corn</text>
@@ -454,24 +454,24 @@
 <circle cx="393.6" cy="156.2" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="393.6" y="150.2" font-size="8" text-anchor="middle" fill="#212529">2.00 m</text>
 <circle cx="480.4" cy="153.4" r="4" fill="#e0a800" stroke="#fff"/>
-<circle cx="357.2" cy="154.5" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="357.2" cy="154.7" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="578.4" cy="64.5" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="599.4" cy="105.8" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="541.2" cy="98.8" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="578.4" cy="152.8" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="659.6" cy="158.4" r="4" fill="#e0a800" stroke="#fff"/>
-<text x="659.6" y="152.4" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
+<circle cx="578.4" cy="152.7" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="659.6" cy="158.5" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="659.6" y="152.5" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
 <circle cx="686.2" cy="82.0" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="686.2" y="76.0" font-size="8" text-anchor="middle" fill="#212529">2.45 m</text>
 <circle cx="685.4" cy="110.0" r="4" fill="#0c8599" stroke="#fff"/>
 <text x="685.4" y="104.0" font-size="8" text-anchor="middle" fill="#212529">invitation</text>
-<circle cx="318.0" cy="177.5" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="318.0" cy="177.3" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="617.6" cy="208.8" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="542.0" cy="179.2" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="542.0" cy="179.3" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="284.4" cy="212.2" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="284.4" y="206.2" font-size="8" text-anchor="middle" fill="#212529">2.00 m</text>
-<circle cx="500.0" cy="214.4" r="4" fill="#e0a800" stroke="#fff"/>
-<text x="500.0" y="208.4" font-size="8" text-anchor="middle" fill="#212529">2.05 m</text>
+<circle cx="500.0" cy="214.5" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="500.0" y="208.5" font-size="8" text-anchor="middle" fill="#212529">2.05 m</text>
 <circle cx="301.2" cy="194.0" r="4" fill="#e03131" stroke="#fff"/>
 <text x="301.2" y="188.0" font-size="8" text-anchor="middle" fill="#212529">creaky_floor</text>
 <circle cx="500.0" cy="194.0" r="4" fill="#e03131" stroke="#fff"/>
@@ -498,12 +498,12 @@
 <circle cx="740.8" cy="231.8" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="740.8" y="225.8" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
 <circle cx="653.2" cy="306.0" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="724.0" cy="322.5" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="673.6" cy="345.5" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="724.0" cy="322.7" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="673.6" cy="345.3" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="785.6" cy="373.2" r="4" fill="#212529" stroke="#fff"/>
 <text x="785.6" y="367.2" font-size="8" text-anchor="middle" fill="#212529">cell</text>
 <circle cx="795.4" cy="457.2" r="4" fill="#e0a800" stroke="#fff"/>
-<circle cx="715.6" cy="403.2" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="715.6" cy="403.3" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="653.2" cy="479.6" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="712.8" cy="545.4" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="798.2" cy="530.0" r="4" fill="#e0a800" stroke="#fff"/>
@@ -517,8 +517,8 @@
 <line x1="458.0" y1="474.0" x2="290.0" y2="446.0" stroke="#e03131" stroke-width="1.5"/>
 <circle cx="633.0" cy="385.8" r="4" fill="#9c36b5" stroke="#fff"/>
 <text x="633.0" y="379.8" font-size="8" text-anchor="middle" fill="#212529">geese</text>
-<circle cx="253.6" cy="235.2" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="626.8" cy="465.6" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="253.6" cy="235.3" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="626.7" cy="465.6" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="542.0" cy="231.8" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="542.0" y="225.8" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
 <circle cx="371.2" cy="594.4" r="4" fill="#495057" stroke="#fff"/>
@@ -526,6 +526,10 @@
 <circle cx="416.0" cy="605.6" r="4" fill="#495057" stroke="#fff"/>
 <circle cx="438.4" cy="600.0" r="4" fill="#495057" stroke="#fff"/>
 <circle cx="460.8" cy="594.4" r="4" fill="#495057" stroke="#fff"/>
+<circle cx="668.0" cy="65.2" r="4" fill="#e0a800" stroke="#fff"/>
+<text x="668.0" y="59.2" font-size="8" text-anchor="middle" fill="#212529">2.65 m</text>
+<circle cx="668.0" cy="65.2" r="4" fill="#5c5f66" stroke="#fff"/>
+<text x="668.0" y="59.2" font-size="8" text-anchor="middle" fill="#212529">safe</text>
 <text x="80.0" y="110.0" font-size="13" text-anchor="middle" fill="#212529">Süthane</text>
 <text x="220.0" y="110.0" font-size="13" text-anchor="middle" fill="#212529">Çiftlik Mutfağı</text>
 <text x="416.0" y="110.0" font-size="13" text-anchor="middle" fill="#212529">Yemek Odası</text>
@@ -648,8 +652,8 @@
 <line x1="1640.0" y1="54.0" x2="1640.0" y2="110.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="1640.0" y1="110.0" x2="1640.0" y2="166.0" stroke="#868e96" stroke-width="10.0"/>
 <line x1="1640.0" y1="166.0" x2="1640.0" y2="222.0" stroke="#868e96" stroke-width="10.0"/>
-<circle cx="884.0" cy="544.8" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="1010.8" cy="362.0" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="884.0" cy="544.7" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="1010.7" cy="362.0" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="1014.2" cy="418.0" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="1014.2" y="412.0" font-size="8" text-anchor="middle" fill="#212529">2.00 m</text>
 <circle cx="865.8" cy="418.0" r="4" fill="#e0a800" stroke="#fff"/>
@@ -664,7 +668,7 @@
 <circle cx="931.6" cy="70.8" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="958.2" cy="101.6" r="4" fill="#e0a800" stroke="#fff"/>
 <text x="958.2" y="95.6" font-size="8" text-anchor="middle" fill="#212529">2.20 m</text>
-<circle cx="869.2" cy="104.4" r="4" fill="#2f9e44" stroke="#fff"/>
+<circle cx="869.3" cy="104.4" r="4" fill="#2f9e44" stroke="#fff"/>
 <text x="940.0" y="362.0" font-size="13" text-anchor="middle" fill="#212529">Samanlık</text>
 <text x="1052.0" y="110.0" font-size="13" text-anchor="middle" fill="#212529">Hizmetçi Odası</text>
 <text x="912.0" y="110.0" font-size="13" text-anchor="middle" fill="#212529">Tavan Arası</text>
@@ -691,4 +695,6 @@
 <text x="884.0" y="748.0" font-size="11" text-anchor="start" fill="#212529">alçak geçit</text>
 <circle cx="975.2" cy="744.0" r="5" fill="#0c8599"/>
 <text x="984.2" y="748.0" font-size="11" text-anchor="start" fill="#212529">giriş eşyası</text>
+<circle cx="1081.6" cy="744.0" r="5" fill="#5c5f66"/>
+<text x="1090.6" y="748.0" font-size="11" text-anchor="start" fill="#212529">kasa</text>
 </svg>

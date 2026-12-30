@@ -52,6 +52,7 @@ func _define() -> void:
 	_north()
 	_middle()
 	_south()
+	safe(&"hall", Wall.N, 6.6)
 	patrol([&"bedroom", &"library", &"gallery", &"treasury", &"cat_room", &"guest", &"entrance", &"conservatory",
 		&"hall", &"armory", &"corridor", &"laundry", &"pantry", &"kitchen", &"dining", &"guard"])
 

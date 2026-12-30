@@ -12,6 +12,10 @@ const GET_UP_TIME := 1.0     # sersemlemenin son bu kadarında ayağa kalkar
 const LOOK_TIME := 2.5
 const DAZE_CLIPS: Array[StringName] = [&"dazed", &"knocked", &"get_up"]
 const LANTERN_HANG := 0.34   # m, fenerin tabanı elin bu kadar altında
+## Kasanın anahtarı, kalça kemiğinin eksenlerinde: sol arkasında sarkar, arkasından gelen görür.
+const BELT := Transform3D(Vector3(0.7, 0.0, -0.7), Vector3.UP, Vector3(0.7, 0.0, 0.7), Vector3(0.25, 0.08, -0.25))
+## Yatarken: yatağın sol yanında, yorganın üstünde yatar. Yatağın eksenlerinde, döşeğin yüzünden.
+const BELT_IN_BED := Transform3D(Vector3.UP, Vector3(0.25, 0.0, -0.97), Vector3(-0.97, 0.0, -0.25), Vector3(0.66, 0.07, 0.05))
 ## Kaç kez uyandırıldıysa sol gözü uyurken o kadar aralık kalır.
 const LIGHT_SLEEP_PEEK: Array[float] = [0.0, 0.4, 0.55]
 
@@ -24,6 +28,8 @@ const LIGHT_SLEEP_PEEK: Array[float] = [0.0, 0.4, 0.55]
 @export var castle: StringName
 
 var state := EventBus.OwnerState.SLEEPING
+## Belindeki anahtarın halkası, dünyada; anahtar buradan -Y yönüne uzanır. Yatarken yanında yatar, yürürken sallanır.
+var belt := Transform3D.IDENTITY
 
 var _in_bed := 1.0          # 1 yatakta, 0 gövdenin yerinde
 var _lantern: Node3D
@@ -117,6 +123,9 @@ func dazed(seconds: float) -> void:
 	clips.hold(&"dazed")
 	clips.play(&"knocked")
 
+func is_dazed() -> bool:
+	return _dazed_left > 0.0
+
 func _come_round() -> void:
 	_dazed_left = 0.0
 	for clip_name: StringName in DAZE_CLIPS:
@@ -183,6 +192,7 @@ func _make_lantern() -> void:
 
 ## Fener elden sarkar; el nasıl dönerse dönsün dik durur, yürürken sallanır.
 func _after_solve() -> void:
+	_hang_key()
 	var up := state != EventBus.OwnerState.SLEEPING and not (clips.time_of(&"wake") < 1.5)
 	_lantern.visible = up
 	if not up:
@@ -193,3 +203,9 @@ func _after_solve() -> void:
 	var swing := Vector3(_sway.value.z * 2.0 + sin(_clock * 5.0) * 0.12 * _moving, 0.0, -_sway.value.x * 2.0)
 	_lantern.transform = Transform3D(Basis.from_euler(swing), grip) * Transform3D(Basis.IDENTITY, Vector3.DOWN * LANTERN_HANG)
 
+func _hang_key() -> void:
+	var swing := Vector3(sin(_clock * 5.0) * 0.14 * _moving - _sway.value.x * 1.5, 0.0, _sway.value.z * 1.5)
+	belt = global_transform * Transform3D(Basis.from_euler(swing), rig.bone_transform(HumanRig.HIPS).origin) * BELT
+	if _in_bed > 0.0 and is_instance_valid(bed) and bed.is_inside_tree():
+		var beside := bed.global_transform.orthonormalized() * BELT_IN_BED.translated(Vector3.UP * bed_top)
+		belt = belt.interpolate_with(beside, smoothstep(0.0, 1.0, _in_bed))

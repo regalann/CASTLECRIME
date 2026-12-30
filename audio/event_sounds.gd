@@ -106,6 +106,8 @@ func _on_item_picked_up(item_id: int, peer_id: int) -> void:
 	for item in get_tree().get_nodes_in_group(&"loot_items"):
 		if item.get(&"item_id") == item_id:
 			material = material_of(item.tag)
+			if item.tag == &"safe_key":
+				_play_at_player(&"jail/keys", peer_id)
 	# Büyük metal ve taş için ayrı alma sesi yok.
 	material = { &"metal_big": &"metal", &"stone": &"wood" }.get(material, material)
 	_play_at_player("item/pick_%s" % material, peer_id)

@@ -59,6 +59,9 @@ var _emote := &""       # host'un kabul ettiği, süren hareket
 var _next_emote := &""  # seçildi, host'a henüz sorulmadı
 var _next_left := 0.0
 
+func _init() -> void:
+	process_priority = -10  # göz, onu okuyan gövdeden önce yerleşir; yoksa eller eşyadan bir kare geri kalır
+
 func _ready() -> void:
 	Controls.ensure_actions()
 	_body = get_parent() as PlayerBody

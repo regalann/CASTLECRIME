@@ -4,15 +4,16 @@ extends RefCounted
 ## Şiddetler Tuning'deki STEP_* ve VOICE_* ile aynı ölçektedir.
 
 # Ganimet: şatodaki toplam değer / günün hedefi
-const LOOT_RATIO_FIRST := 1.6
-const LOOT_RATIO_LAST := 1.35
-const LOOT_EASY_MAX := 0.33      # normal boyla alınabilenler / beş kişilik hedef; iki kişinin hedefi (0,55) boysuz tutmaz
+const LOOT_RATIO_FIRST := 1.8
+const LOOT_RATIO_LAST := 1.6
+const SAFE_SHARE := 0.10         # sahibin kasasındaki külçe / şatodaki toplam; hedef kasasız da tutar
+const LOOT_EASY_MAX := 0.36      # normal boyla alınabilenler / beş kişilik hedef; iki kişinin hedefi (0,6) boysuz tutmaz
 
-# Soygun her yeni bölümde bu kadar kısalır: 10, 9, 8 dakika
-const HEIST_TIME_CUT := 60.0     # sn
+# Soygun her yeni bölümde bu kadar kısalır: 10, 9,5, 9 dakika
+const HEIST_TIME_CUT := 30.0     # sn
 
 # Hedefin oyuncu sayısına göre payı: 1, 2, 3, 4, 5 kişi
-const QUOTA_BY_PLAYERS := [0.35, 0.55, 0.7, 0.85, 1.0]
+const QUOTA_BY_PLAYERS := [0.55, 0.6, 0.75, 0.88, 1.0]
 
 # Sahip geceleri kendiliğinden kalkıp birkaç odayı dolaşır (NightRules.strolls)
 const STROLLS := [1, 2, 2]          # bölüme göre gecede kaç kez
@@ -30,7 +31,7 @@ const VOICE_LOCK_RANGE := 4.0    # m
 
 # geese
 const GOOSE_HERD_HEIGHT := 1.40  # bu boy ve altından kaçarlar, kümese sürülebilirler
-const GOOSE_HONK := 1.7          # bir kazın bir saniyelik bağırışı
+const GOOSE_HONK := 1.85         # bir kazın bir saniyelik bağırışı
 const GOOSE_COUNT := 5
 
 # creaky_floor, gold_floor

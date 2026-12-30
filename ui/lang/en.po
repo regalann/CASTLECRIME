@@ -94,6 +94,9 @@ msgstr "The owner went back to bed"
 msgid "TOAST_TREASURE"
 msgstr "Special item in the van!"
 
+msgid "TOAST_SAFE_KEY"
+msgstr "You have the key to the safe!"
+
 msgid "TOAST_NIGHT_STAR"
 msgstr "Tonight's prize: %s"
 
@@ -649,11 +652,17 @@ msgstr "Unlock"
 msgid "ACTION_PULL_FREE"
 msgstr "Pull free"
 
+msgid "ACTION_STEAL"
+msgstr "Steal"
+
 msgid "GATE_RIGHT"
 msgstr "Just the right height!"
 
 msgid "BLOCK_NEEDS_CLOTH"
 msgstr "you need a cloth"
+
+msgid "BLOCK_NEEDS_SAFE_KEY"
+msgstr "the owner wears the key"
 
 msgid "BLOCK_NEEDS_DEEP_VOICE"
 msgstr "wants a deep voice"
@@ -705,6 +714,9 @@ msgstr "cloth"
 
 msgid "ITEM_KEY"
 msgstr "key"
+
+msgid "ITEM_SAFE_KEY"
+msgstr "safe key"
 
 msgid "ITEM_WET_RAG"
 msgstr "wet rag"
@@ -814,6 +826,9 @@ msgstr "door"
 msgid "CELL_DOOR"
 msgstr "cell"
 
+msgid "SAFE"
+msgstr "safe"
+
 msgid "VAN"
 msgstr "van"
 
@@ -888,6 +903,9 @@ msgstr "silver candelabra"
 
 msgid "ITEM_CHEST_GOLD"
 msgstr "chest of gold"
+
+msgid "ITEM_GOLD_STACK"
+msgstr "pile of gold bars"
 
 msgid "ITEM_COIN"
 msgstr "gold coin"

@@ -230,11 +230,11 @@ func test_own_hand_is_seen() -> void:
 		body.add_child(eye)
 		await frames(3)
 		eye.set_process(false)
-		# Oyundaki sırayla: önce gövde çizilir, sonra kamera yerine gelir.
+		# Oyundaki sırayla: önce kamera yerine gelir, sonra gövde çizilir.
 		var advance := func(count: int) -> void:
 			for i in count:
-				view.animate(1.0 / 60.0)
 				eye._process(1.0 / 60.0)
+				view.animate(1.0 / 60.0)
 		advance.call(20)
 		for emote: StringName in Emotes.SECONDS:
 			_start(view, emote)

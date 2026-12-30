@@ -81,6 +81,7 @@ func _define() -> void:
 	_east_upper()
 	_outside()
 	_decor()
+	safe(&"ice_hall", Wall.E, 4.8)
 	patrol([&"bedroom", &"west", &"library", &"guest", &"aurora", &"hall", &"kitchen", &"sauna", &"guard", &"ice_cave",
 		&"ice_hall", &"cold_store", &"workshop", &"pantry", &"crystal_cave", &"east", &"museum", &"vault", &"treasury", &"bridge"])
 

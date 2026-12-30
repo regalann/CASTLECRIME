@@ -64,6 +64,8 @@ const LOOT_VALUES: Dictionary[StringName, int] = {
 	&"egg_golden": 65, &"sword_jeweled": 70, &"scepter": 75, &"golden_mask": 75, &"sword_shield_gold": 80,
 	&"chest_gold": 90, &"statue_golden_cat": 90, &"crown": 110,
 }
+## Sahibin kasasının içindeki. Değeri LOOT_VALUES'ten değil, CastleTuning.SAFE_SHARE'den gelir.
+const SAFE_LOOT := &"gold_stack"
 const FRAGILE: Array[StringName] = [
 	&"vase_porcelain", &"vase_tall", &"globe", &"hand_mirror", &"mantel_clock", &"grandfather_clock",
 	&"bust_marble", &"jewel_egg", &"figurine",
@@ -75,7 +77,7 @@ const TOP_TIER := 2.75
 ## İki elle taşınanlar.
 const LARGE: Array[StringName] = [
 	&"chest_gold", &"statue_golden_cat", &"grandfather_clock", &"sword_shield_gold", &"vase_tall",
-	&"painting_landscape", &"gramophone", &"suit_of_armor",
+	&"painting_landscape", &"gramophone", &"suit_of_armor", SAFE_LOOT,
 ]
 
 class Room:
@@ -163,6 +165,8 @@ class Point:
 	var support: Piece
 	## Cam vitrinin içinde.
 	var cased := false
+	## Sahibin kasasının içinde.
+	var locked := false
 	## Gecenin gözdesi: şatonun en değerli parçası.
 	var star := false
 	## Oyuncu sayısına göre yükselen eşyada, iki kişilik tutma yüksekliği (zeminden); diğerlerinde 0.
@@ -522,6 +526,23 @@ func treasure(tag: StringName, id: StringName, side: Wall, along: float) -> Poin
 	p.piece = shelf
 	return _lift(p, id, side, along, TREASURE_HEIGHT)
 
+## Sahibin kasası: kapağını onun belindeki anahtar açar, içinde külçe yığını durur. Özel eşyalarla aynı yüksekliktedir ve
+## onlar gibi ekiple yükselir. Kapağı bakana göre sola açılır: solunda 80 cm boş duvar kalmalıdır.
+func safe(id: StringName, side: Wall, along: float) -> Point:
+	var model := &"obstacles/wall_safe"
+	var floor_ := LevelKit.surface(model)
+	var y := Tuning.PLAN_TOP_HEIGHT + Tuning.REACH_ABOVE_HEAD - LevelMarker.GRIP
+	var gold := loot(SAFE_LOOT, against(model, id, side, along, y - floor_), 0.0, 0.02)
+	gold.locked = true
+	_lift(gold, id, side, along, LevelKit.bounds(model).end.y - floor_)
+	# Kasa ile külçe birlikte yükselir; modeli kasanın noktası taşır.
+	var p := _point(LevelMarker.Kind.SAFE, &"safe", id, gold.pos - Vector3.UP * LevelMarker.GRIP, gold.yaw)
+	p.piece = gold.support
+	p.base = gold.base
+	p.top = gold.top
+	p.settings = { "loot": _index_of(gold) }
+	return p
+
 ## Yerde duran büyük eşya.
 func floor_loot(tag: StringName, id: StringName, x: float, z: float, yaw := 0.0) -> Point:
 	var r := _by_id[id]
@@ -565,7 +586,9 @@ func shuffle_loot(night_seed: int) -> void:
 ## Eşyalar yalnızca kendi kümesinde yer değiştirir: aynı yükseklik katı ve aynı türden yer.
 func _loot_group(p: Point) -> String:
 	var place := "floor"
-	if p.cased:
+	if p.locked:
+		place = "safe"
+	elif p.cased:
 		place = "case"
 	elif p.support:
 		place = "large" if p.support.model == &"furniture/shelf_large" else "top"
@@ -626,7 +649,9 @@ func _fits(p: Point, before: StringName) -> bool:
 ## Eşyanın kapladığı yer. Raftaki ve duvardaki, ekip kalabalıklaşınca yükselir: üstündeki bütün duvar onundur.
 func _loot_space(p: Point) -> AABB:
 	var size := AABB(Vector3(-0.25, 0.0, -0.15), Vector3(0.5, TREASURE_HEIGHT, 0.3))
-	if p.kind == LevelMarker.Kind.LOOT:
+	if p.locked:
+		size = AABB(Vector3(-0.5, -0.25, -0.25), Vector3(1.0, 1.0, 0.75))
+	elif p.kind == LevelMarker.Kind.LOOT:
 		size = LevelKit.bounds(StringName("loot/%s" % p.tag))
 	var box := Transform3D(Basis(Vector3.UP, deg_to_rad(p.yaw)), p.pos - Vector3.UP * LevelMarker.GRIP) * size
 	if p.base > 0.0:
@@ -640,12 +665,14 @@ func _choose_star(dice: RandomNumberGenerator) -> void:
 		if p.kind == LevelMarker.Kind.LOOT:
 			tags.append(p.tag)
 	var able := points.filter(func(p: Point) -> bool:
-		return p.kind == LevelMarker.Kind.LOOT and _tier(p) == 2 and tags.count(p.tag) == 1)
+		return p.kind == LevelMarker.Kind.LOOT and not p.locked and _tier(p) == 2 and tags.count(p.tag) == 1)
 	if not able.is_empty():
 		(able[dice.randi() % able.size()] as Point).star = true
 
-## Eşyanın ganimetteki payı.
+## Eşyanın kasanın dışındaki ganimette payı.
 func loot_weight(p: Point) -> int:
+	if p.locked:
+		return 0
 	return STAR_VALUE if p.star else LOOT_VALUES[p.tag]
 
 ## `tall`: modelin boyu; tavana değmeden ne kadar yükselebileceğini belirler.
@@ -824,7 +851,7 @@ func _point(kind: LevelMarker.Kind, tag: StringName, id: StringName, pos: Vector
 	p.tag = tag
 	p.room = id
 	p.pos = pos
-	if kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.TOOL, LevelMarker.Kind.TREASURE]:
+	if kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.TOOL, LevelMarker.Kind.TREASURE, LevelMarker.Kind.SAFE]:
 		p.pos.y += LevelMarker.GRIP
 	p.yaw = yaw
 	p.floor_y = _by_id[id].floor_y() + FLOOR_TOP

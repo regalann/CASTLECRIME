@@ -14,6 +14,7 @@ const DUSTY_SQUARE := preload("traces/dust_square.svg")
 ## Tabanı köşeli eşyalar.
 const SQUARE: Array[StringName] = [
 	&"chest_gold", &"grandfather_clock", &"mantel_clock", &"ring_box", &"statue_golden_cat", &"bust_marble", &"tray_silver",
+	&"gold_stack",
 ]
 const PALE_SHARE := 0.75    # eşyanın yerinin dokudaki payı
 const DUST_SHARE := 0.64

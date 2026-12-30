@@ -40,7 +40,7 @@ const STAND_INS: Dictionary[StringName, String] = {
 ## kg. Ağır eşya elde taşınırken yavaşlatır ve düşünce daha çok ses çıkarır.
 const MASS: Dictionary[StringName, float] = {
 	&"suit_of_armor": 22.0, &"gramophone": 14.0, &"gold_bar": 5.0, &"marble_bust": 6.0,
-	&"golden_clock": 5.0, &"globe": 2.5, &"portrait": 3.0, &"landscape": 4.0, &"silver_shield": 5.0,
+	&"gold_stack": 18.0, &"golden_clock": 5.0, &"globe": 2.5, &"portrait": 3.0, &"landscape": 4.0, &"silver_shield": 5.0,
 }
 const MASS_SMALL := 1.0
 const MASS_LARGE := 15.0

@@ -27,6 +27,7 @@ func check_castle(day: int) -> void:
 	check_value(day)
 	check_obstacles(day)
 	check_treasures(day)
+	check_safe(day)
 	for players in range(1, Tuning.MAX_PLAYERS + 1):
 		level.fit_players(players)
 		await get_tree().physics_frame
@@ -48,7 +49,7 @@ func check_loot(players: int) -> void:
 			check("%s bir yüzeyde durmuyor" % name_, not space.intersect_ray(ray).is_empty())
 		check("%s %d kişiye yüksek: %.2f" % [name_, players, m.needed_height()], m.needed_height() <= tallest - 0.045)
 		high += int(m.kind == K.LOOT and m.needed_height() > HIGH)
-		if m.kind == K.TREASURE:
+		if m.kind == K.TREASURE or m.tag == LevelLayout.SAFE_LOOT:
 			near("%s %d kişide en yüksekteki eşyalarla aynı boyu ister" % [name_, players], m.needed_height(), Tuning.TOP_NEEDED_HEIGHT[players - 1], 0.01)
 		equal("%s odası" % name_, level.room_at(m.position), m.room)
 		if m.needs_transfer():
@@ -156,6 +157,17 @@ func check_treasures(day: int) -> void:
 	for m in level.markers(K.TREASURE):
 		equal("%s değeri" % m.tag, m.value, 0)
 
+## Sahibin bir kasası vardır; içindeki külçenin noktası kasanınkiyle birdir. Kapağının açılacağı yerde bir şey durmaz.
+func check_safe(day: int) -> void:
+	var safes := level.markers(K.SAFE)
+	equal("kasa sayısı", safes.size(), 1)
+	for m in safes:
+		var gold := level.markers(K.LOOT)[m.settings.loot]
+		equal("kasanın içindeki", [gold.tag, gold.large, gold.room], [LevelLayout.SAFE_LOOT, true, m.room])
+		near("külçenin yeri", gold.position.distance_to(m.position), 0.0, 0.03)
+		near("kasanın payı", gold.value, Castles.loot_total(day) * CastleTuning.SAFE_SHARE, 5.0)
+		equal("odası", level.room_at(m.position), m.room)
+
 ## Kilitsiz kapılardan ve merdivenlerden, boy değiştirmeden gidilebilen odalar.
 func _connected_rooms() -> Array[StringName]:
 	var layout := level.layout
@@ -202,7 +214,7 @@ func check_furniture() -> void:
 				check("%s, %s|%s geçişini kapatıyor" % [p.model, o.a, o.b], not free.intersects(_core(p.box())))
 			for m in level.markers(K.LOOT) + level.markers(K.TREASURE):
 				check("%s, %s|%s geçişinde duruyor" % [m.tag, o.a, o.b], not free.has_point(m.position))
-			for m: LevelMarker in level.markers(K.SWITCH) + level.markers(K.HAZARD) + level.markers(K.LOOT) + level.markers(K.TREASURE):
+			for m: LevelMarker in level.markers(K.SWITCH) + level.markers(K.HAZARD) + level.markers(K.LOOT) + level.markers(K.TREASURE) + level.markers(K.SAFE):
 				if m.kind != K.HAZARD or m.position.y - m.floor_y > 1.0:
 					var foot := Vector3(m.position.x, m.floor_y + 1.0, m.position.z)
 					check("%s, %s|%s geçişinin önünde asılı" % [m.tag, o.a, o.b], not free.grow(0.3).has_point(foot))

@@ -723,7 +723,7 @@ func _wander(delta: float) -> void:
 	if _step_left <= 0.0:
 		_begin(Step.GO)
 
-## Çok uzak olmayan bir oda, sonra ona en yakın olanlar.
+## Çok uzak olmayan bir oda, sonra ona en yakın olanlar. Üst kattaki yakın sayılmaz: oraya merdivenden dolaşılır.
 func _pick_stops() -> Array[Vector3]:
 	var places: Array[Vector3] = []
 	for marker in world.level.markers(LevelMarker.Kind.PATROL):
@@ -734,8 +734,9 @@ func _pick_stops() -> Array[Vector3]:
 	while places and stops.size() < CreatureTuning.OWNER_STROLL_STOPS:
 		var next := _random.randi_range(0, places.size() - 1)
 		if stops:
-			for i in places.size():
-				if places[i].distance_squared_to(stops[-1]) < places[next].distance_squared_to(stops[-1]):
-					next = i
+			var gaps := places.map(func(at: Vector3) -> float:
+				var apart := at - stops[-1]
+				return Vector2(apart.x, apart.z).length() + absf(apart.y) * CreatureTuning.OWNER_STROLL_CLIMB)
+			next = gaps.find(gaps.min())
 		stops.append(places.pop_at(next))
 	return stops

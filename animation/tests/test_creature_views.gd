@@ -18,9 +18,9 @@ func _view(creature: String, state := 0) -> Node3D:
 	var body := Dweller.new()
 	body.state = state
 	var view := (load("res://animation/%s_view.tscn" % creature) as PackedScene).instantiate() as Node3D
-	view.set_process(false)
 	body.add_child(view)
 	add_child(body)
+	view.set_process(false)  # ağaca girerken yeniden açılır, bu yüzden sonra
 	return view
 
 ## Kemik yerleri ve dönüşleri; NaN veya kopmuş kemik burada görünür.
@@ -56,7 +56,6 @@ func test_every_state_moves_and_stays_whole() -> void:
 func test_bird_feet_stay_planted() -> void:
 	for creature: String in ["goose", "penguin"]:
 		var view := _view(creature, 0) as BirdView
-		view.set_process(true)
 		var body := view.get_parent() as Node3D
 		var before := {}
 		var slide := 0.0
@@ -65,6 +64,7 @@ func test_bird_feet_stay_planted() -> void:
 		for i in 120:
 			body.position.z -= 1.1 / 60.0
 			await get_tree().physics_frame
+			view.animate(1.0 / 60.0)
 			for leg in 2:
 				var foot := view.stepper.feet[leg]
 				if foot.is_down() and before.has(leg):
