@@ -40,54 +40,54 @@
 
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
-| `bust_marble` | Mermer büst | 0,37 x 0,66 x 0,26 | 840 |  |  |
-| `candelabra_silver` | Gümüş şamdan | 0,38 x 0,52 x 0,19 | 540 |  |  |
+| `bust_marble` | Mermer büst | 0,37 x 0,66 x 0,26 | 7574 |  |  |
+| `candelabra_silver` | Gümüş şamdan | 0,38 x 0,52 x 0,19 | 4634 |  |  |
 | `chest_gold` | Altın dolu sandık (büyük) | 1,36 x 1,04 x 1,16 | 1568 |  | `chest_gold_lid` |
-| `coin` | Altın para | 0,18 x 0,06 x 0,18 | 80 |  |  |
-| `coin_pouch` | Para kesesi | 0,23 x 0,18 x 0,21 | 402 |  |  |
-| `coin_stack_large` | Çok altın | 0,72 x 0,58 x 0,83 | 1776 |  |  |
-| `coin_stack_medium` | Orta altın | 0,50 x 0,32 x 0,52 | 968 |  |  |
-| `coin_stack_small` | Az altın | 0,48 x 0,24 x 0,45 | 416 |  |  |
-| `crown` | Taç | 0,26 x 0,15 x 0,27 | 1010 |  |  |
-| `dagger` | Taşlı hançer | 0,10 x 0,04 x 0,36 | 320 |  |  |
+| `coin` | Altın para | 0,18 x 0,06 x 0,18 | 336 |  |  |
+| `coin_pouch` | Para kesesi | 0,23 x 0,18 x 0,21 | 3010 |  |  |
+| `coin_stack_large` | Çok altın | 0,72 x 0,58 x 0,83 | 6121 |  |  |
+| `coin_stack_medium` | Orta altın | 0,50 x 0,32 x 0,52 | 2571 |  |  |
+| `coin_stack_small` | Az altın | 0,48 x 0,24 x 0,45 | 1327 |  |  |
+| `crown` | Taç | 0,26 x 0,15 x 0,27 | 5184 |  |  |
+| `dagger` | Taşlı hançer | 0,10 x 0,04 x 0,36 | 1720 |  |  |
 | `dragon_key_1` | Ejderha anahtarının sapı (10.) | 0,40 x 0,44 x 0,14 | 1976 |  |  |
 | `dragon_key_2` | Ejderha anahtarının gövdesi (10.) | 0,40 x 0,43 x 0,25 | 2518 |  |  |
 | `dragon_key_3` | Ejderha anahtarının dişi (10.) | 0,40 x 0,37 x 0,09 | 1472 |  |  |
-| `egg_golden` | Altın yumurta | 0,36 x 0,24 x 0,36 | 420 |  |  |
-| `figurine` | Porselen biblo | 0,14 x 0,28 x 0,20 | 554 |  |  |
-| `gem_emerald` | Zümrüt | 0,14 x 0,12 x 0,14 | 48 |  |  |
-| `gem_ruby` | Yakut | 0,14 x 0,12 x 0,14 | 48 |  |  |
-| `gem_sapphire` | Safir | 0,14 x 0,12 x 0,14 | 48 |  |  |
-| `globe` | Küre | 0,34 x 0,43 x 0,32 | 812 |  |  |
-| `goblet_gold` | Altın kadeh | 0,14 x 0,21 x 0,15 | 358 |  |  |
-| `gold_bar` | Külçe altın | 0,22 x 0,07 x 0,10 | 88 |  |  |
-| `golden_ladle` | Altın kepçe | 0,11 x 0,06 x 0,37 | 230 |  |  |
-| `golden_mask` | Altın maske | 0,24 x 0,42 x 0,18 | 654 |  |  |
-| `gramophone` | Gramofon (büyük) | 0,66 x 1,11 x 0,65 | 610 |  |  |
-| `grandfather_clock` | Ayaklı saat (büyük) | 0,66 x 2,18 x 0,41 | 676 |  |  |
-| `hand_mirror` | El aynası | 0,17 x 0,04 x 0,35 | 216 |  |  |
-| `helmet_knight` | Şövalye miğferi | 0,27 x 0,45 x 0,38 | 494 |  |  |
+| `egg_golden` | Altın yumurta | 0,36 x 0,24 x 0,36 | 3236 |  |  |
+| `figurine` | Porselen biblo | 0,14 x 0,28 x 0,20 | 4948 |  |  |
+| `gem_emerald` | Zümrüt | 0,14 x 0,12 x 0,14 | 108 |  |  |
+| `gem_ruby` | Yakut | 0,14 x 0,12 x 0,14 | 110 |  |  |
+| `gem_sapphire` | Safir | 0,14 x 0,12 x 0,14 | 166 |  |  |
+| `globe` | Küre | 0,34 x 0,43 x 0,32 | 2652 |  |  |
+| `goblet_gold` | Altın kadeh | 0,14 x 0,21 x 0,15 | 3406 |  |  |
+| `gold_bar` | Külçe altın | 0,22 x 0,07 x 0,10 | 928 |  |  |
+| `golden_ladle` | Altın kepçe | 0,11 x 0,06 x 0,37 | 2576 |  |  |
+| `golden_mask` | Altın maske | 0,24 x 0,42 x 0,18 | 4638 |  |  |
+| `gramophone` | Gramofon (büyük) | 0,66 x 1,11 x 0,65 | 6206 |  |  |
+| `grandfather_clock` | Ayaklı saat (büyük) | 0,66 x 2,18 x 0,41 | 6846 |  |  |
+| `hand_mirror` | El aynası | 0,17 x 0,04 x 0,35 | 2602 |  |  |
+| `helmet_knight` | Şövalye miğferi | 0,27 x 0,45 x 0,38 | 4750 |  |  |
 | `invitation` | Mühürlü davetiye (4. şato) | 0,46 x 0,43 x 0,21 | 1180 |  |  |
-| `jewel_egg` | Mücevherli yumurta | 0,14 x 0,21 x 0,14 | 808 |  |  |
-| `jewelry_box` | Mücevher kutusu | 0,24 x 0,26 x 0,23 | 1056 |  |  |
-| `mantel_clock` | Şömine saati | 0,34 x 0,33 x 0,15 | 656 |  |  |
-| `necklace` | İnci kolye | 0,20 x 0,03 x 0,32 | 780 |  |  |
-| `painting_cat` | Kedi tablosu | 0,52 x 0,53 x 0,08 | 572 |  |  |
-| `painting_landscape` | Manzara tablosu | 1,22 x 0,83 x 0,08 | 588 |  |  |
-| `painting_portrait` | Kral portresi | 0,72 x 0,98 x 0,08 | 628 |  |  |
+| `jewel_egg` | Mücevherli yumurta | 0,14 x 0,21 x 0,14 | 5250 |  |  |
+| `jewelry_box` | Mücevher kutusu | 0,24 x 0,26 x 0,23 | 3016 |  |  |
+| `mantel_clock` | Şömine saati | 0,34 x 0,33 x 0,15 | 3260 |  |  |
+| `necklace` | İnci kolye | 0,20 x 0,03 x 0,32 | 3502 |  |  |
+| `painting_cat` | Kedi tablosu | 0,52 x 0,53 x 0,08 | 3128 |  |  |
+| `painting_landscape` | Manzara tablosu | 1,22 x 0,83 x 0,08 | 4288 |  |  |
+| `painting_portrait` | Kral portresi | 0,72 x 0,98 x 0,08 | 3888 |  |  |
 | `pirate_map` | Korsan haritası (6.) | 0,48 x 0,42 x 0,09 | 2696 |  |  |
-| `ring_box` | Yüzük kutusu | 0,10 x 0,14 x 0,12 | 300 |  | `ring_box_lid` |
-| `scepter` | Asa | 0,13 x 0,69 x 0,13 | 328 |  |  |
-| `silver_jug` | Gümüş sürahi | 0,17 x 0,32 x 0,23 | 478 |  |  |
-| `spice_box` | Baharat kutusu | 0,24 x 0,24 x 0,23 | 556 |  |  |
-| `statue_golden_cat` | Altın kedi heykeli (büyük) | 0,62 x 1,29 x 0,62 | 1072 |  |  |
-| `suit_of_armor` | Zırh (büyük) | 0,89 x 2,03 x 0,64 | 1800 |  |  |
-| `sword_jeweled` | Taşlı kılıç | 0,24 x 0,95 x 0,05 | 244 |  |  |
+| `ring_box` | Yüzük kutusu | 0,10 x 0,14 x 0,12 | 1316 |  | `ring_box_lid` |
+| `scepter` | Asa | 0,13 x 0,69 x 0,13 | 2986 |  |  |
+| `silver_jug` | Gümüş sürahi | 0,17 x 0,32 x 0,23 | 3878 |  |  |
+| `spice_box` | Baharat kutusu | 0,24 x 0,24 x 0,23 | 2122 |  |  |
+| `statue_golden_cat` | Altın kedi heykeli (büyük) | 0,62 x 1,29 x 0,62 | 8544 |  |  |
+| `suit_of_armor` | Zırh (büyük) | 0,89 x 2,03 x 0,64 | 10496 |  |  |
+| `sword_jeweled` | Taşlı kılıç | 0,24 x 0,95 x 0,05 | 2480 |  |  |
 | `sword_shield_gold` | Altın kalkan ve kılıç | 1,79 x 1,33 x 0,27 | 542 |  |  |
-| `teapot_silver` | Gümüş çaydanlık | 0,38 x 0,21 x 0,20 | 334 |  |  |
-| `tray_silver` | Gümüş tepsi | 0,50 x 0,04 x 0,30 | 230 |  |  |
-| `vase_porcelain` | Porselen vazo | 0,27 x 0,45 x 0,28 | 666 |  |  |
-| `vase_tall` | Uzun vazo | 0,43 x 0,86 x 0,35 | 870 |  |  |
+| `teapot_silver` | Gümüş çaydanlık | 0,38 x 0,21 x 0,20 | 3238 |  |  |
+| `tray_silver` | Gümüş tepsi | 0,50 x 0,04 x 0,30 | 3042 |  |  |
+| `vase_porcelain` | Porselen vazo | 0,27 x 0,45 x 0,28 | 2314 |  |  |
+| `vase_tall` | Uzun vazo | 0,43 x 0,86 x 0,35 | 5652 |  |  |
 
 ## Saklanma yerleri (`hide_spots/`)
 

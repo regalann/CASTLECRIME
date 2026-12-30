@@ -176,17 +176,6 @@ def corn_scattered():
     return [p]
 
 
-def egg_golden():
-    p = Part("egg_golden")
-    p.add(lathe([(0.12, 0), (0.17, 0.03), (0.16, 0.09), (0.12, 0.09), (0.09, 0.05), (0, 0.04)], 11), "leather")
-    rng = random.Random(5)
-    for _ in range(18):
-        a = rng.uniform(0, 2 * pi)
-        p.add(box((0.15, 0.012, 0.012), (cos(a) * 0.145, sin(a) * 0.145, rng.uniform(0.03, 0.09)), 0, (0, rng.uniform(-0.3, 0.3), a + HALF + rng.uniform(-0.4, 0.4))), "wood_light", flat=True)
-    p.add(lathe([(0, 0.045), (0.055, 0.06), (0.082, 0.11), (0.078, 0.16), (0.05, 0.22), (0, 0.245)], 12), "gold", "metal")
-    return [p]
-
-
 # --- 3. şato: Saat Kulesi ---
 
 def bell_great():
@@ -379,5 +368,4 @@ CATALOG = {
         "gear_small": lambda: gear("gear_small", 9, 0.34, 0.12, 0.18, "bronze", 4),
     },
     "props": {"corn": corn, "corn_sack": corn_sack, "corn_scattered": corn_scattered},
-    "loot": {"egg_golden": egg_golden},
 }

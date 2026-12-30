@@ -194,7 +194,8 @@ def material(kind: str):
     if kind in MATERIALS:
         return MATERIALS[kind]
     mat = bpy.data.materials.new(kind)
-    texture = {"kaykit": "dungeon_texture", "cards": "cards", "card_face": "cards"}.get(kind, "palette")
+    texture = {"kaykit": "dungeon_texture", "cards": "cards", "card_face": "cards",
+               "gilt": "treasure", "glaze": "treasure", "jewel": "treasure", "matte": "treasure", "flame": "treasure"}.get(kind, "palette")
     if kind.startswith("pelt_"):  # hayvanın kendi boyası (pelt.py)
         texture = kind
     mat.use_nodes = True
@@ -203,12 +204,16 @@ def material(kind: str):
     tex.image = bpy.data.images[texture]
     link = mat.node_tree.links.new
     link(tex.outputs["Color"], shader.inputs["Base Color"])
-    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1), "clear": (0.08, 0.1)}.get(kind, (0.45 if kind == "kaykit" else 0.75, 0.0))
+    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1), "clear": (0.08, 0.1),
+                    "gilt": (0.30, 0.28), "glaze": (0.14, 0.0), "jewel": (0.06, 0.0), "matte": (0.72, 0.0), "flame": (0.9, 0.0)}.get(kind, (0.45 if kind == "kaykit" else 0.75, 0.0))
     shader.inputs["Roughness"].default_value = rough
     shader.inputs["Metallic"].default_value = metal
-    if kind == "glow":
+    if kind in ("glow", "flame"):
         link(tex.outputs["Color"], shader.inputs["Emission Color"])
         shader.inputs["Emission Strength"].default_value = 1.0
+    if kind == "jewel":  # taş karanlıkta da içinden parlar
+        link(tex.outputs["Color"], shader.inputs["Emission Color"])
+        shader.inputs["Emission Strength"].default_value = 0.25
     if kind == "ghost":  # hafifçe kendinden ışıklı kumaş
         link(tex.outputs["Color"], shader.inputs["Emission Color"])
         shader.inputs["Emission Strength"].default_value = 0.35
@@ -229,6 +234,7 @@ class Part:
         self.name, self.origin, self.smooth, self.parent, self.turn = name, Vector(origin), smooth, parent, turn
         self.verts, self.faces, self.uvs, self.kinds, self.weights = [], [], [], [], []
         self.normals = {}  # köşe -> ağın kendi açısından daha yumuşak yön
+        self.sided = set()  # yönü şeklin kendisinden gelen yüzler (ayrık taş yüzleri)
         self.mats = []
 
     def add(self, shape, color, kind="palette", weight=None, flat=False, shade=None):
@@ -284,7 +290,7 @@ class Part:
         mesh.polygons.foreach_set("material_index", self.kinds)
         bm = bmesh.new()
         bm.from_mesh(mesh)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if f.index not in self.sided])
         for f in bm.faces:
             f.smooth = True
         for e in bm.edges:

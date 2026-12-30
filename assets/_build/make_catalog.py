@@ -95,7 +95,7 @@ TURKISH = {
 # KayKit dokusunu kullanan ama projede üretilen modeller
 OWN = {"ceiling_wood_large", "floor_grass_large", "hedge", "well", "tree"}
 SOURCES = {"dungeon_texture.png": "KayKit Dungeon Remastered", "furniturebits_texture.png": "KayKit Furniture Bits",
-           "palette.png": "CASTLECRIME", "cards.png": "CASTLECRIME"}
+           "palette.png": "CASTLECRIME", "cards.png": "CASTLECRIME", "treasure.png": "CASTLECRIME"}
 
 
 def _source(name: str, doc: dict) -> str:
