@@ -218,9 +218,9 @@ func test_meter_and_crew_size() -> void:
 	for players: int in [2, 5]:
 		m.reset()
 		m.players = players
-		m.add(50.0, EventBus.NoiseKind.ITEM, 1)
+		m.add(80.0, EventBus.NoiseKind.ITEM, 1)
 		m.tick(10.0)
-		near("%d kişide 10 saniyede inişi" % players, 50.0 - m.value, 10.0 * NoiseRules.meter_decay(players), 0.001)
+		near("%d kişide 10 saniyede inişi" % players, 80.0 - m.value, 10.0 * NoiseRules.meter_decay(players), 0.001)
 
 
 ## Uyandırılıp yeniden uyuyan sahip daha kolay uyanır; yeni gece derin uykuda başlar.

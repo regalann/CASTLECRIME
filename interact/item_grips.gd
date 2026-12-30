@@ -21,6 +21,7 @@ const TABLE: Dictionary[StringName, Array] = {
 	&"silver_jug": [STEM, Vector3(0.0, 0.210, -0.100), Vector3(0, -90, 0), 0.009, 0.0],
 	&"necklace": [STEM, Vector3(0.0, 0.012, -0.148), Vector3(-90, 0, 0), 0.008, 180.0],
 	&"key": [FIST, Vector3(0.015, 0.101, 0.0), Vector3(0, 0, -90), 0.026, 0.0],
+	&"safe_key": [FIST, Vector3(-0.064, 0.0585, 0.0), Vector3(0, 180, -90), 0.017, 0.0],
 	&"fish": [FIST, Vector3(0.0, 0.050, -0.100), Vector3(90, 0, 0), 0.017, 0.0],
 	&"corn": [STEM, Vector3(0.0, 0.055, 0.0), Vector3.ZERO, 0.030, 0.0],
 	&"milk": [STEM, Vector3(0.0, 0.080, 0.0), Vector3.ZERO, 0.055, 180.0],

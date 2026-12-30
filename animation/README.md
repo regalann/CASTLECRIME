@@ -17,7 +17,7 @@ Hareketler dosyada kayıtlı animasyon değildir; her karede boydan ve hızdan h
 | Sahne | Nereye | Ne yapmak gerekir |
 |---|---|---|
 | `thief_player.tscn` | Oyuncu sahnesi olarak `player/player.tscn` yerine | Hiçbir şey. İçinde `PlayerBody` ve `ThiefView` vardır; rengi ve şapkayı lobi sırasından alır. |
-| `owner_view.tscn` | Şato sahibinin gövdesinin altına | Şatodaki sahip yatağını kendisi bulur; başka yatak için `bed`: yatak düğümü, başucu -Z |
+| `owner_view.tscn` | Şato sahibinin gövdesinin altına | Şatodaki sahip yatağını kendisi bulur; başka yatak için `bed`: yatak düğümü, başucu -Z. `belt`: anahtarının halkasının yeri, anahtar -Y yönüne sarkar |
 | `cat_view.tscn` | Kedinin gövdesinin altına | `cat_id` |
 | Öteki canlılar | Aşağıda | Gövdenin `state` alanı veya `set_state(sayı)` |
 

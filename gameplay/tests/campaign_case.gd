@@ -95,6 +95,7 @@ func _enter_castle() -> void:
 	stage.adopt(main.world)
 	add_child(stage)
 	stage.open_glass_cases()
+	stage.open_safes()
 
 ## Ganimet, istediği boya göre: önce boy istemeyenler. Yem, örtü, anahtar gibi araçların değeri yoktur;
 ## cepte yer tutmasınlar.

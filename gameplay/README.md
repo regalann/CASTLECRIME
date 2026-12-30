@@ -105,18 +105,18 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 
 ## Gürültü dengesi
 
-`VOICE_NORMAL` 1, `VOICE_SHOUT` 9. Sayaç kişi başına saniyede 1 iner, en az 2 (`METER_DECAY`): ekip yalnızca yürürse ya da durup konuşursa uyandırmaz, yürürken konuşursa uyandırır. Aralıksız sürerse kaç saniyede uyandırır:
+`VOICE_NORMAL` 1, `VOICE_SHOUT` 9. Sayaç saniyede 1-5 kişide 2, 2, 3, 4 ve 6 iner (`METER_DECAY`): ekip yalnızca yürürse ya da durup konuşursa uyandırmaz, yürürken konuşursa uyandırır. Aralıksız sürerse kaç saniyede uyandırır:
 
 | | 2 kişi | 3 kişi | 5 kişi |
 |---|---|---|---|
-| Hepsi yürüyüp konuşuyor | 62 | 42 | 25 |
+| Hepsi yürüyüp konuşuyor | 62 | 42 | 33 |
 | Hepsi koşuyor | 19 | 13 | 8 |
-| Biri bağırıyor | 14 | 17 | 25 |
+| Biri bağırıyor | 14 | 17 | 33 |
 | Biri koşuyor | 62 | 167 | uyandırmaz |
 
 - **Uzaklık:** süreler uyuyan sahipten 20 m ve ötesi içindir; yakında `Tuning.METER_FAR / uzaklık` kat hızlı dolar (en çok 8). Tek bağıran 10 m'de 6-8, 5 m'de 3, başucunda 1-2 sn.
-- **Hafif uyku:** uyandırılıp yeniden uyuyan sahipte hepsi `Tuning.METER_LIGHT_SLEEP` kat (2, sonra 3) hızlanır. O zaman yalnızca yürümek de uyandırır: iki kişi 83, sonra 36 sn; beş kişi 33, sonra 14 sn.
+- **Hafif uyku:** uyandırılıp yeniden uyuyan sahipte hepsi `Tuning.METER_LIGHT_SLEEP` kat (2, sonra 3) hızlanır. O zaman yalnızca yürümek de uyandırır: iki kişi 83, sonra 36 sn; beş kişi 50, sonra 17 sn.
 - **Çömelen:** derin uykuda başucunda bile uyandırmaz. İki kişilik ekipte uykusu hafif sahibin başucunda 3 dakika, iki kez uyandırılmışsa 54 sn kalınabilir.
 - **Dolu cep** (`JINGLE_PER_ITEM`): cepteki her ganimet yürüyenin ve koşanın adımına onda bir ekler; beş eşyayla koşmak bir buçuk kat gürültüdür. Çömelen, yüzen ve eldeki büyük eşya şıngırdamaz.
 
-Sıradan bir ekibin gecesini oynatan benzetimde (kedi, engel ve üs geliştirmesi olmadan) ekip yeni bir şatoyu ilk denemede on geceden şu kadarında geçti: iki kişi 6, üç kişi 5, dört kişi 4-5, beş kişi 2. Bu ayarlardan önce 7-8, 8, 6-7 ve 3'tü; iki kişi sahibi neredeyse hiç uyandırmıyordu. Gerçek oyuncularla denenmedi.
+Sıradan bir ekibin gecesini oynatan benzetimde (kedi, engel ve üs geliştirmesi olmadan) ekip yeni bir şatoyu ilk denemede on geceden şu kadarında geçti: iki, üç ve dört kişi 5-6, beş kişi 4. Bu ayarlardan önce 7-8, 8, 6-7 ve 3'tü; iki kişi sahibi neredeyse hiç uyandırmıyordu. Ekip kasaya hiç gitmez; açan daha sık geçer. En zoru, yolları en uzun olan Buz Şatosu'dur. Gerçek oyuncularla denenmedi.

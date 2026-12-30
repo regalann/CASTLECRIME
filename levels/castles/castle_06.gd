@@ -69,6 +69,7 @@ func _define() -> void:
 	_south()
 	_upstairs()
 	_decor()
+	safe(&"mess", Wall.E, 5.4)
 	patrol([&"bedroom", &"charts", &"mess", &"ward", &"gate", &"pantry", &"kitchen", &"rum", &"cave", &"tunnel",
 		&"cellar", &"treasury", &"armory", &"crew", &"guard", &"rampart", &"command"])
 

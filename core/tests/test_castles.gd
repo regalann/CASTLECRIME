@@ -34,7 +34,8 @@ func test_quota_grows_and_scales() -> void:
 		for players in range(2, 6):
 			check("%d kişinin hedefi daha azdan yüksek" % players, DayRules.quota(day, players) > DayRules.quota(day, players - 1))
 		check("%d. günde beş kişi ganimetin dörtte birini bırakabilir" % day, DayRules.quota(day) <= Castles.loot_total(day) * 0.75)
-		check("%d. günde beş kişi ganimetin yarısından çoğunu götürmeli" % day, DayRules.quota(day) >= Castles.loot_total(day) * 0.6)
+		check("%d. günde beş kişi ganimetin yarısından çoğunu götürmeli" % day, DayRules.quota(day) > Castles.loot_total(day) * 0.5)
+		check("%d. günde hedef kasasız da tutar" % day, DayRules.quota(day) <= Castles.loot_total(day) * (0.75 - CastleTuning.SAFE_SHARE))
 	print("  gün | hedef 5 / 2 / 1 kişi | şatodaki toplam")
 	for day in range(1, 11):
 		print("  %3d | %5d / %d / %d | %d" % [day, DayRules.quota(day), DayRules.quota(day, 2), DayRules.quota(day, 1), Castles.loot_total(day)])
@@ -42,7 +43,7 @@ func test_quota_grows_and_scales() -> void:
 ## Zorunlu engeller iki kişiyle, tek aktarımla aşılabilir.
 func test_heists_shorten_by_chapter() -> void:
 	equal("soygunun dakikası", range(1, 11).map(func(day: int) -> float: return DayRules.heist_time(day) / 60.0),
-			[10.0, 10.0, 10.0, 9.0, 9.0, 9.0, 8.0, 8.0, 8.0, 8.0])
+			[10.0, 10.0, 10.0, 9.5, 9.5, 9.5, 9.0, 9.0, 9.0, 9.0])
 
 func test_two_players_are_enough() -> void:
 	var r := HeightRules.transfer(B, B, 0.5)

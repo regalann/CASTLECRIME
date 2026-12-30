@@ -1,6 +1,6 @@
 class_name Obstacles
 extends Node3D
-## Şatonun kollarını, kilitli kapılarını, vitrinlerini ve alanlarını (zemin, su, rüzgâr, sis) seviye
+## Şatonun kollarını, kilitli kapılarını, vitrinlerini, kasasını ve alanlarını (zemin, su, rüzgâr, sis) seviye
 ## noktalarından kurar.
 ## Canlılar ai/ masasınındır; onlara kolun durumu switch_changed ile gider.
 
@@ -54,6 +54,10 @@ func build() -> void:
 				cover.global_transform = marker.global_transform
 				cover.global_position.y += marker.floor_y + CastleTuning.HIGH_REACH - marker.position.y
 				cover.dress(marker)
+	for marker: LevelMarker in get_tree().get_nodes_in_group(&"level_safe"):
+		var safe := WallSafe.new()
+		safe.setup(marker)
+		hub.add_thing(StringName("safe:%d" % marker.id), safe)
 	hub.add_thing(&"rescue", Rescue.new())
 	hub.add_thing(&"soldier_key", KeyPuller.new())
 	for tag: StringName in _cycles:

@@ -99,7 +99,7 @@ func fit_players(count: int) -> void:
 		return
 	players = count
 	layout.fit(players)
-	for kind: LevelMarker.Kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.TREASURE]:
+	for kind: LevelMarker.Kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.TREASURE, LevelMarker.Kind.SAFE]:
 		var list := markers(kind)
 		for p in layout.points:
 			if p.kind == kind:
@@ -249,6 +249,10 @@ func _model(group: StringName, key: StringName, at: Transform3D) -> Node3D:
 # ---- Noktalar ---------------------------------------------------------------------------
 
 func _build_markers() -> void:
+	# Toplam hep günün ganimeti kadardır; plandaki değerler yalnızca paydır. Kasanın payı ayrıdır.
+	var locked := layout.points.any(func(p: LevelLayout.Point) -> bool: return p.locked)
+	var in_safe := Castles.loot_total(day) * (CastleTuning.SAFE_SHARE if locked else 0.0)
+	var outside := Castles.loot_total(day) - in_safe
 	var weight := 0
 	for p in layout.points:
 		if p.kind == LevelMarker.Kind.LOOT:
@@ -262,8 +266,7 @@ func _build_markers() -> void:
 		m.model = _models.get(p.piece)
 		match p.kind:
 			LevelMarker.Kind.LOOT:
-				# Toplam hep günün ganimeti kadardır; plandaki değerler yalnızca paydır.
-				m.value = roundi(layout.loot_weight(p) * float(Castles.loot_total(day)) / weight / 5.0) * 5
+				m.value = roundi((in_safe if p.locked else outside * layout.loot_weight(p) / weight) / 5.0) * 5
 				m.star = p.star
 				m.large = p.tag in LevelLayout.LARGE
 				m.fragile = p.tag in LevelLayout.FRAGILE

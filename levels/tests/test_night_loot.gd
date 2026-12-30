@@ -100,4 +100,5 @@ func test_star_is_the_most_valuable() -> void:
 		equal("%d. şatoda bir gözde" % day, stars.size(), 1)
 		equal("%d. şatoda adı" % day, level.star(), stars[0].tag)
 		for m in level.markers(K.LOOT):
-			check("%d. şatoda %s gözdeden değerli" % [day, m.tag], m.star or m.value < stars[0].value)
+			var is_safe := m.tag == LevelLayout.SAFE_LOOT   # kasadaki külçe yarışa girmez, yeri de değişmez
+			check("%d. şatoda %s gözdeden değerli" % [day, m.tag], m.star or is_safe or m.value < stars[0].value)
