@@ -43,13 +43,15 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	house.mesh = MouseHouseMesh.house(theme.petals)
 	_door.mesh = MouseHouseMesh.door(theme.cloth.lightened(0.1))
 	_door.position = Vector3(-MouseHouseMesh.DOOR.x, 0.0, 0.012)
-	_mouse.mesh = MouseHouseMesh.mouse()
-	_arm.mesh = MouseHouseMesh.arm()
+	var mouse := MouseHouseMesh.mouse()
+	_mouse.mesh = mouse[0]
+	_arm.mesh = mouse[1]
 	_arm.position = Vector3(0.026, 0.066, 0.006)
 	_mouse.add_child(_arm)
 	_glow.mesh = MouseHouseMesh.glow()
 	for part: MeshInstance3D in [house, _door, _mouse, _arm, _glow]:
-		part.material_override = paint if part != _glow else Particles.ink(Color(1.15, 1.15, 1.15), 0.05)
+		if part not in [_mouse, _arm]:  # fare kendi postunu giyer
+			part.material_override = paint if part != _glow else Particles.ink(Color(1.15, 1.15, 1.15), 0.05)
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.visibility_range_end = 22.0
 		if part != _arm:

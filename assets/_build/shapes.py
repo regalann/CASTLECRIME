@@ -195,6 +195,8 @@ def material(kind: str):
         return MATERIALS[kind]
     mat = bpy.data.materials.new(kind)
     texture = {"kaykit": "dungeon_texture", "cards": "cards", "card_face": "cards"}.get(kind, "palette")
+    if kind.startswith("pelt_"):  # hayvanın kendi boyası (pelt.py)
+        texture = kind
     mat.use_nodes = True
     shader = mat.node_tree.nodes["Principled BSDF"]
     tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
@@ -226,6 +228,7 @@ class Part:
         Hiçbir şekil eklenmezse Godot'da boş Node3D olur: üstüne bir şey konacak yer. turn: o yerin dikey eksende dönüşü."""
         self.name, self.origin, self.smooth, self.parent, self.turn = name, Vector(origin), smooth, parent, turn
         self.verts, self.faces, self.uvs, self.kinds, self.weights = [], [], [], [], []
+        self.normals = {}  # köşe -> ağın kendi açısından daha yumuşak yön
         self.mats = []
 
     def add(self, shape, color, kind="palette", weight=None, flat=False, shade=None):
@@ -252,14 +255,15 @@ class Part:
             self.kinds.append(slot)
         return self
 
-    def add_mesh(self, verts, faces, uvs, kind):
+    def add_mesh(self, verts, faces, uvs, kind, weights=None, normals=None):
         """Hazır doku konumlarıyla gelen ağ; uvs her yüzün her köşesi için birer tanedir.
-        kind: bütün yüzlerin malzemesi ya da yüz başına bir malzeme."""
+        kind: bütün yüzlerin malzemesi ya da yüz başına bir malzeme. normals: köşe başına yön."""
         base = len(self.verts)
         kinds = [kind] * len(faces) if isinstance(kind, str) else kind
         self.mats += [k for k in dict.fromkeys(kinds) if k not in self.mats]
         self.verts += [Vector(v) - self.origin for v in verts]
-        self.weights += [{} for _ in verts]
+        self.weights += weights or [{} for _ in verts]
+        self.normals |= {base + i: n for i, n in enumerate(normals or [])}
         self.faces += [[base + i for i in f] for f in faces]
         self.uvs += uvs
         self.kinds += [self.mats.index(k) for k in kinds]
@@ -289,6 +293,8 @@ class Part:
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
         bm.to_mesh(mesh)
         bm.free()
+        if self.normals:  # sıfır yön: Blender'ın kendi hesabı kalsın
+            mesh.normals_split_custom_set([self.normals.get(l.vertex_index, (0, 0, 0)) for l in mesh.loops])
         return mesh
 
     def build(self, parent=None, armature=None):

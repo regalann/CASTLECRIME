@@ -1,25 +1,26 @@
 # Asset listesi
 
-364 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+365 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
-| `cat` | Kedi (iskeletli) | 0,33 x 0,64 x 0,86 | 1800 |  |  |
-| `cat_black` | Kara kedi (iskeletli) | 0,33 x 0,64 x 0,86 | 1800 |  |  |
-| `cat_sleeping` | Uyuyan kedi (sabit) | 0,56 x 0,32 x 0,55 | 1260 |  |  |
-| `cuckoo` | Guguk kuşu (iskeletli) | 0,22 x 0,41 x 0,40 | 1236 |  |  |
-| `dragon` | Ejderha (iskeletli) | 5,33 x 3,37 x 7,27 | 3024 |  |  |
+| `cat` | Kedi (iskeletli) | 0,29 x 0,64 x 0,86 | 5588 |  |  |
+| `cat_black` | Kara kedi (iskeletli) | 0,29 x 0,64 x 0,86 | 5588 |  |  |
+| `cat_sleeping` | Uyuyan kedi (sabit) | 0,55 x 0,31 x 0,55 | 3196 |  |  |
+| `cuckoo` | Guguk kuşu (iskeletli) | 0,23 x 0,42 x 0,39 | 4922 |  |  |
+| `dragon` | Ejderha (iskeletli) | 5,32 x 3,40 x 7,32 | 14144 |  |  |
 | `ghost` | Utangaç hayalet (iskeletli) | 1,62 x 1,66 x 0,76 | 1442 |  |  |
-| `goose` | Kaz (iskeletli) | 0,48 x 1,03 x 1,05 | 1432 |  |  |
-| `goose_captain` | Miğferli elebaşı kaz (iskeletli) | 0,48 x 1,23 x 1,05 | 1638 |  |  |
+| `goose` | Kaz (iskeletli) | 0,50 x 1,02 x 1,05 | 6640 |  |  |
+| `goose_captain` | Miğferli elebaşı kaz (iskeletli) | 0,50 x 1,20 x 1,05 | 7826 |  |  |
 | `hat_bandana` | Bandana | 0,44 x 0,27 x 0,49 | 430 |  |  |
 | `hat_beanie` | Bere | 0,46 x 0,24 x 0,44 | 162 |  |  |
 | `hat_bowler` | Melon şapka | 0,61 x 0,20 x 0,58 | 278 |  |  |
 | `hat_propeller` | Pervaneli şapka | 0,43 x 0,27 x 0,52 | 296 |  | `propeller` |
 | `hat_top` | Silindir şapka | 0,61 x 0,37 x 0,58 | 276 |  |  |
 | `mimic` | Taklit sandık (iskeletli), kapalıyken hide_chest gibi | 1,43 x 1,02 x 0,92 | 1780 |  |  |
+| `mouse` |  | 0,11 x 0,17 x 0,18 | 4312 |  | `mouse_arm` |
 | `owner` | Şato sahibi (iskeletli) | 2,02 x 2,25 x 0,68 | 2932 |  |  |
 | `owner_alchemist_castle` | Şato sahibi, simyacı | 2,02 x 2,43 x 0,69 | 2948 |  |  |
 | `owner_clock_tower` | Şato sahibi, saatçi | 2,02 x 2,26 x 0,68 | 3260 |  |  |
@@ -30,8 +31,8 @@
 | `owner_pirate_fort` | Şato sahibi, korsan | 2,02 x 2,17 x 0,68 | 2944 |  |  |
 | `owner_portrait_house` | Şato sahibi, ressam | 2,02 x 2,11 x 0,68 | 2846 |  |  |
 | `owner_toy_castle` | Şato sahibi, soytarı | 2,02 x 2,23 x 0,73 | 3176 |  |  |
-| `parrot` | Papağan (iskeletli) | 0,30 x 0,79 x 0,49 | 1570 |  |  |
-| `penguin` | Penguen (iskeletli) | 0,58 x 0,81 x 0,56 | 1756 |  |  |
+| `parrot` | Papağan (iskeletli) | 0,30 x 0,83 x 0,49 | 6718 |  |  |
+| `penguin` | Penguen (iskeletli) | 0,60 x 0,81 x 0,58 | 5346 |  |  |
 | `thief` | Hırsız (iskeletli, rengi değişir) | 1,89 x 1,85 x 0,45 | 6536 |  |  |
 | `toy_soldier` | Kurmalı asker (iskeletli) | 1,86 x 2,23 x 0,69 | 3508 |  |  |
 
