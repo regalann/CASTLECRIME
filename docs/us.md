@@ -37,7 +37,10 @@ Kasaya yalnızca **hedefi aşan** ganimet girer. Hedefi tutmak geceyi kurtarır;
 
 | Şato | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Beş kişide en çok | 600 | 770 | 990 | 1.270 | 1.620 | 2.070 | 2.620 | 3.310 | 4.170 | 5.210 |
+| Beş kişide en çok, kasasız | 620 | 810 | 1.060 | 1.380 | 1.790 | 2.330 | 3.020 | 3.920 | 5.070 | 6.550 |
+| Sahibin kasası | 180 | 240 | 320 | 430 | 570 | 760 | 1.010 | 1.340 | 1.790 | 2.380 |
+
+Şatodaki ganimetin onda biri sahibin kasasındadır, anahtarı ondan çalınmadan alınmaz. Hedef kasasız da tutar; kasa açılırsa içindekinin çoğu ekibe kalır. Üssün parası için en kârlı ve en tehlikeli iş budur.
 
 Soyulan şato yeniden soyulabilir, ama sahibi artık tetiktedir: gece bir kez uyandırılmış gibi hafif uykuyla başlar.
 
@@ -60,7 +63,7 @@ Aletler kullandıkça biter: süt 40, mısır 40, bisküvi 60, bez 60, balık 80
 
 Planda `LevelMarker.Kind.TREASURE` türünde bir noktadır: `tag` özel eşyanın adıdır, modeli `assets/loot/<tag>.glb`. Yüksekliği öteki eşyalar gibi kişi sayısıyla değişir, tek kişi de yetişir. Küçük eşya gibi cebe girer, değeri 0'dır. Üste zaten olan (`hideout_changed`, `treasures`) o gece konmaz.
 
-Anahtarı `GameDirector.entry_items`'tır, `world.tscn` içinde açıktır. Kar zinciri tezgâhta satılır. Her gece yalnızca hedefi ve bir değerli eşya fazlasını alan iki kişi, 7. şatoya kadar 1.025 biriktiriyor (`test_campaign.gd`); fiyatı bu yüzden 800'dür.
+Anahtarı `GameDirector.entry_items`'tır, `world.tscn` içinde açıktır. Kar zinciri tezgâhta satılır. 800 fiyatı, her gece hedefin bir eşya fazlasını alan ekibin 7. şatoya kadar biriktirdiğine yakındır (ölçümde 530-1.140). Yetmeyen ekip bir kasa açar ya da geçtiği bir şatoyu yeniden soyar.
 
 | Şato | İstediği | Nerede |
 |---|---|---|
@@ -83,19 +86,26 @@ Anahtarı `GameDirector.entry_items`'tır, `world.tscn` içinde açıktır. Kar 
 
 [E] Abartı olmadan zor. Ölçü [V]: **yeni bir şatoyu sıradan bir ekip ikinci ya da üçüncü denemede geçer**; ilk şato ilk denemede geçilir. Bir geceyi kaybetmek can sıkar ama ekibi geri göndermez, bu yüzden şatolar gerçekten zor olabilir.
 
-29 Aralık 2026'da büyüyen planlardan (PR 249) ölçüldü: yolu bilen, hiç oyalanmayan ve hiçbir engelle karşılaşmayan bir ekip hedefi ne kadar sürede tutar? Ekip, süresine göre en çok kazandıran eşyadan başlar.
+Ölçü iki yoldan tutulur. İkisi de 30 Aralık 2026'nın sayılarıyladır: hedef payı 1-5 kişide %55, 60, 75, 88, 100.
+
+**Sıradan ekip** yeni bir şatoyu ilk denemede ne sıklıkta geçer? Oynanış masasının ölçümü, on şatonun ortalaması: iki kişi %56, üç %55, dört %53, beş %39; tek kişi %100. Yani iki ile dört kişi yaklaşık iki, beş kişi yaklaşık üç denemede geçer.
+
+**En iyi hâl:** yolu bilen, hiç oyalanmayan, hiçbir engele takılmayan ve kasayı açmayan ekip hedefi ne kadar sürede tutar? Süresine göre en çok kazandıran eşyadan başlar.
 
 | Şato | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 2 kişi, sn | 84 | 85 | 97 | 120 | 83 | 109 | 112 | 110 | 106 | 126 |
-| 5 kişi, sn | 111 | 108 | 123 | 133 | 114 | 138 | 171 | 132 | 163 | 166 |
-| 5 kişide alınan eşya | 28 / 44 | 23 / 38 | 29 / 45 | 31 / 46 | 27 / 42 | 31 / 43 | 30 / 45 | 30 / 44 | 30 / 44 | 32 / 45 |
+| 1 kişi, sn | 66 | 73 | 71 | 88 | 74 | 87 | 104 | 82 | 68 | 99 |
+| 2 kişi, sn | 94 | 91 | 109 | 126 | 83 | 113 | 127 | 113 | 109 | 126 |
+| 3 kişi, sn | 100 | 100 | 111 | 127 | 104 | 123 | 144 | 124 | 123 | 137 |
+| 4 kişi, sn | 106 | 102 | 113 | 121 | 107 | 131 | 155 | 120 | 131 | 138 |
+| 5 kişi, sn | 108 | 108 | 130 | 123 | 112 | 138 | 167 | 124 | 142 | 151 |
+| 5 kişide alınan eşya | 27 | 23 | 29 | 29 | 27 | 31 | 29 | 28 | 28 | 30 |
 
-- Kişi başına 5-6 eşya düşer: beş cep ve bir büyük eşyayla hedef hâlâ yaklaşık **tek seferde** taşınır (10. şatoda en değerli 25 eşya yeter). On dakikanın çoğu aramaya, engellere ve sahibe kalır; süre tek başına sıkıştırmaz.
-- Sahibin bir uyanışı 90 saniye alır. Bu yüzden zorluk hedefi büyütmekten değil, gürültünün bedelinden gelir.
-- Bunlar en iyi hâldir, gerçek oyuncunun süresi değildir. Fiyatlar ve hedefler gerçek ekiple oynanmadan ince ayarlanmaz (bölüm 8, 3. adım).
+- Beş cep ve bir büyük eşyayla hedef yaklaşık **tek seferde** taşınır. Sürenin çoğu aramaya, engellere ve sahibe kalır; süre tek başına sıkıştırmaz.
+- Sahibin bir uyanışı 90 saniye alır, üçüncüsünde bir daha yatmaz. Bu yüzden zorluk hedefi büyütmekten değil, gürültünün bedelinden gelir.
+- Fiyatlar ve hedefler gerçek ekiple oynanmadan ince ayarlanmaz (bölüm 8, 3. adım).
 
-Uygulananlar: soygun bölümden bölüme kısalır (10, 9, 8 dakika), soyulmuş şatonun sahibi hafif uyur (bölüm 3), kaybeden kefalet öder (bölüm 2).
+Uygulananlar: soygun bölümden bölüme kısalır (10 dakikadan 9'a, yarımşar dakika), soyulmuş şatonun sahibi hafif uyur (bölüm 3), kaybeden kefalet öder (bölüm 2), dolu cep yürürken şıngırdar, küçük ekipte sayaç daha yavaş iner.
 
 **Usta işi, daha kodda yok:** her şatonun üç mührü vardır: sahibi hiç uyandırmadan, bütün ganimeti alarak, sürenin yarısında. Geçmek için gerekmez, haritadaki makette yanar. Şatoyu geçmek orta, üç mührünü toplamak zordur; geçilen şatoya dönmenin nedeni budur.
 
