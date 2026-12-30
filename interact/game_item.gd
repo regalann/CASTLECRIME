@@ -37,6 +37,7 @@ var thrower := 0
 var thrown_from := Vector3.ZERO
 
 var _model: Node3D
+var _box := CollisionShape3D.new()
 var _net := NetItemBody.new()
 
 ## Sahneye girmeden önce çağrılır.
@@ -54,11 +55,10 @@ func setup(id: int, from: LevelMarker) -> void:
 	mass = ItemCatalog.mass(tag, large)
 	_show_model(ItemCatalog.make_model(tag, large))
 	size = ItemCatalog.bounds(_model).size.max(Vector3.ONE * 0.06)
-	var shape := CollisionShape3D.new()
-	shape.shape = BoxShape3D.new()
-	shape.shape.size = size
-	shape.position.y = size.y * 0.5
-	add_child(shape)
+	_box.shape = BoxShape3D.new()
+	_box.shape.size = size
+	_box.position.y = size.y * 0.5
+	add_child(_box)
 	freeze = true
 	_net.name = "Net"
 	_net.item_id = id
@@ -151,6 +151,23 @@ func aim_at_creatures(p_thrower: int, from: Vector3) -> void:
 	thrower = p_thrower
 	thrown_from = from
 	collision_mask |= BodyTuning.LAYER_CREATURE
+
+## Elden çıkarken değdiği oyuncu ya da canlı. Büyük eşya gövdenin epey önünde belirir: dibindeki ya onun içinde
+## kalır (motor onu yavaşça dışarı iter, çarpma saymaz) ya da eşya onun arkasına düşer.
+func touching(p_thrower: PlayerBody) -> CollisionObject3D:
+	var back := to_local(p_thrower.global_position).z
+	var path := BoxShape3D.new()
+	path.size = Vector3(0.1, size.y, maxf(absf(back), 0.01))
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_CREATURE
+	query.exclude = [p_thrower.get_rid()]
+	for shape: BoxShape3D in [path, _box.shape]:
+		query.shape = shape
+		query.transform = global_transform.translated_local(Vector3(0.0, size.y * 0.5, back * 0.5 if shape == path else 0.0))
+		var hits := get_world_3d().direct_space_state.intersect_shape(query, 1)
+		if hits:
+			return hits[0].collider
+	return null
 
 func forget_thrower() -> void:
 	thrower = 0

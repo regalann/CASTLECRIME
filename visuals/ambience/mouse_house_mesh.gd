@@ -2,6 +2,7 @@ class_name MouseHouseMesh
 extends RefCounted
 ## Fare evinin parçaları (m). Başlangıç noktası süpürgeliğin dibidir: +Z odaya, +Y yukarı bakar.
 
+const MOUSE := preload("res://assets/characters/mouse.glb")
 const DOOR := Vector2(0.062, 0.155)      # kapının yarı eni ve boyu
 const WINDOW := Vector3(0.19, 0.108, 0.0)
 const LAMP := Vector3(0.0, 0.205, 0.045)
@@ -10,8 +11,6 @@ const DARK := Color("2a1a18")
 const WOOD := Color("7a5236")
 const STONE := Color("b9ac98")
 const WARM := Color("ffb950")
-const FUR := Color("9a8478")
-const PINK := Color("f2a0a6")
 
 ## Duvara yapışık ve önünde duran her şey; ışığı yanan yerler `glow`'dadır.
 static func house(petals: Array[Color]) -> ArrayMesh:
@@ -72,41 +71,19 @@ static func door(color: Color) -> ArrayMesh:
 	_on_wall(pen, Vector3(DOOR.x, 0, 0))
 	pen.slab(_arch(DOOR, 0.97), 0.0, 0.010, color)
 	for y: float in [0.04, 0.115]:
-		pen.strip(Vector2(-DOOR.x * 0.85, y), Vector2(DOOR.x * 0.85, y), 0.010, 0.0, 0.013, color.darkened(0.35))
+		pen.strip(Vector2(-DOOR.x * 0.85, y), Vector2(DOOR.x * 0.85, y), 0.010, 0.0, 0.016, color.darkened(0.35))
 	pen.place = Transform3D.IDENTITY
 	pen.ball(Vector3(DOOR.x * 1.7, 0.075, 0.014), 0.008, 6, Color("ffd24a"))
 	return pen.commit()
 
-## Ayakları başlangıç noktasında duran, +Z'ye bakan fare: çizgili kazağı ve göz maskesiyle o da hırsızdır.
-static func mouse() -> ArrayMesh:
-	var pen := LowPoly.new()
-	var red := Color("d8433f")
-	var bands: Array[Vector2] = [Vector2(0.0, 0.080), Vector2(0.021, 0.076), Vector2(0.030, 0.062), Vector2(0.036, 0.047), Vector2(0.038, 0.032), Vector2(0.034, 0.016), Vector2(0.0, 0.008)]
-	for i in bands.size() - 1:
-		pen.lathe(PackedVector2Array([bands[i], bands[i + 1]]), 9, FUR if i == bands.size() - 2 else (red if i % 2 else Color("f3ead8")))
-	for side: float in [-1.0, 1.0]:
-		pen.ball(Vector3(side * 0.018, 0.007, 0.012), 0.012, 6, PINK)
-		pen.place = Transform3D(Basis(Vector3.UP, side * -0.35) * Basis(Vector3.RIGHT, PI / 2.0), Vector3(side * 0.031, 0.140, -0.002))
-		pen.slab(LowPoly.disc(Vector2.ZERO, 0.025, 9), -0.004, 0.0, FUR)
-		pen.slab(LowPoly.disc(Vector2.ZERO, 0.017, 8), 0.0, 0.003, PINK)
-		pen.place = Transform3D.IDENTITY
-		pen.ball(Vector3(side * 0.013, 0.113, 0.031), 0.0085, 6, Color.WHITE)
-		pen.ball(Vector3(side * 0.012, 0.113, 0.038), 0.0045, 5, Color("15121c"))
-	pen.ball(Vector3(0, 0.106, 0.004), 0.034, 9, FUR)
-	pen.ball(Vector3(0, 0.097, 0.034), 0.016, 7, FUR.lightened(0.2))
-	pen.ball(Vector3(0, 0.101, 0.049), 0.007, 6, PINK.darkened(0.1))
-	pen.lathe(PackedVector2Array([Vector2(0.0335, 0.121), Vector2(0.0355, 0.113), Vector2(0.0345, 0.105)]), 9, Color("211c2b"))
-	pen.place = Transform3D(Basis.IDENTITY, Vector3(0, 0.014, -0.034))
-	for i in 5:
-		pen.strip(Vector2(sin(i * 0.9) * 0.012, -i * 0.017), Vector2(sin((i + 1) * 0.9) * 0.012, -(i + 1) * 0.017), 0.007 - i * 0.001, i * i * 0.0012, i * i * 0.0012 + 0.006, PINK)
-	return pen.commit()
-
-## Omzundan (başlangıç noktası) +Y'ye uzanan kol.
-static func arm() -> ArrayMesh:
-	var pen := LowPoly.new()
-	pen.lathe(PackedVector2Array([Vector2(0.0, 0.036), Vector2(0.008, 0.034), Vector2(0.010, 0.0), Vector2(0.0, -0.004)]), 6, Color("f3ead8"))
-	pen.ball(Vector3(0, 0.041, 0), 0.011, 6, PINK)
-	return pen.commit()
+## Ayakları başlangıç noktasında duran, +Z'ye bakan fare ile omzundan +Y'ye uzanan kolu.
+static func mouse() -> Array[Mesh]:
+	var model := MOUSE.instantiate()
+	var body := model.find_child("mouse", true, false) as MeshInstance3D
+	var arm := model.find_child("mouse_arm", true, false) as MeshInstance3D
+	var out: Array[Mesh] = [body.mesh, arm.mesh]
+	model.free()
+	return out
 
 ## İki kibrit arasında kurutulan minik hırsız kazakları.
 static func _laundry(pen: LowPoly) -> void:

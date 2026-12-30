@@ -162,8 +162,12 @@ func throw(peer_id: int, look: Vector3) -> void:
 	# Cücenin elindeki büyük eşya yerin altından çıkmasın.
 	var hand := body.global_position.y + maxf(body.eye_height() - 0.2 - i.size.y * 0.5, 0.05)
 	var from := InteractRules.in_front(body, hand, i.half_width())
-	_let_go(i, body, from, InteractRules.throw_velocity(look, i.mass) + Vector3(body.velocity.x, 0.0, body.velocity.z), &"throw")
+	var speed := InteractRules.throw_velocity(look, i.mass) + Vector3(body.velocity.x, 0.0, body.velocity.z)
+	_let_go(i, body, from, speed, &"throw")
 	i.aim_at_creatures(peer_id, body.global_position)
+	var touched := i.touching(body)
+	if touched:
+		_on_struck(touched, speed.length(), i)
 
 ## Kedi çarptı, sahip yakaladı: eşya elden düşer. Kırılgansa kırılır.
 func drop_forced(peer_id: int, i := active_item(peer_id)) -> void:
@@ -287,7 +291,7 @@ func _on_impact(speed: float, i: GameItem) -> void:
 ## adımın sonuna kalır.
 func _on_struck(what: CollisionObject3D, speed: float, i: GameItem) -> void:
 	var friend := what as PlayerBody
-	if i.thrower == 0 or (friend and speed < InteractTuning.STUN_SPEED):
+	if i.thrower == 0 or (friend and speed < InteractRules.stun_speed(i.mass)):
 		return
 	if friend:
 		hub.pranks.stun.call_deferred(friend.peer_id, i.thrower, InteractRules.stun_time(i.mass))

@@ -91,6 +91,11 @@ static func stun_time(mass: float) -> float:
 	return clampf(remap(mass, 1.0, InteractTuning.STUN_HEAVY, InteractTuning.STUN_TIME, InteractTuning.STUN_TIME_HEAVY),
 			InteractTuning.STUN_TIME, InteractTuning.STUN_TIME_HEAVY)
 
+## Atılan eşyanın sersemletmesi için gereken en az çarpma hızı.
+static func stun_speed(mass: float) -> float:
+	return clampf(remap(mass, 1.0, InteractTuning.STUN_HEAVY, InteractTuning.STUN_SPEED, InteractTuning.STUN_SPEED_HEAVY),
+			InteractTuning.STUN_SPEED_HEAVY, InteractTuning.STUN_SPEED)
+
 ## İtilenin savrulma hızı. ratio: itenin boyu / itilenin boyu.
 static func shove_velocity(ahead: Vector3, ratio: float) -> Vector3:
 	var speed := clampf(InteractTuning.SHOVE_SPEED * ratio, InteractTuning.SHOVE_SPEED_MIN, InteractTuning.SHOVE_SPEED_MAX)

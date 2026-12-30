@@ -96,6 +96,7 @@ Kapı açan özel eşyalar `loot/` içindedir: `invitation`, `pirate_map`, `drag
 - `toy_soldier`: thief ile aynı iskelet ve `Key` (Y ekseninde döner). Borusu `toy_trumpet`.
 - `ghost`: `Hips, Chest, Head, Jaw, Trail1-3` ve kollar. `mimic`: `Lid, Tongue1-4, LeftEye, RightEye`; kapalıyken `hide_chest` ile aynı görünür.
 - `dragon`: kedi düzeni ve `Neck1-4, Jaw, Tail1-6, LeftWing1-3`. Boynu dik 3,3 m, uzunluğu 7 m.
+- Hayvanların boyası ortak palette değil, kendi dokusundadır: `textures/pelt_<ad>.png`. `mouse` iskeletsizdir, kolu ayrı parçadır (`mouse_arm`).
 - Gözler tek parça elipstir, göz kapağını animasyon ekler. Canlılarda çarpışma yoktur.
 - Şato sahibinin kıyafeti: `characters/owner_<şato kimliği>`, 1. şatoda `owner`. İskelet ve hareketler aynıdır. 4. şatonun kedisi `cat_black`.
 
@@ -126,6 +127,6 @@ python assets/_build/make_catalog.py
 
 İki parçanın yüzleri aynı düzleme gelmesin, arada en az 3 mm kalsın; yoksa iki renk ekranda kırpışır. `tests/test_flicker.gd` bütün modellerde bunu denetler.
 
-Betikler: `props.py` ortak eşyalar, `characters.py` insanlar ve kedi, `creatures.py` öteki canlılar, `castle_*.py` şatoların düzenekleri ve süsleri, `treasure.py` ek ganimetler, `entry_items.py` kapı açan eşyalar, `colliders.py` çarpışma. Üs: `hideout.py` duraklar, `mill.py` değirmen, `game_corner.py` dart ve kart masası, `trophies.py` hatıralar.
+Betikler: `props.py` ortak eşyalar, `characters.py` insanlar, `creatures.py` hayalet, asker ve sandık, `cats.py` kediler, `birds.py` kuşlar, `dragon.py` ejderha, `mouse.py` fare, `pelt.py` hayvan derisi, `castle_*.py` şatoların düzenekleri ve süsleri, `treasure.py` ek ganimetler, `entry_items.py` kapı açan eşyalar, `colliders.py` çarpışma. Üs: `hideout.py` duraklar, `mill.py` değirmen, `game_corner.py` dart ve kart masası, `trophies.py` hatıralar.
 
 `cards.py` iskambil kâğıtlarının dokusunu çizer. Resimli kâğıtlardaki yüzler oyunun kendi modelleridir; onlar değişince elle çalıştırılır.

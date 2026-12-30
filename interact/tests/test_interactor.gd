@@ -72,7 +72,9 @@ func test_click_in_the_emote_wheel_does_not_throw() -> void:
 
 ## Kendini dışarıdan görürken eşya gözün önünde küçücük asılı kalmaz, gövdesinin yanında gerçek boyundadır.
 func test_held_loot_goes_to_the_body_while_seen_from_outside() -> void:
-	var i := stage.low_item()
+	# Kese gibi ufak eşya elde de gerçek boyundadır; küçültülecek kadar büyüğü seçilir.
+	var i := stage.find(func(item: GameItem) -> bool:
+			return item.value > 0 and not item.large and item.size[item.size.max_axis_index()] > InteractTuning.VIEW_SIZE * 1.2)
 	stage.interaction.items.take(1, i)
 	await frames(5)
 	var small := i._model.scale.x

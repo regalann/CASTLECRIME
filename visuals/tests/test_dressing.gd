@@ -79,7 +79,9 @@ func test_dressing_fits_every_castle() -> void:
 			var room := layout.room_by_id(layout.room_at(start))
 			check("%d. şatoda huzme odada başlamıyor" % day, room != null and not room.open_sky)
 			check("%d. şatoda huzme aşağı inmiyor" % day, shaft.basis.z.normalized().is_equal_approx(_moon_way()))
-			check("%d. şatoda huzme zeminin altına iniyor" % day, (shaft * Vector3(0, 0, 0.5)).y > room.floor_y() - 0.3)
+			# Balkonlu odada korkuluğun üstünden aşağıdaki odaya da düşer.
+			var lands := layout.room_by_id(layout.room_at(shaft * Vector3(0, 0, 0.49)))
+			check("%d. şatoda huzme zeminin altına iniyor" % day, lands != null and (shaft * Vector3(0, 0, 0.5)).y > lands.floor_y() - 0.3)
 		for face in CastleWalls.faces(layout):
 			check("%d. şatoda korkuluk duvar sayılıyor" % day, layout.edges[face.key] != LevelLayout.Edge.RAIL)
 		castle.free()

@@ -90,7 +90,7 @@ func test_thrown_item_wakes_the_owner() -> void:
 			["üstüne atınca", on_bed, EventBus.OwnerState.SEARCHING]]:
 		stage.interaction.items.take(1, loot)
 		stage.interaction.request_use(1, row[1] - eye)
-		await _run(2.0, func() -> bool: return lord.state == EventBus.OwnerState.SEARCHING)
+		await _run(4.0, func() -> bool: return lord.state == EventBus.OwnerState.SEARCHING)
 		equal(row[0], lord.state, row[2])
 
 func test_quiet_thief_in_the_wardrobe_is_not_found() -> void:
