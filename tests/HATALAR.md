@@ -55,7 +55,9 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 49 | `etkilesim` | düzeltildi (PR 254) | `test_hats_from_the_rack` odayı oyunun sabit kapısında (24565) açıyordu. Aynı bilgisayarda oda kurmuş bir oyun açıksa "Couldn't create an ENet host" ile kalıyordu; artık öteki testler gibi `NetTestLink.free_port()` ister. | Oyunda oda kurup `tests/run.sh test_hideout_stations` |
 | 50 | `ag` | düzeltildi (PR 240) | Steam eklentisi kendiliğinden 4 kanal açıyor, oyun 5 kullanıyor. Hayvanların yeri bu yüzden 0. kanaldan gidiyor, eklenti her pakette uyarı basıyordu: iki oyuncuda 12 saniyede 156 uyarı. | Steam'li oyunda soyguna çıkıp kayda bakmak |
 | 51 | `ag` | düzeltildi (PR 257) | Her oyun penceresi host'a `randi()` ile seçilmiş bir numara söylüyordu; Godot onu açılış saatinden başlattığı için yakın anlarda açılan iki oyun aynı numarayı alabiliyor, sonra giren öncekini odadan çıkarıyordu. GitHub'da ara sıra kalan `test_dwarfs_and_giant` ("beş kişi içeride") bundandı. | Oyunu yüzlerce kez açıp numaralara bakmak: 400 açılışta 7 çift |
-| 52 | `test` | düzeltildi | Beş oyunculu deneme, bağıranı bütün şatonun duymasını bekliyordu. Bağırma 45 m gider; büyüyen şatolarda en uzak köşeler 49-67 m. Deneme artık yalnızca o kadar yakındakilere bakar, `--nights` ile yeni gecenin sayısını da kalıntı sanmaz. | `tests/trial.sh 1 --players=5 --rejoin --nights=2 --talk`, birkaç kez |
+| 52 | `test` | düzeltildi (PR 260) | Beş oyunculu deneme, bağıranı bütün şatonun duymasını bekliyordu. Bağırma 45 m gider; büyüyen şatolarda en uzak köşeler 49-67 m. Deneme artık yalnızca o kadar yakındakilere bakar, `--nights` ile yeni gecenin sayısını da kalıntı sanmaz. | `tests/trial.sh 1 --players=5 --rejoin --nights=2 --talk`, birkaç kez |
+| 53 | `gorseller` | açık | 7. şatoda ikinci kattaki pencerenin önündeki baykuş avludan bakınca havada duruyor, gövdesinin kesik ucu görünüyor. `NightLife.eyes` arkasında oda olmayan pencereyi dışarısı sanıyor; onun dışı alt kattaki avlunun üstü. Öteki dokuz şatoda ve öteki 72 bakanda yok. | 7. şatoda avlunun (26.5, 4.5) noktasından yukarı bakmak |
+| 54 | `gorseller` | açık | 4. şatoda çalının üstündeki yarasa sinince kulağının ucu ve ayağı çalının yanından çıkıyor. | 4. şatonun avlusunda (35.2, 15.6) yakınındaki çalıya 6 m'den bakmak |
 
 ## Elle yapılan denemeler
 
@@ -136,5 +138,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 30 Aralık | PR 249 + 250 + 252 + 253 | On büyüyen şatonun hepsi, `--time=60 --players=5 --rejoin`; `10 --players=5 --talk --pranks --giant --bad-net --time=75`; `--keys` | 0 bozuk; tuşlarla 74 iş, 0 sorun. 10. şatoda beş kişi konuşurken odayı kuran 1,09 Mbit/sn yükledi, en yoğun saniyede 2,05 |
 | 30 Aralık | PR 249 + 250 + 252 + 253 | Büyüyen on şatonun otuz ayrı gecedeki ganimeti (`test_every_night_can_be_played`, başka sayılarla) | 10,4 milyon kontrol, 0 hata |
 | 30 Aralık | PR 257 + 256 | `1 --players=5 --rejoin --nights=2 --talk --time=50` beş kez, `10 3 5 7 --players=5 --talk --rejoin --time=45`, `3 --players=5 --outage=8 --hideout`, `2 --homes --players=5 --talk` | Oyunda bozuk yok; iki yanlış alarm 52. satırda. Bir gecede bir oyuncu hiç yürümedi, yeniden oynanınca görülmedi; deneme artık tutsak ve saklı geçen süreyi ayırır |
+| 30 Aralık | PR 258 + 259 | `2 3 5 6 7 8 9 10 --players=5 --talk --rejoin --time=45` | 0 bozuk |
+| 30 Aralık | PR 261 | Bütün testler; `10 --players=5 --talk --rejoin --time=60`; 1., 4. ve 10. şatoda 118 bakışta ay gölgesinin eski ve yeni hâli; altı şatoda gece canlılarının resmi | 1.118 test, 0 bozuk; gölge aynı, çizim ortalama 526'dan 493'e indi; 53 ve 54 görüldü |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, gerçek bir ev modemi, gerçek Steam, gerçek ekran kartı.
