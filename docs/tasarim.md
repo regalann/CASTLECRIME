@@ -75,7 +75,7 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 Bazı gecelerde bir şey farklıdır; hangisi olduğunu soygun başlayınca kısa bir yazı söyler, kesinti habersiz gelir. [E] On gecenin altısında bir sürpriz olur, bir gecede en çok bir tane. [V] Hiçbiri kimsenin boyunu değiştirmez.
 
 - **Elektrik kesilir:** soygunda iki kez, 40'ar saniye. Şömineler ve ay kalır, sahip ve misafir yarı uzağı görür, tablolar hiç görmez: kaçırılmayacak bir fırsat. [V]
-- **Sahibin misafiri gelir:** elinde mumla gezer, gördüğü hırsıza çığlık atıp kaçar. Cüceyi çocuk sanıp el sallar, devi görünce veya kafasına eşya yiyince bayılır. [V]
+- **Sahibin misafiri gelir:** elinde mumla gezer, gördüğü hırsıza çığlık atıp kaçar. Çığlığı çok uzaktan duyulur ve ev sahibine çok gürültü gider. [E] Tek çığlık sayacın yaklaşık üçte birini doldurur, sahibin dibinde onu uyandırır. [V] Cüceyi çocuk sanıp el sallar, devi görünce veya kafasına eşya yiyince bayılır. [V]
 - **Kedi yavrulamıştır:** üç yavru uyanınca en yakındakinin peşine takılıp miyavlar. Annelerine geri götürülür, sütle oyalanır ya da uzun biri korkutur. Yalnızca kedili şatolarda. [V]
 
 ### Eşyalar

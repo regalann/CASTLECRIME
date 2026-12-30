@@ -47,7 +47,7 @@ Test: `tests/run.sh ai/`
 Hangi gecede ne olacağı `Level.night_seed`den çıkar (`core/night_rules.gd`); sayı 0 ise kimse gelmez.
 
 - **Işıklar kesilince** (`power_changed`) sahip ve misafir %55 uzağı görür, en az 4 m: fenerin ve mumun aydınlattığı yer. Tablolar kördür. Kulaklar aynıdır.
-- **Misafir** girişten en uzak odadan başlar, mumuyla oda oda gezer, kimseyi yakalamaz. 8 m'den ve 0,8 saniyede fark eder; saklananı görmez. 1,35 m ve altına el sallar, bağırmaz. Daha uzununu görünce çığlık atar (15; uyanık sahip oraya gelir), kaçar, 12 saniye siner. 2,20 m ve üstünü görünce veya kafasına eşya yiyince sessizce bayılır, 10 saniye yatar.
+- **Misafir** girişten en uzak odadan başlar, mumuyla oda oda gezer, kimseyi yakalamaz. 8 m'den ve 0,8 saniyede fark eder; saklananı görmez. 1,35 m ve altına el sallar, bağırmaz. Daha uzununu görünce çığlık atar (30, sayacın üçte biri; uyuyan sahibe 6 m yakınsa tek başına uyandırır; uyanık sahip oraya gelir), kaçar, 12 saniye siner. 2,20 m ve üstünü görünce veya kafasına eşya yiyince sessizce bayılır, 10 saniye yatar.
 - **Yavrular** annelerinin yanında uyur, ondan önce uyanırlar (0,6). En yakın hırsızın peşine takılıp 3 saniyede bir miyavlarlar (12). Saklanan, 14 m uzaklaşan veya koşan onlardan kurtulur; annelerinin yanına getirilince 25 saniye uyurlar. Süt onları 30 saniye oyalar, 2,20 m ve üstünden kaçarlar.
 
 ## Kazlar (2. şato)
