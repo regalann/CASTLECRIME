@@ -16,7 +16,6 @@ const LOW := Vector2(3.50, 0.64)
 ## Kadifenin altına ya da önüne eşya gelirse bu katlardan sığan ilkine toplanır; hiçbiri sığmazsa orada asılmaz.
 const TUCKED: Array[float] = [1.0, 0.8, 0.64, 0.5, 0.36, 0.24]
 const SIGN := Vector3(0.0, 3.33, 0.50)
-const GATE := &"height_gate"
 const GATE_SIGN := Vector3(0.985, 3.401, 0.50)
 const GATE_SIGN_SIZE := 0.70
 const CROWN_AT := 2.30        # m, tavandan avizenin çemberine
@@ -96,7 +95,7 @@ static func crowns(layout: LevelLayout) -> Array[Transform3D]:
 
 ## Kapıların öteki odaya bakan yüzünde, kemerin üstü. Boy kapısının tabelası orayı kaplar; taç onun iki yanına konur.
 static func signs(layout: LevelLayout) -> Array[Transform3D]:
-	var gates := layout.openings.filter(func(o: LevelLayout.Opening) -> bool: return o.lock == GATE).map(func(o: LevelLayout.Opening) -> Vector4i: return o.key)
+	var gates := GateFrame.edges(layout)
 	var out: Array[Transform3D] = []
 	for face in CastleWalls.faces(layout):
 		if not face.back or face.back.id not in ROOMS or layout.edges[face.key] != LevelLayout.Edge.DOOR:

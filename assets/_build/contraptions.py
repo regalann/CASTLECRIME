@@ -63,9 +63,9 @@ def cuckoo_clock():
     kuşun yeri y = 2,385, z = 0,06 + 0,30 * ölçek."""
     p = Piece("cuckoo_clock", smooth=40)
     low, high, w, d = 1.52, 2.92, 0.62, 0.50
-    hx, h0, h1 = 0.25, 2.34, 2.83  # kapağın boşluğu
+    h0, h1 = 2.34, 2.83  # kapağın boşluğu
     # Gövde: dik tahtalar, ortada kuşun yuvası
-    p.add(box((2 * w - 0.03, 0.030, high - low), (0, -0.015, (low + high) / 2), 0), "wood_dark", "matte", lift=-0.10)
+    p.add(box((2 * w - 0.03, 0.030, high - low), (0, -0.018, (low + high) / 2), 0), "wood_dark", "matte", lift=-0.10)
     for s in (1, -1):
         for i in range(3):
             p.add(box((0.040, 0.150, high - low - 0.01), (s * (w - 0.020), -0.105 - 0.157 * i, (low + high) / 2), 0.008), "wood", "matte", lift=(0.03, -0.05, 0.0)[i])
@@ -141,7 +141,7 @@ def cuckoo_clock():
                 wide, long = deep / 6 - 0.006, 0.295
                 q = [(-wide / 2, 0), (wide / 2, 0), (wide / 2, -long * 0.80), (wide * 0.34, -long * 0.95), (0, -long), (-wide * 0.34, -long * 0.95), (-wide / 2, -long * 0.80)]
                 x, z = _slope(s, 0.270 + 0.186 * r, 0.000)
-                y = -deep / 6 * (k + 0.5)
+                y = -deep / 6 * (k + 0.5) - 0.002 * (r % 2)
                 tile = placed(slab(q, 0.022), (0, 0, 0), (0, 0, s * HALF))  # yüzü +X'e (sağ yamaç) bakar
                 tile = placed(tile, (x + s * 0.008, y, z + 0.012), (0, -s * (HALF - tilt - 0.075), 0))
                 p.add(tile, "green", "matte", lift=0.05 * ((r * 5 + k * 3) % 4 - 1.5) - 0.06)
@@ -316,7 +316,6 @@ def music_box():
             a = 0.55 * k + 2.1 * turn + dice.uniform(-0.12, 0.12)
             pins.append(ball((0.0095, 0.0095, 0.0095), (-0.225 + 0.045 * k, cy + cos(a) * 0.124, cz + sin(a) * 0.124), 5, 3))
     p.add(joined(pins), "iron", lift=0.10)
-    teeth = [(0.092 + 0.018 * ((k % 2) * 2 - 1) * 0.5, 0) for k in range(24)]
     wheel = [(cos(2 * pi * k / 48) * r, sin(2 * pi * k / 48) * r) for k in range(48) for r in ((0.168 if k % 4 < 2 else 0.142),)]
     p.add(placed(slab(wheel, 0.024), (-0.362, cy, cz), (0, 0, HALF)), "copper", lift=0.02)
     rainbow = ("red", "orange", "yellow", "green", "teal", "blue", "purple")
@@ -355,7 +354,7 @@ def music_box():
     for k in range(lobes):
         a = pi * (0.045 + 0.91 * k / (lobes - 1))
         far = Vector((cos(a) * 0.640, 0.004, 0.105 + sin(a) * 0.930))
-        path = [root + far * t + Vector((0, -0.045 * sin(pi * t * 0.9), 0)) for t in (0.04, 0.30, 0.62, 0.88, 1.0)]
+        path = [root + far * t + Vector((0, -0.045 * sin(pi * t * 0.9) - 0.003 * (k % 3), 0)) for t in (0.04, 0.30, 0.62, 0.88, 1.0)]
         ribs.append((path, k))
         wide = 0.115 + 0.020 * abs(sin(a))
         p.add(_petal(path, [0.030, wide * 0.52, wide * 0.92, wide * 1.08, wide * 0.94], 0.050), "cream" if k % 2 else "pink", "glaze", lift=0.06)
@@ -410,8 +409,7 @@ def music_box():
 
 def _parts_of(piece):
     """Bitmemiş parçanın şekillerini renkleriyle geri verir: süs bir kez çizilip çevrilerek kullanılır."""
-    out, at = [], 0
-    runs = []
+    out, runs = [], []
     for k, mark in enumerate(piece.tones):
         if not runs or runs[-1][0] != mark[:2]:
             runs.append([mark[:2], []])
@@ -865,7 +863,11 @@ def creaky_planks():
             verts, faces = _lofted(rows)
             p.add((verts, faces), "wood_light", "matte", lift=0.02 + 0.03 * side)
         # Damarlar: yüzeyde ince koyu çizgiler, bir de budak
-        top = lambda u, t: place(u, t, 0.0208)
+        def top(u, t):
+            """Tahtanın yüzünün 0,8 mm üstü; yüz yarıktan kenara düz iner."""
+            crack, rim = split / half, 0.95 if u > split / half else -0.95
+            return place(u, t, 0.0208 + 0.004 * (crack * crack + (rim * rim - crack * crack) * (u - crack) / (rim - crack) - u * u))
+
         for q in range(3):  # inceler uzaktan nokta nokta görünürdü
             u, t0 = -0.70 + 0.62 * q + dice.uniform(-0.12, 0.12), dice.uniform(0.04, 0.55)
             long = dice.uniform(0.14, 0.30)

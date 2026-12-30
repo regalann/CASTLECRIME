@@ -7,8 +7,8 @@ Kanatların başlangıcı ortadan 0,79 m'dedir. Çerçeveyi (`gate_frame`, `gate
 from math import atan2, cos, hypot, pi, sin
 
 from castle_kit import kaykit_part
-from gilding import (HALF, Piece, Vector, band, box, cylinder, finish, joined, leaf, melted, orb, placed, ring, slab, tube, turned, wire)
-from mirrors import arched, inset, spread, swept
+from gilding import (HALF, Piece, Vector, band, box, finish, joined, leaf, melted, orb, placed, ring, slab, tube, turned, wire)
+from mirrors import inset, spread, swept
 from talking_doors import ARCH, Skin, _front, _lid, _spot
 
 HINGE = 0.79                 # interact/height_gate.gd
@@ -157,7 +157,7 @@ def _gate_leaf(s, side):
     # Arkası: renkli tahtalar, beyaz kuşaklar
     wide = 0.981 / 4
     for i, color in enumerate(("red", "yellow", "green", "blue")):
-        lane = _cut(_cut(path, s, 0, 0.004 + wide * i + (0.005 if i else 0.0)), -s, 0, -(0.004 + wide * (i + 1) - (0.005 if i < 3 else 0.0)))
+        lane = _cut(_cut(inset(path, 0.003), s, 0, 0.004 + wide * i + (0.005 if i else 0.0)), -s, 0, -(0.004 + wide * (i + 1) - (0.005 if i < 3 else 0.0)))
         p.add(slab(lane, 2 * THICK - 0.012, (0, 0, 0)), color, "matte", lift=0.0)
     p.add(slab(inset(path, 0.006), 0.044, (0, -0.010, 0)), "wood_dark", "matte", lift=-0.18)  # tahtaların aralığından ışık sızmaz
     back = THICK - 0.006
@@ -230,11 +230,11 @@ def _gate_leaf(s, side):
         p.add(orb((0.020, 0.018, 0.020), root + way * far, 8, 4), "gold", lift=0.18)
     # Yelpazenin göbeği: iki kanada bölünmüş rozet
     arc = lambda r, m: [(0.0, FAN + r)] + [(s * sin(pi * i / m) * r, FAN + cos(pi * i / m) * r) for i in range(1, m)] + [(0.0, FAN - r)]
-    keep = lambda q: _cut(_cut(q[::-1] if s > 0 else q, s, 0, 0.086), 0, 1, 1.530)
-    for r, out, color, kind in ((0.300, 0.036, "white", "glaze"), (0.245, 0.044, "red", "glaze"), (0.190, 0.052, "white", "glaze"), (0.135, 0.060, "red", "glaze")):
-        half = keep(arc(r, 18))
+    keep = lambda q, less: _cut(_cut(q[::-1] if s > 0 else q, s, 0, 0.086 + less), 0, 1, 1.530 + less)
+    for k, (r, out, color) in enumerate(((0.300, 0.036, "white"), (0.245, 0.044, "red"), (0.190, 0.052, "white"), (0.135, 0.060, "red"))):
+        half = keep(arc(r, 18), 0.003 * k)
         if len(half) > 2:
-            p.add(_pillow(half, y - 0.002, out, 0.008), color, kind, lift=0.08)
+            p.add(_pillow(half, y - 0.002, out, 0.008), color, "glaze", lift=0.08)
     return p
 
 
@@ -458,8 +458,9 @@ def _marquee(p, stars):
     p.add(slab(inset(middle, 0.030), 0.030, (0, -0.538, 0)), "red", "glaze", lift=0.10)
     p.add(swept(middle, [(0.0, 0.500), (0.0, 0.570), (0.007, 0.582), (0.038, 0.582), (0.046, 0.572), (0.050, 0.548)]), "gold", lift=0.06)
     plate = _round((0, 3.338), 1.030, 0.230, 0.055)
-    p.add(swept(plate, [(-0.004, 0.545), (-0.004, 0.562), (0.004, 0.568), (0.012, 0.562), (0.012, 0.550)]), "gold", lift=0.12)
-    p.add(_pillow(inset(plate, 0.008), -0.545, 0.013, 0.003), "blue_dark", "glaze", lift=-0.06, tones=lambda v, t, way: 0.30)
+    # Yazı 0,62 m önde durur: levha hemen arkasındadır ki alttan bakınca yazı çerçeveye kaymasın
+    p.add(swept(plate, [(-0.008, 0.545), (-0.008, 0.600), (0.000, 0.610), (0.008, 0.606), (0.012, 0.594)]), "gold", lift=0.12)
+    p.add(_pillow(inset(plate, 0.008), -0.552, 0.048, 0.003), "blue_dark", "glaze", lift=-0.06, tones=lambda v, t, way: 0.30)
     sockets, lamps = [], []
     for k, (x, z, _) in enumerate(spread(inset(middle, 0.0225), 0.108)):
         _bulb(sockets, lamps, x, -0.5815, z)

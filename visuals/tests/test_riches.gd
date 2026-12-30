@@ -96,7 +96,9 @@ func test_a_crown_marks_every_treasury_door() -> void:
 		var doors := layout.openings.filter(func(o: LevelLayout.Opening) -> bool:
 			return o.edge == LevelLayout.Edge.DOOR and (o.a in Treasury.ROOMS) != (o.b in Treasury.ROOMS))
 		var signs := Treasury.signs(layout)
-		equal("%d. şatoda her hazine kapısına bir taç" % day, signs.size(), doors.size())
+		# Boy kapısının ortasında istenen boy yazar; taç onun iki yanındadır.
+		var gates := doors.filter(func(o: LevelLayout.Opening) -> bool: return o.lock == GateFrame.LOCK).size()
+		equal("%d. şatoda her hazine kapısına taç" % day, signs.size(), doors.size() + gates)
 		for spot in signs:
 			check("%d. şatoda taç odanın içinde: %s" % [day, spot.origin], layout.room_at(spot * Vector3(0, -2.0, 0.3)) not in Treasury.ROOMS)
 

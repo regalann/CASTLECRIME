@@ -2,7 +2,7 @@
 import random
 from math import cos, pi, sin
 
-from castle_kit import HALF, HIGH, disc, grip, kaykit_part, quadrant_ball
+from castle_kit import HALF, quadrant_ball
 from shapes import Part, ball, box, cylinder, lathe, ring, slab, tube
 
 # Rakamlar oyuncak bloklarına yakışsın diye 3 x 5 kareden yapılır
@@ -22,96 +22,6 @@ def digit_text(p, text, at, size, color, depth=0.03):
 
 
 # --- 8. şato: Oyuncak Şatosu ---
-
-def music_box():
-    """Askerlerin müzik kutusu. crank x ekseninde döner, topuzu HIGH'tan geçer; dancer kendi ekseninde döner."""
-    p = Part("music_box")
-    p.add(box((1.70, 1.10, 0.14), (0, 0, 0.07), 0.03), "purple")
-    p.add(box((1.50, 0.92, 1.20), (0, 0, 0.74), 0.04), "pink")
-    p.add(box((1.66, 1.06, 0.12), (0, 0, 1.39), 0.03), "purple")
-    for s in (1, -1):
-        for t in (1, -1):
-            p.add(lathe([(0.075, 0.14), (0.06, 0.25), (0.06, 1.2), (0.08, 1.33)], 8, (s * 0.74, t * 0.45, 0)), "gold", "metal")
-            p.add(ball(0.09, (s * 0.74, t * 0.45, 0.0), 8, 5), "gold", "metal")
-    window = [(sin(2 * pi * i / 16) * 0.42, cos(2 * pi * i / 16) * 0.40) for i in range(16)]
-    p.add(slab(window, 0.03, (0, -0.455, 0.74)), "black", flat=True)
-    p.add(ring(0.42, 0.035, (0, -0.47, 0.74), 18, (HALF, 0, 0)), "gold", "metal")
-    p.add(cylinder(0.17, 0.62, (-0.31, -0.48, 0.70), 14, (0, HALF, 0)), "gold", "metal")  # iğneli silindir
-    rng = random.Random(6)
-    for _ in range(26):
-        a = rng.uniform(pi * 0.9, pi * 2.1)
-        p.add(ball(0.013, (rng.uniform(-0.28, 0.28), -0.48 + sin(a) * 0.168, 0.70 + cos(a) * 0.168), 5, 4), "red")
-    for i in range(9):
-        p.add(box((0.05, 0.03, 0.17), (-0.26 + 0.065 * i, -0.50, 0.96 - 0.006 * i), 0.004), "silver", "metal")
-    p.add(box((1.50, 0.06, 1.15), (0, 0.46, 1.98), 0.03), "pink")  # açık kapak ve aynası
-    p.add(box((1.26, 0.03, 0.92), (0, 0.425, 1.98), 0.01), "glass", "gem")
-    p.add(cylinder(0.36, 0.05, (0, -0.08, 1.45), 18, bevel=0.012), "white")
-    # Kol: kutunun yanındaki direkten çıkar
-    x = 0.98
-    p.add(box((0.34, 0.24, 2.22), (x, 0, 1.11), 0.03), "purple")
-    p.add(cylinder(0.13, 0.42, (x - 0.21, 0, 2.20), 12, (0, HALF, 0), 0.02), "gold", "metal")
-    crank = Part("crank", (x + 0.24, 0, 2.20))
-    crank.add(cylinder(0.04, 0.10, (x + 0.20, 0, 2.20), 8, (0, HALF, 0)), "iron", "metal")
-    crank.add(box((0.05, 0.07, 0.42), (x + 0.28, 0, 2.375), 0.015), "iron", "metal")
-    crank.add(cylinder(0.025, 0.16, (x + 0.28, 0, HIGH), 7, (0, HALF, 0)), "iron", "metal")
-    grip(crank, (x + 0.44, 0, HIGH), 1.15)
-    d = Part("dancer", (0, -0.08, 1.50))  # tek ayak üstünde balerin: hırsız maskeli
-    d.add(tube([(0, -0.08, 1.50), (0.01, -0.08, 1.70), (0, -0.08, 1.88)], [0.018, 0.024, 0.034], 7), "white")
-    d.add(tube([(0, -0.08, 1.86), (0.10, -0.08, 1.74), (0.02, -0.08, 1.70)], [0.032, 0.026, 0.014], 7), "white")
-    d.add(lathe([(0.24, 1.86), (0.25, 1.875), (0.05, 1.92), (0.055, 1.98), (0.075, 2.06), (0.03, 2.10)], 14, (0, -0.08, 0)), "teal")
-    d.add(ball(0.085, (0, -0.08, 2.18), 10, 7), "skin")
-    d.add(box((0.155, 0.10, 0.04), (0, -0.125, 2.195), 0.012), "black")
-    for s in (1, -1):
-        d.add(ball((0.016, 0.01, 0.018), (s * 0.034, -0.176, 2.195), 6, 4), "white", flat=True)
-        d.add(tube([(s * 0.06, -0.08, 2.05), (s * 0.17, -0.09, 2.14), (s * 0.05, -0.09, 2.34)], [0.018, 0.016, 0.012], 6), "skin")
-    d.add(ball((0.09, 0.085, 0.06), (0, -0.07, 2.235), 10, 5), "wood_dark")
-    d.add(ball(0.04, (0, -0.06, 2.30), 8, 5), "wood_dark")
-    return [p, crank, d]
-
-
-GATE_HALF, GATE_TOP = 0.80, 2.90
-
-
-def height_gate():
-    """Boy ölçer kapı. height_bar'ın y konumu istenen boya ayarlanır; gate_left ve gate_right menteşesinde döner."""
-    p = kaykit_part("wall_doorway", "wall_doorway", "height_gate")
-    for s in (1, -1):
-        p.add(box((0.17, 0.70, 3.02), (s * 0.875, 0, 1.51), 0.02), "yellow")
-        for i in range(6):  # şekerleme çubuğu şeritleri
-            p.add(box((0.19, 0.72, 0.14), (s * 0.875, 0, 0.25 + 0.5 * i), 0.02, (0, s * 0.35, 0)), "red")
-    p.add(box((1.60, 0.70, 0.14), (0, 0, 2.97), 0.02), "yellow")
-    # Kapının iki yanındaki cetveller
-    for s in (1, -1):
-        x = s * 1.36
-        p.add(box((0.50, 0.08, 3.00), (x, -0.36, 1.52), 0.02), "white")
-        p.add(box((0.07, 0.10, 3.02), (x + s * 0.25, -0.36, 1.52), 0.01), "blue")
-        for i in range(1, 30):
-            long = 0.26 if i % 5 == 0 else 0.13
-            p.add(box((long, 0.02, 0.02 if i % 5 else 0.034), (x - s * (0.25 - long / 2), -0.405, i * 0.10), 0), "red" if i % 5 == 0 else "black", flat=True)
-        for i, text in ((10, "1.0"), (15, "1.5"), (20, "2.0"), (25, "2.5")):
-            digit_text(p, text, (x + s * 0.05, -0.405, i * 0.10 + 0.115), 0.13, "blue_dark", 0.02)
-    p.add(slab([(-0.95, 0), (0.95, 0), (0.95, 0.42), (0.55, 0.50), (0, 0.62), (-0.55, 0.50), (-0.95, 0.42)], 0.12, (0, -0.52, 3.12)), "blue")
-    p.add(slab([(-0.86, 0.07), (0.86, 0.07), (0.86, 0.36), (-0.86, 0.36)], 0.14, (0, -0.52, 3.12)), "white")  # yazı alanı: kod yazar
-    bar = Part("height_bar", (0, -0.44, 0.0))  # başlangıç noktası yerde: y = istenen boy
-    bar.add(box((3.30, 0.06, 0.05), (0, -0.46, 0.025), 0.01), "red")
-    for s in (1, -1):
-        bar.add(slab([(0, 0), (s * 0.20, 0.13), (s * 0.20, -0.13)][::s], 0.10, (s * 1.62, -0.46, 0.0)), "red")
-    bar.add(ball((0.16, 0.08, 0.14), (0, -0.46, 0.09), 10, 6), "yellow")  # çubuğun üstünde bekçi yüz
-    for s in (1, -1):
-        bar.add(ball((0.03, 0.02, 0.036), (s * 0.055, -0.53, 0.12), 7, 5), "black", flat=True)
-    parts = [p, bar]
-    for s, side in ((1, "right"), (-1, "left")):  # bakana göre
-        g = Part(f"gate_{side}", (s * 0.79, 0, 0.0))
-        w = 0.785
-        for i in range(4):
-            x = s * (0.79 - w * (i + 0.5) / 4)
-            g.add(box((w / 4 - 0.02, 0.07, GATE_TOP - 0.06), (x, 0, GATE_TOP / 2 + 0.01), 0.015), ("blue", "green", "yellow", "red")[i if s > 0 else 3 - i])
-        for z in (0.45, 1.45, 2.45):
-            g.add(box((w - 0.03, 0.10, 0.12), (s * (0.79 - w / 2), 0, z), 0.02), "white")
-        g.add(ball((0.055, 0.12, 0.055), (s * 0.10, 0, 1.15), 9, 6), "gold", "metal")
-        parts.append(g)
-    return parts
-
 
 def height_ruler():
     """Duvara asılan zürafalı boy cetveli; başlangıç noktası duvarın dibinde yerdedir."""
@@ -233,39 +143,6 @@ def toy_trumpet():
 
 
 # --- 9. şato: Simyacı Şatosu ---
-
-def vent_lever():
-    """Sisi çeken havalandırma. lever aşağı çekilir (topuzu HIGH'ta), fan döner. Arkası duvara dayanır."""
-    p = Part("vent_lever")
-    p.add(box((1.30, 0.16, 1.30), (0, -0.08, 0.95), 0.03), "stone_dark")
-    p.add(disc(0.56, 0.05, (0, -0.15, 0.95), 24, 0.01), "black", flat=True)
-    p.add(ring(0.56, 0.055, (0, -0.19, 0.95), 24, (HALF, 0, 0)), "bronze", "metal")
-    for i in range(3):
-        p.add(cylinder(0.014, 1.10, (-0.55, -0.24, 0.65 + 0.30 * i), 5, (0, HALF, 0)), "iron", "metal")
-    for s in (1, -1):
-        for t in (1, -1):
-            p.add(ball(0.04, (s * 0.56, -0.16, 0.95 + t * 0.56), 7, 5), "gold", "metal")
-    p.add(tube([(0, -0.12, 1.55), (0, -0.12, 2.0), (0.0, -0.12, 2.30)], 0.085, 9), "bronze", "metal")
-    p.add(tube([(-0.40, -0.12, 1.55), (-0.40, -0.12, 2.75), (-0.40, -0.12, 3.35), (-0.15, -0.12, 3.60), (0.30, -0.12, 3.60)], 0.13, 10), "bronze", "metal")
-    for z in (1.70, 2.6, 3.2):
-        p.add(ring(0.14, 0.03, (-0.40, -0.12, z), 12), "gold_dark", "metal")
-    p.add(box((0.30, 0.16, 0.44), (0, -0.10, 2.42), 0.02), "iron", "metal")
-    p.add(box((0.06, 0.03, 0.34), (0, -0.185, 2.42), 0), "black", flat=True)
-    p.add(disc(0.12, 0.05, (0.42, -0.10, 2.05), 14, 0.01), "white")
-    p.add(ring(0.12, 0.02, (0.42, -0.15, 2.05), 14, (HALF, 0, 0)), "gold", "metal")
-    p.add(box((0.012, 0.012, 0.10), (0.40, -0.165, 2.08), 0, (0, -0.5, 0)), "red", flat=True)
-    p.add(tube([(0.42, -0.08, 1.93), (0.42, -0.08, 1.60)], 0.03, 6), "bronze", "metal")
-    fan = Part("fan", (0, -0.20, 0.95))
-    for i in range(5):
-        a = 2 * pi * i / 5
-        blade = [(-0.05, 0.08), (0.05, 0.08), (0.17, 0.30), (0.14, 0.49), (-0.10, 0.49), (-0.13, 0.30)]
-        fan.add(slab(blade, 0.02, (0, -0.20, 0.95), (0, a, 0)), "teal", "metal")
-    fan.add(disc(0.10, 0.07, (0, -0.165, 0.95), 12, 0.02), "gold", "metal")
-    lever = Part("lever", (0, -0.17, 2.30))
-    lever.add(tube([(0, -0.17, 2.30), (0, -0.30, HIGH)], 0.024, 6), "steel", "metal")
-    grip(lever, (0, -0.31, HIGH + 0.02), 1.1)
-    return [p, fan, lever]
-
 
 def cauldron():
     """Köpüren kazan. brew sıvının yüzeyidir; rengi ve kabarcığı görseller masası oynatır."""
@@ -418,7 +295,7 @@ def dragon_arch():
 
 CATALOG = {
     "obstacles": {
-        "music_box": music_box, "height_gate": height_gate, "vent_lever": vent_lever, "floor_gold_large": floor_gold_large,
+        "floor_gold_large": floor_gold_large,
     },
     "decor": {
         "height_ruler": height_ruler, "toy_block_star": lambda: toy_block("toy_block_star", "red", "star"),

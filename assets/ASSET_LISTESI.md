@@ -317,27 +317,27 @@
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
 | `bell_great` | Büyük çan (3.) | 3,18 x 3,67 x 1,94 | 2388 | 9 | `bell`, `clapper` |
-| `cuckoo_clock` | Guguklu saat (3. ve 8.) | 1,64 x 3,16 x 0,81 | 2852 | 1 | `bird_spring`, `hour_hand`, `minute_hand`, `pendulum`, `shutter` |
-| `floor_creaky` | Gıcırdayan zemin, 2 x 2 m (2. ve 3.) | 2,00 x 0,14 x 2,00 | 700 | 1 | `plank_1`, `plank_2`, `plank_3`, `plank_4` |
+| `cuckoo_clock` | Guguklu saat (3. ve 8.) | 1,74 x 3,21 x 0,71 | 19522 | 1 | `bird_spring`, `hour_hand`, `minute_hand`, `pendulum`, `shutter` |
+| `floor_creaky` | Gıcırdayan zemin, 2 x 2 m (2. ve 3.) | 2,00 x 0,17 x 2,00 | 3508 | 1 | `plank_1`, `plank_2`, `plank_3`, `plank_4` |
 | `floor_gold_large` | Altın zemin (10.) | 4,00 x 0,19 x 4,00 | 7564 | 1 |  |
 | `glass_broken` | Kırılmış vitrin camı | 1,88 x 1,79 x 2,25 | 1852 |  | `glass_shards_edges` |
 | `glass_case` | Kristal vitrin (5.) | 0,86 x 1,84 x 0,87 | 12896 | 4 | `glass`, `glass_edges`, `glass_frame` |
 | `glass_case_ice` | Buz vitrin (7.) | 0,86 x 1,84 x 0,87 | 13916 | 4 | `glass`, `glass_edges`, `glass_frame` |
 | `gong_stand` | Orkestra gongu (5.) | 2,20 x 2,36 x 0,70 | 9408 | 4 | `gong` |
-| `goose_coop` | Kümes (2. şato) | 3,35 x 4,12 x 3,25 | 3248 | 10 | `coop_door`, `coop_latch` |
-| `height_gate` | Boy ölçer kapı (8. ve 10.) | 4,00 x 4,13 x 1,09 | 5196 | 10 | `gate_left`, `gate_right`, `height_bar` |
+| `goose_coop` | Kümes (2. şato) | 3,35 x 4,12 x 3,25 | 4896 | 10 | `coop_door`, `coop_latch` |
+| `height_gate` | Boy ölçer kapı (8. ve 10.) | 4,00 x 4,06 x 1,12 | 31780 | 8 | `bar_pole`, `bulbs_a`, `bulbs_b`, `eye_left`, `eye_right`, `gate_frame`, `gate_left`, `gate_right`, `gate_stars`, `height_bar`, `keeper`, `keeper_head`, `lid_left`, `lid_right`, `wing_left`, `wing_right` |
 | `ice_bridge` | Buz köprü, 4 m (7.) | 2,40 x 1,35 x 4,00 | 480 | 3 |  |
 | `ice_pillar` | Rüzgâr siperi sütun (7.) | 1,64 x 3,26 x 1,72 | 250 | 1 |  |
-| `music_box` | Müzik kutusu (8.) | 2,34 x 2,71 x 1,21 | 3376 | 3 | `crank`, `dancer` |
-| `parrot_cage` | Papağan kafesi (6. ve 9.) | 0,92 x 2,59 x 0,92 | 1654 | 3 |  |
-| `parrot_cover` | Kafesin üstüne atılmış örtü | 1,15 x 1,40 x 1,18 | 656 |  |  |
+| `music_box` | Müzik kutusu (8.) | 2,26 x 2,62 x 1,08 | 25606 | 3 | `crank`, `dancer` |
+| `parrot_cage` | Papağan kafesi (6. ve 9.) | 0,99 x 2,61 x 1,00 | 10806 | 3 |  |
+| `parrot_cover` | Kafesin üstüne atılmış örtü | 1,24 x 1,40 x 1,27 | 5472 |  |  |
 | `portrait_drape` | Tablonun üstüne asılmış örtü | 1,73 x 2,04 x 0,33 | 2768 |  |  |
 | `portrait_watcher` | Gözleri oynayan tablo (4. ve 9.) | 1,47 x 1,95 x 0,28 | 8718 | 1 | `eye_left`, `eye_right`, `mouth` |
 | `tide_gauge` | Su cetveli (6.) | 0,64 x 2,80 x 0,23 | 1366 | 1 | `marker` |
-| `vent_lever` | Havalandırma ve kolu (9.) | 1,30 x 3,42 x 0,43 | 2046 | 3 | `fan`, `lever` |
-| `voice_door_high` | İnce ses isteyen kapı (5. ve 10.) | 4,00 x 4,00 x 1,00 | 3484 | 7 | `eye_left`, `eye_right`, `mouth`, `voice_door_leaf` |
-| `voice_door_low` | Kalın ses isteyen kapı (5. ve 10.) | 4,00 x 4,00 x 1,00 | 2618 | 7 | `eye_left`, `eye_right`, `mouth`, `voice_door_leaf` |
-| `voice_door_pirate` | Korsan sesli kapı (6.) | 4,00 x 4,00 x 1,00 | 2544 | 7 | `eye_left`, `mouth`, `voice_door_leaf` |
+| `vent_lever` | Havalandırma ve kolu (9.) | 1,24 x 3,26 x 0,45 | 14400 | 4 | `fan`, `lever` |
+| `voice_door_high` | İnce ses isteyen kapı (5. ve 10.) | 4,00 x 4,00 x 1,00 | 25013 | 7 | `eye_left`, `eye_right`, `lid_left`, `lid_right`, `mouth`, `voice_door_leaf` |
+| `voice_door_low` | Kalın ses isteyen kapı (5. ve 10.) | 4,00 x 4,00 x 1,00 | 20854 | 7 | `eye_left`, `eye_right`, `lid_left`, `lid_right`, `mouth`, `voice_door_leaf` |
+| `voice_door_pirate` | Korsan sesli kapı (6.) | 4,00 x 4,00 x 1,01 | 29577 | 7 | `eye_left`, `lid_left`, `mouth`, `voice_door_leaf` |
 | `wall_safe` | Duvar kasası (bütün şatolar) | 0,86 x 0,94 x 0,57 | 6058 | 5 | `safe_dial`, `safe_door` |
 | `wind_face` | Rüzgâr üfleyen yüz (7.) | 2,64 x 2,72 x 0,96 | 1766 | 1 | `cheeks` |
 

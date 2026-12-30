@@ -66,7 +66,7 @@ func _turn_head(delta: float) -> void:
 	if _state == LockedDoor.UNLOCKED:
 		goal = Vector2(0.0, -0.30)
 	elif who:
-		goal = angle_to(_body.to_local(_eyes_of(who)) - _face.position, HEAD)
+		goal = head_angle(_eyes_of(who))
 	_head = _head.lerp(goal, 1.0 - exp(-HEAD_FOLLOW * delta))
 	if _wait <= delta:   # her kırpmada başını başka yana yatırır
 		_tilt_goal = [0.0, 0.0, 0.26, -0.26].pick_random()
@@ -74,7 +74,14 @@ func _turn_head(delta: float) -> void:
 	var no := 0.0
 	if _state == LockedDoor.REFUSING and _since < SHAKE_TIME:
 		no = sin(_since * TAU * 2.0) * SHAKE * (1.0 - _since / SHAKE_TIME)
-	_face.basis = Basis.from_euler(Vector3(-_head.y, _head.x + no, -_tilt))
+	_pose_head(no)
+
+## Başın dünyada `point`e dönmesi için gereken açı; kalanını gözler tamamlar.
+func head_angle(point: Vector3) -> Vector2:
+	return angle_to(_body.to_local(point) - _face.position, HEAD)
+
+func _pose_head(shake: float) -> void:
+	_face.basis = Basis.from_euler(Vector3(-_head.y, _head.x + shake, -_tilt))
 
 ## Kanatlar: çubuk kıpırdarken çırpar, ölçerken biri ileri uzanır, açılınca sağdaki selam verir.
 func _wave(delta: float, moving: bool) -> void:

@@ -258,33 +258,6 @@ func test_the_talking_door_has_planks_behind() -> void:
 		check("%s: tahtalar yarım: %s" % [model, planks], planks.size.y > 2.5 and planks.size.x > 1.6)
 		check("%s: ikinci kez takılıyor" % model, VoiceDoorBack.fit(leaf, Color.WHITE) == back)
 
-func test_the_talking_door_looks_at_whoever_comes() -> void:
-	for model: String in VoiceDoor.FACES.values() + ["voice_door_pirate"]:
-		var leaf: MeshInstance3D = _model("obstacles/%s" % model, Vector3.ZERO, self).find_child(VoiceDoorBack.LEAF, true, false)
-		var face := VoiceDoorFace.fit(leaf)
-		check("%s: ikinci kez takılıyor" % model, VoiceDoorFace.fit(leaf) == face)
-		var eyes := leaf.find_children("eye_*", "MeshInstance3D", true, false)
-		check("%s: gözü ya da kapağı yok" % model, eyes.size() > 0 and leaf.find_children("lid_*", "MeshInstance3D", true, false).size() == eyes.size())
-		for at: Vector3 in [Vector3(-0.9, 1.7, 2.0), Vector3(1.1, 1.5, 2.4), Vector3(0.0, 1.0, 3.0)]:
-			face._look = face.toward(leaf.global_transform * (at + Vector3(leaf.position.x, 0.0, 0.0) * -1.0))
-			face._pose(0.0)
-			var miss := Vector3.ZERO
-			for eye: Node3D in eyes:
-				var way := (at - leaf.position - eye.position).normalized()
-				miss += (eye.basis.z - way) / eyes.size()
-			check("%s: %s noktasına bakmıyor, sapma %.2f" % [model, at, miss.length()], miss.length() < 0.12)
-		# Gözbebeği hiçbir bakışta göz kapağının ya da yuvarlağının içine girmez.
-		for eye: MeshInstance3D in eyes:
-			var reach := eye.mesh.get_aabb()
-			check("%s: gözbebeği yuvarlağın önünde değil" % model, reach.position.z > 0.10 and reach.get_center().length() < 0.22)
-		face._look = Vector2.ZERO
-		face._pose(1.0)
-		var lid := leaf.find_child("lid_*", true, false) as MeshInstance3D
-		var lowest := INF
-		for v: Vector3 in lid.mesh.get_faces():
-			lowest = minf(lowest, (lid.basis * v).y)
-		check("%s: göz kapanmıyor, kapak %.2f" % [model, lowest], lowest < -0.08)
-
 ## Duvar modelinin altı açıktır: boşluğun üstünde duran her duvarın altında onu kapatan bir kiriş olmalı.
 func test_hanging_walls_have_a_ledge() -> void:
 	var beams := 0

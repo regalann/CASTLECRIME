@@ -33,7 +33,7 @@ def _top(path, x):
 def _door(p, wood, trim, planks=6, tones=(0.0, -0.06, 0.05, -0.03, 0.04, -0.07)):
     """Kanadın kendisi: arka levha, aralıklı dikey tahtalar, kemeri dolaşan çerçeve."""
     p.add(slab(inset(ARCH, 0.018), 0.060, (0, 0.095, 0)), wood, "matte", lift=-0.10)
-    p.add(slab(ARCH, 0.125, (0, 0.0055, 0)), wood, "matte", tones=lambda v, t, way: 0.10 if abs(way.y) > 0.6 else 0.30)
+    p.add(slab(inset(ARCH, 0.003), 0.125, (0, 0.0055, 0)), wood, "matte", tones=lambda v, t, way: 0.10 if abs(way.y) > 0.6 else 0.30)
     hole = inset(ARCH, 0.075)
     wide = (hole[1][0] - hole[0][0]) / planks
     for k in range(planks):
@@ -447,7 +447,7 @@ def voice_door_pirate():
         p.add(slab([(-0.470, 0.098 + 0.085 * k), (0.470, 0.098 + 0.085 * k), (0.470, 0.183 + 0.085 * k), (-0.470, 0.183 + 0.085 * k)], 0.040, (0, y - 0.004, 0)), "blue_dark" if k % 2 else "white", "matte", lift=0.06)
     for s in (1, -1):
         p.add(slab([(s * 0.300, 0.095), (s * 0.880, 0.095), (s * 0.880, 0.480), (s * 0.620, 0.660), (s * 0.420, 0.640)][::s], 0.060, (0, y - 0.016, 0)), "blue_dark", "matte", lift=0.0)
-        p.add(slab([(s * 0.300, 0.095), (s * 0.440, 0.095), (s * 0.560, 0.480), (s * 0.420, 0.640)][::s], 0.026, (0, y - 0.054, 0)), "red", "matte", lift=0.0)
+        p.add(slab([(s * 0.304, 0.099), (s * 0.440, 0.099), (s * 0.560, 0.480), (s * 0.424, 0.640)][::s], 0.026, (0, y - 0.054, 0)), "red", "matte", lift=0.0)
         p.add(tube([(s * 0.446, y - 0.066, 0.100), (s * 0.566, y - 0.066, 0.480), (s * 0.424, y - 0.066, 0.645)], 0.012, 6), "gold", lift=0.08)
         for z in (0.170, 0.290, 0.410):
             p.add(orb((0.030, 0.018, 0.030), (s * (0.590 + (z - 0.17) * 0.32), y - 0.052, z), 10, 6), "gold", lift=0.14)

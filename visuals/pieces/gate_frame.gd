@@ -5,6 +5,7 @@ extends Node3D
 ## Çarpışması yoktur. Hazine odasının kapısında yıldızların yerini taçlar alır (Treasury.signs).
 
 const MODEL := HeightGate.MODEL
+const LOCK := &"height_gate"
 const SEEN := 45.0                   # m
 const WARM := Color("ffd27a")
 const COLORS: Dictionary[int, Color] = { LockedDoor.REFUSING: Color("ff4a3a"), Door.OPEN: Color("7dff9a"), LockedDoor.UNLOCKED: Color("7dff9a") }
@@ -40,6 +41,14 @@ static func fit(gate: HeightGate, crowned: bool) -> GateFrame:
 	gate.add_child(frame)
 	frame._light()
 	return frame
+
+## Boy kapılarının kenarları (LevelLayout.edges): o duvarı bu giriş kaplar, köşesine başka süs konmaz.
+static func edges(layout: LevelLayout) -> Array[Vector4i]:
+	var out: Array[Vector4i] = []
+	for o in layout.openings:
+		if o.lock == LOCK:
+			out.append(o.key)
+	return out
 
 static func _glass() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

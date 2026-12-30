@@ -2,7 +2,7 @@
 import random
 from math import cos, pi, sin
 
-from castle_kit import HALF, HIGH, disc, grip, kaykit_part
+from castle_kit import HALF, disc
 from props import _v
 from shapes import Euler, Matrix, Part, Vector, ball, box, cylinder, lathe, ring, slab, tube
 
@@ -50,86 +50,6 @@ def easel():
 
 
 # --- 5. şato: Opera Şatosu ---
-
-LEAF_HINGE = -0.8201  # wall_doorway kanadının menteşesiyle aynı
-
-
-def voice_door(kind):
-    """Yüzlü kapı: duvarı wall_doorway ile aynıdır. mouth aşağı iner, eye_* gözbebekleri kayar."""
-    name = f"voice_door_{kind}"
-    p = kaykit_part("wall_doorway", "wall_doorway", name)
-    main, trim, lips = {"low": ("bronze", "gold_dark", "red_dark"), "high": ("gold", "pink", "red"), "pirate": ("wood_dark", "iron", "red_dark")}[kind]
-    metal = "palette" if kind == "pirate" else "metal"
-    leaf = Part("voice_door_leaf", (LEAF_HINGE, 0, 0))
-    arch = [(-0.97, 0.03), (0.97, 0.03), (0.97, 2.55), (0.86, 2.82), (0.60, 3.01), (0.25, 3.08), (-0.25, 3.08), (-0.60, 3.01), (-0.86, 2.82), (-0.97, 2.55)]
-    leaf.add(slab(arch, 0.16), main, metal)
-    inner = [(x * 0.90, 1.55 + (z - 1.55) * 0.94) for x, z in arch]
-    for y in (-0.09, 0.09):
-        for a, b in zip(arch, arch[1:] + arch[:1]):
-            a, b = [(x * 0.94, 1.55 + (z - 1.55) * 0.965) for x, z in (a, b)]
-            leaf.add(tube([(a[0], y, a[1]), (b[0], y, b[1])], 0.035, 5), trim, "metal", shade=(-0.4, 3.4))
-    leaf.add(slab(inner, 0.02, (0, 0.085, 0)), trim, "metal")
-    # Yüz: kaşlar, göz akları, burun, yanaklar
-    front = -0.08
-    for s, side in ((1, "left"), (-1, "right")):
-        patched = kind == "pirate" and s < 0
-        if patched:
-            leaf.add(disc(0.23, 0.07, (s * 0.38, front, 2.16), 12, 0.02), "black")
-            leaf.add(tube([(s * 0.95, front - 0.02, 1.95), (s * 0.38, front - 0.05, 2.20), (0.0, front - 0.03, 2.55), (0.35, front - 0.02, 2.93)], 0.028, 5), "black")
-        else:
-            leaf.add(ball((0.21, 0.09, 0.19 if kind != "high" else 0.24), (s * 0.38, front - 0.01, 2.16), 12, 7), "white", flat=True)
-        brow = {"low": -0.32, "high": 0.25, "pirate": -0.15}[kind]
-        leaf.add(box((0.50, 0.10, 0.10 if kind != "high" else 0.06), (s * 0.40, front - 0.06, 2.47), 0.03, (0, s * brow, 0)), "charcoal" if kind != "high" else "leather")
-        leaf.add(ball((0.18, 0.07, 0.13), (s * 0.62, front - 0.01, 1.62), 10, 6), "red" if kind == "high" else main, "palette" if kind == "high" else metal)
-        if kind == "high":  # kirpik ve küpe
-            for k in range(4):
-                leaf.add(box((0.025, 0.05, 0.13), (s * (0.24 + 0.10 * k), front - 0.06, 2.415 - 0.018 * (k - 1) ** 2), 0.005, (0, s * (-0.25 + 0.28 * k), 0)), "black")
-            leaf.add(lathe([(0, 0), (0.07, 0.06), (0.03, 0.18), (0, 0.19)], 8, (s * 0.83, front - 0.06, 1.62)), "teal", "gem")
-        else:
-            curl = [(s * 0.03, front - 0.12, 1.52), (s * 0.22, front - 0.13, 1.47), (s * 0.45, front - 0.10, 1.50), (s * 0.66, front - 0.08, 1.62), (s * 0.72, front - 0.07, 1.76), (s * 0.62, front - 0.07, 1.80)]
-            leaf.add(tube(curl, [0.075, 0.095, 0.08, 0.055, 0.035, 0.015], 8, 0.8), "charcoal" if kind == "low" else "orange_dark")
-    leaf.add(tube([(0, front - 0.03, 2.22), (0, front - 0.12, 1.95), (0, front - 0.20, 1.76), (0, front - 0.08, 1.66)], [0.07, 0.10, 0.145, 0.08], 9), main, metal)
-    hole = [(sin(2 * pi * i / 14) * 0.44, cos(2 * pi * i / 14) * 0.30) for i in range(14)]
-    leaf.add(slab(hole, 0.03, (0, front - 0.01, 1.08)), "black", flat=True)
-    leaf.add(ball((0.24, 0.04, 0.13), (0, front - 0.02, 0.92), 10, 5), "pink")
-    for k in range(5):
-        leaf.add(box((0.105, 0.05, 0.10), ((k - 2) * 0.112, front - 0.045, 1.30 - 0.012 * (k - 2) ** 2), 0.015), "gold" if kind == "pirate" and k == 3 else "white", "metal" if kind == "pirate" and k == 3 else "palette")
-    upper = [(-0.50, front - 0.05, 1.12), (-0.34, front - 0.09, 1.33), (-0.12, front - 0.11, 1.41), (0, front - 0.11, 1.385), (0.12, front - 0.11, 1.41), (0.34, front - 0.09, 1.33), (0.50, front - 0.05, 1.12)]
-    leaf.add(tube(upper, [0.02, 0.055, 0.065, 0.055, 0.065, 0.055, 0.02], 7), lips)
-    if kind == "low":
-        leaf.add(slab([(-0.28, 0), (0.28, 0), (0.20, 0.14), (0, 0.24), (-0.20, 0.14)], 0.10, (0, front - 0.04, 2.70)), "gold", "metal")
-        for s in (1, -1):  # papyon
-            leaf.add(slab([(0, -0.05), (s * 0.32, -0.15), (s * 0.32, 0.15), (0, 0.05)][::s], 0.10, (0, front - 0.03, 0.33)), "black")
-        leaf.add(ball((0.08, 0.08, 0.08), (0, front - 0.06, 0.33), 8, 6), "charcoal")
-    elif kind == "high":
-        for k in range(-2, 3):
-            leaf.add(tube([(k * 0.05, front - 0.02, 2.62), (k * 0.13, front - 0.06, 2.80), (k * 0.20, front - 0.05, 2.93)], [0.03, 0.055, 0.012], 6), ("teal", "purple")[k % 2])
-        leaf.add(ball((0.09, 0.05, 0.09), (0, front - 0.05, 2.62), 9, 6), "red", "gem")
-        for k in range(9):  # inci kolye
-            a = pi * (k + 0.5) / 9
-            leaf.add(ball(0.055, (cos(a) * 0.55, front - 0.04, 0.60 - sin(a) * 0.28), 7, 5), "white", "gem")
-    else:
-        leaf.add(slab([(-0.75, 2.62), (0.75, 2.62), (0.62, 2.76), (0.25, 3.02), (-0.25, 3.02), (-0.62, 2.76)], 0.14, (0, front - 0.03, 0)), "black")
-        leaf.add(ball((0.10, 0.04, 0.10), (0, front - 0.10, 2.84), 9, 6), "white", flat=True)
-        for t in (0.5, -0.5):
-            leaf.add(box((0.34, 0.03, 0.045), (0, front - 0.095, 2.745), 0.01, (0, t, 0)), "white", flat=True)
-    mouth = Part("mouth", (0, front, 1.08), parent="voice_door_leaf")
-    lower = [(-0.49, front - 0.05, 1.12), (-0.38, front - 0.09, 0.93), (-0.15, front - 0.11, 0.83), (0.15, front - 0.11, 0.83), (0.38, front - 0.09, 0.93), (0.49, front - 0.05, 1.12)]
-    lift = 0.17  # kapalı ağız: alt dudak yukarıdadır
-    jaw = [(x, y, z + lift * (1 - abs(x) / 0.5)) for x, y, z in lower]
-    mouth.add(tube(jaw, [0.02, 0.06, 0.08, 0.08, 0.06, 0.02], 7), lips)
-    chin = [(-0.44, 1.10), (-0.30, 1.02), (0, 0.99), (0.30, 1.02), (0.44, 1.10), (0.36, 0.80), (0.16, 0.70), (-0.16, 0.70), (-0.36, 0.80)]
-    mouth.add(slab(chin[::-1], 0.07, (0, front - 0.03, 0)), main, metal)
-    parts = [p, leaf, mouth]
-    for s, side in ((1, "left"), (-1, "right")):
-        if kind == "pirate" and s < 0:
-            continue
-        e = Part(f"eye_{side}", (s * 0.38, front - 0.095, 2.15), parent="voice_door_leaf")
-        e.add(ball((0.075, 0.025, 0.095), (s * 0.38, front - 0.095, 2.15), 10, 6), "black", flat=True)
-        e.add(ball((0.022, 0.01, 0.028), (s * 0.38 - 0.028, front - 0.118, 2.19), 6, 4), "white", flat=True)
-        parts.append(e)
-    return parts
-
 
 def cello():
     p = Part("cello")
@@ -179,59 +99,6 @@ def timpani():
 
 
 # --- 6. şato: Korsan Kalesi ---
-
-CAGE_TOP = 2.45
-
-
-def parrot_cage():
-    """Ayaklı kafes. Papağan y = 1,52'deki tüneğe konur; örtünün ucu HIGH'taki halkaya asılır."""
-    p = Part("parrot_cage")
-    p.add(lathe([(0.34, 0), (0.34, 0.04), (0.08, 0.12), (0.045, 0.25), (0.045, 1.14), (0.12, 1.20), (0.44, 1.24), (0.46, 1.30), (0.42, 1.30)], 14), "gold_dark", "metal")
-    p.add(ring(0.44, 0.022, (0, 0, 1.31), 16), "gold", "metal")
-    p.add(ring(0.44, 0.016, (0, 0, 1.75), 16), "gold", "metal")
-    n = 14
-    for i in range(n):
-        a = 2 * pi * (i + 0.5) / n
-        if i in (9, 10, 11):  # önü açık kapı
-            bars = [(0.44, 1.95), (0.42, 2.12), (0.27, 2.34), (0.04, 2.43)]
-        else:
-            bars = [(0.44, 1.30), (0.44, 1.95), (0.42, 2.12), (0.27, 2.34), (0.04, 2.43)]
-        p.add(tube([(cos(a) * r, sin(a) * r, z) for r, z in bars], 0.010, 4), "gold", "metal")
-    p.add(ring(0.44, 0.018, (0, 0, 1.95), 16), "gold", "metal")
-    p.add(ball((0.07, 0.07, 0.05), (0, 0, CAGE_TOP), 9, 5), "gold", "metal")
-    p.add(ring(0.055, 0.014, (0, 0, HIGH - 0.02), 10, (HALF, 0, 0)), "red")
-    p.add(cylinder(0.018, 0.80, (-0.40, 0, 1.502), 7, (0, HALF, 0)), "wood")
-    for s in (1, -1):
-        p.add(cylinder(0.008, 0.72, (s * 0.30, 0, 1.52), 4), "iron", "metal")
-    p.add(lathe([(0.05, 0), (0.06, 0.05), (0.05, 0.05), (0.04, 0.01)], 9, (0.27, -0.12, 1.31)), "blue")
-    p.add(ball((0.045, 0.045, 0.02), (0.27, -0.12, 1.35), 7, 4), "yellow")
-    return [p]
-
-
-def parrot_cover():
-    """Kafesin üstüne atılmış örtü; parrot_cage ile aynı yere konur."""
-    p = Part("parrot_cover", smooth=60)
-    sides, verts, faces = 28, [], []
-    rows = [(0.02, 2.52, 0), (0.30, 2.42, 0.2), (0.47, 2.18, 0.6), (0.51, 1.80, 0.9), (0.53, 1.45, 1.3), (0.55, 1.18, 1.7)]
-    for r, z, wave in rows:
-        for i in range(sides):
-            a = 2 * pi * i / sides
-            k = r + 0.022 * wave * (1 if i % 2 else -1)
-            verts.append((cos(a) * k, sin(a) * k, z - (0.06 if i % 4 < 2 and z < 1.3 else 0)))
-    m = len(rows)
-    for r in range(m - 1):
-        for i in range(sides):
-            j = (i + 1) % sides
-            faces.append([r * sides + i, (r + 1) * sides + i, (r + 1) * sides + j, r * sides + j])
-    faces.append(list(range(sides)))
-    faces.append([(m - 1) * sides + i for i in range(sides)][::-1])
-    p.add(([_v(*v) for v in verts], faces), "blue_dark", shade=(0.9, 2.6))
-    for i in range(9):
-        a = 2 * pi * i / 9
-        star = [(sin(pi * k / 5) * (0.055 if k % 2 == 0 else 0.023), cos(pi * k / 5) * (0.055 if k % 2 == 0 else 0.023)) for k in range(10)]
-        p.add(slab(star, 0.02, (sin(a) * 0.545, -cos(a) * 0.545, 1.60 + 0.26 * (i % 2)), (0, 0, a)), "yellow", flat=True)
-    return [p]
-
 
 def biscuit():
     p = Part("biscuit")
@@ -511,10 +378,7 @@ def fish_bucket():
 
 CATALOG = {
     "obstacles": {
-        "voice_door_low": lambda: voice_door("low"), "voice_door_high": lambda: voice_door("high"),
-        "voice_door_pirate": lambda: voice_door("pirate"),
-        "parrot_cage": parrot_cage, "parrot_cover": parrot_cover, "tide_gauge": tide_gauge,
-        "wind_face": wind_face, "ice_bridge": ice_bridge, "ice_pillar": ice_pillar,
+        "tide_gauge": tide_gauge, "wind_face": wind_face, "ice_bridge": ice_bridge, "ice_pillar": ice_pillar,
     },
     "decor": {
         "candelabra_floor": candelabra_floor, "easel": easel, "cello": cello, "music_stand": music_stand, "timpani": timpani,
