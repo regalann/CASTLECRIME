@@ -79,6 +79,12 @@ msgstr "Aşağı ok"
 msgid "TOAST_OWNER_AWAKE"
 msgstr "Ev sahibi uyandı!"
 
+msgid "TOAST_OWNER_SLEEPLESS"
+msgstr "Ev sahibinin uykusu kaçtı!"
+
+msgid "TOAST_OWNER_STROLL"
+msgstr "Ev sahibi kalktı, geziniyor"
+
 msgid "TOAST_STILL_LOADING"
 msgstr "Şato daha hazır değil"
 
@@ -120,6 +126,12 @@ msgstr "Uykusu hafif"
 
 msgid "OWNER_DAZED"
 msgstr "Sersem: %d sn"
+
+msgid "OWNER_STROLL"
+msgstr "Evi geziyor"
+
+msgid "OWNER_SLEEPLESS"
+msgstr "Uykusu kaçtı"
 
 msgid "OWNER_DEAF"
 msgstr "Hiçbir şey duymuyor"

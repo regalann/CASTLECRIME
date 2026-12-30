@@ -1,7 +1,8 @@
 class_name OwnerFace
 extends Control
 ## Gürültü sayacı. Şato sahibi üst katta uyur: gürültü arttıkça kulakları uzar, göz kapakları aralanır.
-## Kulak ucu iki yandaki çıngırağa değince uyanır. Bir kez uyandırılan sahip tek gözü aralık uyur.
+## Kulak ucu iki yandaki çıngırağa değince uyanır. Bir kez uyandırılan sahip tek gözü aralık uyur; uykusu kaçanın
+## gözleri bir daha kapanmaz. Kendiliğinden kalkıp gezinirken gözleri mahmur, kulakları gürültü kadar uzundur.
 ## Kafasına bir şey yiyince sersemler: başında yıldızlar döner, ayılmasına kalan saniye altında yazar.
 
 const EAR_MIN := 20.0
@@ -17,6 +18,7 @@ var _state := EventBus.OwnerState.SLEEPING
 var _searching_for := 0.0
 var _deaf := false   # çan veya horlama: gürültü sayılmıyor
 var _wakings := 0    # bu gece kaç kez uyandırıldı
+var _sleepless := false  # bu gece bir daha yatmayacak
 var _daze := 0.0     # ayılmasına kalan saniye
 var _daze_whole := 1.0
 var _time := 0.0
@@ -35,10 +37,12 @@ func _ready() -> void:
 	EventBus.owner_state_changed.connect(_on_state)
 	EventBus.noise_mask_changed.connect(func(active: bool) -> void: _deaf = active)
 	EventBus.owner_sleep_changed.connect(func(wakings: int) -> void: _wakings = wakings)
+	EventBus.owner_sleepless.connect(func() -> void: _sleepless = true)
 	EventBus.owner_dazed.connect(_on_dazed)
 	EventBus.phase_changed.connect(func(_phase: EventBus.Phase, _day: int) -> void:
 		_deaf = false
 		_wakings = 0
+		_sleepless = false
 		_on_state(EventBus.OwnerState.SLEEPING))
 
 
@@ -108,7 +112,8 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	if _state == EventBus.OwnerState.SEARCHING and _daze <= 0.0:
-		_searching_for += delta
+		if not _sleepless:
+			_searching_for += delta
 		# Aradıkça uykusu gelir; kapağın inişi aramanın ne kadar sürdüğünü gösterir.
 		_lid.goal[0] = lerpf(1.0, 0.55, clampf(_searching_for / Tuning.OWNER_SEARCH_TIME, 0.0, 1.0))
 	_ajar = move_toward(_ajar, peek(), delta)
@@ -242,13 +247,23 @@ func _draw_eyes(ink: Ink, c: Vector2, breath: float, chasing: bool) -> void:
 			c + Vector2(side * 34, brow - frown * 0.5 + 7), c + Vector2(side * 6, brow + frown + 7)], UiPalette.WHITE, false)
 
 
+## Ayaktayken yüzünün altında yazan; bir şey yazmıyorsa boş.
+func note() -> String:
+	if _daze > 0.0:
+		return tr(&"OWNER_DAZED") % ceili(_daze)
+	if not _awake():
+		return ""
+	if _state == EventBus.OwnerState.RETURNING and _noise < 1.0:
+		return tr(&"OWNER_STROLL")
+	return tr(&"OWNER_SLEEPLESS") if _sleepless else ""
+
+
 ## Sayıklama: horlamadan "Kim o?"ya. Uykusu hafifse sessizken onu söyler. Harflerin boyu gürültüyle uzar.
 func _draw_mumble(c: Vector2, breath: float) -> void:
-	if _daze > 0.0:
-		_text.fill = UiPalette.GOLD
-		StretchType.draw_centered(self, StretchType.upper(tr(&"OWNER_DAZED") % ceili(_daze)), Vector2(size.x * 0.5, 184.0), 30.0, _text)
-		return
-	if _awake():
+	if note():
+		_text.fill = UiPalette.GOLD if _daze > 0.0 or not _sleepless else UiPalette.ALARM
+		StretchType.draw_centered(self, StretchType.upper(note()), Vector2(size.x * 0.5, 184.0), 30.0, _text)
+	if _awake() or _daze > 0.0:
 		return
 	var stage := 0 if _noise < 0.35 or _deaf else (1 if _noise < 0.7 else 2)
 	var light := stage == 0 and _wakings > 0 and not _deaf

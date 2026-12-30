@@ -28,6 +28,7 @@ const HEAVY_FROM := 1.95              # m, bu boydan sonra adımın altına ağ�
 const HEAVY_DB := [-14.0, 0.0, 1.0]   # [HEAVY_FROM, HEIGHT_TALL, HEIGHT_MAX]
 const QUAKE_FROM := 3.2               # m, bu boydan sonra her adımda yer titrer, tabaklar şıngırdar
 const QUAKE_DB := [-14.0, 0.0]        # [QUAKE_FROM, HEIGHT_MAX]
+const JINGLE_DB := [-13.0, -2.0]      # cepteki ganimetin şıngırtısı, adımın kendisine göre: [tek eşya, dolu cepler]
 const NEAR_CEILING_DB := 3.0          # oynatıcı yakındaki sesi bundan yükseğe çıkarmaz (AudioStreamPlayer3D.max_db)
 const IMPACT_DB := [-14.0, 6.0]       # en hafif ve en sert çarpma
 const MASKED_DB := -12.0              # çan ya da horlama sayacı örterken; oyuncu örtüldüğünü duysun
@@ -68,6 +69,12 @@ static func quake_db(height: float, step_volume: float) -> float:
 		return SILENT_DB
 	var by_height := remap(minf(height, Tuning.HEIGHT_MAX), QUAKE_FROM, Tuning.HEIGHT_MAX, QUAKE_DB[0], QUAKE_DB[1])
 	return minf(step_volume, NEAR_CEILING_DB) + by_height
+
+## Cebinde ganimet taşıyanın her adımına binen şıngırtı.
+static func jingle_db(items: int) -> float:
+	if items <= 0:
+		return SILENT_DB
+	return remap(clampi(items, 1, InteractTuning.POCKETS), 1, InteractTuning.POCKETS, JINGLE_DB[0], JINGLE_DB[1])
 
 ## Çarpmanın düzeyi; loudness 1'den 25'e kadar gelir.
 static func impact_db(loudness: float) -> float:

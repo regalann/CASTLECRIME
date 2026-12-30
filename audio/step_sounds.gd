@@ -84,6 +84,11 @@ func _step(body: Node3D, at: Vector3, loudness: float, gait: MovementRules.Gait)
 	var quake := AudioRules.quake_db(height, volume)
 	if quake > AudioRules.SILENT_DB and not swims:
 		_sfx.play(&"step/quake", at, quake + layer, 1.0, reach, ceiling)
+	var bag := body as PlayerBody
+	if bag and not swims and MovementRules.jingles(gait):
+		var jingle := AudioRules.jingle_db(bag.pocket_load)
+		if jingle > AudioRules.SILENT_DB:
+			_sfx.play(&"item/pick_coins", at, foot + jingle, 1.0, reach)
 	if floor_tag == &"creaky_floor":
 		_sfx.play(&"step/creak", at, volume + layer, pitch, reach, ceiling)
 

@@ -11,13 +11,14 @@ const OWNER_MOUTH := Vector3(0, 1.6, 0)
 const BED_MOUTH := Vector3(0, 0.8, 0)
 const CAT_STRIDE := 0.45              # m
 const OWNER_STRIDE := 0.8
-const MUTTER_WAIT := [5.0, 10.0]      # sn, ararken iki homurtu arası
+const MUTTER_WAIT := [5.0, 10.0]      # sn, ararken ve gezinirken iki homurtu arası
 const COUGH_CHANCE := 0.2
 const SNORE_DELAY := 4.0              # sn, yatağa girdikten sonra
 
 var cat_states: Dictionary[int, EventBus.CatState] = {}
 var owner_state := EventBus.OwnerState.SLEEPING
 
+var _roused := false   # sahip hırsızları duydu; kendiliğinden gezinirken duymamıştır
 var _cat_loops: Dictionary[int, SoundLoop] = {}
 var _snore: SoundLoop
 var _snore_wait := 0.0
@@ -44,6 +45,7 @@ func _reset(active: bool) -> void:
 	_snore_wait = 0.0
 	cat_states.clear()
 	owner_state = EventBus.OwnerState.SLEEPING
+	_roused = false
 	_strides.clear()
 	_active = active
 
@@ -55,7 +57,7 @@ func _process(delta: float) -> void:
 	_snore_wait -= delta
 	var asleep := owner_state == EventBus.OwnerState.SLEEPING and _snore_wait <= 0.0
 	_snore = _keep(_snore, &"owner/snore" if asleep else &"", owner_node(), _owner_offset())
-	if owner_state == EventBus.OwnerState.SEARCHING and owner_node():
+	if owner_state in [EventBus.OwnerState.SEARCHING, EventBus.OwnerState.RETURNING] and owner_node():
 		_mutter_wait -= delta
 		if _mutter_wait <= 0.0:
 			_mutter_wait = randf_range(MUTTER_WAIT[0], MUTTER_WAIT[1])
@@ -134,14 +136,18 @@ func _on_owner_state_changed(state: EventBus.OwnerState) -> void:
 		return
 	match state:
 		EventBus.OwnerState.SEARCHING:
-			_say(&"owner/wake" if before == EventBus.OwnerState.SLEEPING else &"owner/give_up")
+			_say(&"owner/give_up" if _roused else &"owner/wake")
+			_roused = true
 			_mutter_wait = MUTTER_WAIT[0]
 		EventBus.OwnerState.CHASING:
 			_say(&"owner/spot")
+			_roused = true
 		EventBus.OwnerState.RETURNING:
-			_say(&"owner/give_up")
+			_say(&"owner/give_up" if _roused else &"owner/mutter")
+			_mutter_wait = MUTTER_WAIT[0]
 		EventBus.OwnerState.SLEEPING:
 			_say(&"owner/bed")
+			_roused = false
 			_snore_wait = SNORE_DELAY
 
 func _on_player_caught(_peer_id: int) -> void:

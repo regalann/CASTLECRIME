@@ -34,6 +34,18 @@ static func blackouts(night_seed: int, day: int) -> Array[Vector2]:
 	var second := first + CastleTuning.BLACKOUT_TIME + dice.randf_range(CastleTuning.BLACKOUT_GAP[0], CastleTuning.BLACKOUT_GAP[1])
 	return [Vector2(first, first + CastleTuning.BLACKOUT_TIME), Vector2(second, second + CastleTuning.BLACKOUT_TIME)]
 
+## Sahibin kendiliğinden kalkıp odaları dolaşacağı anlar, soygunun başından beri geçen saniye. Sürprizden bağımsızdır.
+static func strolls(night_seed: int, day: int) -> Array[float]:
+	var out: Array[float] = []
+	if night_seed == 0 or day == Castles.HIDEOUT:
+		return out
+	var dice := _dice(night_seed, "stroll")
+	var at := dice.randf_range(CastleTuning.STROLL_FIRST[0], CastleTuning.STROLL_FIRST[1])
+	for i in CastleTuning.STROLLS[DayRules.chapter(day)]:
+		out.append(at)
+		at += dice.randf_range(CastleTuning.STROLL_GAP[0], CastleTuning.STROLL_GAP[1])
+	return out
+
 static func is_dark(night_seed: int, day: int, elapsed: float) -> bool:
 	return blackouts(night_seed, day).any(func(cut: Vector2) -> bool: return elapsed >= cut.x and elapsed < cut.y)
 

@@ -14,6 +14,11 @@ const HEIST_TIME_CUT := 60.0     # sn
 # Hedefin oyuncu sayısına göre payı: 1, 2, 3, 4, 5 kişi
 const QUOTA_BY_PLAYERS := [0.35, 0.55, 0.7, 0.85, 1.0]
 
+# Sahip geceleri kendiliğinden kalkıp birkaç odayı dolaşır (NightRules.strolls)
+const STROLLS := [1, 2, 2]          # bölüme göre gecede kaç kez
+const STROLL_FIRST := [100.0, 190.0]  # sn, ilk gezintinin soygunun başına uzaklığı
+const STROLL_GAP := [150.0, 230.0]  # sn, iki gezintinin başlangıcı arası
+
 # Ortak eşikler. Bir oyuncu arkadaşına 50 cm verince ikisi birden sağlanır: 1,35 ve 2,35.
 const TALL := 2.20               # yüksek kol, kapak, avize: bu boy yetişir
 const HIGH_REACH := 2.55         # m, o parçaların tutma yüksekliği (TALL + REACH_ABOVE_HEAD)
@@ -25,7 +30,7 @@ const VOICE_LOCK_RANGE := 4.0    # m
 
 # geese
 const GOOSE_HERD_HEIGHT := 1.40  # bu boy ve altından kaçarlar, kümese sürülebilirler
-const GOOSE_HONK := 1.5          # bir kazın bir saniyelik bağırışı
+const GOOSE_HONK := 1.7          # bir kazın bir saniyelik bağırışı
 const GOOSE_COUNT := 5
 
 # creaky_floor, gold_floor
@@ -113,5 +118,4 @@ const BLACKOUT_SIGHT := 0.55        # sahip ve misafir karanlıkta bu kat uzağ�
 const BLACKOUT_SIGHT_MIN := 4.0     # m, sahibin fenerinin aydınlattığı yer
 const GUEST_SCREAM := 30.0          # bir çığlık sayacın üçte biri; sahibe 6 m yakında tek başına uyandırır
 const KITTEN_COUNT := 3
-const KITTEN_MEW := 12.0
-const KITTEN_MEW_TIME := 3.0        # sn; peşindeyken METER_DECAY'i karşılar, sayaç inmez
+const KITTEN_MEW_TIME := 3.0        # sn, iki miyav arası; her miyav sayacın bu sürede ineceği kadar gürültüdür

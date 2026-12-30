@@ -9,6 +9,8 @@ const VOICE_WINDOW := 0.95
 var value := 0.0
 ## Sahip bu gece kaç kez uyandırıldı. Uykusu hafifledikçe aynı gürültü sayacı daha hızlı doldurur.
 var wakings := 0
+## Oyundaki kişi sayısı; sayaç küçük ekipte daha yavaş iner.
+var players := Tuning.MAX_PLAYERS
 
 var _pending := 0.0
 var _voice: Dictionary[int, Dictionary] = {}
@@ -41,7 +43,7 @@ func tick(delta: float) -> bool:
 			_voice.erase(peer_id)
 	if is_full():
 		return false
-	value = NoiseRules.meter_after(value, _pending, delta)
+	value = NoiseRules.meter_after(value, _pending, delta, players)
 	_pending = 0.0
 	return is_full()
 

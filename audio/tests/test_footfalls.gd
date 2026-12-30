@@ -141,6 +141,24 @@ func test_own_walk_and_run_do_not_meet_at_the_ceiling() -> void:
 	check("sessiz yürüyüş yürüyüşten kısık: %s" % levels, levels[MovementRules.Gait.CROUCH] < levels[MovementRules.Gait.WALK] - 0.5)
 	check("koşu yürüyüşten gür: %s" % levels, levels[MovementRules.Gait.RUN] > levels[MovementRules.Gait.WALK] + 0.5)
 
+## Cebinde ganimet olanın her adımı şıngırdar, cepler doldukça daha çok; çömelince susar.
+func test_full_pockets_jingle() -> void:
+	await _spawn(Tuning.HEIGHT_BASE)
+	var levels: Array[float] = []
+	for load in [0, 1, InteractTuning.POCKETS]:
+		body.pocket_load = load
+		await _go(MovementRules.Gait.WALK)
+		var jingles := cues.count(&"item/pick_coins")
+		equal("cebinde %d eşya varken %d adımda" % [load, heard.size()], jingles, heard.size() if load else 0)
+		if load:  # ondan hemen önce çalan, o adımın kendisidir
+			var i := cues.find(&"item/pick_coins")
+			levels.append(at_ear[i] - at_ear[i - 1])
+	check("dolu cep daha çok şıngırdar: %s" % [levels], levels[1] > levels[0] + 3.0 and levels[1] < 0.0)
+	await _go(MovementRules.Gait.RUN)
+	check("koşarken de", &"item/pick_coins" in cues)
+	await _go(MovementRules.Gait.CROUCH)
+	check("çömelen torbasını tutar: %s" % [cues], cues.size() >= 2 and &"item/pick_coins" not in cues)
+
 ## Adımı kısan basamaklar küçüktür (en çok 3 dB); satın alan farkı sesin renginden de anlasın.
 func test_felt_soles_are_heard() -> void:
 	await _spawn(Tuning.HEIGHT_BASE)

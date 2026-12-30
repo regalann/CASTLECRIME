@@ -61,7 +61,11 @@ const VOICE_NORMAL := 1.0
 const VOICE_SHOUT := 9.0
 const HEAR_RADIUS_PER_LOUDNESS := 10.0  # m
 const METER_MAX := 100.0         # dolunca şato sahibi uyanır
-const METER_DECAY := 4.0         # /sn
+# Sessizlikte sayacın saniyede inişi: 1, 2, 3, 4, 5 kişi. Kişi başına 1'dir: herkes durup konuşursa sayaç yerinde sayar,
+# yürürken konuşurlarsa dolar. İki kişide de beş kişideki gibi inseydi sahip hiç uyanmazdı. Okuyan: NoiseRules.meter_decay
+const METER_DECAY := [2.0, 2.0, 3.0, 4.0, 5.0]
+# Dolu cep şıngırdar: ganimetin her biri yürüyenin ve koşanın adımına bu kadar kat ekler. Çömelen torbasını bastırır.
+const JINGLE_PER_ITEM := 0.1
 # Uyuyan sahibe yakın gürültü sayacı daha hızlı doldurur: METER_FAR / uzaklık kat. Okuyan: NoiseRules.closeness
 const METER_FAR := 20.0          # m, bu kadar uzakta ve ötesinde gürültü olduğu gibi sayılır
 const METER_CLOSE_MAX := 8.0     # başucunda (2,5 m ve yakını) en çok bu kat
@@ -76,6 +80,7 @@ const CAT_MILK_TIME := 45.0      # sn
 
 # Şato sahibi
 const OWNER_SEARCH_TIME := 90.0  # sn
+const OWNER_SLEEPLESS_AT := 3    # aynı gece bu kaçıncı kez uyandırılırsa sabaha kadar arar, bir daha yatmaz
 
 # Saklanma yerine sığan en uzun oyuncu (m)
 const HIDE_MAX: Dictionary[StringName, float] = {

@@ -3,7 +3,8 @@ extends Creature
 ## Şato sahibi. Sayaç dolunca uyanır, sesin geldiği yerden başlayarak odaları arar, gördüğünü kovalar.
 ## Saklanıp nefesini tutanı bulamaz. Bulduğu durumlar: girerken gördü, içeride konuştu ya da dibinde nefes aldı,
 ## kapağı araladı, perdenin altından ayağı göründü, kovalamadan kaçarken en yakındaki dolaba girdi.
-## Süresi dolunca yatağına döner. Kafasına eşya yiyince yere oturur; her kalkışında daha hızlıdır.
+## Süresi dolunca yatağına döner; bu gece üçüncü kez uyandırıldıysa dönmez. Kafasına eşya yiyince yere oturur; her
+## kalkışında daha hızlıdır. Gecede bir iki kez kendiliğinden kalkıp birkaç odayı dolaşır (stroll).
 
 const State := EventBus.OwnerState
 const VIEW := "res://animation/owner_view.tscn"
@@ -46,6 +47,9 @@ var _dazes := 0                 # bu uyanışında kaç kez sersemledi
 var _rousing := 0.0             # uyurken kafasına eşya geldi, bu kadar sonra uyanır
 var _solid := StaticBody3D.new()  # fırlatılan eşyanın çarptığı gövde; yatarken yatağın üstündedir
 var _lying: Transform3D
+var _strolling := false         # kendiliğinden kalktı, kimseyi aramıyor
+var _stops: Array[Vector3] = [] # gezintide daha uğrayacağı yerler
+var _sleepless := false         # soygun bitene kadar yatağına dönmez
 var _shoved_to := Vector3.INF   # yüzüne kapak çarpınca sendelediği yer
 var _slammer := 0               # kapağı çarpan; ayılınca peşine düşer
 var _random := RandomNumberGenerator.new()
@@ -81,16 +85,50 @@ func _upright() -> Transform3D:
 func use_random_seed(value: int) -> void:
 	_random.seed = value
 
+## Gürültü sayacı doldu. Gezinirken dolduysa olduğu yerden aramaya başlar.
 func wake() -> void:
-	if state != State.SLEEPING:
+	if state == State.SLEEPING:
+		_get_up()
+	elif not _strolling:
 		return
-	_time_left = Tuning.OWNER_SEARCH_TIME
+	_alarm()
+	_set_state(State.SEARCHING)
+
+## Kendiliğinden kalkıp birkaç odayı dolaşır, sonra yatağına döner. Dolaplara bakmaz; ama gördüğünü kovalar,
+## duyduğuna gider ve o zaman uyandırılmış sayılır.
+func stroll() -> void:
+	if state != State.SLEEPING or _rousing > 0.0:
+		return
+	_stops = _pick_stops()
+	if _stops.is_empty():
+		return
+	_get_up()
+	_strolling = true
+	_returning_for = 0.0
+	forget_path()
+	_set_state(State.RETURNING)
+
+## Uykusu kaçtı: soygun bitene kadar arar.
+func stay_up() -> void:
+	_sleepless = true
+	_time_left = INF
+
+## Artık hırsız arıyor; işe duyduğu son belirgin sesten başlar.
+func _alarm() -> void:
+	_strolling = false
+	_stops.clear()
+	_time_left = INF if _sleepless else Tuning.OWNER_SEARCH_TIME
+	_goal = _loudest_at
+	_hurry = true
+	if _step != Step.RISE:
+		_begin(Step.GO)
+
+## Yatağından kalkar; önceki uyanışından bir şey kalmaz.
+func _get_up() -> void:
 	_visited.clear()
 	_notice.clear()
 	_seen_ago.clear()
 	_clue = 0.0
-	_goal = _loudest_at
-	_hurry = true
 	_leave_spot()
 	_slams = 0
 	_slammer = 0
@@ -100,7 +138,6 @@ func wake() -> void:
 	_warmth = 0.0
 	_rousing = 0.0
 	_begin(Step.RISE, CreatureTuning.OWNER_WAKE_TIME)
-	_set_state(State.SEARCHING)
 
 func think(delta: float) -> void:
 	_solid.global_transform = _lying if state == State.SLEEPING else _upright()
@@ -122,9 +159,10 @@ func think(delta: float) -> void:
 	_daze_rest = maxf(_daze_rest - delta, 0.0)
 	var running := state == State.CHASING and _surprise <= 0.0
 	_warmth = move_toward(_warmth, 1.0 if running else 0.0, delta * _temper() / CreatureTuning.OWNER_WARM_UP)
-	var busy := state == State.SEARCHING and _step in [Step.RISE, Step.GRAB]
+	var rising := state != State.CHASING and _step == Step.RISE
+	var busy := rising or (state == State.SEARCHING and _step == Step.GRAB)
 	_suspect_at = Vector3.INF
-	if _step != Step.RISE or state != State.SEARCHING:
+	if not rising:
 		_watch(delta)
 	if not busy and state != State.CHASING:
 		var thief := _noticed()
@@ -149,7 +187,7 @@ func _begin(step: Step, time := 0.0) -> void:
 
 # --- Duyma ---
 
-func on_noise(at: Vector3, heard: float, _kind: EventBus.NoiseKind, peer_id: int) -> void:
+func on_noise(at: Vector3, heard: float, kind: EventBus.NoiseKind, peer_id: int) -> void:
 	if _dazed > 0.0 or world.thieves.jailed.has(peer_id):
 		return
 	match state:
@@ -157,6 +195,9 @@ func on_noise(at: Vector3, heard: float, _kind: EventBus.NoiseKind, peer_id: int
 			if heard >= _loudest:
 				_loudest = heard
 				_loudest_at = at
+		State.RETURNING:
+			if _strolling:
+				_overhear(at, heard, kind)
 		State.SEARCHING:
 			_follow_sound(at, heard, peer_id)
 		State.CHASING:
@@ -166,6 +207,20 @@ func on_noise(at: Vector3, heard: float, _kind: EventBus.NoiseKind, peer_id: int
 				_follow_hidden_voice(heard, peer_id)
 			elif heard >= CreatureTuning.OWNER_HEAR_CHASE:
 				_last_known = at
+
+## Gezinirken duyduğu: belirginse alarma geçer. Hafifse ve evin kendi sesiyse (guguk, tablo) yalnızca o yana bakar.
+func _overhear(at: Vector3, heard: float, kind: EventBus.NoiseKind) -> void:
+	if heard >= _loudest:
+		_loudest = heard
+		_loudest_at = at
+	if _step == Step.RISE or heard < CreatureTuning.OWNER_HEAR_MIN:
+		return
+	if heard >= CreatureTuning.OWNER_HEAR_SURE and kind != EventBus.NoiseKind.OBSTACLE:
+		_loudest_at = at
+		wake()
+	elif heard > _clue:
+		_clue = heard
+		world.gesture(self, &"look_at_point", [at])
 
 func _follow_sound(at: Vector3, heard: float, peer_id: int) -> void:
 	if _step == Step.GRAB or heard < CreatureTuning.OWNER_HEAR_MIN:
@@ -200,7 +255,10 @@ func on_struck(from: Vector3) -> void:
 		_loudest = CreatureTuning.OWNER_STRUCK_CLUE
 		_rousing = CreatureTuning.OWNER_ROUSE_TIME
 		return
-	if state == State.SEARCHING and _step == Step.RISE:
+	if _step == Step.RISE and state != State.CHASING:
+		if _strolling:
+			_alarm()
+			_set_state(State.SEARCHING)
 		_goal = from
 		return
 	if _daze_rest <= 0.0:
@@ -208,6 +266,8 @@ func on_struck(from: Vector3) -> void:
 		world.gesture(self, &"dazed", [_dazed])
 	elif state == State.CHASING or (state == State.SEARCHING and _step == Step.GRAB):
 		return
+	if _strolling:
+		_alarm()
 	_time_left = maxf(_time_left, CreatureTuning.OWNER_LAST_MINUTE)
 	_clue = CreatureTuning.OWNER_STRUCK_CLUE
 	_goal = from
@@ -387,8 +447,7 @@ func _search(delta: float) -> void:
 			if _suspect_at != Vector3.INF:
 				face(_suspect_at, delta)
 			else:
-				var swing := sin((1.0 - _step_left / CreatureTuning.OWNER_LOOK_TIME) * TAU)
-				turn_to(_look_yaw + deg_to_rad(CreatureTuning.OWNER_LOOK_SWING) * swing, delta * 0.4)
+				_look_around(delta)
 			if _step_left <= 0.0:
 				_choose_next()
 		Step.PEEK:
@@ -404,6 +463,10 @@ func _search(delta: float) -> void:
 			halt(delta)
 			if _step_left <= 0.0:
 				_choose_next()
+
+func _look_around(delta: float) -> void:
+	var swing := sin((1.0 - _step_left / CreatureTuning.OWNER_LOOK_TIME) * TAU)
+	turn_to(_look_yaw + deg_to_rad(CreatureTuning.OWNER_LOOK_SWING) * swing, delta * 0.4)
 
 func _arrive() -> void:
 	_clue = 0.0
@@ -482,6 +545,8 @@ func _go_to_spot(spot_id: int, known: bool) -> void:
 	var marker := world.hide_marker(spot_id)
 	if marker == null:
 		return
+	if _strolling:
+		_alarm()
 	_leave_spot()
 	_spot = spot_id
 	_spot_known = known
@@ -499,6 +564,8 @@ static func _spot_depth(tag: StringName) -> float:
 # --- Kovalama ---
 
 func _start_chase(peer_id: int) -> void:
+	if _strolling:
+		_alarm()
 	_target = peer_id
 	_cornered = 0.0
 	# Köşede bir an gözden kaybettiğine yeniden şaşırmaz.
@@ -615,14 +682,19 @@ func _start_return() -> void:
 	_returning_for = 0.0
 	_leave_spot()
 	forget_path()
+	_begin(Step.GO)
 	_set_state(State.RETURNING)
 
 func _return(delta: float) -> void:
-	_returning_for += delta
 	if _suspect_at != Vector3.INF:
+		_returning_for += delta
 		halt(delta)
 		face(_suspect_at, delta)
 		return
+	if _stops or _step != Step.GO:
+		_wander(delta)
+		return
+	_returning_for += delta
 	var arrived := travel(_bed, CreatureTuning.OWNER_RETURN_SPEED, delta)
 	if _returning_for > CreatureTuning.OWNER_LOST_LIMIT:
 		# Sahip uyumadan sayaç sıfırlanmaz; oyun burada takılmasın.
@@ -632,4 +704,38 @@ func _return(delta: float) -> void:
 	if arrived and not gave_up and turn_to(_bed_yaw, delta):
 		_loudest = 0.0
 		_loudest_at = _bed
+		_strolling = false
 		_set_state(State.SLEEPING)
+
+# --- Gezinti ---
+
+## Yavaş yavaş dolaşır, vardığı odada sağa sola bakar.
+func _wander(delta: float) -> void:
+	_step_left -= delta
+	if _step == Step.GO:
+		if travel(_stops[0], CreatureTuning.OWNER_STROLL_SPEED, delta):
+			_stops.pop_front()
+			_begin(Step.LOOK, CreatureTuning.OWNER_LOOK_TIME)
+		return
+	halt(delta)
+	if _step == Step.LOOK:
+		_look_around(delta)
+	if _step_left <= 0.0:
+		_begin(Step.GO)
+
+## Çok uzak olmayan bir oda, sonra ona en yakın olanlar.
+func _pick_stops() -> Array[Vector3]:
+	var places: Array[Vector3] = []
+	for marker in world.level.markers(LevelMarker.Kind.PATROL):
+		var length := path_length(marker.global_position)
+		if length >= CreatureTuning.OWNER_STROLL_NEAR and length <= CreatureTuning.OWNER_STROLL_FAR:
+			places.append(marker.global_position)
+	var stops: Array[Vector3] = []
+	while places and stops.size() < CreatureTuning.OWNER_STROLL_STOPS:
+		var next := _random.randi_range(0, places.size() - 1)
+		if stops:
+			for i in places.size():
+				if places[i].distance_squared_to(stops[-1]) < places[next].distance_squared_to(stops[-1]):
+					next = i
+		stops.append(places.pop_at(next))
+	return stops

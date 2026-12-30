@@ -46,6 +46,7 @@ var _watchers: Dictionary[int, bool] = {}  # host: canlıları kurulmuş istemci
 var _cat_states: Dictionary[int, EventBus.CatState] = {}
 var _obstacle_states: Dictionary[int, int] = {}
 var _owner_state := EventBus.OwnerState.SLEEPING
+var _strolls: Array[float] = []  # sahibin bu gece kendiliğinden kalkacağı anlar
 
 func _ready() -> void:
 	thieves = ThiefWatch.new(get_tree())
@@ -77,6 +78,8 @@ func _ready() -> void:
 	EventBus.castle_cycle_changed.connect(_on_castle_cycle_changed)
 	EventBus.noise_mask_changed.connect(func(on: bool) -> void: _masked = on)
 	EventBus.owner_struck.connect(_on_owner_struck)
+	EventBus.owner_sleepless.connect(func() -> void: if castle_owner: castle_owner.stay_up())
+	EventBus.heist_time_changed.connect(_on_heist_time_changed)
 	EventBus.guest_struck.connect(_on_guest_struck)
 	EventBus.power_changed.connect(func(on: bool) -> void: dark = not on)
 	multiplayer.peer_disconnected.connect(func(id: int) -> void: _watchers.erase(id))
@@ -101,6 +104,7 @@ func setup(castle: Level) -> void:
 		_spawn(castle_owner, marker)
 	_spawn_obstacles()
 	_spawn_surprise(NightRules.surprise(level.night_seed, level.day))
+	_strolls = NightRules.strolls(level.night_seed, level.day)
 	for creature in _all:
 		_targets.append(_place_of(creature))
 	if _is_host():
@@ -258,6 +262,12 @@ func _on_noise_made(at: Vector3, loudness: float, kind: EventBus.NoiseKind, peer
 func _on_noise_meter_changed(value: float) -> void:
 	if active and castle_owner and value >= Tuning.METER_MAX and _is_host():
 		castle_owner.wake()
+
+## Kalkma vakti geldiğinde zaten ayaktaysa o gezintiyi atlar.
+func _on_heist_time_changed(seconds_left: int) -> void:
+	if _strolls and castle_owner and is_deciding() and DayRules.heist_time(level.day) - seconds_left >= _strolls[0]:
+		_strolls.pop_front()
+		castle_owner.stroll()
 
 ## Gürültüsü çanla örtülse de kafasına gelen eşyayı hisseder.
 func _on_owner_struck(_peer_id: int, from: Vector3) -> void:

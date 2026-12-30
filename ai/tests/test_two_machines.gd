@@ -99,6 +99,28 @@ func test_friend_joining_during_a_search() -> void:
 	near("sahibin yeri", creatures.castle_owner.global_position.distance_to(seen.owner_at), 0.0, 0.5)
 	equal("arkadaştaki hatalar", seen.errors, [] as Array[String])
 
+## Üç kez uyandırılmış, bir daha yatmayacak sahip; sonra kendiliğinden kalkıp gezinen sahip.
+func test_friend_hears_about_his_sleep() -> void:
+	var creatures := await _host_on(1)
+	var lord := creatures.castle_owner
+	for i in Tuning.OWNER_SLEEPLESS_AT:
+		lord._set_state(EventBus.OwnerState.SLEEPING)
+		lord.wake()
+	check("host'ta uykusu kaçtı", is_inf(lord._time_left))
+	var seen := await _friend_joins()
+	if seen.is_empty():
+		return
+	equal("arkadaşta da arıyor", seen.owner_state, EventBus.OwnerState.SEARCHING)
+	equal("yüzünün altında yazar", seen.owner_note, tr(&"OWNER_SLEEPLESS"))
+	lord._set_state(EventBus.OwnerState.SLEEPING)
+	lord.stroll()
+	await get_tree().create_timer(CreatureTuning.OWNER_WAKE_TIME + 1.0).timeout
+	seen = await _ask_standing(creatures)
+	equal("gezinirken", seen.owner_state, EventBus.OwnerState.RETURNING)
+	equal("altında yazar", seen.owner_note, tr(&"OWNER_STROLL"))
+	near("sahibin yeri", lord.global_position.distance_to(seen.owner_at), 0.0, 0.5)
+	equal("arkadaştaki hatalar", seen.errors, [] as Array[String])
+
 func test_friend_sees_the_geese() -> void:
 	var creatures := await _host_on(2)
 	var flock := creatures.flocks[0]
