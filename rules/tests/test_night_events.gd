@@ -70,3 +70,12 @@ func test_visitors_are_told_once() -> void:
 	equal("yavrular", log, [&"TOAST_KITTENS"])
 	_night(NightRules.NONE)
 	equal("sıradan gece", log, [])
+
+func test_a_scream_costs_a_third_of_the_meter() -> void:
+	var meter := NoiseMeter.new()
+	meter.add(CastleTuning.GUEST_SCREAM * NoiseRules.closeness(30.0), EventBus.NoiseKind.OBSTACLE, 0)
+	check("uzakta tek çığlık uyandırmaz", not meter.tick(0.0))
+	near("sayacın üçte biri", meter.value, Tuning.METER_MAX * 0.3, 0.01)
+	meter.reset()
+	meter.add(CastleTuning.GUEST_SCREAM * NoiseRules.closeness(5.9), EventBus.NoiseKind.OBSTACLE, 0)
+	check("sahibin yanında uyandırır", meter.tick(0.0))

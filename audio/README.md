@@ -102,7 +102,7 @@ Kalan anları engeli yazan `sound_requested(ses, konum)` ile her makinede ister:
 | Asker | `soldiers/unwind` kurma anahtarı çekildi |
 | Boy ölçer kapı | `height_gate/measure`, `height_gate/right`, `height_gate/wrong` |
 | Sis, taklit sandık | `fog/vent` kol çekildi; `mimic/giggle` yanında konuşuldu, `mimic/release` bıraktı |
-| Gecenin sürprizi | `night/power_off`, `night/power_on` ışıklar gitti, geldi; misafirin çığlığı tablonunki, yavruların miyavı kedininkidir, perdeleri incedir (`ObstacleSounds.PITCH`) |
+| Gecenin sürprizi | `night/power_off`, `night/power_on` ışıklar gitti, geldi; misafirin çığlığı tablonunki, yavruların miyavı kedininkidir, perdeleri incedir (`ObstacleSounds.PITCH`). Misafirin çığlığı daha gürdür ve 100 m'den duyulur (`LOUD`) |
 | Ejderha | `dragon/stir` tek gözünü açtı, `dragon/soothed` ninni tuttu |
 
 **Ses yolları:** `Master` altında `Music`, `Effects`, `Voice`. `World`, `Muffled`, `Ambience` ve `Interface` hepsi `Effects`'e gider. Ayar ekranı `Master`, `Music`, `Effects` ve `Voice` düzeyini değiştirir; ses masası bu dördünün düzeyine çalışırken dokunmaz. Biri konuşunca müzik kendiliğinden kısılır.

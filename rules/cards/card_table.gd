@@ -184,9 +184,12 @@ func _on_player_rejoined(old_id: int, new_id: int) -> void:
 	_send_all()
 
 
+## Kopan oyuncu soygunu da bitirdiyse o haber, ayrılığından önce gelir: odada olmayana gönderilmez.
 func _send_all() -> void:
+	var here := multiplayer.get_peers()
 	for peer_id in _watchers:
-		_send(peer_id)
+		if peer_id == multiplayer.get_unique_id() or peer_id in here:
+			_send(peer_id)
 
 
 func _send(peer_id: int) -> void:

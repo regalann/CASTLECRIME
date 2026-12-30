@@ -116,6 +116,6 @@ const BLACKOUT_FIRST := [50.0, 130.0]  # sn, ilk kesintinin soygunun başına uz
 const BLACKOUT_GAP := [90.0, 180.0] # sn, iki kesinti arası
 const BLACKOUT_SIGHT := 0.55        # sahip ve misafir karanlıkta bu kat uzağı görür
 const BLACKOUT_SIGHT_MIN := 4.0     # m, sahibin fenerinin aydınlattığı yer
-const GUEST_SCREAM := 15.0
+const GUEST_SCREAM := 30.0          # bir çığlık sayacın üçte biri; sahibe 6 m yakında tek başına uyandırır
 const KITTEN_COUNT := 3
 const KITTEN_MEW_TIME := 3.0        # sn, iki miyav arası; her miyav sayacın bu sürede ineceği kadar gürültüdür
