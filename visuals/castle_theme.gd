@@ -12,6 +12,8 @@ enum Outside { FOREST, SEA }
 enum Bloom { DAISY, TULIP, MUSHROOM, CRYSTAL, COAL }
 ## Kulelerin çevresinde uçan.
 enum Flyer { NONE, BAT, GULL, GOOSE, DRAKE, BALLOON }
+## Pencereden ve çalıdan bakan hayvan.
+enum Peeper { CAT, OWL, BAT, RABBIT, IMP, PIRATE }
 ## Odalarda duvar diplerine dökülen.
 enum Litter { FISH_BONE, FEATHER, COG, PAGE, STARFISH, SHARD, BLOCK, SPLAT, BONE, COAL, STRAW, SHAVING, SOCK, EGGSHELL, LEAF, SWEET, YARN }
 ## Tavan kirişlerinden sarkan.
@@ -95,10 +97,9 @@ enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS
 @export_group("Gece canlıları")
 ## Balonlar çiçeklerin renklerini (`petals`) alır.
 @export var flyer := Flyer.BAT
-@export var flyer_color := Color("1c1730")
+@export var flyer_color := Color("33294e")
 ## Ateş böceklerinin ışığı; saydamsa yoktur.
 @export var fireflies := Color.TRANSPARENT
 ## Pencereden ve çalıdan bakan hayvanın gözleri.
 @export var eyes := Color("ffd84a")
-## Kulağının ortadan uzaklığı, ucunun yüksekliği, tabanının yarı eni (başının yarı boyuna göre).
-@export var ears := Vector3(0.44, 0.86, 0.26)
+@export var peeper := Peeper.CAT

@@ -145,6 +145,34 @@ func test_night_creatures_stay_outdoors() -> void:
 		for fly in NightLife.fireflies(layout, random):
 			check("%d. şatoda ateş böceği avluda değil: %s" % [day, fly], yards.any(func(yard: LevelLayout.Room) -> bool: return yard.rect.has_point(Vector2(fly.x, fly.z))))
 
+## Uçanların iki kanadı eştir, bütün sürü hafiftir; bükülen eklem kanadın içindedir.
+func test_flyers_are_whole_and_light() -> void:
+	for kind: CastleTheme.Flyer in NightLife.FLOCKS:
+		var mesh := FlyerMesh.build(kind, Color("8090a0"))
+		var box := mesh.get_aabb()
+		var flock := NightLife.FLOCKS[kind]
+		check("%d. uçanın kanatları eş değil: %s" % [kind, box], absf(box.position.x + box.end.x) < 0.03)
+		check("%d. uçanın eklemi kanadın dışında" % kind, flock.elbow < box.end.x * 0.8)
+		var triangles: int = mesh.get_faces().size() / 3 * flock.count
+		check("%d. sürü ağır: %d üçgen" % [kind, triangles], triangles < 4500)
+	check("civciv ağır", FlyerMesh.chick().get_faces().size() / 3 < 260)
+
+## Bakanın gözleri kırpılınca kapandığı yüksekliktedir; sinince kulağının ucu bile eşiğin altında kalır.
+func test_peepers_blink_and_hide() -> void:
+	const DUCK := 1.0
+	for kind: CastleTheme.Peeper in CastleTheme.Peeper.values():
+		var mesh := PeeperMesh.build(kind)
+		var box := mesh.get_aabb()
+		check("%d. bakan eşiğin üstünde kalıyor: %.2f" % [kind, box.end.y], box.end.y - DUCK < -0.3)
+		check("%d. bakan ağır: %d üçgen" % [kind, mesh.get_faces().size() / 3], mesh.get_faces().size() / 3 < 800)
+		var data := mesh.surface_get_arrays(0)
+		var eyes := AABB()
+		for i: int in data[Mesh.ARRAY_VERTEX].size():
+			if absf(data[Mesh.ARRAY_COLOR][i].a - PeeperMesh.EYE) < 0.02:
+				eyes = AABB(data[Mesh.ARRAY_VERTEX][i], Vector3.ZERO) if eyes == AABB() else eyes.expand(data[Mesh.ARRAY_VERTEX][i])
+		check("%d. bakanın gözü yok" % kind, eyes.size.y > 0.05)
+		check("%d. bakanın gözü yanlış yükseklikte kapanıyor: %s" % [kind, eyes], absf(eyes.get_center().y - PeeperMesh.eye_level(kind)) < 0.02)
+
 ## Su yalnız yağmurlu şatonun avlusunda birikir; duvarın, eşyanın ve kamyonetin altına girmez.
 func test_puddles_gather_only_in_the_rain() -> void:
 	for day in range(1, Castles.count() + 1):

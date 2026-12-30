@@ -152,3 +152,27 @@ func test_new_phase_opens_the_view() -> void:
 	await _settle()
 	check("gün bitti, ekranda yatak kaldı", not peek.visible)
 	check("arayüzün önüne geçiyor", peek.layer < 0)
+
+## Ayın gölge haritasından yalnız ayın göremediği parçalar çıkar: avludakiler ve ay huzmesinin değdikleri kalır.
+func test_moon_skips_only_what_it_cannot_reach() -> void:
+	for day in range(1, Castles.count() + 1):
+		var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+		castle.day = day
+		add_child(castle)
+		var air := CastleAir.new()
+		add_child(air)
+		check("%d. şatoda ay her şeyi yeniden çiziyor" % day, MoonShelter.apply(castle, air.moon) > 60)
+		check("ay kapalı yerdekileri de sayıyor", air.moon.shadow_caster_mask & MoonShelter.LAYER == 0)
+		var beams := MoonShafts.beams(castle.layout, -air.moon.global_basis.z)
+		for group in MoonShelter.STATIC:
+			for mesh: MeshInstance3D in castle.get_node(group).find_children("*", "MeshInstance3D", true, false):
+				if mesh.layers != MoonShelter.LAYER:
+					continue
+				var box := mesh.global_transform * mesh.get_aabb()
+				var id := castle.layout.room_at(box.get_center())
+				check("%d. şatoda avludaki %s gölgesiz" % [day, mesh.get_path()], id.is_empty() or not castle.layout.room_by_id(id).open_sky)
+				for beam in beams:
+					var near := beam.affine_inverse() * box.get_center()
+					check("%d. şatoda ay vuran %s gölgesiz" % [day, mesh.get_path()], not AABB(-Vector3.ONE * 0.5, Vector3.ONE).has_point(near))
+		castle.free()
+		air.free()
