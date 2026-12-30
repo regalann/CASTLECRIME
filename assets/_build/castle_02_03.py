@@ -213,65 +213,6 @@ def bell_great():
     return [p, bell, clapper]
 
 
-def cuckoo_clock():
-    """Guguklu saat. Arkası duvara dayanır, başlangıç noktası duvarın dibinde yerdedir.
-    shutter üstten menteşelidir ve tutacağı HIGH'tadır; bird_spring z ölçeğiyle uzar:
-    kuşun yeri y = 2,385, z = 0,06 + 0,30 * ölçek."""
-    p = Part("cuckoo_clock")
-    low, high, w, d = 1.50, 2.92, 0.62, 0.50
-    hx, h0, h1 = 0.25, 2.34, 2.83  # kapağın boşluğu
-    for x0, x1, z0, z1 in ((-w, -hx, low, high), (hx, w, low, high), (-hx, hx, low, h0), (-hx, hx, h1, high)):
-        p.add(box((x1 - x0, d, z1 - z0), ((x0 + x1) / 2, -d / 2, (z0 + z1) / 2), 0.012), "wood", shade=(1.0, 3.2))
-    p.add(box((2 * hx, 0.05, h1 - h0), (0, -0.03, (h0 + h1) / 2), 0), "black", flat=True)
-    p.add(slab([(-w, high - 0.02), (w, high - 0.02), (0, high + 0.52)], d - 0.02, (0, -d / 2, 0)), "wood", shade=(2.0, 3.7))
-    p.add(box((2 * w + 0.16, d + 0.12, 0.09), (0, -d / 2, low), 0.02), "wood_dark")
-    angle = 0.70
-    for s in (1, -1):
-        p.add(box((1.06, d + 0.26, 0.08), (s * 0.40, -d / 2 - 0.02, high + 0.20), 0.015, (0, s * angle, 0)), "green_dark")
-        for i in range(4):  # çatının karı andıran saçağı
-            r = 0.10 + 0.24 * i
-            p.add(ball((0.13, 0.05, 0.065), (s * (r + 0.02) * cos(angle) * 1.0, -d - 0.13, high + 0.545 - r * sin(angle)), 8, 5), "white")
-        p.add(box((0.07, 0.06, high - low), (s * (w - 0.02), -d - 0.01, (low + high) / 2), 0.015), "wood_light", shade=(1.2, 3.0))
-        for z, tilt in ((1.68, 0.5), (1.92, 0.9), (2.20, 0.3)):  # yaprak oymaları
-            p.add(ball((0.10, 0.03, 0.05), (s * 0.50, -d - 0.02, z), 8, 5, (0, s * tilt, 0)), "green")
-        p.add(ball((0.035, 0.03, 0.035), (s * 0.44, -d - 0.035, 2.08), 7, 5), "red")
-        # zincir ve kozalak ağırlıklar
-        drop = 0.98 if s > 0 else 0.72
-        p.add(cylinder(0.010, drop, (s * 0.30, -d * 0.55, low - drop), 5), "gold_dark", "metal")
-        p.add(lathe([(0, 0), (0.045, 0.03), (0.06, 0.09), (0.05, 0.17), (0.02, 0.22), (0, 0.22)], 8, (s * 0.30, -d * 0.55, low - drop - 0.20)), "wood_dark")
-    dial = (0, -d, 1.93)
-    p.add(disc(0.37, 0.05, (0, -d + 0.01, 1.93), 20, 0.012), "wood_dark")
-    p.add(disc(0.31, 0.02, (0, -d - 0.035, 1.93), 20), "white", flat=True)
-    for i in range(12):
-        a = pi * i / 6
-        long = 0.075 if i % 3 == 0 else 0.04
-        p.add(box((0.022, 0.012, long), (sin(a) * 0.255, -d - 0.06, 1.93 + cos(a) * 0.255), 0, (0, a, 0)), "black")
-    p.add(box((2 * hx + 0.14, 0.07, 0.05), (0, -d - 0.03, h0 - 0.025), 0.01), "wood_light")
-    p.add(box((2 * hx + 0.14, 0.07, 0.05), (0, -d - 0.03, h1 + 0.03), 0.01), "wood_light")
-    hour = Part("hour_hand", (0, dial[1] - 0.065, dial[2]))
-    hour.add(slab([(-0.014, -0.03), (0.014, -0.03), (0.022, 0.10), (0, 0.17), (-0.022, 0.10)], 0.012, (0, dial[1] - 0.065, dial[2])), "black", flat=True)
-    minute = Part("minute_hand", (0, dial[1] - 0.080, dial[2]))
-    minute.add(slab([(-0.010, -0.05), (0.010, -0.05), (0.014, 0.17), (0, 0.25), (-0.014, 0.17)], 0.012, (0, dial[1] - 0.080, dial[2])), "black", flat=True)
-    minute.add(disc(0.025, 0.02, (0, dial[1] - 0.075, dial[2]), 8), "gold", "metal")
-    pendulum = Part("pendulum", (0, -d * 0.35, low))
-    pendulum.add(cylinder(0.012, 0.75, (0, -d * 0.35, low - 0.75), 5), "gold_dark", "metal")
-    pendulum.add(disc(0.13, 0.035, (0, -d * 0.35 + 0.018, low - 0.80), 14, 0.01), "gold", "metal")
-    pendulum.add(ball((0.05, 0.02, 0.03), (0, -d * 0.35 - 0.02, low - 0.80), 8, 5), "red")
-    spring = Part("bird_spring", (0, -0.06, h0 + 0.03))
-    for i in range(6):
-        a, b = -0.06 - 0.05 * i, -0.06 - 0.05 * (i + 1)
-        for s in (1, -1):
-            spring.add(tube([(-s * 0.09, a, h0 + 0.03), (s * 0.09, b, h0 + 0.03)], 0.012, 5), "steel", "metal")
-    spring.add(box((0.22, 0.06, 0.03), (0, -0.36, h0 + 0.03), 0.008), "wood_dark")
-    shutter = Part("shutter", (0, -d - 0.02, h1))
-    for s in (1, -1):
-        shutter.add(box((hx - 0.008, 0.035, h1 - h0 - 0.01), (s * hx / 2, -d - 0.02, (h0 + h1) / 2), 0.008), "green")
-        shutter.add(box((hx - 0.09, 0.012, 0.29), (s * hx / 2, -d - 0.042, (h0 + h1) / 2), 0.005), "green_dark")
-    shutter.add(box((0.05, 0.10, 0.05), (0, -d - 0.07, HIGH), 0.01), "iron", "metal")
-    grip(shutter, (0, -d - 0.14, HIGH), 0.85)
-    return [p, hour, minute, pendulum, spring, shutter]
-
-
 def clock_face_large():
     """3 m çapında kule saati; arkası duvara dayanır, başlangıç noktası ortasıdır."""
     p = Part("clock_face_large")
@@ -358,7 +299,7 @@ def clockwork_box():
 CATALOG = {
     "obstacles": {
         "goose_coop": goose_coop, "floor_creaky": floor_creaky,
-        "bell_great": bell_great, "cuckoo_clock": cuckoo_clock,
+        "bell_great": bell_great,
     },
     "decor": {
         "fence": fence, "hay_bale": hay_bale, "scarecrow": scarecrow, "trough": trough,
