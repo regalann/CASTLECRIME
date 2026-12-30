@@ -20,33 +20,51 @@ var _paint := ShaderMaterial.new()
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = SEED
-	var mesh := HangingMesh.build(theme.hanging)
-	var spots := places(layout, random, mesh.get_aabb().size.z)
-	var node := FlyerMesh.swarm(self, mesh, spots.size())
-	for i in spots.size():
-		node.multimesh.set_instance_transform(i, spots[i])
-		node.multimesh.set_instance_custom_data(i, Color(random.randf(), random.randf(), random.randf(), 0.0))
-		node.multimesh.set_instance_color(i, Color.WHITE)
 	_paint.shader = preload("hanging.gdshader")
-	node.extra_cull_margin = 1.0     # savrulan, mesh'inin dışına çıkar
-	node.material_override = _paint
+	var rooms := rooms_by_kind(layout, theme)
+	for kind: CastleTheme.Hanging in rooms:
+		var mesh := HangingMesh.build(kind)
+		var spots := places(layout, random, mesh.get_aabb().size.z, rooms[kind])
+		if spots.is_empty():
+			continue
+		var node := FlyerMesh.swarm(self, mesh, spots.size())
+		for i in spots.size():
+			node.multimesh.set_instance_transform(i, spots[i])
+			node.multimesh.set_instance_custom_data(i, Color(random.randf(), random.randf(), random.randf(), 0.0))
+			node.multimesh.set_instance_color(i, Color.WHITE)
+		node.extra_cull_margin = 1.0     # savrulan, mesh'inin dışına çıkar
+		node.material_override = _paint
 
 func _process(_delta: float) -> void:
-	var players := PackedVector4Array()
-	for who: Node3D in get_tree().get_nodes_in_group(&"players"):
+	_paint.set_shader_parameter(&"players", heads(get_tree()))
+
+## Oyuncuların ayağının yeri (xyz) ve boyu (w); gölgelendirici başı değen sarkanı yana iter.
+static func heads(tree: SceneTree) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	for who: Node3D in tree.get_nodes_in_group(&"players"):
 		var at := who.global_position
-		players.append(Vector4(at.x, at.y, at.z, who.get(&"body_height") if &"body_height" in who else Tuning.HEIGHT_BASE))
-	while players.size() < PLAYERS:
-		players.append(Vector4(0.0, -100.0, 0.0, 0.0))
-	_paint.set_shader_parameter(&"players", players.slice(0, PLAYERS))
+		out.append(Vector4(at.x, at.y, at.z, who.get(&"body_height") if &"body_height" in who else Tuning.HEIGHT_BASE))
+	while out.size() < PLAYERS:
+		out.append(Vector4(0.0, -100.0, 0.0, 0.0))
+	return out.slice(0, PLAYERS)
+
+## Hangi odanın kirişinden ne sarkacağı.
+static func rooms_by_kind(layout: LevelLayout, theme: CastleTheme) -> Dictionary[CastleTheme.Hanging, Array]:
+	var out: Dictionary[CastleTheme.Hanging, Array] = {}
+	for room in layout.rooms:
+		if room.open_sky or room.dead_end or room.id in Treasury.ROOMS or RoomSets.has_busy_ceiling(room, theme):
+			continue
+		var kind := RoomSets.hanging_of(room, theme)
+		if not out.has(kind):
+			out[kind] = []
+		out[kind].append(room)
+	return out
 
 ## `long`: bir sarkanın kiriş boyunca tuttuğu yer (m).
-static func places(layout: LevelLayout, random: RandomNumberGenerator, long: float) -> Array[Transform3D]:
+static func places(layout: LevelLayout, random: RandomNumberGenerator, long: float, rooms: Array) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
-	var full := _taken(layout)
-	for room in layout.rooms:
-		if room.open_sky or room.dead_end or room.id in Treasury.ROOMS:
-			continue
+	var full := taken(layout)
+	for room: LevelLayout.Room in rooms:
 		var top := room.level + roundi(room.height / LevelLayout.STOREY) - 1
 		for i in clampi(roundi(room.rect.get_area() / EVERY), 1, MOST):
 			var cell := room.cells[random.randi() % room.cells.size()]
@@ -59,7 +77,7 @@ static func places(layout: LevelLayout, random: RandomNumberGenerator, long: flo
 	return out
 
 ## Mobilyanın, merdivenin, avizenin, rafa konan eşyanın ve kolun tuttuğu yerler.
-static func _taken(layout: LevelLayout) -> Array[AABB]:
+static func taken(layout: LevelLayout) -> Array[AABB]:
 	var out: Array[AABB] = []
 	for p in layout.pieces:
 		out.append(p.box())

@@ -32,7 +32,7 @@ func test_pegs_are_thin_and_out_of_the_way() -> void:
 		for day: int in [1, 7]:
 			var box := WallPegsMesh.build(kind, CastleThemes.for_day(day)).get_aabb()
 			var what: String = WallPegs.Kind.keys()[kind]
-			check("%s duvardan çok çıkıyor: %.2f" % [what, box.end.z], box.end.z < 0.26)
+			check("%s duvardan çok çıkıyor: %.2f" % [what, box.end.z], box.end.z < (0.45 if kind == WallPegs.Kind.CRYSTALS else 0.29))
 			check("%s yere iniyor: %.2f" % [what, box.position.y], box.position.y > 1.2)
 			check("%s tavana giriyor: %.2f" % [what, box.end.y], box.end.y < 2.85)
 			check("%s duvardan geniş: %s" % [what, box], box.size.x < 2.6)

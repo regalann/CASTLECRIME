@@ -4,7 +4,7 @@ extends Node3D
 ## şapka, nöbetçi odasında pano, salonda av hatırası, çocuk odasında bayrak ipi. Çarpışmaları yoktur, toplanmazlar.
 ## Yerlerini plandan bulur; flamanın, afişin, mobilyanın ve eşyanın duvarına asılmaz.
 
-enum Kind { LADLES, HERBS, HATS, SHEETS, TOOLS, TROPHY, BUNTING }
+enum Kind { LADLES, HERBS, HATS, SHEETS, TOOLS, TROPHY, BUNTING, MIRROR, WIGS, MAPS, CHEESES, WHISKS, BUSBIES, CRYSTALS, CUPS }
 
 ## Odanın kaplamasına göre sırayla asılanlar.
 const BY_COAT: Dictionary[RoomWalls.Coat, Array] = {
@@ -43,10 +43,11 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 static func kinds_of(room: LevelLayout.Room) -> Array:
 	if room.open_sky or room.dead_end or room.id in Treasury.ROOMS:
 		return []
+	var own := RoomSets.pegs_of(room)
 	for word: String in String(room.id).split("_"):
 		if BY_NAME.has(word):
-			return BY_NAME[word]
-	return BY_COAT[RoomWalls.coat_of(room)]
+			return own + BY_NAME[word]
+	return own + BY_COAT[RoomWalls.coat_of(room)]
 
 static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[Kind, Array]:
 	var out: Dictionary[Kind, Array] = {}

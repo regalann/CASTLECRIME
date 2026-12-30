@@ -1,0 +1,92 @@
+class_name RoomSets
+extends RefCounted
+## Adı ne odası olduğunu söyleyen odaların kendi süsü: çamaşırhaneye çamaşır ipi, kömürlüğe kömür, müzeye balina.
+## Burada yazmayan oda şatonun genel süslerini giyer. Yalnız odanın adına bakar, koordinat bilmez.
+
+## Tavanın altında duvardan duvara gerilen ipe dizilenler.
+enum Line { NONE, GARMENTS, TOWELS, PENNANTS, SWEETS, NOTES, BULBS }
+## Duvar dibine yığılan, üstüne basılan.
+enum Heap { NONE, COAL, GRAIN, STRAW, SHAVINGS, SAND, SNOW }
+## Odanın ortasında tavana asılı tek büyük parça.
+enum Big { NONE, WHALE, AIRSHIP, PLANETS, DRAGON }
+
+const L := CastleTheme.Litter
+const H := CastleTheme.Hanging
+const P := WallPegs.Kind
+
+const FARM := { &"heap": Heap.STRAW, &"litter": L.STRAW, &"hanging": H.WHEAT }
+const GARDEN := { &"litter": L.LEAF, &"hanging": H.PLANTER }
+const PLAY := { &"line": Line.PENNANTS }
+const MUSIC := { &"line": Line.NOTES }
+
+## Odanın adı ya da adındaki bir sözcük.
+const BY_NAME: Dictionary[String, Dictionary] = {
+	"laundry": { &"line": Line.GARMENTS, &"litter": L.SOCK },
+	"maid": { &"line": Line.GARMENTS, &"litter": L.SOCK },
+	"crew": { &"line": Line.GARMENTS, &"litter": L.SOCK },
+	"costumes": { &"line": Line.GARMENTS },
+	"sauna": { &"line": Line.TOWELS, &"litter": L.LEAF, &"pegs": [P.WHISKS] },
+	"dairy": { &"hanging": H.CHEESE, &"pegs": [P.CHEESES] },
+	"granary": { &"heap": Heap.GRAIN, &"litter": L.STRAW, &"hanging": H.WHEAT },
+	"barn": FARM, "loft": FARM, "coop": FARM, "feed_store": FARM,
+	"hatchery": { &"heap": Heap.STRAW, &"litter": L.EGGSHELL },
+	"coal": { &"heap": Heap.COAL, &"litter": L.COAL },
+	"forge": { &"heap": Heap.COAL, &"litter": L.COAL },
+	"foundry": { &"heap": Heap.COAL, &"litter": L.COAL },
+	"workshop": { &"heap": Heap.SHAVINGS, &"litter": L.SHAVING },
+	"scenery": { &"heap": Heap.SHAVINGS, &"litter": L.SHAVING },
+	"hourglass": { &"heap": Heap.SAND },
+	"crystal_cave": { &"hanging": H.CRYSTAL, &"pegs": [P.CRYSTALS, P.CRYSTALS, P.CRYSTALS] },
+	"greenhouse": GARDEN, "conservatory": GARDEN, "garden": GARDEN, "shed": GARDEN,
+	"makeup": { &"line": Line.BULBS, &"pegs": [P.MIRROR, P.WIGS] },
+	"wigs": { &"line": Line.BULBS, &"pegs": [P.WIGS, P.MIRROR] },
+	"rehearsal": MUSIC, "music": MUSIC, "instruments": MUSIC,
+	"barracks": { &"line": Line.PENNANTS, &"pegs": [P.BUSBIES] },
+	"trains": PLAY, "nursery": PLAY, "dollhouse": PLAY,
+	"candy": { &"line": Line.SWEETS, &"litter": L.SWEET },
+	"charts": { &"pegs": [P.MAPS] }, "command": { &"pegs": [P.MAPS] },
+	"museum": { &"big": Big.AIRSHIP }, "observatory": { &"big": Big.PLANETS },
+	"trophies": { &"big": Big.DRAGON },
+	"cat_room": { &"litter": L.YARN },
+	"tea": { &"pegs": [P.CUPS] }, "family": { &"pegs": [P.CUPS] }, "buffet": { &"pegs": [P.CUPS] },
+}
+## Kar yağan şatoda başka olanlar.
+const IN_SNOW: Dictionary[String, Dictionary] = {
+	"workshop": { &"heap": Heap.SNOW }, "ice_cave": { &"heap": Heap.SNOW }, "museum": { &"big": Big.WHALE },
+}
+
+static func of(room: LevelLayout.Room, theme: CastleTheme) -> Dictionary:
+	if room.open_sky or room.dead_end or room.id in Treasury.ROOMS:
+		return {}
+	for word: String in [String(room.id)] + Array(String(room.id).split("_")):
+		if theme.weather == CastleTheme.Weather.SNOW and IN_SNOW.has(word):
+			return IN_SNOW[word]
+		if BY_NAME.has(word):
+			return BY_NAME[word]
+	return {}
+
+## Duvarına asılacaklar; temaya bağlı değildir.
+static func pegs_of(room: LevelLayout.Room) -> Array:
+	for word: String in [String(room.id)] + Array(String(room.id).split("_")):
+		if BY_NAME.has(word):
+			return BY_NAME[word].get(&"pegs", [])
+	return []
+
+static func line_of(room: LevelLayout.Room, theme: CastleTheme) -> Line:
+	return of(room, theme).get(&"line", Line.NONE)
+
+static func heap_of(room: LevelLayout.Room, theme: CastleTheme) -> Heap:
+	return of(room, theme).get(&"heap", Heap.NONE)
+
+static func big_of(room: LevelLayout.Room, theme: CastleTheme) -> Big:
+	return of(room, theme).get(&"big", Big.NONE)
+
+static func litter_of(room: LevelLayout.Room, theme: CastleTheme) -> CastleTheme.Litter:
+	return of(room, theme).get(&"litter", theme.litter)
+
+## Tavanında ip ya da büyük parça olan odanın kirişinden başka şey sarkmaz.
+static func has_busy_ceiling(room: LevelLayout.Room, theme: CastleTheme) -> bool:
+	return line_of(room, theme) != Line.NONE or big_of(room, theme) != Big.NONE
+
+static func hanging_of(room: LevelLayout.Room, theme: CastleTheme) -> CastleTheme.Hanging:
+	return of(room, theme).get(&"hanging", theme.hanging)

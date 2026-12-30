@@ -98,8 +98,10 @@ func test_treasuries_are_kept_tidy() -> void:
 			clutter.append(spot * Vector3(0, 0.5, 0))
 		for spot in Cobwebs.corners(layout):
 			clutter.append(spot * Vector3(1, -1, 1))
-		for spot in CeilingHangings.places(layout, random, 0.6):
-			clutter.append(spot * Vector3(0, -1, 0))
+		var rooms := CeilingHangings.rooms_by_kind(layout, CastleThemes.for_day(day))
+		for kind: CastleTheme.Hanging in rooms:
+			for spot in CeilingHangings.places(layout, random, 0.6, rooms[kind]):
+				clutter.append(spot * Vector3(0, -1, 0))
 		for at in clutter:
 			check("%d. şatoda hazine odası dağınık: %s" % [day, at], layout.room_at(at) not in Treasury.ROOMS)
 
