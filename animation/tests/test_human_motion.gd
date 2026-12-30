@@ -28,6 +28,17 @@ func _thief(height: float, at := Vector3.ZERO, yaw := 0.0) -> PlayerBody:
 	add_child(body)
 	return body
 
+## Görüntüsü elle, her fizik karesinde bir kez ilerleyen oyuncu: makinenin hızı sonucu değiştirmez.
+func _driven(height: float) -> ThiefView:
+	var view := _view(_thief(height))
+	view.set_process(false)
+	return view
+
+func _drive(view: ThiefView, count := 1) -> void:
+	for i in count:
+		await get_tree().physics_frame
+		view.animate(1.0 / 60.0)
+
 ## Dev eğik durur; payı boyuyla büyür.
 func _slack(height: float, least: float) -> float:
 	return maxf(least, height * 0.03)
@@ -172,15 +183,13 @@ func test_first_person_giant_does_not_stoop() -> void:
 func test_knees_bend_forward() -> void:
 	for height: float in [0.5, 1.85, 4.4, 7.25]:
 		for crouched: bool in [false, true]:
-			var body := _thief(height)
-			var view := _view(body)
-			view.set_process(false)  # görüntü her fizik karesinde bir kez ilerler, makinenin hızı sonucu değiştirmez
+			var view := _driven(height)
+			var body := view.get_parent() as PlayerBody
 			body.move_input = Vector2(0, -1)
 			body.wants_crouch = crouched
 			var worst := INF
 			for i in 180:
-				await get_tree().physics_frame
-				view.animate(1.0 / 60.0)
+				await _drive(view)
 				if i < 60:
 					continue
 				for side in 2:
@@ -197,12 +206,13 @@ func test_knees_bend_forward() -> void:
 func test_dwarf_scurries_giant_plods() -> void:
 	var counts: Array[int] = []
 	for height: float in [0.5, 1.85, 7.25]:
-		var body := _thief(height)
+		var view := _driven(height)
+		var body := view.get_parent() as PlayerBody
 		body.move_input = Vector2(0, -1)
-		await frames(30)
+		await _drive(view, 30)
 		var landed: Array[int] = []
-		_view(body).foot_down.connect(func(_side: int, _at: Vector3) -> void: landed.append(Engine.get_physics_frames()))
-		await frames(240)
+		view.foot_down.connect(func(_side: int, _at: Vector3) -> void: landed.append(Engine.get_physics_frames()))
+		await _drive(view, 240)
 		counts.append(landed.size())
 		for i in range(1, landed.size()):
 			check("%.2f m: iki basış arası %d kare" % [height, landed[i] - landed[i - 1]], landed[i] - landed[i - 1] >= 4)
@@ -289,20 +299,18 @@ func test_large_item_stays_above_floor() -> void:
 
 func test_taken_item_waits_for_hand() -> void:
 	const BOTTLE := Vector3(0.11, 0.29, 0.12)
-	var view := _view(_thief(1.85))
-	await get_tree().process_frame
+	var view := _driven(1.85)
+	await _drive(view)
 	var shelf := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.1, 1.2, -0.6))  # yan yatmış şişe
 	view.take_from(shelf, shelf.origin)
 	var at := view.hold_item(BOTTLE, false, Transform3D.IDENTITY)
 	check("eşya el varmadan raftan ayrıldı: %s" % at, at.is_equal_approx(shelf))
 	var before := at.origin
 	var jump := 0.0
-	var clock := 0.0
-	while clock < 0.8:
-		await get_tree().process_frame
-		clock += get_process_delta_time()
+	for i in 48:
+		await _drive(view)
 		at = view.hold_item(BOTTLE, false, Transform3D.IDENTITY)
-		jump = maxf(jump, at.origin.distance_to(before) / maxf(get_process_delta_time(), 1.0 / 60.0))
+		jump = maxf(jump, at.origin.distance_to(before) * 60.0)
 		before = at.origin
 	check("eşya ele %.1f m/sn ile sıçradı" % jump, jump < 6.0)
 	check("eşya elde dik durmuyor", at.basis.y.is_equal_approx(Vector3.UP))
@@ -371,6 +379,67 @@ func test_handle_stays_in_the_fist() -> void:
 			body.free()
 			if not own:
 				camera.free()
+
+## Oyundaki gibi: göz yerini aldıktan sonra eşyayı ona göre koyar, elin ona o karede yetişip yetişmediğini ölçer.
+class Holder:
+	extends Node
+	const GRIP := Transform3D(Basis.IDENTITY, Vector3(0.0, 0.12, 0.0))
+	var view: ThiefView
+	var eye: PlayerRig
+	var large := false
+	var worst := 0.0
+
+	func _init() -> void:
+		process_priority = 100
+
+	func _process(_delta: float) -> void:
+		var seen := eye.camera.global_transform
+		if not large:
+			var near := view.view_scale()
+			var grip := HandGrip.new(HandGrip.Kind.FIST, GRIP, 0.013, 0.0, 0.12).scaled(near)
+			seen *= grip.seen(near)
+			view.hold_item(Vector3(0.13, 0.69, 0.13), false, seen, grip)
+			worst = maxf(worst, view.gripping_at().distance_to(seen * grip.at.origin))
+			return
+		# Kucaktaki eşya gövdeyle döner, yukarı aşağı bakınca yerinde kalır.
+		var turn := Basis(Vector3.UP, (view.get_parent() as Node3D).rotation.y + PI)
+		var size := Vector3(0.6, 0.4, 0.4) * view.girth
+		seen = Transform3D(turn, seen.origin + turn * Vector3(0.0, -0.3 * minf(view.view_scale(), 1.0) - size.y, 0.6 * view.girth))
+		view.hold_item(size, true, seen)
+		worst = maxf(worst, view.carry_anchor.global_position.distance_to(seen.origin + Vector3.UP * size.y * 0.5))
+
+func test_own_hands_keep_up_with_item() -> void:
+	for height: float in [0.5, 1.85, 4.4]:
+		var body := _thief(height)
+		var holder := Holder.new()
+		holder.view = _view(body)
+		holder.eye = preload("res://gameplay/player_rig.tscn").instantiate()
+		body.add_child(holder.eye)
+		holder.eye.controls_enabled = false
+		await frames(2)
+		add_child(holder)
+		for large: bool in [false, true]:
+			holder.large = large
+			await process_frames(20)
+			for motion: String in ["koşarken", "dönerken", "başını eğip kaldırırken", "zıplarken"]:
+				body.move_input = Vector2(1, 0) if motion == "koşarken" else Vector2.ZERO
+				body.wants_run = true
+				body.wants_jump = motion == "zıplarken"
+				await process_frames()
+				holder.worst = 0.0
+				for i in 25:
+					if motion == "dönerken":
+						holder.eye._turn_left = 0.06
+					elif motion == "başını eğip kaldırırken":
+						holder.eye._pitch = 0.6 * sin(i * 0.12)
+					await get_tree().process_frame
+				check("%.2f m, %s, büyük %s: kollar eşyadan %.1f cm geride" % [height, motion, large, holder.worst * 100.0],
+						holder.worst < 0.02 * holder.view.girth)
+				body.wants_jump = false
+				holder.eye._pitch = 0.0
+				await frames(10)
+		holder.free()
+		body.free()
 
 func test_receives_until_last_giver_stops() -> void:
 	var taker := _thief(1.5)
@@ -715,11 +784,12 @@ func test_breath_shows_in_wardrobe() -> void:
 	check("kapatınca bakmaz", not view.clips.is_playing(&"hide_peek"))
 
 func test_teleport_takes_feet_along() -> void:
-	var body := _thief(1.85)
-	await frames(10)
+	var view := _driven(1.85)
+	var body := view.get_parent() as PlayerBody
+	await _drive(view, 10)
 	body.teleport(Vector3(30, 0, 12))
-	await frames(4)
-	for foot in _view(body).stepper.feet:
+	await _drive(view, 4)
+	for foot in view.stepper.feet:
 		check("ayak yeni yerde", foot.at.distance_to(body.global_position) < 0.4)
 
 func test_first_person_hides_head_keeps_shadow() -> void:
