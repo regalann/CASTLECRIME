@@ -66,6 +66,17 @@ func test_velvet_hangs_along_the_treasury_walls() -> void:
 				var gap := spot.affine_inverse() * other.origin
 				check("%d. şatoda kadifeler üst üste: %s" % [day, spot.origin], other == spot or absf(gap.z) > 0.1 or absf(gap.x) > TreasuryMesh.SPAN * 0.99)
 
+func test_velvet_makes_room_for_loot() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		for players in range(1, Tuning.MAX_PLAYERS + 1):
+			layout.fit(players)
+			var swags := Treasury.swags(layout)
+			check("%d. şatoda %d kişiyle kadife az: %d" % [day, players, swags.size()], swags.size() >= 8)
+			for spot in swags:
+				for box in Treasury.shown_loot(layout):
+					check("%d. şatoda %d kişiyle kadife eşyanın içinden geçiyor: %s" % [day, players, spot.origin], not box.intersects(spot * TreasuryMesh.SWAG))
+
 func test_a_crown_hangs_only_from_high_ceilings() -> void:
 	var hung := 0
 	for day in range(1, Castles.count() + 1):

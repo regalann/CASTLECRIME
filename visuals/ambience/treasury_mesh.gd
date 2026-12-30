@@ -15,6 +15,7 @@ const GATHER := 0.10                  # m, halkada toplanan kumaşın kalınlı�
 const FOLDS := 3
 const COLUMNS := 8
 const FRINGE := 0.09                  # m
+const SWAG := AABB(Vector3(-SPAN / 2.0, -0.83, 0.0), Vector3(SPAN, 0.91, 0.20))  # bir kadifenin kapladığı yer
 
 ## Avizenin çemberi, altından üstüne; mumların dipleri çemberin üstündedir.
 const RADIUS := 0.84
@@ -40,6 +41,12 @@ static func swag(cloth: Color) -> ArrayMesh:
 			var to := a.lerp(b, (k + 1) / 2.0) + hem
 			pen.triangle(from, to, from.lerp(to, 0.5) + Vector3.DOWN * FRINGE * 0.6, SHADE)
 	_tail(pen, Vector3(-SPAN / 2.0, 0.0, 0.05), cloth)
+	return pen.commit()
+
+## Tek başına halka ve sarkan uç: kadifenin boşlukta kalan sağ ucuna. Üstü y = 0'dadır.
+static func tail(cloth: Color) -> ArrayMesh:
+	var pen := LowPoly.new()
+	_tail(pen, Vector3(0.0, 0.0, 0.05), cloth)
 	return pen.commit()
 
 ## Kumaşın `column` sütunundaki, yukarıdan `row` sırasındaki noktası. Tek sıralar öne çıkar, kat kat görünür.

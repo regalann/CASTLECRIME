@@ -50,7 +50,6 @@ DUNGEON = [
         bottle_A_brown bottle_A_green bottle_A_labeled_green bottle_B_brown bottle_B_green
         bottle_C_brown bottle_C_green candle candle_lit candle_melted candle_thin candle_thin_lit
         candle_triple plate plate_small plate_stack plate_food_A plate_food_B key keyring"""),
-    ("loot", PROP, False, "chest_gold sword_shield_gold"),
 ]
 BITS = [
     ("furniture", FURNITURE, True, """
