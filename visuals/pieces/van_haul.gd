@@ -8,7 +8,8 @@ signal landed(at: Vector3, power: float)
 
 const HOLD := AABB(Vector3(-0.88, 0.60, -2.24), Vector3(1.76, 1.52, 2.58))
 const ROOF := AABB(Vector3(-0.92, 2.30, -2.34), Vector3(1.84, 4.0, 2.76))
-const FLANK := Vector3(-1.0, 1.62, -0.45)   # m, yan duvarın dışında kalkanın asıldığı yer
+const FLANK := Vector3(-1.04, 1.62, -0.45)  # m, yan duvarın dışında, tabelanın üstünde kalkanın asıldığı yer
+const WELL := AABB(Vector3(-0.88, 0.60, -2.02), Vector3(0.15, 1.52, 0.95))   # m, sağ arka tekerleğin kutusu ve üstü boş kalır; soldakine eşya uzanmaz
 const HUGE := 1.25          # m, bundan uzunu tavana çıkar
 const SLIM := 2.2           # boyu eninin bu katından çok olan yatırılır
 const PLATE := 0.13         # m, bundan incesi asılır
@@ -23,6 +24,8 @@ const POCKET := 0.35        # cepten çıkanın ilk büyüklüğü
 const RETRY := 1.0          # sn
 const TRIES := 20
 const STRAP := 0.07         # m, ipin eni
+## İpin yandan tavana dönerken değdiği yerler, kamyonetin yuvarlak köşesi (x, y).
+const EAVE: Array[Vector2] = [Vector2(1.0, 1.96), Vector2(1.0, 2.11), Vector2(0.982, 2.19), Vector2(0.932, 2.258), Vector2(0.870, 2.300)]
 const COIN_VALUE := 25      # eşyanın bu kadarlık değerine bir para fışkırır
 const COINS_MAX := 24
 
@@ -39,6 +42,14 @@ class Heap:
 		cols = floori(area.size.x / STEP)
 		rows = floori(area.size.z / STEP)
 		tops.resize(cols * rows)
+
+	## Kutunun durduğu karelere ancak onun üstünden başlanarak konur.
+	func fill(box: AABB) -> void:
+		var from := ((box.position - area.position) / STEP).round()
+		var to := ((box.end - area.position) / STEP).round()
+		for row in range(int(from.z), int(to.z)):
+			for col in range(int(from.x), int(to.x)):
+				tops[row * cols + col] = box.end.y - area.position.y
 
 	## `size` boyundaki eşyanın tabanının ortası; `tallest` yüksekliğe sığmazsa INF. `lure`: çekildiği yer; oradan bir
 	## metre uzaklaşmak `pull` kadar (x, z) yükselmeye değer.
@@ -103,6 +114,7 @@ var _glitter := Particles.make(9, 1.1, Particles.star_mesh(0.07), Color("ffe27a"
 
 func _ready() -> void:
 	_random.seed = 11
+	_hold.fill(WELL)
 	_straps.material_override = LowPoly.paint()
 	add_child(_straps)
 	var m: ParticleProcessMaterial = _glitter.process_material
@@ -311,16 +323,19 @@ func _tie_down() -> void:
 	var pen := LowPoly.new()
 	for share: float in [0.25, 0.75]:
 		var z := cargo.position.z + cargo.size.z * share
-		var points := PackedVector2Array([Vector2(-1.02, ROOF.position.y - 0.3), Vector2(-1.02, ROOF.position.y)])
-		for i in 27:
-			var x := -0.975 + i * 0.075
+		var points := PackedVector2Array()
+		for corner in EAVE:
+			points.append(corner * Vector2(-1.0, 1.0))
+		for i in 23:
+			var x := -0.825 + i * 0.075
 			var top := ROOF.position.y
 			for part in parts:
 				var hit: Dictionary = (part[0] as TriangleMesh).intersect_ray(part[1] * Vector3(x, cargo.end.y + 0.1, z), (part[1] as Transform3D).basis * Vector3.DOWN)
 				if hit:
 					top = maxf(top, ((part[1] as Transform3D).affine_inverse() * (hit.position as Vector3)).y)
 			points.append(Vector2(x, top + 0.005))
-		points.append_array([Vector2(1.02, ROOF.position.y), Vector2(1.02, ROOF.position.y - 0.3)])
+		for i in range(EAVE.size() - 1, -1, -1):
+			points.append(EAVE[i])
 		var line := _taut(points)
 		for i in line.size() - 1:
 			var way := line[i + 1] - line[i]

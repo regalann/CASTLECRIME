@@ -4,13 +4,21 @@ extends Node3D
 ## Günün hedefi dolunca kasasından konfeti fışkırır, motoru çalışır; farları yanar, egzozu tüter.
 
 ## Modelin kendi eksenlerinde; +Z kamyonetin önü.
-const HEADLIGHT := Vector3(0.76, 0.87, 2.30)
-const TAIL := Vector3(0.90, 0.87, -2.50)
+const HEADLIGHT := Vector3(0.563, 0.863, 2.218)
+const LENS := Vector3(0.158, 0.116, 0.158)      # m, farın camını örten ışığın yarı boyları; göz kapağının altında kalır
+const SPLAY := 0.10                             # radyan, gözler hafifçe dışa bakar
+const BEAM_AHEAD := 0.12                        # m, huzme camın önünden çıkar
+const TAIL := Vector3(0.94, 0.98, -2.50)
 const CARGO_LAMP := Vector3(0.0, 2.35, -2.75)
-const EXHAUST := Vector3(-1.02, 0.26, -1.75)    # yandan tüter, kasanın önünü kapatmaz
+const CAB_LAMP := Vector3(0.30, 1.72, 1.36)     # ön camın üstünde; şoförün yüzü gece seçilsin
+const CAB_SEEN := 16.0                          # m, buradan sonra söner
+const EXHAUST := Vector3(-1.05, 0.285, -2.14)   # yandan tüter, kasanın önünü kapatmaz
 
 ## Kasanın ağzındaki lamba.
 var cargo: OmniLight3D
+
+## Şoförün başının üstündeki lamba.
+var cab: OmniLight3D
 
 var _driving := false
 var _engine := Node3D.new()
@@ -20,9 +28,13 @@ func _ready() -> void:
 	add_child(_engine)
 	_engine.hide()
 	cargo = _lamp(self, CARGO_LAMP, Color("ffd9a0"), 7.5, 2.6)
+	cab = _lamp(self, CAB_LAMP, Color("ffcf94"), 1.5, 0.9)
+	cab.distance_fade_enabled = true
+	cab.distance_fade_begin = CAB_SEEN
+	cab.distance_fade_length = CAB_SEEN * 0.4
 	for side: float in [-1.0, 1.0]:
 		_lamp(self, TAIL * Vector3(side, 1, 1), Color("ff3a26"), 1.8, 0.9)
-		_beam(HEADLIGHT * Vector3(side, 1, 1))
+		_beam(side)
 	var m: ParticleProcessMaterial = _smoke.process_material
 	m.direction = Vector3(-1, 0.25, -0.35)
 	m.spread = 12.0
@@ -59,17 +71,39 @@ func wait() -> void:
 ## Farları söndürüp motoru susturur.
 func coast() -> void:
 	_engine.hide()
+	cab.hide()
 
-func _beam(at: Vector3) -> void:
+func _beam(side: float) -> void:
+	var at := HEADLIGHT * Vector3(side, 1, 1)
 	var beam := SpotLight3D.new()
 	beam.light_color = Color("fff0c4")
 	beam.light_energy = 3.0
 	beam.spot_range = 16.0
 	beam.spot_angle = 34.0
 	beam.spot_attenuation = 0.8
-	beam.position = at
+	beam.position = at + Vector3.BACK * BEAM_AHEAD
 	beam.rotation_degrees = Vector3(-4, 180, 0)
 	_engine.add_child(beam)
+	var lens := MeshInstance3D.new()
+	lens.mesh = _lens()
+	lens.transform = Transform3D(Basis(Vector3.UP, side * SPLAY) * Basis(Vector3.RIGHT, PI / 2.0) * Basis.from_scale(LENS), at)
+	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_engine.add_child(lens)
+
+## Yanan farın camı: bir metre yarıçaplı, +Y'ye bakan yarım küre.
+static func _lens() -> Mesh:
+	return Particles.keep([&"van_lens"], func() -> Mesh:
+		var ball := SphereMesh.new()
+		ball.is_hemisphere = true
+		ball.radial_segments = 18
+		ball.rings = 6
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.albedo_color = Color(1.8, 1.6, 1.15)
+		ball.radius = 1.0
+		ball.height = 1.0
+		ball.material = glow
+		return ball)
 
 func _lamp(parent: Node3D, at: Vector3, color: Color, reach: float, energy: float) -> OmniLight3D:
 	var lamp := OmniLight3D.new()

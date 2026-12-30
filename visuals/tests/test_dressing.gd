@@ -446,6 +446,44 @@ func test_the_van_opens_up_and_sinks_under_its_load() -> void:
 	check("yaylanması bitmiyor", absf(van.rig.basis.y.length() - rest) < 0.005)
 
 ## Eşya taşıyanın elinden çıkar; sonradan katılanın şatosu kurulmadan gelen haber de unutulmaz.
+## Farları gözleridir: dururken yarı kapalı, yük binince ve motoru çalışınca açık. Şoförü de onunla uyuklar.
+func test_the_van_wakes_with_its_engine() -> void:
+	var van := _van()
+	van.set(&"_next_blink", 99.0)
+	_live(van, 1.0)
+	var drowsy := van.eyes()
+	check("dururken uyuklamıyor: %.2f" % drowsy, drowsy > 0.3 and drowsy < 0.7)
+	equal("dururken şoför", van.driver.mood, VanDriver.Mood.DOZING)
+	van.haul.landed.emit(Vector3(0.0, 0.6, -1.0), 1.0)
+	_live(van, 0.4)
+	check("yük binince bakmıyor", van.eyes() > 0.95)
+	_live(van, 2.0)
+	near("yeniden uyuklamıyor", van.eyes(), drowsy, 0.02)
+	EventBus.loot_total_changed.emit(300, 200)
+	_live(van, 0.5)
+	check("motoru çalışınca gözü açılmıyor", van.eyes() > 0.95)
+	equal("yolda şoför", van.driver.mood, VanDriver.Mood.DRIVING)
+	van.set(&"_next_blink", 0.0)
+	_live(van, 0.1)
+	check("göz kırpmıyor", van.eyes() < 0.3)
+
+## Şoför kaz her halinde kabinin içindedir, kanatları direksiyondadır.
+func test_a_goose_sits_at_the_wheel() -> void:
+	const CAB := AABB(Vector3(-0.88, 0.62, 0.45), Vector3(1.76, 1.56, 1.10))
+	const WHEEL := Vector3(0.42, 1.215, 1.09)
+	var van := _van()
+	for mood: VanDriver.Mood in VanDriver.Mood.values():
+		van.driver.mood = mood
+		_live(van.driver, 3.0)
+		var bones: Skeleton3D = van.driver.find_children("*", "Skeleton3D", true, false)[0]
+		var at := func(bone: String) -> Vector3: return van.to_local((bones.global_transform * bones.get_bone_global_pose(bones.find_bone(bone))).origin)
+		for bone: String in ["Head", "Beak", "Chest", "Hips"]:
+			check("%d. halde %s kabinden taşıyor: %s" % [mood, bone, at.call(bone)], CAB.has_point(at.call(bone)))
+		for wing: String in ["LeftWingTip", "RightWingTip"]:
+			var away: float = (at.call(wing) as Vector3).distance_to(WHEEL)
+			check("%d. halde %s direksiyondan uzak: %.2f m" % [mood, wing, away], away < 0.36)
+	near("maskesi ve kasketi başında değil", van.driver.find_child("driver_cap", true, false).get_parent().get_parent().global_position.distance_to(van.to_global(WHEEL)), 0.6, 0.35)
+
 func test_stolen_things_fly_into_the_van() -> void:
 	var haul := _van().haul
 	haul.set_process(false)

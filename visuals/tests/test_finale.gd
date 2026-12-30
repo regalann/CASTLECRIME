@@ -191,6 +191,17 @@ func test_everyone_finds_a_place_on_the_van() -> void:
 				check("iki kişi üst üste oturuyor", gap > 0.7)
 		ride.free()
 
+## Tekerlekler gidilen yol kadar, dördü de öne doğru döner.
+func test_the_wheels_roll_with_the_road() -> void:
+	var van := GetawayVan.new()
+	add_child(van)
+	van.build()
+	equal("tekerlek sayısı", van.wheels.size(), 4)
+	van.roll(GetawayVan.WHEEL * PI / 2.0)
+	for wheel in van.wheels:
+		check("%s öne dönmüyor: %s" % [wheel.position, wheel.basis.y], wheel.basis.y.z > 0.99)
+		near("tekerlek yere değmiyor", wheel.position.y, GetawayVan.WHEEL, 0.01)
+
 func test_the_hole_fits_the_van_and_its_riders() -> void:
 	for heights: Array in CREWS:
 		var typed: Array[float] = []
