@@ -29,9 +29,10 @@ func after_each() -> void:
 		DirAccess.remove_absolute(SAVE)
 	await frames(2)
 
+## Süre oyun saatiyledir: yüklü makinede oyun yavaş akar, sahip gerçek saatle verilen sürede yataktan kalkamaz.
 func _until(condition: Callable, seconds := 20.0) -> bool:
-	var end := Time.get_ticks_msec() + seconds * 1000.0
-	while Time.get_ticks_msec() < end and not condition.call():
+	var end := Engine.get_physics_frames() + seconds * Engine.physics_ticks_per_second
+	while Engine.get_physics_frames() < end and not condition.call():
 		await get_tree().process_frame
 	return condition.call()
 
@@ -66,6 +67,8 @@ func test_a_heist_sounds_alive() -> void:
 	check("sayaç dolunca sahip bağırır", await _until(func() -> bool: return &"owner/wake" in heard, 4.0))
 	check("horlaması kesilir", await _until(func() -> bool: return &"owner/snore" not in _loops(), 0.5))
 	check("sahip sesin geldiği yere yürür", await _until(func() -> bool: return _owner().global_position.distance_to(bed) > 4.0, 12.0))
+	# Dört metrede üç ile beş adım atar; ilk adımının nereye geldiğine bağlıdır.
+	await _until(func() -> bool: return heard.count(&"step/owner") >= 4, 4.0)
 	check("ararken her adımda terliği duyulur: %d" % heard.count(&"step/owner"), heard.count(&"step/owner") >= 4)
 
 	Net.leave()

@@ -131,6 +131,7 @@ func _passages() -> void:
 func _stage() -> void:
 	# Orkestra sahnenin önündeki çukurda çalar; çalarken gürültü duyulmaz.
 	hazard(&"clock_gong", &"auditorium", 16.0, 1.8)
+	place(&"obstacles/gong_stand", &"auditorium", 16.0, 1.8)
 	hide(&"curtain", &"stage", Wall.N, 5.0)
 	hide(&"curtain", &"stage", Wall.N, 26.0)
 	place(&"furniture/table_long_broken", &"stage", 16.0, 3.4, 90)

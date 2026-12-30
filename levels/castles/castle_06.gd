@@ -124,6 +124,7 @@ func _passages() -> void:
 func _below() -> void:
 	var tide := hazard(&"tide", &"cellar", 16.0, 2.0)
 	tide.zone = area(&"cellar", -3.5, 0.5, 35.0, 34.5, CastleTuning.TIDE_DEPTH)
+	against(&"obstacles/tide_gauge", &"cellar", Wall.N, 16.6)
 	# Batık ganimet: su varken yüzen toplar ama büyük eşyayı ancak su çekilince çıkarır.
 	shelf_loot(&"goblet_gold", &"cellar", Wall.N, 7.0, 2.40)
 	shelf_loot(&"gem_emerald", &"cellar", Wall.N, 24.0, 2.65)

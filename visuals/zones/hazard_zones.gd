@@ -16,6 +16,7 @@ const PULSES: Dictionary[StringName, Color] = {
 
 var waters: Array[TideWater] = []
 var winds: Array[WindGusts] = []
+var clouds: Array[WindCloud] = []
 ## Engel kimliği -> sis kutusu.
 var fogs: Dictionary[int, MeshInstance3D] = {}
 
@@ -48,6 +49,7 @@ func build(hazards: Array[Marker3D], theme: CastleTheme, castle_transform := Tra
 				add_child(wind)
 				wind.setup(zone, m.global_basis.z)
 				winds.append(wind)
+				clouds.append_array(WindCloud.line_up(self, zone, m.global_basis.z))
 			&"fog":
 				fogs[m.get(&"id")] = _fog(zone)
 			&"gold_floor":
@@ -63,6 +65,10 @@ func surface_over(point: Vector3) -> float:
 		if water.covers(point):
 			return water.global_position.y
 	return -INF
+
+## Mahzeni basan suyun yerden yüksekliği (m), kuruyken 0.
+func tide_height() -> float:
+	return waters.reduce(func(most: float, water: TideWater) -> float: return maxf(most, water.height()), 0.0)
 
 func _on_cycle(tag: StringName, on: bool) -> void:
 	match tag:

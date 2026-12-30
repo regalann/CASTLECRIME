@@ -162,41 +162,6 @@ def corn_scattered():
 
 # --- 3. şato: Saat Kulesi ---
 
-def bell_great():
-    """Büyük çan. bell x ekseninde sallanır; clapper onun içinde ayrıca sallanır."""
-    p = Part("bell_great")
-    top = 3.05
-    for s in (1, -1):
-        for t in (1, -1):
-            p.add(tube([(s * 1.42, t * 0.80, 0.0), (s * 1.12, t * 0.12, top)], [0.115, 0.10], 4), "wood", shade=(-1.0, 3.2))
-            p.add(box((0.34, 0.34, 0.14), (s * 1.42, t * 0.80, 0.07), 0.02), "iron", "metal")
-        p.add(box((0.14, 1.32, 0.16), (s * 1.33, 0, 0.75), 0.02), "wood_dark")
-        p.add(box((0.30, 0.46, 0.20), (s * 1.12, 0, top), 0.03), "iron", "metal")
-    p.add(box((2.7, 0.20, 0.20), (0, 0, top + 0.18), 0.03), "wood_dark")
-    p.add(box((2.5, 0.12, 0.14), (0, 0.72, 0.42), 0.015), "wood_dark")
-    p.add(slab([(-0.32, 0), (0.32, 0), (0.22, 0.20), (0, 0.32), (-0.22, 0.20)], 0.14, (0, 0, top + 0.27)), "wood")
-    bell = Part("bell", (0, 0, top))
-    bell.add(cylinder(0.055, 2.2, (-1.1, 0, top), 8, (0, HALF, 0)), "iron", "metal")
-    bell.add(box((0.86, 0.24, 0.22), (0, 0, top - 0.10), 0.03), "wood_dark")
-    for x in (-0.22, 0.22):
-        bell.add(box((0.07, 0.27, 0.46), (x, 0, top - 0.16), 0.01), "iron", "metal")
-    outer = [(0.80, 0), (0.83, 0.05), (0.78, 0.14), (0.62, 0.38), (0.53, 0.72), (0.49, 1.05), (0.40, 1.25), (0.18, 1.34), (0, 1.36)]
-    inner = [(0, 1.24), (0.33, 1.16), (0.42, 0.95), (0.46, 0.68), (0.55, 0.36), (0.71, 0.10), (0.74, 0)]
-    low = top - 1.66
-    bell.add(lathe([(r, z + low) for r, z in inner + outer], 20), "gold_dark", "metal", shade=(low - 0.2, low + 1.3))
-    for z, r in ((0.17, 0.765), (0.27, 0.70), (1.02, 0.502)):
-        bell.add(ring(r, 0.022, (0, 0, low + z), 20), "gold", "metal")
-    for i in range(8):  # çanın yıldızları
-        a = 2 * pi * (i + 0.5) / 8
-        star = [(sin(pi * k / 5) * (0.075 if k % 2 == 0 else 0.032), cos(pi * k / 5) * (0.075 if k % 2 == 0 else 0.032)) for k in range(10)]
-        bell.add(slab(star, 0.03, (sin(a) * 0.548, -cos(a) * 0.548, low + 0.62), (-0.1, 0, a)), "gold", "metal")
-    clapper = Part("clapper", (0, 0, low + 1.24), parent="bell")
-    clapper.add(cylinder(0.035, 1.25, (0, 0, low - 0.01), 7), "iron", "metal")
-    clapper.add(ball((0.15, 0.15, 0.17), (0, 0, low + 0.02), 10, 6), "iron", "metal")
-    clapper.add(tube([(0, 0, low - 0.1), (0, 0, low - 0.42), (0.02, 0, low - 0.60)], [0.02, 0.02, 0.035], 6), "red")
-    return [p, bell, clapper]
-
-
 def clock_face_large():
     """3 m çapında kule saati; arkası duvara dayanır, başlangıç noktası ortasıdır."""
     p = Part("clock_face_large")
@@ -283,7 +248,7 @@ def clockwork_box():
 CATALOG = {
     "obstacles": {
         "goose_coop": goose_coop, "floor_creaky": floor_creaky,
-        "bell_great": bell_great,
+        
     },
     "decor": {
         "fence": fence, "hay_bale": hay_bale, "scarecrow": scarecrow, "trough": trough,

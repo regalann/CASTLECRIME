@@ -50,7 +50,7 @@ Boyla ilgili düzeneklerin başlangıç noktası **yerdedir**: y = 0'a koyunca t
 |---|---|---|
 | 2 | `goose_coop` | `coop_door`: `position.y` 1,05 yukarıda (açık), 0,06 inik. `coop_latch`: `rotation.z` = 1,2 çekilmiş |
 | 2, 3 | `floor_creaky` | `plank_1..4`: basılınca `rotation.x` ile en çok 0,04 oynar |
-| 3 | `bell_great` | `bell`: `rotation.x` ±0,5 sallanır. `clapper` onun altındadır, gecikmeli sallanır |
+| 3 | `bell_great` | `bell`: `rotation.x` ±0,3 sallanır. `clapper` onun altındadır, çana göre ±0,42 sallanır |
 | 3, 8 | `cuckoo_clock` | Arkası duvara. `shutter`: `rotation.x` = -1,7 açık. `bird_spring`: `scale.z` 1 içeride, 3 dışarıda. `cuckoo` kuşu y = 2,385, z = 0,06 + 0,30 x ölçek. `pendulum`: `rotation.z` |
 | 4, 9 | `portrait_watcher` | Arkası duvara, gözler 1,75 m'de. `eye_left` / `eye_right`: x ±0,05, y ±0,02 kayar. `mouth`: y -0,06 açık. Örtülünce aynı yere `portrait_drape` |
 | 4 | `chandelier`, `candelabra_floor` | `flames` gizlenince söner |
@@ -59,8 +59,8 @@ Boyla ilgili düzeneklerin başlangıç noktası **yerdedir**: y = 0'a koyunca t
 | 6 | `voice_door_pirate` | Aynısı; tek gözlü, sakalı çenesiyle oynar |
 | 5 | `gong_stand` | `gong`: `rotation.x` |
 | 6, 9 | `parrot_cage` | Papağan y = 1,52'deki tüneğe. Örtülünce aynı yere `parrot_cover` |
-| 6 | `tide_gauge` | `marker`: `position.y` = su yüksekliği. Mavi çizgi 1,80, kırmızı 2,05 m |
-| 7 | `wind_face` | Başlangıç noktası ortasıdır. `cheeks`: üflemeden önce `scale` 1,25 |
+| 6 | `tide_gauge` | `marker` (korsan ördek): `position.y` = su yüksekliği. Mavi çizgi 1,80, kırmızı 2,05 m |
+| 7 | `wind_face` | Başlangıç noktası ortasıdır, çarpışması yoktur. `cheeks`: üflemeden önce `scale` 1,25. `mouth`: üflerken büyür |
 | 7 | `ice_bridge`, `ice_pillar` | Köprü 4 m'de bir -Z'ye dizilir, üst yüzü y = 0,02 |
 | 8 | `music_box` | `crank`: `rotation.x`, 0 iken topuz 2,55'te. `dancer`: `rotation.y` |
 | 8, 10 | `height_gate` | `height_bar`: `position.y` = istenen boy (çubuğun altı). `gate_left`: `rotation.y` = 1,6, `gate_right`: -1,6 açık. `bar_pole`: kapı açılınca yukarı kalkar; üstünde bekçi baykuş durur (`keeper`, `keeper_head`, `wing_*`, `eye_*`, `lid_*`: `rotation.x` = 1,42 kapalı). Önündeki giriş: `gate_frame`, `gate_stars`, sırayla yanan `bulbs_a` ve `bulbs_b`. Yazı alanı: 1,0 x 0,2 m, ortası (0; 3,34; 0,61) |

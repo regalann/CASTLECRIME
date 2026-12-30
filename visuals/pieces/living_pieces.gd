@@ -25,6 +25,7 @@ const STEAM := Color(0.92, 0.95, 1.0, 0.30)
 const SMOKE := Color(0.80, 0.80, 0.84, 0.45)
 const FLOUR := Color("f6eedd")
 const GRAIN := Color("e0ab45")
+const FLOAT_LOW := 0.035       # m, kuruyken şamandıranın yerden yüksekliği
 const NOTE := Color("ffe27a")
 
 class Gear:
@@ -45,11 +46,16 @@ class Gear:
 		var local := node.to_local(at)
 		return fposmod((atan2(local.y, local.x) - PI / 2.0) * teeth / TAU, 1.0)
 
+## Suyun yüksekliği buradan okunur; üste yoktur.
+var zones: HazardZones
+
 var _gears: Array[Gear] = []
 ## Düğüm -> [süre, genlik].
 var _swinging: Dictionary[Node3D, Array] = {}
 ## Düğüm -> MILLWORK satırı.
 var _millwork: Dictionary[Node3D, Array] = {}
+## Su cetvellerinin şamandıraları.
+var _floats: Array[Node3D] = []
 var _hour_hands: Array[Node3D] = []
 var _minute_hands: Array[Node3D] = []
 var _minutes_left := Tuning.HEIST_TIME / 60.0
@@ -75,6 +81,12 @@ func setup(castle: Node3D, lights: CastleLights) -> void:
 				_swinging[piece] = [PENDULUM_TIME, PENDULUM_SWING]
 			&"ship_wheel":
 				_swinging[_part(piece, &"wheel")] = [WHEEL_TIME, WHEEL_SWING]
+			&"bell_great", &"gong_stand":
+				var ringing := RingingPiece.new()
+				add_child(ringing)
+				ringing.setup(_part(piece, &"bell" if model == &"bell_great" else &"gong"), piece.find_child("clapper", true, false) as Node3D)
+			&"tide_gauge":
+				_floats.append(_part(piece, &"marker"))
 			&"clock_face_large":
 				_hour_hands.append(_part(piece, &"hour_hand"))
 				_minute_hands.append(_part(piece, &"minute_hand"))
@@ -123,6 +135,11 @@ func _process(delta: float) -> void:
 	for part in _swinging:
 		var swing := _swinging[part]
 		part.rotation.z = sin(_time * TAU / float(swing[0])) * float(swing[1])
+	for duck in _floats:
+		var water := zones.tide_height() if zones else 0.0
+		var afloat := smoothstep(0.0, 0.3, water)
+		duck.position.y = maxf(water + sin(_time * 2.1) * 0.02 * afloat, FLOAT_LOW)
+		duck.rotation = Vector3(0, sin(_time * 0.7) * 0.7, sin(_time * 1.7) * 0.07) * afloat
 	_shown_minutes = lerpf(_shown_minutes, _minutes_left, minf(delta * 4.0, 1.0))
 	for hand in _minute_hands:
 		hand.rotation.z = minute_angle(_shown_minutes)
