@@ -4,12 +4,12 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 
 ## Her şatoda geçerli
 
-- **Boy gerekir:** Normal boyla alınabilenler beş kişilik hedefin %40-49'udur. Tek kişiye yeter, iki kişiye bile boy vermeden yetmez.
+- **Boy gerekir:** Normal boyla alınabilenler beş kişilik hedefin en çok %33'üdür (`CastleTuning.LOOT_EASY_MAX`). Tek kişiye yeter, iki kişiye bile boy vermeden yetmez.
 - **Yükseklik kişi sayısına göredir:** Plandaki raf ve tablo yükseklikleri iki kişiliktir. `Level.players` arttıkça duvarda yükselirler (`HeightRules.needed_height`), tek kişide normal boya inerler. Yanlarında üstüne çıkılacak mobilya, yukarıda uzanılacak balkon yoktur.
 - **Yüksek odalar:** Her şatoda iki kat yüksek odalar vardır (planda bir üst katta küçük harf). En değerli eşyalar orada asılıdır; kalabalık ekipte birkaç arkadaşın boyunu ister. Alçak odada raf tavana kadar yükselir.
 - **Çıkmaz yok:** Zindan ve bilerek seçilenler dışında her odanın en az iki çıkışı, içeride en az bir saklanma yeri vardır.
 - **Boysuz yol var:** Kilitli kapıların arkasına daha uzun bir yoldan ya da anahtarla da varılır.
-- **Dev kurtulabilir:** En yüksek rafların altındaki 5,80 m'lik oyuncu, sahip uyanınca boyunu geri verip yakındaki bir dolaba yetişir (`tests/test_giant_escape.gd`). Yetişemiyorsa odaya dolap konur ya da sahibin yolu uzatılır: 1, 4, 6 ve 10. şatoda yatak odasının bir çıkışı dar yarıktır, kısalar geçer, sahip geçemez.
+- **Dev kurtulabilir:** En yüksek rafların altındaki 5,80 m'lik oyuncu, sahip uyanınca boyunu geri verip yakındaki bir dolaba yetişir (`tests/test_giant_escape.gd`). Yetişemiyorsa odaya dolap konur ya da sahibin yolu uzatılır: 1, 4, 6 ve 10. şatoda yatak odasının, 1. şatoda yemek odasının, 9. şatoda seranın bir çıkışı dar yarıktır, kısalar geçer, sahip geçemez.
 - **Süsler:** Her şatonun `assets/decor/` süsleri plandaki `_decor()` işlevindedir. Kapı önlerini, dolaplara ve raflara giden yolu kapatmazlar; üstüne çıkılabilecek alçak süs boy isteyen rafın yanına konmaz. Dişliler yan yana, dişleri birbirine geçecek uzaklıkta asılır. 8. şatoda boy cetvelleri boy ölçer kapıların yanındadır.
 - **Uzun oyuncu sığar:** Boyu 4,5 m'ye kadar olan oyuncu, çömelerek, sahibin gezdiği her odaya girer. Alçak geçitlere yalnızca 1,60 m ve altı, çömelerek girer; arkadaşına 35 cm veren oyuncu 1,50 m kalır ve geçidi açmış olur.
 
@@ -17,16 +17,33 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 
 | Gün | Biçim | Kısa yol ve uzun yol |
 |---|---|---|
-| [1. Miskin Kedi](castle_01.svg) | Tek kat; salon ve servis koridoru bir halka | Hazine kapısında kedi; arkadan, sahibin yatak odasından alçak geçit |
-| [2. Kaz Malikânesi](castle_02.svg) | Ortası kaz avlusu olan U; ahırda samanlık | Avlu ve gıcırdayan koridor kısa, ahır ve odalar sessiz. Kısalar kümesin alçak geçidinden girer |
-| [3. Saat Kulesi](castle_03.svg) | Üç katlı makine boşluğunu saran balkonlar | İki merdiven, tepede çan; kırık korkuluklardan aşağı atlanır |
-| [4. Portreler Köşkü](castle_04.svg) | İç bahçeyi saran dört galeri | Galeriler kısa ama tablolu, iç bahçe ve arka odalar dolambaçlı |
-| [5. Opera Şatosu](castle_05.svg) | İki katlı salon, sahne, localar | Hazineye kulisteki kalın sesli kapıdan veya sahne ve kostüm odasından |
-| [6. Korsan Kalesi](castle_06.svg) | Avlunun altında su basan mahzen, dört merdiven | Hazineye sesli kapıdan veya su çekilince mahzenden |
-| [7. Buz Şatosu](castle_07.svg) | Avlunun iki yanında iki bina, üst katta köprü | Karşıya penguenlerin tıkadığı kapıdan veya rüzgârlı köprüden; balkonlardan avluya atlanır |
-| [8. Oyuncak Şatosu](castle_08.svg) | Tören alanının çevresinde rüzgârgülü gibi odalar | Hazineye 1,60 m'lik kapıdan veya bebek evindeki guguk kuşunun önünden |
-| [9. Simyacı Şatosu](castle_09.svg) | Basamak basamak kayan plan, altta mahzen, üstte gözlemevi | Mahzen ve laboratuvar sisli; hazinede sandıklardan biri ısırır |
-| [10. Ejderha Şatosu](castle_10.svg) | Üç katlı salonu saran iki halka | Hazineye kalın sesli kapıdan veya boy ölçer kapıdan (anahtarı sahibin odasında) |
+| [1. Miskin Kedi](castle_01.svg) | Tek kat; salon ve servis koridoru bir halka, yanında iki kat yüksek kış bahçesi | Hazine kapısında kedi; arkadan, sahibin yatak odasından alçak geçit |
+| [2. Kaz Malikânesi](castle_02.svg) | Ortası kaz avlusu olan U; samanlık ile üst odalar yukarıda bir halka | Avlu ve gıcırdayan koridor kısa, ahır ve odalar sessiz. Kısalar kümesin alçak geçidinden girer |
+| [3. Saat Kulesi](castle_03.svg) | Üç katlı makine boşluğunu saran balkonlar, dışında sur yolu | İki merdiven, tepede çan; kırık korkuluklardan aşağı atlanır |
+| [4. Portreler Köşkü](castle_04.svg) | İç bahçeyi saran dört galeri, çift merdivenli salon, üst kat galerisi | Galeriler kısa ama tablolu, iç bahçe, üst kat ve arka odalar dolambaçlı |
+| [5. Opera Şatosu](castle_05.svg) | İki katlı salon, sahne, localar; sahnenin altı ve üstündeki ışık köprüsü | Hazineye kulisteki kalın sesli kapıdan veya sahne ve kostüm odasından; sahne altından görünmeden geçilir |
+| [6. Korsan Kalesi](castle_06.svg) | Avlunun altında su basan mahzen, beş merdiven, üstte sur yolu | Hazineye sesli kapıdan veya su çekilince mahzenden; iskeledeki kaçakçı tüneli mahzene çıkar |
+| [7. Buz Şatosu](castle_07.svg) | Avlunun iki yanında iki bina, üst katta köprü, altta donmuş mağara | Karşıya penguenlerin tıkadığı kapıdan, rüzgârlı köprüden veya mağaranın dar yarığından; balkonlardan avluya atlanır |
+| [8. Oyuncak Şatosu](castle_08.svg) | Tören alanının çevresinde rüzgârgülü gibi odalar, üst katta yarım halka | Hazineye 1,60 m'lik kapıdan veya bebek evindeki guguk kuşunun önünden; tren tünelinden yalnız kısalar geçer |
+| [9. Simyacı Şatosu](castle_09.svg) | Basamak basamak kayan plan, altta üç odalı mahzen, üstte gözlemevi | Mahzen ve laboratuvar sisli; hazinede sandıklardan biri ısırır |
+| [10. Ejderha Şatosu](castle_10.svg) | Üç katlı salonu saran iki halka, tepede gözcü kulesi | Hazineye kalın sesli kapıdan veya boy ölçer kapıdan (anahtarı sahibin odasında) |
+
+### Büyüklük
+
+Süre, yolu bilen ve hiç oyalanmayan bir ekibin hedefi arabaya koyması: en iyi hâl, gerçek oyuncu değil. Dolaşma, tek kişinin bütün odaları yürüyerek görmesi. 29 Aralık 2026'da plandan ölçüldü.
+
+| Şato | İç alan, m² | Oda | Eşya | 5 kişi, sn | Hedefe yeten eşya | 2 kişi, sn | Dolaşma, sn |
+|---|---|---|---|---|---|---|---|
+| 1 | 1.872 | 17 | 44 | 62 | 17 | 60 | 74 |
+| 2 | 1.648 | 16 | 38 | 66 | 16 | 92 | 98 |
+| 3 | 2.816 | 23 | 45 | 86 | 20 | 93 | 125 |
+| 4 | 2.080 | 19 | 46 | 91 | 22 | 103 | 106 |
+| 5 | 3.072 | 22 | 42 | 74 | 21 | 70 | 135 |
+| 6 | 2.272 | 16 | 43 | 72 | 20 | 88 | 103 |
+| 7 | 2.192 | 20 | 45 | 81 | 22 | 87 | 139 |
+| 8 | 2.240 | 17 | 44 | 80 | 22 | 88 | 83 |
+| 9 | 2.576 | 18 | 44 | 75 | 23 | 80 | 110 |
+| 10 | 3.904 | 22 | 45 | 99 | 27 | 101 | 129 |
 
 ## Giriş eşyaları
 

@@ -1,7 +1,7 @@
 extends CreatureTest
 
 const S := EventBus.OwnerState
-const FAR := Vector3(12, 0, 34)
+const FAR := Vector3(12, 0, 42)
 
 func wake_at(at: Vector3) -> void:
 	noise(at, 9.0)
@@ -14,7 +14,7 @@ func hide_marker(tag: StringName, room: StringName) -> LevelMarker:
 	return null
 
 func test_wakes_only_when_meter_is_full() -> void:
-	noise(Vector3(27, 0, 14), 60.0)
+	noise(Vector3(35, 0, 14), 60.0)
 	EventBus.noise_meter_changed.emit(99.0)
 	run(1.0)
 	equal("99'da", lord.state, S.SLEEPING)
@@ -35,7 +35,7 @@ func test_gives_time_to_hide() -> void:
 		check("%s %.1f sn'de fark edildi" % [case[0], seconds], seconds > case[2])
 
 func test_goes_to_the_noise_first() -> void:
-	wake_at(Vector3(12.5, 0, 7))
+	wake_at(Vector3(20.5, 0, 7))
 	run(40.0, func() -> bool: return level.room_at(lord.global_position) == &"kitchen")
 	equal("ilk vardığı yer", level.room_at(lord.global_position), &"kitchen")
 
@@ -213,7 +213,7 @@ func test_silent_hider_is_safe() -> void:
 	add_thief(FAR)
 	var wardrobe := hide_marker(&"wardrobe", &"kitchen")
 	hide_in(thieves[0], wardrobe)
-	wake_at(Vector3(12.5, 0, 7))
+	wake_at(Vector3(20.5, 0, 7))
 	run(200.0, func() -> bool: return lord.state == S.SLEEPING)
 	equal("sahip uyudu", lord.state, S.SLEEPING)
 	equal("susan bulundu", seen_in_log(&"player_caught"), 0)
@@ -290,12 +290,12 @@ func test_slam_gives_time_to_run() -> void:
 func test_talking_hider_is_found() -> void:
 	add_thief(FAR)
 	hide_in(thieves[0], hide_marker(&"wardrobe", &"kitchen"))
-	wake_at(Vector3(12.5, 0, 7))
+	wake_at(Vector3(20.5, 0, 7))
 	run(40.0, func() -> bool: return level.room_at(lord.global_position) == &"kitchen")
 	noise(thieves[0].body.global_position, Tuning.VOICE_WHISPER, EventBus.NoiseKind.VOICE, 1)
 	run(3.0)
 	equal("fısıldayan bulundu", seen_in_log(&"player_caught"), 0)
-	lord.global_position = Vector3(10.5, 0, 3.0)
+	lord.global_position = Vector3(18.5, 0, 3.0)
 	noise(thieves[0].body.global_position, Tuning.VOICE_NORMAL, EventBus.NoiseKind.VOICE, 1)
 	run(10.0, func() -> bool: return seen_in_log(&"player_caught") > 0)
 	equal("konuşan", seen_in_log(&"player_caught"), 1)
@@ -303,7 +303,7 @@ func test_talking_hider_is_found() -> void:
 func test_seen_entering_hiding_spot() -> void:
 	var wardrobe := hide_marker(&"wardrobe", &"kitchen")
 	add_thief(wardrobe.global_position + wardrobe.global_basis.z)
-	lord.global_position = Vector3(16, 0, 2.5)
+	lord.global_position = Vector3(24, 0, 2.5)
 	lord.wake()
 	lord._start_chase(1)
 	run(0.3)

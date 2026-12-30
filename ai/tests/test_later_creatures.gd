@@ -270,7 +270,7 @@ func test_dragon_stirs_then_wakes() -> void:
 	equal("sürdürünce", dragon.state, Dragon.State.AWAKE)
 	equal("yalnızca salondaki düşürdü", log.filter(func(e: Array) -> bool: return e[0] == &"drop_forced"), [[&"drop_forced", 1]])
 	equal("kükreme", noises, [Tuning.METER_MAX])
-	run(CreatureTuning.DRAGON_AWAKE_TIME)
+	run(CreatureTuning.DRAGON_AWAKE_TIME, func() -> bool: return dragon.state != Dragon.State.AWAKE)
 	equal("horlaması durdu, sonra sürdü", log.filter(func(e: Array) -> bool: return e[0] == &"castle_cycle_hold_requested"),
 			[[&"castle_cycle_hold_requested", &"dragon", true], [&"castle_cycle_hold_requested", &"dragon", false]])
 

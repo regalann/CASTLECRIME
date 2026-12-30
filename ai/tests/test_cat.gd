@@ -1,8 +1,8 @@
 extends CreatureTest
 
 const S := EventBus.CatState
-const DOOR := Vector3(23.5, 0, 22.5)        # galerinin salon kapısı
-const TREASURY := Vector3(34.5, 0, 22.5)
+const DOOR := Vector3(31.5, 0, 26)          # galerinin salon kapısı
+const TREASURY := Vector3(46.5, 0, 26)
 
 func test_one_walker_slips_past() -> void:
 	walk(add_thief(DOOR), TREASURY)
@@ -41,7 +41,7 @@ func test_voice_rate_does_not_matter() -> void:
 func test_catches_walker_and_makes_him_drop() -> void:
 	var thief := add_thief(cat.global_position + Vector3(-5, 0, 0))
 	noise(cat.global_position, 4.0)
-	walk(thief, Vector3(11, 0, 22.5))
+	walk(thief, Vector3(23, 0, 26))
 	var meows := [0]
 	var count := func(_at: Vector3, _loudness: float, kind: EventBus.NoiseKind, _id: int) -> void:
 		if kind == EventBus.NoiseKind.CAT:
@@ -55,12 +55,12 @@ func test_catches_walker_and_makes_him_drop() -> void:
 func test_runner_escapes() -> void:
 	var thief := add_thief(cat.global_position + Vector3(-5, 0, 0))
 	noise(cat.global_position, 4.0)
-	walk(thief, Vector3(3.5, 0, 5), MovementRules.Gait.RUN)
+	walk(thief, Vector3(10, 0, 5), MovementRules.Gait.RUN)
 	run(7.0)
 	equal("koşan yakalandı", seen_in_log(&"drop_forced"), 0)
 
 func test_tires_and_goes_back_to_sleep() -> void:
-	add_thief(Vector3(16, 0, 22.5))
+	add_thief(Vector3(27, 0, 26))
 	noise(cat.global_position, 4.0)
 	run(1.0)
 	thieves[0].body.global_position = Vector3(500, 0, 500)
@@ -96,22 +96,22 @@ func test_growing_during_chase_saves_you() -> void:
 	equal("yakaladı", seen_in_log(&"drop_forced"), 0)
 
 func test_giant_behind_wall_does_not_matter() -> void:
-	add_thief(Vector3(35, 0, 21), 2.7)  # hazine odası, duvarın arkası
-	cat.global_position = Vector3(32, 0, 20.5)
+	add_thief(Vector3(46, 0, 21.5), 2.7)  # yatak odası, duvarın arkası
+	cat.global_position = Vector3(43, 0, 21.5)
 	run(0.3)
 	equal("duvarın arkasındaki uzun", cat.state, S.SLEEPING)
 
 func test_scared_cat_returns() -> void:
 	add_thief(cat.global_position + Vector3(-3, 0, 0), 2.4)
 	run(1.0)
-	thieves[0].at(Vector3(12, 0, 34))
+	thieves[0].at(Vector3(12, 0, 42))
 	run(90.0, func() -> bool: return cat.state == S.SLEEPING)
 	equal("durumlar", states(&"cat_state_changed"), [S.SCARED, S.STIRRING, S.SLEEPING])
 
 func test_milk_keeps_it_busy() -> void:
 	var milk := cat.global_position + Vector3(-1.5, 0, 1.0)
 	add_thief(cat.global_position + Vector3(-3, 0, 0), 2.5)
-	thieves[0].at(Vector3(12, 0, 34))
+	thieves[0].at(Vector3(12, 0, 42))
 	EventBus.bait_placed.emit(7, &"milk", milk)
 	run(5.0)
 	equal("süte gitti", cat.state, S.DRINKING)
@@ -120,7 +120,7 @@ func test_milk_keeps_it_busy() -> void:
 	noise(cat.global_position, 9.0)
 	run(20.0)
 	equal("içerken aldırmaz", cat.state, S.DRINKING)
-	thieves[0].at(Vector3(12, 0, 34))
+	thieves[0].at(Vector3(12, 0, 42))
 	var rest := run(60.0, func() -> bool: return seen_in_log(&"bait_finished") > 0)
 	near("içme süresi", 25.0 + rest, Tuning.CAT_MILK_TIME, 4.0)
 	run(10.0)
@@ -136,7 +136,7 @@ func test_milk_distracts_chasing_cat() -> void:
 	equal("kovalarken süt", cat.state, S.DRINKING)
 
 func test_far_milk_and_other_baits_wait() -> void:
-	EventBus.bait_placed.emit(7, &"milk", Vector3(12.5, 0, 7))
+	EventBus.bait_placed.emit(7, &"milk", Vector3(20.5, 0, 7))
 	EventBus.bait_placed.emit(8, &"corn", cat.global_position)
 	run(2.0)
 	equal("uzaktaki süt ve mısır", cat.state, S.SLEEPING)
