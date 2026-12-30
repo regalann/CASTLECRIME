@@ -11,6 +11,7 @@ var hub: Interaction
 var _cycles: Dictionary[StringName, bool] = {}   # şato saatinde şu an açık olanlar
 var _tides: Array[WaterZone] = []
 var _winds: Array[WindZone] = []
+var _fogs: Array[FogCough] = []
 
 func _ready() -> void:
 	EventBus.castle_cycle_changed.connect(_on_cycle_changed)
@@ -21,6 +22,7 @@ func _ready() -> void:
 func clear() -> void:
 	_tides.clear()
 	_winds.clear()
+	_fogs.clear()
 	for child in get_children():
 		child.queue_free()
 
@@ -187,6 +189,10 @@ func _add_fog(marker: LevelMarker) -> void:
 	fog.marker = marker
 	fog.castle = castle_of(marker)
 	add_child(fog)
+	_fogs.append(fog)
+
+func wears_rag(peer_id: int) -> bool:
+	return _fogs.any(func(fog: FogCough) -> bool: return fog.wears_rag(peer_id))
 
 func _add_floor(marker: LevelMarker) -> void:
 	var ground := FloorZone.new()

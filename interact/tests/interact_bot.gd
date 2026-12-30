@@ -121,3 +121,6 @@ func where() -> Vector3:
 
 func is_stunned(peer_id: int) -> bool:
 	return stage.spawner.bodies[peer_id].is_stunned()
+
+func wears_rag(peer_id: int) -> bool:
+	return stage.interaction.wears_rag(peer_id)

@@ -56,6 +56,10 @@ func bodies() -> Array[PlayerBody]:
 func is_settled(peer_id: int) -> bool:
 	return hiding.is_hidden(peer_id) or seats.is_seated(peer_id)
 
+## Siste ıslak bezi yüzünde mi? Her makinede bilinir. Bezi yüzde göstermek visuals/ işidir.
+func wears_rag(peer_id: int) -> bool:
+	return obstacles.wears_rag(peer_id)
+
 func body_of(peer_id: int) -> PlayerBody:
 	for body in bodies():
 		if body.peer_id == peer_id:

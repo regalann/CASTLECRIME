@@ -362,6 +362,29 @@ func test_fog_makes_short_heads_cough() -> void:
 	await frames(200)
 	equal("ıslak bezle öksürmez", _obstacle_noise().size(), 1)
 
+func test_wet_rag_goes_from_the_hand_to_the_face_in_the_fog() -> void:
+	await _open(9)
+	var hub := stage.interaction
+	var rag := stage.tool(&"wet_rag")
+	hub.items.take(2, rag)
+	await _tall(friend, 1.3)
+	check("sisin dışında takılmaz", not hub.wears_rag(2) and rag.visible)
+	var fog := _hazards(&"fog")[0]
+	var spot := stage.level.to_global(fog.zone.get_center() * Vector3(1, 0, 1)) + Vector3.UP * (fog.floor_y + 0.02)
+	friend.teleport(spot)
+	me.teleport(spot + Vector3.RIGHT)
+	await frames(3)
+	check("siste yüzünde, elinde değil", hub.wears_rag(2) and not rag.visible)
+	check("bezi olmayanda yok", not hub.wears_rag(1))
+	await _tall(friend, 1.9)
+	await frames(60)
+	check("başı sisin üstüne çıkınca eline döner", not hub.wears_rag(2) and rag.visible)
+	await _tall(friend, 1.3)
+	check("yeniden yüzünde", hub.wears_rag(2))
+	hub.items.drop_all(2)
+	await frames(3)
+	check("bırakınca yerde görünür", not hub.wears_rag(2) and rag.visible)
+
 func test_friend_pulls_you_out_of_the_mimic() -> void:
 	await _open(9)
 	friend.teleport(me.global_position + Vector3(1.0, 0, 0))
