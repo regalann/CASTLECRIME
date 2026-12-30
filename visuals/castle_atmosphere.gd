@@ -97,6 +97,9 @@ func _paint_doors() -> void:
 	for door: Door in get_tree().root.find_children("*", "Door", true, false):
 		CastlePaint.apply(door, theme)
 		DoorLeaf.fit(door)
+		if door is HeightGate:
+			GateFrame.fit(door, Treasury.is_behind(find_castle(), door))
+			GateKeeper.fit(door)
 	for leaf: MeshInstance3D in get_tree().root.find_children(VoiceDoorBack.LEAF, "MeshInstance3D", true, false):
 		VoiceDoorBack.fit(leaf, theme.wood)
 		VoiceDoorFace.fit(leaf)
