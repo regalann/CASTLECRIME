@@ -194,6 +194,8 @@ func _north() -> void:
 	torch(&"gallery", Wall.N, 12.0)
 	torch(&"gallery", Wall.N, 15.8)
 	torch(&"gallery", Wall.S, 11.6)
+	place(&"decor/rowboat", &"gallery", 13.0, 4.2, 80)
+	place(&"furniture/trunk_large_a", &"gallery", 10.6, 4.6, 15)
 
 	# İki sandıktan biri ısırır; konuşunca kıkırdayan taklittir.
 	floor_loot(&"chest_gold", &"treasury", 13.6, 1.5)
@@ -218,6 +220,8 @@ func _upstairs() -> void:
 	hide(&"wardrobe", &"mezzanine", Wall.N, 21.0)
 	torch(&"mezzanine", Wall.N, 17.4)
 	torch(&"mezzanine", Wall.N, 3.2)
+	place(&"furniture/couch", &"mezzanine", 17.0, 3.2)
+	on(place(&"furniture/table_low", &"mezzanine", 17.0, 5.0), &"props/book_set", -0.4)
 
 	# Çırak iki boşluğun arasında uyur: bir yanı sera, bir yanı laboratuvar.
 	hide(&"bed", &"apprentice", Wall.N, 3.6)
@@ -225,6 +229,7 @@ func _upstairs() -> void:
 	var notes := place(&"furniture/table_medium", &"apprentice", 7.6, 6.4)
 	loot(&"coin_pouch", notes, -0.4)
 	on(notes, &"props/book_set", 0.4)
+	on(place(&"furniture/table_rustic_small", &"apprentice", 12.0, 4.6), &"decor/alembic")
 	shelf_loot(&"figurine", &"apprentice", Wall.S, 8.6, 2.65)
 	hide(&"wardrobe", &"apprentice", Wall.S, 11.6)
 	torch(&"apprentice", Wall.N, 6.4)
@@ -240,6 +245,13 @@ func _upstairs() -> void:
 	hide(&"curtain", &"observatory", Wall.S, 8.4)
 	place(&"furniture/rug_oval_a", &"observatory", 6.4, 8.0, 90)
 	chandelier(&"observatory", 6.4, 8.0)
+	var charts := place(&"furniture/table_medium_long", &"observatory", 6.4, 7.0)
+	on(charts, &"props/book_set", -0.7)
+	on(charts, &"props/candle_triple", 0.1, -0.3)
+	on(charts, &"props/book_single", 0.7, 0.2, 0, 30.0)
+	place(&"furniture/chair_a_wood", &"observatory", 6.0, 8.3, 180)
+	place(&"decor/easel", &"observatory", 3.6, 9.6, 60)
+	place(&"decor/clockwork_box", &"observatory", 6.6, 11.6, -20)
 	torch(&"observatory", Wall.N, 2.6)
 
 func _laboratory() -> void:
@@ -302,6 +314,10 @@ func _south() -> void:
 	hide(&"wardrobe", &"pantry", Wall.N, 6.6)
 	torch(&"pantry", Wall.N, 12.6)
 	torch(&"pantry", Wall.S, 12.6)
+	var herbs := place(&"furniture/table_long", &"pantry", 9.6, 4.0, 90)
+	on(herbs, &"props/cooking_pot", 0.0, -1.0)
+	on(herbs, &"props/potion_green", 0.3, 0.2)
+	on(herbs, &"props/corn_sack", -0.2, 1.1)
 
 	# Sera: üst kattaki çırak camın üstünden bakar, bitkiler hırsızlara.
 	place(&"structure/tree", &"greenhouse", 3.6, 8.0, 40)
@@ -330,6 +346,8 @@ func _outside() -> void:
 func _decor() -> void:
 	against(&"decor/cauldron", &"cellar", Wall.N, 5.4)
 	against(&"decor/cauldron", &"cellar", Wall.E, 2.2)
+	place(&"decor/cauldron", &"cellar", 5.6, 6.4)
+	on(place(&"furniture/box_small", &"cellar", 7.0, 7.2, 20), &"props/bottle_a_green")
 	against(&"decor/cauldron", &"kitchen", Wall.S, 2.8)
 	place(&"decor/cauldron", &"laboratory", 3.8, 7.0)
 

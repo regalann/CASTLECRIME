@@ -294,6 +294,8 @@ func _balconies() -> void:
 	hide(&"wardrobe", &"west_balcony", Wall.N, 10.4)
 	wall_loot(&"painting_landscape", &"west_balcony", Wall.W, 10.0, 2.40)
 	torch(&"west_balcony", Wall.N, 8.6)
+	place(&"furniture/couch", &"west_balcony", 8.8, 6.0, 90)
+	on(place(&"furniture/table_low", &"west_balcony", 10.7, 6.0, 90), &"props/book_set", 0.3)
 	hide(&"curtain", &"east_balcony", Wall.E, 14.0)
 	hide(&"curtain", &"south_balcony", Wall.S, 10.4)
 	hide(&"chest", &"south_balcony", Wall.S, 52.0)
@@ -320,11 +322,19 @@ func _upper_rooms() -> void:
 	hide(&"chest", &"trophies", Wall.S, 9.6)
 	torch(&"trophies", Wall.W, 6.0)
 	torch(&"trophies", Wall.E, 9.0)
+	for x: float in [3.8, 8.4]:
+		var inward := 90.0 if x < 6.0 else -90.0
+		for z: float in [3.6, 8.4]:
+			place(&"furniture/armor_stand", &"trophies", x, z, inward)
+		on(place(&"furniture/pedestal", &"trophies", x, 6.0, inward), &"props/candle_triple")
 
 	# Ninni odası: ejderhayı uyutan çalgıcılar burada prova yapar.
 	place(&"decor/cello", &"music", 8.6, 8.4, -150)
 	place(&"decor/music_stand", &"music", 7.4, 9.6, 30)
 	place(&"decor/timpani", &"music", 9.6, 3.2)
+	place(&"decor/clockwork_box", &"music", 4.0, 4.2)
+	place(&"furniture/chair_a_wood", &"music", 3.4, 6.8, 180)
+	place(&"furniture/chair_a_wood", &"music", 4.8, 6.8, 180)
 	shelf_loot(&"figurine", &"music", Wall.N, 9.2, 2.40)
 	hide(&"curtain", &"music", Wall.S, 3.0)
 	hide(&"wardrobe", &"music", Wall.S, 10.4)
@@ -334,6 +344,11 @@ func _upper_rooms() -> void:
 	shelf_loot(&"gem_sapphire", &"tower", Wall.N, 6.4, 2.65)
 	loot(&"coin_pouch", place(&"furniture/table_rustic_small", &"tower", 8.4, 7.0))
 	place(&"furniture/stool_rustic", &"tower", 7.4, 7.0)
+	place(&"decor/cannon", &"tower", 5.0, 12.0)
+	place(&"decor/cannonballs", &"tower", 6.3, 12.4)
+	place(&"furniture/box_large", &"tower", 11.6, 11.0, 15)
+	place(&"furniture/barrel_small", &"tower", 12.8, 11.6)
+	place(&"furniture/crates_stacked", &"tower", 4.0, 3.8, 30)
 	hide(&"wardrobe", &"tower", Wall.N, 11.0)
 	hide(&"curtain", &"tower", Wall.E, 9.6)
 	torch(&"tower", Wall.N, 8.8)

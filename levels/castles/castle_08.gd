@@ -192,6 +192,9 @@ func _upstairs() -> void:
 	hide(&"wardrobe", &"museum", Wall.W, 8.0)
 	hide(&"chest", &"museum", Wall.W, 10.4)
 	place(&"decor/rocking_horse", &"museum", 3.6, 5.0, 60)
+	var shown: Array[StringName] = [&"decor/toy_block_star", &"decor/toy_block_crown", &"decor/toy_block_heart"]
+	for i in shown.size():
+		on(place(&"furniture/pedestal", &"museum", 6.6 + 1.6 * i, 7.6), shown[i], 0.0, 0.0, 0, 15.0 * i)
 	torch(&"museum", Wall.N, 3.2)
 	torch(&"museum", Wall.N, 8.0)
 
@@ -218,6 +221,10 @@ func _west() -> void:
 	hide(&"wardrobe", &"barracks", Wall.E, 5.4)
 	shelf_loot(&"helmet_knight", &"barracks", Wall.E, 7.0, 2.40)
 	torch(&"barracks", Wall.S, 3.6)
+	against(&"furniture/armor_stand", &"barracks", Wall.N, 4.2)
+	against(&"furniture/armor_stand", &"barracks", Wall.S, 5.4)
+	against(&"props/banner_red", &"barracks", Wall.S, 1.6)
+	place(&"decor/timpani", &"barracks", 4.3, 2.4)
 
 	loot(&"spice_box", against(&"furniture/barrel_small_stack", &"storage", Wall.W, 1.9))
 	against(&"furniture/box_large", &"storage", Wall.N, 9.6)
@@ -252,6 +259,13 @@ func _south_east() -> void:
 	shelf_loot(&"coin_pouch", &"candy", Wall.W, 3.0, 2.40)
 	hide(&"wardrobe", &"candy", Wall.S, 3.4)
 	torch(&"candy", Wall.N, 3.4)
+	var sweets := place(&"furniture/table_medium_long", &"candy", 4.0, 3.6)
+	on(sweets, &"props/biscuit_tin", -0.8, 0.1)
+	on(sweets, &"props/biscuit_tin", -0.3, -0.3, 0, 40.0)
+	on(sweets, &"props/plate_food_b", 0.3, 0.2)
+	on(sweets, &"props/plate_stack", 0.9, -0.2)
+	place(&"props/corn_sack", &"candy", 1.0, 1.0)
+	place(&"props/corn_sack", &"candy", 1.6, 1.0, 40)
 
 	var bench := against(&"furniture/table_long", &"workshop", Wall.E, 4.0)
 	loot(&"mantel_clock", bench, 0.4)

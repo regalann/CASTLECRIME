@@ -77,6 +77,7 @@ func test_held_loot_goes_to_the_body_while_seen_from_outside() -> void:
 			return item.value > 0 and not item.large and item.size[item.size.max_axis_index()] > InteractTuning.VIEW_SIZE * 1.2)
 	stage.interaction.items.take(1, i)
 	await frames(5)
+	await process_frames(2)
 	var small := i._model.scale.x
 	check("gözün önünde küçültülür", small < 1.0)
 	EventBus.player_emoted.emit(1, &"twerk")

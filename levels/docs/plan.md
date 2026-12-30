@@ -30,19 +30,19 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 
 ### Büyüklük
 
-Süre, yolu bilen ve hiç oyalanmayan bir ekibin hedefi arabaya koyması: en iyi hâl, gerçek oyuncu değil. Dolaşma, tek kişinin bütün odaları yürüyerek görmesi. 29 Aralık 2026'da plandan ölçüldü.
+Süre, yolu bilen ve hiç oyalanmayan bir ekibin hedefi arabaya koyması: en iyi hâl, gerçek oyuncu değil. Dolaşma, tek kişinin bütün odaları yürüyerek görmesi. 30 Aralık 2026'da plandan ölçüldü.
 
 | Şato | İç alan, m² | Oda | Eşya | 5 kişi, sn | Hedefe yeten eşya | 2 kişi, sn | Dolaşma, sn |
 |---|---|---|---|---|---|---|---|
 | 1 | 1.872 | 17 | 44 | 62 | 17 | 60 | 74 |
 | 2 | 1.648 | 16 | 38 | 66 | 16 | 92 | 98 |
-| 3 | 2.816 | 23 | 45 | 86 | 20 | 93 | 125 |
+| 3 | 2.816 | 23 | 45 | 86 | 20 | 92 | 128 |
 | 4 | 2.080 | 19 | 46 | 91 | 22 | 103 | 106 |
-| 5 | 3.072 | 22 | 42 | 74 | 21 | 70 | 135 |
-| 6 | 2.272 | 16 | 43 | 72 | 20 | 88 | 103 |
-| 7 | 2.192 | 20 | 45 | 81 | 22 | 87 | 139 |
-| 8 | 2.240 | 17 | 44 | 80 | 22 | 88 | 83 |
-| 9 | 2.576 | 18 | 44 | 75 | 23 | 80 | 110 |
+| 5 | 3.072 | 22 | 42 | 75 | 21 | 66 | 138 |
+| 6 | 2.272 | 16 | 43 | 72 | 20 | 88 | 104 |
+| 7 | 2.192 | 20 | 45 | 81 | 22 | 87 | 140 |
+| 8 | 2.240 | 17 | 44 | 80 | 22 | 88 | 89 |
+| 9 | 2.576 | 18 | 44 | 81 | 23 | 80 | 116 |
 | 10 | 3.904 | 22 | 45 | 99 | 27 | 101 | 129 |
 
 ## Giriş eşyaları

@@ -133,7 +133,7 @@ func _passages() -> void:
 
 ## Donmuş mağara iki binayı alttan bağlar; ortadaki yarıktan boyunu veren geçer.
 func _below() -> void:
-	place(&"structure/pillar", &"ice_cave", 9.6, 6.2)
+	place(&"structure/pillar", &"ice_cave", 9.6, 6.2, 0, UNDER_FLOOR)
 	shelf_loot(&"gem_emerald", &"ice_cave", Wall.N, 6.4, 2.65)
 	shelf_loot(&"gold_bar", &"ice_cave", Wall.S, 9.0, 2.40)
 	hide(&"chest", &"ice_cave", Wall.N, 9.2)
@@ -150,6 +150,7 @@ func _below() -> void:
 	torch(&"crystal_cave", Wall.S, 3.0)
 	against(&"decor/snow_pile", &"crystal_cave", Wall.W, 2.4)
 	place(&"decor/snowman", &"crystal_cave", 1.6, 10.2, 130)
+	place(&"structure/pillar", &"crystal_cave", 5.4, 5.6, 0, UNDER_FLOOR)
 
 func _west_ground() -> void:
 	against(&"furniture/kitchen_stove", &"kitchen", Wall.N, 2.2)
@@ -168,6 +169,12 @@ func _west_ground() -> void:
 	fireplace(&"hall", Wall.W, 7.0)
 	place(&"furniture/couch", &"hall", 4.6, 7.0, -90)
 	place(&"furniture/rug_oval_a", &"hall", 2.9, 7.0, 90)
+	var feast := place(&"furniture/table_medium_long", &"hall", 10.2, 6.8, 90)
+	on(feast, &"props/plate_stack", -0.7)
+	on(feast, &"props/candle_triple", 0.1)
+	on(feast, &"props/plate_food_a", 0.7, 0.3)
+	place(&"furniture/chair_rustic", &"hall", 8.8, 6.4, 90)
+	place(&"furniture/chair_rustic", &"hall", 11.6, 7.2, -90)
 	shelf_loot(&"goblet_gold", &"hall", Wall.W, 9.6, 2.40)
 	wall_loot(&"painting_portrait", &"hall", Wall.S, 8.0, 2.40)
 	hide(&"wardrobe", &"hall", Wall.S, 2.8)
@@ -187,9 +194,12 @@ func _west_ground() -> void:
 	# Sauna: buz şatosunun tek sıcak odası.
 	fireplace(&"sauna", Wall.S, 2.4)
 	place(&"props/cloth_bucket", &"sauna", 3.4, 9.6)
+	var bench := place(&"furniture/table_low", &"sauna", 2.9, 3.7, 90)
+	on(bench, &"props/cloth_folded", -0.5)
+	on(bench, &"props/cloth_folded", 0.6, 0.2, 0, 20.0)
 	loot(&"coin_pouch", against(&"furniture/stool_rustic", &"sauna", Wall.S, 4.6))
 	hide(&"curtain", &"sauna", Wall.W, 9.4)
-	torch(&"sauna", Wall.E, 3.6)
+	torch(&"sauna", Wall.W, 3.6)
 
 func _west_upper() -> void:
 	owner_bed(against(&"furniture/bed_double_b", &"bedroom", Wall.W, 3.4))
@@ -236,7 +246,7 @@ func _east_ground() -> void:
 	for x: float in [13.4, 11.4]:
 		against(&"furniture/shelves", &"cold_store", Wall.N, x)
 	against(&"furniture/crates_stacked", &"cold_store", Wall.E, 4.8)
-	place(&"structure/pillar", &"cold_store", 8.6, 4.0)
+	place(&"structure/pillar", &"cold_store", 8.6, 4.0, 0, UNDER_FLOOR)
 	shelf_loot(&"goblet_gold", &"cold_store", Wall.N, 3.0, 2.65)
 	loot(&"vase_porcelain", against(&"furniture/barrel_small", &"cold_store", Wall.S, 9.6))
 	hide(&"chest", &"cold_store", Wall.S, 12.6)
