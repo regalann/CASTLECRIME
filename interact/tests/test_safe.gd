@@ -96,6 +96,34 @@ func test_key_walks_with_the_owner() -> void:
 	lord.play(&"dazed", [8.0])
 	equal("sersemken alınır", _offer().action, InteractOffer.STEAL)
 
+## Gezen sahibin arkasından yürüyüp anahtarını alan hırsız fark edilmez.
+func test_key_is_stolen_behind_his_back() -> void:
+	await _open()
+	lord.stroll()
+	await _tick(6.0)
+	var held := 0.0
+	for i in 60 * 30:
+		creatures.tick(1.0 / 60.0)
+		var belt := (key.global_position - lord.global_position) * Vector3(1, 0, 1)
+		hub.move_player(1, lord.global_position + belt.normalized() * 1.6)
+		if i % 28 == 0:
+			EventBus.noise_made.emit(me.global_position, Tuning.STEP_WALK, EventBus.NoiseKind.STEP, 1)
+		if i % 4 == 0:
+			await frames(1)
+			var o := _offer()
+			held = held + 4.0 / 60.0 if o and o.action == InteractOffer.STEAL else 0.0
+		if held >= InteractTuning.STEAL_TIME:
+			break
+	check("iki saniye arkasında kaldı: %.1f" % held, held >= InteractTuning.STEAL_TIME)
+	equal("sezdirmedi", lord.state, S.RETURNING)
+	stage.log.clear()
+	hub.request_interact(1, stage.key_of(key))
+	hub.move_player(1, me.global_position + lord.global_basis.z * 1.5)
+	equal("cebinde", [key.state, key.holder], [GameItem.State.HELD, 1])
+	equal("hafif şıngırdar", stage.seen(&"noise_made").map(func(n: Array) -> float: return n[1]), [InteractTuning.STEAL_NOISE_AFOOT])
+	await _tick(1.0)
+	equal("alarma geçmez", lord.state, S.RETURNING)
+
 func test_safe_opens_with_the_key() -> void:
 	await _open()
 	var gold := safe.gold()

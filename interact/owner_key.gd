@@ -1,7 +1,7 @@
 class_name OwnerKey
 extends ItemHandle
 ## Kasanın anahtarı. Çalınana kadar sahibin belindedir: uyurken yanında, gezerken sol arkasında. E basılı tutularak
-## çalınır ve şıngırdar; hırsızın peşindeyken alınamaz. Bir kez alındıktan sonra öteki eşyalar gibidir.
+## çalınır; yatağın yanında yüksek sesle, sahip ayaktayken hafifçe şıngırdar. Hırsızın peşindeyken alınamaz. Bir kez alındıktan sonra öteki eşyalar gibidir.
 
 const TAG := &"safe_key"
 const TOAST := &"TOAST_SAFE_KEY"
@@ -35,6 +35,9 @@ func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:
 
 func perform(peer_id: int) -> void:
 	if item.state == GameItem.State.RESTING:
-		EventBus.noise_made.emit(item.grab_point(), InteractTuning.STEAL_NOISE, EventBus.NoiseKind.ITEM, peer_id)
+		var lord := _lord()
+		var asleep := lord == null or lord.state == EventBus.OwnerState.SLEEPING
+		EventBus.noise_made.emit(item.grab_point(), InteractTuning.STEAL_NOISE if asleep else InteractTuning.STEAL_NOISE_AFOOT,
+				EventBus.NoiseKind.ITEM, peer_id)
 		EventBus.toast_requested.emit(TOAST)
 	super(peer_id)

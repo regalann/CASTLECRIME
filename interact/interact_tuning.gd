@@ -88,6 +88,7 @@ const FREE_TIME := 1.5           # sn, zindan kapısı bu kadar basılı tutular
 # Sahibin kasası
 const STEAL_TIME := 2.0          # sn, sahibin belindeki anahtar bu kadar basılı tutularak çalınır
 const STEAL_NOISE := 3.0         # yatağın dibinde sayacı 24 doldurur; uykusu hafiflemişse iki, üç katı
+const STEAL_NOISE_AFOOT := 0.45  # gezerken adımlarına karışır: sahip omzunun üstünden bakar ama uyanmaz
 const SAFE_NOISE := 8.0          # ağır kapağın gıcırtısı
 
 # Araba

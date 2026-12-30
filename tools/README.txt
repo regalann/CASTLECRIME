@@ -82,8 +82,8 @@ NOISE AND THE OWNER
 THE SAFE
 - Every castle has a safe high up on a wall, with a heavy stack of gold bars
   inside. You can reach the target without it.
-- The owner keeps the key: next to him in bed, on his belt when he walks.
-  Sneak up and hold E. It jingles, so stay quiet.
+- The owner keeps the key. Hold E to steal it. Beside him in bed it jingles
+  loudly. When he strolls it is on his belt: walk behind him, do not run.
 - Then one of you grows tall under the safe and opens it.
 
 HIDING
