@@ -12,7 +12,7 @@ from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 import shapes
-from shapes import Part, _skin, ball, box, cylinder, loft, slab  # noqa: F401  (modeller buradan alır)
+from shapes import KAYKIT, Part, _skin, ball, box, color_uv, cylinder, loft, slab  # noqa: F401  (modeller buradan alır)
 from treasure_art import art_uv, ramp_uv
 
 HALF = pi / 2
@@ -21,7 +21,8 @@ RAYS = [Vector((cos(a) * r, sin(a) * r, z)) for z, r in ((0.25, 0.97), (0.60, 0.
 
 
 class Piece(Part):
-    """add(): şeritten boyanan parça. draw(): treasure.png'deki resimle kaplanan parça."""
+    """add(): şeritten boyanan parça. draw(): treasure.png'deki resimle kaplanan parça. Rengin adı kk_ ile başlıyorsa parça
+    KayKit dokusundan boyanır: şatonun teması onu taşı, ahşabı ve çimiyle aynı renge çevirir."""
 
     def __init__(self, name, origin=(0, 0, 0), smooth=42, parent=None):
         super().__init__(name, origin, smooth, parent)
@@ -33,7 +34,7 @@ class Piece(Part):
         faces = shape[1]
         if tones and not callable(tones):
             self.sided |= set(range(len(self.faces), len(self.faces) + len(faces)))
-        self._put(shape)
+        self._put(shape, "kaykit" if color in KAYKIT else "treasure")
         for k, f in enumerate(faces):
             self.uvs += [(0.0, 0.0)] * len(f)
             self.tones.append((color, lift, tones if callable(tones) else tones[k] if tones else None, kind))
@@ -85,18 +86,18 @@ class Piece(Part):
         self.kinds += [self.mats.index(other.mats[k]) for k in other.kinds]
         return self
 
-    def _put(self, shape):
+    def _put(self, shape, sheet="treasure"):
         """Şeklin üçüncü öğesi varsa köşe yönleridir: az köşeli boncuk da yuvarlak görünür."""
         verts, faces = shape[:2]
         base = len(self.verts)
         if len(shape) > 2:
             self.normals |= {base + i: n for i, n in enumerate(shape[2])}
-        if "treasure" not in self.mats:
-            self.mats.append("treasure")
+        if sheet not in self.mats:
+            self.mats.append(sheet)
         self.verts += [Vector(v) - self.origin for v in verts]
         self.weights += [{} for _ in verts]
         self.faces += [[base + i for i in f] for f in faces]
-        self.kinds += [self.mats.index("treasure")] * len(faces)
+        self.kinds += [self.mats.index(sheet)] * len(faces)
 
 
 def finish(parts, size=None, floor=True, reach=None):
@@ -164,7 +165,8 @@ def _tone(p, tree, low, high, reach, floor):
             color, lift, own, finish_ = mark
             for j, i in enumerate(f):
                 t = own(points[i], tone[i], ways[i]) + lift if callable(own) else own if own is not None else tone[i] + lift
-                p.uvs[k + j] = ramp_uv(color, min(max(t, 0.03), 0.97), finish_)
+                t = min(max(t, 0.03), 0.97)
+                p.uvs[k + j] = color_uv(color, t) if color in KAYKIT else ramp_uv(color, t, finish_)
         k += len(f)
 
 

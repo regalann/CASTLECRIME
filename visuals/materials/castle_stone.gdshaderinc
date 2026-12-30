@@ -1,5 +1,6 @@
 // Şatonun taş ve ahşap boyası. Modelin kendi renk atlasını okur, taşı ve ahşabı ayrı renklendirir, büyük yüzeylere leke
-// ve diplerine kir ekler. `ROOMS` tanımlıysa duvarın her yüzü baktığı odanın kaplamasını giyer (`room_wall.gdshaderinc`).
+// ve diplerine kir ekler. `ROOMS` tanımlıysa duvarın her yüzü baktığı odanın kaplamasını giyer (`room_wall.gdshaderinc`);
+// `LEAVES` tanımlıysa yeşil yüzler rüzgârda salınır.
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 stone : source_color = vec3(1.0);
@@ -36,6 +37,10 @@ float brightness(vec3 base) {
 	return dot(base, vec3(0.30, 0.55, 0.15));
 }
 
+float grass_share(vec3 base) {
+	return smoothstep(0.04, 0.14, base.g - max(base.r, base.b));
+}
+
 #ifdef ROOMS
 #include "room_wall.gdshaderinc"
 #endif
@@ -53,6 +58,14 @@ void vertex() {
 	facing = step(0.7, abs(NORMAL.z));
 	VERTEX = tuck_bricks(VERTEX, kind, inner_height + lift, brightness(own), wood_share(own));
 #endif
+#ifdef LEAVES
+	// Gövdeyle dallar kıpırdamaz; yaprak yükseldikçe çok, her öbek ayrı zamanda oynar.
+	vec3 spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float loose = grass_share(own) * smoothstep(0.2, 2.6, VERTEX.y);
+	float gust = sin(TIME * 1.1 + spot.x * 0.8 + spot.z * 0.6) * 0.030;
+	VERTEX.x += (gust + sin(TIME * 2.9 + spot.y * 4.0 + spot.z * 5.0) * 0.010) * loose;
+	VERTEX.y += sin(TIME * 2.3 + spot.x * 4.0 + spot.z * 3.0) * 0.012 * loose;
+#endif
 	vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	seen.xyz *= 1.0 + 0.004 * (wood_share(own) + 1.0 - brightness(own)) / max(length(seen.xyz), 0.1);
 	POSITION = PROJECTION_MATRIX * seen;
@@ -63,7 +76,7 @@ void vertex() {
 void fragment() {
 	vec3 base = texture(atlas, UV).rgb;
 	float is_wood = wood_share(base);
-	float is_grass = smoothstep(0.04, 0.14, base.g - max(base.r, base.b));
+	float is_grass = grass_share(base);
 	// Atlasın kızılı büyük yüzeylerde bağırır; ahşap kahverengiye çekilir.
 	float light = brightness(base);
 	vec3 plank = mix(base, vec3(1.34, 0.93, 0.62) * light, 0.55);

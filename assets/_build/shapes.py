@@ -27,7 +27,7 @@ CELL, HEIGHT = 16, 64
 # KayKit dokusundaki renkler: (sütun, satır). Şato parçaları duvarlarla aynı görünsün diye.
 KAYKIT = {
     "kk_stone": (1, 0), "kk_stone_dark": (0, 0), "kk_wood": (4, 0), "kk_wood_light": (2, 0),
-    "kk_black": (3, 0), "kk_grass": (1, 2), "kk_leaf": (6, 1), "kk_earth": (7, 0), "kk_water": (6, 2),
+    "kk_black": (3, 0), "kk_grass": (1, 2), "kk_leaf": (6, 1), "kk_earth": (7, 0), "kk_water": (6, 2), "kk_cream": (0, 3),
 }
 
 

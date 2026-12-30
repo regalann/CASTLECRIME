@@ -4,7 +4,7 @@ Her işlev Part listesi döndürür. İlk parça gövdedir; sonrakiler menteşes
 başlangıç noktasında olan hareketli parçalardır (kapı, kapak).
 """
 import random
-from math import cos, pi, sin
+from math import pi
 from pathlib import Path
 
 import numpy as np
@@ -108,69 +108,6 @@ def floor_grass_large():
     return [p]
 
 
-def _leafy(p, center, size, seed, shade, rings=6, sides=9):
-    """Yüzeyi hafifçe bozulmuş, köşeli yaprak öbeği."""
-    rng = random.Random(seed)
-    verts, faces = ball(size, center, sides, rings)
-    middle = _v(*center)
-    p.add(([middle + (v - middle) * rng.uniform(0.88, 1.10) for v in verts], faces), "kk_grass", shade=shade)
-
-
-def hedge():
-    """2 x 1,2 x 0,6 m budanmış çit; uçları düz, yan yana dizilir."""
-    p = Part("hedge", smooth=8)
-    rng = random.Random(7)
-    section = [(0.28, 0.0), (0.27, 0.35), (0.28, 0.75), (0.24, 1.10), (0.08, 1.165), (-0.08, 1.165), (-0.24, 1.10), (-0.28, 0.75), (-0.27, 0.35), (-0.28, 0.0)]
-    verts, faces, columns, n = [], [], 9, len(section)
-    for i in range(columns):
-        loose = 0 if i in (0, columns - 1) else 1
-        for y, z in section:
-            push = 1 + loose * rng.uniform(-0.09, 0.07)
-            verts.append(_v(-1 + 2 * i / (columns - 1) + loose * rng.uniform(-0.05, 0.05), y * push, z * (1 + loose * rng.uniform(-0.03, 0.03)) if z else 0))
-    for i in range(columns - 1):
-        for k in range(n):
-            a, b = i * n + k, i * n + (k + 1) % n
-            for tri in ((a, b, b + n), (a, b + n, a + n)):
-                faces.append(list(tri))
-    faces += [list(range(n))[::-1], list(range((columns - 1) * n, columns * n))]
-    p.add((verts, faces), "kk_grass", shade=(-0.25, 1.5))
-    return [p]
-
-
-def well():
-    p = Part("well")
-    p.add(lathe([(0.80, 0.01), (0.80, 0.70), (0.62, 0.70), (0.62, 0.10)], 14), "kk_stone")
-    p.add(lathe([(0.86, 0), (0.86, 0.12), (0.80, 0.16)], 14), "kk_stone_dark")
-    for i in range(14):
-        a = 2 * pi * (i + 0.5) / 14
-        p.add(box((0.27, 0.36, 0.14), (cos(a) * 0.72, sin(a) * 0.72, 0.76), 0.02, (0, 0, a - HALF)), "kk_stone", shade=(0.3, 0.85))
-    p.add(cylinder(0.63, 0.01, (0, 0, 0.66), 14), "kk_water", flat=True)
-    for s in (1, -1):
-        p.add(box((0.14, 0.16, 1.95), (s * 0.81, 0, 1.17), 0.015), "kk_wood")
-    p.add(cylinder(0.06, 1.75, (-0.875, 0, 1.72), 8, (0, HALF, 0)), "kk_wood_light")
-    p.add(tube([(0.90, 0, 1.72), (1.02, 0, 1.72), (1.02, 0, 1.52), (1.14, 0, 1.52)], 0.022, 6), "kk_stone_dark")
-    p.add(cylinder(0.014, 0.52, (0, 0, 1.20), 5), "kk_earth")
-    p.add(lathe([(0.10, 0.92), (0.14, 1.18), (0.12, 1.18), (0.09, 0.95)], 10), "kk_wood")
-    p.add(ring(0.128, 0.012, (0, 0, 1.12), 10), "kk_stone_dark")
-    for s in (1, -1):
-        for i in range(3):
-            y, z = 0.17 + 0.27 * i, 2.62 - 0.21 * i
-            p.add(box((2.30, 0.36, 0.05), (0, s * y, z), 0.01, (-s * 0.66, 0, 0)), ("kk_wood", "kk_wood_light")[i % 2])
-    p.add(box((2.36, 0.14, 0.08), (0, 0, 2.75), 0.015), "kk_wood")
-    return [p]
-
-
-def tree():
-    p = Part("tree", smooth=12)
-    p.add(tube([(0, 0, 0), (0.02, 0, 0.35), (-0.03, 0.02, 1.3), (0.04, 0, 2.5)], [0.30, 0.20, 0.165, 0.12], 7), "kk_earth", shade=(-0.3, 3.0))
-    for x, y, z, tx, ty, tz in ((0, 0, 1.55, 0.62, 0.15, 2.35), (0, 0, 1.75, -0.6, -0.2, 2.5)):
-        p.add(tube([(x, y, z), (tx, ty, tz)], [0.09, 0.05], 6), "kk_earth", shade=(-0.3, 3.0))
-    for i, (at, size) in enumerate((((0, 0, 3.35), (1.25, 1.2, 1.05)), ((0.85, 0.2, 2.75), (0.8, 0.8, 0.62)), ((-0.85, -0.3, 2.85), (0.85, 0.8, 0.65)),
-                                    ((0.1, -0.75, 2.8), (0.75, 0.7, 0.58)), ((-0.1, 0.8, 2.9), (0.8, 0.7, 0.62)))):
-        _leafy(p, at, size, i + 1, (1.9, 4.9), 7 if i == 0 else 5, 10 if i == 0 else 8)
-    return [p]
-
-
 def stairs(name, steps):
     """Basamak 20 cm yüksek, 30 cm derin: oyuncu gövdesinin denenmiş ölçüsü. 3 m genişlik, +Z'den -Z'ye çıkar."""
     p = Part(name)
@@ -246,7 +183,6 @@ CATALOG = {
     "structure": {
         "dungeon_cell_door": dungeon_cell_door, "wall_crawl": wall_crawl, "wall_gap": wall_gap,
         "ceiling_wood_large": ceiling_wood_large, "floor_grass_large": floor_grass_large,
-        "hedge": hedge, "well": well, "tree": tree,
         "stairs_2m": lambda: stairs("stairs_2m", 10),
         "stairs_4m": lambda: stairs("stairs_4m", 20),
         "stairs_rail_2m": lambda: stairs_rail("stairs_rail_2m", 10),

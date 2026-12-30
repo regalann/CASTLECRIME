@@ -42,7 +42,7 @@ TURKISH = {
     "wall_doorway_tsplit": "Kapı boşluğu, iki yan duvar kolu", "wall_doorway_sides": "Kapı boşluğu, yan duvarlı",
     "wall_crawl": "Emekleme delikli duvar (1,00 x 1,00 m)", "wall_gap": "Yarıklı duvar (0,50 x 3,00 m)",
     "ceiling_wood_large": "Kirişli ahşap tavan", "floor_grass_large": "Çim zemin", "hedge": "Budanmış çit",
-    "well": "Kuyu", "tree": "Ağaç", "getaway_van": "Kaçış minibüsü, ekip gibi giyinik", "driver_cap": "Şoför kazın kasketi ve göz maskesi",
+    "well": "Kuyu", "tree": "Ağaç, kovuklu", "tree_b": "Ağacın kuş evli eşi", "tree_far": "Uzaktan görünen ağaç (orman, yol kenarı)", "getaway_van": "Kaçış minibüsü, ekip gibi giyinik", "driver_cap": "Şoför kazın kasketi ve göz maskesi",
     # On şato: canlılar
     "goose": "Kaz (iskeletli)", "goose_captain": "Miğferli elebaşı kaz (iskeletli)", "cuckoo": "Guguk kuşu (iskeletli)",
     "parrot": "Papağan (iskeletli)", "penguin": "Penguen (iskeletli)", "ghost": "Utangaç hayalet (iskeletli)",
@@ -61,7 +61,7 @@ TURKISH = {
     "music_box": "Müzik kutusu (8.)", "height_gate": "Boy ölçer kapı (8. ve 10.)", "vent_lever": "Havalandırma ve kolu (9.)",
     "floor_gold_large": "Altın zemin (10.)",
     # On şato: süsler
-    "fence": "Çiftlik çiti, 2 m", "hay_bale": "Saman balyası", "scarecrow": "Şato sahibine benzeyen korkuluk", "trough": "Yalak",
+    "fence": "Çiftlik çiti, 2 m", "fence_b": "Çitin kırığı iple sarılı eşi", "fence_c": "Çitin salyangozlu eşi", "hay_bale": "Saman balyası", "scarecrow": "Şato sahibine benzeyen korkuluk", "trough": "Yalak",
     "clock_face_large": "Kule saati kadranı", "pendulum_great": "Büyük sarkaç", "clockwork_box": "Dişli tezgâhı",
     "gear_large": "Büyük dişli", "gear_medium": "Orta dişli", "gear_small": "Küçük dişli", "candelabra_floor": "Ayaklı şamdan", "easel": "Şövale",
     "cello": "Çello", "music_stand": "Nota sehpası", "timpani": "Timpani", "rowboat": "Kayık", "cannon": "Top", "cannonballs": "Gülle yığını",
@@ -97,7 +97,7 @@ TURKISH = {
     "trophy_alchemist_castle": "Hatıra: kaynayan iksir", "trophy_dragon_castle": "Hatıra: çatlak ejderha yumurtası",
 }
 # KayKit dokusunu kullanan ama projede üretilen modeller
-OWN = {"ceiling_wood_large", "floor_grass_large", "hedge", "well", "tree"}
+OWN = {"ceiling_wood_large", "floor_grass_large", "hedge", "well", "tree", "tree_b", "tree_far"}
 SOURCES = {"dungeon_texture.png": "KayKit Dungeon Remastered", "furniturebits_texture.png": "KayKit Furniture Bits",
            "palette.png": "CASTLECRIME", "cards.png": "CASTLECRIME", "treasure.png": "CASTLECRIME"}
 
