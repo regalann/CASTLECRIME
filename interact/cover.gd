@@ -8,6 +8,8 @@ const MODELS: Dictionary[StringName, String] = {
 	&"portrait": "res://assets/obstacles/portrait_drape.glb",
 	&"parrot": "res://assets/obstacles/parrot_cover.glb",
 }
+## Örtülen şeyin ortasının duvara uzaklığı, m.
+const AWAY: Dictionary[StringName, float] = { &"portrait": 0.0, &"parrot": CreatureTuning.PARROT_CAGE_GAP }
 
 var _cloth: Node3D
 
@@ -17,7 +19,8 @@ func dress(hazard: LevelMarker) -> void:
 	_cloth = (load(MODELS[hazard.tag]) as PackedScene).instantiate()
 	add_child(_cloth)
 	_cloth.global_transform = Transform3D(hazard.global_basis,
-			Vector3(hazard.global_position.x, hazard.global_position.y - hazard.position.y + hazard.floor_y, hazard.global_position.z))
+			Vector3(hazard.global_position.x, hazard.global_position.y - hazard.position.y + hazard.floor_y, hazard.global_position.z)
+			+ hazard.global_basis.z * AWAY[hazard.tag])
 	_cloth.hide()
 
 func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:

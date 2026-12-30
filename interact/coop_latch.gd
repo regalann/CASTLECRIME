@@ -8,8 +8,14 @@ const KNOB := 0.48    # m, topuzun mile uzaklığı
 
 var gate: Door
 var _bar := make_bar()
+var _side := 1.0      # -1: mil topuzun solunda
 
 func _ready() -> void:
+	# Kapının açık kanadı milin içinden geçmesin diye kol kapıdan uzağa uzanır.
+	if gate and marker.to_local(gate.global_position).x > 0.0:
+		_side = -1.0
+		_bar.position.x = -KNOB
+		_bar.scale.x = -1.0
 	add_child(_bar)
 
 ## Kırmızı topuzlu kol; duvara asılı öteki kollar da bunu kullanır.
@@ -39,7 +45,7 @@ func on_state_changed(sudden: bool) -> void:
 		hub.play(&"obstacle/lever", global_position)
 
 func _angle() -> float:
-	return PULLED if state == ON else 0.0
+	return PULLED * _side if state == ON else 0.0
 
 func _process(delta: float) -> void:
 	_bar.rotation.z = move_toward(_bar.rotation.z, _angle(), InteractTuning.DOOR_SPEED * delta)

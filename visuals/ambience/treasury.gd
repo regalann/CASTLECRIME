@@ -16,6 +16,8 @@ const LOW := Vector2(3.50, 0.64)
 ## Kadifenin altına ya da önüne eşya gelirse bu katlardan sığan ilkine toplanır; hiçbiri sığmazsa orada asılmaz.
 const TUCKED: Array[float] = [1.0, 0.8, 0.64, 0.5, 0.36, 0.24]
 const SIGN := Vector3(0.0, 3.33, 0.50)
+const GATE_SIGN := Vector3(0.985, 3.401, 0.50)
+const GATE_SIGN_SIZE := 0.70
 const CROWN_AT := 2.30        # m, tavandan avizenin çemberine
 const SAFE_SWING := 0.25      # m, kasanın kapağı açılırken yanına bu kadar taşar
 
@@ -91,13 +93,25 @@ static func crowns(layout: LevelLayout) -> Array[Transform3D]:
 		out.append(Transform3D(Basis.IDENTITY, Vector3(middle.x, room.floor_y() + room.height - CROWN_AT, middle.y)))
 	return out
 
-## Kapıların öteki odaya bakan yüzünde, kemerin üstü.
+## Kapıların öteki odaya bakan yüzünde, kemerin üstü. Boy kapısının tabelası orayı kaplar; taç onun iki yanına konur.
 static func signs(layout: LevelLayout) -> Array[Transform3D]:
+	var gates := GateFrame.edges(layout)
 	var out: Array[Transform3D] = []
 	for face in CastleWalls.faces(layout):
-		if face.back and face.back.id in ROOMS and layout.edges[face.key] == LevelLayout.Edge.DOOR:
+		if not face.back or face.back.id not in ROOMS or layout.edges[face.key] != LevelLayout.Edge.DOOR:
+			continue
+		if face.key not in gates:
 			out.append(face.at.translated_local(SIGN))
+			continue
+		for side: float in [-1.0, 1.0]:
+			out.append(face.at.translated_local(GATE_SIGN * Vector3(side, 1.0, 1.0)).scaled_local(Vector3.ONE * GATE_SIGN_SIZE))
 	return out
+
+## Kilitli kapının ardı hazine odası mı?
+static func is_behind(castle: Level, door: Node3D) -> bool:
+	var at := castle.to_local(door.global_position)
+	return castle.layout.openings.any(func(o: LevelLayout.Opening) -> bool:
+		return o.lock != &"" and o.b in ROOMS and o.pos.distance_to(at) < 0.5)
 
 ## Kadifelerin yerleri: her duvarın iki köşe arasında kalan boyu eşit bölünür. Eşya yüzünden boş kalan yerin solundaki
 ## kadifenin sağ ucu `ends` dizisine yazılır; oraya ayrıca bir halka ve sarkan uç asılır.

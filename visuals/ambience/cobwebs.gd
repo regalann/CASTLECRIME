@@ -42,6 +42,7 @@ func _scatter(mesh: Mesh, spots: Array, paint: Material, random: RandomNumberGen
 ## İki duvarın tavanda buluştuğu iç köşeler. Dönüşüm (1,0,0) ve (0,0,1)'i duvarlara, (0,-1,0)'ı köşenin aşağısına götürür.
 static func corners(layout: LevelLayout) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
+	var gates := GateFrame.edges(layout)
 	for room in layout.rooms:
 		if room.open_sky or room.id in Treasury.ROOMS:
 			continue
@@ -52,7 +53,7 @@ static func corners(layout: LevelLayout) -> Array[Transform3D]:
 			for side: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)]:
 				var across := Vector4i(top, 1, cell.x + maxi(side.x, 0), cell.y)
 				var along := Vector4i(top, 0, cell.y + maxi(side.y, 0), cell.x)
-				if not (_is_wall(layout, across) and _is_wall(layout, along)):
+				if not (_is_wall(layout, across) and _is_wall(layout, along)) or across in gates or along in gates:
 					continue
 				var middle := Vector3(cell.x + 0.5, 0.0, cell.y + 0.5) * LevelLayout.CELL
 				var way := Vector3(side.x, 0.0, side.y)

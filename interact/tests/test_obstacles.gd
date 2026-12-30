@@ -65,6 +65,7 @@ func test_coop_latch_shuts_the_geese_in() -> void:
 	var gate := latch.gate
 	check("kümesin kapısı bulunamadı", gate != null)
 	equal("kapı açık başlar", gate.state, Door.OPEN)
+	check("kol, kapının açık kanadının içinden geçiyor", absf(gate.to_local(latch._bar.global_position).x) > gate.opening.x * 0.5 + CoopLatch.KNOB)
 	check("sürgünün altında yer var", await _below(latch))
 	var o := latch.offer(me)
 	equal("normal boy yetişmez", o.blocker, InteractOffer.TOO_HIGH)

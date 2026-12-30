@@ -84,6 +84,9 @@ func test_cloth_blinds_the_portrait_and_quiets_the_parrot() -> void:
 		var cover: Interactable = _switch(&"parrot") if row[1] == &"parrot" else stage.interaction.thing(StringName("cover:%d" % hazard.id))
 		cover.perform(1)
 		equal("%s örtülü" % row[1], _first(row[1]).state, row[2])
+		if row[1] == &"parrot":
+			var gap := _first(&"parrot").global_position - (cover as Cover)._cloth.global_position
+			check("örtü kafesin tam üstünde: %s" % gap, Vector2(gap.x, gap.z).length() < 0.01)
 		cover.perform(1)
 		equal("%s açık" % row[1], _first(row[1]).state, row[3])
 		for node: Node in [creatures, me, friend]:
