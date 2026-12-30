@@ -27,6 +27,8 @@ const NOISES: Dictionary[StringName, StringName] = {
 }
 ## Aynı kaydı başka biri de kullanıyorsa ayırt edilsin diye perdesi.
 const PITCH: Dictionary[StringName, float] = { &"guest": 1.22, &"kittens": 1.7 }
+## Ötekilerden gür çıkan: [düzeyine eklenen (dB), duyulduğu uzaklık (m), yakındaki tavanı (dB)].
+const LOUD: Dictionary[StringName, Array] = { &"guest": [6.0, 100.0, 8.0] }
 ## Hangi şatoda olursa olsun gelebilenler (core/night_rules.gd).
 const NIGHT_VISITORS: Array[StringName] = [&"guest", &"kittens"]
 ## Art arda gürültü çıkaran engelin sesi en az bu aralıkla çalar (sn). Penguen sürüsü yürürken yarım saniyede bir
@@ -148,7 +150,8 @@ func _on_noise_made(at: Vector3, _loudness: float, kind: EventBus.NoiseKind, pee
 	_quiet[tag] = NOISE_GAP.get(tag, 0.0)
 	# Öksüren oyuncu boyuna göre ince veya kalın öksürür.
 	var body := GameAudio.find_player(get_tree(), peer_id) if tag == &"fog" else null
-	_sfx.play(NOISES[tag], at, 0.0, HeightRules.voice_pitch(body.height) if body else PITCH.get(tag, 1.0))
+	var loud: Array = LOUD.get(tag, [0.0, 0.0, AudioRules.NEAR_CEILING_DB])
+	_sfx.play(NOISES[tag], at, loud[0], HeightRules.voice_pitch(body.height) if body else PITCH.get(tag, 1.0), loud[1], loud[2])
 
 ## Gürültüyü çıkaran engel. Oyuncunun kimliğiyle gelen, siste öksürendir. Ötekilerde önce tam orada duran
 ## aranır: başka bir engelin geniş alanı da aynı yeri kaplıyor olabilir.
