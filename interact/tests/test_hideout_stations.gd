@@ -137,6 +137,7 @@ func test_rack_fills_the_van() -> void:
 	equal("öteki öne kayar", [hub.thing(&"packed:0").tag, hub.thing(&"packed:1").tag], [&"corn", &""])
 
 func test_hats_from_the_rack() -> void:
+	Net.transport = EnetTransport.new(NetTestLink.free_port())
 	Net.host("Host")
 	await _open()
 	equal("kendi şapkası önerilmez", [Net.players[1].hat, stage.offer_for(me, &"hats:1")], [0, null])
@@ -147,6 +148,7 @@ func test_hats_from_the_rack() -> void:
 	check("askı eksilmez", (hub.thing(&"hats:3") as Node3D).is_visible_in_tree())
 	equal("eskisi yine takılır", await _look(&"hats:1"), [&"hats:1", InteractOffer.WEAR, 0, &""])
 	Net.leave()
+	Net.transport = EnetTransport.new()
 
 func test_drivers_door_leaves() -> void:
 	await _open()
