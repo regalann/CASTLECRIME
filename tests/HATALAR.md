@@ -58,7 +58,7 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 52 | `test` | düzeltildi (PR 260) | Beş oyunculu deneme, bağıranı bütün şatonun duymasını bekliyordu. Bağırma 45 m gider; büyüyen şatolarda en uzak köşeler 49-67 m. Deneme artık yalnızca o kadar yakındakilere bakar, `--nights` ile yeni gecenin sayısını da kalıntı sanmaz. | `tests/trial.sh 1 --players=5 --rejoin --nights=2 --talk`, birkaç kez |
 | 53 | `gorseller` | düzeltildi (PR 263) | 7. şatoda ikinci kattaki pencerenin önündeki baykuş avludan bakınca havada duruyor, gövdesinin kesik ucu görünüyor. `NightLife.eyes` arkasında oda olmayan pencereyi dışarısı sanıyor; onun dışı alt kattaki avlunun üstü. Öteki dokuz şatoda ve öteki 72 bakanda yok. | 7. şatoda avlunun (26.5, 4.5) noktasından yukarı bakmak |
 | 54 | `gorseller` | düzeltildi (PR 263) | 4. şatoda çalının üstündeki yarasa sinince kulağının ucu ve ayağı çalının yanından çıkıyor. | 4. şatonun avlusunda (35.2, 15.6) yakınındaki çalıya 6 m'den bakmak |
-| 55 | `gorseller` | açık | 10. şatoda kamyonetin kasası ve tavanı dolunca sığmayan eşya sonsuz uzağa gidiyor (`VanHaul._place`, `_roof.lay` `Vector3.INF` döndürünce): eşya görünmez, tavanın ipleri kaybolur, her karede hata basılır. Para sayılır, oyun sürer. | Bütün ganimeti rastgele sırayla koymak: 2.000 sıranın 381'inde, en erken 20. eşyada. Öteki dokuz şatoda 400 sırada hiç yok |
+| 55 | `gorseller` | düzeltildi (PR 264) | 10. şatoda kamyonetin kasası ve tavanı dolunca sığmayan eşya sonsuz uzağa gidiyor (`VanHaul._place`, `_roof.lay` `Vector3.INF` döndürünce): eşya görünmez, tavanın ipleri kaybolur, her karede hata basılır. Para sayılır, oyun sürer. | Bütün ganimeti rastgele sırayla koymak: 2.000 sıranın 381'inde, en erken 20. eşyada. Öteki dokuz şatoda 400 sırada hiç yok |
 
 ## Elle yapılan denemeler
 
@@ -142,5 +142,6 @@ Durum: açık, düzeltildi, istenen davranış. Düzeltilen satır silinmez, dur
 | 30 Aralık | PR 258 + 259 | `2 3 5 6 7 8 9 10 --players=5 --talk --rejoin --time=45` | 0 bozuk |
 | 30 Aralık | PR 261 | Bütün testler; `10 --players=5 --talk --rejoin --time=60`; 1., 4. ve 10. şatoda 118 bakışta ay gölgesinin eski ve yeni hâli; altı şatoda gece canlılarının resmi | 1.118 test, 0 bozuk; gölge aynı, çizim ortalama 526'dan 493'e indi; 53 ve 54 görüldü |
 | 30 Aralık | PR 263 | Bütün testler; `10 4 --players=5 --talk --rejoin --time=60`; 41 eşyaya elde (kendi gözünden ve arkadaşından) ve kamyonette, 4. şatonun yarasasına resimle bakmak | 0 bozuk. `test_campaign` ve `test_campaign_five` öteki testlerin yanında 420 sn'ye sığmadı, yalnız başına geçti (163 ve 244 sn; ilki 263'süz de 163 sn). 55 görüldü |
+| 30 Aralık | PR 264 | Bütün testler; `10 --players=5 --rejoin --time=60`; 10. şatonun ganimeti 2.000, ötekilerinki 400'er rastgele sırayla kamyonete; 45 eşyayla dolu kamyonete asıl oyunda resimle bakmak | 1.119 test, 0 bozuk; kaybolan eşya 0, yığın en çok 5,2 m |
 
 Denenmeyenler: gerçek mikrofon, iki ayrı bilgisayar, gerçek bir ev modemi, gerçek Steam, gerçek ekran kartı.
