@@ -399,6 +399,37 @@ func test_the_van_holds_everything_a_castle_has() -> void:
 			laid.append(box)
 		haul.free()
 
+## Eşyalar her gece başka sırayla gelir. Kasa ve tavan dolunca da hiçbiri kaybolmaz: 10. şatoda altın sandık açıkta kalıyordu.
+func test_the_van_takes_loot_in_any_order() -> void:
+	const ORDERS := 30
+	var random := _random(5)
+	for day in range(1, Castles.count() + 1):
+		var sizes: Array[Vector3] = []
+		for p in _layout(day).points:
+			if p.kind == LevelMarker.Kind.LOOT:
+				var model := ItemCatalog.make_model(p.tag, false)
+				sizes.append(ItemCatalog.bounds(model).size)
+				model.free()
+		var lost := 0
+		var highest := 0.0
+		for order in ORDERS if day == Castles.count() else 3:
+			var haul := VanHaul.new()
+			add_child(haul)
+			for i in range(sizes.size() - 1, 0, -1):
+				var other := random.randi_range(0, i)
+				var size := sizes[i]
+				sizes[i] = sizes[other]
+				sizes[other] = size
+			for size in sizes:
+				if not (haul.call(&"_place", size) as Transform3D).is_finite():
+					lost += 1
+			for x: float in [-0.7, 0.0, 0.7]:
+				for z: float in [-2.2, -1.0, 0.2]:
+					highest = maxf(highest, haul.roof_load(Vector2(x, z)))
+			haul.free()
+		equal("%d. şatoda kamyonete sığmayan" % day, lost, 0)
+		check("%d. şatoda tavandaki yük çok yüksek: %.1f m" % [day, highest], highest < 6.0)
+
 func test_the_van_opens_up_and_sinks_under_its_load() -> void:
 	var van := _van()
 	_live(van, VanBody.OPENS_AFTER * 0.5)
