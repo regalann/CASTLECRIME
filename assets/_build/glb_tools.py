@@ -30,6 +30,17 @@ def share_textures(doc: dict) -> None:
         image.pop("bufferView", None)
         image.pop("mimeType", None)
         image["uri"] = f"../textures/{image['name']}.png"
+    for material in doc.get("materials", []):
+        if material["name"] == "treasure":  # cilası ve ışığı da dokudandır (treasure_art.py)
+            surface = material["pbrMetallicRoughness"]
+            surface |= {"metallicFactor": 1, "roughnessFactor": 1, "metallicRoughnessTexture": {"index": _texture(doc, "treasure_finish")}}
+            material |= {"emissiveFactor": [1, 1, 1], "emissiveTexture": {"index": _texture(doc, "treasure_glow")}}
+
+
+def _texture(doc: dict, name: str) -> int:
+    doc["images"].append({"name": name, "uri": f"../textures/{name}.png"})
+    doc["textures"].append({**doc["textures"][0], "source": len(doc["images"]) - 1})
+    return len(doc["textures"]) - 1
 
 
 def scale(doc: dict, blob: bytes, factor: float) -> bytes:

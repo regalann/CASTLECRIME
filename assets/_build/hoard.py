@@ -111,7 +111,7 @@ def _heap(p):
         p.add((rim, faces[:-1]), "gold", lift=rng.uniform(0.0, 0.12))  # üstünü resim kapatır
         face = turned([(r * 0.80, 0.0130), (0, 0.0132)], 10)
         verts, where = placed(face, at, tuple(turn))[0], [(0.5 + v.x / r * 0.60, 0.5 + v.y / r * 0.60) for v in face[0]]
-        p.draw((verts, [f for f in face[1] if len(f) == 3]), "coin", lambda v, f: where[min(range(len(verts)), key=lambda i: (verts[i] - v).length)], "gilt")
+        p.draw((verts, [f for f in face[1] if len(f) == 3]), "coin", lambda v, f: where[min(range(len(verts)), key=lambda i: (verts[i] - v).length)])
 
     count = 64
     for k in range(count):  # ayçiçeği dizilişi: her yere eşit dağılır, köşelere kadar açılır

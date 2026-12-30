@@ -263,7 +263,7 @@ def tray_silver():
 
     p.add(turned([(0.150, 0.0), (0.172, 0.001), (0.196, 0.016), (0.207, 0.0225), (0.206, 0.0265), (0.194, 0.0235), (0.170, 0.0085), (0.160, 0.0070), (0.150, 0.0078)], n, squash=flat, wave=ripple), "silver")
     floor = turned([(0.1605, 0.0060), (0.1590, 0.0088), (0, 0.0088)], n, squash=flat)
-    p.draw(floor, "tray", lambda v, f: (0.5 + v.x / 0.322, 0.5 + v.y / 0.232), "gilt")
+    p.draw(floor, "tray", lambda v, f: (0.5 + v.x / 0.322, 0.5 + v.y / 0.232))
     p.add(joined([orb(0.0068, (cos(a) * r, sin(a) * r * 0.72, 0.0258), 5, 3) for a, r in ((2 * pi * i / 40, 0.2035 * (1 + 0.022 * cos(10 * 2 * pi * i / 40))) for i in range(40))]), "silver", lift=0.12)
     p.add(ring(0.163, 0.0028, (0, 0, 0.0092), n, tube_sides=5, squash=flat), "gold", lift=0.05)
     for s in (1, -1):
@@ -283,7 +283,7 @@ def hand_mirror():
 
     p.add(turned([(0.060, 0.000), (0.076, 0.002), (0.0795, 0.009), (0.077, 0.016), (0.068, 0.020), (0.0625, 0.0165), (0.060, 0.013)], 48, (0, y, 0), wave=scallop), "gold")
     p.add(placed(beads(0.0672, 0.0046, 26, 0.0), (0, y, 0.0192)), "gold", lift=0.14)
-    p.draw(turned([(0.0632, 0.012), (0.0622, 0.0158), (0, 0.0168)], 30, (0, y, 0)), "mirror", lambda v, f: (0.5 + v.x / 0.127, 0.5 + (v.y - y) / 0.127), "glaze")
+    p.draw(turned([(0.0632, 0.012), (0.0622, 0.0158), (0, 0.0168)], 30, (0, y, 0)), "mirror", lambda v, f: (0.5 + v.x / 0.127, 0.5 + (v.y - y) / 0.127))
     for a, color in ((HALF, "ruby"), (0.0, "sapphire"), (pi, "sapphire")):
         cabochon(p, color, 0.0070, (cos(a) * 0.0730, y + sin(a) * 0.0730, 0.0165))
     for s in (1, -1):
@@ -351,7 +351,7 @@ def globe():
     prof = [(sin(pi * i / rows) * r, -cos(pi * i / rows) * r) for i in range(rows + 1)]
     prof[0], prof[-1] = (0, -r), (0, r)
     ball_ = turned(prof, sides)
-    p.wrap(ball_, "globe", -1, 1, sides, "matte")
+    p.wrap(ball_, "globe", -1, 1, sides)
     k = len(p.uvs) - sum(len(f) for f in ball_[1])
     for face in ball_[1]:  # enlemi yükseklik değil açı belirler
         for i in face:
@@ -381,7 +381,7 @@ def _dial(p, at, r, hour=-0.72, minute=0.52):
     """Yüzü -Y'ye bakan saat kadranı: resimli yüz, pirinç çember, mavi ibreler."""
     x, y, z = at
     face = turned([(r, 0), (r, 0.006), (0, 0.007)], 32, at, (HALF, 0, 0))
-    p.draw(face, "clock", lambda v, f: (0.5 + (v.x - x) / (2 * r) * 0.98, 0.5 + (v.z - z) / (2 * r) * 0.98), "glaze")
+    p.draw(face, "clock", lambda v, f: (0.5 + (v.x - x) / (2 * r) * 0.98, 0.5 + (v.z - z) / (2 * r) * 0.98))
     p.add(band([(r * 0.95, 0), (r * 1.16, 0.0), (r * 1.18, r * 0.07), (r * 1.10, r * 0.15), (r * 1.02, r * 0.15), (r * 0.96, r * 0.08)], 28, at, (HALF, 0, 0)), "gold")
     for turn, long, wide, out in ((hour, 0.50, 0.105, 0.010), (minute, 0.76, 0.080, 0.0125)):
         hand = [(-wide * 0.22, -0.12), (wide * 0.22, -0.12), (wide * 0.22, long * 0.45), (wide * 0.62, long * 0.62), (wide * 0.30, long * 0.76), (0, long), (-wide * 0.30, long * 0.76), (-wide * 0.62, long * 0.62), (-wide * 0.22, long * 0.45)]

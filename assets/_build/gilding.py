@@ -1,7 +1,8 @@
 """Ganimetin yapı takımı: süslü şekiller ve kendiliğinden eskiyen boya.
 
 `Piece`, `Part` gibi kullanılır ama rengi treasure.png'deki zengin şeritlerden alır. Her köşenin şeritteki yeri modelin
-bütününe bakılarak bulunur: kuytular koyu, dışa çıkan kenarlar parlak olur; ayrı bir gölge dokusu gerekmez.
+bütününe bakılarak bulunur: kuytular koyu, dışa çıkan kenarlar parlak olur; ayrı bir gölge dokusu gerekmez. Yaldız, sır,
+kumaş, taş ve alev (treasure_art.FINISHES) aynı malzemenin ayrı şeritleridir: hepsi bir arada tek çizimdir.
 """
 from math import atan2, cos, pi, sin
 
@@ -24,34 +25,34 @@ class Piece(Part):
 
     def __init__(self, name, origin=(0, 0, 0), smooth=42, parent=None):
         super().__init__(name, origin, smooth, parent)
-        self.tones = []  # yüz başına (renk, kaydırma, yüz tonları ya da None); resimli yüzde None
+        self.tones = []  # yüz başına (renk, kaydırma, yüz tonları ya da None, cila); resimli yüzde None
 
     def add(self, shape, color, kind="gilt", lift=0.0, tones=None):
         """lift: parçanın tümü ne kadar açık (+) ya da koyu (-). tones: yüz başına sabit ton (taşların yüzeyleri)."""
         faces = shape[1]
         if tones:
             self.sided |= set(range(len(self.faces), len(self.faces) + len(faces)))
-        self._put(shape, kind)
+        self._put(shape)
         for k, f in enumerate(faces):
             self.uvs += [(0.0, 0.0)] * len(f)
-            self.tones.append((color, lift, tones[k] if tones else None))
+            self.tones.append((color, lift, tones[k] if tones else None, kind))
         return self
 
-    def draw(self, shape, art, place, kind="matte"):
-        """place(köşe, yüz) -> resimdeki (x, y)."""
+    def draw(self, shape, art, place):
+        """place(köşe, yüz) -> resimdeki (x, y). Cilası resmin kendisindedir (treasure_art.COATS)."""
         verts, faces = shape[:2]
-        self._put(shape, kind)
+        self._put(shape)
         for f in faces:
             self.uvs += [art_uv(art, *place(verts[i], f)) for i in f]
             self.tones.append(None)
         return self
 
-    def wrap(self, shape, art, low, high, sides, kind="glaze", turns=1, back=0):
+    def wrap(self, shape, art, low, high, sides, turns=1, back=0):
         """Resmi Z çevresine sarar; low ve high resmin alt ve üst kenarının yüksekliğidir. Resmin ek yeri bir köşe sırasına
         gelsin diye `sides`, `turns` katı olmalıdır; back ek yerini o kadar köşe kaydırır."""
         start = -turns * (0.5 + back) / sides
         verts, faces = shape[:2]
-        self._put(shape, kind)
+        self._put(shape)
         for f in faces:
             around = [atan2(verts[i].y, verts[i].x) / (2 * pi) for i in f]
             first = next((a for i, a in zip(f, around) if abs(verts[i].x) + abs(verts[i].y) > 1e-6), 0.0)
@@ -83,18 +84,18 @@ class Piece(Part):
         self.kinds += [self.mats.index(other.mats[k]) for k in other.kinds]
         return self
 
-    def _put(self, shape, kind):
+    def _put(self, shape):
         """Şeklin üçüncü öğesi varsa köşe yönleridir: az köşeli boncuk da yuvarlak görünür."""
         verts, faces = shape[:2]
         base = len(self.verts)
         if len(shape) > 2:
             self.normals |= {base + i: n for i, n in enumerate(shape[2])}
-        if kind not in self.mats:
-            self.mats.append(kind)
+        if "treasure" not in self.mats:
+            self.mats.append("treasure")
         self.verts += [Vector(v) - self.origin for v in verts]
         self.weights += [{} for _ in verts]
         self.faces += [[base + i for i in f] for f in faces]
-        self.kinds += [self.mats.index(kind)] * len(faces)
+        self.kinds += [self.mats.index("treasure")] * len(faces)
 
 
 def finish(parts, size=None, floor=True, reach=None):
@@ -158,9 +159,9 @@ def _tone(p, tree, low, high, reach, floor):
     k = 0
     for f, mark in zip(p.faces, p.tones):
         if mark is not None:
-            color, lift, own = mark
+            color, lift, own, finish_ = mark
             for j, i in enumerate(f):
-                p.uvs[k + j] = ramp_uv(color, min(max(own if own is not None else tone[i] + lift, 0.03), 0.97))
+                p.uvs[k + j] = ramp_uv(color, min(max(own if own is not None else tone[i] + lift, 0.03), 0.97), finish_)
         k += len(f)
 
 
