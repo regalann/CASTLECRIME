@@ -32,6 +32,9 @@ const POCKETS := 5
 const HANDS := POCKETS           # büyük eşyanın yeri, ceplerden sonraki sıra
 
 const VIEW_SIZE := 0.3           # m, kendi elindeki küçük eşya ekranda en çok bu kadar
+const PALM_WIDTH := 0.34         # m, avucunda duran eşya başkasına en çok bu kadar geniş görünür
+const VIEW_LONG := 0.52          # m, ince uzun olan (asa, kılıç) en çok bu kadar
+const VIEW_AREA := 0.05          # m2, onun ekranda kapladığı en büyük yer
 
 # Bırakma ve fırlatma
 const PUT_DOWN_DEPTH := 3.0      # m, usulca bırakılan eşya ayağın bu kadar altındaki yüzeye de konur
