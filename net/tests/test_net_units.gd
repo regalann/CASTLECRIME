@@ -52,6 +52,16 @@ func test_names() -> void:
 	var long: String = unique_name.call("x".repeat(40), ["x".repeat(16)], 1)
 	check("uzun ad kısalır", long.length() == NetConfig.MAX_NAME_LENGTH and long.ends_with(" 2"))
 
+## Numaraları aynı olan iki arkadaştan sonra gelen, öncekini odadan çıkarır.
+func test_games_opened_at_the_same_moment_differ() -> void:
+	var numbers: Array[int] = []
+	for i in 2:
+		seed(7)
+		var game: Node = Net.get_script().new()
+		numbers.append(game._window)
+		game.free()
+	check("aynı anda açılan iki oyunun numarası ayrı", numbers[0] != numbers[1])
+
 func test_addresses() -> void:
 	for bad: String in ["", "  ", "127.0.0.1:abc", "127.0.0.1:99999", ":24565"]:
 		check("geçersiz adres: '%s'" % bad, EnetTransport.new().create_client(bad) == null)

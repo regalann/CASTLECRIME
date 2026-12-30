@@ -33,7 +33,9 @@ var _link: NetTransport  # bu oturumun yolu
 var _closed_peer: MultiplayerPeer
 var _my_name := ""
 var _address := ""
-var _window := randi()                      # bu oyun penceresinin numarası, yalnızca host'a gönderilir
+## Bu oyun penceresinin numarası, yalnızca host'a gönderilir. randi() olmaz: Godot onu açılış saatinden başlatır, yakın
+## anlarda açılan iki oyun aynı numarayı alabilir ve host ikinciyi birincinin yeniden bağlanması sanıp onu çıkarır.
+var _window := Crypto.new().generate_random_bytes(8).decode_s64(0)
 var _admitted: Dictionary[int, Array] = {}  # kabul edilmiş, bağlantısı tamamlanmamış: id -> [ad, kimlik]
 var _seats: Dictionary[String, int] = {}    # host: kimlik -> o kişinin son peer_id'si
 var _hats: Dictionary[int, int] = {}        # host: peer_id -> askıdan seçtiği şapka; çıkana da saklanır
