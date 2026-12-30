@@ -415,5 +415,5 @@
 | `upgrade_felt_soles` | Keçe tabanlar | 0,37 x 0,18 x 0,33 | 1280 |  |  |
 | `upgrade_snow_chain` | Kar zinciri | 0,35 x 0,35 x 0,16 | 6074 |  |  |
 | `upgrade_tool_rack` | Alet sepeti | 0,45 x 0,26 x 0,20 | 1322 |  |  |
-| `van_shelf` | Kamyonetin alet rafı | 1,71 x 0,22 x 0,28 | 456 |  |  |
+| `van_shelf` | Kamyonetin alet rafı | 1,65 x 0,22 x 0,28 | 456 |  |  |
 | `workbench` | Atölye tezgâhı | 2,20 x 2,00 x 0,88 | 5244 | 9 |  |

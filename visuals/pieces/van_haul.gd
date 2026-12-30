@@ -25,7 +25,9 @@ const RETRY := 1.0          # sn
 const TRIES := 20
 const STRAP := 0.07         # m, ipin eni
 ## İpin yandan tavana dönerken değdiği yerler, kamyonetin yuvarlak köşesi (x, y).
-const EAVE: Array[Vector2] = [Vector2(1.0, 1.96), Vector2(1.0, 2.11), Vector2(0.982, 2.19), Vector2(0.932, 2.258), Vector2(0.870, 2.300)]
+const EAVE: Array[Vector2] = [Vector2(1.0, 2.10), Vector2(0.982, 2.19), Vector2(0.932, 2.258), Vector2(0.870, 2.300)]
+const WALL := 0.976         # m, yan duvarın dış yüzü; ipin kancası oradadır
+const HOOK := Color("7d8496")
 const COIN_VALUE := 25      # eşyanın bu kadarlık değerine bir para fışkırır
 const COINS_MAX := 24
 
@@ -342,6 +344,10 @@ func _tie_down() -> void:
 			var along := Vector3(way.x, way.y, 0.0).normalized()
 			pen.place = Transform3D(Basis(along, Vector3.BACK.cross(along), Vector3.BACK), Vector3(line[i].x, line[i].y, z))
 			pen.strip(Vector2.ZERO, Vector2(way.length(), 0.0), STRAP, 0.0, 0.02, LowPoly.ROPE)
+		for side: float in [-1.0, 1.0]:   # iki ucundaki kancalar
+			pen.place = Transform3D(Basis(Vector3.BACK * -side, Vector3.UP, Vector3.RIGHT * side), Vector3(side * WALL, EAVE[0].y, z))
+			pen.box(Rect2(-0.055, -0.035, 0.11, 0.05), 0.0, 0.034, HOOK)
+			pen.box(Rect2(-0.022, -0.085, 0.044, 0.05), 0.0, 0.026, HOOK)
 	_straps.mesh = pen.commit()
 
 ## Soldan sağa giden noktaların üstüne gerilen ip.
