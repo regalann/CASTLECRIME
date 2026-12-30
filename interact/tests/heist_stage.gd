@@ -247,16 +247,13 @@ func grab(body: PlayerBody, i: GameItem) -> StringName:
 	await steps(2)
 	return o.blocker
 
-## Sağ bileği ile elindeki küçük eşyanın ona bakan yüzü arası, tutulan yükseklikte. Eşya görünmüyorsa ya da kolu
-## onu tutmuyorsa sonsuz.
+## Küçük eşyanın tutulacak yeri ile elin tutan yeri arası. Eşya görünmüyorsa ya da kolu onu tutmuyorsa sonsuz.
 func hand_gap(peer_id: int) -> float:
 	var i := interaction.items.active_item(peer_id)
 	var view := interaction.items.view_of(peer_id)
 	if i == null or view == null or not i.visible or not view.clips.is_playing(&"hold"):
 		return INF
-	var hand := view.global_transform * view.rig.at[HumanRig.R_HAND]
-	var held := i.global_transform * Vector3(0.0, minf(i.size.y * 0.5, ThiefView.GRIP), 0.0)
-	return hand.distance_to(held) - i.size.z * 0.5
+	return view.gripping_at().distance_to(i.global_transform * i.grip().at.origin)
 
 func hold_check(body: PlayerBody) -> Array:
 	return interaction.items.all_held(body.peer_id)

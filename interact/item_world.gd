@@ -408,7 +408,7 @@ func _process(_delta: float) -> void:
 		i.global_transform = _hand_of(body, i)
 		var view := view_of(i.holder) if i.visible else null
 		if view:
-			i.global_transform = view.hold_item(i.size, i.slot == InteractTuning.HANDS, i.global_transform)
+			i.global_transform = view.hold_item(i.size, i.slot == InteractTuning.HANDS, i.global_transform, i.grip())
 
 func _follow_snatcher(i: GameItem) -> void:
 	for node in get_tree().get_nodes_in_group(&"obstacles"):
@@ -427,9 +427,9 @@ func _hand_of(body: PlayerBody, i: GameItem) -> Transform3D:
 	var big := i.slot == InteractTuning.HANDS
 	var view := view_of(body.peer_id)
 	var near := view.view_scale() if view else 1.0
-	i.shrink_to(InteractTuning.VIEW_SIZE * near if camera and not big else 0.0)
+	i.shrink_to(0.0 if big else i.view_length() * near if camera else i.worn_length(view.girth if view else 1.0))
 	if camera and not big:
-		return camera.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.36, -0.42, -0.62) * near)
+		return camera.global_transform * i.grip().seen(near)
 	var turn := Basis(Vector3.UP, body.rotation.y)
 	var front := InteractRules.radius_of(body) + 0.12
 	if camera:

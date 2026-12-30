@@ -150,13 +150,14 @@ func test_twerk_keeps_hands_on_knees() -> void:
 
 func test_small_item_moves_emote_to_other_hand() -> void:
 	var view: ThiefView = await _thief(1.85)
+	var grip := HandGrip.new(HandGrip.Kind.FIST, Transform3D.IDENTITY, 0.015)
 	for i in 30:
-		view.hold_item(Vector3.ONE * 0.15, false, Transform3D.IDENTITY)
+		view.hold_item(Vector3.ONE * 0.15, false, Transform3D.IDENTITY, grip)
 		view.animate(1.0 / 60.0)
 	var held := view.rig.at[HumanRig.R_HAND]
 	_start(view, &"middle_finger")
 	for i in 72:
-		view.hold_item(Vector3.ONE * 0.15, false, Transform3D.IDENTITY)
+		view.hold_item(Vector3.ONE * 0.15, false, Transform3D.IDENTITY, grip)
 		view.animate(1.0 / 60.0)
 	check("sol elin orta parmağı dik", _reach(view, "Left", "Middle") > 0.21 and _reach(view, "Left", "Index") < 0.16)
 	check("sağ el eşyayı bırakmadı", view.rig.at[HumanRig.R_HAND].distance_to(held) < 0.12)

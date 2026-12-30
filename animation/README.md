@@ -56,7 +56,7 @@ Hırsızın her elinde beş parmak, her parmakta iki kemik vardır (`finger_rig.
 
 | Kim | Çağrı |
 |---|---|
-| etkileşim | `ThiefView.hold_item(ölçü, büyük_mü, görünen_yer)`: eşya eldeyken her karede; eşyanın duracağı yeri verir, çağrı kesilince kollar iner. Küçük eşya sağ elde, büyük eşya kucakta durur. `take_from(yeri, tutma_noktası)`: eşya alınınca bir kez; el uzanır, eşya el varana kadar yerinde görünür, sonra elle gelir. `reach_to(nokta)`: kapı, kol gibi şeylere sağ eliyle uzanır (0,55 sn, en uzak anı 0,27 sn). `let_go(&"put")` / `let_go(&"throw")`: koyar, fırlatır; elinden düşende çağrılmaz. `view_scale()`: kendi gözünden, eşyanın kameraya uzaklığı ve boyu bununla çarpılır ki cücenin eli yetişsin. `hide_in(HideSpot)`: saklanan gövde yerine konunca, her makinede; o yerin duruşuna geçer. Yatağın altında yüzüstü yatar, bakınırken yalnızca başı döner, şapkası gizlenir |
+| etkileşim | `ThiefView.hold_item(ölçü, büyük_mü, görünen_yer, tutuş)`: eşya eldeyken her karede; eşyanın duracağı yeri verir, çağrı kesilince kollar iner. Küçük eşya sağ elde, büyük eşya kucakta durur. `tutuş` bir `HandGrip`: saplı eşya yumruğun içinden geçer, ötekiler avucun üstünde durur ya da kenarından sıkışır; kendi gözünden yeri `HandGrip.seen` verir. `take_from(yeri, tutma_noktası)`: eşya alınınca bir kez; el uzanır, eşya el varana kadar yerinde görünür, sonra elle gelir. `reach_to(nokta)`: kapı, kol gibi şeylere sağ eliyle uzanır (0,55 sn, en uzak anı 0,27 sn). `let_go(&"put")` / `let_go(&"throw")`: koyar, fırlatır; elinden düşende çağrılmaz. `view_scale()`: kendi gözünden, eşyanın kameraya uzaklığı ve boyu bununla çarpılır ki cücenin eli yetişsin. `hide_in(HideSpot)`: saklanan gövde yerine konunca, her makinede; o yerin duruşuna geçer. Yatağın altında yüzüstü yatar, bakınırken yalnızca başı döner, şapkası gizlenir |
 | yapay zekâ | `OwnerView`: `look_at_point`, `peek(tür)` (ilk saniye kulpu tutar, sonra açar), `catch_player(gövde)`, `struck()`, `slammed()`, `dazed(saniye)` (yere oturur, başı döner; süre dolduğunda ayaktadır, bu sırada gövdesi yerinde durmalı); `WAKE_TIME`, `LIE_DOWN_TIME`, `PEEK_TIME`. `CatView`: `look_at_point`, `pounce()`, `WAKE_TIME` |
 | ses | `foot_down(ayak, konum)`: ayağın gerçekten yere değdiği an. Adım sesi bununla çalınırsa görüntüyle tam denk gelir. Gürültü sayacı buna bağlı değildir, `PlayerBody.stepped` ile sürer. |
 
@@ -92,6 +92,7 @@ Hepsi durumunu üstündeki gövdenin `state` (int) alanından her karede okur; a
 | `cat_view.gd` | Dört ayaklı |
 | `human_clips.gd`, `cat_clips.gd` | Kısa hareketler, duruş anahtarları olarak. Yeni hareket: bir fonksiyon ekle, adıyla çağır |
 | `emotes.gd`, `emote_clips.gd` | Emote'ların adları ve duruşları |
+| `hand_grip.gd` | Sağ elin küçük eşyayı tutuşu: avuçta, yumrukta, dik, kenarından, parmak ucunda. Parmaklar sapın kalınlığına göre kapanır |
 | `seat_pose.gd`, `card_fan.gd` | Kâğıt masasında oturma ve eldeki kâğıtlar |
 | `stepper.gd`, `stride_rules.gd` | Ayakların yere basması, adım uzunluğu ve sıklığı |
 | `pose_rig.gd`, `human_rig.gd`, `finger_rig.gd`, `quad_rig.gd` | Duruştan kemiklere |

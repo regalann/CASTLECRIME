@@ -73,6 +73,7 @@ Bu listedeki her sayı ve "bir yere bir kişi", "kapalı başlar" gibi seçimler
 | `door.gd`, `cell_door.gd`, `jail.gd` | Kapılar ve zindan |
 | `obstacles.gd` | Kolları, saatleri ve gıcırdayan zemini seviye noktalarından kurar |
 | `high_switch.gd`, `coop_latch.gd`, `cover.gd` | Yüksek kol ve türleri |
+| `item_grips.gd` | Hangi eşya neresinden tutulur. Saplı bir model yeniden çizilince buradaki yer ve yarıçap da yenilenir; `test_hands` ikisini karşılaştırır |
 | `held_switch.gd`, `cuckoo.gd`, `music_crank.gd` | Basılı tutuldukça çalışan kollar |
 | `timed_switch.gd`, `chandelier_switch.gd`, `vent_lever.gd` | Süreli kollar |
 | `locked_door.gd`, `voice_door.gd`, `height_gate.gd` | Elle açılmayan kapılar |

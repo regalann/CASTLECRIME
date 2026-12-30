@@ -37,6 +37,7 @@ var thrower := 0
 var thrown_from := Vector3.ZERO
 
 var _model: Node3D
+var _grip: HandGrip
 var _box := CollisionShape3D.new()
 var _net := NetItemBody.new()
 
@@ -55,6 +56,7 @@ func setup(id: int, from: LevelMarker) -> void:
 	mass = ItemCatalog.mass(tag, large)
 	_show_model(ItemCatalog.make_model(tag, large))
 	size = ItemCatalog.bounds(_model).size.max(Vector3.ONE * 0.06)
+	_grip = ItemGrips.of(tag, size)
 	_box.shape = BoxShape3D.new()
 	_box.shape.size = size
 	_box.position.y = size.y * 0.5
@@ -122,6 +124,21 @@ func _half_height() -> float:
 func shrink_to(longest: float) -> void:
 	var now := size[size.max_axis_index()]
 	_model.scale = Vector3.ONE * (minf(longest / now, 1.0) if longest > 0.0 else 1.0)
+
+## Kendi elinde ekranda en çok bu kadar uzun durur. İnce uzun eşya ekranı kapatmaz, daha uzun kalabilir.
+func view_length() -> float:
+	var longest := size[size.max_axis_index()]
+	var across := maxf(size.x, size.z) if size.max_axis_index() == Vector3.AXIS_Y else maxf(size.y, minf(size.x, size.z))
+	return clampf(sqrt(InteractTuning.VIEW_AREA * longest / across), InteractTuning.VIEW_SIZE, InteractTuning.VIEW_LONG)
+
+## Başkasının gözünden, elde en çok bu kadar uzun durur: avuca sığmayan yığın havada kalmasın diye küçülür.
+func worn_length(girth: float) -> float:
+	var wide := maxf(size.x, size.z)
+	return size[size.max_axis_index()] * minf(InteractTuning.PALM_WIDTH * maxf(girth, 1.0) / wide, 1.0) if _grip.kind == ItemGrips.PALM else 0.0
+
+## Elin tutacağı yer, eşyanın o an göründüğü büyüklükte.
+func grip() -> HandGrip:
+	return _grip.scaled(_model.scale.x)
 
 func half_width() -> float:
 	return maxf(size.x, size.z) * 0.5
