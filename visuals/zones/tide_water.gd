@@ -30,6 +30,10 @@ func setup(zone: AABB, theme: CastleTheme) -> void:
 func covers(point: Vector3) -> bool:
 	return visible and point.y < global_position.y and _zone.has_point(Vector3(point.x, _zone.get_center().y, point.z))
 
+## Yerden yüksekliği (m).
+func height() -> float:
+	return smoothstep(0.0, 1.0, level) * CastleTuning.TIDE_DEPTH
+
 static func paint(theme: CastleTheme) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("water.gdshader")
@@ -40,4 +44,4 @@ static func paint(theme: CastleTheme) -> ShaderMaterial:
 func _process(delta: float) -> void:
 	level = move_toward(level, 1.0 if rising else 0.0, delta / RISE_TIME)
 	visible = level > 0.0
-	global_position.y = _floor_y + smoothstep(0.0, 1.0, level) * CastleTuning.TIDE_DEPTH
+	global_position.y = _floor_y + height()

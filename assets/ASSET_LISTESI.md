@@ -310,13 +310,13 @@
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
 | `driver_cap` | Şoför kazın kasketi ve göz maskesi | 0,23 x 0,21 x 0,28 | 1098 |  |  |
-| `getaway_van` | Kaçış minibüsü, ekip gibi giyinik | 2,34 x 2,30 x 4,84 | 23958 | 18 | `van_door_left`, `van_door_right`, `van_lid_left`, `van_lid_right`, `van_wheel_front_left`, `van_wheel_front_right`, `van_wheel_rear_left`, `van_wheel_rear_right` |
+| `getaway_van` | Kaçış minibüsü, ekip gibi giyinik | 2,34 x 2,30 x 4,84 | 24072 | 18 | `van_door_left`, `van_door_right`, `van_lid_left`, `van_lid_right`, `van_wheel_front_left`, `van_wheel_front_right`, `van_wheel_rear_left`, `van_wheel_rear_right` |
 
 ## On şatonun engel düzenekleri (`obstacles/`)
 
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
-| `bell_great` | Büyük çan (3.) | 3,18 x 3,67 x 1,94 | 2388 | 9 | `bell`, `clapper` |
+| `bell_great` | Büyük çan (3.) | 3,17 x 3,41 x 1,93 | 15618 | 9 | `bell`, `clapper` |
 | `cuckoo_clock` | Guguklu saat (3. ve 8.) | 1,74 x 3,21 x 0,71 | 19522 | 1 | `bird_spring`, `hour_hand`, `minute_hand`, `pendulum`, `shutter` |
 | `floor_creaky` | Gıcırdayan zemin, 2 x 2 m (2. ve 3.) | 2,00 x 0,17 x 2,00 | 3508 | 1 | `plank_1`, `plank_2`, `plank_3`, `plank_4` |
 | `floor_gold_large` | Altın zemin (10.) | 4,00 x 0,19 x 4,00 | 7564 | 1 |  |
@@ -333,13 +333,13 @@
 | `parrot_cover` | Kafesin üstüne atılmış örtü | 1,24 x 1,40 x 1,27 | 6508 |  |  |
 | `portrait_drape` | Tablonun üstüne asılmış örtü | 1,73 x 2,04 x 0,33 | 2768 |  |  |
 | `portrait_watcher` | Gözleri oynayan tablo (4. ve 9.) | 1,47 x 1,95 x 0,28 | 8718 | 1 | `eye_left`, `eye_right`, `mouth` |
-| `tide_gauge` | Su cetveli (6.) | 0,64 x 2,80 x 0,23 | 1366 | 1 | `marker` |
+| `tide_gauge` | Su cetveli (6.) | 0,79 x 2,72 x 0,21 | 9470 | 1 | `marker` |
 | `vent_lever` | Havalandırma ve kolu (9.) | 1,24 x 3,26 x 0,45 | 14400 | 4 | `fan`, `lever` |
 | `voice_door_high` | İnce ses isteyen kapı (5. ve 10.) | 4,00 x 4,00 x 1,00 | 25013 | 7 | `eye_left`, `eye_right`, `lid_left`, `lid_right`, `mouth`, `voice_door_leaf` |
 | `voice_door_low` | Kalın ses isteyen kapı (5. ve 10.) | 4,00 x 4,00 x 1,00 | 20854 | 7 | `eye_left`, `eye_right`, `lid_left`, `lid_right`, `mouth`, `voice_door_leaf` |
 | `voice_door_pirate` | Korsan sesli kapı (6.) | 4,00 x 4,00 x 1,01 | 29577 | 7 | `eye_left`, `lid_left`, `mouth`, `voice_door_leaf` |
 | `wall_safe` | Duvar kasası (bütün şatolar) | 0,86 x 0,94 x 0,57 | 6058 | 5 | `safe_dial`, `safe_door` |
-| `wind_face` | Rüzgâr üfleyen yüz (7.) | 2,64 x 2,72 x 0,96 | 1766 | 1 | `cheeks` |
+| `wind_face` | Rüzgârı üfleyen bulut (7.) | 2,53 x 1,30 x 0,90 | 7114 |  | `cheeks`, `mouth` |
 
 ## Şatolara özgü süsler (`decor/`)
 

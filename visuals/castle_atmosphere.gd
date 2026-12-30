@@ -225,6 +225,7 @@ func _let_live(castle: Level, puddles: Puddles) -> void:
 	shafts.global_transform = castle.global_transform
 	shafts.setup(castle.layout, air.moon, castle.global_basis)
 	var pieces := LivingPieces.new()
+	pieces.zones = zones
 	_dressing.add_child(pieces)
 	pieces.setup(castle, lights)
 	var mirrors := Mirrors.new()
