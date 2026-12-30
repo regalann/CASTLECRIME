@@ -38,7 +38,7 @@ def gramophone():
     # Plak
     p.add(turned([(0.186, 0), (0.190, 0.004), (0.190, 0.014), (0.184, 0.018), (0.150, 0.018)], 28, (0, -0.030, 0.254)), "gold")
     at = Vector((0, -0.030, 0.272))
-    p.draw(turned([(0.180, 0), (0.180, 0.0055), (0, 0.0060)], 28, at), "record", lambda v, f: (0.5 + (v.x - at.x) / 0.361, 0.5 + (v.y - at.y) / 0.361), "glaze")
+    p.draw(turned([(0.180, 0), (0.180, 0.0055), (0, 0.0060)], 28, at), "record", lambda v, f: (0.5 + (v.x - at.x) / 0.361, 0.5 + (v.y - at.y) / 0.361))
     p.add(turned([(0.007, 0), (0.007, 0.012), (0, 0.016)], 8, at + Vector((0, 0, 0.005))), "gold", lift=0.1)
     # Boruyu taşıyan kol ve iğne kolu
     p.add(turned([(0.052, 0), (0.054, 0.008), (0.040, 0.016), (0.032, 0.030), (0.036, 0.038), (0.028, 0.046)], 16, (0, 0.200, 0.254)), "gold")
@@ -352,7 +352,7 @@ def coin_face(p, at, rot=(0, 0, 0), r=0.090, tall=0.060, sides=16, face=True, li
         verts, faces = placed(disc, at, rot)
         flat = {i: (0.5 + v.x / (1.48 * r) * 0.98, 0.5 + v.y / (1.48 * r) * 0.98) for i, v in enumerate(disc[0])}
         faces = [f for f in faces if len(f) == 3]
-        p.draw((verts, faces), "coin", lambda v, f: flat[min(range(len(verts)), key=lambda i: (verts[i] - v).length)], "gilt")
+        p.draw((verts, faces), "coin", lambda v, f: flat[min(range(len(verts)), key=lambda i: (verts[i] - v).length)])
 
 
 def coin():
@@ -432,7 +432,7 @@ def jewelry_box():
     # Kadife tepsi, düğmeli
     pad = turned([(0.080, 0), (0.080, 0.006), (0.074, 0.010), (0, 0.0105)], 4, (0, 0, 0.1040))
     pad = ([Vector((v.x * 1.78, v.y * 1.16, v.z)) for v in pad[0]], pad[1])
-    p.draw(pad, "satin", lambda v, f: (0.5 + v.x / 0.30, 0.5 + v.y / 0.20), "matte")
+    p.draw(pad, "satin", lambda v, f: (0.5 + v.x / 0.30, 0.5 + v.y / 0.20))
     tilt = (-0.28, 0, 0)
     p.add(placed(box((0.232, 0.020, 0.146), (0, 0, 0), 0.007), (0, 0.105, 0.176), tilt), "blue_dark", "matte", lift=0.12)
     p.add(placed(moulding(0.236, 0.150, [(0, -0.008), (0, 0.008), (0.005, 0.012), (0.013, 0.014), (0.018, 0.010), (0.018, -0.008)]), (0, 0.0843, 0.1039), tilt), "gold")
@@ -440,7 +440,7 @@ def jewelry_box():
     glass = ([v.copy() for v in glass[0]], glass[1])
     own = {k: v.copy() for k, v in enumerate(glass[0])}
     lay = placed(glass, (0, 0.0955, 0.1787), tilt)
-    p.draw(lay, "mirror", lambda v, f: (0.5 + v.x / 0.206, 0.5 + own[min(own, key=lambda i: (lay[0][i] - v).length)].z / 0.120), "glaze")
+    p.draw(lay, "mirror", lambda v, f: (0.5 + v.x / 0.206, 0.5 + own[min(own, key=lambda i: (lay[0][i] - v).length)].z / 0.120))
     # İçindekiler: inci dizisi, yüzük, taş, broş, taşan zincir
     for k in range(13):
         a = pi * (0.05 + 0.150 * k)

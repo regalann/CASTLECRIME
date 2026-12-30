@@ -52,7 +52,7 @@ Boyla ilgili düzeneklerin başlangıç noktası **yerdedir**: y = 0'a koyunca t
 | 3, 8 | `cuckoo_clock` | Arkası duvara. `shutter`: `rotation.x` = -1,7 açık. `bird_spring`: `scale.z` 1 içeride, 3 dışarıda. `cuckoo` kuşu y = 2,385, z = 0,06 + 0,30 x ölçek. `pendulum`: `rotation.z` |
 | 4, 9 | `portrait_watcher` | Arkası duvara, gözler 1,75 m'de. `eye_left` / `eye_right`: x ±0,05, y ±0,02 kayar. `mouth`: y -0,06 açık. Örtülünce aynı yere `portrait_drape` |
 | 4 | `chandelier`, `candelabra_floor` | `flames` gizlenince söner |
-| 5, 7 | `glass_case`, `glass_case_ice` | Eşya y = 0,98 tablasına. Kırılınca `glass` silinir, aynı yere `glass_broken` konur |
+| 5, 7 | `glass_case`, `glass_case_ice` | Eşya y = 1,00 tablasına. Kaidesi `furniture/pedestal` ile aynıdır, oyunda kaide seviyeden gelir. `glass_frame`: tepsi ve çerçeve, hep yerindedir. Kırılınca `glass` silinir, aynı yere `glass_broken` konur |
 | 5, 10 | `voice_door_low`, `voice_door_high` | `wall_doorway` ile aynı duvar. `voice_door_leaf`: `rotation.y` = -1,6 açık. `mouth`: y -0,15 ağzı açık. `eye_*` kayar |
 | 6 | `voice_door_pirate` | Aynısı; tek gözlü |
 | 5 | `gong_stand` | `gong`: `rotation.x` |
@@ -127,8 +127,8 @@ python assets/_build/make_catalog.py
 
 İki parçanın yüzleri aynı düzleme gelmesin, arada en az 3 mm kalsın; yoksa iki renk ekranda kırpışır. `tests/test_flicker.gd` bütün modellerde bunu denetler.
 
-Betikler: `props.py` ortak eşyalar, `characters.py` insanlar, `creatures.py` hayalet, asker ve sandık, `cats.py` kediler, `birds.py` kuşlar, `dragon.py` ejderha, `mouse.py` fare, `pelt.py` hayvan derisi, `castle_*.py` şatoların düzenekleri ve süsleri, `loot.py`, `treasure.py` ve `hoard.py` ganimetler, `gilding.py` onların işçiliği (altın kaplama, taş, boncuk, çıta), `entry_items.py` kapı açan eşyalar, `colliders.py` çarpışma. Üs: `hideout.py` duraklar, `mill.py` değirmen, `game_corner.py` dart ve kart masası, `trophies.py` hatıralar.
+Betikler: `props.py` ortak eşyalar, `characters.py` insanlar, `creatures.py` hayalet, asker ve sandık, `cats.py` kediler, `birds.py` kuşlar, `dragon.py` ejderha, `mouse.py` fare, `pelt.py` hayvan derisi, `castle_*.py` şatoların düzenekleri ve süsleri, `hideaways.py` saklanma yerleri, `gallery.py` vitrinler, gong ve gözleri oynayan tablo, `loot.py`, `treasure.py` ve `hoard.py` ganimetler, `gilding.py` hepsinin işçiliği (altın kaplama, oyma, taş, boncuk, çıta), `entry_items.py` kapı açan eşyalar, `colliders.py` çarpışma. Üs: `hideout.py` duraklar, `mill.py` değirmen, `game_corner.py` dart ve kart masası, `trophies.py` hatıralar.
 
-`treasure_art.py` ganimetin dokusunu (`textures/treasure.png`) boyar: altta altın, gümüş, taş ve kumaş tonları, üstte tablolar, küre, porselen, saat yüzü. Rengi değiştirmek için doku yeter, model yeniden üretilmez. Ganimetin ölçüsü `SIZE` tablosundadır, model her zaman tam o ölçüye getirilir: raflar ve çarpışma kutusu ona göredir, rastgele değiştirme.
+`treasure_art.py` ganimetin dokusunu (`textures/treasure.png`) boyar: altta altın, gümüş, taş ve kumaş tonları, üstte tablolar, küre, porselen, saat yüzü. Yanındaki `treasure_finish.png` parlaklığı, `treasure_glow.png` taşların ve alevin kendi ışığını taşır; böylece altını, sırı, kumaşı ve taşı olan bir model tek malzemedir ve tek seferde çizilir. Rengi değiştirmek için doku yeter, model yeniden üretilmez. Ganimetin ölçüsü `SIZE` tablosundadır, model her zaman tam o ölçüye getirilir: raflar ve çarpışma kutusu ona göredir, rastgele değiştirme.
 
 `cards.py` iskambil kâğıtlarının dokusunu çizer. Resimli kâğıtlardaki yüzler oyunun kendi modelleridir; onlar değişince elle çalıştırılır.

@@ -1,15 +1,20 @@
-"""Ganimetin ortak dokusu: textures/treasure.png.
+"""Ganimetin ortak boyası: textures/treasure.png (renk), treasure_finish.png (parlaklık) ve treasure_glow.png (kendi ışığı).
 
 Altta 32 zengin renk şeridi vardır: kuytuda koyu ve sıcak, ortada rengin kendisi, kenarda parlak. Hangi köşenin şeridin
-neresine düştüğünü gilding.py hesaplar. Üstte elle boyanmış gibi duran resimler durur: tablolar, dünya haritası, porselen.
+neresine düştüğünü gilding.py hesaplar. Şeritler her cila için bir kez, alt alta durur: yaldız, sır, kumaş, taş ve alev aynı
+malzemedir, model tek seferde çizilir. Üstte elle boyanmış gibi duran resimler durur: tablolar, dünya haritası, porselen.
 """
 from math import cos, pi, sin
 from pathlib import Path
 
 import numpy as np
 
-SIZE = 1024
+SIZE = 1024  # dokunun eni
 STRIP, TALL = 32, 256  # bir renk şeridinin eni ve boyu
+TOP = 768  # resimlerin yeri, dokunun üstünde
+# Cila: (pürüz, metal, kendi ışığı). Şerit sıraları üstten alta bu düzendedir.
+FINISHES = {"gilt": (0.30, 0.28, 0.0), "glaze": (0.14, 0.0, 0.0), "matte": (0.72, 0.0, 0.0), "jewel": (0.06, 0.0, 0.25), "flame": (0.90, 0.0, 1.0)}
+HIGH = TOP + TALL * len(FINISHES)  # dokunun boyu
 
 # Koyudan açığa beş durak; ortadaki rengin kendisidir.
 RAMPS = {
@@ -41,15 +46,21 @@ PLACES = {
 }
 
 
-def ramp_uv(color, t):
-    """Rengin şeridindeki yer; t 0 kuytu, 0.5 rengin kendisi, 1 parlak kenar."""
-    return (NAMES.index(color) + 0.5) / len(NAMES), (6 + (TALL - 12) * min(max(t, 0.0), 1.0)) / SIZE
+# Resmin cilası
+COATS = {"globe": "matte", "porcelain": "glaze", "landscape": "matte", "portrait": "matte", "cat": "matte", "clock": "glaze", "peacock": "glaze",
+         "island": "matte", "tray": "gilt", "record": "glaze", "mirror": "glaze", "coin": "gilt", "satin": "matte"}
+
+
+def ramp_uv(color, t, finish):
+    """Rengin o ciladaki şeridinde yer; t 0 kuytu, 0.5 rengin kendisi, 1 parlak kenar."""
+    foot = TALL * (len(FINISHES) - 1 - list(FINISHES).index(finish))
+    return (NAMES.index(color) + 0.5) / len(NAMES), (foot + 6 + (TALL - 12) * min(max(t, 0.0), 1.0)) / HIGH
 
 
 def art_uv(name, x, y):
     """Resmin içindeki yer; x soldan sağa, y aşağıdan yukarı, 0-1."""
     left, top, w, h = PLACES[name]
-    return (left + 1.5 + x * (w - 3)) / SIZE, 1 - (top + 1.5 + (1 - y) * (h - 3)) / SIZE
+    return (left + 1.5 + x * (w - 3)) / SIZE, 1 - (top + 1.5 + (1 - y) * (h - 3)) / HIGH
 
 
 def rgb(value):
@@ -647,18 +658,31 @@ def satin():
     return c.done()
 
 
-def write(path):
+def write(folder):
     from PIL import Image
-    sheet = Image.new("RGB", (SIZE, SIZE), "#808080")
+    sheet = Image.new("RGB", (SIZE, HIGH), "#808080")
     t = np.linspace(1, 0, TALL)
     strip = np.zeros((TALL, SIZE, 3))
     for i, stops in enumerate(RAMPS.values()):
         strip[:, i * STRIP:(i + 1) * STRIP] = spread(stops, t)[:, None]
-    sheet.paste(Image.fromarray((strip * 255).astype(np.uint8)), (0, SIZE - TALL))
+    # Cila ile ışık yarım çözünürlüktedir: içlerinde ayrıntı yoktur
+    finish = np.zeros((HIGH // 2, SIZE // 2, 3))
+    glow = np.zeros((HIGH // 2, SIZE // 2, 3))
+    finish[:] = (1.0, 0.72, 0.0)
+    for k, (rough, metal, light) in enumerate(FINISHES.values()):
+        top = TOP + k * TALL
+        sheet.paste(Image.fromarray((strip * 255).astype(np.uint8)), (0, top))
+        finish[top // 2:(top + TALL) // 2] = (1.0, rough, metal)
+        lit = np.where(strip <= 0.04045, strip / 12.92, ((strip + 0.055) / 1.055) ** 2.4)[::2, ::2] * light
+        glow[top // 2:(top + TALL) // 2] = np.where(lit <= 0.0031308, lit * 12.92, 1.055 * np.maximum(lit, 1e-9) ** (1 / 2.4) - 0.055)
     for name, (left, top, w, h) in PLACES.items():
         sheet.paste(globals()[name](), (left, top))
-    sheet.save(path, optimize=True)
+        rough, metal, _ = FINISHES[COATS[name]]
+        finish[top // 2:(top + h) // 2, left // 2:(left + w) // 2] = (1.0, rough, metal)
+    sheet.save(folder / "treasure.png", optimize=True)
+    for name, data in (("treasure_finish", finish), ("treasure_glow", glow)):
+        Image.fromarray((data * 255 + 0.5).astype(np.uint8)).save(folder / f"{name}.png", optimize=True)
 
 
 if __name__ == "__main__":
-    write(str(Path(__file__).resolve().parent.parent / "textures" / "treasure.png"))
+    write(Path(__file__).resolve().parent.parent / "textures")

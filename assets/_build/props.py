@@ -1,4 +1,4 @@
-"""Saklanma yerleri, mobilya ve etkileşim eşyaları.
+"""Mobilya ve etkileşim eşyaları.
 
 Her işlev Part listesi döndürür. İlk parça gövdedir; sonrakiler menteşesi kendi
 başlangıç noktasında olan hareketli parçalardır (kapı, kapak).
@@ -15,125 +15,6 @@ from shapes import Part, ball, bmesh, box, cylinder, lathe, ring, slab, tube
 ASSETS = Path(__file__).resolve().parent.parent
 
 HALF = pi / 2
-
-
-# --- Saklanma yerleri. İç ölçüler core/tuning ve tasarımdaki en büyük boylara göredir ---
-
-def hide_wardrobe():
-    """İçi 1,02 x 0,72 x 2,05 m."""
-    p = Part("hide_wardrobe")
-    p.add(box((1.20, 0.84, 0.10), (0, 0, 0.05), 0.02), "wood_dark")
-    for s in (1, -1):
-        p.add(box((0.07, 0.78, 2.07), (s * 0.545, 0, 1.125), 0.012), "wood")
-        p.add(cylinder(0.045, 2.06, (s * 0.555, -0.375, 0.10), 8), "wood_dark")
-    p.add(box((1.10, 0.045, 2.07), (0, 0.3625, 1.125), 0.01), "wood_dark")
-    p.add(box((1.26, 0.88, 0.10), (0, 0, 2.21), 0.025), "wood_dark")
-    p.add(slab([(-0.55, 2.26), (0.55, 2.26), (0.40, 2.34), (0.12, 2.36), (0, 2.46), (-0.12, 2.36), (-0.40, 2.34)], 0.08, (0, -0.36, 0)), "wood")
-    p.add(ball((0.05, 0.03, 0.05), (0, -0.40, 2.36), 8, 6), "gold", "metal")
-    p.add(cylinder(0.014, 1.04, (-0.52, 0.05, 2.09), 6, (0, HALF, 0)), "iron", "metal")
-    parts = [p]
-    for s, side in ((1, "right"), (-1, "left")):  # bakana göre sağ kapak +X'tedir
-        d = Part(f"wardrobe_door_{side}", (s * 0.505, -0.385, 0.10))
-        for x in (0.035, 0.473):
-            d.add(box((0.06, 0.04, 2.03), (s * x, -0.385, 1.125), 0.008), "wood")
-        for z, h in ((0.19, 0.16), (1.12, 0.05), (2.08, 0.12)):
-            d.add(box((0.40, 0.036, h), (s * 0.254, -0.385, z), 0.008), "wood")
-        # Panjur: içerideki aralıklardan dışarıyı görür. Aralıkların ortası HideSpot.GAP'tedir.
-        for i in range(17):
-            if i != 8:  # orta kayıt
-                d.add(box((0.39, 0.05, 0.014), (s * 0.254, -0.385, 0.32 + 0.10 * i), 0, (0.5, 0, 0)), "wood_light")
-        d.add(ball(0.026, (s * 0.035, -0.42, 1.12), 8, 5), "gold", "metal")
-        parts.append(d)
-    return parts
-
-
-def hide_chest():
-    """Çömelmiş 1,30 m'lik oyuncu sığar: içi 1,24 x 0,72 x 0,72 m."""
-    p = Part("hide_chest")
-    w, d, h = 1.36, 0.84, 0.74
-    p.add(box((w - 0.02, d - 0.02, 0.055), (0, 0, 0.0325), 0.01), "wood_dark")
-    for s in (1, -1):
-        p.add(box((w, 0.06, h), (0, s * (d / 2 - 0.03), h / 2), 0.012), "wood")
-        p.add(box((0.06, d, h), (s * (w / 2 - 0.03), 0, h / 2), 0.012), "wood")
-        for t in (1, -1):
-            p.add(box((0.11, 0.11, h + 0.01), (s * (w / 2 - 0.035), t * (d / 2 - 0.035), h / 2), 0.02), "iron", "metal")
-        p.add(ring(0.09, 0.016, (s * (w / 2 + 0.02), 0, 0.42), 10, (0, HALF, 0), 6), "iron", "metal")
-    lid = Part("chest_lid", (0, d / 2 - 0.01, h))
-    n = 8
-    arc = [(cos(pi * i / n) * d / 2, sin(pi * i / n) * 0.26) for i in range(n + 1)]
-    inner = [(x * 0.86, z * 0.80) for x, z in arc]
-    outline = arc + inner[::-1]
-    lid.add(slab(outline, w, (0, 0, h + 0.004), (0, 0, HALF)), "wood")
-    end = [(x * 0.97, 0.006 + z * 0.96) for x, z in arc]  # kapağın iki ucunu kapatır, kabuğun 1 cm içindedir
-    for x in (-w / 2 + 0.04, w / 2 - 0.04):
-        lid.add(slab(end, 0.06, (x, 0, h + 0.004), (0, 0, HALF)), "wood_dark")
-    for x in (-0.45, 0, 0.45):
-        band = [(a * 1.03, z * 1.05) for a, z in arc] + arc[::-1]
-        lid.add(slab(band, 0.10, (x, 0, h + 0.004), (0, 0, HALF)), "iron", "metal")
-    lid.add(box((0.16, 0.05, 0.18), (0, -d / 2 - 0.02, h - 0.02), 0.012), "gold", "metal")
-    lid.add(box((0.03, 0.02, 0.06), (0, -d / 2 - 0.046, h - 0.03), 0), "black")
-    return [p, lid]
-
-
-def hide_bed():
-    """Altında 0,62 m boşluk olan cibinlikli yatak."""
-    p = Part("hide_bed")
-    w, l = 1.9, 2.3
-    for s in (1, -1):
-        for t in (1, -1):
-            p.add(lathe([(0.075, 0), (0.075, 0.5), (0.09, 0.62), (0.09, 0.86), (0.05, 0.95), (0.045, 2.3)], 8,
-                        (s * w / 2, t * l / 2, 0)), "wood_dark")
-        p.add(box((0.08, l, 0.20), (s * w / 2, 0, 0.74), 0.015), "wood")
-        p.add(box((w, 0.08, 0.20), (0, s * l / 2, 0.74), 0.015), "wood")
-    p.add(box((w - 0.06, l - 0.06, 0.06), (0, 0, 0.66), 0.01), "wood_dark")
-    p.add(box((w - 0.08, l - 0.08, 0.26), (0, 0, 0.85), 0.07), "white")
-    p.add(box((w - 0.02, l * 0.66, 0.20), (0, -l * 0.15, 0.91), 0.06), "red")
-    p.add(box((w - 0.01, 0.30, 0.22), (0, l * 0.13, 0.91), 0.06), "cream")
-    for s in (1, -1):
-        p.add(box((0.75, 0.45, 0.18), (s * 0.43, 0.83, 1.04), 0.07, (0.25, 0, 0)), "cream")
-    p.add(slab([(-w / 2, 0.75), (w / 2, 0.75), (w / 2, 1.45), (0.5, 1.6), (0, 1.75), (-0.5, 1.6), (-w / 2, 1.45)], 0.07, (0, l / 2, 0)), "wood")
-    p.add(box((w + 0.22, l + 0.22, 0.09), (0, 0, 2.33), 0.02), "wood_dark")
-    for s in (1, -1):  # saçaklar
-        for i in range(7):
-            x = -w / 2 + w * (i + 0.5) / 7
-            p.add(slab([(-0.135, 0), (0.135, 0), (0.135, -0.13), (0, -0.21), (-0.135, -0.13)], 0.02, (x, s * (l / 2 + 0.07), 2.30)), ("red", "red_dark")[i % 2])
-        for i in range(8):
-            y = -l / 2 + l * (i + 0.5) / 8
-            p.add(slab([(-0.143, 0), (0.143, 0), (0.143, -0.13), (0, -0.21), (-0.143, -0.13)], 0.02, (s * (w / 2 + 0.07), y, 2.30), (0, 0, HALF)), ("red", "red_dark")[i % 2])
-        p.add(tube([(s * (w / 2 - 0.02), l / 2 - 0.12, 2.28), (s * (w / 2), l / 2 - 0.14, 1.6), (s * (w / 2 + 0.02), l / 2 - 0.12, 1.25),
-                    (s * w / 2, l / 2 - 0.13, 0.95)], [0.15, 0.10, 0.05, 0.11], 8, 0.7), "red")
-    return [p]
-
-
-def hide_curtain():
-    """3,2 m kornişli perde. Alt kenarı yerden 14 cm yukarıda, ayaklar görünür."""
-    rail = Part("hide_curtain")
-    rail.add(cylinder(0.028, 2.5, (-1.25, 0, 3.2), 8, (0, HALF, 0)), "gold", "metal")
-    for s in (1, -1):
-        rail.add(ball(0.06, (s * 1.27, 0, 3.2), 8, 6), "gold", "metal")
-        rail.add(box((0.05, 0.34, 0.05), (s * 1.18, 0.15, 3.2), 0.01), "iron", "metal")
-    parts = [rail]
-    for s, side in ((1, "right"), (-1, "left")):
-        c = Part(f"curtain_{side}", (s * 1.17, 0, 3.2))
-        n, front, back = 25, [], []
-        for i in range(n):
-            x = s * (0.01 + 1.16 * i / (n - 1))
-            y = 0.065 * sin(i * 2 * pi / 4 + 0.4)
-            front.append((x, y - 0.012))
-            back.append((x, y + 0.012))
-        loop = front + back[::-1]
-        for z0, z1, color in ((0.14, 0.30, "gold_dark"), (0.30, 3.14, "red_dark")):
-            m = len(loop)
-            verts = [_v(x, y, z0) for x, y in loop] + [_v(x, y, z1) for x, y in loop]
-            faces = [[i, (i + 1) % m, (i + 1) % m + m, i + m] for i in range(m)]
-            for i in range(n - 1):
-                faces.append([i, m - 1 - i, m - 2 - i, i + 1])
-                faces.append([i + m, i + 1 + m, 2 * m - 2 - i, 2 * m - 1 - i])
-            c.add((verts, faces), color)
-        for i in range(6):
-            c.add(ring(0.045, 0.009, (s * (0.08 + 0.2 * i), 0, 3.18), 10, (0, HALF, 0), 5), "gold", "metal")
-        parts.append(c)
-    return parts
 
 
 def _v(x, y, z):
@@ -165,15 +46,6 @@ def bookcase_tall():
             hh = 0.28 + 0.03 * (k * 5 % 4)
             p.add(box((t, 0.25, hh), (x + t / 2, 0.0, z + hh / 2), 0.006), colors[k * 3 % 7])
             x += t + 0.003
-    return [p]
-
-
-def pedestal():
-    p = Part("pedestal")
-    p.add(box((0.55, 0.55, 0.12), (0, 0, 0.06), 0.02), "stone_dark")
-    p.add(box((0.40, 0.40, 0.80), (0, 0, 0.50), 0.02), "stone")
-    p.add(box((0.52, 0.52, 0.10), (0, 0, 0.95), 0.02), "stone_dark")
-    p.add(box((0.24, 0.02, 0.10), (0, -0.205, 0.72), 0.005), "gold", "metal")
     return [p]
 
 
@@ -599,12 +471,8 @@ def getaway_van():
 
 
 CATALOG = {
-    "hide_spots": {
-        "hide_wardrobe": hide_wardrobe, "hide_chest": hide_chest, "hide_bed": hide_bed,
-        "hide_curtain": hide_curtain,
-    },
     "furniture": {
-        "bookcase_tall": bookcase_tall, "pedestal": pedestal, "fireplace": fireplace,
+        "bookcase_tall": bookcase_tall, "fireplace": fireplace,
         "kitchen_counter": kitchen_counter, "kitchen_stove": kitchen_stove, "armor_stand": armor_stand,
     },
     "structure": {

@@ -113,17 +113,20 @@ func _shared_area(all: Triangles, a: int, b: int) -> Vector4:
 	var at := origin + right * middle.x + up * middle.y
 	return Vector4(at.x, at.y, at.z, absf(area))
 
+## Renk ve cila farkının toplamı: yaldızla kumaş aynı renkte olsa da ışıkta ayrı görünür.
 func _color_gap(all: Triangles, a: int, b: int, at: Vector3) -> float:
-	if all.materials[a] != all.materials[b]:
+	var material := all.materials[a]
+	if material != all.materials[b]:
 		return INF
-	var first := _color_at(all, a, at)
-	var second := _color_at(all, b, at)
-	return absf(first.r - second.r) + absf(first.g - second.g) + absf(first.b - second.b)
+	var gap := 0.0
+	for texture: Texture2D in [material.albedo_texture, material.roughness_texture]:
+		if texture:
+			var first := _color_at(all, texture, a, at)
+			var second := _color_at(all, texture, b, at)
+			gap += absf(first.r - second.r) + absf(first.g - second.g) + absf(first.b - second.b)
+	return gap
 
-func _color_at(all: Triangles, triangle: int, at: Vector3) -> Color:
-	var texture := all.materials[triangle].albedo_texture
-	if texture == null:
-		return all.materials[triangle].albedo_color
+func _color_at(all: Triangles, texture: Texture2D, triangle: int, at: Vector3) -> Color:
 	if texture not in _images:
 		_images[texture] = texture.get_image()
 		if _images[texture].is_compressed():

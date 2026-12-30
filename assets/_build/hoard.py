@@ -22,10 +22,10 @@ def _arch(t, grow=0.0):
     return -DEEP / 2 + cos(a) * (DEEP / 2 + grow), sin(a) * (0.235 + grow)
 
 
-def _hoop(x, wide, grow, thick, steps=12):
-    """Kapağın üstünü boydan boya saran şerit."""
+def hoop(x, wide, grow, thick, steps=12, arch=_arch):
+    """Kapağın üstünü boydan boya saran şerit. arch(t, kabarma): kapağın kesiti."""
     n = steps + 1
-    outer, inner = [_arch(k / steps, grow + thick) for k in range(n)], [_arch(k / steps, grow) for k in range(n)]
+    outer, inner = [arch(k / steps, grow + thick) for k in range(n)], [arch(k / steps, grow) for k in range(n)]
     verts = [Vector((x + s * wide / 2, y, z)) for s in (-1, 1) for row in (outer, inner) for y, z in row]
     faces = []
     for k in range(steps):
@@ -35,16 +35,21 @@ def _hoop(x, wide, grow, thick, steps=12):
     return verts, faces
 
 
+def staves(count, half, arch=_arch):
+    """Yuvarlak sırtın tahtaları; altları birbirine değer, üstte aralarında oluk vardır."""
+    for k in range(count):
+        lo, hi = k / count + 0.006, (k + 1) / count - 0.006
+        rows = [arch(lo, 0.0), arch((lo + hi) / 2, 0.004), arch(hi, 0.0), arch((k + 1) / count, -0.012), arch((k + 1) / count, -0.045), arch(k / count, -0.045), arch(k / count, -0.012)]
+        verts = [Vector((s * half, y, z)) for s in (-1, 1) for y, z in rows]
+        n = len(rows)
+        yield verts, [list(range(n)), list(range(n, 2 * n))] + [[i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)]
+
+
 def _lid():
     p = Piece("chest_gold_lid", origin=(0, BACK, RIM), parent="chest_gold", smooth=35)
     put = lambda shape: placed(shape, (0, BACK, RIM), (-OPEN, 0, 0))
-    boards = 7
-    for k in range(boards):  # yuvarlak sırtın tahtaları
-        lo, hi = k / boards + 0.006, (k + 1) / boards - 0.006
-        rows = [_arch(lo, 0.0), _arch((lo + hi) / 2, 0.004), _arch(hi, 0.0), _arch((k + 1) / boards, -0.012), _arch((k + 1) / boards, -0.045), _arch(k / boards, -0.045), _arch(k / boards, -0.012)]
-        verts = [Vector((s * 0.590, y, z)) for s in (-1, 1) for y, z in rows]
-        n = len(rows)
-        p.add(put((verts, [list(range(n)), list(range(n, 2 * n))] + [[i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)])), "red", "matte", lift=-0.10 + 0.05 * (k % 2))
+    for k, board in enumerate(staves(7, 0.590)):
+        p.add(put(board), "red", "matte", lift=-0.10 + 0.05 * (k % 2))
     # Astar: kapitone saten
     rows = [_arch(k / 7, -0.050) for k in range(8)]
     for k in range(7):
@@ -57,10 +62,10 @@ def _lid():
     for s in (1, -1):
         side = [(y, max(z, 0.006)) for y, z in (_arch(k / 14, -0.008) for k in range(15))]
         p.add(put(placed(slab(side, 0.040), (s * 0.590, 0, 0), (0, 0, HALF))), "red", "matte", lift=-0.12)
-        p.add(put(_hoop(s * 0.600, 0.075, 0.000, 0.022)), "gold")
-        p.add(put(_hoop(s * 0.330, 0.130, 0.000, 0.022)), "gold")
+        p.add(put(hoop(s * 0.600, 0.075, 0.000, 0.022)), "gold")
+        p.add(put(hoop(s * 0.330, 0.130, 0.000, 0.022)), "gold")
         for e in (1, -1):
-            p.add(put(_hoop(s * 0.330 + e * 0.058, 0.018, 0.020, 0.012)), "gold", lift=0.10)
+            p.add(put(hoop(s * 0.330 + e * 0.058, 0.018, 0.020, 0.012)), "gold", lift=0.10)
         for k in range(1, 7):
             y, z = _arch(k / 7, 0.024)
             p.add(put(orb(0.018, (s * 0.330, y, z), 5, 3)), "gold", lift=0.12)
@@ -106,7 +111,7 @@ def _heap(p):
         p.add((rim, faces[:-1]), "gold", lift=rng.uniform(0.0, 0.12))  # üstünü resim kapatır
         face = turned([(r * 0.80, 0.0130), (0, 0.0132)], 10)
         verts, where = placed(face, at, tuple(turn))[0], [(0.5 + v.x / r * 0.60, 0.5 + v.y / r * 0.60) for v in face[0]]
-        p.draw((verts, [f for f in face[1] if len(f) == 3]), "coin", lambda v, f: where[min(range(len(verts)), key=lambda i: (verts[i] - v).length)], "gilt")
+        p.draw((verts, [f for f in face[1] if len(f) == 3]), "coin", lambda v, f: where[min(range(len(verts)), key=lambda i: (verts[i] - v).length)])
 
     count = 64
     for k in range(count):  # ayçiçeği dizilişi: her yere eşit dağılır, köşelere kadar açılır

@@ -9,78 +9,6 @@ from shapes import Euler, Matrix, Part, Vector, ball, box, cylinder, lathe, ring
 
 # --- 4. şato: Portreler Köşkü ---
 
-EYE = 1.75  # tablonun göz hizası: PORTRAIT_EYE_MIN ile PORTRAIT_EYE_MAX'ın ortası
-
-
-def portrait_watcher():
-    """Gözleri oynayan tablo. Arkası duvara dayanır, başlangıç noktası duvarın dibinde yerdedir."""
-    p = Part("portrait_watcher")
-    w, low, high = 1.20, 0.95, 2.45
-    middle = (low + high) / 2
-    p.add(box((w, 0.05, high - low), (0, -0.03, middle), 0), "green_dark")
-    for s in (1, -1):
-        p.add(box((0.14, 0.13, high - low + 0.26), (s * (w / 2 + 0.03), -0.065, middle), 0.03), "gold", "metal")
-        p.add(box((w + 0.24, 0.11, 0.14), (0, -0.065, middle + s * ((high - low) / 2 + 0.03)), 0.03), "gold", "metal")
-        for t in (1, -1):
-            p.add(ball((0.12, 0.07, 0.12), (s * (w / 2 + 0.03), -0.09, middle + t * ((high - low) / 2 + 0.03)), 8, 5), "gold_dark", "metal")
-    p.add(slab([(-0.12, 0), (0.12, 0), (0.18, 0.12), (0.07, 0.10), (0, 0.22), (-0.07, 0.10), (-0.18, 0.12)], 0.08, (0, -0.07, high + 0.08)), "gold", "metal")
-    # Kabartma gövde: kırmızı kaftan, kürk yaka, somurtkan yüz
-    p.add(slab([(-0.56, low + 0.03), (0.56, low + 0.03), (0.50, low + 0.30), (0.28, low + 0.44), (-0.28, low + 0.44), (-0.50, low + 0.30)], 0.12, (0, -0.07, 0)), "red_dark")
-    p.add(slab([(-0.30, low + 0.45), (0.30, low + 0.45), (0.14, low + 0.20), (0, low + 0.03), (-0.14, low + 0.20)], 0.15, (0, -0.075, 0)), "white")
-    p.add(ball((0.045, 0.03, 0.045), (0, -0.155, low + 0.28), 8, 5), "blue", "gem")
-    p.add(box((0.24, 0.10, 0.20), (0, -0.09, 1.42), 0.03), "skin_dark")
-    p.add(box((0.52, 0.16, 0.62), (0, -0.11, 1.71), 0.10), "skin")
-    for s in (1, -1):
-        p.add(ball((0.055, 0.05, 0.09), (s * 0.27, -0.09, 1.70), 8, 5), "skin")
-        p.add(ball((0.095, 0.03, 0.075), (s * 0.12, -0.185, EYE), 10, 6), "white", flat=True)
-        p.add(box((0.21, 0.035, 0.045), (s * 0.125, -0.205, EYE + 0.115), 0.012, (0, s * -0.30, 0)), "charcoal")
-        p.add(tube([(s * 0.01, -0.215, 1.575), (s * 0.12, -0.215, 1.555), (s * 0.23, -0.20, 1.60), (s * 0.29, -0.18, 1.68)], [0.035, 0.036, 0.024, 0.006], 7), "charcoal")
-        p.add(box((0.10, 0.12, 0.34), (s * 0.27, -0.08, 1.86), 0.04), "charcoal")
-    p.add(ball((0.055, 0.075, 0.075), (0, -0.21, 1.655), 9, 6), "skin_dark")
-    p.add(box((0.60, 0.15, 0.12), (0, -0.10, 2.03), 0.04), "gold", "metal")
-    for k in (-1, 0, 1):
-        p.add(lathe([(0.075, 0), (0, 0.18 if k == 0 else 0.14)], 4, (k * 0.21, -0.09, 2.08), (0, 0, 0), (1, 0.7)), "gold", "metal")
-        p.add(ball((0.032, 0.02, 0.032), (k * 0.21, -0.18, 2.03), 7, 5), "red", "gem")
-    p.add(ball((0.085, 0.03, 0.035), (0, -0.182, 1.495), 9, 5), "black", flat=True)
-    parts = [p]
-    for s, side in ((1, "left"), (-1, "right")):
-        e = Part(f"eye_{side}", (s * 0.12, -0.212, EYE))
-        e.add(ball((0.033, 0.014, 0.045), (s * 0.12, -0.212, EYE), 9, 6), "black", flat=True)
-        parts.append(e)
-    mouth = Part("mouth", (0, -0.17, 1.51))
-    mouth.add(box((0.24, 0.07, 0.085), (0, -0.185, 1.462), 0.028), "skin_dark")
-    return [*parts, mouth]
-
-
-def portrait_drape():
-    """Örtülmüş tablonun üstündeki bez; portrait_watcher ile aynı yere konur."""
-    p = Part("portrait_drape", smooth=60)
-    n = 17
-    rows = ((2.66, -0.02, 0.0), (2.64, -0.20, 0.3), (2.0, -0.26, 1.0), (1.2, -0.27, 1.5), (0.72, -0.27, 2.0))
-    verts, faces = [], []
-    for back in (0.0, 0.025):
-        for row, (z, y, wave) in enumerate(rows):
-            for i in range(n):
-                x = -0.80 + 1.6 * i / (n - 1)
-                drop = 0.10 * abs(sin(i * 0.95)) if row == len(rows) - 1 else 0
-                verts.append((x * (1 + 0.02 * row), y - cos(i * 1.25) * 0.028 * wave + back, z - drop))
-    verts = [_v(*v) for v in verts]
-    m = len(rows) * n
-    for r in range(len(rows) - 1):
-        for i in range(n - 1):
-            a, b = r * n + i, (r + 1) * n + i
-            faces += [[a, b, b + 1, a + 1], [m + a, m + a + 1, m + b + 1, m + b]]
-    for i in range(n - 1):
-        a, b = i, (len(rows) - 1) * n + i
-        faces += [[a, a + 1, m + a + 1, m + a], [b, m + b, m + b + 1, b + 1]]
-    for r in range(len(rows) - 1):
-        for a, turn in ((r * n, 1), (r * n + n - 1, -1)):
-            quad = [a, m + a, m + a + n, a + n]
-            faces.append(quad[::turn])
-    p.add((verts, faces), "purple", shade=(0.3, 2.9))
-    return [p]
-
-
 def cloth_folded():
     p = Part("cloth_folded")
     for i in range(3):
@@ -122,50 +50,6 @@ def easel():
 
 
 # --- 5. şato: Opera Şatosu ---
-
-def glass_case(name="glass_case", ice=False):
-    """Kristal vitrin. Eşya y = 0,98 tablasına konur; glass gizlenip glass_broken konunca kırılmış görünür."""
-    p = Part(name)
-    stone, trim, kind = ("glass", "white", "gem") if ice else ("wood_dark", "gold", "metal")
-    p.add(box((0.92, 0.92, 0.12), (0, 0, 0.06), 0.025), stone, "gem" if ice else "palette")
-    p.add(box((0.74, 0.74, 0.76), (0, 0, 0.48), 0.03, taper=0.94), "blue" if ice else "red_dark", "gem" if ice else "palette")
-    p.add(box((0.90, 0.90, 0.10), (0, 0, 0.91), 0.02), stone, "gem" if ice else "palette")
-    p.add(box((0.74, 0.74, 0.03), (0, 0, 0.965), 0.008), "white" if ice else "purple")
-    for s in (1, -1):
-        for t in (1, -1):
-            p.add(ball((0.045, 0.045, 0.045), (s * 0.41, t * 0.41, 0.985), 8, 5), trim, kind)
-        p.add(box((0.84, 0.035, 0.03), (0, s * 0.395, 0.975), 0.005), trim, kind)
-        p.add(box((0.035, 0.84, 0.03), (s * 0.395, 0, 0.975), 0.005), trim, kind)
-    p.add(slab([(sin(pi * k / 4) * 0.10, cos(pi * k / 4) * 0.10) for k in range(8)], 0.04, (0, -0.36, 0.50)), trim, kind)
-    g = Part("glass", (0, 0, 0.98))
-    g.add(box((0.76, 0.76, 0.80), (0, 0, 1.385), 0.02), "glass", "clear", flat=True)
-    e = Part("glass_edges", (0, 0, 0.98), parent="glass")
-    for s in (1, -1):
-        for t in (1, -1):
-            e.add(box((0.022, 0.022, 0.80), (s * 0.38, t * 0.38, 1.385), 0.004), "white" if ice else "glass", "gem", flat=True)
-        e.add(box((0.78, 0.022, 0.022), (0, s * 0.38, 1.785), 0.004), "white" if ice else "glass", "gem", flat=True)
-        e.add(box((0.022, 0.78, 0.022), (s * 0.38, 0, 1.785), 0.004), "white" if ice else "glass", "gem", flat=True)
-    return [p, g, e]
-
-
-def glass_broken():
-    """Kırılmış vitrinin kenarında kalan camlar ve yere saçılanlar; glass_case ile aynı yere konur."""
-    p = Part("glass_broken")
-    rng = random.Random(12)
-    for side in range(4):
-        x, points, tops = -0.37, [(-0.37, 0)], []
-        while x < 0.37:
-            x = min(x + rng.uniform(0.07, 0.15), 0.37)
-            tops.append((x, rng.choice((0.04, 0.10, 0.16, 0.27)) + rng.uniform(0, 0.05)))
-        points += [(0.37, 0)] + tops[::-1]
-        a = HALF * side
-        p.add(slab(points, 0.014, (sin(a) * 0.375, -cos(a) * 0.375, 0.985), (0, 0, a)), "glass", "gem", flat=True)
-    for i in range(20):
-        a, r = rng.uniform(0, 2 * pi), rng.uniform(0.55, 1.05)
-        k = rng.uniform(0.035, 0.085)
-        p.add(slab([(-k, -k * 0.6), (k * 0.9, -k * 0.3), (rng.uniform(-k, k), k)], 0.010, (cos(a) * r, sin(a) * r, 0.012), (HALF + rng.uniform(-0.15, 0.15), 0, a)), "glass", "gem", flat=True)
-    return [p]
-
 
 LEAF_HINGE = -0.8201  # wall_doorway kanadının menteşesiyle aynı
 
@@ -245,24 +129,6 @@ def voice_door(kind):
         e.add(ball((0.022, 0.01, 0.028), (s * 0.38 - 0.028, front - 0.118, 2.19), 6, 4), "white", flat=True)
         parts.append(e)
     return parts
-
-
-def gong_stand():
-    """Sahnedeki orkestranın gongu; gong x ekseninde sallanır."""
-    p = Part("gong_stand")
-    for s in (1, -1):
-        p.add(box((0.12, 0.70, 0.10), (s * 0.95, 0, 0.05), 0.02), "wood_dark")
-        p.add(cylinder(0.055, 2.15, (s * 0.95, 0, 0.08), 8), "red")
-        p.add(ball(0.09, (s * 0.95, 0, 2.27), 9, 6), "gold", "metal")
-    p.add(cylinder(0.05, 2.2, (-1.1, 0, 2.12), 8, (0, HALF, 0)), "red")
-    p.add(cylinder(0.035, 1.9, (-0.95, 0, 0.35), 8, (0, HALF, 0)), "red_dark")
-    g = Part("gong", (0, 0, 2.12))
-    for s in (1, -1):
-        g.add(cylinder(0.014, 0.38, (s * 0.35, 0, 1.76), 5), "cream")
-    g.add(cylinder(0.72, 0.09, (0, 0.045, 1.22), 24, (HALF, 0, 0), 0.03), "gold", "metal")
-    g.add(cylinder(0.50, 0.12, (0, 0.06, 1.22), 20, (HALF, 0, 0), 0.02), "gold_dark", "metal")
-    g.add(ball((0.18, 0.12, 0.18), (0, -0.03, 1.22), 14, 7), "gold", "metal")
-    return [p, g]
 
 
 def cello():
@@ -645,10 +511,8 @@ def fish_bucket():
 
 CATALOG = {
     "obstacles": {
-        "portrait_watcher": portrait_watcher, "portrait_drape": portrait_drape,
-        "glass_case": glass_case, "glass_case_ice": lambda: glass_case("glass_case_ice", True), "glass_broken": glass_broken,
         "voice_door_low": lambda: voice_door("low"), "voice_door_high": lambda: voice_door("high"),
-        "voice_door_pirate": lambda: voice_door("pirate"), "gong_stand": gong_stand,
+        "voice_door_pirate": lambda: voice_door("pirate"),
         "parrot_cage": parrot_cage, "parrot_cover": parrot_cover, "tide_gauge": tide_gauge,
         "wind_face": wind_face, "ice_bridge": ice_bridge, "ice_pillar": ice_pillar,
     },

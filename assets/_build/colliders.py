@@ -280,8 +280,7 @@ COLLIDERS: dict[str, dict[str, list]] = {
 }
 
 # On şatonun engelleri ve süsleri
-GLASS_CASE = {"": [slab(0.46, 0.46, 0, 0.12), slab(0.37, 0.37, 0.12, 0.86), slab(0.45, 0.45, 0.86, 0.98)],
-              "glass": [slab(0.385, 0.385, 0.98, 1.795)]}
+GLASS_CASE = {"": COLLIDERS["pedestal"][""], "glass": [slab(0.385, 0.385, 1.0, 1.795)]}
 VOICE_DOOR = {"": wall(hole=DOOR_HOLE), "voice_door_leaf": door_leaf()}
 
 
