@@ -101,7 +101,7 @@ def wall_safe():
 
 
 def safe_key():
-    """Sahibin belindeki anahtar: halkasından sarkar, başlangıç noktası halkanın tepesidir."""
+    """Sahibin belindeki anahtar. Halkasından sarkarken çizilir, yere yatık kaydedilir: halkası +X, dişleri -X ucundadır."""
     p = Piece("safe_key", smooth=40)
     p.add(ring(0.050, 0.0085, (0, 0, -0.050), 22, (HALF, 0, 0), 7), "steel", lift=0.05)
     # Topuzu taç, sapı burgulu, dişleri iri
@@ -119,7 +119,9 @@ def safe_key():
     p.add(orb((0.017, 0.017, 0.015), (0.004, 0.046, -0.088), 10, 6), "red", "matte", lift=0.10)
     p.add(turned([(0.006, 0), (0.015, -0.012), (0.017, -0.030), (0.022, -0.105), (0.018, -0.112), (0, -0.108)], 12, (0.004, 0.050, -0.094), (0.10, 0, 0), lobes=0), "red", "matte", lift=0.04)
     p.add(placed(beads(0.0165, 0.0045, 10, -0.026), (0.004, 0.050, -0.094), (0.10, 0, 0)), "gold", lift=0.12)
-    return finish([p], floor=False)
+    finish([p], floor=False)
+    p.verts = [Vector((v.z, v.y, -v.x)) for v in p.verts]
+    return [p]
 
 
 def gold_stack():

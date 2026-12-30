@@ -161,7 +161,7 @@
 | `potion_green` | Yeşil iksir | 0,20 x 0,27 x 0,21 | 188 |  |  |
 | `potion_purple` | Mor iksir | 0,12 x 0,34 x 0,14 | 188 |  |  |
 | `potion_red` | Kırmızı iksir | 0,18 x 0,28 x 0,19 | 236 |  |  |
-| `safe_key` | Kasa anahtarı | 0,12 x 0,43 x 0,21 | 2110 |  |  |
+| `safe_key` | Kasa anahtarı | 0,43 x 0,12 x 0,21 | 2110 |  |  |
 | `sword_shield` |  | 1,79 x 1,33 x 0,27 | 542 |  |  |
 | `sword_shield_broken` |  | 1,14 x 1,57 x 0,27 | 396 |  |  |
 | `torch` |  | 0,44 x 0,83 x 0,44 | 216 |  |  |

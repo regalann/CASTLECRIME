@@ -139,7 +139,7 @@
 "props/potion_green": {"size": [0.203, 0.265, 0.207], "bottom": 0, "triangles": 188, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "props/potion_purple": {"size": [0.124, 0.345, 0.137], "bottom": 0, "triangles": 188, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "props/potion_red": {"size": [0.184, 0.275, 0.19], "bottom": 0, "triangles": 236, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
-"props/safe_key": {"size": [0.117, 0.428, 0.214], "bottom": -0.42, "triangles": 2110, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
+"props/safe_key": {"size": [0.428, 0.117, 0.214], "bottom": -0.058, "triangles": 2110, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "props/sword_shield": {"size": [1.786, 1.334, 0.269], "bottom": -0.652, "triangles": 542, "moving": [], "shapes": 0, "source": "KayKit Dungeon Remastered"},
 "props/sword_shield_broken": {"size": [1.141, 1.57, 0.269], "bottom": -0.634, "triangles": 396, "moving": [], "shapes": 0, "source": "KayKit Dungeon Remastered"},
 "props/torch": {"size": [0.44, 0.833, 0.44], "bottom": -0.316, "triangles": 216, "moving": [], "shapes": 0, "source": "KayKit Dungeon Remastered"},

@@ -19,7 +19,8 @@ func _process(_delta: float) -> void:
 		return
 	var lord := _lord()
 	if lord:
-		item.wear(lord.belt * Transform3D(Basis.IDENTITY, Vector3.DOWN * item.size.y))
+		# Yerde yatık duran model, halkası (+X ucu) kemerde kalacak biçimde dikilir.
+		item.wear(lord.belt * Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(item.size.y, -item.size.x, 0.0) * 0.5))
 
 func offer(body: PlayerBody, slack := 0.0) -> InteractOffer:
 	var o := super(body, slack)
