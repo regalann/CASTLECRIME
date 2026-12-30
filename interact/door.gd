@@ -111,10 +111,10 @@ func creature_near() -> bool:
 func is_doorway_busy(count_creatures := true) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(opening.x - 0.1, opening.y - 0.1, THICKNESS + 0.1)
+	box.size = (_shape.shape as BoxShape3D).size + Vector3(-0.1, -0.1, 0.1)
 	query.shape = box
 	query.collision_mask = BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM
-	query.transform = global_transform * Transform3D(Basis.IDENTITY, Vector3.UP * opening.y * 0.5)
+	query.transform = global_transform * _shape.transform
 	if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
 		return true
 	return count_creatures and creature_near()

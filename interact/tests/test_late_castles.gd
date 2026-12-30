@@ -196,6 +196,29 @@ func test_voice_door_wants_a_deep_voice() -> void:
 	await frames(200)
 	check("açık kalır", door.is_passable())
 
+func test_voice_door_keeps_people_off_its_nose() -> void:
+	await _open(5)
+	var door := _locked(&"voice_door")
+	await _before(door, me)
+	for i in 60:
+		me.move_and_collide(door.global_basis.z * -0.02)
+	var closest := door.to_local(me.global_position).z
+	check("burnunun dibine giriliyor: %.2f m" % closest, closest > VoiceDoor.FACE + 0.25)
+	check("önünde durulamıyor: %.2f m" % closest, closest < VoiceDoor.FACE + 0.4)
+	var lord := Node3D.new()
+	lord.add_to_group(&"creatures")
+	stage.add_child(lord)
+	lord.global_position = door.global_position
+	await frames(5)
+	check("sahibe açılır", door.is_passable())
+	await _before(door, me, Vector3(0.0, 0.05, closest - 0.1))
+	lord.global_position = door.global_position + Vector3(0, 0, 30)
+	await frames(10)
+	check("dibinde durana kapanmaz", door.is_passable())
+	near("duran itilmez", door.to_local(me.global_position).z, closest - 0.1, 0.02)
+	await _before(door, me, Vector3(0.0, 0.05, closest + 0.1))
+	check("çekilince kapanır", not door.is_passable())
+
 func test_locked_door_opens_from_inside_and_shuts_behind_the_owner() -> void:
 	await _open(5)
 	var door := _locked(&"voice_door")

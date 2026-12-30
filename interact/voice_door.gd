@@ -4,12 +4,18 @@ extends LockedDoor
 
 const REFUSE_TIME := 2.0
 const HINGE := 0.82   # m, modelde menteşenin kapının ortasına uzaklığı
+const FACE := 0.30    # m, çarpışması kapıdan bu kadar öne çıkar: dibine gelenin gözü burnuna girmesin
 const FACES := { &"deep": "voice_door_low", &"thin": "voice_door_high" }
 
 var _voice: VoiceLock
 var _refuse_left := 0.0
 var _mouth: Node3D
 var _greeted := false
+
+func setup(size: Vector2) -> void:
+	super(size)
+	_shape.shape.size.z = THICKNESS * 0.5 + FACE
+	_shape.position.z = (FACE - THICKNESS * 0.5) * 0.5
 
 func setup_lock(hazard: LevelMarker) -> void:
 	super(hazard)
