@@ -40,9 +40,9 @@ class Heap:
 		rows = floori(area.size.z / STEP)
 		tops.resize(cols * rows)
 
-	## `size` boyundaki eşyanın tabanının ortası; sığmazsa INF. `lure`: çekildiği yer; oradan bir metre uzaklaşmak
-	## `pull` kadar (x, z) yükselmeye değer.
-	func lay(size: Vector3, lure: Vector2, pull: Vector2) -> Vector3:
+	## `size` boyundaki eşyanın tabanının ortası; `tallest` yüksekliğe sığmazsa INF. `lure`: çekildiği yer; oradan bir
+	## metre uzaklaşmak `pull` kadar (x, z) yükselmeye değer.
+	func lay(size: Vector3, lure: Vector2, pull: Vector2, tallest := area.size.y) -> Vector3:
 		var wide := clampi(roundi(size.x / STEP), 1, cols)
 		var long := clampi(roundi(size.z / STEP), 1, rows)
 		var best := Vector2i(-1, -1)
@@ -55,7 +55,7 @@ class Heap:
 				if cost >= least:
 					continue
 				var top := _top(col, row, wide, long)
-				if top + size.y <= area.size.y and top + cost < least:
+				if top + size.y <= tallest and top + cost < least:
 					least = top + cost
 					best = Vector2i(col, row)
 					height = top
@@ -218,8 +218,9 @@ func _place(size: Vector3) -> Transform3D:
 		var spot := _hold.lay(_turned(size, turn), Vector2(HOLD.size.x * 0.5, HOLD.size.z * 0.75), Vector2(0.05, 0.26))
 		if spot != Vector3.INF:
 			return Transform3D(Basis(Vector3.UP, turn), spot) * pose
+	# Tavanda yükseklik sınırı yoktur: hiçbir yere sığmayan da yığının en alçak yerine biner.
 	var askew := _random.randf_range(-0.16, 0.16)
-	return Transform3D(Basis(Vector3.UP, askew), _roof.lay(_turned(size, askew), Vector2(ROOF.size.x * 0.5, ROOF.size.z), Vector2(0.3, 0.3))) * pose
+	return Transform3D(Basis(Vector3.UP, askew), _roof.lay(_turned(size, askew), Vector2(ROOF.size.x * 0.5, ROOF.size.z), Vector2(0.3, 0.3), INF)) * pose
 
 ## Boş duvardaki yer; yoksa boş Transform3D.
 func _hang(size: Vector3) -> Transform3D:
@@ -315,7 +316,7 @@ func _tie_down() -> void:
 			var x := -0.975 + i * 0.075
 			var top := ROOF.position.y
 			for part in parts:
-				var hit: Dictionary = (part[0] as TriangleMesh).intersect_ray(part[1] * Vector3(x, ROOF.end.y, z), (part[1] as Transform3D).basis * Vector3.DOWN)
+				var hit: Dictionary = (part[0] as TriangleMesh).intersect_ray(part[1] * Vector3(x, cargo.end.y + 0.1, z), (part[1] as Transform3D).basis * Vector3.DOWN)
 				if hit:
 					top = maxf(top, ((part[1] as Transform3D).affine_inverse() * (hit.position as Vector3)).y)
 			points.append(Vector2(x, top + 0.005))
