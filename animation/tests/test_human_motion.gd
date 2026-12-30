@@ -380,6 +380,67 @@ func test_handle_stays_in_the_fist() -> void:
 			if not own:
 				camera.free()
 
+## Oyundaki gibi: göz yerini aldıktan sonra eşyayı ona göre koyar, elin ona o karede yetişip yetişmediğini ölçer.
+class Holder:
+	extends Node
+	const GRIP := Transform3D(Basis.IDENTITY, Vector3(0.0, 0.12, 0.0))
+	var view: ThiefView
+	var eye: PlayerRig
+	var large := false
+	var worst := 0.0
+
+	func _init() -> void:
+		process_priority = 100
+
+	func _process(_delta: float) -> void:
+		var seen := eye.camera.global_transform
+		if not large:
+			var near := view.view_scale()
+			var grip := HandGrip.new(HandGrip.Kind.FIST, GRIP, 0.013, 0.0, 0.12).scaled(near)
+			seen *= grip.seen(near)
+			view.hold_item(Vector3(0.13, 0.69, 0.13), false, seen, grip)
+			worst = maxf(worst, view.gripping_at().distance_to(seen * grip.at.origin))
+			return
+		# Kucaktaki eşya gövdeyle döner, yukarı aşağı bakınca yerinde kalır.
+		var turn := Basis(Vector3.UP, (view.get_parent() as Node3D).rotation.y + PI)
+		var size := Vector3(0.6, 0.4, 0.4) * view.girth
+		seen = Transform3D(turn, seen.origin + turn * Vector3(0.0, -0.3 * minf(view.view_scale(), 1.0) - size.y, 0.6 * view.girth))
+		view.hold_item(size, true, seen)
+		worst = maxf(worst, view.carry_anchor.global_position.distance_to(seen.origin + Vector3.UP * size.y * 0.5))
+
+func test_own_hands_keep_up_with_item() -> void:
+	for height: float in [0.5, 1.85, 4.4]:
+		var body := _thief(height)
+		var holder := Holder.new()
+		holder.view = _view(body)
+		holder.eye = preload("res://gameplay/player_rig.tscn").instantiate()
+		body.add_child(holder.eye)
+		holder.eye.controls_enabled = false
+		await frames(2)
+		add_child(holder)
+		for large: bool in [false, true]:
+			holder.large = large
+			await process_frames(20)
+			for motion: String in ["koşarken", "dönerken", "başını eğip kaldırırken", "zıplarken"]:
+				body.move_input = Vector2(1, 0) if motion == "koşarken" else Vector2.ZERO
+				body.wants_run = true
+				body.wants_jump = motion == "zıplarken"
+				await process_frames()
+				holder.worst = 0.0
+				for i in 25:
+					if motion == "dönerken":
+						holder.eye._turn_left = 0.06
+					elif motion == "başını eğip kaldırırken":
+						holder.eye._pitch = 0.6 * sin(i * 0.12)
+					await get_tree().process_frame
+				check("%.2f m, %s, büyük %s: kollar eşyadan %.1f cm geride" % [height, motion, large, holder.worst * 100.0],
+						holder.worst < 0.02 * holder.view.girth)
+				body.wants_jump = false
+				holder.eye._pitch = 0.0
+				await frames(10)
+		holder.free()
+		body.free()
+
 func test_receives_until_last_giver_stops() -> void:
 	var taker := _thief(1.5)
 	for id: int in [2, 3]:
