@@ -409,7 +409,12 @@ func _hand_of(body: PlayerBody, i: GameItem) -> Transform3D:
 	var big := i.slot == InteractTuning.HANDS
 	var view := view_of(body.peer_id)
 	var near := view.view_scale() if view else 1.0
-	i.shrink_to(0.0 if big else i.view_length() * near if camera else i.worn_length(view.girth if view else 1.0))
+	if big:
+		i.shrink_to(0.0)
+	elif camera:
+		i.shrink_to(i.view_length() * near)
+	else:
+		i.shrink_to(i.worn_length(view.girth if view else 1.0), view.taken(i.size) if view else 1.0)
 	if camera and not big:
 		return camera.global_transform * i.grip().seen(near)
 	var turn := Basis(Vector3.UP, body.rotation.y)
