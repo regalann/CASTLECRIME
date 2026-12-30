@@ -80,11 +80,13 @@ static func _free(layout: LevelLayout, room: LevelLayout.Room, taken: Array[AABB
 				out.append(spot)
 	return out
 
-## Mobilyanın, duvardaki ışığın, kolun, rafın, flamanın ve açık kapı kanadının tuttuğu yerler.
+## Mobilyanın, aynanın, duvardaki ışığın, kolun, rafın, flamanın ve açık kapı kanadının tuttuğu yerler.
 static func _taken(layout: LevelLayout, theme: CastleTheme) -> Array[AABB]:
 	var out := DoorLeaf.when_open(layout)
 	for p in layout.pieces:
 		out.append(p.box())
+	for stand in Mirrors.stands(layout):
+		out.append(stand.box())
 	for p in layout.points:
 		if p.kind in [LevelMarker.Kind.LIGHT, LevelMarker.Kind.SWITCH, LevelMarker.Kind.LOOT, LevelMarker.Kind.HAZARD]:
 			out.append(AABB(p.pos, Vector3.ZERO).grow(0.35))
