@@ -19,6 +19,7 @@ var winds: Array[WindGusts] = []
 var clouds: Array[WindCloud] = []
 ## Engel kimliği -> sis kutusu.
 var fogs: Dictionary[int, MeshInstance3D] = {}
+var masks: FogMasks
 
 var _pulsing: Dictionary[StringName, bool] = {}
 var _sources: Dictionary[StringName, Array] = {}
@@ -52,6 +53,9 @@ func build(hazards: Array[Marker3D], theme: CastleTheme, castle_transform := Tra
 				clouds.append_array(WindCloud.line_up(self, zone, m.global_basis.z))
 			&"fog":
 				fogs[m.get(&"id")] = _fog(zone)
+				if masks == null:
+					masks = FogMasks.new()
+					add_child(masks)
 			&"gold_floor":
 				add_child(_glitter(zone))
 				add_child(GoldFloor.spread(zone, theme))

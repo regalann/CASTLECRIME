@@ -360,26 +360,6 @@ def dungeon_cell_door():
 
 # --- Etkileşim ---
 
-def milk_bottle():
-    p = Part("milk_bottle")
-    p.add(lathe([(0.05, 0), (0.058, 0.01), (0.058, 0.15), (0.03, 0.21), (0.028, 0.25), (0.034, 0.262)], 12), "white", "gem")
-    p.add(lathe([(0.035, 0.255), (0.036, 0.28), (0.02, 0.285)], 10), "blue")
-    p.add(lathe([(0.0595, 0.05), (0.0595, 0.12)], 12), "blue", flat=True)
-    p.add(ball((0.02, 0.006, 0.018), (0, -0.059, 0.082), 8, 5), "white", flat=True)
-    for s in (1, -1):  # etiketteki kedi başının kulakları
-        p.add(slab([(s * 0.004, 0), (s * 0.018, 0), (s * 0.016, 0.018)][::s], 0.006, (0, -0.0595, 0.092)), "white", flat=True)
-    return [p]
-
-
-def cat_bowl(full):
-    name = "cat_bowl_milk" if full else "cat_bowl_empty"
-    p = Part(name)
-    p.add(lathe([(0.115, 0), (0.12, 0.008), (0.10, 0.06), (0.09, 0.06), (0.075, 0.02), (0, 0.02)], 14), "red")
-    if full:
-        p.add(cylinder(0.086, 0.004, (0, 0, 0.044), 14), "white", flat=True)
-    return [p]
-
-
 def lantern():
     p = Part("lantern")
     p.add(lathe([(0.075, 0), (0.075, 0.025), (0.06, 0.035)], 8), "iron", "metal")
@@ -418,14 +398,6 @@ def frying_pan():
     return [p]
 
 
-def cheese():
-    p = Part("cheese")
-    n = 12
-    arc = [(cos(0.5 + (2 * pi - 1.0) * i / n) * 0.13, sin(0.5 + (2 * pi - 1.0) * i / n) * 0.13) for i in range(n + 1)] + [(0, 0)]
-    p.add(slab(arc, 0.09, (0, 0, 0.045), (-HALF, 0, 0)), "yellow")
-    return [p]
-
-
 CATALOG = {
     "furniture": {
         "bookcase_tall": bookcase_tall, "fireplace": fireplace,
@@ -441,8 +413,7 @@ CATALOG = {
         "stairs_rail_4m": lambda: stairs_rail("stairs_rail_4m", 20),
     },
     "props": {
-        "chandelier": chandelier, "chandelier_long": lambda: chandelier("chandelier_long", 4.0), "milk_bottle": milk_bottle,
-        "cat_bowl_empty": lambda: cat_bowl(False), "cat_bowl_milk": lambda: cat_bowl(True), "lantern": lantern, "loot_sack": loot_sack,
-        "cooking_pot": cooking_pot, "frying_pan": frying_pan, "cheese": cheese,
+        "chandelier": chandelier, "chandelier_long": lambda: chandelier("chandelier_long", 4.0), "lantern": lantern, "loot_sack": loot_sack,
+        "cooking_pot": cooking_pot, "frying_pan": frying_pan,
     },
 }

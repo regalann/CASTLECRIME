@@ -404,11 +404,15 @@ func _process(_delta: float) -> void:
 		if body == null:
 			i.visible = false
 			continue
-		i.visible = i.slot == active_slot(i.holder) and not hub.hiding.is_hidden(i.holder)
+		i.visible = i.slot == active_slot(i.holder) and not hub.hiding.is_hidden(i.holder) and not _on_face(body, i)
 		i.global_transform = _hand_of(body, i)
 		var view := view_of(i.holder) if i.visible else null
 		if view:
 			i.global_transform = view.hold_item(i.size, i.slot == InteractTuning.HANDS, i.global_transform, i.grip())
+
+## Siste yüze takılan ıslak bez elde de görünmez. Takan kendi yüzünü görmez, kendi elinde görmeyi sürdürür.
+func _on_face(body: PlayerBody, i: GameItem) -> bool:
+	return i.tag == FogCough.RAG and hub.wears_rag(i.holder) and carried(i.holder, i.tag) == i and hub.input.camera_of(body) == null
 
 func _follow_snatcher(i: GameItem) -> void:
 	for node in get_tree().get_nodes_in_group(&"obstacles"):

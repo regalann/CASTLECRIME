@@ -1,6 +1,6 @@
 # Asset listesi
 
-374 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+375 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -113,8 +113,8 @@
 | `banner_thin_red` |  | 0,88 x 2,54 x 0,29 | 83 |  |  |
 | `banner_triple_blue` |  | 2,96 x 2,56 x 0,29 | 263 |  |  |
 | `banner_triple_red` |  | 2,96 x 2,56 x 0,29 | 263 |  |  |
-| `biscuit` | Bisküvi | 0,12 x 0,03 x 0,12 | 250 |  |  |
-| `biscuit_tin` | Bisküvi kutusu | 0,44 x 0,23 x 0,34 | 618 |  |  |
+| `biscuit` | Bisküvi | 0,12 x 0,03 x 0,12 | 904 |  |  |
+| `biscuit_tin` | Bisküvi kutusu | 0,44 x 0,24 x 0,34 | 9080 |  |  |
 | `book_set` |  | 0,47 x 0,30 x 0,22 | 196 |  |  |
 | `book_single` |  | 0,16 x 0,30 x 0,22 | 68 |  |  |
 | `bottle_a_brown` |  | 0,18 x 0,44 x 0,18 | 144 |  |  |
@@ -130,27 +130,28 @@
 | `candle_thin` |  | 0,10 x 0,44 x 0,10 | 66 |  |  |
 | `candle_thin_lit` |  | 0,10 x 0,53 x 0,10 | 120 |  |  |
 | `candle_triple` |  | 0,25 x 0,44 x 0,20 | 198 |  |  |
-| `cat_bowl_empty` | Boş kedi kabı | 0,23 x 0,06 x 0,24 | 138 |  |  |
-| `cat_bowl_milk` | Süt dolu kedi kabı | 0,23 x 0,06 x 0,24 | 190 |  |  |
+| `cat_bowl_empty` | Boş kedi kabı | 0,24 x 0,08 x 0,24 | 2840 |  |  |
+| `cat_bowl_milk` | Süt dolu kedi kabı | 0,24 x 0,08 x 0,24 | 3526 |  |  |
 | `chandelier` | Avize | 1,33 x 1,05 x 1,33 | 1104 |  | `flames` |
 | `chandelier_long` | Uzun zincirli avize (5,05 m) | 1,33 x 5,05 x 1,33 | 2064 |  | `flames` |
-| `cheese` | Peynir | 0,24 x 0,09 x 0,26 | 52 |  |  |
-| `cloth_bucket` | Islak bez kovası | 0,50 x 0,35 x 0,50 | 738 |  |  |
-| `cloth_folded` | Katlı örtü (tablo ve kafes için) | 0,42 x 0,14 x 0,34 | 176 |  |  |
-| `cloth_wet` | Yüze takılı ıslak bez | 0,48 x 0,35 x 0,34 | 156 |  |  |
+| `cheese` | Peynir | 0,25 x 0,09 x 0,26 | 1874 |  |  |
+| `cloth_bucket` | Islak bez kovası | 0,52 x 0,34 x 0,49 | 6948 |  |  |
+| `cloth_folded` | Katlı örtü (tablo ve kafes için) | 0,42 x 0,14 x 0,34 | 4978 |  |  |
+| `cloth_mask` | Islak bandana (yüzde) | 0,43 x 0,38 x 0,45 | 4196 |  |  |
+| `cloth_wet` | Islak bandana (elde) | 0,16 x 0,36 x 0,15 | 5784 |  |  |
 | `cooking_pot` | Tencere | 0,48 x 0,18 x 0,36 | 390 |  |  |
-| `corn` | Mısır koçanı | 0,09 x 0,19 x 0,09 | 120 |  |  |
-| `corn_sack` | Mısır çuvalı | 0,39 x 0,43 x 0,42 | 276 |  |  |
-| `corn_scattered` | Serpilmiş mısır | 1,24 x 0,07 x 1,21 | 2066 |  |  |
-| `fish` | Balık | 0,10 x 0,13 x 0,35 | 298 |  |  |
-| `fish_bucket` | Balık kovası | 0,37 x 0,47 x 0,36 | 1212 |  |  |
+| `corn` | Mısır koçanı | 0,09 x 0,19 x 0,09 | 5076 |  |  |
+| `corn_sack` | Mısır çuvalı | 0,39 x 0,43 x 0,42 | 15828 |  |  |
+| `corn_scattered` | Serpilmiş mısır | 1,11 x 0,08 x 1,08 | 5366 |  |  |
+| `fish` | Balık | 0,10 x 0,13 x 0,35 | 4200 |  |  |
+| `fish_bucket` | Balık kovası | 0,37 x 0,48 x 0,35 | 15476 |  |  |
 | `frying_pan` | Tava | 0,53 x 0,07 x 0,31 | 142 |  |  |
-| `key` | Anahtar | 0,45 x 0,20 x 0,07 | 160 |  |  |
-| `keyring` | Anahtarlık | 0,52 x 0,13 x 0,60 | 728 |  |  |
-| `keyring_hanging` |  | 0,54 x 0,98 x 0,31 | 728 |  |  |
+| `key` | Anahtar | 0,45 x 0,20 x 0,07 | 2210 |  |  |
+| `keyring` | Anahtarlık | 0,55 x 0,06 x 0,54 | 5408 |  |  |
+| `keyring_hanging` |  | 0,53 x 0,99 x 0,17 | 5328 |  |  |
 | `lantern` | Fener | 0,15 x 0,32 x 0,15 | 332 |  |  |
 | `loot_sack` | Ganimet çuvalı | 0,48 x 0,53 x 0,50 | 350 |  |  |
-| `milk_bottle` | Süt şişesi | 0,12 x 0,28 x 0,12 | 320 |  |  |
+| `milk_bottle` | Süt şişesi | 0,12 x 0,28 x 0,12 | 3762 |  |  |
 | `pillow_a` |  | 0,52 x 0,16 x 0,40 | 86 |  |  |
 | `pillow_b` |  | 0,52 x 0,16 x 0,40 | 86 |  |  |
 | `plate` |  | 0,48 x 0,07 x 0,48 | 120 |  |  |
@@ -325,7 +326,7 @@
 | `glass_case_ice` | Buz vitrin (7.) | 0,86 x 1,84 x 0,87 | 13916 | 4 | `glass`, `glass_edges`, `glass_frame` |
 | `gong_stand` | Orkestra gongu (5.) | 2,20 x 2,36 x 0,70 | 9408 | 4 | `gong` |
 | `goose_coop` | Kümes (2. şato) | 3,35 x 4,12 x 3,25 | 4896 | 10 | `coop_door`, `coop_latch` |
-| `height_gate` | Boy ölçer kapı (8. ve 10.) | 4,00 x 4,06 x 1,12 | 31770 | 8 | `bar_pole`, `bulbs_a`, `bulbs_b`, `eye_left`, `eye_right`, `gate_frame`, `gate_left`, `gate_right`, `gate_stars`, `height_bar`, `keeper`, `keeper_head`, `lid_left`, `lid_right`, `wing_left`, `wing_right` |
+| `height_gate` | Boy ölçer kapı (8. ve 10.) | 4,00 x 4,06 x 1,12 | 32504 | 8 | `bar_pole`, `bar_tag`, `bulbs_a`, `bulbs_b`, `eye_left`, `eye_right`, `gate_frame`, `gate_left`, `gate_right`, `gate_stars`, `height_bar`, `keeper`, `keeper_head`, `lid_left`, `lid_right`, `wing_left`, `wing_right` |
 | `ice_bridge` | Buz köprü, 4 m (7.) | 2,40 x 1,35 x 4,00 | 480 | 3 |  |
 | `ice_pillar` | Rüzgâr siperi sütun (7.) | 1,64 x 3,26 x 1,72 | 250 | 1 |  |
 | `music_box` | Müzik kutusu (8.) | 2,26 x 2,62 x 1,08 | 25606 | 3 | `crank`, `dancer` |

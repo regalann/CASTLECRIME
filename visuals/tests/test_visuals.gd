@@ -166,6 +166,37 @@ func test_fog_matches_the_rule_height_and_clears() -> void:
 	EventBus.castle_cycle_changed.emit(&"wind", true)
 	check("rüzgâr esmiyor", atmosphere.zones.winds[0].blowing)
 
+## Kimin bezinin yüzünde olduğunu etkileşim söyler (interact/tests/test_fog_net.gd); burada takılışı denenir.
+func test_the_wet_rag_covers_the_mouth_but_not_the_own_camera() -> void:
+	atmosphere.dress_with(visuals, 9, [], [])
+	atmosphere.add_hazards([_hazard(&"wind")])
+	check("sissiz şatoda bekleyen bez", atmosphere.zones.masks == null)
+	atmosphere.add_hazards([_hazard(&"fog")])
+	var masks := atmosphere.zones.masks
+	var body: PlayerBody = (load("res://animation/thief_player.tscn") as PackedScene).instantiate()
+	add_child(body)
+	for k in 2:   # her karede sorulur, bir bez takılır
+		masks.show_on(body, 5, true)
+	await frames(roundi(FogMasks.TIE * 60.0) + 10)
+	var mask := masks.mask_of(5)
+	var head := WorldEffects.view_of(body).bone_socket(&"Head")
+	equal("yüzdeki bez", head.get_children().filter(func(n: Node) -> bool: return n.scene_file_path == FogMasks.MASK.resource_path).size(), 1)
+	check("bez yerine oturmadı: %s" % mask.transform, mask.transform.is_equal_approx(FogMasks.FACE))
+	var box := ItemCatalog.bounds(mask)
+	check("ağzı örtmüyor: %s" % box, (FogMasks.FACE * box).has_point(Vector3(0.0, 0.10, 0.20)))
+	var cloth: GeometryInstance3D = mask.find_children("*", "GeometryInstance3D", true, false)[0]
+	equal("arkadaşlar görür", cloth.layers, 1)
+	var rig: PlayerRig = (load("res://gameplay/player_rig.tscn") as PackedScene).instantiate()
+	body.add_child(rig)
+	rig.camera.make_current()
+	await frames(2)
+	masks.show_on(body, 5, true)
+	equal("takan yalnızca aynada görür", cloth.layers, ThiefView.REFLECTED)
+	masks.show_on(body, 5, false)
+	await frames(roundi(FogMasks.UNTIE * 60.0) + 10)
+	check("sisten çıkınca iner", masks.mask_of(5) == null and not is_instance_valid(mask))
+	body.free()
+
 func test_gong_pulses_only_while_ringing() -> void:
 	atmosphere.dress_with(visuals, 3, [], [])
 	atmosphere.add_hazards([_hazard(&"clock_gong")])

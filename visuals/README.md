@@ -21,7 +21,7 @@ Test: `tests/run.sh visuals`
 | `rooms/` | Adı ne odası olduğunu söyleyen odaların kendi süsü (`room_sets.gd`): duvardan duvara ipler, dipteki yığınlar, tavandaki tek büyük parça, duvardaki raf ve aynalar |
 | `mirrors/` | Oyuncuların kendini gördüğü aynalar: yerleri (`mirrors.gd`), camı (`mirror_glass.gd`) ve yansımayı çizen kamera (`mirror_eye.gd`) |
 | `pieces/` | Modellere can veren kod: dönen dişliler, sarkaç, kule saati, kazan, şamdan, altın yığını; vurunca sallanan çan ve titreyen gong (`ringing_piece.gd`), su cetvelinin ördeği; kamyonetin yaylanan gövdesi (`van_body.gd`), direksiyonundaki kaz (`van_driver.gd`), içindeki ganimet yığını (`van_haul.gd`) ve ışıkları; vitrinin kadife saçaklı çerçevesi (`case_frame.gd`); konuşan kapının arkasındaki tahtalar ve karikatürü |
-| `zones/` | Alanı veya zamanı olan engeller: su baskını, yer sisi, rüzgâr ve onu üfleyen bulut (`wind_cloud.gd`), altın zemin (serpili paralarla), çan ve horultu halkaları |
+| `zones/` | Alanı veya zamanı olan engeller: su baskını, yer sisi, siste yüze takılan ıslak bandana (`fog_masks.gd`), rüzgâr ve onu üfleyen bulut (`wind_cloud.gd`), altın zemin (serpili paralarla), çan ve horultu halkaları |
 | `materials/` | Duvar ve zemin modellerinin temaya göre boyanması, her odanın kendi duvar kaplaması (`room_walls.gd`), koltuk ve yatak örtülerinin rengi (temadaki `fabric`), hazır kilimlerin örgüsü, flama kumaşı, yerdeki altın kakma, afiş kâğıdı ve on şatonun arması (`emblems/`) |
 | `hideout/` | Hırsızların üssü: harita masasındaki on şatonun maketi (`castle_model.gd`), değirmenin tepesi, çatıları ve dönen kanatları (`mill_house.gd`), çevresindeki kır (`countryside.gd`), ip ışıkları (`fairy_lights.gd`) |
 | `finale/` | Gecenin başındaki ve sonundaki kısa sahneler: yoldaki kamyonet (`night_drive.gd`), şatoya varış (`arrival.gd`), kaçış ve zafer (`getaway.gd`), zindan (`dungeon.gd`). Şatodan ayrı bir dünyada çizilirler (`finale.gd`). Hepsini ekrana seren `stage_screen.gd` |
@@ -117,7 +117,7 @@ Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles
 - **Kapı kanatları** duvardaki boşluğu dolduracak kadar, her yandan 5 cm büyütülür (`door_leaf.gd`): yandan bakınca aralıktan arka oda görünürdü. `Door` sınıfına ve çarpışma kutusuna dokunulmaz.
 - **Kırpışma:** aynı düzlemde üst üste binen iki yüzey yürürken titrer. Duvarların ahşabı ve koyu taşı ekran kartına birkaç milimetre uzak gösterilir (`castle_stone.gdshader`), merdiven arkası üst döşemeden 8 cm alçak kalır. Yeni modelde üst üste binen parçalar arasında en az 5 mm bırakılır.
 - **Kollu avizeler:** bir `SWITCH` noktasının `settings.light` ile gösterdiği ışık burada yakılmaz, `interact/` açar.
-- **Engeller:** `level_hazard` noktalarının `tag` ve `zone` alanı okunur: `tide`, `wind` (+Z esme yönü), `fog`, `gold_floor`, `clock_gong`, `dragon`. Su ve sisin yüksekliği `CastleTuning.TIDE_DEPTH` ve `FOG_TOP`'tur. Dönemler `castle_cycle_changed` ile gelir. Sis `obstacle_state_changed(id, &"fog", 1)` gelince dağılır, `0` gelince geri dolar.
+- **Engeller:** `level_hazard` noktalarının `tag` ve `zone` alanı okunur: `tide`, `wind` (+Z esme yönü), `fog`, `gold_floor`, `clock_gong`, `dragon`. Su ve sisin yüksekliği `CastleTuning.TIDE_DEPTH` ve `FOG_TOP`'tur. Dönemler `castle_cycle_changed` ile gelir. Sis `obstacle_state_changed(id, &"fog", 1)` gelince dağılır, `0` gelince geri dolar. Islak bezi yüzünde olanı `Interaction.wears_rag(peer_id)` söyler.
 - **Sahip uyanınca** bütün alevler parlar ve kızıllaşır (`owner_state_changed`), dönüp yatınca sakinleşir.
 
 ## Varsayımlar [V]

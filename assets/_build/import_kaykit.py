@@ -18,6 +18,7 @@ ASSETS = Path(__file__).resolve().parent.parent
 FURNITURE, TABLEWARE, PROP = 0.8, 0.5, 0.8
 
 # (klasör, ölçek, çarpışma, modeller). "eski>yeni" yazımı adı değiştirir.
+# Anahtarlar (key, keyring, keyring_hanging) handy.py ile kendimiz çizdik.
 # KayKit merdivenleri alınmadı: basamakları 50 cm, oyuncu en çok 30 cm çıkabiliyor.
 DUNGEON = [
     ("structure", 1.0, True, """
@@ -45,11 +46,11 @@ DUNGEON = [
     ("props", PROP, False, """
         banner_red banner_blue banner_patternA_red banner_patternA_blue banner_shield_red
         banner_shield_blue banner_thin_red banner_thin_blue banner_triple_red banner_triple_blue
-        sword_shield sword_shield_broken torch torch_lit torch_mounted keyring_hanging"""),
+        sword_shield sword_shield_broken torch torch_lit torch_mounted"""),
     ("props", TABLEWARE, False, """
         bottle_A_brown bottle_A_green bottle_A_labeled_green bottle_B_brown bottle_B_green
         bottle_C_brown bottle_C_green candle candle_lit candle_melted candle_thin candle_thin_lit
-        candle_triple plate plate_small plate_stack plate_food_A plate_food_B key keyring"""),
+        candle_triple plate plate_small plate_stack plate_food_A plate_food_B"""),
 ]
 BITS = [
     ("furniture", FURNITURE, True, """
