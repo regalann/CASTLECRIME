@@ -214,8 +214,9 @@ func _put(castle: Level, parts: Array[Node3D]) -> void:
 		part.global_transform = castle.global_transform
 		part.call(&"setup", castle.layout, theme)
 
-## Ayak izleri, pencerelerden süzülen ışık, kımıldayan süsler ve aynalar.
+## Mobilyaların farklı eşleri, ayak izleri, pencerelerden süzülen ışık, kımıldayan süsler ve aynalar.
 func _let_live(castle: Level, puddles: Puddles) -> void:
+	PieceLooks.vary(castle)
 	var prints := Footprints.new()
 	prints.zones = zones
 	prints.puddles = puddles

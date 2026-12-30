@@ -237,7 +237,7 @@ COLLIDERS: dict[str, dict[str, list]] = {
     "tree": {"": [cylinder(0.22, 0, 2.3)]},
     # Mobilya
     "armchair": {"": sofa(0.72, 0.48)}, "couch": {"": sofa(1.2, 0.96)},
-    "armor_stand": {"": [slab(0.35, 0.28, 0, 0.12), slab(0.34, 0.17, 0.12, 1.92)]},
+    **dict.fromkeys(("armor_stand", "armor_stand_b"), {"": [slab(0.35, 0.28, 0, 0.12), slab(0.34, 0.17, 0.12, 1.92)]}),
     "barrel_large": {"": [cylinder(0.70, 0, 1.55)]}, "barrel_small": {"": [cylinder(0.38, 0, 0.8)]},
     "barrel_small_stack": {"": [cylinder(0.36, -0.4, 0.4, at, "z") for at in ((-0.37, 0.37), (0.37, 0.37), (0, 1.045))]},
     "keg": {"": [cylinder(0.71, -0.76, 0.78, (0, 0.92), "z"), slab(0.6, 0.37, 0, 0.35)]},
@@ -246,7 +246,7 @@ COLLIDERS: dict[str, dict[str, list]] = {
     **{name: {"": [slab(x, 1.2, 0, 0.42), box(-x - 0.04, x + 0.04, 0, 0.78, -1.2, -0.97), box(-x - 0.04, x + 0.04, 0, 0.56, 0.97, 1.2)]}
        for name, x in (("bed_double_b", 1.2), ("bed_single_b", 0.6))},
     "bed_floor": {"": [slab(0.6, 1.2, 0, 0.18)]}, "bed_frame": {"": [slab(0.6, 1.2, 0, 0.58)]},
-    "bookcase_tall": {"": bookcase()},
+    **dict.fromkeys(("bookcase_tall", "bookcase_tall_b", "bookcase_tall_c"), {"": bookcase()}),
     "box_large": {"": [slab(0.6, 0.6, 0, 1.2)]}, "box_small": {"": [slab(0.4, 0.4, 0, 0.8)]},
     "crates_stacked": {"": [box(-0.87, 0.47, 0, 1.44, -0.86, 0.2), box(-0.08, 0.8, 0, 0.8, 0, 0.87)]},
     "cabinet_medium": {"": [slab(0.8, 0.4, 0, 0.8)]}, "cabinet_small": {"": [slab(0.4, 0.4, 0, 0.8)]},
@@ -256,7 +256,7 @@ COLLIDERS: dict[str, dict[str, list]] = {
     "chest": {"": [box(-0.62, 0.62, 0, 0.48, -0.46, 0.46)], "chest_lid": [box(-0.66, 0.66, 0.48, 0.98, -0.5, 0.5)]},
     "fireplace": {"": [box(-1.04, -0.6, 0, 1.23, -0.33, 0.33), box(0.6, 1.04, 0, 1.23, -0.33, 0.33), box(-0.6, 0.6, 0, 1.23, -0.33, -0.22),
                        slab(1.17, 0.39, 1.23, 1.67), slab(0.65, 0.27, 1.67, 3.99), box(-0.6, 0.6, 0, 0.06, -0.3, 0.3)]},
-    "kitchen_counter": {"": [slab(1.0, 0.36, 0, 0.94)]},
+    **dict.fromkeys(("kitchen_counter", "kitchen_counter_b"), {"": [slab(1.0, 0.36, 0, 0.94)]}),
     "kitchen_stove": {"": [slab(0.64, 0.44, 0, 0.96), cylinder(0.12, 0.94, 2.94, (0.38, -0.24))]},
     "pedestal": {"": [slab(0.275, 0.275, 0, 0.12), slab(0.2, 0.2, 0.1, 0.92), slab(0.26, 0.26, 0.9, 1.0)]},
     **{name: {"": [box(-x, x, -0.08, 0.08, 0, 0.4)]}

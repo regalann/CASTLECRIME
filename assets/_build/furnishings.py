@@ -8,6 +8,7 @@ from math import cos, pi, sin
 
 from gilding import HALF, Piece, Vector, band, box, curve, cylinder, finish, joined, leaf, orb, placed, ring, slab, spiral, tube, turned, wire
 from hideaways import _column, _inset, cloth
+from shelf_friends import apple, book_house, fern, ghost, hourglass, map_basket, mouse_head, nightcap, owl_bookend, reading_mouse, ship, snow_globe, teddy
 from talking_doors import Skin
 
 BOOKS = ("red", "blue_dark", "teal", "cream", "purple", "orange", "green", "red_dark", "blue")
@@ -33,15 +34,16 @@ def _book(p, x, z, thick, tall, deep, color, lean=0.0, y=-0.010, bands=2, mark=N
         p.add(put(slab([(thick / 2 + cos(a) * thick * 0.26, tall * 0.52 + sin(a) * thick * 0.26) for a in (HALF + 2 * pi * k / mark for k in range(mark))], 0.004, (0, front - thick * 0.30 - 0.001, 0))), "gold_dark" if color != "cream" else "red", "matte", lift=0.14)
 
 
-def _books(p, dice, z, start, stop, lean_last=True):
-    """start ile stop arası dolu kitap sırası; sonuncusu öncekine yaslanır."""
+def _books(p, dice, z, start, stop, lean_last=True, order=None):
+    """start ile stop arası dolu kitap sırası; sonuncusu öncekine yaslanır. `order` verilirse renkler o sırayla değişir."""
     x, k = start, dice.randrange(len(BOOKS))
     while True:
         thick, tall = dice.uniform(0.040, 0.074), dice.uniform(0.265, 0.375)
         last = x + thick * 2 + 0.075 > stop
         k += dice.choice((1, 2, 4))
         lean = -0.21 if last and lean_last else 0.0
-        _book(p, x + (0.375 * 0.205 if lean else 0), z + (0.0 if lean else 0), thick, 0.315 if lean else tall, dice.uniform(0.235, 0.265), BOOKS[k % len(BOOKS)], lean, bands=dice.choice((0, 2, 2, 3)), mark=dice.choice((None, None, 5, 4, 14)))
+        color = order[min(int((x - start) / (stop - start) * len(order)), len(order) - 1)] if order else BOOKS[k % len(BOOKS)]
+        _book(p, x + (0.375 * 0.205 if lean else 0), z + (0.0 if lean else 0), thick, 0.315 if lean else tall, dice.uniform(0.235, 0.265), color, lean, bands=dice.choice((0, 2, 2, 3)), mark=dice.choice((None, None, 5, 4, 14)))
         x += thick + 0.0025
         if last:
             break
@@ -63,9 +65,9 @@ def _flat_books(p, dice, at, colors):
     return z
 
 
-def bookcase_tall():
+def bookcase_tall(name="bookcase_tall", fill=None, seed=12):
     """Raf yükseklikleri: 0,10 / 0,60 / 1,10 / 1,60 / 2,10 / 2,60 m, üstü 2,95 m. 1,10 ve 2,60 rafları ganimet için boştur."""
-    p, dice = Piece("bookcase_tall", smooth=40), random.Random(12)
+    p, dice = Piece(name, smooth=40), random.Random(seed)
     # Ayak ve gövde
     p.add(box((1.660, 0.460, 0.052), (0, 0, 0.026), 0.012), "wood_dark", "matte")
     p.add(box((1.630, 0.440, 0.030), (0, 0, 0.066), 0.010), "wood", "matte", lift=0.06)
@@ -84,7 +86,12 @@ def bookcase_tall():
     p.add(joined([box((0.034, 0.014, 0.022), (-0.714 + 0.084 * k, -0.202, 2.868), 0.003) for k in range(18)]), "wood_light", "matte", lift=-0.02)
     p.add(box((1.660, 0.460, 0.030), (0, 0, 2.898), 0.010), "wood", "matte", lift=0.06)
     p.add(box((1.720, 0.500, 0.040), (0, 0, 2.930), 0.014), "wood_dark", "matte", lift=0.08)
-    # Kitaplar
+    (fill or _worm_shelves)(p, dice)
+    return finish([p], (1.720, 2.950, 0.500), reach=0.20)
+
+
+def _worm_shelves(p, dice):
+    """Kitap kurdu, kaktüs ve rulo haritalar."""
     _books(p, dice, 0.100, -0.715, 0.430)
     _books(p, dice, 0.600, -0.715, 0.130)
     _books(p, dice, 1.600, -0.300, 0.715)
@@ -97,7 +104,35 @@ def bookcase_tall():
     for x, z, y, a, color in ((0.450, 2.133, 0.02, 0.04, "cream"), (0.520, 2.133, -0.01, -0.05, "cream"), (0.484, 2.190, 0.0, 0.02, "yellow")):
         p.add(placed(turned([(0.020, -0.130), (0.032, -0.130), (0.032, 0.130), (0.020, 0.130), (0.018, 0.110)], 14), (x + 0.03, y, z), (HALF, 0, a)), color, "matte", lift=0.02)
         p.add(placed(ring(0.0330, 0.0042, (0, 0, 0.0), 14, tube_sides=5), (x + 0.03, y, z), (HALF, 0, a)), "red", "matte", lift=0.08)
-    return finish([p], (1.720, 2.950, 0.500), reach=0.20)
+
+
+def _mouse_shelves(p, dice):
+    """Kitapta oturan fare, renk sırasına dizilmiş kitaplar, kar küresi, sarkan sarmaşık."""
+    map_basket(p, dice, (-0.510, -0.015, 0.100))
+    _books(p, dice, 0.100, -0.300, 0.715)
+    _books(p, dice, 0.600, -0.715, 0.090)
+    book_house(p, (0.330, 0.010, 0.600))
+    reading_mouse(p, (0.555, -0.050, 0.600), -0.35)
+    _books(p, dice, 1.600, -0.715, 0.330, order=("red_dark", "red", "orange", "yellow", "green", "teal", "blue", "blue_dark", "purple", "pink"))
+    snow_globe(p, (0.535, -0.030, 1.600))
+    owl_bookend(p, (-0.640, -0.020, 2.100))
+    _books(p, dice, 2.100, -0.572, 0.240)
+    fern(p, dice, (0.500, -0.010, 2.100))
+
+
+def _ghost_shelves(p, dice):
+    """Kitapların arasından el sallayan hayalet, yelkenli, kum saati, elma."""
+    top = _flat_books(p, dice, (-0.560, -0.010, 0.100), ("purple", "green", "red", "blue"))
+    apple(p, (-0.545, -0.030, top))
+    _books(p, dice, 0.100, -0.370, 0.715)
+    _books(p, dice, 0.600, -0.715, 0.220)
+    ship(p, (0.495, -0.030, 0.600))
+    _books(p, dice, 1.600, -0.715, -0.170)
+    ghost(p, (-0.060, -0.030, 1.600))
+    _books(p, dice, 1.600, 0.085, 0.715)
+    hourglass(p, (-0.630, -0.020, 2.100))
+    _books(p, dice, 2.100, -0.540, 0.300)
+    _flat_books(p, dice, (0.545, -0.010, 2.100), ("blue_dark", "cream", "orange"))
 
 
 def _bookworm(p, at):
@@ -144,9 +179,10 @@ def _heart(r, n=16):
     return out[::-1]
 
 
-def kitchen_counter():
-    """Üç kapaklı tezgâh; üstü 0,94 m'de düzdür. Orta çekmecesi aralıktır, sağ kapağında havlu asılıdır."""
-    p = Piece("kitchen_counter", smooth=40)
+def kitchen_counter(name="kitchen_counter", mouse=False):
+    """Üç kapaklı tezgâh; üstü 0,94 m'de düzdür. Bir çekmecesi aralıktır, bir kapağında havlu asılıdır.
+    `mouse`: orta kapağını fare kemirmiştir, havlusu öteki kapaktadır."""
+    p, ajar, hung = Piece(name, smooth=40), 2 if mouse else 1, -0.602 if mouse else 0.602
     p.add(box((1.840, 0.540, 0.090), (0, 0.010, 0.045), 0.006), "wood_dark", "matte", lift=-0.06)
     p.add(box((1.880, 0.590, 0.770), (0, 0.010, 0.470), 0.008), "wood", "matte")
     p.add(box((1.910, 0.620, 0.034), (0, 0.004, 0.100), 0.010), "wood_dark", "matte", lift=0.08)
@@ -171,7 +207,7 @@ def kitchen_counter():
         for z in (0.210, 0.535):  # menteşeler
             p.add(turned([(0.0075, -0.026), (0.0100, -0.022), (0.0100, 0.022), (0.0075, 0.026)], 8, (x + (-0.272 if i < 2 else 0.272), front - 0.024, z)), "iron", lift=0.10)
         # Çekmece, kepçe kulplu
-        out = 0.036 if i == 1 else 0.0
+        out = 0.036 if i == ajar else 0.0
         if out:
             p.add(box((0.500, 0.020, 0.140), (x, front - 0.0015, 0.732), 0), "black", "matte", lift=-0.1)
             p.add(box((0.480, 0.060, 0.100), (x, front - 0.020, 0.708), 0.003), "wood", "matte", lift=-0.10)
@@ -180,19 +216,36 @@ def kitchen_counter():
         cup = [(sin(a) * 0.046, cos(a) * 0.030) for a in (-HALF + pi * k / 10 for k in range(11))]
         verts = [Vector((x + a * q, front - 0.022 - out - w, 0.716 + b * q)) for q, w in ((1.0, 0.0), (0.94, 0.012), (0.62, 0.022), (0.0, 0.025)) for a, b in cup]
         p.add((verts, [[r * 11 + k, r * 11 + k + 1, r * 11 + k + 12, r * 11 + k + 11] for r in range(3) for k in range(10)]), "steel", lift=0.04)
-    # Havlu: çubuğundan sarkar, kırmızı şeritli
-    for x in (0.462, 0.742):
+    if mouse:
+        _gnawed_hole(p, front - 0.0350)
+    # Havlu: çubuğundan sarkar, şeritli
+    for x in (hung - 0.140, hung + 0.140):
         p.add(turned([(0.012, 0), (0.012, 0.004), (0.006, 0.006), (0.006, 0.040), (0, 0.042)], 9, (x, front - 0.022, 0.628), (HALF, 0, 0)), "steel", lift=0.05)
-    p.add(cylinder(0.0065, 0.320, (0.442, -0.340, 0.628), 9, (0, HALF, 0)), "steel", lift=0.10)
+    p.add(cylinder(0.0065, 0.320, (hung - 0.160, -0.340, 0.628), 9, (0, HALF, 0)), "steel", lift=0.10)
     rows = []
     for t, (dy, z) in enumerate(((0.012, 0.590), (0.0095, 0.625), (0.0, 0.6395), (-0.0095, 0.628), (-0.012, 0.560), (-0.011, 0.470), (-0.012, 0.385), (-0.011, 0.300))):
-        rows.append([(0.602 + u * (0.090 + 0.004 * max(t - 3, 0) / 4), -0.340 + dy - (0.0035 * sin(u * 7.5 + 0.6) * max(t - 3, 0) / 4), z + (0.004 * cos(u * 6) if t == 7 else 0)) for u in (-1 + 2 * k / 12 for k in range(13))])
+        rows.append([(hung + u * (0.090 + 0.004 * max(t - 3, 0) / 4), -0.340 + dy - (0.0035 * sin(u * 7.5 + 0.6) * max(t - 3, 0) / 4), z + (0.004 * cos(u * 6) if t == 7 else 0)) for u in (-1 + 2 * k / 12 for k in range(13))])
     towel = cloth(rows, (0, 0.0040, 0))
     p.add(towel, "white", "matte", lift=0.10)
     for a, b, t0, t1 in ((5, 6, 0.10, 0.34), (5, 6, 0.48, 0.60), (6, 7, 0.30, 0.52)):
         strip = [[Vector(rows[a][k]).lerp(Vector(rows[b][k]), t) + Vector((0, -0.0014, 0)) for k in range(13)] for t in (t0, t1)]
-        p.add(cloth(strip, (0, 0.0012, 0)), "red", "matte", lift=0.06)
+        p.add(cloth(strip, (0, 0.0012, 0)), "blue" if mouse else "red", "matte", lift=0.06)
     return finish([p], (2.0, 0.940, 0.720), reach=0.14)
+
+
+def _gnawed_hole(p, front):
+    """Orta kapağın dibinde kemirilmiş delik; fare başını uzatmış, patisinde peynir."""
+    x, z = 0.090, 0.148
+    edge = [(cos(a) * (0.062 + 0.006 * sin(7 * a + 1)), max(sin(a), 0) * (0.088 + 0.008 * sin(9 * a))) for a in (pi * k / 14 for k in range(15))]
+    p.add(slab([(a, b) for a, b in edge[::-1]], 0.004, (x, front - 0.001, z)), "black", "matte", lift=-0.2)
+    p.add(tube([(x + a, front - 0.003, z + b) for a, b in edge], 0.0060, 6), "wood_light", "matte", lift=0.16)
+    mouse_head(p, (x - 0.004, front - 0.006, z + 0.040), -0.30, 0.05)
+    for s in (1, -1):
+        p.add(orb((0.0095, 0.0110, 0.0070), (x - 0.004 + s * 0.030, front - 0.014, z + 0.006), 8, 5), "pink", "matte", lift=0.04)
+    wedge = [(x + 0.030, z - 0.002), (x + 0.084, z - 0.002), (x + 0.084, z + 0.026)]
+    p.add(slab([(a, b) for a, b in wedge], 0.026, (0, front - 0.018, 0)), "yellow", "matte", lift=0.06)
+    for a, b, r in ((0.066, 0.006, 0.0050), (0.077, 0.014, 0.0040)):
+        p.add(orb((r, 0.0015, r), (x + a, front - 0.0312, z + b), 8, 4), "orange", "matte", lift=0.0)
 
 
 def kitchen_stove():
@@ -280,7 +333,7 @@ def kitchen_stove():
 def _block(p, dice, at, size, color="stone", rough=0.010, bevel=0.022):
     """Elde yontulmuş taş: ölçüsü ve tonu hafifçe oynar."""
     j = lambda: dice.uniform(-rough, rough) * 0.5
-    p.add(box((size[0] + j(), size[1] + j(), size[2] - 0.004), (at[0], at[1] + j(), at[2]), bevel, (j() * 0.8, j() * 0.8, j() * 0.8)), color, "matte", lift=dice.uniform(-0.15, 0.0))
+    p.add(box((size[0] + j(), size[1] + j(), size[2] - 0.004), (at[0], at[1] + j(), at[2]), bevel, (j() * 0.8, j() * 0.8, j() * 0.8)), color, "matte", lift=dice.uniform(-0.36, -0.12))
 
 
 def _flame(at, r, tall, sway, turn, sides=9):
@@ -303,7 +356,7 @@ def fireplace():
         p.add(box((0.288, 0.560, 0.052), (-0.4365 + 0.291 * k, 0.010, 0.030), 0.008), "stone", "matte", lift=-0.22 + 0.05 * (k % 2))
     for s in (1, -1):
         x = s * 0.800
-        p.add(box((0.380, 0.570, 1.130), (x, 0.015, 0.640), 0), "stone", "matte", lift=-0.24)   # derz
+        p.add(box((0.380, 0.570, 1.130), (x, 0.015, 0.640), 0), "stone", "matte", lift=-0.50)   # derz
         for k in range(4):  # ayaklar: taş sıraları
             z = 0.245 + 0.262 * k
             if k % 2:
@@ -311,11 +364,11 @@ def fireplace():
             else:
                 _block(p, dice, (x - 0.103, 0, z), (0.202, 0.606, 0.262))
                 _block(p, dice, (x + 0.103, 0, z), (0.202, 0.606, 0.262))
-        p.add(box((0.480, 0.660, 0.090), (x, 0, 0.045), 0.020), "stone", "matte", lift=-0.10)
-        p.add(box((0.440, 0.632, 0.034), (x, 0, 0.106), 0.012), "stone", "matte", lift=0.04)
-        p.add(box((0.440, 0.632, 0.034), (x, 0, 1.162), 0.012), "stone", "matte", lift=0.04)
-        p.add(box((0.480, 0.660, 0.056), (x, 0, 1.206), 0.018), "stone", "matte", lift=0.0)
-        p.add(box((0.380, 0.520, 0.340), (x, 0.030, 1.400), 0), "stone", "matte", lift=-0.24)
+        p.add(box((0.480, 0.660, 0.090), (x, 0, 0.045), 0.020), "stone", "matte", lift=-0.22)
+        p.add(box((0.440, 0.632, 0.034), (x, 0, 0.106), 0.012), "stone", "matte", lift=-0.12)
+        p.add(box((0.440, 0.632, 0.034), (x, 0, 1.162), 0.012), "stone", "matte", lift=-0.12)
+        p.add(box((0.480, 0.660, 0.056), (x, 0, 1.206), 0.018), "stone", "matte", lift=-0.14)
+        p.add(box((0.380, 0.520, 0.340), (x, 0.030, 1.400), 0), "stone", "matte", lift=-0.50)
         _block(p, dice, (x + s * 0.005, 0.030, 1.319), (0.396, 0.546, 0.164))
         _block(p, dice, (x + s * 0.005, 0.030, 1.483), (0.396, 0.546, 0.164))
         # Rafı taşıyan kıvrımlı payanda
@@ -323,12 +376,12 @@ def fireplace():
         side = [(v.x, v.z) for v in side]
         n = len(side)
         verts = [Vector((x + w, a, b)) for w in (-0.105, 0.105) for a, b in side]
-        p.add((verts, [list(range(n)), list(range(n, 2 * n))[::-1]] + [[i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)]), "stone", "matte", lift=0.06)
+        p.add((verts, [list(range(n)), list(range(n, 2 * n))[::-1]] + [[i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)]), "stone", "matte", lift=-0.12)
         for w in (-0.1075, 0.1075):
-            p.add(wire(spiral((x + w, -0.335, 1.495), -HALF, -1, 0.040, 0.008, 1.2, 10, "yz"), [0.0105, 0.009, 0.006], 6, 1), "stone", "matte", lift=0.12)
-        p.add(placed(leaf(0.170, 0.110, 0.022, bend=0.012), (x, -0.352, 1.425), (pi, 0, 0)), "stone", "matte", lift=0.14)
+            p.add(wire(spiral((x + w, -0.335, 1.495), -HALF, -1, 0.040, 0.008, 1.2, 10, "yz"), [0.0105, 0.009, 0.006], 6, 1), "stone", "matte", lift=-0.02)
+        p.add(placed(leaf(0.170, 0.110, 0.022, bend=0.012), (x, -0.352, 1.425), (pi, 0, 0)), "stone", "matte", lift=0.0)
     # Basık kemer: kama taşları, ortasında kilit taşı
-    p.add(box((1.180, 0.520, 0.330), (0, 0.030, 1.400), 0), "stone", "matte", lift=-0.24)
+    p.add(box((1.180, 0.520, 0.330), (0, 0.030, 1.400), 0), "stone", "matte", lift=-0.50)
     n = 7
     for k in range(n):
         a0, a1 = (-0.600 + 1.200 * k / n, -0.600 + 1.200 * (k + 1) / n)
@@ -338,9 +391,9 @@ def fireplace():
         lean = 0.10
         q = [(a0 + g, low(a0)), (a1 - g, low(a1)), (a1 - g + a1 * lean, top), (a0 + g + a0 * lean, top)]
         q = [(min(max(a, -0.625), 0.625), b) for a, b in q]
-        p.add(slab([(a, b) for a, b in q], 0.560, (0, y + 0.280, 0)), "stone", "matte", lift=0.04 if key else dice.uniform(-0.14, 0.0))
+        p.add(slab([(a, b) for a, b in q], 0.560, (0, y + 0.280, 0)), "stone", "matte", lift=-0.10 if key else -0.44 + 0.05 * abs(k - n // 2) + dice.uniform(-0.04, 0.04))   # ortası isli
         if key:
-            p.add(slab([((a - (a0 + a1) / 2) * 0.62 + (a0 + a1) / 2, (b - 1.41) * 0.62 + 1.415) for a, b in q], 0.020, (0, y - 0.004, 0)), "stone", "matte", lift=0.18)
+            p.add(slab([((a - (a0 + a1) / 2) * 0.62 + (a0 + a1) / 2, (b - 1.41) * 0.62 + 1.415) for a, b in q], 0.020, (0, y - 0.004, 0)), "stone", "matte", lift=0.02)
     # Raf: kalın meşe kiriş
     p.add(box((2.200, 0.690, 0.034), (0, 0, 1.584), 0.012), "wood", "matte", lift=0.02)
     p.add(box((2.350, 0.780, 0.070), (0, 0, 1.635), 0.018), "wood_dark", "matte", lift=0.10)
@@ -355,11 +408,11 @@ def fireplace():
     for k in range(rows):
         z0, z1 = low + (high - low) * k / rows, low + (high - low) * (k + 1) / rows
         z, w, d = (z0 + z1) / 2, width((z0 + z1) / 2), deep((z0 + z1) / 2)
-        p.add(box((w - 0.030, d - 0.030, z1 - z0 + 0.002), (0, 0, z), 0), "stone", "matte", lift=-0.24)
+        p.add(box((w - 0.030, d - 0.030, z1 - z0 + 0.002), (0, 0, z), 0), "stone", "matte", lift=-0.50)
         cuts = [0.0, 0.36, 0.70, 1.0] if k % 2 else [0.0, 0.20, 0.52, 0.82, 1.0]
         for a, b in zip(cuts, cuts[1:]):
             _block(p, dice, (-w / 2 + w * (a + b) / 2, 0, z), (w * (b - a) - 0.006, d, z1 - z0), rough=0.012)
-    p.add(box((width(high) + 0.090, deep(high) + 0.080, 0.065), (0, 0, 3.9625), 0.018), "stone", "matte", lift=0.04)
+    p.add(box((width(high) + 0.090, deep(high) + 0.080, 0.065), (0, 0, 3.9625), 0.018), "stone", "matte", lift=-0.12)
     # Arma: çapraz iki maşa ve alev
     shield = curve([(-0.220, 0, 2.560), (0, 0, 2.590), (0.220, 0, 2.560), (0.235, 0, 2.380), (0.170, 0, 2.200), (0, 0, 2.070), (-0.170, 0, 2.200), (-0.235, 0, 2.380)], 3, True)
     flat = [(v.x, v.z) for v in shield]
@@ -434,13 +487,29 @@ def candelabra_floor():
 
 # --- Uyuyan zırh ---
 
-def _sleepy_helmet():
-    """Siperliği kapalı miğfer: göz yarıkları kapanmış göz gibi aşağı kıvrılır. Boynu başlangıç noktasındadır."""
+def _great_sword(p, y):
+    """Ucu kaideye dayalı iki elli kılıç."""
+    edge = [(-0.034, 0.915), (-0.030, 0.240), (0, 0.122), (0.030, 0.240), (0.034, 0.915)]
+    for side in (1, -1):
+        verts = [Vector((a, y, b)) for a, b in edge] + [Vector((0, y - side * 0.010, h)) for h in (0.915, 0.240)]
+        faces = [[0, 1, 6, 5], [1, 2, 6], [2, 3, 6], [3, 4, 5, 6]]
+        p.add((verts, faces if side > 0 else [f[::-1] for f in faces]), "steel", lift=0.06)
+    p.add(wire([(-0.165, y, 0.905), (-0.140, y, 0.938), (0, y, 0.925), (0.140, y, 0.938), (0.165, y, 0.905)], [0.010, 0.015, 0.018, 0.015, 0.010], 8, 3), "iron", lift=0.10)
+    for s in (1, -1):
+        p.add(orb(0.0190, (s * 0.166, y, 0.898), 10, 7), "iron", lift=0.16)
+    p.add(cylinder(0.0170, 0.150, (0, y, 0.930), 10), "leather", "matte", lift=0.0)
+    p.add(tube([(cos(a) * 0.0175, y + sin(a) * 0.0175, 0.945 + 0.115 * a / (2 * pi * 6)) for a in (2 * pi * k / 7 for k in range(43))], 0.0048, 4), "leather", "matte", lift=0.14)
+
+
+def _sleepy_helmet(plume=True):
+    """Siperliği kapalı miğfer: göz yarıkları kapanmış göz gibi aşağı kıvrılır. Boynu başlangıç noktasındadır.
+    `plume` yoksa sorgucun yerinde gece takkesi vardır."""
     p = Piece("helmet", smooth=52)
     shell = [(0.118, -0.012), (0.126, 0.010), (0.128, 0.040), (0.146, 0.085), (0.156, 0.150), (0.154, 0.215), (0.138, 0.275), (0.104, 0.322), (0.054, 0.348), (0, 0.354)]
     p.add(turned(shell, 30, squash=(0.96, 1.04)), "steel", lift=-0.08)
     p.add(band([(0.112, -0.030), (0.140, -0.032), (0.143, -0.014), (0.132, 0.004), (0.118, 0.000)], 28), "iron", lift=0.06)
-    p.add(tube([(0, -sin(a) * 0.162, 0.172 + cos(a) * 0.184) for a in (-1.25 + 2.55 * k / 14 for k in range(15))], [0.004] + [0.0110] * 13 + [0.004], 7), "iron", lift=0.04)
+    if plume:
+        p.add(tube([(0, -sin(a) * 0.162, 0.172 + cos(a) * 0.184) for a in (-1.25 + 2.55 * k / 14 for k in range(15))], [0.004] + [0.0110] * 13 + [0.004], 7), "iron", lift=0.04)
 
     def face(a, z, out=0.0):
         """Öne kabaran siperliğin yüzeyi."""
@@ -468,6 +537,9 @@ def _sleepy_helmet():
     mouth = face(0, 0.092, 0.001)
     p.add(orb((0.0165, 0.0060, 0.0145), mouth, 14, 6), "black", "matte", lift=-0.2)
     p.add(ring(0.0185, 0.0040, mouth + Vector((0, -0.001, 0)), 16, (HALF, 0, 0), 6, (1, 0.9)), "iron", lift=0.12)
+    if not plume:
+        nightcap(p, (0.0, 0.036, 0.262), (-0.24, 0, 0))
+        return finish([p], floor=False, reach=0.07)[0]
     # Solmuş, yana sarkan sorguç
     p.add(turned([(0.018, 0), (0.024, 0.008), (0.016, 0.018), (0.020, 0.028), (0.012, 0.036)], 14, (0, 0.012, 0.345)), "iron", lift=0.06)
     for side, long in ((0.0, 1.0), (0.030, 0.86), (-0.026, 0.90)):
@@ -493,9 +565,10 @@ def _sparrow(p, at, turn=0.0):
     p.add(put(placed(leaf(0.070, 0.034, 0.010), (0, 0.040, 0.040), (-1.95, 0, 0))), "leather", "matte", lift=-0.10)
 
 
-def armor_stand():
-    """Mızrağına yaslanıp uyuyakalmış nöbetçi zırh: omzunda serçe uyur. Ganimet olan suit_of_armor'dan demir rengiyle ayrılır."""
-    p = Piece("armor_stand", smooth=48)
+def armor_stand(name="armor_stand", dreamer=False):
+    """Mızrağına yaslanıp uyuyakalmış nöbetçi zırh: omzunda serçe uyur. Ganimet olan suit_of_armor'dan demir rengiyle ayrılır.
+    `dreamer`: kılıcına dayanmış, miğferine gece takkesi geçirmiştir; dibinde oyuncak ayısı oturur."""
+    p, coat = Piece(name, smooth=48), "blue_dark" if dreamer else "red_dark"
     p.add(box((0.700, 0.550, 0.066), (0, 0, 0.033), 0.014), "wood_dark", "matte")
     p.add(box((0.660, 0.512, 0.034), (0, 0, 0.081), 0.010), "wood", "matte", lift=0.02)
     p.add(box((0.630, 0.482, 0.024), (0, 0, 0.108), 0.008), "wood_dark", "matte", lift=0.08)
@@ -537,7 +610,7 @@ def armor_stand():
             y = on.at(x, z, 0.009).y if z > 1.03 else -0.200 - 0.010 * min((1.03 - z) / 0.15, 1) + 0.030 * u * u - 0.007 * sin(u * 6 + 0.8) * max(t - 0.60, 0) / 0.40
             row.append((x, y, z))
         rows.append(row)
-    p.add(cloth(rows, (0, 0.006, 0)), "red_dark", "matte", lift=0.12)
+    p.add(cloth(rows, (0, 0.006, 0)), coat, "matte", lift=0.12)
     for i in (0, 12):
         p.add(tube([Vector(row[i]) + Vector((0, 0.002, 0)) for row in rows], 0.0050, 6), "cream", "matte", lift=-0.12)
     p.add(tube([Vector(q) + Vector((0, 0.002, 0)) for q in rows[-1]], 0.0062, 6), "cream", "matte", lift=-0.12)
@@ -553,15 +626,22 @@ def armor_stand():
             cap = [(rr * 0.99, 0.012), (rr * 0.87, 0.062), (rr * 0.58, 0.102), (0, 0.118)] if k == 2 else [(rr * 0.97, 0.014), (rr * 0.80, 0.030)]  # alttakiler yalnızca şerit
             p.add(put(turned([(rr, -0.012)] + cap, 20)), shell, lift=-0.08 + 0.05 * (k % 2))
             p.add(put(ring(rr, 0.0080, (0, 0, -0.008), 20, tube_sides=6)), trim, lift=0.02)
-        elbow = Vector((s * 0.372, -0.030 if s > 0 else 0.0, 1.110))
+        elbow = Vector((s * 0.372, -0.030 if s > 0 or dreamer else 0.0, 1.110))
         hand = Vector((pole.x + 0.020, pole.y + 0.052, 1.165)) if s > 0 else Vector((-0.385, -0.060, 0.860))
+        if dreamer:
+            hand = Vector((s * 0.058, -0.262 + 0.012 * s, 1.090 + 0.022 * s))
         p.add(wire([(s * 0.345, 0, 1.335), (s * 0.366, -0.006, 1.230), tuple(elbow)], [0.066, 0.062, 0.056], 12, 3), trim, lift=-0.08)
         p.add(orb((0.072, 0.074, 0.070), elbow, 14, 9), shell, lift=0.0)
         p.add(wire([tuple(elbow), tuple(elbow.lerp(hand, 0.5) + Vector((s * 0.008, -0.012, 0))), tuple(hand)], [0.050, 0.058, 0.044], 12, 3), shell, lift=-0.08)
         way = (hand - elbow).normalized().to_track_quat("Z", "Y").to_euler()
         spot = elbow.lerp(hand, 0.60)
         p.add(placed(turned([(0.044, 0), (0.074, 0.004), (0.066, 0.046), (0.048, 0.072)], 18), spot, tuple(way)), trim, lift=0.0)
-        if s > 0:
+        if dreamer:  # iki el kabzanın topuzunda üst üste
+            p.add(orb((0.050, 0.040, 0.034), hand + Vector((-s * 0.016, -0.006, 0)), 12, 8), trim, lift=0.0)
+            for k in range(4):
+                a = hand + Vector((-s * 0.030, -0.030 + 0.017 * k, 0.012))
+                p.add(wire([a, a + Vector((-s * 0.030, -0.004, 0.004)), a + Vector((-s * 0.050, -0.006, -0.018))], [0.0140, 0.0135, 0.0105], 7, 2), trim, lift=0.04 + 0.05 * (k % 2))
+        elif s > 0:
             for k in range(4):
                 z = hand.z + 0.034 - 0.024 * k
                 p.add(wire([(pole.x + 0.052, pole.y + 0.034, z), (pole.x + 0.044, pole.y - 0.020, z), (pole.x + 0.002, pole.y - 0.040, z), (pole.x - 0.034, pole.y - 0.018, z)], [0.0170, 0.0165, 0.0155, 0.0120], 7, 2), trim, lift=0.04 + 0.05 * (k % 2))
@@ -571,6 +651,11 @@ def armor_stand():
             for k in range(4):
                 a = hand + Vector((0.010, -0.036 + 0.022 * k, -0.060))
                 p.add(wire([a, a + Vector((0.006, -0.004, -0.036)), a + Vector((0.026, -0.004, -0.062))], [0.0150, 0.0145, 0.0110], 7, 2), trim, lift=0.04 + 0.05 * (k % 2))
+    if dreamer:
+        _great_sword(p, -0.250)
+        p.take(_sleepy_helmet(False), (0.0, -0.034, 1.500), (0.30, -0.10, -0.10), 1.0)
+        teddy(p, (0.245, -0.120, 0.120), 0.42)
+        return finish([p], (0.880, 2.140, 0.580), reach=0.16)
     _sparrow(p, (-0.275, -0.020, 1.512), 0.45)
     # Mızrak: burma ip sarılı sap, yaprak uç, küçük flama
     p.add(cylinder(0.0200, 1.780, (pole.x, pole.y, 0.120), 12), "wood", "matte", lift=0.02)
@@ -718,8 +803,17 @@ def frying_pan():
     return finish([p], (0.532, 0.073, 0.310), reach=0.05)
 
 
+# Sonu _b ve _c olanlar ölçüsü aynı, ayrıntısı farklı eşlerdir: yan yana duranlar birbirinin aynısı olmasın diye
+# visuals/pieces/piece_looks.gd şatodakilerin bir kısmına onları giydirir. Seviye planına yalnızca ilki yazılır.
 CATALOG = {
-    "furniture": {"bookcase_tall": bookcase_tall, "kitchen_counter": kitchen_counter, "kitchen_stove": kitchen_stove, "fireplace": fireplace, "armor_stand": armor_stand},
+    "furniture": {
+        "bookcase_tall": bookcase_tall,
+        "bookcase_tall_b": lambda: bookcase_tall("bookcase_tall_b", _mouse_shelves, 23),
+        "bookcase_tall_c": lambda: bookcase_tall("bookcase_tall_c", _ghost_shelves, 31),
+        "kitchen_counter": kitchen_counter,
+        "kitchen_counter_b": lambda: kitchen_counter("kitchen_counter_b", True),
+        "armor_stand_b": lambda: armor_stand("armor_stand_b", True),
+        "kitchen_stove": kitchen_stove, "fireplace": fireplace, "armor_stand": armor_stand},
     "decor": {"candelabra_floor": candelabra_floor},
     "props": {"chandelier": chandelier, "chandelier_long": lambda: chandelier("chandelier_long", 4.0), "lantern": lantern, "cooking_pot": cooking_pot, "frying_pan": frying_pan},
 }

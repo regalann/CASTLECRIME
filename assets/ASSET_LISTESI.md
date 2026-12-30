@@ -1,6 +1,6 @@
 # Asset listesi
 
-375 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+379 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -175,7 +175,8 @@
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
 | `armchair` |  | 1,44 x 0,98 x 1,28 | 528 | 4 |  |
-| `armor_stand` | Zırh | 0,88 x 2,14 x 0,58 | 22782 | 2 |  |
+| `armor_stand` | Mızrağına yaslanıp uyuyan zırh | 0,88 x 2,14 x 0,58 | 22782 | 2 |  |
+| `armor_stand_b` | Uyuyan zırhın gece takkeli eşi | 0,88 x 2,14 x 0,58 | 24814 | 2 |  |
 | `barrel_large` |  | 1,44 x 1,60 x 1,44 | 561 | 1 |  |
 | `barrel_small` |  | 0,80 x 0,81 x 0,80 | 207 | 1 |  |
 | `barrel_small_stack` |  | 1,48 x 1,42 x 0,80 | 1149 | 3 |  |
@@ -186,6 +187,8 @@
 | `bed_single_a` |  | 1,28 x 0,80 x 2,40 | 474 | 2 |  |
 | `bed_single_b` |  | 1,28 x 0,80 x 2,40 | 534 | 3 |  |
 | `bookcase_tall` | Uzun kitaplık | 1,72 x 2,95 x 0,50 | 15802 | 14 |  |
+| `bookcase_tall_b` | Uzun kitaplığın fareli eşi | 1,72 x 2,95 x 0,50 | 22292 | 14 |  |
+| `bookcase_tall_c` | Uzun kitaplığın hayaletli eşi | 1,72 x 2,95 x 0,50 | 15062 | 14 |  |
 | `box_large` |  | 1,20 x 1,20 x 1,20 | 188 | 1 |  |
 | `box_small` |  | 0,80 x 0,80 x 0,80 | 188 | 1 |  |
 | `cabinet_medium` |  | 1,60 x 0,80 x 0,80 | 428 | 1 |  |
@@ -201,6 +204,7 @@
 | `fireplace` | Şömine | 2,35 x 4,00 x 0,79 | 8464 | 6 | `fire` |
 | `keg` |  | 1,44 x 1,64 x 1,60 | 807 | 2 |  |
 | `kitchen_counter` | Mutfak tezgâhı | 2,00 x 0,94 x 0,72 | 6022 | 1 |  |
+| `kitchen_counter_b` | Mutfak tezgâhının fare delikli eşi | 2,00 x 0,94 x 0,72 | 7758 | 1 |  |
 | `kitchen_stove` | Ocak | 1,28 x 2,94 x 0,93 | 10166 | 2 |  |
 | `pedestal` | Sergi kaidesi | 0,55 x 1,00 x 0,55 | 3658 | 3 |  |
 | `rug_oval_a` |  | 2,40 x 0,08 x 1,60 | 176 |  |  |
