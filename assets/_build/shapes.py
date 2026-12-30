@@ -188,6 +188,8 @@ def moved(shape, at=(0, 0, 0), rot=(0, 0, 0)):
 # --- Model ---
 
 MATERIALS = {}
+# Arkası görünen camların opaklığı: hayaletli şişe, içindeki seçilen vitrin camı, arkasındaki şoförün yüzü okunan araba camı
+CLEAR = {"clear": 0.38, "pane": 0.20, "window": 0.12}
 
 
 def material(kind: str):
@@ -203,7 +205,7 @@ def material(kind: str):
     tex.image = bpy.data.images[texture]
     link = mat.node_tree.links.new
     link(tex.outputs["Color"], shader.inputs["Base Color"])
-    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1), "clear": (0.08, 0.1), "pane": (0.05, 0.0)}.get(kind, (0.45 if kind == "kaykit" else 0.75, 0.0))
+    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1), "clear": (0.08, 0.1), "pane": (0.05, 0.0), "window": (0.05, 0.0)}.get(kind, (0.45 if kind == "kaykit" else 0.75, 0.0))
     shader.inputs["Roughness"].default_value = rough
     shader.inputs["Metallic"].default_value = metal
     if kind == "glow":
@@ -212,8 +214,8 @@ def material(kind: str):
     if kind == "ghost":  # hafifçe kendinden ışıklı kumaş
         link(tex.outputs["Color"], shader.inputs["Emission Color"])
         shader.inputs["Emission Strength"].default_value = 0.35
-    if kind in ("clear", "pane"):  # arkası görünen cam ve hayalet; pane vitrin camıdır, içindeki seçilir
-        shader.inputs["Alpha"].default_value = 0.38 if kind == "clear" else 0.20
+    if kind in CLEAR:
+        shader.inputs["Alpha"].default_value = CLEAR[kind]
         mat.surface_render_method = "BLENDED"
     mat.use_backface_culling = True
     MATERIALS[kind] = mat
@@ -225,12 +227,13 @@ class Part:
 
     def __init__(self, name, origin=(0, 0, 0), smooth=42, parent=None, turn=0.0):
         """smooth: bu açıdan (derece) dar kenarlar yumuşak görünür. parent: bağlı olduğu hareketli parça.
-        Hiçbir şekil eklenmezse Godot'da boş Node3D olur: üstüne bir şey konacak yer. turn: o yerin dikey eksende dönüşü."""
+        Hiçbir şekil eklenmezse Godot'da boş Node3D olur: üstüne bir şey konacak yer. turn: dikey eksende dönüşü."""
         self.name, self.origin, self.smooth, self.parent, self.turn = name, Vector(origin), smooth, parent, turn
         self.verts, self.faces, self.uvs, self.kinds, self.weights = [], [], [], [], []
         self.normals = {}  # köşe -> ağın kendi açısından daha yumuşak yön
         self.sided = set()  # yönü şeklin kendisinden gelen yüzler (ayrık taş yüzleri)
         self.mats = []
+        self.twin, self.made = None, None  # twin: ağı onunla ortak olan önceki parça (dört tekerlek tek ağdır)
 
     def add(self, shape, color, kind="palette", weight=None, flat=False, shade=None):
         """weight: kemik adı ya da köşeyi {kemik: ağırlık} sözlüğüne çeviren işlev.
@@ -299,7 +302,8 @@ class Part:
         return mesh
 
     def build(self, parent=None, armature=None):
-        obj = bpy.data.objects.new(self.name, self._mesh() if self.faces else None)
+        self.made = self.twin.made if self.twin else self._mesh() if self.faces else None
+        obj = bpy.data.objects.new(self.name, self.made)
         obj.rotation_euler.z = self.turn
         bpy.context.scene.collection.objects.link(obj)
         if parent:

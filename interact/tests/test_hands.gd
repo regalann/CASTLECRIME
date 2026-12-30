@@ -58,6 +58,39 @@ func test_item_waits_on_the_shelf_for_the_hand() -> void:
 		await _wait(0.2)
 		check("%.2f m: konan eşya elde kalmaz" % height, i.state == GameItem.State.LOOSE and not _drawn(&"hold"))
 
+## Avuca sığmayan yığın elde küçük durur, ama bir anda değil: rafta gerçek boyundadır, elle gelirken küçülür,
+## bırakılınca düşerken büyür.
+func test_wide_item_does_not_jump_in_size() -> void:
+	var i := stage.find(func(item: GameItem) -> bool:
+			return not item.large and not item.fragile and not HeistStage.is_high(item) and item.worn_length(1.0) > 0.0 \
+					and maxf(item.size.x, item.size.z) > InteractTuning.PALM_WIDTH * 1.2)
+	var worn := i.worn_length(view.girth) / i.size[i.size.max_axis_index()]
+	items.take(1, i)
+	for n in 2:
+		await get_tree().process_frame
+		near("%s rafta gerçek boyunda" % i.tag, i._model.scale.x, 1.0, 0.05)
+	await _wait(SETTLE)
+	near("elde küçük", i._model.scale.x, worn, 0.001)
+	items.put_down(1)
+	near("elden çıkınca birden büyümez", i._model.scale.x, worn, 0.05)
+	await _wait(GameItem.GROW_TIME + 0.1)
+	near("yerde gerçek boyunda", i._model.scale.x, 1.0, 0.001)
+	items.take(1, i)
+	items.put_down(1)
+	items.take(1, i)
+	await _wait(SETTLE)
+	near("peş peşe alınıp bırakılınca da elde küçük", i._model.scale.x, worn, 0.001)
+	# Yenisine uzanırken eski cebe dönülürse eldeki yığın yolda sayılmaz.
+	var wide_slot := i.slot
+	items.take(1, stage.find(func(item: GameItem) -> bool: return not item.large and item.size != i.size))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("yeni eşyaya uzanıyor", view._taking and not i.visible)
+	items.select(1, wide_slot)
+	await get_tree().process_frame
+	check("eski cep açıldı", i.visible)
+	near("eldeki yığın bir an bile büyümez", i._model.scale.x, worn, 0.001)
+
 func test_large_item_is_hugged() -> void:
 	var i := stage.large_item()
 	for height in HEIGHTS:

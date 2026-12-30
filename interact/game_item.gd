@@ -16,6 +16,7 @@ enum State {
 
 ## Alınabilecek eşyalar; visuals/ uzaktan seçilsinler diye bunları parlatır.
 const GROUP := &"loot_items"
+const GROW_TIME := 0.15   # sn, elden çıkınca gerçek boyuna dönmesi
 
 var item_id := 0
 var tag: StringName
@@ -38,6 +39,7 @@ var thrown_from := Vector3.ZERO
 
 var _model: Node3D
 var _grip: HandGrip
+var _growing: Tween
 var _box := CollisionShape3D.new()
 var _net := NetItemBody.new()
 
@@ -120,10 +122,18 @@ func _half_height() -> float:
 	var b := global_basis
 	return (absf(b.x.y) * size.x + absf(b.y.y) * size.y + absf(b.z.y) * size.z) * 0.5
 
-## Kendi elindeki küçük eşya ekranı kapatmasın diye küçültülür; gövde değil yalnızca model ölçeklenir.
-func shrink_to(longest: float) -> void:
+## Eldeyken küçülür; gövde değil yalnızca model ölçeklenir. longest: en uzun kenarı, 0 ise gerçek boyu.
+## share: ne kadar küçüldüğü (0-1); başkası alırken el rafa varana kadar gerçek boyunda bekler.
+func shrink_to(longest: float, share := 1.0) -> void:
+	if _growing:
+		_growing.kill()
 	var now := size[size.max_axis_index()]
-	_model.scale = Vector3.ONE * (minf(longest / now, 1.0) if longest > 0.0 else 1.0)
+	_model.scale = Vector3.ONE * (lerpf(1.0, minf(longest / now, 1.0), share) if longest > 0.0 else 1.0)
+
+## Elden çıkan eşya düşerken gerçek boyuna döner.
+func _grow_back() -> void:
+	_growing = create_tween()
+	_growing.tween_property(_model, ^"scale", Vector3.ONE, GROW_TIME)
 
 ## Kendi elinde ekranda en çok bu kadar uzun durur. İnce uzun eşya ekranı kapatmaz, daha uzun kalabilir.
 func view_length() -> float:
@@ -160,7 +170,10 @@ func apply(p_state: State, p_holder: int, p_slot: int, p_value: int, at: Transfo
 	else:
 		remove_from_group(GROUP)
 	visible = state not in [State.SECURED, State.HELD, State.USED]
-	shrink_to(0.0)
+	if state == State.LOOSE:
+		_grow_back()
+	else:
+		shrink_to(0.0)
 	if state != State.LOOSE:
 		freeze = true
 		thrower = 0

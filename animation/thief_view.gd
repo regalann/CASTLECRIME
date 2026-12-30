@@ -320,8 +320,9 @@ func hold_item(item_size: Vector3, large: bool, seen_at: Transform3D, grip: Hand
 		held = _gripping() * _holding.at.affine_inverse()
 	if _taken_size == Vector3.ZERO:
 		_taken_size = item_size
-	if _taking and _taken_size == item_size and _reach_left > 0.0:
-		return _taken_from.interpolate_with(held, smoothstep(0.35, 0.75, 1.0 - _reach_left / REACH_TIME))
+	var way := taken(item_size)
+	if way < 1.0:
+		return _taken_from.interpolate_with(held, way)
 	_taking = false
 	return held
 
@@ -331,6 +332,13 @@ func take_from(at: Transform3D, grab: Vector3) -> void:
 	_taking = true
 	_taken_from = at.orthonormalized()
 	_taken_size = Vector3.ZERO
+
+## Bu ölçüdeki eşya raftan ele gelen yolun ne kadarını geçti (0-1). El ona varana kadar 0; uzanılmıyorsa ya da
+## bu arada başka bir cebe geçildiyse 1.
+func taken(item_size: Vector3) -> float:
+	if not _taking or _reach_left <= 0.0 or _taken_size not in [Vector3.ZERO, item_size]:
+		return 1.0
+	return smoothstep(0.35, 0.75, 1.0 - _reach_left / REACH_TIME)
 
 ## Kendi gözünden: eldeki eşyanın kameraya uzaklığı ve boyu bununla çarpılır. Ekranda aynı büyüklükte görünür
 ## ama cücenin kısa kolu ona yetişir, devin kalın eldiveni de onu örtmez.

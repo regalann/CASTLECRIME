@@ -524,14 +524,15 @@ def tool_shelf():
 
 
 def van_shelf():
-    """Kamyonetin yanına asılan raf: üstü y = 0, arkası z = 0'da."""
+    """Kamyonetin iki tekerinin arasına asılan raf: üstü y = 0, arkası z = 0'da. Kapıdaki ucu (-X) katlı bez sığsın diye uzundur."""
     p = Part("van_shelf")
     mid, half = -0.150, 0.140
-    planks(p, 2, (1.66, 0.25, 0.024), (0, mid, -0.012), 1, ("wood", "wood_light"))
-    p.add(box((1.70, 0.018, 0.060), (0, mid - half + 0.009, -0.002), 0.005), "wood_dark")
-    p.add(box((1.70, 0.016, 0.075), (0, mid + half - 0.009, -0.034), 0.004), "wood_dark")
+    planks(p, 2, (1.60, 0.25, 0.024), (-0.07, mid, -0.012), 1, ("wood", "wood_light"))
+    p.add(box((1.64, 0.018, 0.060), (-0.07, mid - half + 0.009, -0.002), 0.005), "wood_dark")
+    p.add(box((1.64, 0.016, 0.075), (-0.07, mid + half - 0.009, -0.034), 0.004), "wood_dark")
+    for x in (-0.884, 0.744):
+        p.add(box((0.020, 0.250, 0.060), (x, mid, -0.0025), 0.005), "wood_dark")
     for s in (1, -1):
-        p.add(box((0.020, 0.250, 0.060), (s * 0.844, mid, -0.0025), 0.005), "wood_dark")
         p.add(slab([(0.0, 0.0), (-0.19, 0.0), (0.0, -0.17)], 0.018, (s * 0.55, mid + half - 0.002, -0.026), (0, 0, HALF)), "iron", "metal")
     for i in range(4):  # eşyayı ayıran çıtalar
         p.add(box((0.014, 0.235, 0.016), ((i - 1.5) * 0.32, mid + 0.002, 0.006), 0.003), "wood_dark")

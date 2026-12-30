@@ -101,7 +101,7 @@ const AIM_SEAT := 0.5
 const AIM_BOARD := 0.7
 const BUY_TIME := 1.0            # sn, kasa ortak: geliştirme yanlışlıkla alınmasın
 const STATION_LIFT := 0.04       # m, bakılan şey bu kadar kalkar
-const SHELF_CENTER := Vector3(1.30, 0.66, 0.0)  # kamyonetin alet rafı, şoför kapısının eksenlerinde: iki tekerin arası
+const SHELF_CENTER := Vector3(1.12, 0.66, 0.0)  # kamyonetin alet rafı, şoför kapısının eksenlerinde: iki tekerin arası
 const SHELF_STEP := 0.32         # m, raftaki aletlerin arası
 
 # Guguk kuşu

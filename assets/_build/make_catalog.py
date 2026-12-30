@@ -40,7 +40,7 @@ TURKISH = {
     "wall_doorway_tsplit": "Kapı boşluğu, iki yan duvar kolu", "wall_doorway_sides": "Kapı boşluğu, yan duvarlı",
     "wall_crawl": "Emekleme delikli duvar (1,00 x 1,00 m)", "wall_gap": "Yarıklı duvar (0,50 x 3,00 m)",
     "ceiling_wood_large": "Kirişli ahşap tavan", "floor_grass_large": "Çim zemin", "hedge": "Budanmış çit",
-    "well": "Kuyu", "tree": "Ağaç", "getaway_van": "Kaçış kamyoneti",
+    "well": "Kuyu", "tree": "Ağaç", "getaway_van": "Kaçış minibüsü, ekip gibi giyinik", "driver_cap": "Şoför kazın kasketi ve göz maskesi",
     # On şato: canlılar
     "goose": "Kaz (iskeletli)", "goose_captain": "Miğferli elebaşı kaz (iskeletli)", "cuckoo": "Guguk kuşu (iskeletli)",
     "parrot": "Papağan (iskeletli)", "penguin": "Penguen (iskeletli)", "ghost": "Utangaç hayalet (iskeletli)",
