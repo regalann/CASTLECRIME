@@ -1,6 +1,6 @@
 # Asset listesi
 
-365 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+366 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -307,7 +307,8 @@
 
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
-| `getaway_van` | Kaçış kamyoneti | 2,22 x 2,29 x 4,70 | 2476 | 11 | `van_door_left`, `van_door_right` |
+| `driver_cap` | Şoför kazın kasketi ve göz maskesi | 0,23 x 0,21 x 0,28 | 1098 |  |  |
+| `getaway_van` | Kaçış minibüsü, ekip gibi giyinik | 2,34 x 2,30 x 4,84 | 23958 | 13 | `van_door_left`, `van_door_right`, `van_lid_left`, `van_lid_right`, `van_wheel_front_left`, `van_wheel_front_right`, `van_wheel_rear_left`, `van_wheel_rear_right` |
 
 ## On şatonun engel düzenekleri (`obstacles/`)
 
@@ -414,5 +415,5 @@
 | `upgrade_felt_soles` | Keçe tabanlar | 0,37 x 0,18 x 0,33 | 1280 |  |  |
 | `upgrade_snow_chain` | Kar zinciri | 0,35 x 0,35 x 0,16 | 6074 |  |  |
 | `upgrade_tool_rack` | Alet sepeti | 0,45 x 0,26 x 0,20 | 1322 |  |  |
-| `van_shelf` | Kamyonetin alet rafı | 1,71 x 0,22 x 0,28 | 456 |  |  |
+| `van_shelf` | Kamyonetin alet rafı | 1,65 x 0,22 x 0,28 | 456 |  |  |
 | `workbench` | Atölye tezgâhı | 2,20 x 2,00 x 0,88 | 5244 | 9 |  |

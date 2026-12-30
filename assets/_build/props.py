@@ -426,50 +426,6 @@ def cheese():
     return [p]
 
 
-# --- Kaçış arabası: sürgü yerine arkada iki kanatlı kapı ---
-
-def getaway_van():
-    """2,1 x 4,6 m. Arka kapıdan 1,5 m'lik eşya geçer. Önü -Y (Godot'da +Z)."""
-    p = Part("getaway_van")
-    body, trim = "charcoal", "black"
-    p.add(box((1.90, 2.70, 0.10), (0, 0.92, 0.55), 0.01), "wood_dark")
-    for s in (1, -1):
-        p.add(box((0.10, 2.75, 1.75), (s * 0.95, 0.92, 1.35), 0.03), body)
-        p.add(box((0.12, 2.73, 0.12), (s * 0.95, 0.92, 1.25), 0.02), "yellow")
-    p.add(box((2.0, 2.85, 0.12), (0, 0.90, 2.24), 0.04), body)
-    p.add(box((1.90, 0.10, 1.75), (0, -0.42, 1.35), 0.02), body)
-    # Kabin
-    p.add(box((1.98, 1.15, 0.62), (0, -0.98, 0.80), 0.06), body)
-    p.add(box((1.94, 1.10, 1.10), (0, -0.92, 1.62), 0.10, taper=0.86), body)
-    p.add(box((1.92, 0.85, 0.45), (0, -1.80, 0.78), 0.12), body)
-    p.add(box((1.56, 0.03, 0.62), (0, -1.442, 1.62), 0.01, (-0.075, 0, 0)), "glass", "gem")
-    for s in (1, -1):
-        # Kabin kapısı: koyu çerçeve, üstünde kanat, cam ve kol. Üst yarısı kabin duvarı gibi içeri yatar
-        for size, grow, color in ((1.0, 0.0, "black"), (0.94, 0.012, body)):
-            p.add(box((0.03, 0.96 * size, 0.58 * size), (s * (0.982 + grow), -0.93, 0.81), 0.01), color)
-            p.add(box((0.03, 0.96 * size, 0.92 * size), (s * (0.902 + grow), -0.93, 1.60), 0.01, (0, -s * 0.12, 0)), color)
-        p.add(box((0.03, 0.62, 0.52), (s * 0.925, -0.95, 1.66), 0.01, (0, -s * 0.12, 0)), "glass", "gem")
-        p.add(box((0.05, 0.18, 0.05), (s * 1.02, -0.60, 0.98), 0.01), "steel", "metal")
-        p.add(cylinder(0.14, 0.05, (s * 0.66, -2.20, 0.84), 12, (HALF, 0, 0)), "yellow", "glow", flat=True)
-        p.add(box((0.08, 0.18, 0.22), (s * 1.06, -1.42, 1.38), 0.02), trim)
-        for y in (-1.45, 1.55):
-            p.add(cylinder(0.40, 0.26, (s * 0.97 - 0.13, y, 0.40), 16, (0, HALF, 0), 0.05), "black")
-            p.add(cylinder(0.20, 0.28, (s * 0.97 - 0.14, y, 0.40), 10, (0, HALF, 0), 0.02), "steel", "metal")
-        p.add(box((0.10, 0.04, 0.24), (s * 0.95, 2.30, 0.92), 0.01), "red", "glow", flat=True)
-    p.add(box((1.98, 0.14, 0.18), (0, -2.24, 0.50), 0.03), "steel", "metal")
-    p.add(box((1.98, 0.14, 0.14), (0, 2.32, 0.48), 0.03), "steel", "metal")
-    for i in range(4):
-        p.add(box((0.80, 0.03, 0.03), (0, -2.225, 0.68 + 0.075 * i), 0), "steel", "metal")
-    parts = [p]
-    for s, side in ((1, "left"), (-1, "right")):  # sürücüye göre sol +X'tedir
-        d = Part(f"van_door_{side}", (s * 0.90, 2.30, 0.60))
-        d.add(box((0.885, 0.06, 1.56), (s * 0.4525, 2.30, 1.39), 0.02), body)
-        d.add(box((0.50, 0.07, 0.42), (s * 0.45, 2.30, 1.82), 0.02), "glass", "gem")
-        d.add(box((0.05, 0.05, 0.24), (s * 0.09, 2.345, 1.30), 0.01), "steel", "metal")
-        parts.append(d)
-    return parts
-
-
 CATALOG = {
     "furniture": {
         "bookcase_tall": bookcase_tall, "fireplace": fireplace,
@@ -484,7 +440,6 @@ CATALOG = {
         "stairs_rail_2m": lambda: stairs_rail("stairs_rail_2m", 10),
         "stairs_rail_4m": lambda: stairs_rail("stairs_rail_4m", 20),
     },
-    "vehicles": {"getaway_van": getaway_van},
     "props": {
         "chandelier": chandelier, "chandelier_long": lambda: chandelier("chandelier_long", 4.0), "milk_bottle": milk_bottle,
         "cat_bowl_empty": lambda: cat_bowl(False), "cat_bowl_milk": lambda: cat_bowl(True), "lantern": lantern, "loot_sack": loot_sack,

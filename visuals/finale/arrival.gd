@@ -153,6 +153,7 @@ func _approach() -> void:
 	_road.follow(z - _road.position.z)
 	if time > LIGHTS_OUT:
 		_van.lights.coast()
+		_van.sneaking = true
 	if _star and time > WISH:
 		_star.centre = camera.position
 		_star.fly(deg_to_rad(WISH_AT.x), deg_to_rad(WISH_AT.y), deg_to_rad(WISH_AT.z))

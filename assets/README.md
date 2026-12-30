@@ -18,6 +18,8 @@ Test: `tests/run.sh test_assets` (dosyalar), `tests/run.sh test_passages` (kim n
 | `chest_lid` | `rotation.x` = -1,2 |
 | `cell_door` | `rotation.y` = -1,6 |
 | `van_door_left` / `right` | `rotation.y` = -1,9 / +1,9 |
+| `van_lid_left` / `right` | farların göz kapağı: `rotation.x` = -0,8 açık, 1,1 kapalı |
+| `van_wheel_front_left` ... `rear_right` | `rotation.x`, yarıçapı 0,40 m |
 | `wall_doorway_door` | `rotation.y` = -1,6 |
 | `curtain_left` / `right` | `scale.x` = 0,25 |
 
@@ -127,7 +129,7 @@ python assets/_build/make_catalog.py
 
 İki parçanın yüzleri aynı düzleme gelmesin, arada en az 3 mm kalsın; yoksa iki renk ekranda kırpışır. `tests/test_flicker.gd` bütün modellerde bunu denetler.
 
-Betikler: `props.py` ortak eşyalar, `characters.py` insanlar, `creatures.py` hayalet, asker ve sandık, `cats.py` kediler, `birds.py` kuşlar, `dragon.py` ejderha, `mouse.py` fare, `pelt.py` hayvan derisi, `castle_*.py` şatoların düzenekleri ve süsleri, `hideaways.py` saklanma yerleri, `gallery.py` vitrinler, gong ve gözleri oynayan tablo, `loot.py`, `treasure.py` ve `hoard.py` ganimetler, `gilding.py` hepsinin işçiliği (altın kaplama, oyma, taş, boncuk, çıta), `entry_items.py` kapı açan eşyalar, `colliders.py` çarpışma. Üs: `hideout.py` duraklar, `mill.py` değirmen, `game_corner.py` dart ve kart masası, `trophies.py` hatıralar.
+Betikler: `props.py` ortak eşyalar, `characters.py` insanlar, `creatures.py` hayalet, asker ve sandık, `cats.py` kediler, `birds.py` kuşlar, `dragon.py` ejderha, `mouse.py` fare, `pelt.py` hayvan derisi, `castle_*.py` şatoların düzenekleri ve süsleri, `hideaways.py` saklanma yerleri, `gallery.py` vitrinler, gong ve gözleri oynayan tablo, `van.py` kaçış minibüsü ile şoförünün kasketi, `loot.py`, `treasure.py` ve `hoard.py` ganimetler, `gilding.py` hepsinin işçiliği (altın kaplama, oyma, taş, boncuk, çıta), `entry_items.py` kapı açan eşyalar, `colliders.py` çarpışma. Üs: `hideout.py` duraklar, `mill.py` değirmen, `game_corner.py` dart ve kart masası, `trophies.py` hatıralar.
 
 `treasure_art.py` ganimetin dokusunu (`textures/treasure.png`) boyar: altta altın, gümüş, taş ve kumaş tonları, üstte tablolar, küre, porselen, saat yüzü. Yanındaki `treasure_finish.png` parlaklığı, `treasure_glow.png` taşların ve alevin kendi ışığını taşır; böylece altını, sırı, kumaşı ve taşı olan bir model tek malzemedir ve tek seferde çizilir. Rengi değiştirmek için doku yeter, model yeniden üretilmez. Ganimetin ölçüsü `SIZE` tablosundadır, model her zaman tam o ölçüye getirilir: raflar ve çarpışma kutusu ona göredir, rastgele değiştirme.
 
