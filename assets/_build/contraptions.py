@@ -1,4 +1,5 @@
-"""Elle kullanılan düzenekler: guguklu saat, müzik kutusu, papağan kafesi ile örtüsü, havalandırma ve kolu.
+"""Elle kullanılan düzenekler: guguklu saat, müzik kutusu, papağan kafesi ile örtüsü, havalandırma ve kolu, duvar kolu, gıcırdayan
+tahtalar.
 
 Boyla ilgili düzeneklerin başlangıç noktası yerdedir; uzun oyuncunun tuttuğu kırmızı topuz hep HIGH yüksekliğindedir.
 """
@@ -7,7 +8,7 @@ from math import atan2, cos, pi, sin
 
 from castle_kit import HIGH
 from gilding import (HALF, Piece, Vector, ball, band, beads, box, curve, cylinder, finish, joined, leaf, melted, moulding, orb, placed,
-                     ring, slab, spiral, tube, turned, wire)
+                     ring, slab, spiral, spun, tube, turned, wire)
 
 
 def knob(p, at, size=1.0):
@@ -710,13 +711,14 @@ def vent_lever():
         p.add(wire([way(0.500, 0.244, 0), way(0.445, 0.256, 0.02), way(0.300, 0.280, 0.10), way(0.160, 0.294, 0.24)], 0.0085, 4, 2), "steel", lift=0.08)
     # Duvardaki kalın boru: şişkin süzgeç, vidalı bilezikler, duvara giren dirsek
     x, y = -0.370, -0.165
+    sheen = lambda v, t, way: 0.46 + 0.10 * way.z - 0.10 * way.y - 0.10 * way.x  # boru iki parçadır; ek yerinde tonu atlamasın
     p.add(turned([(0.150, 1.545), (0.170, 1.560), (0.150, 1.600), (0.108, 1.660), (0.106, 1.700)], 20, (x, y, 0)), "copper", lift=0.04)
-    p.add(turned([(0.106, 1.690), (0.106, 2.060), (0.112, 2.075), (0.150, 2.130), (0.172, 2.200), (0.178, 2.290), (0.172, 2.380), (0.150, 2.450), (0.112, 2.505), (0.106, 2.520), (0.106, 3.020)], 20, (x, y, 0), squash=(1, 0.90)), "copper", lift=0.02)
+    p.add(turned([(0.106, 1.690), (0.106, 2.060), (0.112, 2.075), (0.150, 2.130), (0.172, 2.200), (0.178, 2.290), (0.172, 2.380), (0.150, 2.450), (0.112, 2.505), (0.106, 2.520), (0.106, 3.020)], 20, (x, y, 0), squash=(1, 0.90)), "copper", tones=sheen)
     for z in (1.700, 2.070, 2.510, 2.900):
         _flange(p, (x, y, z), 0.108)
     p.add(ring(0.176, 0.012, (x, y, 2.290), 24, tube_sides=5, squash=(1, 0.90)), "gold", lift=0.10)
     p.add(joined([orb(0.0115, (x + cos(a) * r, y + sin(a) * r * 0.90, z), 6, 3) for z, r in ((2.190, 0.172), (2.390, 0.172)) for a in (pi + 2 * pi * (i + 0.5) / 18 for i in range(9))]), "gold", lift=0.18)
-    p.add(tube(curve([(x, y, 3.000), (x, y, 3.180), (x, y + 0.012, 3.290), (x, y + 0.060, 3.360), (x, y + 0.130, 3.385), (x, 0.0, 3.388)], 3), 0.106, 16), "copper", lift=0.02)
+    p.add(tube(curve([(x, y, 3.000), (x, y, 3.180), (x, y + 0.012, 3.290), (x, y + 0.060, 3.360), (x, y + 0.130, 3.385), (x, 0.0, 3.388)], 3), 0.106, 16), "copper", tones=sheen)
     p.add(turned([(0.200, 0), (0.200, 0.016), (0.180, 0.030), (0.120, 0.034), (0.104, 0.040)], 24, (x, -0.001, 3.388), (HALF, 0, 0)), "gold", lift=0.06)
     p.add(joined([orb(0.014, (x + cos(a) * 0.158, -0.034, 3.388 + sin(a) * 0.158), 6, 3) for a in (2 * pi * i / 8 for i in range(8))]), "steel", lift=0.14)
     # Dumanı tüten küçük düdük
@@ -794,6 +796,94 @@ def _lofted(rows):
     faces = []
     _skin([list(range(n * i, n * i + n)) for i in range(len(rows))], faces, n)
     return [v for row in rows for v in row], faces
+
+
+# --- Duvardaki kol ve gıcırdayan tahtalar ---
+
+def coop_latch():
+    """Duvara asılı ferforje kol: kırmızı topuzu HIGH'ta, mili topuzun 0,48 m sağındadır. Oyunda kümes sürgüsü ve avize kolu olur."""
+    at = Vector((0.880, -1.350, HIGH))
+    p = Piece("coop_latch", at, smooth=42)
+    turn = lambda shape, out: placed(shape, at + Vector((0, 0.060 - out, 0)), (HALF, 0, 0))
+    # Duvardaki gül levha ve mil
+    p.add(turn(turned([(0.118, 0), (0.124, 0.008), (0.116, 0.020), (0.090, 0.026), (0.084, 0.018), (0.050, 0.020)], 32, lobes=8), 0.0), "gold", lift=0.04)
+    p.add(turn(spun(placed(leaf(0.100, 0.060, 0.016, bend=0.010, ribs=3), rot=(-HALF, 0, 0)), 8), 0.018), "gold", lift=0.12)
+    p.add(turn(turned([(0.056, 0.016), (0.056, 0.060), (0.046, 0.070)], 18), 0.0), "iron", lift=0.10)
+    # Burmalı kol: kökte yassı, ortada burgu, uçta kıvrım
+    k = -1  # kol sola uzanır
+    x = lambda q: at.x + k * q
+    y = at.y - 0.020
+    p.add(tube([(x(-0.075), y, at.z), (x(0.0), y, at.z), (x(0.085), y, at.z)], [0.030, 0.050, 0.026], 10, 0.60), "iron", lift=0.12)
+    twist = []
+    for i in range(15):
+        q = 0.075 + 0.270 * i / 14
+        twist.append([Vector((x(q), y + cos(a) * 0.0245, at.z + sin(a) * 0.0245)) for a in (0.42 * i + HALF * j for j in range(4))])
+    p.add(_lofted(twist), "iron", lift=0.10)
+    for q in (0.082, 0.340):
+        p.add(ring(0.030, 0.0095, (x(q), y, at.z), 14, (0, HALF, 0), 5), "gold", lift=0.10)
+    p.add(tube([(x(0.340), y, at.z), (x(0.440), y, at.z)], [0.020, 0.015], 9), "iron", lift=0.10)
+    p.add(turn(turned([(0.040, 0.066), (0.044, 0.076), (0.030, 0.088), (0, 0.092)], 16), 0.0), "gold", lift=0.12)
+    tail = [(x(-0.070), y, at.z), (x(-0.115), y, at.z + 0.012), (x(-0.140), y, at.z + 0.050), (x(-0.112), y, at.z + 0.078), (x(-0.086), y, at.z + 0.056)]
+    p.add(wire(tail, [0.024, 0.019, 0.015, 0.012, 0.010], 7, 3), "iron", lift=0.12)
+    p.add(placed(turned([(0.018, 0), (0.034, 0.006), (0.034, 0.018), (0.022, 0.026)], 12), (x(0.415), y, at.z), (0, -HALF, 0)), "gold", lift=0.10)
+    knob(p, (x(0.480), y, at.z), 1.05)
+    return p
+
+
+def creaky_planks():
+    """Dört gevşek tahta: bir ucundan kalkmış, bel vermiş, çatlamış, çivisi oynamış. Döşemenin üstüne serilir."""
+    dice = random.Random(33)
+    parts = []
+    for i, end in ((1, 1), (3, -1), (4, 1), (6, -1)):
+        x = -0.875 + 0.25 * i
+        p = Piece(f"plank_{len(parts) + 1}", (x, end * 0.995, 0.0), smooth=30)
+        half, tilt = 0.108, 0.022
+        # t: menteşe ucunda 0, kalkan uçta 1; kalkan uç yukarı kıvrılır, tahta boyunca hafifçe burulur
+        lift = lambda t: 0.004 + tilt * 1.99 * t + 0.016 * max(t - 0.70, 0) ** 2 * 11
+        spin = dice.uniform(-0.010, 0.010)
+        lean = dice.uniform(-0.05, 0.05)
+        split = dice.uniform(-0.035, 0.035)
+        deep = dice.uniform(0.24, 0.34)  # kalkan uçtaki yarığın boyu
+        cuts = [0.0, 0.004, 0.14, 0.30, 0.46, 0.60, 0.72, 0.80, 0.88, 0.94, 0.996, 1.0]
+        ragged = [dice.uniform(-0.020, 0.020) for _ in range(6)]
+
+        def place(u, t, h):
+            yy = end * (0.995 - 1.985 * t)
+            wave = 0.004 * sin(t * 9 + i)
+            return Vector((x + u * half * (1 - 0.02 * sin(t * 7 + i)) + (t - 0.5) * 1.98 * spin * end + wave, yy, lift(t) + h + u * half * lean * (0.4 + t) - 0.004 * (1 - u * u)))
+
+        for side in (-1, 1):  # yarık tahtayı kalkan ucunda ikiye ayırır
+            rows = []
+            for n, t in enumerate(cuts):
+                gap = max(t - (1 - deep), 0.0) / deep
+                inner = split / half + side * (0.0005 + 0.075 * gap ** 0.8)
+                outer = side * (1.0 if 0 < n < len(cuts) - 1 else 0.985)
+                jag = (0.012 * ragged[n % 6] / 0.02 if t > 0.99 else 0.0)
+                tt = min(t + jag * 0.5, 1.004)
+                thick = 0.040
+                rows.append([place(inner, tt, thick * 0.5), place(outer - side * 0.05, tt, thick * 0.5), place(outer, tt, thick * 0.5 - 0.007), place(outer, tt, -thick * 0.35), place(outer - side * 0.05, tt, -thick * 0.5), place(inner, tt, -thick * 0.5)])
+            verts, faces = _lofted(rows)
+            p.add((verts, faces), "wood_light", "matte", lift=0.02 + 0.03 * side)
+        # Damarlar: yüzeyde ince koyu çizgiler, bir de budak
+        top = lambda u, t: place(u, t, 0.0208)
+        for q in range(3):  # inceler uzaktan nokta nokta görünürdü
+            u, t0 = -0.70 + 0.62 * q + dice.uniform(-0.12, 0.12), dice.uniform(0.04, 0.55)
+            long = dice.uniform(0.14, 0.30)
+            if abs(u - split / half) < 0.20:
+                u += 0.32
+            line = [top(u + 0.06 * sin(6 * s + i), t0 + long * s) for s in (k / 5 for k in range(6))]
+            p.add(tube(line, [0.0010, 0.0050, 0.0074, 0.0062, 0.0040, 0.0010], 4, 0.30), "wood_dark", "matte", lift=0.02)
+        u, t = dice.choice((-0.5, 0.5)), dice.uniform(0.20, 0.62)
+        spot = top(u, t)
+        for r, h, color, raise_ in ((0.026, 0.0012, "wood", 0.02), (0.017, 0.0024, "wood_dark", 0.06), (0.008, 0.0034, "wood", -0.06)):
+            p.add(placed(turned([(r, -0.004), (r * 0.96, h * 0.6), (0, h)], 12, squash=(0.78, 1.25)), spot), color, "matte", lift=raise_)
+        # Çiviler: kökteki ikisi sıkı, uçtakiler başını çıkarmış
+        for t, up in ((0.035, 0.0), (0.905, 0.018)):
+            for u in (-0.62, 0.62):
+                q = top(u, t)
+                p.add(placed(turned([(0.0045, -0.02), (0.0045, up), (0.0125, up + 0.001), (0.0115, up + 0.006), (0, up + 0.007)], 9), q, (0.16 * (up > 0) * u, 0.22 * (up > 0) * u, 0)), "steel", lift=0.10)
+        parts.append(p)
+    return parts
 
 
 CATALOG = {"obstacles": {"cuckoo_clock": cuckoo_clock, "music_box": music_box, "parrot_cage": parrot_cage, "parrot_cover": parrot_cover, "vent_lever": vent_lever}}

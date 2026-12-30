@@ -2,7 +2,9 @@
 import random
 from math import cos, pi, sin
 
-from castle_kit import HALF, HIGH, disc, gear_shape, grip
+from castle_kit import HALF, HIGH, disc, gear_shape
+from contraptions import coop_latch, creaky_planks
+from gilding import finish
 from props import _v
 from shapes import Part, ball, box, cylinder, lathe, ring, slab, tube
 
@@ -59,11 +61,7 @@ def goose_coop():
     for z in (0.22, 0.90):
         door.add(box((1.04, 0.04, 0.09), (0, -d - 0.14, z), 0.01), "wood_dark")
     door.add(ring(0.07, 0.016, (0, -d - 0.17, 0.90), 10, (HALF, 0, 0)), "iron", "metal")
-    latch = Part("coop_latch", (0.88, -d - 0.15, HIGH))
-    latch.add(cylinder(0.05, 0.06, (0.88, -d - 0.12, HIGH), 10, (HALF, 0, 0)), "iron", "metal")
-    latch.add(box((0.52, 0.045, 0.06), (0.66, -d - 0.17, HIGH), 0.01), "iron", "metal")
-    grip(latch, (0.40, -d - 0.19, HIGH))
-    return [p, door, latch]
+    return [p, door] + finish([coop_latch()], floor=False, reach=0.12)
 
 
 def fence():
@@ -126,23 +124,9 @@ def floor_creaky():
     """2 x 2 m gıcırdayan zemin. Dört gevşek tahta, bir ucundan kalkıp iner."""
     p = Part("floor_creaky")
     p.add(box((2.0, 2.0, 0.05), (0, 0, -0.045), 0), "black", flat=True)
-    loose = {1: 1, 3: -1, 4: 1, 6: -1}
-    parts = [p]
-    for i in range(8):
-        x = -0.875 + 0.25 * i
-        end = loose.get(i)
-        if end is None:
-            p.add(box((0.236, 1.99, 0.05), (x, 0, 0.0), 0.006), "wood_light" if i % 2 else "wood", shade=(-0.05, 0.06))
-            continue
-        q = Part(f"plank_{len(parts)}", (x, end * 0.995, 0.0))  # menteşe tahtanın sağlam ucunda
-        q.add(box((0.22, 1.98, 0.045), (x, 0, 0.012), 0.006, (end * 0.022, 0, 0.012 * end)), "wood_light", shade=(-0.09, 0.09))
-        for y in (0.86, -0.86):
-            for k in (-0.055, 0.055):
-                q.add(cylinder(0.012, 0.03, (x + k, y, 0.022 + end * 0.022 * y), 5), "iron", "metal")
-        q.add(slab([(-0.008, -0.34), (0.010, -0.08), (-0.004, 0.10), (0.012, 0.30), (-0.018, 0.09), (-0.014, -0.10)], 0.012,
-                   (x + 0.03, -end * 0.35, 0.034 - 0.022 * 0.35), (-HALF, 0, 0)), "black", flat=True)
-        parts.append(q)
-    return parts
+    for i in (0, 2, 5, 7):
+        p.add(box((0.236, 1.99, 0.05), (-0.875 + 0.25 * i, 0, 0.0), 0.006), "wood_light" if i % 2 else "wood", shade=(-0.05, 0.06))
+    return [p] + finish(creaky_planks(), floor=False, reach=0.10)
 
 
 def corn():
