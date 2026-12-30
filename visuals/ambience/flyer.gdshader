@@ -9,10 +9,17 @@ uniform float glide : hint_range(0.0, 1.0) = 0.0;
 uniform float jitter = 0.0;
 // 0'dan büyükse uçmaz, bu kadar (m) yükselip yeniden başlar.
 uniform float rise = 0.0;
+// Kanadın bükülen eklemi (mesh ölçüsünde); 0 ise kanat tek parçadır.
+uniform float elbow = 0.0;
 // Ejderhanın ağzı; saydamlığı 0 olan köşeler oradan çıkan alevdir.
 uniform vec3 mouth = vec3(0.0);
 
-varying float fire;
+varying flat float fire;
+varying flat float glow;
+
+vec2 turned(vec2 v, float angle) {
+	return vec2(v.x * cos(angle) - v.y * sin(angle), v.x * sin(angle) + v.y * cos(angle));
+}
 
 void vertex() {
 	vec4 own = INSTANCE_CUSTOM;
@@ -20,23 +27,40 @@ void vertex() {
 	float turn = 6.2831853 * (TIME * own.y + own.z);
 	vec3 outward = vec3(cos(turn), 0.0, sin(turn));
 	vec3 p = VERTEX;
-	fire = 1.0 - COLOR.a;
+	fire = step(COLOR.a, 0.25);
+	glow = step(COLOR.a, 0.75) - fire;
 	if (fire > 0.5) {
 		float t = fract(TIME * 0.13 + own.z * 3.0);
 		p = mouth + (p - mouth) * smoothstep(0.0, 0.03, t) * (1.0 - smoothstep(0.07, 0.10, t)) * (0.9 + 0.2 * sin(TIME * 40.0));
 	}
-	p *= size;
 	if (rise > 0.0) {
 		float t = fract(TIME * 0.55 / rise + own.z);
 		float grown = smoothstep(0.0, 0.04, t) * (1.0 - smoothstep(0.92, 1.0, t));
 		vec3 sway = vec3(sin(TIME * 0.5 + odd), 0.0, cos(TIME * 0.37 + odd)) * 0.8;
-		VERTEX = p * grown + outward * own.x + sway + vec3(0.0, own.w + t * rise, 0.0);
+		VERTEX = p * size * grown + outward * own.x + sway + vec3(0.0, own.w + t * rise, 0.0);
 	} else {
 		// Süzülen kuş kanadını açık tutar, arada çırpar.
 		float soar = glide * smoothstep(-0.3, 0.4, sin(TIME * 0.6 + odd));
 		float beat = mix(sin(TIME * flap + odd) * 0.75, 0.16, soar);
-		p.y += abs(p.x) * sin(beat);
-		p.x *= cos(beat);
+		float way = p.x < 0.0 ? -1.0 : 1.0;
+		float reach = abs(p.x);
+		float bob = 0.0;
+		if (elbow > 0.0) {
+			// Kanadın ucu kolunu arkadan izler, gövde her vuruşta biraz yükselir.
+			float root = elbow * 0.3;
+			float hand = mix(sin(TIME * flap + odd - 1.1) * 0.95, -0.04, soar);
+			float arm = clamp(reach - root, 0.0, elbow - root);
+			float beyond = max(reach - elbow, 0.0);
+			p.x = way * (min(reach, root) + arm * cos(beat) + beyond * cos(hand));
+			p.y += arm * sin(beat) + beyond * sin(hand);
+			beat = reach > elbow ? hand : beat * step(root, reach);
+			bob = -sin(TIME * flap + odd) * 0.045 * (1.0 - soar);
+		} else {
+			p.y += reach * sin(beat);
+			p.x *= cos(beat);
+		}
+		NORMAL.xy = turned(NORMAL.xy, beat * way);
+		p = (p + vec3(0.0, bob, 0.0)) * size;
 		vec3 ahead = vec3(-sin(turn), 0.0, cos(turn)) * sign(own.y);
 		vec3 up = normalize(vec3(0.0, 1.0, 0.0) - outward * 0.35);
 		vec3 side = normalize(cross(up, ahead));
@@ -48,9 +72,11 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	// Eski ekran kartlarının çizicisi rengi olduğu gibi ister.
+	vec3 paint = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
+	ALBEDO = paint;
 	// Gece göğünde seçilsin diye biraz kendi ışığı.
-	EMISSION = fire > 0.5 ? vec3(3.2, 1.1, 0.22) : COLOR.rgb * 0.16;
-	ROUGHNESS = 0.9;
-	SPECULAR = 0.2;
+	EMISSION = fire > 0.5 ? vec3(3.2, 1.1, 0.22) : paint * mix(0.16, 1.6, glow);
+	ROUGHNESS = rise > 0.0 ? 0.35 : 0.9;
+	SPECULAR = rise > 0.0 ? 0.5 : 0.2;
 }

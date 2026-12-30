@@ -50,10 +50,10 @@ static func facing(layout: LevelLayout, key: Vector4i, side: int) -> Transform3D
 
 ## Bu katın bu karesinden aşağısı görünüyor mu: altta oda veya avlu var, arada döşeme ya da tavan yok.
 static func is_over_void(layout: LevelLayout, level: int, cell: Vector2i) -> bool:
-	return layout.occupant(level - 1, cell.x, cell.y) != null and not _is_covered(layout, level, cell)
+	return layout.occupant(level - 1, cell.x, cell.y) != null and not is_covered(layout, level, cell)
 
 ## Karenin altındaki oda bu katta kapanıyor mu: üstünde döşeme veya kendi tavanı var.
-static func _is_covered(layout: LevelLayout, level: int, cell: Vector2i) -> bool:
+static func is_covered(layout: LevelLayout, level: int, cell: Vector2i) -> bool:
 	var below := layout.occupant(level - 1, cell.x, cell.y)
 	return layout.has_floor(level, cell.x, cell.y) or (not is_outdoors(below) and layout.occupant(level, cell.x, cell.y) != below)
 
@@ -78,4 +78,4 @@ static func _is_blocked(layout: LevelLayout, a: Vector3i, b: Vector3i) -> bool:
 		return true
 	if a.z != b.z and layout.edges.get(Vector4i(a.x, 0, maxi(a.z, b.z), b.y), E.OPEN) not in SEE_THROUGH:
 		return true
-	return a.x != b.x and _is_covered(layout, maxi(a.x, b.x), Vector2i(b.y, b.z))
+	return a.x != b.x and is_covered(layout, maxi(a.x, b.x), Vector2i(b.y, b.z))

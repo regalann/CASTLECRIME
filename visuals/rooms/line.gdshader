@@ -27,7 +27,8 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = pow(COLOR.rgb, vec3(2.2));
+	// Eski ekran kartlarının çizicisi rengi olduğu gibi ister.
+	ALBEDO = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
 	ROUGHNESS = 0.9;
 	EMISSION = ALBEDO * glow * step(0.9, COLOR.r);
 }
