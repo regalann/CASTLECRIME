@@ -96,6 +96,14 @@ func follow_marker() -> void:
 	if state == State.RESTING:
 		global_transform = home
 
+## Sahibin belinde: onunla gezer, kimseye çarpmaz. Yeri ağdan gelmez, her makine kendi gördüğü sahibe asar.
+func wear(at: Transform3D) -> void:
+	if collision_layer:
+		_set_solid(false)
+		_net.synced = false
+	home = at
+	global_transform = at
+
 ## Elin tuttuğu nokta. Rafta duran eşyada seviye planındaki noktanın kendisidir; devrilmiş büyük eşyada da
 ## tabandan yukarı aynı payla ölçülür ki yere düşen eşya uzanmayı zorlaştırmasın.
 func grab_point() -> Vector3:

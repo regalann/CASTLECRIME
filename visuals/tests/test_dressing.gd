@@ -281,7 +281,9 @@ func test_every_hung_thing_marks_its_wall() -> void:
 	for day in range(1, Castles.count() + 1):
 		for p in _layout(day).points:
 			if p.kind == LevelMarker.Kind.LOOT:
-				equal("%d. şatoda %s duvarda asılı mı" % [day, p.tag], StolenSpot.WALLED.has(p.tag), p.base > 0.0 and p.piece == null)
+				# Kasadaki külçe duvarda değil, kasanın tabanında durur.
+				var hung := p.base > 0.0 and p.piece == null and not p.locked
+				equal("%d. şatoda %s duvarda asılı mı" % [day, p.tag], StolenSpot.WALLED.has(p.tag), hung)
 
 func test_furniture_takes_the_castles_fabric() -> void:
 	var seen: Array[String] = []

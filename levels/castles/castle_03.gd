@@ -74,6 +74,7 @@ func _define() -> void:
 	_top()
 	_outside()
 	_decor()
+	safe(&"treasury", Wall.E, 4.0)
 	patrol([&"bedroom", &"passage", &"treasury", &"east", &"machine", &"library", &"archive", &"pantry", &"hall",
 		&"guest", &"coal", &"storage", &"kitchen", &"workshop", &"guard", &"west", &"hourglass", &"walk", &"belfry",
 		&"gallery", &"study", &"parts"])

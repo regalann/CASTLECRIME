@@ -1,6 +1,6 @@
 # Asset listesi
 
-365 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+368 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -61,6 +61,7 @@
 | `globe` | Küre | 0,34 x 0,43 x 0,32 | 2652 |  |  |
 | `goblet_gold` | Altın kadeh | 0,14 x 0,21 x 0,15 | 3406 |  |  |
 | `gold_bar` | Külçe altın | 0,22 x 0,07 x 0,10 | 928 |  |  |
+| `gold_stack` | Külçe yığını (büyük, kasada durur) | 0,41 x 0,28 x 0,30 | 6556 |  |  |
 | `golden_ladle` | Altın kepçe | 0,11 x 0,06 x 0,37 | 2576 |  |  |
 | `golden_mask` | Altın maske | 0,24 x 0,42 x 0,18 | 4638 |  |  |
 | `gramophone` | Gramofon (büyük) | 0,66 x 1,11 x 0,65 | 6206 |  |  |
@@ -160,6 +161,7 @@
 | `potion_green` | Yeşil iksir | 0,20 x 0,27 x 0,21 | 188 |  |  |
 | `potion_purple` | Mor iksir | 0,12 x 0,34 x 0,14 | 188 |  |  |
 | `potion_red` | Kırmızı iksir | 0,18 x 0,28 x 0,19 | 236 |  |  |
+| `safe_key` | Kasa anahtarı | 0,12 x 0,43 x 0,21 | 2110 |  |  |
 | `sword_shield` |  | 1,79 x 1,33 x 0,27 | 542 |  |  |
 | `sword_shield_broken` |  | 1,14 x 1,57 x 0,27 | 396 |  |  |
 | `torch` |  | 0,44 x 0,83 x 0,44 | 216 |  |  |
@@ -335,6 +337,7 @@
 | `voice_door_high` | İnce ses isteyen kapı (5. ve 10.) | 4,00 x 4,00 x 1,00 | 3484 | 7 | `eye_left`, `eye_right`, `mouth`, `voice_door_leaf` |
 | `voice_door_low` | Kalın ses isteyen kapı (5. ve 10.) | 4,00 x 4,00 x 1,00 | 2618 | 7 | `eye_left`, `eye_right`, `mouth`, `voice_door_leaf` |
 | `voice_door_pirate` | Korsan sesli kapı (6.) | 4,00 x 4,00 x 1,00 | 2544 | 7 | `eye_left`, `mouth`, `voice_door_leaf` |
+| `wall_safe` | Duvar kasası (bütün şatolar) | 0,86 x 0,94 x 0,57 | 6058 | 5 | `safe_dial`, `safe_door` |
 | `wind_face` | Rüzgâr üfleyen yüz (7.) | 2,64 x 2,72 x 0,96 | 1766 | 1 | `cheeks` |
 
 ## Şatolara özgü süsler (`decor/`)

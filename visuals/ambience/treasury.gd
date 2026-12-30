@@ -17,6 +17,7 @@ const LOW := Vector2(3.50, 0.64)
 const TUCKED: Array[float] = [1.0, 0.8, 0.64, 0.5, 0.36, 0.24]
 const SIGN := Vector3(0.0, 3.33, 0.50)
 const CROWN_AT := 2.30        # m, tavandan avizenin çemberine
+const SAFE_SWING := 0.25      # m, kasanın kapağı açılırken yanına bu kadar taşar
 
 ## Alevleri ve ışığı koyar.
 var lights: CastleLights
@@ -135,10 +136,12 @@ static func swags(layout: LevelLayout, ends: Array[Transform3D] = []) -> Array[T
 			before = fits
 	return out
 
-## Hazine odalarının duvarlarındaki eşyaların ve raflarının şu anki yerleri.
+## Hazine odalarının duvarlarındaki eşyaların, raflarının ve kasanın şu anki yerleri.
 static func shown_loot(layout: LevelLayout) -> Array[AABB]:
 	var out: Array[AABB] = []
 	for p in layout.points:
+		if p.room in ROOMS and p.kind == LevelMarker.Kind.SAFE:
+			out.append(p.piece.box().grow(SAFE_SWING))
 		if p.room not in ROOMS or p.kind not in [LevelMarker.Kind.LOOT, LevelMarker.Kind.TREASURE]:
 			continue
 		var place := Transform3D(Basis(Vector3.UP, deg_to_rad(p.yaw)), p.pos + Vector3.DOWN * LevelMarker.GRIP)

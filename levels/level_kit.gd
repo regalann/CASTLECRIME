@@ -25,6 +25,7 @@ const SURFACES: Dictionary[StringName, Array] = {
 	&"furniture/trunk_medium_a": [0.55],
 	&"furniture/couch": [0.40],
 	&"furniture/armchair": [0.40],
+	&"obstacles/wall_safe": [0.062],
 	&"hideout/map_table": [0.806],
 	&"hideout/workbench": [0.865],
 	&"hideout/tool_shelf": [0.55, 1.13],

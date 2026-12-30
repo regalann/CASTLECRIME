@@ -61,9 +61,9 @@ const VOICE_NORMAL := 1.0
 const VOICE_SHOUT := 9.0
 const HEAR_RADIUS_PER_LOUDNESS := 10.0  # m
 const METER_MAX := 100.0         # dolunca şato sahibi uyanır
-# Sessizlikte sayacın saniyede inişi: 1, 2, 3, 4, 5 kişi. Kişi başına 1'dir: herkes durup konuşursa sayaç yerinde sayar,
-# yürürken konuşurlarsa dolar. İki kişide de beş kişideki gibi inseydi sahip hiç uyanmazdı. Okuyan: NoiseRules.meter_decay
-const METER_DECAY := [2.0, 2.0, 3.0, 4.0, 5.0]
+# Sessizlikte sayacın saniyede inişi: 1, 2, 3, 4, 5 kişi. Kişi başına yaklaşık 1'dir: herkes durup konuşursa sayaç yerinde
+# sayar, yürürken konuşurlarsa dolar. İki kişide de beş kişideki gibi inseydi sahip hiç uyanmazdı. Okuyan: NoiseRules.meter_decay
+const METER_DECAY := [2.0, 2.0, 3.0, 4.0, 6.0]
 # Dolu cep şıngırdar: ganimetin her biri yürüyenin ve koşanın adımına bu kadar kat ekler. Çömelen torbasını bastırır.
 const JINGLE_PER_ITEM := 0.1
 # Uyuyan sahibe yakın gürültü sayacı daha hızlı doldurur: METER_FAR / uzaklık kat. Okuyan: NoiseRules.closeness

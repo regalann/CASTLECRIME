@@ -55,7 +55,7 @@ Hangi gecede ne olacağı `Level.night_seed`den çıkar (`core/night_rules.gd`);
 ## Kazlar (2. şato)
 
 - Beş kaz avluda elebaşının arkasında gezer. Yürüyene karışmazlar.
-- Avluda koşana 0,2 saniyede başlarını kaldırır, 0,8 saniyede peşine takılırlar. Her kaz saniyede bir bağırır; koşmayı sürdüren sayacı beş kişide 29, iki kişide 16 saniyede doldurur. 3 saniye koşmayınca, saklanınca veya avludan çıkınca yatışırlar.
+- Avluda koşana 0,2 saniyede başlarını kaldırır, 0,8 saniyede peşine takılırlar. Her kaz saniyede bir bağırır; koşmayı sürdüren sayacı beş kişide 31, iki kişide 15 saniyede doldurur. 3 saniye koşmayınca, saklanınca veya avludan çıkınca yatışırlar.
 - 1,40 m ve altından kaçarlar ve onu kovalamazlar. Arkalarından yürüyen kısa oyuncu onları kümese sokar; sürgü kapanınca içeridekiler kilitli kalır, kapanmazsa 12 saniye sonra çıkarlar.
 - 14 m yakına, avluya veya kümese konan mısırı 30 saniye yerler, o sırada kimseye aldırmazlar.
 

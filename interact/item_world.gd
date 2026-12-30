@@ -10,6 +10,7 @@ const SOURCES: Dictionary[StringName, int] = {
 	&"level_milk": 1000,
 	&"level_tool": 1000,
 }
+const OWNER_KEY := 1900   # sahibin belindeki kasa anahtarı
 const PACKED := 2000   # üsten getirilen aletler
 
 var hub: Interaction
@@ -46,6 +47,7 @@ func build() -> void:
 	for group in SOURCES:
 		for marker: LevelMarker in get_tree().get_nodes_in_group(group):
 			_add(SOURCES[group] + marker.id, marker)
+	_add_owner_key()
 	if hub.is_host():
 		for i: GameItem in _items.values():
 			if i.tag in hub.stations.treasures:  # üste zaten var
@@ -54,6 +56,18 @@ func build() -> void:
 		var van := VanLoad.new(area)
 		_zones.append(van)
 		hub.add_thing(StringName("van:%d" % (_zones.size() - 1)), van)
+
+## Kasası olan şatoda sahibin anahtarı. Sahip kurulana kadar yatağının başındadır.
+func _add_owner_key() -> void:
+	var bed: LevelMarker = get_tree().get_first_node_in_group(&"level_owner_bed")
+	if bed and get_tree().has_group(&"level_safe"):
+		var marker := LevelMarker.new()
+		marker.kind = LevelMarker.Kind.TOOL
+		marker.tag = OwnerKey.TAG
+		marker.floor_y = bed.floor_y
+		bed.add_child(marker)
+		marker.position.y = InteractTuning.GRAB_HEIGHT
+		_add(OWNER_KEY, marker, OwnerKey.new())
 
 ## Üsten getirilen aletler, kamyonetin yanındaki yerlerine. Noktaları ardında bırakmaz: `under` ile birlikte gider.
 func add_packed(tags: Array[StringName], places: Array[Transform3D], under: Node3D) -> void:
@@ -65,7 +79,7 @@ func add_packed(tags: Array[StringName], places: Array[Transform3D], under: Node
 		marker.global_transform = places[i].translated(Vector3.UP * InteractTuning.GRAB_HEIGHT)
 		_add(PACKED + i, marker)
 
-func _add(id: int, marker: LevelMarker) -> void:
+func _add(id: int, marker: LevelMarker, handle := ItemHandle.new()) -> void:
 	var item := GameItem.new()
 	item.name = "Item%d" % id
 	item.setup(id, marker)
@@ -73,7 +87,6 @@ func _add(id: int, marker: LevelMarker) -> void:
 	_items[id] = item
 	item.impacted.connect(_on_impact.bind(item))
 	item.struck.connect(_on_struck.bind(item))
-	var handle := ItemHandle.new()
 	handle.item = item
 	hub.add_thing(StringName("item:%d" % id), handle)
 

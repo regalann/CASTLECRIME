@@ -79,6 +79,13 @@ NOISE AND THE OWNER
   goes back to bed. Stay out of sight.
 - Each time you wake him he sleeps more lightly. After the third he stays up.
 
+THE SAFE
+- Every castle has a safe high up on a wall, with a heavy stack of gold bars
+  inside. You can reach the target without it.
+- The owner keeps the key: next to him in bed, on his belt when he walks.
+  Sneak up and hold E. It jingles, so stay quiet.
+- Then one of you grows tall under the safe and opens it.
+
 HIDING
 - Press E to get in and out of wardrobes, chests, beds and curtains.
 - When the owner comes near, hold Space to hold your breath, or he hears you.

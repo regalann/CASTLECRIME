@@ -31,6 +31,7 @@ const UNCOVER := &"ACTION_UNCOVER"
 const MEASURE := &"ACTION_MEASURE"          ## boy ölçer kapı: önünde durmak yeter
 const UNLOCK := &"ACTION_UNLOCK"
 const PULL_FREE := &"ACTION_PULL_FREE"      ## tutulan arkadaşı çekmek
+const STEAL := &"ACTION_STEAL"              ## sahibin belinden anahtarı çalmak
 
 const TOO_HIGH := &"BLOCK_TOO_HIGH"        ## needed_height: gereken en az boy
 const TOO_TALL := &"BLOCK_TOO_TALL"        ## needed_height: sığan en uzun boy
@@ -50,6 +51,7 @@ const SEAT_TAKEN := &"BLOCK_SEAT_TAKEN"
 const DART_TURN := &"BLOCK_DART_TURN"      ## sıra arkadaşında
 const BEHIND_LINE := &"BLOCK_BEHIND_LINE"
 const NEEDS_CLOTH := &"BLOCK_NEEDS_CLOTH"
+const NEEDS_SAFE_KEY := &"BLOCK_NEEDS_SAFE_KEY"
 const NEEDS_DEEP_VOICE := &"BLOCK_NEEDS_DEEP_VOICE"  ## needed_height: en az
 const NEEDS_THIN_VOICE := &"BLOCK_NEEDS_THIN_VOICE"  ## needed_height: en çok
 const WRONG_HEIGHT := &"BLOCK_WRONG_HEIGHT"          ## needed_height: tam bu boy

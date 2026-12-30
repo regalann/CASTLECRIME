@@ -13,7 +13,7 @@ Beş arkadaş gece bir şatoya girer, eşya çalar ve her gün belirlenen değer
 Günün akışı:
 
 1. **Üs:** oyuncular toplanır, geliştirme yapar, sıradaki şatoyu haritadan seçer. [E] Ayrıntısı: [us.md](us.md).
-2. **Soygun:** ilk şatolarda 10, sonlara doğru 8 dakika. [V] Eşyalar şatodan çıkarılıp arabaya konunca sayılır. [V] Hedef dolunca bir oyuncu arabanın şoför kapısına gidip "Günü bitir" der; soygun menüden bitirilmez. [E] Bunu herkes yapabilir ve tuş 1,5 saniye basılı tutulur; hedef dolunca kapının önünde lamba yanar. [V] Kimse bitirmezse süre dolunca biter.
+2. **Soygun:** ilk şatolarda 10, sonlara doğru 9 dakika. [V] Eşyalar şatodan çıkarılıp arabaya konunca sayılır. [V] Hedef dolunca bir oyuncu arabanın şoför kapısına gidip "Günü bitir" der; soygun menüden bitirilmez. [E] Bunu herkes yapabilir ve tuş 1,5 saniye basılı tutulur; hedef dolunca kapının önünde lamba yanar. [V] Kimse bitirmezse süre dolunca biter.
 3. **Sonuç:** toplam hedefe ulaştıysa ertesi gün başlar, hedef artar ve ekip başka bir şatoya geçer. [E] Ulaşmadıysa aynı şatoyu yeniden dener. [V] Hedefi aşan para üssün kasasına girer. [V]
 
 On gün, on şato vardır; her şatonun kendi engelleri olur. [E] Sıra, hedefler ve bütün engeller: [satolar.md](satolar.md).
@@ -44,13 +44,13 @@ Aradaki boylarda değerler akıcı değişir; normal boyda (1,85 m) hepsi 1'dir.
 Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [E] Değişim iki yönde de anlık değil, akıcıdır.
 
 ### Gürültü sayacı
-- 0-100 arası tek sayaç, herkesin ekranında görünür. Adım, konuşma şiddeti ve düşen eşya doldurur; sessizlikte yavaşça azalır (`METER_DECAY`). Küçük ekipte daha yavaş iner: kişi başına saniyede 1, en az 2. [V]
+- 0-100 arası tek sayaç, herkesin ekranında görünür. Adım, konuşma şiddeti ve düşen eşya doldurur; sessizlikte yavaşça azalır (`METER_DECAY`). Küçük ekipte daha yavaş iner: iki kişide saniyede 2, üçte 3, dörtte 4, beşte 6. [V]
 - 100 olunca şato sahibi uyanır. [E]
 - Uyuyan sahibe yaklaştıkça aynı ses sayacı daha hızlı doldurur. [E] 20 m ve ötesinde olduğu gibi, 10 m'de 2 kat, 5 m'de 4 kat, başucunda 8 kat sayılır; çömelerek yürümek her yerde sessizdir. [V]
 - Uyandırılıp yeniden uyuyan sahip o gece daha hafif uyur. [E] Aynı ses sayacı bir uyanıştan sonra 2, iki ve sonrasında 3 kat hızlı doldurur; tek gözü aralık uyur ve yüzünün altında "Uykusu hafif" yazar. Yeni gün derin uykuyla başlar. [V]
 - Cebinde ganimet olan yürürken ve koşarken şıngırdar: her eşya adımını onda bir gürültülü yapar. Çömelince susar. Dolu cep ya sessizce taşınır ya arabaya erken bırakılır. [V]
 - Konuşma şiddeti, perde değişmeden önceki mikrofon sesinden ölçülür. Boy konuşmanın gürültüsünü değiştirmez, yalnızca perdesini değiştirir. [V]
-- Denge hedefi [V]: derin uykudaki sahibi yalnızca yürümek uyandırmaz, yürürken konuşmak uyandırır; beş kişi birden koşarsa birkaç saniyede, tek kişi uzakta aralıksız bağırırsa yaklaşık 15-25, başucunda bağırırsa 1-2 saniyede uyanır. Kesin sayılar `core/tuning.gd` içindedir.
+- Denge hedefi [V]: derin uykudaki sahibi yalnızca yürümek uyandırmaz, yürürken konuşmak uyandırır; beş kişi birden koşarsa birkaç saniyede, tek kişi uzakta aralıksız bağırırsa yaklaşık 15-35, başucunda bağırırsa 1-2 saniyede uyanır. Kesin sayılar `core/tuning.gd` içindedir.
 
 ### Kedi
 - Uyur. Yakınındaki adım veya konuşma onu önce kıpırdatır, sonra uyandırır. [E] Kedi sayacı değil, kendi duyduğunu dinler.
@@ -84,6 +84,7 @@ Bazı gecelerde bir şey farklıdır; hangisi olduğunu soygun başlayınca kıs
 ### Eşyalar
 - Her eşyanın değeri, ağırlığı ve durduğu yükseklik vardır. Yüksekteki değerli eşya boy ister. [E]
 - Envanter: 5 küçük eşya. [E] Büyük eşya elde taşınır ve yavaşlatır; bazıları iki kişi ister. [V]
+- Her şatonun duvarında, içinde büyük bir külçe yığını duran yüksek bir kasa vardır. Anahtarı sahibin üstündedir: uyurken yanından, gezerken belinden çalınır. Hedef kasasız da tutar. [V]
 - Kırılgan eşya düşünce değerinin bir kısmını kaybeder ve gürültü yapar. [V]
 
 ### Arkadaşlar arası şakalar

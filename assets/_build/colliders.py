@@ -316,6 +316,8 @@ COLLIDERS |= {
     "portrait_watcher": {"": [box(-0.74, 0.74, 0.86, 2.62, 0, 0.13)]},
     "glass_case": GLASS_CASE, "glass_case_ice": GLASS_CASE,
     "voice_door_low": VOICE_DOOR, "voice_door_high": VOICE_DOOR, "voice_door_pirate": VOICE_DOOR,
+    "wall_safe": {"": [box(-0.42, 0.42, 0, 0.05, 0, 0.44), box(-0.42, 0.42, 0.57, 0.62, 0, 0.44), box(-0.37, 0.37, 0.05, 0.57, 0, 0.04)]
+                      + [box(*sorted((s * 0.37, s * 0.42)), 0.05, 0.57, 0, 0.44) for s in (1, -1)]},
     "gong_stand": {"": [box(*sorted((s * 0.88, s * 1.02)), 0, 2.35, -0.10, 0.10) for s in (1, -1)] + [box(-1.1, 1.1, 2.06, 2.18, -0.06, 0.06)],
                    "gong": [cylinder(0.72, -0.07, 0.09, (0, 1.22), "z")]},
     "parrot_cage": {"": [cylinder(0.32, 0, 0.12), cylinder(0.10, 0.12, 1.2), cylinder(0.46, 1.2, 2.4)]},

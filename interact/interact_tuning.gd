@@ -82,6 +82,11 @@ const CELL_GAP := 0.8             # m, hücrede denenen yerlerin arası
 const CELL_CLEARANCE := 0.02      # m, hücrede iki gövde arasında kalan en az boşluk
 const FREE_TIME := 1.5           # sn, zindan kapısı bu kadar basılı tutularak açılır
 
+# Sahibin kasası
+const STEAL_TIME := 2.0          # sn, sahibin belindeki anahtar bu kadar basılı tutularak çalınır
+const STEAL_NOISE := 3.0         # yatağın dibinde sayacı 24 doldurur; uykusu hafiflemişse iki, üç katı
+const SAFE_NOISE := 8.0          # ağır kapağın gıcırtısı
+
 # Araba
 const END_DAY_TIME := 1.5        # sn, gün yanlışlıkla bitmesin diye basılı tutulur
 

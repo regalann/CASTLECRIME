@@ -66,6 +66,8 @@ Boyla ilgili düzeneklerin başlangıç noktası **yerdedir**: y = 0'a koyunca t
 | 9 | `cauldron` | `brew`: sıvının yüzeyi |
 | 10 | `floor_gold_large` | Üst yüzü y = 0,03. Çevresine `gold_pile_*`; üstlerine tırmanılabilir |
 
+Bütün şatolar: `wall_safe`, sahibin duvar kasası. Arkası duvara, başlangıç noktası tabanının ortasıdır. `safe_dial`: `rotation.z` çevrilir, `safe_door`: `rotation.y` = -1,9 açık. İçine `loot/gold_stack` konur, anahtarı `props/safe_key` halkasından asılır.
+
 Yemler: `milk_bottle` (kedi), `corn`, `corn_sack`, `corn_scattered` (kaz), `biscuit`, `biscuit_tin` (papağan), `fish`, `fish_bucket` (penguen). Örtü `cloth_folded`; ıslak bez `cloth_wet` (`Head` kemiğine), kovası `cloth_bucket`.
 
 ## Hırsızların üssü

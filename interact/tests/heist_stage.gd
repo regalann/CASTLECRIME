@@ -176,6 +176,8 @@ static func is_high(i: GameItem) -> bool:
 	return i.grab_point().y - Tuning.REACH_ABOVE_HEAD > Tuning.HEIGHT_BASE + 0.01
 
 func marker_of(i: GameItem) -> LevelMarker:
+	if i.item_id == ItemWorld.OWNER_KEY:
+		return i.marker
 	var tools: int = ItemWorld.SOURCES[&"level_tool"]
 	if i.item_id >= tools:
 		return level.markers(LevelMarker.Kind.TOOL)[i.item_id - tools]
@@ -225,6 +227,11 @@ func stand_by(body: PlayerBody, point: Vector3, near := 0.6, far := 1.3, floor_y
 func open_glass_cases() -> void:
 	for marker in level.tagged(LevelMarker.Kind.HAZARD, &"glass"):
 		interaction.set_state(StringName("glass:%d" % marker.id), GlassCase.BROKEN)
+
+## Kasaları açılmış sayar; anahtarı denemeyen testler içindeki külçeyi alabilsin.
+func open_safes() -> void:
+	for marker in level.markers(LevelMarker.Kind.SAFE):
+		interaction.set_state(StringName("safe:%d" % marker.id), WallSafe.OPEN)
 
 func offer_for(body: PlayerBody, key: StringName) -> InteractOffer:
 	return interaction.thing(key).offer(body)

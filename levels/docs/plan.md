@@ -4,9 +4,10 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 
 ## Her şatoda geçerli
 
-- **Boy gerekir:** Normal boyla alınabilenler beş kişilik hedefin en çok %33'üdür (`CastleTuning.LOOT_EASY_MAX`). Tek kişiye yeter, iki kişiye bile boy vermeden yetmez.
+- **Boy gerekir:** Normal boyla alınabilenler beş kişilik hedefin en çok %36'sıdır (`CastleTuning.LOOT_EASY_MAX`). Tek kişiye yeter, iki kişiye bile boy vermeden yetmez.
 - **Yükseklik kişi sayısına göredir:** Plandaki raf ve tablo yükseklikleri iki kişiliktir. `Level.players` arttıkça duvarda yükselirler (`HeightRules.needed_height`), tek kişide normal boya inerler. Yanlarında üstüne çıkılacak mobilya, yukarıda uzanılacak balkon yoktur.
 - **Yüksek odalar:** Her şatoda iki kat yüksek odalar vardır (planda bir üst katta küçük harf). En değerli eşyalar orada asılıdır; kalabalık ekipte birkaç arkadaşın boyunu ister. Alçak odada raf tavana kadar yükselir.
+- **Kasa:** Her şatoda bir tane (`safe(oda, duvar, yer)`), iki kat yüksek bir odada, en yüksek raflarla aynı yükseklikte. Külçesi (`SAFE_LOOT`) şatodaki toplamın onda biridir, öteki eşyalar kalanı paylaşır. Yatak odasında olmaz: anahtar oradan çalınır, kasaya yürünür. Önünü kesen mobilya yoktur.
 - **Çıkmaz yok:** Zindan ve bilerek seçilenler dışında her odanın en az iki çıkışı, içeride en az bir saklanma yeri vardır.
 - **Boysuz yol var:** Kilitli kapıların arkasına daha uzun bir yoldan ya da anahtarla da varılır.
 - **Dev kurtulabilir:** En yüksek rafların altındaki 5,80 m'lik oyuncu, sahip uyanınca boyunu geri verip yakındaki bir dolaba yetişir (`tests/test_giant_escape.gd`). Yetişemiyorsa odaya dolap konur ya da sahibin yolu uzatılır: 1, 4, 6 ve 10. şatoda yatak odasının, 1. şatoda yemek odasının, 9. şatoda seranın bir çıkışı dar yarıktır, kısalar geçer, sahip geçemez.
@@ -30,7 +31,7 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 
 ### Büyüklük
 
-Süre, yolu bilen ve hiç oyalanmayan bir ekibin hedefi arabaya koyması: en iyi hâl, gerçek oyuncu değil. Dolaşma, tek kişinin bütün odaları yürüyerek görmesi. 30 Aralık 2026'da plandan ölçüldü.
+Süre, yolu bilen ve hiç oyalanmayan bir ekibin hedefi arabaya koyması: en iyi hâl, gerçek oyuncu değil. Dolaşma, tek kişinin bütün odaları yürüyerek görmesi. 30 Aralık 2026'da, toplam ganimet ve az kişinin payı artmadan önce plandan ölçüldü.
 
 | Şato | İç alan, m² | Oda | Eşya | 5 kişi, sn | Hedefe yeten eşya | 2 kişi, sn | Dolaşma, sn |
 |---|---|---|---|---|---|---|---|
@@ -81,6 +82,7 @@ Her durak bir `STATION` noktasıdır: +Z oyuncunun durduğu yana bakar, `setting
 - Noktalar ve `id` değerleri değişmez, yalnızca üstlerindeki eşya değişir. Plandaki eşyaların hepsi her gece şatodadır.
 - Eşya kendi yükseklik katında kalır: normal boyla alınanlar, bir arkadaş isteyenler (plan 2,20-2,40), en yukarıdakiler (2,65 ve üstü). Boysuz alınabilen değer bu yüzden sabittir.
 - Yalnızca aynı türden yerler değişir: küçük raf ve mobilya üstü, büyük raf, tablo, vitrin, yer. Yeni yerine sığmayan (mobilyadan taşan, kapıya ya da süse değen) eşya yerinde kalır.
+- Kasadaki külçe hep kasadadır ve gözde seçilmez.
 - Gözde, en yukarıdakilerden, şatoda eşi olmayan bir eşyadır. Payı `STAR_VALUE` olur, ötekiler o kadar azalır: toplam aynı kalır.
 - `test_night_loot.gd` on şatoyu altı ayrı gecede, 1-5 kişiyle denetler.
 
@@ -97,6 +99,7 @@ for m in level.tagged(LevelMarker.Kind.HAZARD, &"cat"):
 |---|---|---|
 | `LOOT` | `assets/loot/` model adı | `value`, `large`, `fragile`, `star` (gecenin gözdesi). Konum tutulan yerdir, taban 15 cm altındadır |
 | `TREASURE` | `assets/loot/` model adı (yukarıda) | `value` 0. Konumu `LOOT` gibidir; kişi sayısı değişince o da yer değiştirir. Üste zaten varsa eşya konmaz, raf boş kalır |
+| `SAFE` | `safe` | Konum içindeki külçenin altı, +Z odaya bakar; kasanın kendisi `model` alanındadır. `settings.loot`: külçenin `LOOT` kimliği. Kişi sayısı değişince ikisi birlikte yer değiştirir |
 | `TOOL` | `milk`, `corn`, `biscuit`, `fish`, `cloth`, `wet_rag`, `key` | Konumu `LOOT` gibidir |
 | `HIDE` | `chest`, `bed`, `wardrobe`, `curtain` | `max_height`; model noktanın çocuğudur, +Z çıkış yönüdür |
 | `HAZARD` | `core/castles.gd` etiketi | `path`, `zone`, `settings` (aşağıda), `model` |
