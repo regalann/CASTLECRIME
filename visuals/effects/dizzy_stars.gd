@@ -49,7 +49,7 @@ func add_chicks() -> void:
 	for i in CHICKS:
 		_chicks.multimesh.set_instance_transform(i, Transform3D.IDENTITY)
 		_chicks.multimesh.set_instance_custom_data(i, Color(RADIUS * 1.45, -TURN * 0.8, float(i) / CHICKS, 0.10))
-		_chicks.multimesh.set_instance_color(i, Color("ffe23a").srgb_to_linear())
+		_chicks.multimesh.set_instance_color(i, Color.WHITE)
 
 func _process(delta: float) -> void:
 	_age += delta

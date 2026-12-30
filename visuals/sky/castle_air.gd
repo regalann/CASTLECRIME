@@ -59,6 +59,7 @@ func _ready() -> void:
 	add_child(world)
 	moon.rotation_degrees = MOON_ANGLES
 	moon.light_cull_mask &= ~CastlePaint.CEILING_LAYER
+	moon.shadow_caster_mask &= ~MoonShelter.LAYER
 	moon.light_angular_distance = 0.0
 	moon.shadow_enabled = true
 	moon.shadow_blur = 1.4

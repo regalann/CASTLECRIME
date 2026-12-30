@@ -157,6 +157,7 @@ func dress(castle: Level, day: int) -> void:
 	lamps.assign(get_tree().get_nodes_in_group(LIGHT_GROUP).filter(func(m: Node) -> bool:
 		return castle.is_ancestor_of(m) and m.get(&"id") not in switched))
 	dress_with(castle, day, lamps, open_areas)
+	MoonShelter.apply(castle, air.moon)
 	add_surroundings(bounds, pits, day != Castles.HIDEOUT)
 	var hazards: Array[Marker3D] = []
 	hazards.assign(get_tree().get_nodes_in_group(HazardZones.GROUP).filter(castle.is_ancestor_of))
