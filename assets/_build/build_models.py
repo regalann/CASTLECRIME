@@ -24,6 +24,7 @@ import entry_items
 import game_corner
 import glb_tools as glb
 import hideout
+import loot
 import mill
 import mouse
 import pelt
@@ -39,7 +40,7 @@ def export(folder: str, name: str, make) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     shapes.MATERIALS.clear()
     pelt.TEXTURES = ASSETS / "textures"
-    for texture in ("palette", "dungeon_texture", "cards"):
+    for texture in ("palette", "dungeon_texture", "cards", "treasure"):
         bpy.data.images.load(str(ASSETS / "textures" / f"{texture}.png")).name = texture
     parts = make()
     if parts:
@@ -61,7 +62,7 @@ def export(folder: str, name: str, make) -> None:
 def main() -> None:
     (ASSETS / "textures").mkdir(exist_ok=True)
     shapes.write_palette(str(ASSETS / "textures" / "palette.png"))
-    jobs = {(folder, name): make for module in (props, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, entry_items)
+    jobs = {(folder, name): make for module in (props, loot, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, entry_items)
             for folder, group in module.CATALOG.items() for name, make in group.items()}
     jobs |= {("characters", name): make for name, make in characters.hats().items()}
     for make in (characters.thief, characters.owner, cats.cat, cats.cat_sleeping):

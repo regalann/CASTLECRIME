@@ -89,5 +89,5 @@ static func _surface(face: CastleWalls.Face) -> float:
 
 ## Önünde boş kalması gereken yer.
 static func _reach(kind: Kind) -> AABB:
-	var half := 1.65 if kind == Kind.BUNTING else 0.95
+	var half := 1.75 if kind == Kind.BUNTING else 1.3  # yanındaki tabloyla arasında duvar görünsün
 	return AABB(Vector3(-half, 1.1, 0.0), Vector3(half * 2.0, 1.9, 0.40))

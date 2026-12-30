@@ -117,13 +117,23 @@ static func fireflies(layout: LevelLayout, random: RandomNumberGenerator) -> Arr
 			out.append(Vector3(at.x, random.randf_range(0.5, 2.6), at.y))
 	return out
 
+## Altında, aynı ya da alt katta, gökyüzü açık bir yer var mı? Oradan bakan, pencerenin önünde havada duranı görürdü.
+static func is_over_yard(layout: LevelLayout, at: Vector3) -> bool:
+	for level in range(floori(at.y / LevelLayout.STOREY), -3, -1):
+		var below := layout.occupant(level, floori(at.x / LevelLayout.CELL), floori(at.z / LevelLayout.CELL))
+		if below and below.open_sky:
+			return true
+	return false
+
 ## Avlunun dış pencerelerinin eşiğinden ve çalıların tepesinden bakanların yeri.
 static func eyes(layout: LevelLayout, random: RandomNumberGenerator) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for face in CastleWalls.faces(layout):
 		if face.back == null and face.front and face.front.open_sky and MoonShafts.OPENINGS.has(face.model):
 			var opening: Rect2 = MoonShafts.OPENINGS[face.model]
-			out.append(face.at * Vector3(random.randf_range(0.3, 0.7) * opening.size.x + opening.position.x, opening.position.y + 0.18, -0.85))
+			var at := face.at * Vector3(random.randf_range(0.3, 0.7) * opening.size.x + opening.position.x, opening.position.y + 0.18, -0.85)
+			if not is_over_yard(layout, at):
+				out.append(at)
 	for p in layout.pieces:
 		if "hedge" in String(p.model) and layout.room_by_id(p.room).open_sky:
 			var box := p.box()
