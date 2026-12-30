@@ -372,7 +372,7 @@
 | `gear_small` | Küçük dişli | 0,92 x 0,91 x 0,31 | 632 |  |  |
 | `gold_pile_large` | Altın yığını, büyük | 3,97 x 1,23 x 4,00 | 7388 | 1 |  |
 | `gold_pile_small` | Altın yığını, küçük | 1,46 x 0,50 x 1,54 | 2102 | 1 |  |
-| `hay_bale` | Saman balyası | 1,10 x 0,57 x 0,74 | 10868 | 1 |  |
+| `hay_bale` | Saman balyası | 1,10 x 0,57 x 0,74 | 7084 | 1 |  |
 | `height_ruler` | Zürafalı boy cetveli | 0,47 x 3,01 x 0,29 | 2144 | 1 |  |
 | `icicles` | Buz sarkıtları, 2 m | 2,00 x 0,93 x 0,25 | 330 |  |  |
 | `mirror_carved` | Meşe oymalı boy aynası | 1,54 x 2,71 x 0,31 | 9338 |  | `mirror_glass` |

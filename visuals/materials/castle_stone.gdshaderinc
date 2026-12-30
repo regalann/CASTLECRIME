@@ -7,6 +7,11 @@ uniform vec3 stone : source_color = vec3(1.0);
 uniform vec3 wood : source_color = vec3(1.0);
 uniform vec3 grass : source_color = vec3(0.31, 0.54, 0.29);
 uniform float grime : hint_range(0.0, 1.0) = 0.35;
+#ifdef LEAVES
+// Rüzgârın saati, sn. TIME değildir: köşesi TIME ile kıpırdayan bir parça, yakınındaki ışıkların gölgesini her karede
+// baştan çizdirir. `LivingPieces` ilerletir.
+uniform float wind_time = 0.0;
+#endif
 varying vec3 world_position;
 varying vec3 world_normal;
 
@@ -62,9 +67,9 @@ void vertex() {
 	// Gövdeyle dallar kıpırdamaz; yaprak yükseldikçe çok, her öbek ayrı zamanda oynar.
 	vec3 spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float loose = grass_share(own) * smoothstep(0.2, 2.6, VERTEX.y);
-	float gust = sin(TIME * 1.1 + spot.x * 0.8 + spot.z * 0.6) * 0.030;
-	VERTEX.x += (gust + sin(TIME * 2.9 + spot.y * 4.0 + spot.z * 5.0) * 0.010) * loose;
-	VERTEX.y += sin(TIME * 2.3 + spot.x * 4.0 + spot.z * 3.0) * 0.012 * loose;
+	float gust = sin(wind_time * 1.1 + spot.x * 0.8 + spot.z * 0.6) * 0.030;
+	VERTEX.x += (gust + sin(wind_time * 2.9 + spot.y * 4.0 + spot.z * 5.0) * 0.010) * loose;
+	VERTEX.y += sin(wind_time * 2.3 + spot.x * 4.0 + spot.z * 3.0) * 0.012 * loose;
 #endif
 	vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	seen.xyz *= 1.0 + 0.004 * (wood_share(own) + 1.0 - brightness(own)) / max(length(seen.xyz), 0.1);

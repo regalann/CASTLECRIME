@@ -325,7 +325,7 @@
 "decor/gear_small": {"size": [0.919, 0.905, 0.306], "bottom": -0.448, "triangles": 632, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "decor/gold_pile_large": {"size": [3.971, 1.232, 4], "bottom": -0.029, "triangles": 7388, "moving": [], "shapes": 1, "source": "CASTLECRIME"},
 "decor/gold_pile_small": {"size": [1.462, 0.504, 1.544], "bottom": -0.03, "triangles": 2102, "moving": [], "shapes": 1, "source": "CASTLECRIME"},
-"decor/hay_bale": {"size": [1.1, 0.57, 0.736], "bottom": -0.006, "triangles": 10868, "moving": [], "shapes": 1, "source": "CASTLECRIME"},
+"decor/hay_bale": {"size": [1.1, 0.57, 0.736], "bottom": -0.007, "triangles": 7084, "moving": [], "shapes": 1, "source": "CASTLECRIME"},
 "decor/height_ruler": {"size": [0.467, 3.007, 0.29], "bottom": 0, "triangles": 2144, "moving": [], "shapes": 1, "source": "CASTLECRIME"},
 "decor/icicles": {"size": [2, 0.93, 0.246], "bottom": -0.92, "triangles": 330, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "decor/mirror_carved": {"size": [1.539, 2.714, 0.313], "bottom": 0, "triangles": 9338, "moving": ["mirror_glass"], "shapes": 0, "source": "CASTLECRIME"},

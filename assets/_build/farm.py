@@ -20,19 +20,19 @@ def _strand(p, a, b, out, across, wide, high, lift, color="yellow"):
     """Yüzeye yatık saman tutamı: ortası kabarık şerit."""
     a, b, out, across = Vector(a), Vector(b), Vector(out), Vector(across)
     verts, ways = [], []
-    for t in (0.0, 0.22, 0.78, 1.0):
-        q, g = a.lerp(b, t), 0.35 if t in (0.0, 1.0) else 1.0
+    for t in (0.0, 0.4, 1.0):
+        q, g = a.lerp(b, t), 1.0 if t == 0.4 else 0.45
         for u, h in ((-0.5, -0.004), (0.0, high * g), (0.5, -0.004)):
             verts.append(q + across * wide * u + out * h)
             ways.append((out + across * u * 1.7).normalized())
     flip = (b - a).cross(across).dot(out) < 0
-    faces = [[k * 3 + j, k * 3 + j + 1, k * 3 + j + 4, k * 3 + j + 3] for k in range(3) for j in range(2)]
+    faces = [[k * 3 + j, k * 3 + j + 1, k * 3 + j + 4, k * 3 + j + 3] for k in range(2) for j in range(2)]
     p.add((verts, faces if flip else [f[::-1] for f in faces], ways), color, "matte", lift=lift)
 
 
 def hay_bale():
     """1,1 m'lik balya; üstü 0,57 m'de düzdür, üst üste konur."""
-    p, dice = Piece("hay_bale", smooth=40), random.Random(3)
+    p, dice = Piece("hay_bale", smooth=40), random.Random(5)
     deep, low, high = 0.318, 0.012, 0.548
     p.add(box((1.050, 2 * deep - 0.024, high - low - 0.020), (0, 0, (low + high) / 2), 0.034), "gold", "matte", lift=-0.30)
 
@@ -59,16 +59,16 @@ def hay_bale():
                 wide = 0.60 / count * dice.uniform(1.05, 1.65)
                 for x, y in ((a, cut + 0.03), (cut - 0.03, b)):
                     lay(face, x, y, u + dice.uniform(-0.012, 0.012), wide, dice.uniform(-0.022, 0.022), dice.uniform(-0.004, 0.003), dice.uniform(-0.20, 0.06), dice.choice(("yellow", "gold")))
-        for _ in range(int(105 * (b - a))):  # aralarından sıyrılan tek saplar
+        for _ in range(int(84 * (b - a))):  # aralarından sıyrılan tek saplar
             long = min(dice.uniform(0.10, 0.30), (b - a) * 0.9)
             x, face = dice.uniform(a + long / 2, b - long / 2), dice.choice(("front", "front", "back", "back", "top"))
             lay(face, x - long / 2, x + long / 2, dice.uniform(0.08, 0.92), dice.uniform(0.010, 0.015), dice.uniform(-0.07, 0.07), 0.0075, dice.uniform(0.0, 0.22), dice.choice(("yellow", "yellow", "yellow", "yellow", "cream")))
     for s in (1, -1):  # kesik uçlar
-        for k in range(104):
-            u, v = (k % 13 + 0.5 * (k // 13 % 2) + dice.uniform(0.1, 0.4)) / 13, (k // 13 + dice.uniform(0.3, 0.7)) / 8
-            y, z, r = 0.588 * (u - 0.5), 0.022 + 0.505 * v, dice.uniform(0.0215, 0.0290)
+        for k in range(77):
+            u, v = (k % 11 + 0.5 * (k // 11 % 2) + dice.uniform(0.1, 0.4)) / 11, (k // 11 + dice.uniform(0.3, 0.7)) / 7
+            y, z, r = 0.588 * (u - 0.5), 0.024 + 0.500 * v, dice.uniform(0.0250, 0.0340)
             y, z = y * (1 - 0.10 * abs(2 * v - 1) ** 5), z - 0.018 * max(2 * v - 1, 0) ** 3 * abs(2 * u - 1) ** 3
-            p.add(placed(turned([(r, 0), (r * 0.94, 0.020 + dice.uniform(0, 0.016)), (0, 0.012)], 6), (s * 0.512, y, z), (dice.uniform(0, 1), s * HALF, 0)), dice.choice(("yellow", "gold")), "matte", lift=dice.uniform(-0.22, 0.10))
+            p.add(placed(turned([(r, 0), (r * 0.94, 0.020 + dice.uniform(0, 0.016)), (0, 0.012)], 5), (s * 0.512, y, z), (dice.uniform(0, 1), s * HALF, 0)), dice.choice(("yellow", "gold")), "matte", lift=dice.uniform(-0.22, 0.10))
     for x in (-0.260, 0.260):  # gömülü iki ip, düğümü üstte
         edge = [(-0.324, 0.030), (-0.324, 0.515), (-0.296, 0.548), (0.296, 0.548), (0.324, 0.515), (0.324, 0.030), (0.296, 0.008), (-0.296, 0.008)]
         for off in (-0.0085, 0.0085):
@@ -76,7 +76,7 @@ def hay_bale():
         p.add(orb((0.026, 0.021, 0.017), (x, -0.06, 0.552), 9, 6), "leather", "matte", lift=0.06)
         for s in (1, -1):
             p.add(wire([(x, -0.06, 0.553), (x + s * 0.040, -0.077, 0.564), (x + s * 0.074, -0.114, 0.561)], [0.0090, 0.0080, 0.0070], 5, 2), "leather", "matte", lift=0.10)
-    for _ in range(26):
+    for _ in range(18):
         side = dice.choice(((0, -1, 0.3), (0, 1, 0.3), (0, -1, -0.2), (0, 1, -0.2), (1, 0, 0), (-1, 0, 0)))
         at = (dice.uniform(-0.50, 0.50), side[1] * 0.318, dice.uniform(0.06, 0.44)) if side[0] == 0 else (side[0] * 0.515, dice.uniform(-0.26, 0.26), dice.uniform(0.06, 0.46))
         _straw(p, dice, at, (side[0] + dice.uniform(-0.9, 0.9), side[1] + dice.uniform(-0.6, 0.6), side[2] + dice.uniform(-0.5, 0.3)), dice.uniform(0.045, 0.075), 0.0065)
