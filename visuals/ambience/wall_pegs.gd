@@ -79,11 +79,11 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[Kind, 
 		if kinds.is_empty() or count >= mini(1 + floori(room.rect.get_area() / EVERY), MOST):
 			continue
 		var kind: Kind = kinds[count % kinds.size()]
-		var spot := face.at.translated_local(Vector3(0, 0, _surface(face)))
+		var spot := face.at.translated_local(Vector3(0, 0, surface(face)))
 		if busy.any(func(other: Vector3) -> bool: return other.distance_to(spot.origin) < NEAR):
 			continue
-		var reach := spot * _reach(kind)
-		if taken.any(func(box: AABB) -> bool: return box.intersects(reach)):
+		var needed := spot * reach(kind)
+		if taken.any(func(box: AABB) -> bool: return box.intersects(needed)):
 			continue
 		hung[room.id] = count + 1
 		busy.append(spot.origin)
@@ -92,13 +92,14 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[Kind, 
 		out[kind].append(spot)
 	return out
 
-static func _surface(face: CastleWalls.Face) -> float:
+## Duvarın yüzünün, ortasından uzaklığı (m).
+static func surface(face: CastleWalls.Face) -> float:
 	var smooth := RoomWalls.coat_of(face.front) == RoomWalls.Coat.PAPER
 	if face.model == &"wall_arched":
 		return NICHE - (ROUGH - SMOOTH if smooth else 0.0)
 	return SMOOTH if smooth else ROUGH
 
 ## Önünde boş kalması gereken yer.
-static func _reach(kind: Kind) -> AABB:
+static func reach(kind: Kind) -> AABB:
 	var half := 1.75 if kind == Kind.BUNTING else 1.3  # yanındaki tabloyla arasında duvar görünsün
 	return AABB(Vector3(-half, 1.1, 0.0), Vector3(half * 2.0, 1.9, 0.40))

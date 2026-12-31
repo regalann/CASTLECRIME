@@ -1,6 +1,6 @@
 # Asset listesi
 
-475 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+495 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -485,6 +485,26 @@
 | `toy_block_heart` | Oyuncak küp, kalp | 0,63 x 0,60 x 0,63 | 1456 | 1 |  |
 | `toy_block_star` | Oyuncak küp, yıldız | 0,63 x 0,60 x 0,63 | 1176 | 1 |  |
 | `toy_train` | Oyuncak tren | 0,58 x 0,88 x 2,75 | 8846 | 3 |  |
+| `trinket_cat_perch` |  | 0,64 x 0,90 x 0,47 | 2330 |  |  |
+| `trinket_cat_scratcher` |  | 0,55 x 1,10 x 0,23 | 2092 |  |  |
+| `trinket_cuckoo` |  | 0,47 x 0,86 x 0,34 | 2828 |  |  |
+| `trinket_dragon_sign` |  | 0,72 x 0,87 x 0,12 | 1654 |  |  |
+| `trinket_fan` |  | 0,90 x 0,72 x 0,16 | 2804 |  |  |
+| `trinket_fire_buckets` |  | 0,98 x 0,69 x 0,30 | 3396 |  |  |
+| `trinket_flying_geese` |  | 0,91 x 0,87 x 0,15 | 3306 |  |  |
+| `trinket_fungi` |  | 0,70 x 0,90 x 0,23 | 2774 |  |  |
+| `trinket_kite` |  | 0,51 x 0,88 x 0,16 | 1410 |  |  |
+| `trinket_lifebuoy` |  | 0,89 x 0,89 x 0,23 | 3098 |  |  |
+| `trinket_moons` |  | 0,92 x 0,73 x 0,14 | 2904 |  |  |
+| `trinket_oars` |  | 0,61 x 0,95 x 0,18 | 1934 |  |  |
+| `trinket_palette` |  | 0,64 x 0,80 x 0,17 | 2080 |  |  |
+| `trinket_pinwheels` |  | 0,78 x 1,01 x 0,23 | 1304 |  |  |
+| `trinket_skis` |  | 0,65 x 1,09 x 0,22 | 2066 |  |  |
+| `trinket_slippers` |  | 0,33 x 0,81 x 0,20 | 2020 |  |  |
+| `trinket_smock` |  | 0,64 x 0,98 x 0,31 | 2414 |  |  |
+| `trinket_snowshoes` |  | 0,68 x 0,84 x 0,18 | 2732 |  |  |
+| `trinket_straw_wreath` |  | 0,69 x 0,92 x 0,23 | 4056 |  |  |
+| `trinket_wooden_gears` |  | 0,88 x 0,97 x 0,27 | 3306 |  |  |
 | `trough` | Yalak | 1,57 x 0,49 x 0,59 | 2322 | 1 |  |
 
 ## Hırsızların üssü (`hideout/`)
