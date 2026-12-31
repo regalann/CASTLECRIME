@@ -14,26 +14,26 @@
 | `ghost` | Utangaç hayalet (iskeletli) | 1,58 x 1,83 x 0,76 | 3494 |  |  |
 | `goose` | Kaz (iskeletli) | 0,50 x 1,02 x 1,05 | 6640 |  |  |
 | `goose_captain` | Miğferli elebaşı kaz (iskeletli) | 0,50 x 1,20 x 1,05 | 7826 |  |  |
-| `hat_bandana` | Bandana | 0,44 x 0,27 x 0,49 | 430 |  |  |
-| `hat_beanie` | Bere | 0,46 x 0,24 x 0,44 | 162 |  |  |
-| `hat_bowler` | Melon şapka | 0,61 x 0,20 x 0,58 | 278 |  |  |
-| `hat_propeller` | Pervaneli şapka | 0,43 x 0,27 x 0,52 | 296 |  | `propeller` |
-| `hat_top` | Silindir şapka | 0,61 x 0,37 x 0,58 | 276 |  |  |
+| `hat_bandana` | Bandana | 0,47 x 0,30 x 0,51 | 1840 |  |  |
+| `hat_beanie` | Bere | 0,49 x 0,34 x 0,46 | 1228 |  |  |
+| `hat_bowler` | Melon şapka | 0,64 x 0,22 x 0,61 | 2088 |  |  |
+| `hat_propeller` | Pervaneli şapka | 0,45 x 0,31 x 0,53 | 1984 |  | `propeller` |
+| `hat_top` | Silindir şapka | 0,65 x 0,38 x 0,61 | 2342 |  |  |
 | `mimic` | Taklit sandık (iskeletli), kapalıyken hide_chest gibi | 1,43 x 1,02 x 0,92 | 8108 |  |  |
 | `mouse` |  | 0,11 x 0,17 x 0,18 | 4312 |  | `mouse_arm` |
-| `owner` | Şato sahibi (iskeletli) | 2,02 x 2,25 x 0,68 | 2932 |  |  |
-| `owner_alchemist_castle` | Şato sahibi, simyacı | 2,02 x 2,43 x 0,69 | 2948 |  |  |
-| `owner_clock_tower` | Şato sahibi, saatçi | 2,02 x 2,26 x 0,68 | 3260 |  |  |
-| `owner_dragon_castle` | Şato sahibi, miğferli | 2,02 x 2,24 x 0,68 | 2938 |  |  |
-| `owner_goose_manor` | Şato sahibi, çiftçi | 2,02 x 2,15 x 0,76 | 2864 |  |  |
-| `owner_ice_castle` | Şato sahibi, kalpaklı | 2,02 x 2,20 x 0,68 | 2926 |  |  |
-| `owner_opera_castle` | Şato sahibi, opera yıldızı | 2,02 x 2,17 x 0,68 | 3620 |  |  |
-| `owner_pirate_fort` | Şato sahibi, korsan | 2,02 x 2,17 x 0,68 | 2944 |  |  |
-| `owner_portrait_house` | Şato sahibi, ressam | 2,02 x 2,11 x 0,68 | 2846 |  |  |
-| `owner_toy_castle` | Şato sahibi, soytarı | 2,02 x 2,23 x 0,73 | 3176 |  |  |
+| `owner` | Şato sahibi (iskeletli) | 2,00 x 2,28 x 0,69 | 18548 |  |  |
+| `owner_alchemist_castle` | Şato sahibi, simyacı | 2,00 x 2,43 x 0,72 | 19236 |  |  |
+| `owner_clock_tower` | Şato sahibi, saatçi | 2,00 x 2,29 x 0,69 | 19944 |  |  |
+| `owner_dragon_castle` | Şato sahibi, miğferli | 2,00 x 2,29 x 0,69 | 20944 |  |  |
+| `owner_goose_manor` | Şato sahibi, çiftçi | 2,00 x 2,24 x 0,78 | 19592 |  |  |
+| `owner_ice_castle` | Şato sahibi, kalpaklı | 2,00 x 2,25 x 0,69 | 19382 |  |  |
+| `owner_opera_castle` | Şato sahibi, opera yıldızı | 2,00 x 2,14 x 0,69 | 20428 |  |  |
+| `owner_pirate_fort` | Şato sahibi, korsan | 2,00 x 2,27 x 0,73 | 19416 |  |  |
+| `owner_portrait_house` | Şato sahibi, ressam | 2,00 x 2,13 x 0,69 | 18280 |  |  |
+| `owner_toy_castle` | Şato sahibi, soytarı | 2,00 x 2,27 x 0,74 | 20916 |  |  |
 | `parrot` | Papağan (iskeletli) | 0,30 x 0,83 x 0,49 | 6718 |  |  |
 | `penguin` | Penguen (iskeletli) | 0,60 x 0,81 x 0,58 | 5346 |  |  |
-| `thief` | Hırsız (iskeletli, rengi değişir) | 1,89 x 1,85 x 0,45 | 6536 |  |  |
+| `thief` | Hırsız (iskeletli, rengi değişir) | 1,89 x 1,85 x 0,46 | 17884 |  |  |
 | `toy_soldier` | Kurmalı asker (iskeletli) | 1,86 x 2,23 x 0,69 | 3508 |  |  |
 
 ## Ganimet (`loot/`)
