@@ -514,20 +514,20 @@
 | `card` | Tek kâğıt | 0,10 x 0,00 x 0,14 | 60 |  |  |
 | `card_deck` | Kapalı deste | 0,10 x 0,03 x 0,14 | 480 |  |  |
 | `card_table` | Kart masası | 1,49 x 0,81 x 1,49 | 3398 | 4 |  |
-| `dart` | Dart oku, tüyü oyuncunun renginde | 0,04 x 0,04 x 0,20 | 350 |  |  |
-| `dart_board` | Dart tahtası ve panosu | 1,08 x 2,30 x 0,14 | 4416 | 4 |  |
+| `dart` | Dart oku, tüyü oyuncunun renginde | 0,05 x 0,05 x 0,21 | 2068 |  |  |
+| `dart_board` | Dart tahtası ve panosu | 1,08 x 2,30 x 0,14 | 14558 | 4 |  |
 | `dart_line` | Dart atış çizgisi | 1,20 x 0,01 x 0,09 | 196 |  |  |
-| `flour_sack` | Un çuvalı | 0,46 x 0,61 x 0,36 | 852 | 1 |  |
-| `flour_sack_pile` | Un çuvalı yığını | 1,42 x 0,82 x 0,98 | 4516 | 3 |  |
-| `hat_rack` | Şapka askısı ve küçük aynası | 1,86 x 2,02 x 0,50 | 5378 | 10 | `mirror_glass` |
+| `flour_sack` | Un çuvalı | 0,50 x 0,62 x 0,36 | 5950 | 1 |  |
+| `flour_sack_pile` | Un çuvalı yığını | 1,45 x 0,84 x 0,97 | 28144 | 3 |  |
+| `hat_rack` | Şapka askısı ve küçük aynası | 1,86 x 2,08 x 0,53 | 27932 | 10 | `mirror_glass` |
 | `map_flag` | Seçilen şatonun bayrağı | 0,20 x 0,25 x 0,06 | 584 |  |  |
 | `map_table` | Harita masası | 2,62 x 0,84 x 1,32 | 6304 | 6 |  |
 | `mill_gears` | Değirmenin dişlileri | 5,96 x 11,54 x 7,34 | 10908 | 11 | `lay_shaft`, `main_shaft`, `wind_shaft` |
 | `millstones` | Değirmen taşları | 1,78 x 3,21 x 1,89 | 6246 | 9 | `runner_stone` |
 | `mirror_crew` | Karalamalı ekip aynası | 2,58 x 3,21 x 0,20 | 12044 |  | `mirror_glass` |
-| `plan_board` | Soygun planı panosu | 1,80 x 1,20 x 0,06 | 1792 |  |  |
+| `plan_board` | Soygun planı panosu | 1,80 x 1,20 x 0,07 | 18548 |  |  |
 | `radio` | Radyo | 0,42 x 0,52 x 0,22 | 6728 |  |  |
-| `score_board` | Kazananların kara tahtası | 1,00 x 0,85 x 0,10 | 1228 |  |  |
+| `score_board` | Kazananların kara tahtası | 1,00 x 0,85 x 0,10 | 5062 |  |  |
 | `tool_shelf` | Alet rafı | 2,50 x 1,91 x 0,56 | 4138 | 9 |  |
 | `trophy_alchemist_castle` | Hatıra: kaynayan iksir | 0,34 x 0,48 x 0,24 | 10730 |  |  |
 | `trophy_cat_castle` | Hatıra: kedinin tasması | 0,40 x 0,38 x 0,26 | 6670 |  |  |
