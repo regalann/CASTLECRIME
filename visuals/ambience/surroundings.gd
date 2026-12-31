@@ -5,6 +5,8 @@ extends Node3D
 const REACH := 70.0        # m, zeminin şatodan taştığı uzaklık
 const TREE := preload("res://assets/structure/tree_far.glb")
 const TREES := 130
+## Orman bu kadar dilime bölünür: arkada kalan dilim çizilmez, uzaktaki sade hâliyle çizilir.
+const WEDGES := 12
 const NEAR := 5.0          # m, duvara en yakın ağaç
 const FAR := 34.0
 const GROUND_Y := -0.15
@@ -69,10 +71,9 @@ static func soil(theme: CastleTheme) -> StandardMaterial3D:
 func _plant(theme: CastleTheme, bounds: AABB) -> void:
 	var source := TREE.instantiate()
 	var model := source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var forest := MultiMesh.new()
-	forest.transform_format = MultiMesh.TRANSFORM_3D
-	forest.mesh = model.mesh
-	forest.instance_count = TREES
+	var wedges: Array[Array] = []
+	for i in WEDGES:
+		wedges.append([])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = theme.id.hash()
 	var center := bounds.get_center()
@@ -83,11 +84,11 @@ func _plant(theme: CastleTheme, bounds: AABB) -> void:
 		var edge := minf(bounds.size.x / 2.0 / maxf(absf(way.x), 0.001), bounds.size.z / 2.0 / maxf(absf(way.y), 0.001))
 		var at := way * (edge + rng.randf_range(NEAR, FAR) / maxf(absf(way.x), absf(way.y)))
 		var turn := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.0, 2.1))
-		forest.set_instance_transform(i, Transform3D(turn, Vector3(center.x + at.x, GROUND_Y, center.z + at.y)))
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = forest
+		wedges[int(angle / TAU * WEDGES) % WEDGES].append(Transform3D(turn, Vector3(center.x + at.x, GROUND_Y, center.z + at.y)))
 	var own := model.mesh.surface_get_material(0) as BaseMaterial3D
-	if own and own.albedo_texture:
-		node.material_override = CastlePaint.material(theme, own.albedo_texture)
-	add_child(node)
+	var leaves: Material = CastlePaint.material(theme, own.albedo_texture) if own and own.albedo_texture else null
+	for wedge in wedges:
+		var places: Array[Transform3D] = []
+		places.assign(wedge)
+		add_child(LowPoly.many(model.mesh, places, leaves, [], true))
 	source.free()

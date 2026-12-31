@@ -3,6 +3,8 @@ extends Node3D
 ## Şatodaki LIGHT noktalarına alev ve ışık koyar. Hepsini tek yerden titretir;
 ## yalnızca kameraya en yakın birkaç ışık gölge düşürür.
 
+## Bir görüntünün gölge defterine aynı anda bu kadar alev sığar.
+const SHADOW_ROOM := 8
 ## Işığın biçimi. `offset` ışığın, `flame_at` alevin dibinin noktaya göre yeri: +Z odaya, +Y yukarı.
 ## Seviye masası noktayı duvardaki modelin önüne koyar; alev modelin içine geri çekilir.
 const KINDS: Dictionary[StringName, Dictionary] = {
@@ -63,6 +65,12 @@ func _init() -> void:
 	_quad.size = Vector2.ONE
 	_quad.center_offset = Vector3(0, 0.5, 0)
 	_quad.material = _flame
+
+## Gölge defterinin dört bölümünü de eşit böler. Motorun kendi ayarında büyük yer yalnız dört aleve yeter; beşincisi
+## yer beğenmeyip her karede yeniden yerleşir, gölgesi de her karede baştan çizilirdi (kitaplıkta 459 bin üçgen).
+static func share_shadow_room(view: Viewport) -> void:
+	for quarter in 4:
+		view.set_positional_shadow_atlas_quadrant_subdiv(quarter, Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4)
 
 func use_theme(theme: CastleTheme) -> void:
 	_theme = theme
@@ -168,14 +176,26 @@ func _choose_shadows() -> void:
 func _shadow_rank(lamp: OmniLight3D, eye: Vector3) -> float:
 	return lamp.global_position.distance_to(eye) - (SHADOW_STICKINESS if lamp in _chosen else 0.0)
 
+## Defterde yer kalmadıysa yeni seçilen alev, bırakılanlardan birinin gölgesi silinene kadar bekler.
 func _fade_shadows(delta: float) -> void:
+	var room := SHADOW_ROOM - 1   # biri sahibin fenerinindir
 	for lamp in _casters:
-		var goal := 1.0 if lamp in _chosen else 0.0
-		if lamp.shadow_opacity != goal:
-			lamp.shadow_opacity = move_toward(lamp.shadow_opacity, goal, delta / SHADOW_FADE)
-			# Aynı değeri yeniden yazmak bile gölgeyi baştan çizdirir.
-			if lamp.shadow_enabled != (lamp.shadow_opacity > 0.0):
-				lamp.shadow_enabled = lamp.shadow_opacity > 0.0
+		if lamp.shadow_opacity > 0.0:
+			if lamp not in _chosen:
+				_darken(lamp, 0.0, delta)
+			room -= int(lamp.shadow_opacity > 0.0)
+	for lamp in _chosen:
+		if lamp.shadow_opacity > 0.0 or room > 0:
+			room -= int(lamp.shadow_opacity == 0.0)
+			_darken(lamp, 1.0, delta)
+
+func _darken(lamp: OmniLight3D, goal: float, delta: float) -> void:
+	if lamp.shadow_opacity == goal:
+		return
+	lamp.shadow_opacity = move_toward(lamp.shadow_opacity, goal, delta / SHADOW_FADE)
+	# Aynı değeri yeniden yazmak bile gölgeyi baştan çizdirir.
+	if lamp.shadow_enabled != (lamp.shadow_opacity > 0.0):
+		lamp.shadow_enabled = lamp.shadow_opacity > 0.0
 
 func _embers(amount: int, width: float) -> GPUParticles3D:
 	var p := Particles.make(amount, 1.4, Particles.box_mesh(0.018), Color(1.0, 0.62, 0.25))

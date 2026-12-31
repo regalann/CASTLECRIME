@@ -656,6 +656,32 @@ func test_the_van_opens_up_and_sinks_under_its_load() -> void:
 	_live(van, 3.0)
 	check("yaylanması bitmiyor", absf(van.rig.basis.y.length() - rest) < 0.005)
 
+## Motoru titrerken gölge düşüren hiçbir şeyi oynatmaz; yoksa yakındaki meşaleler gölgelerini her karede baştan çizer.
+func test_the_running_van_keeps_shadows_still() -> void:
+	var van := _van()
+	_live(van, VanBody.OPENS_AFTER + 1.0)
+	for id: StringName in [&"globe", &"armor", &"painting"]:
+		van.haul.put(ItemCatalog.make_model(id, false), van.to_global(Vector3(0, 1, -4)))
+	_live(van.haul, 3.0)
+	EventBus.loot_total_changed.emit(300, 200)
+	_live(van, 10.0)
+	check("motoru titretmiyor", _moves(van, van.rig))
+	var casting := 0
+	for part: GeometryInstance3D in van.find_children("*", "GeometryInstance3D", true, false):
+		if part.cast_shadow and part.is_visible_in_tree():
+			casting += 1
+			check("%s meşalelerin gölgesini her karede çizdiriyor" % part.name, not _moves(van, part))
+	check("kamyonetin gölgesi yok", casting >= 3)
+	near("kapının gölgesi kapıda değil", (van.get(&"_door_shades")[0] as Node3D).position.distance_to((van.get(&"_doors")[0] as Node3D).position), 0.0, 0.001)
+
+func _moves(van: VanBody, part: Node3D) -> bool:
+	for i in 4:
+		var before := part.global_transform
+		_live(van, 0.05)
+		if part.global_transform != before:
+			return true
+	return false
+
 ## Eşya taşıyanın elinden çıkar; sonradan katılanın şatosu kurulmadan gelen haber de unutulmaz.
 ## Farları gözleridir: dururken yarı kapalı, yük binince ve motoru çalışınca açık. Şoförü de onunla uyuklar.
 func test_the_van_wakes_with_its_engine() -> void:

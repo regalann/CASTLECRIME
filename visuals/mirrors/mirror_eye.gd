@@ -43,6 +43,7 @@ func _init(air: CastleAir) -> void:
 	# Yakındaki alevlerin gölgesi yansıma için bir daha çizilmez; ayın ne ışığı ne gölgesi. Eski kart, gölgeli ışığa yer
 	# bulamayınca odayı hiç çizmiyor; orada gölgeler küçük çizilir.
 	positional_shadow_atlas_size = OLD_CARD_SHADOWS if CastleAir.is_old_card() else 0
+	CastleLights.share_shadow_room(self)
 	camera.cull_mask = (camera.cull_mask | ThiefView.REFLECTED) & ~(ThiefView.OWN_EYES | MirrorGlass.LAYER | CastleAir.MOON_LAYER)
 	render_target_update_mode = UPDATE_DISABLED
 	var look := air.environment.duplicate() as Environment
