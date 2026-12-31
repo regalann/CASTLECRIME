@@ -34,6 +34,7 @@ func after_each() -> void:
 	Engine.physics_ticks_per_second = 60
 	Controls.crouch_toggles = false
 	Controls.run_toggles = false
+	Controls.sneak_toggles = false
 	for action: StringName in [Controls.GIVE_HEIGHT, Controls.MOVE_BACK, Controls.JUMP, Controls.CROUCH,
 			Controls.RUN, Controls.HUM]:
 		press(action, false)
@@ -202,6 +203,28 @@ func test_crouch_toggle() -> void:
 	await seen()
 	check("ikinci basışta kalkar", not me.wants_crouch)
 
+func test_sneak_key() -> void:
+	press(Controls.SNEAK, true)
+	await seen()
+	check("basılıyken sessiz yürür", me.wants_sneak)
+	press(Controls.SNEAK, false)
+	await seen()
+	check("bırakınca yürür", not me.wants_sneak)
+
+## Sessiz yürüme ile koşma "aç-kapa" ayarındayken son basılan geçerlidir.
+func test_sneak_and_run_toggles_end_each_other() -> void:
+	Controls.sneak_toggles = true
+	Controls.run_toggles = true
+	press(Controls.MOVE_BACK, true)
+	await _tap(Controls.SNEAK)
+	check("sessiz kalır", me.wants_sneak and not me.wants_run)
+	await _tap(Controls.RUN)
+	check("koşma tuşu koşturur", me.wants_run and not me.wants_sneak)
+	await _tap(Controls.SNEAK)
+	check("yeniden sessiz", me.wants_sneak and not me.wants_run)
+	await _tap(Controls.SNEAK)
+	check("ikinci basışta yürür", not me.wants_sneak and not me.wants_run)
+
 ## Çömelme "bas ve kalsın" ayarındayken zıplama tuşu doğrultup zıplatır.
 func test_jump_ends_the_crouch_toggle() -> void:
 	await _crouch_and_let_go()
@@ -246,6 +269,12 @@ func test_short_press_is_told_to_the_body() -> void:
 	press(Controls.JUMP, false)
 	await seen()
 	check("bırakınca", not me.holds_jump)
+
+func _tap(action: StringName) -> void:
+	press(action, true)
+	await seen()
+	press(action, false)
+	await seen()
 
 func _crouch_and_let_go() -> void:
 	Controls.crouch_toggles = true

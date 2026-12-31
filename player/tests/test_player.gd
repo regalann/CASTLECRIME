@@ -46,8 +46,8 @@ func test_pockets_jingle() -> void:
 		p.pocket_load = load
 		for gait: MovementRules.Gait in [MovementRules.Gait.WALK, MovementRules.Gait.RUN]:
 			near("cebinde %d eşyayla" % load, p.step_loudness(gait), bare[gait] * (1.0 + Tuning.JINGLE_PER_ITEM * load))
-		for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.SWIM]:
-			near("çömelen ve yüzen şıngırdamaz", p.step_loudness(gait), bare[gait])
+		for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.SNEAK, MovementRules.Gait.SWIM]:
+			near("çömelen, sessiz yürüyen ve yüzen şıngırdamaz", p.step_loudness(gait), bare[gait])
 	noises.clear()
 	p.move_input = Vector2(0, -1)
 	await frames(90)
@@ -210,6 +210,30 @@ func test_stairs_and_ramp() -> void:
 	await frames(200)
 	verify("25 derece rampayı çıkar", s.position.y > 1.3, s.position)
 
+## Ayakta sessiz yürüyen, çömelen kadar yavaş ve sessizdir; boyu kısalmaz, koşma tuşu onu hızlandırmaz.
+func test_sneaks_standing_up() -> void:
+	fresh()
+	var p := spawn(1.85)
+	await frames(10)
+	p.wants_sneak = true
+	p.wants_run = true
+	p.move_input = Vector2(0, -1)
+	await frames(180)
+	near("hızı", flat_speed(p), Tuning.SPEED_CROUCH, 0.02)
+	near("ayakta", p.body_height, 1.85, 0.001)
+	verify("adımı çömelen kadar sessiz", noises.size() >= 3 and noises.all(func(n: Dictionary) -> bool: return is_equal_approx(n.loudness, Tuning.STEP_CROUCH)), noises)
+	p.wants_jump = true
+	await frames(3)
+	verify("zıplayabilir", p.velocity.y > 0.0, p.velocity.y)
+	p.wants_jump = false
+	p.wants_crouch = true
+	await frames(90)
+	verify("çömelme tuşu önce gelir", p.gait == MovementRules.Gait.CROUCH and p.is_bent(), p.body_height)
+	p.wants_crouch = false
+	p.wants_sneak = false
+	await frames(90)
+	near("bırakınca koşar", flat_speed(p), Tuning.SPEED_RUN, 0.05)
+
 func test_replica() -> void:
 	fresh()
 	var p := spawn(1.85, Vector3.ZERO, 7)
@@ -222,6 +246,9 @@ func test_replica() -> void:
 	p.gait = MovementRules.Gait.CROUCH
 	await frames(60)
 	verify("uzaktaki kopya çömelir", absf(p.body_height - 1.85 * 0.6) < 0.01, p.body_height)
+	p.gait = MovementRules.Gait.SNEAK
+	await frames(60)
+	verify("sessiz yürüyen kopya ayaktadır", absf(p.body_height - 1.85) < 0.01, p.body_height)
 
 ## Ağdan konum her karede değil, seyrek gelir; ses ve hız yine de aynı çıkmalı.
 func test_replica_with_sparse_updates() -> void:

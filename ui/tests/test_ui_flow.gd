@@ -538,6 +538,15 @@ func _press(code: Key) -> InputEventKey:
 	return event
 
 
+func test_last_row_stays_above_the_button() -> void:
+	for screen: SettingsScreen in [ui.settings, ui.keys]:
+		screen.open()
+		await frames(1)
+		var lowest: float = screen.rows().map(func(row: SettingsScreen.Row) -> float: return screen._origin(row).y).max()
+		check("%s: son satır %.0f, düğme %.0f" % [screen.title_key, lowest, screen.size.y], lowest <= screen.size.y - SettingsScreen.BOTTOM + 0.5)
+		screen.close()
+
+
 func test_key_can_be_changed() -> void:
 	ui.keys.open()
 	var row := ui.keys.rows()[KeyBinds.actions().find(Controls.INTERACT)]

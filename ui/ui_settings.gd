@@ -13,7 +13,7 @@ const FOV_MAX := 100.0
 enum Mic { OPEN, PUSH_TO_TALK, OFF }
 const _SECTION := "settings"
 const _SAVED := ["language", "fullscreen", "hud_scale", "reduce_motion", "player_name", "last_address",
-	"mouse_sensitivity", "fov", "invert_y", "crouch_toggles", "run_toggles", "head_bob", "volumes", "keys", "mic", "mic_gain", "quality"]
+	"mouse_sensitivity", "fov", "invert_y", "crouch_toggles", "run_toggles", "sneak_toggles", "head_bob", "volumes", "keys", "mic", "mic_gain", "quality"]
 
 ## Testler oyuncunun kaydına dokunmasın diye değiştirir.
 static var path := "user://settings.cfg"
@@ -29,6 +29,7 @@ static var fov := Tuning.CAMERA_FOV
 static var invert_y := false
 static var crouch_toggles := false
 static var run_toggles := false
+static var sneak_toggles := false
 static var head_bob := true
 static var volumes: Dictionary = {}
 static var keys: Dictionary = {}   # eylem -> KeyBinds.pack()
@@ -79,6 +80,7 @@ static func apply_controls() -> void:
 	Controls.invert_y = invert_y
 	Controls.crouch_toggles = crouch_toggles
 	Controls.run_toggles = run_toggles
+	Controls.sneak_toggles = sneak_toggles
 	Controls.head_bob_scale = 1.0 if head_bob else 0.0
 
 
