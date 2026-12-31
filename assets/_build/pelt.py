@@ -4,7 +4,8 @@ Bir deri `Pelt()` ile başlar, `add()` ile kapalı parçalar eklenir, `trim()` i
 `onto()` hepsini boyayıp bir Part'a koyar. Boya, yüzeydeki noktayı renge çeviren bir işlevdir; çizgiler ve benekler
 üçgenlerin boyuna bağlı kalmaz. Doku assets/textures/pelt_<ad>.png dosyasına yazılır.
 """
-from math import cos, exp, pi, sin
+from functools import lru_cache
+from math import atan2, cos, exp, pi, sin
 from pathlib import Path
 
 import bpy
@@ -21,12 +22,15 @@ RAYS = [Vector((cos(a) * r, sin(a) * r, z)) for z, r in ((0.35, 0.94), (0.75, 0.
         for a in (2 * pi * k / 7 for k in range(7))] + [Vector((0, 0, 1))]
 
 
+@lru_cache(None)
+def _named(color):
+    value = COLORS.get(color, color)
+    return Vector([int(value[k:k + 2], 16) / 255 for k in (1, 3, 5)]).freeze()
+
+
 def rgb(color):
     """Palet adı ya da "#rrggbb"."""
-    value = COLORS.get(color, color) if isinstance(color, str) else color
-    if not isinstance(value, str):
-        return Vector(value)
-    return Vector([int(value[k:k + 2], 16) / 255 for k in (1, 3, 5)])
+    return _named(color) if isinstance(color, str) else color if isinstance(color, Vector) else Vector(color)
 
 
 def mix(a, b, t):
@@ -191,12 +195,15 @@ class Pelt:
             out.append(sum(1.0 - h / reach for h in hits if h is not None) / len(RAYS))
         return out
 
-    def _bake(self, verts, faces, normals, hidden, uvs, paints, size, shade, grain, flow):
+    def _bake(self, verts, faces, normals, hidden, uvs, paints, size, shade, grain, flow, ways=None):
+        """ways: köşe başına (boyuna uzaklık, kesitteki yönün kosinüsü ve sinüsü); paints'te üçüncü öğesi olan boyaya verilir."""
         image = np.zeros((size, size, 3))
         full = np.zeros((size, size), bool)
         taken, clash = np.zeros((size, size), bool), 0
         table = np.array([(*v, *n, h) for v, n, h in zip(verts, normals, hidden)])
-        for face, corners, (paint, plain) in zip(faces, uvs, paints):
+        if ways:
+            table = np.hstack([table, np.array(ways)])
+        for face, corners, (paint, plain, *along) in zip(faces, uvs, paints):
             for k in range(1, len(face) - 1):
                 pick = (0, k, k + 1)
                 p = np.array([corners[i] for i in pick]) * size - 0.5
@@ -220,7 +227,7 @@ class Pelt:
                 share = np.clip(np.stack([u[inside], v[inside], w[inside]], 1), 0, 1)
                 share /= share.sum(1, keepdims=True)
                 here = share @ table[[face[i] for i in pick]]
-                color = np.array([rgb(paint(Vector(q[:3]), Vector(q[3:6]).normalized())) for q in here])
+                color = np.array([rgb(paint(Vector(q[:3]), Vector(q[3:6]).normalized(), *([q[7], atan2(q[9], q[8])] if along else ()))) for q in here])
                 strands = _noise(here[:, :3] * flow) - 0.5
                 soft = _noise(here[:, :3] * flow * 0.31) - 0.5
                 dark = np.clip(1 - shade * 1.6 * here[:, 6], 0.35, 1) * (0.92 + 0.08 * here[:, 5]) * (1 + grain * (1.5 * strands + soft))
