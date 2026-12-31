@@ -6,7 +6,7 @@ extends RefCounted
 const FOLDER := "res://assets/structure/"
 const FURNITURE := "res://assets/furniture/"
 ## Kumaşı mavi olan mobilyalar; hepsi aynı dokuyu kullanır.
-const SOFT: Array[String] = ["couch", "armchair", "bed_double"]
+const SOFT: Array[String] = ["couch", "armchair", "bed_double", "bed_single", "chair_a"]
 const TILE := 4.0          # m, bir duvar ya da döşeme parçasının kenarı
 ## Tavanların çizim katmanı. Ay bu katmanı aydınlatmaz: gölgesinin payı yüzünden kirişlere testere dişi gibi sızıyordu.
 const CEILING_LAYER := 1 << 9
@@ -69,7 +69,9 @@ static func upholster(castle: Node, theme: CastleTheme) -> void:
 			mesh.material_override = braid
 			mesh.set_instance_shader_parameter(&"shape", Vector3(half.x, half.z, half.z * 0.62 if "oval" in model else 0.02))
 		elif SOFT.any(model.begins_with):
-			fabric.set_shader_parameter(&"atlas", (mesh.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture)
+			var own := mesh.mesh.surface_get_material(0) as BaseMaterial3D
+			fabric.set_shader_parameter(&"atlas", own.albedo_texture)
+			fabric.set_shader_parameter(&"finish", own.roughness_texture)
 			mesh.material_override = fabric
 
 ## Boyanan yüzey sayısını döndürür.

@@ -287,7 +287,7 @@ func test_every_hung_thing_marks_its_wall() -> void:
 
 func test_furniture_takes_the_castles_fabric() -> void:
 	var seen: Array[String] = []
-	for day: int in [1, 4]:
+	for day: int in [1, 4, 7]:
 		var castle := _castle(day)
 		CastlePaint.upholster(castle, CastleThemes.for_day(day))
 		for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
