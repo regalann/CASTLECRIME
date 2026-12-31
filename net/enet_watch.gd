@@ -5,9 +5,11 @@ extends RefCounted
 ## - Arkadaşların gecikmesi saniyelerce görünür. ENet kaybolan önemli haberi buna göre yeniden yollar, haber oyun
 ##   açıldıktan sonra bile 50 saniyeye kadar gelmez.
 ## - Hareket ve ses paketleri işletim sisteminin kutusunu doldurur (Windows'ta 64 KB), önemli haberler dışarıda kalır.
+## - Donan, çökmüş sanılır. Boş bir paket "dondum ama buradayım" demektir; oyun çökerse bu da kesilir.
 
 const FROZEN_AFTER := 500  # ms, oyun bu kadar uğramazsa donmuştur
 const STEP := 10           # ms
+const SIGN_EVERY := 1000   # ms, donarken yaşadığını bu arayla bildirir
 ## Donarken en çok bu kadar olay saklanır; dolunca okunmaz, ENet yollayanı bekletir.
 const MAX_KEPT := 4096
 
@@ -16,6 +18,7 @@ var _lock := Mutex.new()
 var _thread := Thread.new()
 var _stopped := false
 var _visited := Time.get_ticks_msec()  # oyunun son uğradığı an
+var _signed := 0                       # son "buradayım" anı
 var _kept: Array[Array] = []           # donarken gelenler, geliş sırasıyla
 var _flow := {}                        # onların içindeki hareket ve ses: [kişi, kanal] -> son paket
 
@@ -66,6 +69,11 @@ func _run() -> void:
 		_lock.unlock()
 
 func _keep_alive() -> void:
+	if Time.get_ticks_msec() - _signed >= SIGN_EVERY:
+		_signed = Time.get_ticks_msec()
+		for peer in _socket.get_peers():
+			if peer.get_state() == ENetPacketPeer.STATE_CONNECTED:
+				peer.send(1, PackedByteArray(), ENetPacketPeer.FLAG_UNSEQUENCED)
 	for i in MAX_KEPT:
 		if _kept.size() >= MAX_KEPT:
 			return
