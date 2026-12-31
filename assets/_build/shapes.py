@@ -188,6 +188,7 @@ def moved(shape, at=(0, 0, 0), rot=(0, 0, 0)):
 # --- Model ---
 
 MATERIALS = {}
+CLOTH = set()  # folk.py'nin boyadığı kumaş ve ten: mat durur
 # Arkası görünen camların opaklığı: hayaletli şişe, içindeki seçilen vitrin camı, arkasındaki şoförün yüzü okunan araba camı
 CLEAR = {"clear": 0.38, "pane": 0.20, "window": 0.12}
 
@@ -197,15 +198,17 @@ def material(kind: str):
         return MATERIALS[kind]
     mat = bpy.data.materials.new(kind)
     texture = {"kaykit": "dungeon_texture", "cards": "cards", "card_face": "cards", "treasure": "treasure"}.get(kind, "palette")
-    if kind.startswith("pelt_"):  # hayvanın kendi boyası (pelt.py)
+    if kind.startswith("pelt_"):  # hayvanın ve insanın kendi boyası (pelt.py, folk.py)
         texture = kind
+    if kind == "player_color":  # kazağın örgüsü hırsızın dokusundadır; oyuncunun rengi onunla çarpılır
+        texture = next((image.name for image in bpy.data.images if image.name.startswith("pelt_")), texture)
     mat.use_nodes = True
     shader = mat.node_tree.nodes["Principled BSDF"]
     tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
     tex.image = bpy.data.images[texture]
     link = mat.node_tree.links.new
     link(tex.outputs["Color"], shader.inputs["Base Color"])
-    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1), "clear": (0.08, 0.1), "pane": (0.05, 0.0), "window": (0.05, 0.0)}.get(kind, (0.45 if kind == "kaykit" else 0.75, 0.0))
+    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1), "clear": (0.08, 0.1), "pane": (0.05, 0.0), "window": (0.05, 0.0)}.get(kind, (0.45 if kind == "kaykit" else 0.95 if kind in CLOTH else 0.75, 0.0))
     shader.inputs["Roughness"].default_value = rough
     shader.inputs["Metallic"].default_value = metal
     if kind == "glow":
@@ -259,9 +262,11 @@ class Part:
             self.kinds.append(slot)
         return self
 
-    def add_mesh(self, verts, faces, uvs, kind, weights=None, normals=None):
+    def add_mesh(self, verts, faces, uvs, kind, weights=None, normals=None, sided=False):
         """Hazır doku konumlarıyla gelen ağ; uvs her yüzün her köşesi için birer tanedir.
-        kind: bütün yüzlerin malzemesi ya da yüz başına bir malzeme. normals: köşe başına yön."""
+        kind: bütün yüzlerin malzemesi ya da yüz başına bir malzeme. normals: köşe başına yön. sided: yüzler doğru yöne bakıyor, bir daha hesaplanmasın."""
+        if sided:
+            self.sided |= set(range(len(self.faces), len(self.faces) + len(faces)))
         base = len(self.verts)
         kinds = [kind] * len(faces) if isinstance(kind, str) else kind
         self.mats += [k for k in dict.fromkeys(kinds) if k not in self.mats]
