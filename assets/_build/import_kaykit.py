@@ -19,6 +19,8 @@ FURNITURE, TABLEWARE, PROP = 0.8, 0.5, 0.8
 
 # (klasör, ölçek, çarpışma, modeller). "eski>yeni" yazımı adı değiştirir.
 # Anahtarlar (key, keyring, keyring_hanging) handy.py ile kendimiz çizdik.
+# Sütun, korkuluk, meşale ve sofra eşyaları da bizim: stonework.py, entrance.py, sideboard.py.
+# wall_doorway'in duvarı buradan gelir, kanadını sonra build_models.py değiştirir (entrance.GRAFTS).
 # KayKit merdivenleri alınmadı: basamakları 50 cm, oyuncu en çok 30 cm çıkabiliyor.
 DUNGEON = [
     ("structure", 1.0, True, """
@@ -35,25 +37,21 @@ DUNGEON = [
         floor_tile_large_rocks floor_tile_small floor_tile_small_broken_A
         floor_tile_small_broken_B floor_tile_small_corner floor_tile_small_weeds_A
         floor_wood_large floor_wood_large_dark floor_wood_small floor_wood_small_dark
-        pillar pillar_decorated column barrier barrier_colum_half>barrier_column_half
-        barrier_column barrier_corner barrier_half rubble_half rubble_large"""),
+        barrier_colum_half>barrier_column_half barrier_column barrier_corner
+        rubble_half rubble_large"""),
     ("furniture", FURNITURE, True, """
         bed_frame table_long_broken trunk_small_A chest"""),
     ("props", PROP, False, """
         banner_red banner_blue banner_patternA_red banner_patternA_blue banner_shield_red
         banner_shield_blue banner_thin_red banner_thin_blue banner_triple_red banner_triple_blue
-        sword_shield sword_shield_broken torch torch_lit torch_mounted"""),
+        sword_shield sword_shield_broken torch torch_lit"""),
     ("props", TABLEWARE, False, """
-        bottle_A_brown bottle_A_green bottle_A_labeled_green bottle_B_brown bottle_B_green
-        bottle_C_brown bottle_C_green candle candle_lit candle_melted candle_thin candle_thin_lit
-        candle_triple plate plate_small plate_stack plate_food_A plate_food_B"""),
+        candle_lit candle_melted candle_thin candle_thin_lit"""),
 ]
 BITS = [
     ("furniture", FURNITURE, True, """
         bed_single_B chair_B_wood chair_stool shelf_A_big shelf_A_small"""),
     ("furniture", FURNITURE, False, "rug_oval_A rug_rectangle_A rug_rectangle_stripes_A"),
-    ("props", PROP, False, "pillow_A pillow_B"),
-    ("props", 0.6, False, "book_set book_single"),
 ]
 
 

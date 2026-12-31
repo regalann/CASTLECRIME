@@ -25,6 +25,7 @@ import colliders
 import contraptions
 import creatures
 import dragon
+import entrance
 import entry_items
 import farm
 import furnishings
@@ -47,6 +48,8 @@ import pelt
 import props
 import seafaring
 import shapes
+import sideboard
+import stonework
 import strongroom
 import talking_doors
 import treasure
@@ -77,7 +80,11 @@ def export(folder: str, name: str, make) -> None:
                                   export_animations=False, export_extras=False)
         doc, blob = glb.load(path)
     glb.share_textures(doc)
-    if name in colliders.COLLIDERS:
+    if name in entrance.GRAFTS:
+        whole, data = glb.load(ASSETS / folder / f"{name}.glb")
+        blob = glb.graft(whole, data, entrance.GRAFTS[name], doc, blob)
+        doc = whole
+    elif name in colliders.COLLIDERS:
         blob = colliders.attach(name, doc, blob)
     glb.save(ASSETS / folder / f"{name}.glb", doc, blob)
 
@@ -85,7 +92,7 @@ def export(folder: str, name: str, make) -> None:
 def main() -> None:
     (ASSETS / "textures").mkdir(exist_ok=True)
     shapes.write_palette(str(ASSETS / "textures" / "palette.png"))
-    jobs = {(folder, name): make for module in (props, hideaways, gallery, loot, hoard, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, entry_items, strongroom, van, mirrors, contraptions, talking_doors, height_gate, alarms, handy, furnishings, garden, farm, joinery, upholstery, cellar, clockworks, toys, alchemy, seafaring, music_room, winter)
+    jobs = {(folder, name): make for module in (props, hideaways, gallery, loot, hoard, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, entry_items, strongroom, van, mirrors, contraptions, talking_doors, height_gate, alarms, handy, furnishings, garden, farm, joinery, upholstery, cellar, clockworks, toys, alchemy, seafaring, music_room, winter, entrance, stonework, sideboard)
             for folder, group in module.CATALOG.items() for name, make in group.items()}
     jobs |= {("characters", name): make for name, make in characters.hats().items()}
     for make in (characters.thief, characters.owner, cats.cat, cats.cat_sleeping):
