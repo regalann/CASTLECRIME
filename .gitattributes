@@ -1,5 +1,7 @@
 # Betikler Windows'ta da çalışsın diye satır sonu her yerde aynıdır.
 * text=auto eol=lf
+# Windows eski satır sonunu bekler.
+*.bat text eol=crlf
 *.glb binary
 *.png binary
 *.ico binary
