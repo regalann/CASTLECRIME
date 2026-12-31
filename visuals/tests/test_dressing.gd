@@ -44,6 +44,13 @@ func _moon_way() -> Vector3:
 func _dressed(type: String) -> Node:
 	return atmosphere.find_children("*", type, true, false)[0]
 
+## Oda oda çizilen süsün kaç ayrı modeli var.
+func _kinds(type: String) -> int:
+	var seen: Dictionary[Mesh, bool] = {}
+	for part: MultiMeshInstance3D in _dressed(type).get_children():
+		seen[part.multimesh.mesh] = true
+	return seen.size()
+
 func _model(path: String, at: Vector3, parent: Node) -> Node3D:
 	var model: Node3D = (load("res://assets/%s.glb" % path) as PackedScene).instantiate()
 	parent.add_child(model)
@@ -412,8 +419,9 @@ func test_grey_castle_wears_its_dressing() -> void:
 	var castle := _castle(1)
 	atmosphere.dress(castle, 1)
 	check("ay huzmesi yok", (_dressed("MoonShafts") as MoonShafts).multimesh.instance_count > 0)
-	equal("buz şatosu dışında buz sarkıyor", _dressed("WallHangings").get_child_count(), 1)
-	equal("tavan köşelerinde ağ ve örümcek yok", _dressed("Cobwebs").get_child_count(), 2)
+	equal("buz şatosu dışında buz sarkıyor", _kinds("WallHangings"), 1)
+	equal("tavan köşelerinde ağ ve örümcek yok", _kinds("Cobwebs"), 2)
+	check("bütün flamalar birlikte çiziliyor", _dressed("WallHangings").get_child_count() > 5)
 	check("tavan ayı görüyor", atmosphere.air.moon.light_cull_mask & CastlePaint.CEILING_LAYER == 0)
 	var ceilings := castle.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
 		return m.mesh.resource_path.begins_with(CastlePaint.FOLDER + "ceiling"))
@@ -493,7 +501,7 @@ func _paints(part: GeometryInstance3D) -> Array[ShaderMaterial]:
 func test_snow_castle_has_icicles() -> void:
 	var castle := _castle(7)
 	atmosphere.dress(castle, 7)
-	equal("buz sarkmıyor", _dressed("WallHangings").get_child_count(), 2)
+	equal("buz sarkmıyor", _kinds("WallHangings"), 2)
 	equal("buz şatosunda örümcek var", _dressed("Cobwebs").get_child_count(), 0)
 	castle.free()
 

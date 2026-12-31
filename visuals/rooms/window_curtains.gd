@@ -35,7 +35,8 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		return
 	var skin := ShaderMaterial.new()
 	skin.shader = preload("../materials/curtain.gdshader")
-	add_child(LowPoly.many(build(theme), spots, skin, dyes))
+	for own in LowPoly.many_by_room(layout, build(theme), spots, skin, dyes):
+		add_child(own)
 
 ## Perde asılan pencerelerin odaya bakan yüzleri.
 static func windows(layout: LevelLayout) -> Array[CastleWalls.Face]:

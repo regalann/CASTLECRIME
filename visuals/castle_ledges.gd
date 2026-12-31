@@ -1,5 +1,5 @@
 class_name CastleLedges
-extends MultiMeshInstance3D
+extends Node3D
 ## Altı boşta kalan üst kat duvarlarını ve korkulukları taşıyan taş kirişler. Duvar modelinin altı açıktır:
 ## kiriş olmasa aşağıdan bakan, duvarın içinden üst kattaki odayı görürdü.
 
@@ -12,18 +12,12 @@ const INSIDE := 0.03          # m, tavanın kenarına giren pay
 const STONE := Vector2(0.058, 0.120)     # duvar süpürgeliğinin atlastaki yeri
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
-	var beams := spots(layout)
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = _block()
-	multimesh.instance_count = beams.size()
-	for i in beams.size():
-		multimesh.set_instance_transform(i, beams[i])
 	var wall := LevelKit.create(&"structure/wall")
 	var own := (wall.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D
-	material_override = CastlePaint.material(theme, own.albedo_texture)
+	for beams in LowPoly.many_by_room(layout, _block(), spots(layout), CastlePaint.material(theme, own.albedo_texture), [], true):
+		beams.layers = CastlePaint.OUTER_LAYER
+		add_child(beams)
 	wall.free()
-	layers = CastlePaint.OUTER_LAYER
 
 ## Kirişlerin yeri ve ölçüsü; 1 m'lik küp bununla çarpılır.
 static func spots(layout: LevelLayout) -> Array[Transform3D]:

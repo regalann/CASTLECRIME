@@ -35,6 +35,8 @@ common/physics_jitter_fix=0.0
 [rendering]
 
 environment/defaults/default_clear_color=Color(0.117647, 0.0784314, 0.172549, 1)
+limits/opengl/max_renderable_lights=128
+limits/opengl/max_lights_per_object=16
 
 [steam]
 

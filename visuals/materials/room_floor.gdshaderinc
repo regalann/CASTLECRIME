@@ -24,7 +24,7 @@ const float GEM = 0.625;       // m, baklavanın ortasından köşesine
 const float WALL_HALF = 0.26;  // m, duvarın karenin içine giren yarısı
 const float RISE = 0.2;        // m, basamağın yüksekliği; derinliği 0,3 m
 const float RUNNER = 0.62;     // m, merdiven halısının yarı eni
-const float HEM = 0.40;        // m, duvardan kakma kenara; duvarın dibi 0,24 m çıkar
+const float HEM = 0.45;        // m, duvardan kakma kenara; duvarın dibi 0,24 m çıkar, tahta eki içteki çizginin altında kalır
 
 uniform vec3 thread : source_color = vec3(0.95, 0.88, 0.72);
 uniform vec3 growth : source_color = vec3(0.39, 0.48, 0.27);
@@ -189,7 +189,7 @@ float dot_at(vec2 at, vec2 centre, float radius, float blur) {
 // Oturulan odaların döşemesini duvar boyunca dolaşan kakma: iki koyu çizgi, arasında bir baklava bir nokta.
 vec3 inlaid(vec3 color, float near, float blur) {
 	float in_hem = near - HEM;
-	if (in_hem < -blur || in_hem > 0.24 + blur) {
+	if (in_hem < -blur || in_hem > 0.32 + blur) {
 		return color;
 	}
 	vec4 left = vec4(spot.x + 2.0, 2.0 - spot.x, spot.z + 2.0, 2.0 - spot.z);
@@ -200,12 +200,12 @@ vec3 inlaid(vec3 color, float near, float blur) {
 	float along = min(left.x, left.y) < min(left.z, left.w) ? world_position.z : world_position.x;
 	float fine = smoothstep(0.040, 0.010, blur);
 	vec3 walnut = color * vec3(0.40, 0.34, 0.33);
-	vec3 maple = color * vec3(1.62, 1.50, 1.28);
-	color = mix(color, walnut, 0.90 * max(stripe(in_hem, 0.0, 0.030, blur), stripe(in_hem, 0.205, 0.030, blur)));
-	vec2 bead = vec2((fract(along / 0.5) - 0.5) * 0.5, in_hem - 0.1175);
-	float gem = 0.075 - abs(bead.x) * 0.62 - abs(bead.y);
+	vec3 maple = color * vec3(2.05, 1.95, 1.60) + 0.012;
+	color = mix(color, walnut, 0.90 * max(stripe(in_hem, 0.0, 0.030, blur), stripe(in_hem, 0.275, 0.030, blur)));
+	vec2 bead = vec2((fract(along / 0.5) - 0.5) * 0.5, in_hem - 0.1525);
+	float gem = 0.105 - abs(bead.x) * 0.70 - abs(bead.y);
 	color = mix(color, maple, on(gem, blur) * mix(0.5, 1.0, fine));
-	color = mix(color, walnut, on(gem - 0.040, blur) * fine);
+	color = mix(color, walnut, on(gem - 0.060, blur) * fine);
 	return mix(color, walnut, on(0.020 - length(vec2(0.25 - abs(bead.x), bead.y)), blur) * fine);
 }
 

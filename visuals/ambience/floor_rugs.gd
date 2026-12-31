@@ -1,10 +1,10 @@
 class_name FloorRugs
-extends MultiMeshInstance3D
+extends Node3D
 ## Oturulan odaların ortasındaki armalı halılar, koridorlardaki yolluklar. Çarpışmaları yoktur, incecik dururlar.
 ## Yerlerini plandan bulur: merdiven, ağır mobilya, saklanma yeri, gıcırdayan veya altınlı zemin üstüne serilmez.
 
 const OVER_FLOOR := 0.012     # m, döşemenin bu kadar üstünde
-const FROM_WALL := 0.85       # m
+const FROM_WALL := 1.20       # m, duvarın ortasından; döşemenin kakma kenarını (`room_floor.gdshaderinc`) örtmez
 const GAP := 0.25             # m, mobilyayla arada kalan
 ## Ortaya serilen halının denenecek boyları (m), büyükten küçüğe.
 const SIZES: Array[Vector2] = [Vector2(6.4, 4.4), Vector2(5.2, 3.6), Vector2(4.2, 2.8), Vector2(3.4, 2.2)]
@@ -28,22 +28,15 @@ const VAST := 150.0           # m²
 const THIN := 0.05            # salonda serili halı döşemenin bu payından azsa boş yerlerine de yolluk serilir
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
-	var spots := places(layout)
 	var sheet := PlaneMesh.new()
 	sheet.size = Vector2.ONE
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = sheet
-	multimesh.instance_count = spots.size()
-	for i in spots.size():
-		multimesh.set_instance_transform(i, spots[i])
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("../materials/rug.gdshader")
 	paint.set_shader_parameter(&"cloth", theme.rug if theme.rug.a > 0.0 else theme.cloth)
 	paint.set_shader_parameter(&"thread", theme.thread)
 	paint.set_shader_parameter(&"emblem", load("res://visuals/materials/emblems/%s.svg" % theme.emblem))
-	material_override = paint
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for rugs in LowPoly.many_by_room(layout, sheet, places(layout), paint):
+		add_child(rugs)
 
 ## Halıların yerleri: x ekseni boyu, z ekseni eni kadar uzundur.
 static func places(layout: LevelLayout) -> Array[Transform3D]:
