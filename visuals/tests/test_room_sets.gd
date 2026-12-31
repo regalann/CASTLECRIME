@@ -35,7 +35,7 @@ func test_named_rooms_get_their_own_things() -> void:
 				dressed[layout.room_at(spot.origin + Vector3.UP * 0.3)] = true
 		for room in layout.rooms:
 			var big := RoomSets.big_of(room, theme)
-			if big != RoomSets.Big.NONE and Centerpieces.place(layout, room, CenterpieceMesh.reach(big, CenterpieceMesh.build(big, theme))).origin != Vector3.INF:
+			if big != RoomSets.Big.NONE and Centerpieces.place(layout, room, CenterpieceMesh.reach(big, CenterpieceMesh.build(big))).origin != Vector3.INF:
 				dressed[room.id] = true
 	for id in NAMED:
 		check("%s odasında kendi süsü yok" % id, dressed.has(id))
@@ -87,12 +87,14 @@ func test_big_pieces_leave_head_room() -> void:
 	for day: int in _days():
 		var layout := _layout(day)
 		var theme := CastleThemes.for_day(day)
+		var kinds: Dictionary[RoomSets.Big, bool] = {}
 		for room in layout.rooms:
 			var kind := RoomSets.big_of(room, theme)
 			if kind == RoomSets.Big.NONE:
 				continue
+			kinds[kind] = true
 			var what := "%d. şato, %s" % [day, room.id]
-			var reach := CenterpieceMesh.reach(kind, CenterpieceMesh.build(kind, theme))
+			var reach := CenterpieceMesh.reach(kind, CenterpieceMesh.build(kind))
 			var spot := Centerpieces.place(layout, room, reach)
 			check(what + ": büyük parça sığmadı", spot.origin != Vector3.INF)
 			var box := spot * reach
@@ -100,6 +102,7 @@ func test_big_pieces_leave_head_room() -> void:
 			check(what + ": odadan taşıyor", room.rect.grow(-0.3).encloses(Rect2(box.position.x, box.position.z, box.size.x, box.size.z)))
 			for piece in layout.pieces:
 				check(what + ": %s ile iç içe" % piece.model, not piece.box().intersects(box))
+		check("%d. şatoda iki tür büyük parça tek boyayı paylaşıyor" % day, kinds.size() <= 1)
 
 ## Kirişinde ipi ya da büyük parçası olan odada başka sarkan yoktur; ikisi birbirine dolanmasın.
 func test_busy_ceilings_hold_nothing_else() -> void:
@@ -112,7 +115,7 @@ func test_busy_ceilings_hold_nothing_else() -> void:
 				check("%d. şato, %s: ipin arasında sarkan var" % [day, room.id], not RoomSets.has_busy_ceiling(room, theme))
 				equal("%d. şato, %s: yanlış sarkan" % [day, room.id], RoomSets.hanging_of(room, theme), kind)
 
-## Sarkanlar tek gölgelendiriciyi paylaşır: rengini ya resminden ya köşelerinden alır, ikisi de yoksa bembeyaz kalır.
+## Sarkanlar tek gölgelendiriciyi paylaşır; resmi verilmeyen bembeyaz kalır.
 func test_everything_hanging_keeps_its_colors() -> void:
 	for day: int in _days():
 		var layout := _layout(day)
@@ -121,28 +124,39 @@ func test_everything_hanging_keeps_its_colors() -> void:
 			part.call(&"setup", layout, CastleThemes.for_day(day))
 			for many: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):
 				var paint := many.material_override as ShaderMaterial
-				var colored: bool = many.multimesh.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR
-				equal("%d. şatoda sarkanın rengi köşelerinden mi" % day, paint.get_shader_parameter(&"own_colors") == true, colored)
-				check("%d. şatoda sarkanın rengi yok" % day, colored or paint.get_shader_parameter(&"atlas") is Texture2D)
+				check("%d. şatoda sarkanın rengi yok" % day, paint.get_shader_parameter(&"atlas") is Texture2D)
+				check("%d. şatoda sarkanın resimde yeri yok" % day, many.multimesh.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV != 0)
 			part.free()
 
+## Her odanın süsü ayrı parçadır, bakılmayan odanınki çizilmez: sınır şatonun toplamına değil, tek odaya konur.
 func test_room_sets_stay_light() -> void:
 	for day: int in _days():
 		var layout := _layout(day)
-		var triangles := 0
 		var calls := 0
 		for part: Node3D in [RoomLines.new(), RoomHeaps.new(), Centerpieces.new(), FloorLitter.new()]:
 			add_child(part)
 			part.call(&"setup", layout, CastleThemes.for_day(day))
-			for many: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):
-				triangles += many.multimesh.mesh.get_faces().size() / 3 * many.multimesh.instance_count
-				calls += 1
-			for one: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
-				triangles += one.mesh.get_faces().size() / 3
+			for one in part.get_children():
+				var many := one as MultiMeshInstance3D
+				var mesh := many.multimesh.mesh if many else (one as MeshInstance3D).mesh
+				var triangles := mesh.get_faces().size() / 3 * (many.multimesh.instance_count if many else 1)
+				check("%d. şatoda bir odanın süsü ağır: %d üçgen" % [day, triangles], triangles < 24000)
 				calls += 1
 			part.free()
-		check("%d. şatoda oda süsleri ağır: %d üçgen" % [day, triangles], triangles < 90000)
-		check("%d. şatoda oda süsleri %d ayrı çizim" % [day, calls], calls <= 24)
+		check("%d. şatoda oda süsleri %d ayrı çizim" % [day, calls], calls <= 32)
+
+func test_pieces_are_split_by_room() -> void:
+	for day: int in _days():
+		var layout := _layout(day)
+		var random := RandomNumberGenerator.new()
+		random.seed = FloorLitter.SEED
+		var spots := FloorLitter.places(layout, random)
+		var count := 0
+		for own: Array[Transform3D] in LowPoly.by_room(layout, spots):
+			var rooms := own.map(func(spot: Transform3D) -> StringName: return layout.room_at(spot.origin + Vector3.UP * 0.3))
+			check("%d. şatoda iki odanın döküntüsü birlikte çiziliyor: %s" % [day, rooms], rooms.count(rooms[0]) == rooms.size())
+			count += own.size()
+		equal("%d. şatoda döküntü kayboldu" % day, count, spots.size())
 
 ## Sarkanlar model olduğundan toplamları değil, bir odada birden görülebilenleri sınırlıdır: her sıra kendi odasındadır,
 ## bakılmayan odanınki çizilmez.

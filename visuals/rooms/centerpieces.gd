@@ -15,12 +15,14 @@ var _planets: Array[MultiMeshInstance3D] = []
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	_paint.shader = preload("../ambience/hanging.gdshader")
-	_paint.set_shader_parameter(&"own_colors", true)
+	WallPegsMesh.dye(_paint, theme)
 	for room in layout.rooms:
 		var kind := RoomSets.big_of(room, theme)
 		if kind == RoomSets.Big.NONE:
 			continue
-		var mesh := CenterpieceMesh.build(kind, theme)
+		var mesh := CenterpieceMesh.build(kind)
+		LowPoly.wear(_paint, mesh)
+		_paint.set_shader_parameter(&"dyes", kind == RoomSets.Big.AIRSHIP)  # kızıl gezegen kızıl kalsın
 		var spot := place(layout, room, CenterpieceMesh.reach(kind, mesh))
 		if spot.origin == Vector3.INF:
 			continue

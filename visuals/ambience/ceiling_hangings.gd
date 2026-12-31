@@ -28,9 +28,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		var spots := places(layout, random, mesh.get_aabb().size.z, rooms[kind])
 		if spots.is_empty():
 			continue
-		var own := mesh.surface_get_material(0) as BaseMaterial3D
-		_paint.set_shader_parameter(&"atlas", own.albedo_texture)
-		_paint.set_shader_parameter(&"finish", own.roughness_texture)
+		LowPoly.wear(_paint, mesh)
 		for row in rows(spots):
 			var node := FlyerMesh.swarm(self, mesh, row.size())
 			for i in row.size():

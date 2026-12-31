@@ -17,9 +17,9 @@ const TRIES := 160
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var spots := places(layout, theme)
 	for kind: RoomSets.Heap in spots:
-		var at: Array[Transform3D] = []
-		at.assign(spots[kind])
-		add_child(LowPoly.many(RoomHeapMesh.build(kind), at, LowPoly.earth()))
+		var mesh := RoomHeapMesh.build(kind)
+		for at: Array[Transform3D] in LowPoly.by_room(layout, spots[kind]):
+			add_child(LowPoly.many(mesh, at, mesh.surface_get_material(0)))
 
 static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[RoomSets.Heap, Array]:
 	var out: Dictionary[RoomSets.Heap, Array] = {}

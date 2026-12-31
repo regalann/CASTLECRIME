@@ -26,14 +26,17 @@ static func build(kind: WallPegs.Kind, theme: CastleTheme) -> Mesh:
 	return LowPoly.model(&"decor/peg_%s" % (CATCH if fishy else MODELS[kind]))
 
 ## Bütün askıların ortak boyası: modelin kırmızısı şatonun kumaşı, moru ipi olur.
-static func paint(theme: CastleTheme, own: BaseMaterial3D) -> ShaderMaterial:
+static func paint(theme: CastleTheme, mesh: Mesh) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("../materials/dyed.gdshader")
-	m.set_shader_parameter(&"atlas", own.albedo_texture)
-	m.set_shader_parameter(&"finish", own.roughness_texture)
-	m.set_shader_parameter(&"cloth", soft(theme.cloth))
-	m.set_shader_parameter(&"thread", theme.thread)
+	LowPoly.wear(m, mesh)
+	dye(m, theme)
 	return m
+
+## Şatonun kumaşını ve ipini `dyed.gdshaderinc` kullanan gölgelendiriciye verir.
+static func dye(skin: ShaderMaterial, theme: CastleTheme) -> void:
+	skin.set_shader_parameter(&"cloth", soft(theme.cloth))
+	skin.set_shader_parameter(&"thread", theme.thread)
 
 ## Bayrağı simsiyah olan şatoda da kumaşın kıvrımı seçilsin.
 static func soft(color: Color) -> Color:

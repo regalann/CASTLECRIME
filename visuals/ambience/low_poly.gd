@@ -42,6 +42,12 @@ static func model(key: StringName) -> Mesh:
 	scene.free()
 	return mesh
 
+## Modelin resmini ve cilasını, onu boyayacak gölgelendiriciye verir.
+static func wear(skin: ShaderMaterial, mesh: Mesh) -> void:
+	var own := mesh.surface_get_material(0) as BaseMaterial3D
+	skin.set_shader_parameter(&"atlas", own.albedo_texture)
+	skin.set_shader_parameter(&"finish", own.roughness_texture)
+
 ## Aynı şeyden çok sayıda; hepsi tek seferde çizilir. `colors` verilirse sırayla gölgelendiriciye gider (INSTANCE_CUSTOM),
 ## `tints` köşelerin rengiyle çarpılır.
 static func many(mesh: Mesh, spots: Array[Transform3D], skin: Material = paint(), colors: Array[Color] = [], shadows := false, tints: Array[Color] = []) -> MultiMeshInstance3D:
@@ -63,6 +69,16 @@ static func many(mesh: Mesh, spots: Array[Transform3D], skin: Material = paint()
 	if not shadows:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
+
+## Yerleri odalarına ayırır: her oda ayrı çizilsin, bakılmayan odanınki çizilmesin.
+static func by_room(layout: LevelLayout, spots: Array) -> Array:
+	var out: Dictionary[StringName, Array] = {}
+	for spot: Transform3D in spots:
+		var room := layout.room_at(spot.origin + Vector3.UP * 0.3)
+		if not out.has(room):
+			out[room] = [] as Array[Transform3D]
+		out[room].append(spot)
+	return out.values()
 
 func triangle(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 	var p := place * a
@@ -157,12 +173,6 @@ static func disc(center: Vector2, radius: float, points: int, wobble := 0.0, lob
 	for i in points:
 		var turn := TAU * i / points
 		out.append(center + Vector2.RIGHT.rotated(turn) * radius * (1.0 + wobble * sin(turn * lobes) + wobble * 0.4 * cos(turn * 2.0)))
-	return out
-
-static func gear(radius: float, teeth: int) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for i in teeth * 4:
-		out.append(Vector2.RIGHT.rotated(TAU * i / (teeth * 4.0)) * radius * (1.0 if i % 4 < 2 else 0.75))
 	return out
 
 static func _around(p: Vector2, way: Vector2) -> Vector3:
