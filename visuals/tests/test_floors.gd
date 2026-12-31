@@ -17,7 +17,7 @@ func test_every_floor_and_stair_wears_its_room() -> void:
 		var dressed := RoomFloors.apply(castle, castle.layout, theme)
 		var expected := 0
 		for room in castle.layout.rooms:
-			expected += 0 if room.floor_model == LevelLayout.GRASS else room.cells.size()
+			expected += room.cells.size()
 		equal("%d. şatoda boyanan döşeme ve merdiven" % day, dressed, expected + castle.layout.stairs.size())
 		for stairs in castle.layout.stairs:
 			var piece: Node3D = castle.get_node(^"Stairs").get_children().filter(func(n: Node3D) -> bool: return n.position.is_equal_approx(stairs.pos))[0]

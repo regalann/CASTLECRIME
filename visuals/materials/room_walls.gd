@@ -72,29 +72,41 @@ static func apply(castle: Node3D, layout: LevelLayout, theme: CastleTheme) -> in
 	var coats: Dictionary[String, ShaderMaterial] = {}
 	var tones := paints(layout, theme)
 	var count := 0
-	for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
-		if mesh.mesh == null or not mesh.mesh.resource_path.begins_with(WALL):
-			continue
-		var plain := mesh.get_surface_override_material(0) as ShaderMaterial
-		if plain == null:
-			continue
+	for mesh in walls(castle):
 		var place := castle.global_transform.affine_inverse() * mesh.global_transform
 		var front := _room(layout, place * Vector3(0.0, 0.5, 1.0))
 		var back := _room(layout, place * Vector3(0.0, 0.5, -1.0))
 		if coat_of(front) == Coat.BARE and coat_of(back) == Coat.BARE:
 			continue
-		var arched := mesh.mesh.resource_path.begins_with(NICHED)
-		var key := "%d%s" % [plain.get_instance_id(), arched]
-		if not coats.has(key):
-			coats[key] = _material(plain, theme, arched)
-		mesh.set_surface_override_material(0, coats[key])
-		mesh.set_instance_shader_parameter(&"sides", Vector4(coat_of(front), _lift(front, place), coat_of(back), _lift(back, place)))
+		_wear(mesh, Vector4(coat_of(front), _lift(front, place), coat_of(back), _lift(back, place)), coats, theme)
 		if front:
 			mesh.set_instance_shader_parameter(&"paint_front", tones[front.id])
 		if back:
 			mesh.set_instance_shader_parameter(&"paint_back", tones[back.id])
 		count += 1
 	return count
+
+## Planı olmayan sahnenin (film) duvarları: iki yüzü de aynı kaplamayı giyer.
+static func apply_plain(root: Node3D, coat: Coat, theme: CastleTheme) -> void:
+	var coats: Dictionary[String, ShaderMaterial] = {}
+	for mesh in walls(root):
+		_wear(mesh, Vector4(coat, 0.0, coat, 0.0), coats, theme)
+
+static func walls(root: Node3D) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh and mesh.mesh.resource_path.begins_with(WALL) and mesh.get_surface_override_material(0) is ShaderMaterial:
+			out.append(mesh)
+	return out
+
+static func _wear(mesh: MeshInstance3D, sides: Vector4, coats: Dictionary[String, ShaderMaterial], theme: CastleTheme) -> void:
+	var plain: ShaderMaterial = mesh.get_surface_override_material(0)
+	var arched := mesh.mesh.resource_path.begins_with(NICHED)
+	var key := "%d%s" % [plain.get_instance_id(), arched]
+	if not coats.has(key):
+		coats[key] = _material(plain, theme, arched)
+	mesh.set_surface_override_material(0, coats[key])
+	mesh.set_instance_shader_parameter(&"sides", sides)
 
 static func _room(layout: LevelLayout, at: Vector3) -> LevelLayout.Room:
 	return layout.occupant(floori(at.y / LevelLayout.STOREY), floori(at.x / LevelLayout.CELL), floori(at.z / LevelLayout.CELL))

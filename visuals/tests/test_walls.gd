@@ -74,3 +74,51 @@ func test_no_wall_is_red() -> void:
 			if seen.all(func(other: Color) -> bool: return Vector3(other.r - paint.r, other.g - paint.g, other.b - paint.b).length() > 0.06):
 				seen.append(paint)
 		check("%d. şatoda odalar aynı renk: %d" % [day, seen.size()], seen.size() >= 3)
+
+## Merdivenin başında alt katın duvarı basamağın üstüne taşmaz.
+func test_no_wall_sticks_out_of_a_step() -> void:
+	var cut := 0
+	for day in range(1, Castles.count() + 1):
+		var castle := _castle(day)
+		castle.position = Vector3(3.0, 0.0, -7.0)
+		var theme := CastleThemes.for_day(day)
+		CastlePaint.apply(castle, theme)
+		RoomWalls.apply(castle, castle.layout, theme)
+		cut += WallNotches.cut(castle, castle.layout)
+		for mesh: MeshInstance3D in castle.get_node(^"Walls").find_children("*", "MeshInstance3D", true, false):
+			if not mesh.get_parent().name.begins_with("wall"):
+				continue   # köşedeki sütunlar basamağın yanındadır
+			var place := castle.global_transform.affine_inverse() * mesh.global_transform
+			for stairs in castle.layout.stairs:
+				var from_stairs := place.affine_inverse() * Transform3D(Basis(Vector3.UP, deg_to_rad(stairs.yaw)), stairs.pos)
+				if (from_stairs * WallNotches.MIDDLE).intersects(mesh.mesh.get_aabb()):
+					var step := from_stairs * WallNotches.HOLE.grow(-0.01)
+					near("%d. şatoda %s merdivenin üstüne taşıyor: %s" % [day, mesh.get_parent().name, stairs.pos], _area_in(mesh.mesh, step), 0.0, 0.001)
+			if mesh.mesh.resource_path == "":
+				check("%d. şatoda kesilen duvar boyasız" % day, mesh.get_surface_override_material(0) is ShaderMaterial and mesh.mesh.get_surface_count() == 1)
+	check("hiçbir duvar kesilmedi", cut > 0)
+
+func test_a_notch_takes_only_its_box() -> void:
+	var cube := BoxMesh.new()
+	cube.size = Vector3.ONE * 2.0
+	var left := WallNotches.carved(cube, AABB(Vector3.ZERO, Vector3.ONE * 3.0))
+	near("köşesi alınan küpün yüzü", _area_in(left, AABB(Vector3.ONE * -2.0, Vector3.ONE * 4.0)), 21.0, 0.01)
+	near("kesiğin içi", _area_in(left, AABB(Vector3.ONE * 0.01, Vector3.ONE * 3.0)), 0.0, 0.001)
+	equal("küpün boyu", left.get_aabb(), cube.get_aabb())
+	near("değmeyen kutu", _area_in(WallNotches.carved(cube, AABB(Vector3.ONE * 5.0, Vector3.ONE)), AABB(Vector3.ONE * -2.0, Vector3.ONE * 4.0)), 24.0, 0.01)
+
+## Mesh'in kutunun içinde kalan yüzü, m².
+func _area_in(mesh: Mesh, box: AABB) -> float:
+	var area := 0.0
+	var faces := mesh.get_faces()
+	for i in range(0, faces.size(), 3):
+		var part := PackedVector3Array([faces[i], faces[i + 1], faces[i + 2]])
+		for axis in 3:
+			var way := Vector3.ZERO
+			way[axis] = 1.0
+			for side: Plane in [Plane(way, box.end[axis]), Plane(-way, -box.position[axis])]:
+				if part.size() >= 3:
+					part = Geometry3D.clip_polygon(part, side)
+		for k in range(1, part.size() - 1):
+			area += (part[k] - part[0]).cross(part[k + 1] - part[0]).length() / 2.0
+	return area

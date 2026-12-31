@@ -47,7 +47,7 @@ func _land() -> MeshInstance3D:
 	node.position.y = CastleSurroundings.SEA_Y
 	return node
 
-func _pave() -> Mesh:
+func _pave() -> MeshInstance3D:
 	var pen := LowPoly.new()
 	var wood := WOOD * _theme.wood
 	for i in roundi(PART / PLANK):
@@ -63,7 +63,10 @@ func _pave() -> Mesh:
 			pen.lathe(PackedVector2Array([Vector2(0.0, RAIL + 0.16), Vector2(0.10, RAIL + 0.16), Vector2(0.13, -2.0)]), 6, wood.darkened(0.3))
 			pen.place = Transform3D.IDENTITY
 			_sag(pen, foot + Vector3(0.0, RAIL, 0.0), foot + Vector3(0.0, RAIL, PILE))
-	return pen.commit()
+	var deck := MeshInstance3D.new()
+	deck.mesh = pen.commit()
+	deck.material_override = LowPoly.earth()
+	return deck
 
 ## İki kazık arasında sarkan halat.
 func _sag(pen: LowPoly, from: Vector3, to: Vector3) -> void:

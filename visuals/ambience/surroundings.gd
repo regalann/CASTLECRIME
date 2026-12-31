@@ -60,11 +60,11 @@ static func sea(theme: CastleTheme) -> ShaderMaterial:
 	water.set_shader_parameter(&"wave_scale", 0.45)
 	return water
 
-static func soil(theme: CastleTheme) -> StandardMaterial3D:
-	var earth := StandardMaterial3D.new()
-	earth.albedo_color = theme.grass.darkened(0.35)
-	earth.roughness = 1.0
-	earth.metallic_specular = 0.0
+static func soil(theme: CastleTheme) -> ShaderMaterial:
+	var earth := ShaderMaterial.new()
+	earth.shader = preload("../materials/country.gdshader")
+	earth.set_shader_parameter(&"grass", theme.grass.darkened(0.35))
+	earth.set_shader_parameter(&"snowy", theme.cold)
 	return earth
 
 ## Ağaçlar her makinede aynı yerdedir, tohumu temanın adıdır.

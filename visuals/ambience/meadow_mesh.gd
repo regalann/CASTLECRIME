@@ -36,6 +36,32 @@ static func tuft() -> ArrayMesh:
 		_triangle(tool, [root - side, tip, root + side], LEAF, [0.42, 0.95, 0.42], 0.38)
 	return tool.commit()
 
+## Kısa çimin bir tutamı: üç bıçak. Dipleri yerin tonundadır ki çimden ayrı durmasın.
+static func blades() -> ArrayMesh:
+	var tool := _begin()
+	for i in 3:
+		var turn := TAU * i / 3.0 + 0.4
+		var root := _around(0.040, 0.0, turn)
+		var side := _around(0.021, 0.0, turn + PI / 2.0)
+		var tip := root + _around(0.045 + 0.015 * i, 0.130 - 0.022 * i, turn + 0.3)
+		_triangle(tool, [root - side, tip, root + side], LEAF, [0.62, 1.30, 0.62], 0.13)
+	return tool.commit()
+
+## Yola saçılan yassı taş; yarıçapı 1 m, boyu yerinde verilir.
+static func stone() -> ArrayMesh:
+	var tool := _begin()
+	for i in 6:
+		var here := TAU * i / 6.0
+		var next := TAU * (i + 1) / 6.0
+		var wide := 0.85 + 0.15 * (i % 2)
+		var then := 0.85 + 0.15 * ((i + 1) % 2)
+		var foot: Array[Vector3] = [_around(wide, -0.2, here), _around(then, -0.2, next)]
+		var edge: Array[Vector3] = [_around(wide * 0.72, 0.42, here), _around(then * 0.72, 0.42, next)]
+		_triangle(tool, [foot[0], edge[0], edge[1]], PETAL, [0.66, 0.92, 0.92], INF)
+		_triangle(tool, [foot[0], edge[1], foot[1]], PETAL, [0.66, 0.92, 0.66], INF)
+		_triangle(tool, [Vector3(0.0, 0.50, 0.0), edge[1], edge[0]], PETAL, [1.05, 0.98, 0.98], INF)
+	return tool.commit()
+
 static func _stem(tool: SurfaceTool, height: float, width: float, tall: float) -> void:
 	for turn: float in [0.0, PI / 2.0]:
 		var side := _around(width / 2.0, 0.0, turn)
@@ -164,31 +190,26 @@ static func drift() -> ArrayMesh:
 			_triangle(tool, [at.call(end, row), at.call(end, row + 1), at.call(end, 0) * Vector3(1, 0, 1)], PETAL, [0.9, 0.9, 0.85], 1000.0)
 	return tool.commit()
 
-## `k`. yolun çimden yüksekliği (m). Üst üste binen yollar titremesin diye her biri bir öncekinden az yüksektir.
-static func road_lift(k: int) -> float:
-	return 0.008 + 0.003 * k
-
-## Yolların şeridi: ortası toprak, iki yanı çime karışan, kenarları düzensiz. Yolun noktalarında y enidir.
-static func road(roads: Array[PackedVector3Array], dirt: Color, verge: Color, random: RandomNumberGenerator) -> ArrayMesh:
-	var tool := _begin()
-	tool.set_normal(Vector3.UP)
-	for k in roads.size():
-		var points := roads[k]
-		var rows: Array[PackedVector3Array] = []
-		for i in points.size():
-			var ahead := points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]
-			var side := Vector3(-ahead.z, 0.0, ahead.x).normalized()
-			var middle := Vector3(points[i].x, 0.0, points[i].z)
-			var lift := Vector3.UP * road_lift(k)
-			var half := points[i].y / 2.0
-			var row := PackedVector3Array()
-			for reach: float in [-1.0, -0.66, 0.66, 1.0]:
-				row.append(middle + lift + side * half * reach * random.randf_range(0.82, 1.18))
-			rows.append(row)
-		for i in rows.size() - 1:
-			for strip in 3:
-				var color := (dirt if strip == 1 else verge).lightened(random.randf_range(0.0, 0.05))
-				tool.set_color(color)
-				for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-					tool.add_vertex(rows[i + corner.x][strip + corner.y])
+## Kır yolunun düz şeridi; boyası `country.gdshader`. Yolun noktalarında y enidir. UV metredir: x ortadan yana, y yol boyunca.
+static func road(points: PackedVector3Array) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var gone := 0.0
+	for i in points.size():
+		var ahead := points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]
+		var side := Vector3(-ahead.z, 0.0, ahead.x).normalized() * points[i].y / 2.0
+		var middle := Vector3(points[i].x, 0.0, points[i].z)
+		if i > 0:
+			gone += middle.distance_to(Vector3(points[i - 1].x, 0.0, points[i - 1].z))
+		for half: float in [1.0, -1.0]:
+			tool.set_normal(Vector3.UP)
+			tool.set_uv(Vector2(half * points[i].y / 2.0, gone))
+			tool.add_vertex(middle + side * half)
 	return tool.commit()
+
+static func road_paint(theme: CastleTheme, wide: float) -> ShaderMaterial:
+	var paint := CastleSurroundings.soil(theme)
+	paint.set_shader_parameter(&"soil", YardMeadow.soil(theme))
+	paint.set_shader_parameter(&"gravel", theme.stone)
+	paint.set_shader_parameter(&"half_width", wide / 2.0)
+	return paint

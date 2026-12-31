@@ -82,8 +82,8 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 		float wet = smoothstep(1.7, 0.1, height + (noise(vec3(along * 0.9, height * 0.5, 1.0)) - 0.5) * 2.4);
 		float streak = smoothstep(0.58, 0.80, noise(vec3(along * 3.2, height * 0.22, 5.0))) * smoothstep(0.6, 3.6, height);
 		coat.color *= 1.0 - 0.28 * wet - 0.22 * streak;
-		float moss = smoothstep(0.52, 0.66, noise(vec3(along * 1.7, height * 1.9, 2.0)) * 0.7 + noise(vec3(along * 7.0, height * 7.0, 4.0)) * 0.3 + wet * 0.12 - 0.06);
-		coat.color = mix(coat.color, growth * (0.7 + patches * 0.6), moss * smoothstep(2.3, 0.3, height) * 0.85);
+		float moss = noise(vec3(along * 1.7, height * 1.9, 2.0)) * 0.7 + noise(vec3(along * 7.0, height * 7.0, 4.0)) * 0.3 + wet * 0.12 - 0.65;
+		coat.color = overgrown(coat.color, growth, moss - 0.30 * smoothstep(0.5, 2.3, height), vec2(along, height), blur);
 		return coat;
 	}
 	if (kind == BAND) {

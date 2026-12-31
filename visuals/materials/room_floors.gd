@@ -6,9 +6,12 @@ extends RefCounted
 
 const E := LevelLayout.Edge
 const SIZE := Vector3(LevelLayout.CELL, LevelLayout.STOREY, LevelLayout.CELL)
-## Sırası gölgelendiricidekiyle aynıdır. Çim kendi boyasında kalır.
+const LAWN := 5   # çimin kendi gölgelendiricisi vardır
+const GREEN := preload("castle_lawn.gdshader")
+## Sırası gölgelendiricidekiyle aynıdır.
 const BEDS: Dictionary[StringName, int] = {
 	LevelLayout.WOOD: 1, LevelLayout.DARK_WOOD: 1, LevelLayout.TILE: 2, LevelLayout.DIRT: 3, &"structure/stairs_4m": 4,
+	LevelLayout.GRASS: LAWN,
 }
 const GROUPS: Array[NodePath] = [^"Floors", ^"Stairs"]
 ## Dibinde toz birikmeyen kenarlar: içinden geçilir ya da duvar değildir.
@@ -20,7 +23,7 @@ const CORNERS: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1
 ## Boyanan parça sayısını döndürür. `CastlePaint.apply`dan sonra çağrılır.
 static func apply(castle: Node3D, layout: LevelLayout, theme: CastleTheme) -> int:
 	var tones := RoomWalls.paints(layout, theme)
-	var coats: Dictionary[Material, ShaderMaterial] = {}
+	var coats: Dictionary[String, ShaderMaterial] = {}
 	var count := 0
 	for group in GROUPS:
 		for piece: Node3D in castle.get_node(group).get_children():
@@ -28,15 +31,18 @@ static func apply(castle: Node3D, layout: LevelLayout, theme: CastleTheme) -> in
 			var room := layout.occupant(cell.y, cell.x, cell.z)
 			if room:
 				count += _lay(piece, RoomWalls.coat_of(room), rim_of(layout, cell.y, Vector2i(cell.x, cell.z)), tones[room.id], coats, theme)
+	for coat: ShaderMaterial in coats.values():
+		if coat.shader == GREEN:
+			TrailMap.of(layout).wear(coat)
 	return count
 
 ## Planı olmayan sahnenin (film) döşemesi: hepsi aynı kaplamayı giyer.
 static func apply_plain(root: Node, coat: RoomWalls.Coat, theme: CastleTheme) -> void:
-	var coats: Dictionary[Material, ShaderMaterial] = {}
+	var coats: Dictionary[String, ShaderMaterial] = {}
 	for piece in root.get_children():
 		_lay(piece, coat, 0, theme.stone, coats, theme)
 
-static func _lay(piece: Node, coat: RoomWalls.Coat, rim: int, paint: Color, coats: Dictionary[Material, ShaderMaterial], theme: CastleTheme) -> int:
+static func _lay(piece: Node, coat: RoomWalls.Coat, rim: int, paint: Color, coats: Dictionary[String, ShaderMaterial], theme: CastleTheme) -> int:
 	var bed: int = BEDS.get(PieceLooks.name_of(piece), 0)
 	var count := 0
 	if bed == 0:
@@ -45,9 +51,10 @@ static func _lay(piece: Node, coat: RoomWalls.Coat, rim: int, paint: Color, coat
 		var plain := mesh.get_surface_override_material(0) as ShaderMaterial
 		if plain == null:
 			continue
-		if not coats.has(plain):
-			coats[plain] = _material(plain, theme)
-		mesh.set_surface_override_material(0, coats[plain])
+		var key := "%d%s" % [plain.get_instance_id(), bed == LAWN]
+		if not coats.has(key):
+			coats[key] = _material(plain, theme, bed == LAWN)
+		mesh.set_surface_override_material(0, coats[key])
 		mesh.set_instance_shader_parameter(&"laid", Vector2i(bed, coat))
 		mesh.set_instance_shader_parameter(&"rim", rim)
 		mesh.set_instance_shader_parameter(&"paint", paint)
@@ -73,8 +80,13 @@ static func _is_walled(layout: LevelLayout, level: int, cell: Vector2i, way: Vec
 	var key := Vector4i(level, 1, cell.x + maxi(way.x, 0), cell.y) if way.x != 0 else Vector4i(level, 0, cell.y + maxi(way.y, 0), cell.x)
 	return layout.edges.get(key, E.OPEN) not in CLEAR
 
-static func _material(plain: ShaderMaterial, theme: CastleTheme) -> ShaderMaterial:
+static func _material(plain: ShaderMaterial, theme: CastleTheme, green: bool) -> ShaderMaterial:
 	var m := plain.duplicate() as ShaderMaterial
+	if green:
+		m.shader = GREEN
+		m.set_shader_parameter(&"soil", YardMeadow.soil(theme))
+		m.set_shader_parameter(&"buds", Color(theme.petals[0], 1.0 if theme.bloom in YardMeadow.FLOWERS else 0.0))
+		return m
 	m.shader = preload("castle_floor.gdshader")
 	m.set_shader_parameter(&"thread", theme.thread)
 	m.set_shader_parameter(&"carpet", theme.rug if theme.rug.a > 0.0 else theme.cloth)

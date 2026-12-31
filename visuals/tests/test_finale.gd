@@ -362,3 +362,16 @@ func test_nobody_reaches_the_keys() -> void:
 			var gap := (runner.view.global_transform * rig.shoulders()).distance_to(Dungeon.KEYS)
 			check("%s m boyundaki anahtara yetişiyor: %s m" % [runner.view.tall, gap], gap > rig.arm_length + HAND * runner.view.girth)
 		cell.free()
+
+## Kamyonetin altında hep yol vardır: kırda toprak, denizde iskele.
+func test_every_road_has_a_surface() -> void:
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		var road: GetawayRoad = GetawayPier.new() if theme.outside == CastleTheme.Outside.SEA else GetawayRoad.new()
+		add_child(road)
+		road.setup(theme)
+		for part in road._parts:
+			var floor_part := part.get_child(0) as MeshInstance3D
+			var box := floor_part.get_aabb()
+			check("%d. şatonun yolu kopuk: %s" % [day, box], box.size.z > GetawayRoad.PART - 0.1)
+			check("%d. şatonun yolu dar: %s" % [day, box], box.size.x > 3.6 and box.end.y + floor_part.position.y > 0.0)
