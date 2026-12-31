@@ -200,7 +200,7 @@
 | `chair_stool` |  | 0,60 x 0,40 x 0,60 | 216 | 1 |  |
 | `chest` |  | 1,36 x 1,04 x 1,16 | 728 | 2 | `chest_lid` |
 | `couch` | Kapitone kanepe (kumaşı şatonun renginde) | 2,40 x 0,98 x 1,28 | 4322 | 4 |  |
-| `crates_stacked` | Kasa yığını, üstünde şişeler | 1,67 x 1,71 x 1,80 | 3710 | 2 |  |
+| `crates_stacked` | Kasa yığını, üstünde şişeler | 1,67 x 1,71 x 1,80 | 5704 | 2 |  |
 | `fireplace` | Şömine | 2,35 x 4,00 x 0,79 | 8464 | 6 | `fire` |
 | `keg` | Musluklu fıçı ve damla kovası | 1,44 x 1,64 x 1,60 | 4034 | 2 |  |
 | `kitchen_counter` | Mutfak tezgâhı | 2,00 x 0,94 x 0,72 | 6022 | 1 |  |

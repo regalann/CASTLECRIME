@@ -301,6 +301,23 @@ func test_furniture_takes_the_castles_fabric() -> void:
 	for model: String in CastlePaint.SOFT + ["rug_oval", "rug_rectangle"]:
 		check("%s hiç yok" % model, seen.any(func(one: String) -> bool: return one.begins_with(model)))
 
+## Mobilyanın üstüne konan eşya havada kalmaz: modelin ortasında, level_kit.gd'nin söylediği yükseklikte gerçekten bir yüz
+## vardır. Modeli yeniden çizerken düzeni değişirse bunu yakalar.
+func test_furniture_tops_are_where_things_are_put() -> void:
+	for key: StringName in LevelKit.SURFACES:
+		var model := LevelKit.create(key)
+		add_child(model)
+		for height: float in LevelKit.SURFACES[key]:
+			var from := Vector3(0, height + 0.2, LevelKit.bounds(key).get_center().z)
+			var top := -INF
+			for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+				var way := part.global_transform.affine_inverse()
+				var hit := part.mesh.generate_triangle_mesh().intersect_ray(way * from, way.basis * Vector3.DOWN)
+				if hit:
+					top = maxf(top, (part.global_transform * (hit.position as Vector3)).y)
+			check("%s: %.2f m'ye konan eşyanın altı dolu (en yakın yüz %.2f m'de)" % [key, height, top], top > height - 0.1)
+		model.queue_free()
+
 ## Eşler yalnızca görüntüdür: ölçüleri aynıdır, ganimet konan rafları boştur.
 func test_looks_fit_the_same_place() -> void:
 	for model in PieceLooks.LOOKS:

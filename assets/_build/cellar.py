@@ -150,9 +150,10 @@ def keg():
 
 # --- Kasalar ---
 
-def _crate(p, dice, half, high, at=(0, 0, 0), turn=0.0, mark=None, lid=True, boards=4, edge=0.0):
-    """Çıtalı kasa: yan tahtalar, köşe dikmeleri, demir köşebentler; önünde boya damgası, yanlarında çapraz çıta vardır. edge: tahtaların pahı."""
-    put = lambda shape: placed(shape, at, (0, 0, turn))
+def _crate(p, dice, half, high, at=(0, 0, 0), turn=0.0, mark=None, lid=True, boards=4, edge=0.0, stretch=(1.0, 1.0)):
+    """Çıtalı kasa: yan tahtalar, köşe dikmeleri, demir köşebentler; önünde boya damgası, yanlarında çapraz çıta vardır.
+    edge: tahtaların pahı. stretch: kare olmayan kasanın enine ve derinliğine çarpanı."""
+    put = lambda shape: placed(([Vector((v.x * stretch[0], v.y * stretch[1], v.z)) for v in shape[0]], *shape[1:2]), at, (0, 0, turn))
     inner = half - 0.026
     p.add(put(box((2 * inner - 0.012, 2 * inner - 0.012, high - 0.040), (0, 0, high / 2 - 0.004))), "wood_dark", "matte", lift=-0.10)
     tall = (high - 0.030) / boards
@@ -193,27 +194,36 @@ def box_large():
 
 
 def crates_stacked():
-    """Üst üste kasalar: üstteki açık, içinden saman ve şişeler görünür."""
+    """Üst üste kasalar: soldaki üst kasa açık, içinden saman ve şişeler görünür; önde alçak bir kasa durur.
+
+    Yerleşim çarpışmayla (colliders.py) aynıdır: arkadaki yığın x -0,87..0,47, y -0,20..0,86, tepesi 1,44 ve ortayı da örter
+    (üstüne eşya konur); öndeki kasa x -0,08..0,80, y -0,87..0, tepesi 0,80."""
     p, dice = Wood("crates_stacked", smooth=34), random.Random(17)
-    _crate(p, dice, 0.480, 0.900, (-0.330, 0.340, 0), 0.10, [(x * 1.3, z * 1.3) for x, z in FISH])
-    _crate(p, dice, 0.380, 0.720, (0.365, 0.330, 0), -0.12, [(x, z) for x, z in ARROW], boards=3)
-    _crate(p, dice, 0.350, 0.560, (-0.060, -0.500, 0), 0.22, heart(0.110), boards=3)
-    _crate(p, dice, 0.330, 0.560, (-0.300, 0.340, 0.902), -0.24, [(x, z) for x, z in GOBLET], lid=False, boards=3)
-    base = Vector((-0.300, 0.340, 0.902))
-    for k in range(46):  # saman
-        a, r = dice.uniform(0, 2 * pi), dice.uniform(0.02, 0.27)
-        c = base + Vector((cos(a) * r, sin(a) * r, dice.uniform(0.530, 0.575)))
+    _crate(p, dice, 0.330, 0.720, (-0.535, 0.330, 0), 0.0, [(x, z) for x, z in FISH], boards=3, stretch=(1.0, 1.58))
+    _crate(p, dice, 0.330, 0.720, (0.133, 0.330, 0), 0.0, None, boards=3, stretch=(1.0, 1.58))
+    _crate(p, dice, 0.330, 0.720, (0.128, 0.330, 0.720), 0.02, heart(0.115), boards=3, stretch=(1.0, 1.56))
+    _crate(p, dice, 0.330, 0.700, (-0.532, 0.332, 0.720), -0.02, [(x, z) for x, z in GOBLET], lid=False, boards=3, stretch=(0.985, 1.56))
+    _crate(p, dice, 0.420, 0.800, (0.366, -0.536, 0), -0.02, [(x * 1.1, z * 1.1) for x, z in ARROW], boards=4, stretch=(1.0, 0.78))
+    base = Vector((-0.532, 0.332, 0.720))
+    for k in range(50):  # saman
+        c = base + Vector((dice.uniform(-0.260, 0.260), dice.uniform(-0.440, 0.440), dice.uniform(0.672, 0.712)))
         t, long = dice.uniform(0, 2 * pi), dice.uniform(0.06, 0.12)
-        end = c + Vector((cos(t) * long, sin(t) * long, dice.uniform(-0.01, 0.045)))
+        end = c + Vector((cos(t) * long, sin(t) * long, dice.uniform(-0.01, 0.040)))
         side = Vector((-sin(t), cos(t), 0)) * 0.008
         p.add(([c - side, c + side, end + Vector((0, 0, 0.004)), c + Vector((0, 0, 0.012))], [[0, 1, 2], [0, 2, 3], [1, 3, 2], [0, 3, 1]]), dice.choice(("yellow", "gold")), "matte", lift=dice.uniform(-0.12, 0.06))
-    for (x, y), tilt, color in (((-0.110, 0.080), 0.10, "green"), ((0.070, 0.110), -0.12, "red_dark"), ((0.130, -0.060), 0.16, "green")):
-        put = lambda shape, x=x, y=y, tilt=tilt: placed(shape, base + Vector((x, y, 0.420)), (tilt, tilt * 0.7, 0))
+    for (x, y), tilt, color in (((-0.110, -0.150), 0.10, "green"), ((0.080, 0.050), -0.12, "red_dark"), ((0.120, -0.240), 0.16, "green"), ((-0.080, 0.260), -0.10, "red_dark")):
+        put = lambda shape, x=x, y=y, tilt=tilt: placed(shape, base + Vector((x, y, 0.620)), (tilt, tilt * 0.7, 0))
         p.add(put(turned([(0.050, 0), (0.054, 0.010), (0.054, 0.200), (0.022, 0.265), (0.020, 0.330), (0.027, 0.334), (0.027, 0.350), (0, 0.350)], 10)), color, "glaze", lift=0.0)
         p.add(put(turned([(0.0165, 0.345), (0.0185, 0.366), (0, 0.368)], 7)), "wood_light", "matte", lift=0.0)
-    # Küçük kasanın üstünde küp
-    p.add(turned([(0.075, 0.0), (0.090, 0.006), (0.128, 0.090), (0.118, 0.170), (0.062, 0.222), (0.058, 0.250), (0.074, 0.262), (0.066, 0.268), (0, 0.262)], 13, (0.400, 0.300, 0.721)), "orange", "glaze", lift=-0.16)
-    p.add(turned([(0.1235, 0.066), (0.1310, 0.080), (0.1300, 0.104), (0.1220, 0.118)], 16, (0.400, 0.300, 0.721)), "cream", "glaze", lift=0.0)
+    # Yığının önüyle alçak kasanın yanındaki aralığa sıkıştırılmış, iple bağlı branda ruloları
+    for x, y, r, high, color in ((0.575, -0.100, 0.092, 0.790, "cream"), (0.728, -0.110, 0.068, 0.700, "teal")):
+        p.add(turned([(r * 0.94, 0.0), (r, 0.010), (r * 0.97, high * 0.5), (r, high - 0.010), (r * 0.90, high), (r * 0.62, high - 0.012), (r * 0.56, high - 0.002), (r * 0.26, high - 0.014), (0, high - 0.014)], 14, (x, y, 0)), color, "matte", lift=0.0)
+        for z in (0.24, 0.76):
+            p.add(ring(r * 1.02, 0.0110, (x, y, high * z), 14, tube_sides=5), "wood_light", "matte", lift=0.0)
+    # Alçak kasanın üstünde sarılı halat
+    for k, (r, z) in enumerate(((0.170, 0.8240), (0.128, 0.8260), (0.150, 0.8640))):
+        p.add(ring(r, 0.0230, (0.390, -0.540, z), 16, (0.03 * (k == 2), 0, 0), 5), "cream", "matte", lift=-0.16 - 0.05 * (k % 2))
+    p.add(tube([(0.540, -0.560, 0.826), (0.640, -0.640, 0.824), (0.668, -0.740, 0.824)], 0.0220, 6), "cream", "matte", lift=-0.18)
     return finish([p], (1.671, 1.714, 1.800), reach=0.20)
 
 
