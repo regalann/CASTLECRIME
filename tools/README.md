@@ -3,7 +3,7 @@
 ```
 tools/build_windows.sh                                 # ana sahneyle
 tools/build_windows.sh res://net/demo/net_demo.tscn    # başka bir sahneyle deneme
-STEAM=eklenti.zip tools/build_windows.sh               # Steam'den davet edilebilen paket
+STEAM=eklenti.zip STEAM_APP_ID=123 tools/build_windows.sh   # Steam'e yüklenen paket
 ```
 
 Sonuç `build/windows/CASTLECRIME-windows-<tarih>-<commit>.zip`. İçinde tek `.exe` ve oyuncu için iki dilde not vardır: `OKUBENI.txt` ve İngilizcesi `README.txt`. Biri değişince öteki de değişir. Godot gerekmez. Linux'ta veya Windows'ta (Git Bash) çalışır; ilk seferde Godot'yu ve 1,3 GB'lık dışa aktarma şablonunu indirip doğrular.
@@ -19,6 +19,8 @@ Sonuç `build/windows/CASTLECRIME-windows-<tarih>-<commit>.zip`. İçinde tek `.
 
 `STEAM`, Godot'nun AssetLib'indeki "GodotSteam GDExtension 4.4+" sayfasından inen zip'i gösterir. Betik onu geçici kopyaya koyar, çıkan zip'in adında `steam` yazar ve `CASTLECRIME.exe`'nin yanına iki `.dll` gelir.
 
+- `STEAM_APP_ID` oyunun Steam'deki numarasıdır, pakete `config/steam_app_id` diye yazılır ve oyun Steam'den değil elle açılınca kullanılır. Steam'den açılınca numarayı Steam söyler, bu yüzden aynı paket hem Playtest'e hem asıl oyuna yüklenir. Verilmezse Valve'ın deneme numarası kullanılır (480).
+- Steam'e klasörün kendisi yüklenir, zip'i değil. Açılacak dosya `CASTLECRIME.exe`'dir.
 - Eklenti depoya konmaz ve bu paket, ekip Valve'ın [Steamworks sözleşmesini](https://partner.steamgames.com/documentation/sdk_access_agreement) kabul etmeden kimseye verilmez: `steam_api64.dll` Valve'ındır.
 - Betikteki sha256 yayıncının değil, bizim indirdiğimiz dosyanın değeridir. Yalnızca dosyanın o günden beri değişmediğini gösterir.
 
