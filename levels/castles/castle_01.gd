@@ -270,8 +270,8 @@ func _south() -> void:
 
 	# Kedinin kendi odası: minderler, boş kâseler, bir de altından heykeli.
 	place(&"furniture/rug_oval_a", &"cat_room", 6.4, 3.8)
-	place(&"props/pillow_a", &"cat_room", 6.0, 3.7, 15)
-	place(&"props/pillow_b", &"cat_room", 6.8, 4.0, 70)
+	place(&"props/pillow_a", &"cat_room", 6.0, 3.7, 15, 0.16)
+	place(&"props/pillow_b", &"cat_room", 6.8, 4.0, 70, 0.16)
 	place(&"props/cat_bowl_empty", &"cat_room", 4.6, 3.2)
 	place(&"props/cat_bowl_empty", &"cat_room", 4.9, 3.5)
 	place(&"decor/toy_ball", &"cat_room", 8.6, 1.4)
