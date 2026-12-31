@@ -1,7 +1,8 @@
 class_name YardMeadow
 extends Node3D
-## Avlunun ve bahçenin yeri: kapılardan kamyonete çiğnenmiş patikalar, duvar diplerinde ot, şatoya özgü çiçek öbekleri;
-## karlı şatoda ot yerine duvar diplerine yığılmış kar. Çarpışmaları yoktur; geçenin ayağının dibinde otlar yatar.
+## Avluda ve bahçede bitenler: duvar diplerinde ot, şatoya özgü çiçek öbekleri, bakanın çevresinde kısa çim (`Turf`);
+## karlı şatoda ot yerine duvar diplerine yığılmış kar. Kapılardan kamyonete çiğnenmiş patikaların yerini de bulur;
+## onları döşeme çizer (`TrailMap`). Çarpışmaları yoktur; geçenin ayağının dibinde otlar yatar.
 ## Yerlerini plandan bulur, plana konmaz.
 
 const GROUND := 0.02           # m, çim modelinin üst yüzü
@@ -9,10 +10,13 @@ const PATH := 1.3              # m, patikanın eni; alçak geçidinki yarısı k
 const STEP := 0.7              # m, patikanın bir parçası
 const FEET := 5                # gölgelendiricideki dizinin boyu
 const DIRT := Color("665744")
+## Çimin içinde küçüğü de biten çiçekler.
+const FLOWERS: Array[CastleTheme.Bloom] = [CastleTheme.Bloom.DAISY, CastleTheme.Bloom.TULIP]
 const CLUMP := Vector2i(4, 9)  # bir öbekteki çiçek
 const SNOW := Color("f2f9ff")
 
 var _paint: ShaderMaterial
+var _turf: Turf
 
 ## Otun ve çiçeğin boyası; `feet` ayrıca verilir.
 static func paint(theme: CastleTheme) -> ShaderMaterial:
@@ -22,8 +26,15 @@ static func paint(theme: CastleTheme) -> ShaderMaterial:
 	m.set_shader_parameter(&"glow", theme.bloom_glow)
 	return m
 
+## Patikanın toprağı.
+static func soil(theme: CastleTheme) -> Color:
+	return DIRT.lerp(theme.grass, 0.22)
+
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	_paint = paint(theme)
+	_turf = Turf.new()
+	add_child(_turf)
+	_turf.setup(layout, theme)
 	var random := RandomNumberGenerator.new()
 	random.seed = layout.rooms.size() * 101 + int(theme.grass.h * 1000.0)
 	var snowy := theme.weather == CastleTheme.Weather.SNOW
@@ -32,7 +43,6 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	for yard in yards(layout):
 		var roads := paths(layout, yard)
 		if yard.floor_model == LevelLayout.GRASS:
-			_lay(roads, theme, random)
 			grown.append_array(tufts(layout, yard, roads, random))
 		elif snowy:
 			grown.append_array(drifts(layout, yard, random))
@@ -40,17 +50,11 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	add_child(LowPoly.many(MeadowMesh.drift() if snowy else MeadowMesh.tuft(), grown, _paint, [SNOW]))
 	add_child(LowPoly.many(MeadowMesh.bloom(theme.bloom), blooms, _paint, theme.petals))
 
-func _lay(roads: Array[PackedVector3Array], theme: CastleTheme, random: RandomNumberGenerator) -> void:
-	var node := MeshInstance3D.new()
-	node.mesh = MeadowMesh.road(roads, DIRT.lerp(theme.grass, 0.34), DIRT.lerp(theme.grass.darkened(0.22), 0.55), random)
-	node.material_override = LowPoly.earth()
-	node.position.y = GROUND
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-
 ## Otlar yürüyenin ayağının altında yatar; dev daha genişini yatırır.
 func _process(_delta: float) -> void:
-	_paint.set_shader_parameter(&"feet", feet(get_tree()))
+	var treading := feet(get_tree())
+	_paint.set_shader_parameter(&"feet", treading)
+	_turf.paint.set_shader_parameter(&"feet", treading)
 
 ## Gölgelendiricilere verilen oyuncu yerleri: xyz ayağı, w yatırdığı çemberin yarıçapı (m). Boş yerler çok aşağıdadır.
 static func feet(tree: SceneTree) -> PackedVector4Array:

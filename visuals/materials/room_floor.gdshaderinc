@@ -1,8 +1,8 @@
 // Döşemenin ayrıntısı: her tahtanın ve taşın kendi tonu, damarı, aşınması; mutfakta çini, bodrumda yosun. Ölçüler metredir
-// ve yan yana parçalarda sürer, hiçbiri yeni parça eklemez. Döşeme modelleri 4 m'lik karelerdir: tahtalar 2 × 0,5 m,
+// ve yan yana parçalarda sürer, hiçbiri yeni parça eklemez. `LAWN` tanımlıysa yalnız çimdir (`castle_lawn.gdshader`). Döşeme modelleri 4 m'lik karelerdir: tahtalar 2 × 0,5 m,
 // her ikinci sıra yarım tahta kayık; taşlar 2 m arayla sekizgen, köşelerinde küçük baklava.
 #include "pattern.gdshaderinc"
-#include "native.gdshaderinc"
+#include "lawn.gdshaderinc"
 
 const int BOARDS = 1;
 const int STONES = 2;
@@ -27,6 +27,11 @@ const float RUNNER = 0.62;     // m, merdiven halısının yarı eni
 uniform vec3 thread : source_color = vec3(0.95, 0.88, 0.72);
 uniform vec3 growth : source_color = vec3(0.39, 0.48, 0.27);
 uniform vec3 carpet : source_color = vec3(0.45, 0.08, 0.10);
+#ifdef LAWN
+uniform vec3 soil : source_color = vec3(0.38, 0.32, 0.25);
+// Çimin içindeki küçük çiçekler; saydamlığı sıfırsa bitmezler.
+uniform vec4 buds : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+#endif
 // Döşemenin cinsi ve odanın kaplaması.
 instance uniform ivec2 laid = ivec2(0);
 // Karenin hangi kenarında ve köşesinde duvar var: -x, +x, -z, +z, sonra köşeler (-x -z, +x -z, -x +z, +x +z).
@@ -60,6 +65,44 @@ float from_wall(vec2 at) {
 	return near - WALL_HALF;
 }
 
+#ifdef LAWN
+// Çim: yamalar, fırça izi gibi otlar, tek tük çiçek. Patika aynı yüzeydedir: çakıllı toprak, kenarında çimin gölgesi.
+Bed lawn(vec3 color, float blur, float near) {
+	Bed bed = Bed(color, 1.0, 0.0);
+	vec2 at = world_position.xz;
+	if (spot.y > 0.03 || world_normal.y < 0.9) {
+		bed.color = color * lawn_tone(at);
+		return bed;  // modelin kendi otları
+	}
+	float fine = smoothstep(0.030, 0.006, blur);
+	float inside = trail_depth(at);
+	vec3 sod = brushed(color * lawn_tone(at), at, blur);
+	if (buds.a > 0.0) {
+		vec2 cell = floor(at / 0.55);
+		float seed = sod_hash(cell + 40.0);
+		// Çiçekler yer yer kümelenir.
+		if (seed > 0.45 && sod_noise(cell * 0.21 + 60.0) > 0.60) {
+			vec2 from = at - (cell + 0.5 + (vec2(sod_hash(cell + 50.0), sod_hash(cell + 70.0)) - 0.5) * 0.7) * 0.55;
+			float far = length(from);
+			float round = 0.030 + 0.010 * cos(atan(from.y, from.x) * 5.0 + seed * 20.0);
+			sod *= 1.0 - 0.30 * smoothstep(0.065, 0.030, far) * fine;
+			sod = mix(sod, buds.rgb * 0.82, on(round - far, blur));
+			sod = mix(sod, native(vec3(0.75, 0.45, 0.08)), on(0.011 - far, blur));
+		}
+	}
+	if (inside > -0.14) {
+		vec3 dirt = trodden_soil(soil, stone, at, inside, blur);
+		sod *= 1.0 + 0.16 * smoothstep(-0.12, -0.01, inside);
+		sod = mix(sod, dirt, on(inside, max(blur, 0.008)));
+	}
+	bed.color = sod * (1.0 - 0.40 * smoothstep(0.55, 0.0, near));
+	return bed;
+}
+
+Bed floor_bed(vec3 color, float patches, float reach) {
+	return lawn(color, max(length(fwidth(world_position.xz)), 0.002) * 0.5, from_wall(spot.xz));
+}
+#else
 float dot_at(vec2 at, vec2 centre, float radius, float blur) {
 	return on(radius - length(at - centre), blur);
 }
@@ -123,12 +166,12 @@ Bed stones(vec3 color, float blur, float near, float old, float patches) {
 	float edge = (gem ? GEM - corner : min(corner - GEM, (1.0 - max(abs(at.x), abs(at.y))) * 1.414)) * 0.7071;
 	float fine = smoothstep(0.030, 0.006, blur);
 	bool seam = spot.y < TOP;
-	float moss = 0.0;
+	float moss = -1.0;
 	if (laid.y == DAMP || laid.y == BARE) {
 		// Yosun önce derzlere, sonra duvar diplerine tutunur; geçilen yerde tutunamaz.
 		float reach = (laid.y == DAMP ? 0.0 : -0.06) + 0.20 * smoothstep(1.5, 0.1, near) + (seam ? 0.22 : 0.16 * smoothstep(0.12, 0.0, edge));
 		float clump = noise(vec3(world_position.xz * 1.3, 2.0)) * 0.72 + noise(vec3(world_position.xz * 8.0, 4.0)) * 0.28;
-		moss = smoothstep(0.70, 0.84, clump + reach);
+		moss = clump + reach - 0.77;
 	}
 	if (!seam) {
 		color *= mix(0.88, 1.15, seed) * mix(vec3(1.05, 1.0, 0.93), vec3(0.96, 1.0, 1.06), other);
@@ -179,8 +222,8 @@ Bed stones(vec3 color, float blur, float near, float old, float patches) {
 		}
 		color = plain;
 	}
-	color = mix(color, growth * (0.62 + patches * 0.62), moss * 0.80);
-	bed.rough = bed.rough < 0.0 ? bed.rough : mix(bed.rough, 1.0, moss);
+	color = overgrown(color, growth, moss, world_position.xz, blur);
+	bed.rough = bed.rough < 0.0 ? bed.rough : mix(bed.rough, 1.0, step(0.0, moss));
 	bed.color = color * (1.0 - 0.32 * smoothstep(0.60, 0.0, near));
 	return bed;
 }
@@ -197,21 +240,10 @@ Bed earth(vec3 color, float blur, float near, float old) {
 	float crumb = noise(vec3(at * 17.0, 7.0));
 	color = mix(color, color * vec3(1.22, 1.0, 0.76), 0.55);
 	color *= 0.86 + 0.30 * smoothstep(0.35, 0.65, clod * 0.6 + old * 0.4) + (crumb - 0.5) * 0.24 * fine;
-	vec2 cell = floor(at / 0.34);
-	float seed = hash(vec3(cell, 21.0));
-	if (seed > 0.56) {
-		vec2 from = at - (cell + 0.5 + (vec2(hash(vec3(cell, 31.0)), hash(vec3(cell, 41.0))) - 0.5) * 0.55) * 0.34;
-		float turn = seed * 40.0;
-		from = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * from;
-		float size = mix(0.018, 0.052, fract(seed * 77.0));
-		float shape = length(from * vec2(1.0, 1.45));
-		vec3 pebble = stone * native(vec3(mix(0.16, 0.34, fract(seed * 33.0)))) * vec3(1.04, 1.0, 0.94);
-		color *= 1.0 - 0.30 * smoothstep(size + 0.016, size, shape);
-		color = mix(color, pebble * (1.0 + 0.5 * (size - shape) / size), on(size - shape, blur));
-	}
+	color = pebbles(color, stone, at, 0.44, blur);
 	if (laid.y == DAMP) {
-		float moss = smoothstep(0.62, 0.78, noise(vec3(at * 1.3, 2.0)) * 0.70 + noise(vec3(at.yx * 4.7 + at * 1.9, 8.0)) * 0.30 + 0.17 * smoothstep(1.6, 0.1, near));
-		color = mix(color, growth * (0.45 + old * 0.7), moss * 0.8);
+		float moss = noise(vec3(at * 1.3, 2.0)) * 0.70 + noise(vec3(at.yx * 4.7 + at * 1.9, 8.0)) * 0.30 + 0.17 * smoothstep(1.6, 0.1, near) - 0.70;
+		color = overgrown(color, growth, moss, at, blur);
 	}
 	bed.color = color * (1.0 - 0.34 * smoothstep(0.65, 0.0, near));
 	return bed;
@@ -295,3 +327,4 @@ Bed floor_bed(vec3 color, float patches, float reach) {
 	}
 	return earth(color, blur, near, old);
 }
+#endif

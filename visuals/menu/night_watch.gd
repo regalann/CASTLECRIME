@@ -93,10 +93,10 @@ func _raise_castle(theme: CastleTheme) -> void:
 	var line := PackedVector2Array()
 	for i in 7:
 		line.append(Vector2(HILL.x * i / 6.0, HILL.y * (0.5 + 0.5 * cos(PI * i / 6.0))))
-	pen.lathe(line, 18, theme.grass.darkened(0.30))
+	pen.lathe(line, 18, Color.WHITE)
 	var hill := MeshInstance3D.new()
 	hill.mesh = pen.commit()
-	hill.material_override = LowPoly.earth()
+	hill.material_override = CastleSurroundings.soil(theme)
 	hill.position = Vector3(CASTLE.x, GROUND - 0.05, CASTLE.z)
 	add_child(hill)
 	_castle = CastleModel.from_afar(day, CASTLE_SIZE)

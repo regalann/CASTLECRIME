@@ -55,7 +55,7 @@ func _unfold() -> bool:
 			return false
 	return true
 
-## Parçanın malzeme türleri. Aynı türden parçalar ekran kartında aynı hazırlığı ister, renkleri başka olsa da.
+## Parçanın malzeme türleri. Aynı türden parçalar ekran kartında aynı hazırlığı ister, renkleri ve dokuları başka olsa da.
 static func looks_of(part: GeometryInstance3D) -> Array[String]:
 	var mesh: Mesh
 	if part is MeshInstance3D:
@@ -73,7 +73,7 @@ static func looks_of(part: GeometryInstance3D) -> Array[String]:
 			looks.append((look as ShaderMaterial).shader.resource_path)
 		elif look is BaseMaterial3D:
 			var plain := look as BaseMaterial3D
-			looks.append(str([plain.shading_mode, plain.transparency, plain.emission_enabled, plain.vertex_color_use_as_albedo, plain.albedo_texture != null]))
+			looks.append(str([plain.shading_mode, plain.transparency, plain.blend_mode, plain.cull_mode, plain.billboard_mode, plain.emission_enabled, plain.vertex_color_use_as_albedo]))
 	return looks
 
 func lower() -> void:

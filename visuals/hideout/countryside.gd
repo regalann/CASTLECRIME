@@ -34,7 +34,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		house = house.merge(room.rect)
 	var gate := gate_of(layout, _yard)
 	_road = road(gate)
-	_lay_road(random)
+	_lay_road()
 	_raise_hills(gate, random)
 	_plant(house, gate, random)
 	_grow(house, random)
@@ -65,11 +65,10 @@ static func road(gate: Vector2) -> PackedVector3Array:
 		out.append(Vector3(spot.x, ROAD_WIDE, spot.y))
 	return out
 
-func _lay_road(random: RandomNumberGenerator) -> void:
-	var dirt := YardMeadow.DIRT.lerp(_theme.grass, 0.25)
+func _lay_road() -> void:
 	var node := MeshInstance3D.new()
-	node.mesh = MeadowMesh.road([_road], dirt, dirt.lerp(_theme.grass.darkened(0.3), 0.5), random)
-	node.material_override = LowPoly.earth()
+	node.mesh = MeadowMesh.road(_road)
+	node.material_override = MeadowMesh.road_paint(_theme, ROAD_WIDE)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position.y = GROUND + 0.02
 	add_child(node)
@@ -93,7 +92,7 @@ func _raise_hills(gate: Vector2, random: RandomNumberGenerator) -> void:
 			_mound(pen, at, wide, random.randf_range(4.0, 8.5), random.randf_range(0.0, 0.12), random)
 	var node := MeshInstance3D.new()
 	node.mesh = pen.commit()
-	node.material_override = LowPoly.earth()
+	node.material_override = CastleSurroundings.soil(_theme)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
@@ -103,7 +102,7 @@ func _mound(pen: LowPoly, at: Vector2, wide: float, high: float, shade: float, r
 		var t := i / 6.0
 		line.append(Vector2(wide * t, high * (0.5 + 0.5 * cos(PI * t))))
 	pen.place = Transform3D(Basis(Vector3.UP, random.randf() * TAU), Vector3(at.x, GROUND - 0.05, at.y))
-	pen.lathe(line, 18, _theme.grass.darkened(0.30 + shade))
+	pen.lathe(line, 18, Color.WHITE.darkened(shade))
 	pen.place = Transform3D.IDENTITY
 
 ## Korular: evin arkasında sık, yolun iki yanında seyrek; uzaktaki şatonun önü açıktır.
