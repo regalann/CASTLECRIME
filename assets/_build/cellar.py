@@ -5,7 +5,7 @@ Kasaların üstündeki damgalar yazısızdır: ok, kadeh, balık. Hepsi her dild
 import random
 from math import cos, pi, sin
 
-from gilding import HALF, Vector, box, finish, orb, placed, ring, slab, tube, turned
+from gilding import HALF, Piece, Vector, box, finish, orb, placed, ring, slab, tube, turned
 from hideaways import rivets
 from joinery import Wood, heart
 
@@ -286,8 +286,42 @@ def trunk_medium_a():
     return finish([p], (0.762, 0.581, 0.700), reach=0.12)
 
 
+# --- Ganimet çuvalı ---
+
+def loot_sack():
+    """Ağzı halatla bağlı, yamalı ganimet çuvalı; önünde elmas damgası, ağzından taşan parıltılar."""
+    p = Piece("loot_sack", smooth=50)
+    fold = lambda deep: (lambda a, r, z, k: (r * (1 + deep[k] * sin(9 * a + 0.6 * k)) * (1 + 0.035 * sin(2 * a + 1.0)), z))
+    line = [(0.110, 0.0), (0.186, 0.014), (0.232, 0.070), (0.246, 0.150), (0.236, 0.235), (0.196, 0.315), (0.130, 0.380), (0.070, 0.420), (0.056, 0.440), (0.078, 0.470), (0.116, 0.515), (0.106, 0.520), (0.060, 0.470), (0, 0.452)]
+    deep = [0.0, 0.012, 0.016, 0.016, 0.024, 0.050, 0.110, 0.130, 0.120, 0.130, 0.120, 0.120, 0.080, 0]
+    p.add(turned(line, 26, wave=fold(deep)), "cream", "matte", tones=lambda v, t, way: 0.40 + 0.16 * way.z - 0.10 * abs(sin(4.5 * (v.x * 9 + v.y * 7))) * (v.z > 0.34))
+    for k, z in enumerate((0.432, 0.446)):  # halat
+        p.add(ring(0.066, 0.0125, (0, 0, z), 18, (0.05 - 0.10 * k, 0, 0), 6), "wood_light", "matte", tones=lambda v, t, way: 0.42 + 0.14 * sin(110 * (v.x + v.z) + 80 * v.y))
+    for s in (1, -1):
+        p.add(tube([(s * 0.010, -0.074, 0.440), (s * 0.052, -0.116, 0.452), (s * 0.058, -0.120, 0.424), (s * 0.014, -0.080, 0.434)], 0.0085, 5), "wood_light", "matte", lift=-0.06)
+        p.add(tube([(s * 0.008, -0.078, 0.434), (s * 0.026, -0.128, 0.392), (s * 0.034, -0.158, 0.352)], [0.0085, 0.0085, 0.0110], 5), "wood_light", "matte", lift=-0.06)
+    # Elmas damgası: karna sarılan boya
+    on = lambda x, z: Vector((x, -(0.2475 ** 2 - x * x) ** 0.5 * (1 - 0.55 * max(abs(z - 0.150) - 0.02, 0) ** 1.4 * 4.0) - 0.004, z))
+    for line_ in ([(-0.074, 0.190), (0.074, 0.190), (0.074, 0.190)], [(-0.074, 0.190), (-0.044, 0.232), (0.044, 0.232), (0.074, 0.190), (0.0, 0.088), (-0.074, 0.190)], [(-0.030, 0.190), (0.0, 0.232), (0.030, 0.190), (0.0, 0.088), (-0.030, 0.190)]):
+        dots = []
+        for (a, b), (c, d) in zip(line_, line_[1:]):
+            dots += [on(a + (c - a) * t / 3, b + (d - b) * t / 3) for t in range(3)]
+        p.add(tube([tuple(v) for v in dots + [on(*line_[-1])]], 0.0062, 5), "green", "matte", lift=-0.16)
+    # Yama
+    patch = lambda a, z: Vector((sin(a) * 0.2505, -cos(a) * 0.2505, z))
+    rows = [[patch(1.05 + 0.36 * k / 4, z) * 1 for k in range(5)] for z in (0.205, 0.105)]
+    p.add(([v for row in rows for v in row], [[k + 1, k, 5 + k, 6 + k] for k in range(4)]), "blue", "matte", lift=0.0)
+    for k in range(5):
+        for z in (0.205, 0.105):
+            v = patch(1.05 + 0.36 * k / 4, z) * 1.004
+            p.add(tube([(v.x, v.y, z - 0.012), (v.x, v.y, z + 0.012)], 0.0030, 4), "white", "matte", lift=0.0)
+    for x, y, r in ((0.030, -0.020, 0.040), (-0.040, 0.016, 0.036)):  # ağızdan görünen paralar
+        p.add(turned([(r, 0), (r, 0.008), (r * 0.78, 0.010), (0, 0.007)], 12, (x, y, 0.482), (0.9, 0.3, x * 20)), "gold", "gilt", lift=0.10)
+    return finish([p], (0.476, 0.530, 0.503), reach=0.08)
+
+
 CATALOG = {"furniture": {
     "barrel_large": barrel_large, "barrel_small": barrel_small, "barrel_small_stack": barrel_small_stack, "keg": keg,
     "box_small": box_small, "box_large": box_large, "crates_stacked": crates_stacked,
     "trunk_medium_a": trunk_medium_a, "trunk_large_a": trunk_large_a,
-}}
+}, "props": {"loot_sack": loot_sack}}
