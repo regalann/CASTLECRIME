@@ -201,7 +201,6 @@ func test_menu_looks_like_the_splash_until_the_night_is_ready() -> void:
 			await process_frames(UiRoot.NIGHT_PATIENCE)
 		check("menü uyandı", not menu.asleep and menu.menu.visible and menu.name_edit.visible and menu.language.visible)
 		check("seçim klavyede", menu.menu.has_focus())
-		check("adres yalnız katılırken", not menu.address_edit.visible)
 
 
 ## Bağlanamama nedenleri iki dilde de ekip ile şatonun arasına sığar.
@@ -210,7 +209,7 @@ func test_menu_messages_fit_between_the_crew_and_the_castle() -> void:
 	var before := UiSettings.language
 	for code in UiSettings.LANGUAGES:
 		TranslationServer.set_locale(code)
-		for key: StringName in [&"MENU_STEAM_CLOSED", &"MENU_CONNECTING", &"MENU_BAD_ADDRESS", &"MENU_HOST_FAILED", &"net_version_mismatch", &"net_kicked",
+		for key: StringName in [&"MENU_STEAM_CLOSED", &"MENU_CONNECTING", &"MENU_HOST_FAILED", &"net_version_mismatch", &"net_kicked",
 				&"net_full", &"net_connect_failed", &"net_host_lost"]:
 			menu.show_message(key)
 			check("%s çevrilmiş (%s)" % [key, code], tr(key) != String(key))
@@ -417,26 +416,6 @@ func test_name_box_takes_letters_right_after_the_arrow() -> void:
 	check("oda kurulmaz", not session.is_active())
 
 
-func test_enter_in_the_address_box_connects() -> void:
-	var menu := ui.main_menu
-	menu._on_chosen(&"MENU_JOIN")
-	await frames(2)
-	menu.address_edit.text = ""
-	await _tap(KEY_ENTER)
-	equal("boş adresle denemez", menu.menu.selected(), &"MENU_CONNECT")
-	check("odak menüde", menu.menu.has_focus())
-	menu.address_edit.grab_focus()
-	menu.address_edit.text = "192.168.1.20"
-	await _tap(KEY_ENTER)
-	equal("Enter bağlanır", menu._message, &"MENU_CONNECTING")
-	equal("adres saklanır", UiSettings.last_address, "192.168.1.20")
-	await _tap(KEY_ENTER)
-	equal("ikinci Enter iptal etmez", menu._message, &"MENU_CONNECTING")
-	menu._connect_began -= MainMenu.DEAF
-	menu.menu.chosen.emit(&"MENU_CANCEL")
-	check("sonra iptal edilir", menu._message != &"MENU_CONNECTING")
-
-
 func test_settings_return_focus() -> void:
 	ui.main_menu.settings_requested.emit()
 	await frames(2)
@@ -476,11 +455,11 @@ func test_language_changes_from_the_main_menu() -> void:
 	UiSettings.language = "tr"
 	UiSettings.apply_language()
 	equal("Türkçe seçili", pick.current(), 0)
-	equal("menü Türkçe", ui.main_menu.menu._word(0), "OYUN KUR")
+	equal("menü Türkçe", ui.main_menu.menu._word(0), "TEK BAŞINA")
 	pick.grab_focus()
 	pick._gui_input(_action(&"ui_right"))
 	equal("sağ ok İngilizceye geçer", TranslationServer.get_locale(), "en")
-	equal("menü İngilizce", ui.main_menu.menu._word(0), "HOST")
+	equal("menü İngilizce", ui.main_menu.menu._word(0), "ALONE")
 	UiSettings.language = ""
 	UiSettings.read()
 	equal("seçim saklandı", UiSettings.language, "en")
@@ -883,36 +862,54 @@ func test_hideout_replaces_the_lobby_screen() -> void:
 		ui.hud.hideout.visible and not ui.hud.loot.visible and not ui.hud.candle.visible and not ui.hud.owner_face.visible)
 	ui.set_paused(true)
 	check("mola üste de açılır", ui.pause.visible and ui.menu_open and not ui.hud.hideout.visible)
-	equal("arkadaşlara okunacak adres molada", ui.pause.address_row.addresses().values(), [] if ui.book.members.size() >= Tuning.MAX_PLAYERS else ["192.168.1.20"])
-	check("adres satırı açık", ui.pause.address_row.visible)
+	check("arkadaşların nereden gireceği molada", ui.pause.friends_note.visible)
 	EventBus.phase_changed.emit(EventBus.Phase.TRAVEL, 1)
 	equal("yolda başka ekran yok", _shown(), [] as Array[Control])
 	check("yol ekranı ve kapalı kontroller", ui.travel.visible and ui.menu_open)
 	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
 	check("soygunda yol biter, göstergeler döner", not ui.travel.visible and ui.hud.loot.visible and not ui.hud.hideout.visible)
 	ui.set_paused(true)
-	check("soygunda molada adres yok", not ui.pause.address_row.visible)
+	check("soygunda molada yok", not ui.pause.friends_note.visible)
 	session.leave()
 	equal("ayrılınca menü", _shown(), [ui.main_menu] as Array[Control])
 
 
-## Oda kuran arkadaşlarını beklerken adresi menü açmadan okur. Üs haberi lobi haberinden sonra da gelebilir.
-func test_lone_host_reads_the_address_in_the_hideout() -> void:
-	session.host("Mert")
+## Oda kuran, arkadaşlarının nereden gireceğini menü açmadan okur. Üs haberi lobi haberinden sonra da gelebilir.
+func test_lone_steam_host_reads_how_friends_get_in() -> void:
 	session.crew = 1
-	session.roster_changed.emit()
+	session.host_steam()
 	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
 	equal("üs haberi gelmeden lobi", _shown(), [ui.lobby] as Array[Control])
+	equal("lobide yazar", ui.lobby.friends_note.text(), tr(&"LOBBY_STEAM_ROOM"))
+	equal("arkadaş beklenir", ui.lobby._status(), tr(&"LOBBY_ALONE"))
 	ui.hideout = true
 	equal("haber gelince üs", _shown(), [ui.hud] as Array[Control])
-	check("adres önünde", ui.hud.address_row.visible)
-	equal("yazan adres", ui.hud.address_row.addresses().values(), ["192.168.1.20"] as Array[String])
+	check("önünde yazar", ui.hud.friends_note.visible)
+	equal("ne yazar", ui.hud.friends_note.text(), tr(&"LOBBY_STEAM_ROOM"))
 	ui.set_paused(true)
-	check("molada tek satır", not ui.hud.address_row.visible and ui.pause.address_row.visible)
+	check("molada tek satır", not ui.hud.friends_note.visible and ui.pause.friends_note.visible)
 	ui.set_paused(false)
 	session.crew = 2
 	session.roster_changed.emit()
-	check("arkadaş gelince üstten kalkar", not ui.hud.address_row.visible)
+	check("arkadaş gelince üstten kalkar", not ui.hud.friends_note.visible)
+	equal("molada durur", ui.pause.friends_note.text(), tr(&"LOBBY_STEAM_ROOM"))
+	session.crew = Tuning.MAX_PLAYERS
+	session.roster_changed.emit()
+	equal("oda dolunca susar", ui.pause.friends_note.text(), "")
+
+
+## Tek başına oynayana arkadaş, davet ya da Steam lafı edilmez.
+func test_playing_alone_mentions_no_friends() -> void:
+	session.crew = 1
+	ui.main_menu._on_chosen(&"MENU_HOST")
+	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+	equal("lobide susar", [ui.lobby.friends_note.text(), ui.lobby._status()], ["", ""])
+	check("davet yok", not ui.lobby.menu._keys.has(&"MENU_INVITE"))
+	ui.hideout = true
+	equal("üste susar", ui.hud.friends_note.text(), "")
+	ui.set_paused(true)
+	equal("molada da", ui.pause.friends_note.text(), "")
+	equal("mola menüsü", ui.pause.menu._keys, [&"MENU_RESUME", &"MENU_SETTINGS", &"MENU_LEAVE"] as Array[StringName])
 
 
 ## Oyunu ilk açan, yola nereden çıkılacağını okur; bir kez çıkınca satır kalkar, yeni odada geri gelir.
@@ -1248,113 +1245,11 @@ func test_quality_choice_reaches_the_castle() -> void:
 	air.free()
 
 
-## Uzaktaki arkadaş tam ilk giren "Hazırım" demeden adresi sorar; adres o sırada kaybolmasın.
-func test_addresses_stay_while_there_is_room() -> void:
-	session.crew = 2
-	session.host("Mert")
-	check("bekleyen var", ui.lobby._waiting_for() > 0)
-	equal("yalnızca ev adresi", ui.lobby.addresses().values(), ["192.168.1.20"] as Array[String])
-	session.away = "26.12.34.56"
-	ui.lobby.address_row._process(AddressRow.EVERY + 0.1)
-	equal("lobideyken açılan sanal ağ da çıkar", ui.lobby.addresses().values(), ["192.168.1.20", "26.12.34.56"] as Array[String])
-	check("hangi programın adresi olduğu yazar", ui.lobby.addresses().keys()[1].contains("Radmin VPN"))
-	session.crew = Tuning.MAX_PLAYERS
-	session.roster_changed.emit()
-	equal("oda dolunca kalkar", ui.lobby.addresses().size(), 0)
-	session.crew = 2
-	session._host = false
-	session.roster_changed.emit()
-	equal("yalnızca oda kuranda", ui.lobby.addresses().size(), 0)
-
-
-## İnternet adresi yayında görünmesin: rakamları yazılmaz, mola menüsünden kopyalanır.
-func test_internet_address_is_copied_never_shown() -> void:
-	const HOME := "192.168.1.20"
-	ui.hideout = true
-	session.crew = 1
-	session.host("Mert")
-	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
-	var row := ui.hud.address_row
-	equal("kapı açılmadan yalnız ev adresi", row.shown().values(), [HOME])
-	session.set_door(UiSession.DoorState.OPENING)
-	equal("aranıyor", row.shown().values(), [HOME, tr(&"LOBBY_SEARCHING")])
-	equal("aranırken adres yok", row.addresses().values(), [HOME])
-	session.set_door(UiSession.DoorState.OPEN)
-	equal("adres bilinir", row.addresses().values(), [HOME, session.door_address()])
-	check("rakamlar yazılmaz", not row.shown().values().has(session.door_address()))
-	equal("hangi tuş", row.shown().values()[1], tr(&"LOBBY_COPY_KEY") % "Esc")
-	ui.set_paused(true)
-	check("molada düğme", ui.pause.menu._keys.has(&"MENU_COPY_ADDRESS"))
-	equal("daha kopyalanmadı", ui.pause.address_row.shown().values()[1], tr(&"LOBBY_READY"))
-	ui.pause._on_chosen(&"MENU_COPY_ADDRESS")
-	equal("kopyalandı", ui.pause.address_row.shown().values()[1], tr(&"LOBBY_COPIED"))
-	ui.set_paused(false)
-	session.away = "26.12.34.56"
-	row._process(AddressRow.EVERY + 0.1)
-	equal("Radmin adresi en sonda", row.addresses().values()[-1], session.away)
-	# En dar pencerede, en büyük göstergede üçü yan yana hafifçe küçülür, okunmaz olmaz.
-	var before := UiSettings.language
-	for code in UiSettings.LANGUAGES:
-		TranslationServer.set_locale(code)
-		var fit := (UiRoot.DESIGN_WIDTH_MIN / float(UiSettings.HUD_SCALES.max()) - 40.0) / row._wide(row.shown())
-		check("üç adres okunur (%s): %.2f" % [code, fit], fit > 0.85)
-	UiSettings.language = before
-	UiSettings.apply_language()
-	EventBus.phase_changed.emit(EventBus.Phase.HEIST, 1)
-	ui.set_paused(true)
-	check("soygunda düğme yok", not ui.pause.menu._keys.has(&"MENU_COPY_ADDRESS"))
-
-
-## Asıl oyunda bilgi Net.door'dan gelir.
-func test_real_session_reads_the_router_door() -> void:
-	var real := NetSession.new()
-	add_child(real)
-	var news: Array = []
-	real.door_changed.connect(func() -> void: news.append(real.door()))
-	Net.door._become(NetDoor.State.OPENING)
-	Net.door._become(NetDoor.State.OPEN, "88.10.20.30:24566")
-	equal("adres", real.door_address(), "88.10.20.30:24566")
-	Net.door._become(NetDoor.State.FAILED, "net_door_refused")
-	equal("neden", real.door_problem(), &"net_door_refused")
-	equal("başarısızken adres yok", real.door_address(), "")
-	Net.door._become(NetDoor.State.CLOSED)
-	equal("durumlar", news, [UiSession.DoorState.OPENING, UiSession.DoorState.OPEN, UiSession.DoorState.FAILED, UiSession.DoorState.CLOSED])
-	real.free()
-
-
-## Kapı açılmazsa nedeni ve ne yapılacağı yazar; sanal ağ açıksa gerekmez.
-func test_closed_door_tells_why() -> void:
-	ui.hideout = true
-	session.crew = 1
-	session.host("Mert")
-	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
-	var row := ui.hud.address_row
-	equal("sorun yok", row.trouble(), "")
-	session.set_door(UiSession.DoorState.FAILED)
-	check("nedeni", row.trouble().contains(tr(&"net_door_shared")) and row.trouble().contains(tr(&"LOBBY_TRY_FRIEND")))
-	ui.set_paused(true)
-	check("kopyalanacak bir şey yok", not ui.pause.menu._keys.has(&"MENU_COPY_ADDRESS"))
-	ui.set_paused(false)
-	session.away = "26.12.34.56"
-	row._process(AddressRow.EVERY + 0.1)
-	equal("Radmin varsa susar", row.trouble(), "")
-	var before := UiSettings.language
-	for code in UiSettings.LANGUAGES:
-		TranslationServer.set_locale(code)
-		for problem: StringName in [&"net_door_no_router", &"net_door_refused", &"net_door_shared"]:
-			check("%s çevrilmiş (%s)" % [problem, code], tr(problem) != String(problem))
-			var line := StretchType.upper(tr(problem) + " " + tr(&"LOBBY_TRY_FRIEND"))
-			# En büyük gösterge boyunda, en dar pencerede
-			check("sığar (%s): %s" % [code, line], StretchType.width(line, 26.0, row._label) < UiRoot.DESIGN_WIDTH_MIN / UiSettings.HUD_SCALES.max() - 40.0)
-	UiSettings.language = before
-	UiSettings.apply_language()
-
-
-func test_steam_buttons_appear_only_with_steam() -> void:
-	check("Steam yokken düğme yok", not ui.main_menu.menu._keys.has(&"MENU_HOST_STEAM"))
+func test_friends_are_played_with_only_on_steam() -> void:
+	equal("Steam'siz pakette yalnız tek başına", ui.main_menu.menu._keys, [&"MENU_HOST", &"MENU_SETTINGS", &"MENU_QUIT"] as Array[StringName])
 	session.steam = true
 	ui.main_menu.show_message(&"")
-	check("Steam varken düğme var", ui.main_menu.menu._keys.has(&"MENU_HOST_STEAM"))
+	equal("Steam'le arkadaşlar başta", ui.main_menu.menu._keys, [&"MENU_HOST_STEAM", &"MENU_HOST", &"MENU_SETTINGS", &"MENU_QUIT"] as Array[StringName])
 	session.steam = false
 	ui.main_menu._on_chosen(&"MENU_HOST_STEAM")
 	equal("lobi", _shown(), [ui.lobby] as Array[Control])
@@ -1390,11 +1285,13 @@ func test_friends_rooms_hang_under_the_name_plate() -> void:
 	check("bağlanırken levhalar kalkar", not menu.rooms.visible)
 	equal("vazgeçilebilir", menu.menu._keys, [&"MENU_CANCEL"] as Array[StringName])
 	check("seçim klavyede", menu.menu.has_focus())
+	await _tap(KEY_ENTER)
+	equal("üst üste Enter iptal etmez", menu._message, &"MENU_CONNECTING")
+	menu._connect_began -= MainMenu.DEAF
+	await _tap(KEY_ENTER)
+	check("sonra iptal edilir", menu._message != &"MENU_CONNECTING" and menu.rooms.visible)
 	session.ended.emit(&"net_full")
 	check("giremeyince levhalar nedenin altında", menu.rooms.visible and menu.rooms.position.y > MainMenu.SHELF + 208.0)
-	menu._on_chosen(&"MENU_JOIN")
-	check("adres yazılırken levha yok", not menu.rooms.visible)
-	menu._on_chosen(&"MENU_BACK")
 	menu.rooms.grab_focus()
 	session.set_friends({} as Dictionary[int, String])
 	check("oda kapanınca seçim menüye döner", not menu.rooms.visible and menu.menu.has_focus())
@@ -1444,21 +1341,16 @@ func test_closed_steam_is_asked_for() -> void:
 	menu.show_message(&"net_host_lost")
 	check("neden önce gelir", not menu.message_lines()[0].contains("STEAM"))
 	menu.show_message(&"")
+	check("düğmesi yine durur", menu.menu._keys.has(&"MENU_HOST_STEAM"))
+	menu._on_chosen(&"MENU_HOST_STEAM")
+	check("oda kurulmaz", not session.is_active())
+	equal("basınca neden altın olur", menu._message, &"MENU_STEAM_CLOSED")
 	session.steam_closed = false
 	session.steam = true
 	menu._process(0.016)
 	equal("açılınca yazı gider", menu.message_lines(), PackedStringArray([""]))
-
-
-## Steam'in davet penceresi açılamasa da arkadaşlar odayı görür.
-func test_steam_room_tells_how_friends_get_in() -> void:
-	ui.hideout = true
-	session.crew = 1
-	session.host_steam()
-	EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
-	equal("nasıl girilir", ui.hud.address_row.note(), tr(&"LOBBY_STEAM_ROOM"))
-	session.host("Mert")
-	equal("adresli odada yok", ui.hud.address_row.note(), "")
+	menu._on_chosen(&"MENU_HOST_STEAM")
+	check("oda kurulur", session.is_steam_room())
 
 
 ## Davet hiçbir düğmeye basılmamışken de gelebilir.
