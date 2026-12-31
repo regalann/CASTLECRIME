@@ -11,7 +11,7 @@ Test: `tests/run.sh visuals`
 | `castle_theme.gd` | Bir temanın alanları ve varsayılanları |
 | `castle_atmosphere.gd` | Şato kurulunca alevleri, havayı, süsleri ve malzemeyi kurar; kaliteyi ayarlar |
 | `sky/` | Gökyüzü, ay ışığı ve sis (`castle_air.gd`): temanın rengine günün ağarması, evin telaşı ve suyun altı biner; kayan yıldız (`shooting_stars.gd`), uzak şimşek (`far_lightning.gd`) |
-| `moon_shelter.gd` | Ayın hiç göremediği duvar, döşeme, merdiven ve mobilyayı ayın gölge haritasından çıkarır |
+| `moon_shelter.gd` | Ayın hiç göremediği yapı parçalarını, mobilyayı, saklanma yerlerini ve eşyaları ayın gölge haritasından çıkarır; taşınan eşyayı geri koyar. Altında tavan tahtası ya da toprak olan döşeme hiç gölge düşürmez |
 | `lights/` | Alev ve titreyen ışıklar |
 | `castle_walls.gd` | Plandaki duvarların yüzleri ve ışığın önünün açık olup olmadığı |
 | `castle_ledges.gd` | Boşluğun üstünde duran üst kat duvarlarının altındaki taş kiriş; duvar modellerinin altı açıktır |
@@ -30,17 +30,24 @@ Test: `tests/run.sh visuals`
 
 ## Kalite
 
-Kalite ekran kartına göre kendisi seçilir (tümleşik kartta düşük), oyun 40 karenin altına inerse bir kademe düşer. Ayar ekranı `castle_atmosphere` grubundaki düğümde `choose_quality(kalite)` çağırınca seçim oyuncuya geçer. Işık sayısı değişmez; gölgeler, kenar yumuşatma, parlama ve düşükte 3B çözünürlük değişir. Dolu duvarların arkasındaki odalar hiç çizilmez (`castle_occluders.gd`).
+Kalite ekran kartına göre kendisi seçilir (tümleşik kartta düşük), oyun 40 karenin altına inerse bir kademe düşer. Ayar ekranı `castle_atmosphere` grubundaki düğümde `choose_quality(kalite)` çağırınca seçim oyuncuya geçer. Işık sayısı değişmez; gölgeler, kenar yumuşatma, parlama ve düşükte 3B çözünürlük değişir. Duvarların arkasındaki odalar hiç çizilmez; kapısı ve penceresi olan duvarın yalnız açıklığından ötesi görünür (`castle_occluders.gd`). Yeni bir duvar modelinin açıklığı oradaki `HOLES`e yazılır.
 
 | | Gölge düşüren alev | Parlama ve köşe gölgesi | Kenar yumuşatma | Hacimli sis |
 |---|---|---|---|---|
 | `LOW` | 1 | yok | yok | yok |
 | `MEDIUM` (varsayılan) | 5 | var | 2x | yok |
-| `HIGH` | 9 | var | 4x | var |
+| `HIGH` | 7 | var | 4x | var |
 
 **Eski kart.** Vulkan bilmeyen ekran kartında oyun kendiliğinden yedek çiziciyle açılır (`CastleAir.is_old_card()`); orada kalite düşükten başlar, ay kısılır. Denemek için: `godot --rendering-method gl_compatibility --rendering-driver opengl3`. O çizicide üç şey farklıdır: gölgelendirici renkleri doğrusala çevrilmeden okur (elle yazılan renk ve parlaklık eşiği `OUTPUT_IS_SRGB` ile ayrılır, `room_wall.gdshaderinc` içindeki `native`), derinlik okuyan gölgelendirici `materials/depth.gdshaderinc` içindeki `solid_at`i kullanır, kendi verisi olan tekrarlı parçaya (`MultiMesh`) renk de verilir. Yoksa su bembeyaz, ot simsiyah çizilir.
 
 Gölge, oyuncunun önündeki en yakın alevlere verilir. Seçilen alevin gölgesi yarım saniyede koyulaşır, bırakılanınki açılır (`castle_lights.gd`): bir anda yer değiştirince yürürken oda sıçrardı. Görüntü başka bir kameraya atlayınca `cut_to(kamera)` çağır; gölgeler beklemeden o kameranın önüne geçer, `null` oyuncunun gözüne döndürür.
+
+**Duran alevin gölgesi bir kere çizilir ve kalır.** İki şey onu her karede baştan çizdirir, ikisinden de kaçın:
+
+- Gölge düşüren bir parçanın kıpırdaması. Hangi çizim katmanında olduğu fark etmez, menzilindeki her alev baştan çizilir. Hep titreyen ya da dönen parçaya `SHADOW_CASTING_SETTING_OFF` ver; gölgesi gerekiyorsa duran, görünmez bir eşi düşürsün (`VanBody.ballast`).
+- Gölge defterinde yer kalmaması. `share_shadow_room` defteri sekiz alevlik eşit bölüme ayırır; gölgeli alev sayısı sahibin feneriyle birlikte `SHADOW_ROOM`u geçemez. Kendi `SubViewport`unda şatoyu çizen de onu çağırır.
+
+Büyük tek parça örnek (`MultiMesh`) bir ucu görününce tümüyle çizilir. Geniş alana yayılanı parçalara böl: orman 12 dilim, altın zemin 9 kare.
 
 Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles.keep`), oyun açılırken hepsi bir kez menünün arkasında oynar (`effects/rehearsal.gd`). İlk çizilişte derlenen gölgelendirici oyunu böylece soygunun ortasında takmaz. Yeni bir efekt eklersen provaya da ekle.
 
@@ -113,7 +120,7 @@ Bir efektin mesh'i, boyası ve hareketi bir kez kurulup elde tutulur (`Particles
 - **Çalınanın yeri:** bir eşya ilk kez alınınca (`item_picked_up`) noktasına iz kalır: rafta ve yerde tozun ortasında temiz bir leke, duvarda çerçevenin ardındaki solmamış yer, bir de alanın renginde, dil çıkaran bir kart. Duvara asılan yeni bir eşyayı `StolenSpot.WALLED`'a ekle; test unutulanı söyler.
 - **Kırılanlar:** `item_broken` gelince eşyanın durduğu yerden, `obstacle_state_changed(id, &"glass", 2)` gelince vitrinin camından parçalar uçar. Eşyanın renkleri `effects/breakage.gd` içindedir, yazılmayan eşya mermer beyazı kırılır.
 - **etkilesim:** `loot_items` grubundaki gövdeler uzaktan parıldar; gizlenen eşya susar. Bakanın gözünden 2 m'den yukarıda duran eşya sürekli bir hale taşır; hale eşyanın o anki yerine bağlıdır, raf taşınınca onunla gider.
-- **Yüksek odalar ve boy:** iki kat yüksek odaların (5 m ve üstü) tavanına yakın, gölgesiz dolgu ışığı konur; yeri `Room.height` ile hesaplanır. Boy hortumu ve ok halkası `body_height` ile ölçeklenir (0,5 m cüceden 7 m deve). Hava 14 m'den yağar.
+- **Yüksek odalar ve boy:** iki kat yüksek odaların (5 m ve üstü) tavanına yakın, gölgesiz dolgu ışığı konur; yeri `Room.height` ile hesaplanır, duvara 1 m'den çok yaklaşmaz. Boy hortumu ve ok halkası `body_height` ile ölçeklenir (0,5 m cüceden 7 m deve). Hava 14 m'den yağar.
 - **Konuşan kapı:** `voice_door_leaf` adlı kanadın yüzü olmayan yanına tahtalar, demir kuşaklar ve tebeşir karikatürü takılır (`voice_door_back.gd`), kanatla birlikte açılır. Gözleri önündeki en yakın hırsızı izler, dinlerken irileşir, sesi beğenmeyince devrilir (`voice_door_face.gd`).
 - **Boy kapısı:** çubuğun üstündeki baykuş geleni izler, ölçerken kanadını uzatır, yanlış boya başını sallar, kapı açılınca çubuğu 2,58 m'ye kaldırır (`gate_keeper.gd`). Kapının önüne direkli, cetvelli, ampullü bir giriş kurulur (`gate_frame.gd`); ampuller ölçerken koşar, yanlış boyda kızarır, doğru boyda yeşerir. Hazine kapısının tacı burada tabelanın iki yanına konur. İkisinin de gözleri `watching_eyes.gd` ile döner; hâlleri `LockedDoor.state`'ten okunur.
 - **Kapı kanatları** duvardaki boşluğu dolduracak kadar, her yandan 5 cm büyütülür (`door_leaf.gd`): yandan bakınca aralıktan arka oda görünürdü. `Door` sınıfına ve çarpışma kutusuna dokunulmaz.

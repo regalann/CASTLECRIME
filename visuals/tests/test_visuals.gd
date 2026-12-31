@@ -243,21 +243,87 @@ func test_gold_covers_the_noisy_floor() -> void:
 	check("para alanın dışına taşıyor", zone.grow(0.01).encloses(covered))
 	check("alanın kenarı boş", covered.size.x > zone.size.x * 0.9 and covered.size.z > zone.size.z * 0.9)
 	equal("yerler her makinede aynı değil", GoldFloor.places(zone, 1), spots)
-	var coins := GoldFloor.spread(zone, CastleThemes.for_day(10))
-	var paint := coins.multimesh.mesh.surface_get_material(0) as ShaderMaterial
-	check("sikkede şatonun arması yok", (paint.get_shader_parameter(&"emblem") as Texture2D).resource_path.ends_with("/flame.svg"))
-	check("sikkeler ağır", coins.multimesh.instance_count * coins.multimesh.mesh.get_faces().size() / 3 < 110000)
-	coins.free()
+	var floor_coins := GoldFloor.spread(zone, CastleThemes.for_day(10))
+	var count := 0
+	var triangles := 0
+	for plot: MultiMeshInstance3D in floor_coins.get_children():
+		var coin := plot.multimesh.mesh
+		var paint := coin.surface_get_material(0) as ShaderMaterial
+		check("sikkede şatonun arması yok", (paint.get_shader_parameter(&"emblem") as Texture2D).resource_path.ends_with("/flame.svg"))
+		count += plot.multimesh.instance_count
+		triangles += plot.multimesh.instance_count * coin.get_faces().size() / 3
+		equal("uzaktaki sikke sadeleşmiyor", (RenderingServer.mesh_get_surface(coin.get_rid(), 0).get("lods", []) as Array).size(), 2)
+	equal("parçalara bölünürken sikke kayboldu", count, spots.size())
+	check("sikkeler ağır", triangles < 100000)
+	floor_coins.free()
 
-func test_solid_walls_hide_rooms_but_doorways_do_not() -> void:
+## Örtü gerçek duvarın dışına taşarsa ardındaki eşya göz önünde kaybolur: örtülen her nokta modelde de dolu olmalı.
+func test_walls_hide_rooms_but_not_through_their_openings() -> void:
+	for model: String in CastleOccluders.WALLS + CastleOccluders.HOLES.keys():
+		var wall: Node3D = (load("res://assets/structure/%s.glb" % model) as PackedScene).instantiate()
+		var solid := PackedVector3Array()
+		for mesh: MeshInstance3D in wall.find_children("*", "MeshInstance3D", true, false):
+			if not String(mesh.name).ends_with("_door"):
+				solid.append_array(mesh.mesh.get_faces())
+		var covered := 0.0
+		for pane in CastleOccluders.panes(CastleOccluders.HOLES.get(StringName(model), Rect2())):
+			covered += pane.get_area()
+			var inner := pane.grow(-0.06)
+			for u: float in [0.0, 0.33, 0.67, 1.0]:
+				for v: float in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]:
+					var at := inner.position + inner.size * Vector2(u, v)
+					check("%s: örtü %s noktasında duvarın dışında" % [model, at], _is_solid(solid, at))
+		check("%s hiçbir şeyi örtmüyor" % model, covered > 5.0)
+		wall.free()
 	var house := Node3D.new()
 	add_child(house)
-	for model: String in ["wall_doorway", "wall_archedwindow_open", "floor_wood_large", "wall"]:
+	for model: String in ["wall_doorway", "wall_gated", "floor_wood_large", "wall"]:
 		house.add_child((load("res://assets/structure/%s.glb" % model) as PackedScene).instantiate())
 	var occluders := CastleOccluders.build(house)
-	equal("örtü sayısı", (occluders.occluder as ArrayOccluder3D).indices.size() / 6, 2)
+	# Kapının iki yanı ile üstü, döşeme, duvar; parmaklık örtülmez.
+	equal("örtü sayısı", (occluders.occluder as ArrayOccluder3D).indices.size() / 6, 5)
 	occluders.free()
 	check("parçalar boyanmadı", CastlePaint.apply(house, CastleThemes.for_day(1)) >= 4)
+
+## Duvara dik bakan ışın modelin bir yüzüne değiyor mu?
+static func _is_solid(faces: PackedVector3Array, at: Vector2) -> bool:
+	for i in range(0, faces.size(), 3):
+		var a := Vector2(faces[i].x, faces[i].y)
+		var b := Vector2(faces[i + 1].x, faces[i + 1].y)
+		var c := Vector2(faces[i + 2].x, faces[i + 2].y)
+		if Geometry2D.point_is_inside_triangle(at, a, b, c):
+			return true
+	return false
+
+## Gölge defterinde yer yetmezse fazla gelen alevin gölgesi her karede baştan çizilir ya da hiç çizilmez.
+func test_every_shadowed_flame_has_room() -> void:
+	for quarter in 4:
+		equal("defterin %d. bölümü" % quarter, get_viewport().get_positional_shadow_atlas_quadrant_subdiv(quarter), Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4)
+	for quality: CastleAtmosphere.Quality in CastleAtmosphere.SHADOWS:
+		check("sahibin fenerine yer kalmıyor", CastleAtmosphere.SHADOWS[quality] < CastleLights.SHADOW_ROOM)
+	var lights := CastleLights.new()
+	add_child(lights)
+	lights.use_theme(CastleThemes.for_day(1))
+	var camera := Camera3D.new()
+	add_child(camera)
+	for i in 24:
+		lights.add_lamp(&"torch", Transform3D(Basis.IDENTITY, Vector3(i * 2.0, 0, 0)))
+	lights.shadow_count = CastleAtmosphere.SHADOWS[CastleAtmosphere.Quality.HIGH]
+	lights.cut_to(camera)
+	var dark := func() -> int: return lights.lamps().filter(func(l: OmniLight3D) -> bool: return l.shadow_enabled).size()
+	equal("yakındaki alevler gölgesiz", dark.call(), lights.shadow_count)
+	# Koşarak öteki uca: bırakılanların gölgesi solarken yenileri de gelir.
+	var most := 0
+	for i in 60:
+		camera.position.x = i * 0.8
+		lights._process(0.05)
+		most = maxi(most, dark.call())
+	check("aynı anda %d gölge" % most, most < CastleLights.SHADOW_ROOM)
+	for i in 20:
+		lights._process(0.05)
+	equal("varınca gölge eksik", dark.call(), lights.shadow_count)
+	lights.free()
+	camera.free()
 
 func test_slow_machine_steps_down_once() -> void:
 	var watch := FrameWatch.new()
@@ -388,25 +454,30 @@ func test_ground_leaves_cellars_open() -> void:
 		near("delik mahzen kadar değil", area, (24.0 + 2.0 * CastleSurroundings.REACH) * (20.0 + 2.0 * CastleSurroundings.REACH) - cellar.get_area())
 		outside.free()
 
-## İki kat yüksek odanın üst yarısı meşalelere uzaktır; tavana yakın dolgu ışığı alır.
+## İki kat yüksek odanın üst yarısı meşalelere uzaktır; tavana yakın dolgu ışığı alır. Işık duvarın içine gelirse
+## taşın üstünde kör edici bir leke yapar.
 func test_tall_rooms_are_lit_up_high() -> void:
-	var low := LevelLayout.Room.new()
-	low.rect = Rect2(0, 0, 8, 8)
-	var tall := LevelLayout.Room.new()
-	tall.rect = Rect2(8, 0, 16, 8)
-	tall.voids = [Vector3i(1, 1, 0)]
-	var yard := LevelLayout.Room.new()
-	yard.rect = Rect2(24, 0, 8, 8)
-	yard.voids = [Vector3i(1, 3, 0)]
-	yard.open_sky = true
-	var rooms: Array[LevelLayout.Room] = [low, tall, yard]
-	var spots := CastleAtmosphere.fill_spots(rooms, [])
-	equal("dolgu ışığı sayısı", spots.size(), 2)
-	for spot in spots:
-		check("dolgu ışığı yüksek odanın dışında", tall.rect.has_point(Vector2(spot.x, spot.z)))
-		check("dolgu ışığı üst yarıda değil", spot.y > tall.height * 0.5 and spot.y < tall.height)
-	var chandelier: Array[Vector3] = [Vector3(12, 5.7, 4), Vector3(20, 2.5, 4)]
-	equal("avizenin yanında dolgu ışığı", CastleAtmosphere.fill_spots(rooms, chandelier).size(), 1)
+	var placed := 0
+	for day in range(1, Castles.count() + 1):
+		var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+		castle.day = day
+		add_child(castle)
+		var layout := castle.layout
+		var spots := CastleAtmosphere.fill_spots(layout, [])
+		placed += spots.size()
+		for spot in spots:
+			var id := layout.room_at(spot)
+			check("%d. şatoda dolgu ışığı %s şatonun dışında" % [day, spot], not id.is_empty())
+			var tall := layout.rooms.filter(func(r: LevelLayout.Room) -> bool:
+				var up := (spot.y - r.floor_y()) / r.height
+				return r.height >= CastleAtmosphere.TALL_ROOM and not r.open_sky and up > 0.5 and up < 1.0 and r.rect.grow(1.5).has_point(Vector2(spot.x, spot.z)))
+			check("%d. şatoda dolgu ışığı %s yüksek odanın üst yarısında değil" % [day, spot], not tall.is_empty())
+			for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+				check("%d. şatoda dolgu ışığı %s duvara değiyor" % [day, spot], layout.room_at(spot + way * 0.9) == id)
+			var lamp: Array[Vector3] = [spot]
+			check("avizenin yanında dolgu ışığı", not CastleAtmosphere.fill_spots(layout, lamp).has(spot))
+		castle.free()
+	check("yüksek odalar karanlık", placed > 10)
 
 func test_fill_lights_cast_no_shadow() -> void:
 	var camera := Camera3D.new()

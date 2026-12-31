@@ -161,18 +161,92 @@ func test_moon_skips_only_what_it_cannot_reach() -> void:
 		add_child(castle)
 		var air := CastleAir.new()
 		add_child(air)
-		check("%d. şatoda ay her şeyi yeniden çiziyor" % day, MoonShelter.apply(castle, air.moon) > 60)
+		var shelter := MoonShelter.over(castle, air.moon)
 		check("ay kapalı yerdekileri de sayıyor", air.moon.shadow_caster_mask & MoonShelter.LAYER == 0)
 		var beams := MoonShafts.beams(castle.layout, -air.moon.global_basis.z)
-		for group in MoonShelter.STATIC:
+		var skipped := 0
+		for group in MoonShelter.SHELL + MoonShelter.INSIDE:
 			for mesh: MeshInstance3D in castle.get_node(group).find_children("*", "MeshInstance3D", true, false):
 				if mesh.layers != MoonShelter.LAYER:
 					continue
+				skipped += 1
 				var box := mesh.global_transform * mesh.get_aabb()
 				var id := castle.layout.room_at(box.get_center())
 				check("%d. şatoda avludaki %s gölgesiz" % [day, mesh.get_path()], id.is_empty() or not castle.layout.room_by_id(id).open_sky)
 				for beam in beams:
 					var near := beam.affine_inverse() * box.get_center()
 					check("%d. şatoda ay vuran %s gölgesiz" % [day, mesh.get_path()], not AABB(-Vector3.ONE * 0.5, Vector3.ONE).has_point(near))
+		var boards := castle.get_node(MoonShelter.CEILINGS).get_children().map(func(n: Node3D) -> Vector3: return n.position)
+		var bare := 0
+		for piece: Node3D in castle.get_node(MoonShelter.FLOORS).get_children():
+			var mesh: MeshInstance3D = piece.find_children("*", "MeshInstance3D", true, false)[0]
+			if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				continue
+			bare += 1
+			var under := piece.position + Vector3.DOWN * (LevelLayout.STOREY - LevelLayout.CEILING)
+			check("%d. şatoda %s ışığı alttaki odaya geçiriyor" % [day, piece.name], castle.layout.room_at(piece.position + Vector3.DOWN * LevelLayout.STOREY).is_empty()
+					or boards.any(func(at: Vector3) -> bool: return at.distance_to(under) < 0.05))
+		check("%d. şatoda döşemeler gölgeye çiziliyor (%d çıktı)" % [day, bare], bare > 60)
+		check("%d. şatoda ay her şeyi yeniden çiziyor (%d parça çıktı)" % [day, skipped], skipped > 150)
+		var hidden := castle.markers(LevelMarker.Kind.HIDE).filter(func(m: LevelMarker) -> bool:
+			return not castle.layout.room_by_id(m.room).open_sky and m.model.find_children("*", "MeshInstance3D", true, false).all(
+					func(mesh: MeshInstance3D) -> bool: return mesh.layers == MoonShelter.LAYER))
+		check("%d. şatoda saklanma yerleri ayın gölgesinde (%d çıktı)" % [day, hidden.size()], hidden.size() > 4)
+		shelter.free()
 		castle.free()
 		air.free()
+
+## İçeride duran eşya ayın gölgesine girmez; biri onu alıp avluya çıkarınca gölgesi yine düşer.
+func test_moon_counts_what_is_carried_out() -> void:
+	var castle: Level = (load(CastleList.scene_for_day(1)) as PackedScene).instantiate()
+	castle.day = 1
+	add_child(castle)
+	var air := CastleAir.new()
+	add_child(air)
+	var shelter := MoonShelter.over(castle, air.moon)
+	add_child(shelter)
+	var layout := castle.layout
+	var inside := castle.markers(LevelMarker.Kind.LOOT).filter(func(m: LevelMarker) -> bool:
+		return not shelter.is_lit(AABB(m.position - Vector3.ONE * 0.1, Vector3.ONE * 0.2), MoonShelter.MARGIN, true))
+	check("kapalı yerde ganimet yok", not inside.is_empty())
+	var loot := Node3D.new()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = BoxMesh.new()
+	mesh.mesh.size = Vector3.ONE * 0.2
+	loot.add_child(mesh)
+	castle.add_child(loot)
+	loot.position = inside[0].position
+	shelter.watch(loot)
+	equal("içerideki eşya ayın gölgesinde", mesh.layers, MoonShelter.LAYER)
+	await get_tree().create_timer(MoonShelter.LOOK * 2.0).timeout
+	equal("kıpırdamadan sayıldı", mesh.layers, MoonShelter.LAYER)
+	var yard: LevelLayout.Room = layout.rooms.filter(func(r: LevelLayout.Room) -> bool: return r.open_sky)[0]
+	loot.position = Vector3(yard.rect.get_center().x, 1.0, yard.rect.get_center().y)
+	await get_tree().create_timer(MoonShelter.LOOK * 2.0).timeout
+	equal("avluya çıkan eşyanın gölgesi yok", mesh.layers, 1)
+	var other := loot.duplicate() as Node3D
+	castle.add_child(other)
+	shelter.watch(other)
+	equal("avludaki eşya gölgesiz", (other.get_child(0) as MeshInstance3D).layers, 1)
+	# Oda dağılırken eşya önce ağaçtan çıkar, sonra silinir; ikisi de bekçiyi düşürmez.
+	castle.remove_child(other)
+	shelter._process(MoonShelter.LOOK)
+	castle.add_child(other)
+	shelter.watch(other)
+	other.free()
+	await get_tree().create_timer(MoonShelter.LOOK * 2.0).timeout
+	shelter.free()
+	castle.free()
+	air.free()
+
+## Alt kattan yukarı, üst kattan aşağı sızan ışığı tek başına tavan tahtası keser.
+func test_ceiling_boards_stop_light_both_ways() -> void:
+	var board: Node3D = (load("res://assets/structure/ceiling_wood_large.glb") as PackedScene).instantiate()
+	add_child(board)
+	var solid := (board.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.generate_triangle_mesh()
+	var half := LevelLayout.CELL * 0.5 - 0.02
+	for x in 9:
+		for z in 9:
+			var at := Vector3(lerpf(-half, half, x / 8.0), 1.0, lerpf(-half, half, z / 8.0))
+			check("tavan tahtası %s noktasında delik" % at, not solid.intersect_ray(at, Vector3.DOWN).is_empty() and not solid.intersect_ray(at * Vector3(1, -1, 1), Vector3.UP).is_empty())
+	board.free()
