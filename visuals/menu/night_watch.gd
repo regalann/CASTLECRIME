@@ -13,7 +13,13 @@ const CASTLE := Vector3(-50.0, 5.7, 96.0)   # m
 const CASTLE_SIZE := 26.0  # m, uzun yanı
 const CASTLE_TALL := 17.5  # m, kulesi bundan uzun olan küçülür, başlığa değmez
 const CASTLE_TURN := PI + 0.4
-const HILL := Vector2(32.0, 6.5)        # m, tepenin yarı eni ve boyu
+const PLATEAU := 18.5      # m, tepenin üstündeki düzlüğün yarıçapı; şato kenarından taşmaz
+const FOOT := 45.0         # m, tepenin yarıçapı
+## Büyük yoldan ayrılıp tepeye kıvrılan yol (x, z); sonu şatonun kapısıdır.
+const WAY: Array[Vector2] = [Vector2(-1.5, 36.0), Vector2(-9.0, 48.0), Vector2(-20.0, 57.0), Vector2(-34.0, 60.5), Vector2(-45.0, 66.0), Vector2(-45.5, 73.0), Vector2(-46.5, 79.0)]
+const LANDING := Vector2(-28.0, 62.0)   # denizde yolun başladığı kıyı
+const WOODS := 80          # ufka yakın koru
+const WOODS_IN := Rect2(-125.0, 118.0, 200.0, 62.0)
 const FILL := 0.55
 const WATER := 1 << 1      # yalnız denizin göründüğü ışık katmanı
 const SETTLE := 12         # adım, ilk karede herkes yerine oturmuş olsun
@@ -49,7 +55,9 @@ func setup(_layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void
 	var at_sea := theme.outside == CastleTheme.Outside.SEA
 	air.moon.rotation_degrees = Vector3(-7.0, -21.0, 0.0)
 	air.moon.light_specular = 0.0   # ay karşıdadır, kamyonetin camında patlamasın
-	var road: GetawayRoad = GetawayPier.new() if at_sea else OpenRoad.new()
+	_castle = CastleModel.from_afar(day, CASTLE_SIZE)
+	var way := _place_castle(at_sea)
+	var road: GetawayRoad = GetawayPier.new() if at_sea else OpenRoad.new(way)
 	add_child(road)
 	road.setup(theme)
 	road.position.z = ROAD
@@ -62,7 +70,9 @@ func setup(_layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void
 	_van.lights.wait()
 	_van.position.y = GROUND
 	_van.board(self, crew, null, SEATING)
-	_raise_castle(theme)
+	_raise_hill(theme, way)
+	if not at_sea:
+		_plant_woods(theme)
 	var fill := DirectionalLight3D.new()
 	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	fill.light_color = theme.moonlight
@@ -88,23 +98,43 @@ func _shine_on(sea: MeshInstance3D) -> void:
 	shine.rotation = air.moon.rotation
 	add_child(shine)
 
-func _raise_castle(theme: CastleTheme) -> void:
-	var pen := LowPoly.new()
-	var line := PackedVector2Array()
-	for i in 7:
-		line.append(Vector2(HILL.x * i / 6.0, HILL.y * (0.5 + 0.5 * cos(PI * i / 6.0))))
-	pen.lathe(line, 18, Color.WHITE)
-	var hill := MeshInstance3D.new()
-	hill.mesh = pen.commit()
-	hill.material_override = CastleSurroundings.soil(theme)
-	hill.position = Vector3(CASTLE.x, GROUND - 0.05, CASTLE.z)
-	add_child(hill)
-	_castle = CastleModel.from_afar(day, CASTLE_SIZE)
+## Şatoyu yerine koyar; kapısına çıkan yolu verir (dünyada x, z).
+func _place_castle(at_sea: bool) -> PackedVector2Array:
 	_castle.position = CASTLE + Vector3.UP * GROUND
 	_castle.rotation.y = CASTLE_TURN
 	var keep: MeshInstance3D = _castle.get_child(0)
 	_castle.scale *= minf(CASTLE_TALL / (keep.transform * keep.get_aabb()).end.y, 1.0)
 	add_child(_castle)
+	var corners := PackedVector2Array(WAY)
+	if at_sea:
+		corners = corners.slice(4)
+		corners.insert(0, LANDING)
+	var gate := _castle.transform * (_castle as CastleModel.Afar).gate
+	corners.append(Vector2(gate.x, gate.z))
+	return CastleHill.bend(corners)
+
+func _raise_hill(theme: CastleTheme, way: PackedVector2Array) -> void:
+	var hill := CastleHill.new()
+	add_child(hill)
+	var plain := CastleSurroundings.SEA_Y - 0.35 if theme.outside == CastleTheme.Outside.SEA else GROUND - 0.05
+	hill.position = Vector3(CASTLE.x, plain, CASTLE.z)
+	var middle := Vector2(CASTLE.x, CASTLE.z)
+	var own := PackedVector2Array()
+	for point in way:
+		own.append(point - middle)
+	hill.setup(theme, Vector3(PLATEAU, FOOT, _castle.position.y + 0.1 - plain), own, Vector2(EYE.x, EYE.z) - middle)
+	hill.lay(own)
+
+## Ovanın ucundaki koru: çayır ufukta bıçakla kesilmiş gibi bitmez.
+func _plant_woods(theme: CastleTheme) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = theme.id.hash()
+	var spots: Array[Transform3D] = []
+	for i in WOODS:
+		var at := WOODS_IN.position + WOODS_IN.size * Vector2(random.randf(), random.randf())
+		spots.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(1.1, 1.9)), Vector3(at.x, 0.0, at.y)))
+	var tree := DistantCastle.mesh_in(CastleSurroundings.TREE.instantiate())
+	add_child(LowPoly.many(tree, spots, CastlePaint.material(theme, (tree.surface_get_material(0) as BaseMaterial3D).albedo_texture)))
 
 func _step(delta: float) -> void:
 	var turn := int(_clock / TURN)
@@ -155,13 +185,27 @@ func _play(_delta: float) -> void:
 	camera.keep_aspect = Camera3D.KEEP_WIDTH if narrow else Camera3D.KEEP_HEIGHT
 	camera.fov = rad_to_deg(atan(tan(deg_to_rad(VIEW * 0.5)) * WIDE)) * 2.0 if narrow else VIEW
 
-## Karşıdaki şatonun önü açıktır: ağaçlar kamyonetin öte yanındadır. Kelimelerin arkasına çiçek düşmez.
+## Karşıdaki şatonun önü açıktır: ağaçlar kamyonetin öte yanındadır. Kelimelerin arkasına çiçek, şatoya giden yola ot
+## düşmez.
 class OpenRoad extends GetawayRoad:
 	const NEAR := 2        # parça; kameranın önündekiler
+
+	var _branch: PackedVector2Array   # şatoya giden yol, dünyada
+
+	func _init(way: PackedVector2Array) -> void:
+		_branch = way
 
 	func _trees() -> Array[Transform3D]:
 		return super().filter(func(at: Transform3D) -> bool: return at.origin.x > 0.0)
 
+	func _bushes() -> Array[Transform3D]:
+		# Kameranın dibindeki çalı çayırı kapatmasın.
+		return super().filter(func(at: Transform3D) -> bool: return (at.origin.x > 0.0 or _parts.size() > NEAR) and _is_off_the_way(at, CastleHill.WAY))
+
 	func _tufts(count: int) -> Array[Transform3D]:
 		var bare := count == BLOOMS and _parts.size() <= NEAR
-		return super(count).filter(func(at: Transform3D) -> bool: return not bare or at.origin.x > 0.0)
+		return super(count).filter(func(at: Transform3D) -> bool: return (not bare or at.origin.x > 0.0) and _is_off_the_way(at, CastleHill.WAY * 0.6))
+
+	func _is_off_the_way(at: Transform3D, gap: float) -> bool:
+		var here := Vector2(at.origin.x, ROAD + (_parts.size() - 1) * PART + at.origin.z)
+		return not Array(_branch).any(func(point: Vector2) -> bool: return point.distance_to(here) < gap)

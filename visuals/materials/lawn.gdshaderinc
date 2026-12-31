@@ -29,10 +29,11 @@ float trail_depth(vec2 at) {
 	return (textureLod(trails, (at - trail_frame.xy) * trail_frame.zw, 0.0).r * 2.0 - 1.0) * 0.6 + ragged(at);
 }
 
-// Güneşte sararmış ve gölgede koyulaşmış yamalar, yumuşak geçişle.
+// Güneşte sararmış ve gölgede koyulaşmış yamalar, yumuşak geçişle. Geniş lekeler uzaktan da seçilir.
 vec3 lawn_tone(vec2 at) {
 	float dry = smoothstep(0.28, 0.72, sod_noise(at * 0.33 + 7.0) * 0.7 + sod_noise(at * 1.1 + 3.0) * 0.3);
-	return mix(vec3(0.80, 0.90, 0.92), vec3(1.16, 1.06, 0.86), dry);
+	float broad = smoothstep(0.30, 0.70, sod_noise(at * 0.047 + 2.0) * 0.65 + sod_noise(at * 0.14 + 9.0) * 0.35);
+	return mix(vec3(0.80, 0.90, 0.92), vec3(1.16, 1.06, 0.86), dry) * mix(vec3(0.82, 0.88, 0.94), vec3(1.14, 1.10, 0.96), broad);
 }
 
 // Uzakta silinir ki kırpışmasın.

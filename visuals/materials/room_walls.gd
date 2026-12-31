@@ -90,6 +90,10 @@ static func apply_plain(root: Node3D, coat: Coat, theme: CastleTheme) -> void:
 	for mesh in walls(root):
 		_wear(mesh, Vector4(coat, 0.0, coat, 0.0), coats, theme)
 
+## Modeli elle dizilen dış duvarın boyası: `apply`ın çıplak taşıyla birdir.
+static func outer(theme: CastleTheme, atlas: Texture2D) -> ShaderMaterial:
+	return _material(CastlePaint.material(theme, atlas), theme, false)
+
 static func walls(root: Node3D) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):

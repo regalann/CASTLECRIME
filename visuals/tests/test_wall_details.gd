@@ -85,6 +85,7 @@ func test_runners_lie_flat_on_the_table() -> void:
 func test_ivy_and_boxes_stay_in_the_yard() -> void:
 	var climbed := 0
 	var planted := 0
+	var indoors := 0
 	for day in range(1, Castles.count() + 1):
 		var layout := _castle(day).layout
 		var theme := CastleThemes.for_day(day)
@@ -95,11 +96,15 @@ func test_ivy_and_boxes_stay_in_the_yard() -> void:
 		var boxes := YardWalls.box_spots(layout)
 		planted += boxes.size()
 		for spot in ivy + boxes:
-			var at := spot * Vector3(0, 0, 1.0)
+			var at := spot * Vector3(0, 1.5, 1.0)
 			var below := layout.occupant(0, floori(at.x / LevelLayout.CELL), floori(at.z / LevelLayout.CELL))
-			check("%d. şatoda bitki evin içinde: %s" % [day, at], below != null and below.open_sky)
+			var room := layout.room_at(at)
+			var garden := room != &"" and RoomSets.has_ivy(layout.room_by_id(room), theme)
+			check("%d. şatoda bitki evin içinde: %s" % [day, at], garden or (below != null and below.open_sky))
+			indoors += 1 if garden else 0
 	check("hiçbir duvara sarmaşık tırmanmamış: %d" % climbed, climbed >= 10)
 	check("pencerelerde çiçek yok: %d" % planted, planted >= 20)
+	check("seraya sarmaşık girmemiş: %d" % indoors, indoors >= 4)
 
 func test_cold_castle_has_no_ivy() -> void:
 	for day: int in [1, 7]:

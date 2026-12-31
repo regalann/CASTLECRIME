@@ -7,6 +7,8 @@ const BOX := AABB(Vector3(-0.78, 0.0, -0.32), Vector3(1.56, 0.24, 0.92))
 const MODELS: Dictionary[RoomSets.Heap, StringName] = {
 	RoomSets.Heap.COAL: &"decor/heap_coal", RoomSets.Heap.GRAIN: &"decor/heap_grain", RoomSets.Heap.STRAW: &"decor/heap_straw",
 	RoomSets.Heap.SHAVINGS: &"decor/heap_shavings", RoomSets.Heap.SAND: &"decor/heap_sand", RoomSets.Heap.SNOW: &"decor/heap_snow",
+	RoomSets.Heap.VEGETABLES: &"decor/heap_vegetables", RoomSets.Heap.FLOUR: &"decor/heap_flour", RoomSets.Heap.FLOWERS: &"decor/heap_flowers",
+	RoomSets.Heap.BOOKS: &"decor/heap_books",
 }
 
 static func build(kind: RoomSets.Heap) -> Mesh:

@@ -6,7 +6,7 @@ extends RefCounted
 ## Tavanın altında duvardan duvara gerilen ipe dizilenler.
 enum Line { NONE, GARMENTS, TOWELS, PENNANTS, SWEETS, NOTES, BULBS }
 ## Duvar dibine yığılan, üstüne basılan.
-enum Heap { NONE, COAL, GRAIN, STRAW, SHAVINGS, SAND, SNOW }
+enum Heap { NONE, COAL, GRAIN, STRAW, SHAVINGS, SAND, SNOW, VEGETABLES, FLOUR, FLOWERS, BOOKS }
 ## Odanın ortasında tavana asılı tek büyük parça.
 enum Big { NONE, WHALE, AIRSHIP, PLANETS, DRAGON }
 
@@ -15,7 +15,9 @@ const H := CastleTheme.Hanging
 const P := WallPegs.Kind
 
 const FARM := { &"heap": Heap.STRAW, &"litter": L.STRAW, &"hanging": H.WHEAT }
-const GARDEN := { &"litter": L.LEAF, &"hanging": H.PLANTER }
+const GARDEN := { &"heap": Heap.FLOWERS, &"litter": L.LEAF, &"hanging": H.PLANTER, &"ivy": true, &"pegs": [P.HERBS] }
+const LARDER := { &"heap": Heap.VEGETABLES }
+const READING := { &"heap": Heap.BOOKS }
 const PLAY := { &"line": Line.PENNANTS }
 const MUSIC := { &"line": Line.NOTES }
 
@@ -37,6 +39,9 @@ const BY_NAME: Dictionary[String, Dictionary] = {
 	"scenery": { &"heap": Heap.SHAVINGS, &"litter": L.SHAVING },
 	"hourglass": { &"heap": Heap.SAND },
 	"crystal_cave": { &"hanging": H.CRYSTAL, &"pegs": [P.CRYSTALS, P.CRYSTALS, P.CRYSTALS] },
+	"pantry": LARDER, "cellar": LARDER, "storage": LARDER, "cold_store": LARDER,
+	"kitchen": { &"heap": Heap.FLOUR },
+	"library": READING, "archive": READING, "study": READING, "attic": READING,
 	"greenhouse": GARDEN, "conservatory": GARDEN, "garden": GARDEN, "shed": GARDEN,
 	"makeup": { &"line": Line.BULBS, &"pegs": [P.MIRROR, P.WIGS] },
 	"wigs": { &"line": Line.BULBS, &"pegs": [P.WIGS, P.MIRROR] },
@@ -81,6 +86,10 @@ static func heap_of(room: LevelLayout.Room, theme: CastleTheme) -> Heap:
 
 static func big_of(room: LevelLayout.Room, theme: CastleTheme) -> Big:
 	return of(room, theme).get(&"big", Big.NONE)
+
+## Duvarına sarmaşık tırmanan kapalı bahçe.
+static func has_ivy(room: LevelLayout.Room, theme: CastleTheme) -> bool:
+	return of(room, theme).get(&"ivy", false)
 
 static func litter_of(room: LevelLayout.Room, theme: CastleTheme) -> CastleTheme.Litter:
 	return of(room, theme).get(&"litter", theme.litter)

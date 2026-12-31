@@ -19,12 +19,17 @@ const FLASH_LIGHT := Color("dfe7ff")
 const FLASH_MOON := 1.6    # ay ışığı en çok bu kadar katı artar
 const FLASH_AIR := 0.9
 const BLACKOUT_AIR := 0.55
+## Ortam ışığı her yüze aynı vurur; ay ve alev değmeyen duvarlar tek renk kalırdı. Bir bölümü ayın karşısından, eğik gelir:
+## döşeme, duvarın iki yönü ve tavan gölgede de ayrılır. Gölge düşürmez. [düz kalan pay, yönlü pay]
+const FORM := Vector2(0.74, 0.78)
+const FORM_ANGLES := Vector3(-42, -125, 0)
 ## Ayın görüntü katmanı: onu görmeyen kamera ne ışığını ne gölgesini çizer (`MirrorEye`).
 const MOON_LAYER := 1 << 14
 
 var theme: CastleTheme
 var environment := Environment.new()
 var moon := DirectionalLight3D.new()
+var form := DirectionalLight3D.new()
 ## 0 gece, 1 güneş doğmak üzere.
 var dawn := 0.0:
 	set(value):
@@ -69,6 +74,11 @@ func _ready() -> void:
 	# Fazlası gölgeyi nesnenin dibinden koparır, tavanın hemen altına da ay ışığı sızdırır.
 	moon.shadow_bias = 0.05
 	add_child(moon)
+	form.rotation_degrees = FORM_ANGLES
+	form.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	form.light_specular = 0.0
+	form.light_volumetric_fog_energy = 0.0
+	add_child(form)
 	_sky.shader = preload("night_sky.gdshader")
 	var sky := Sky.new()
 	sky.sky_material = _sky
@@ -104,6 +114,7 @@ func use_theme(value: CastleTheme) -> void:
 	_sky.set_shader_parameter(&"top_color", theme.sky_top)
 	_sky.set_shader_parameter(&"horizon_color", theme.sky_horizon)
 	_sky.set_shader_parameter(&"hills_color", theme.hills)
+	_sky.set_shader_parameter(&"mist_color", theme.fog)
 	_sky.set_shader_parameter(&"moon_color", theme.moon)
 	_sky.set_shader_parameter(&"clouds", theme.clouds)
 	_sky.set_shader_parameter(&"stars", theme.stars)
@@ -136,9 +147,16 @@ func _mix() -> void:
 		return
 	if _sky.get_shader_parameter(&"dawn") != dawn:
 		_sky.set_shader_parameter(&"dawn", dawn)
+		_sky.set_shader_parameter(&"mist_color", _mist())
 	moon.light_color = theme.moonlight.lerp(DAWN_LIGHT, dawn).lerp(FLASH_LIGHT, flash * 0.6)
 	moon.light_energy = theme.moonlight_energy * _moon_share * lerpf(1.0, 1.5, dawn) * (1.0 + FLASH_MOON * flash)
 	environment.ambient_light_color = theme.ambient.lerp(DAWN_AIR, dawn * 0.55)
-	environment.ambient_light_energy = theme.ambient_energy * lerpf(1.0, 1.25, alarm) * lerpf(1.0, 1.3, dawn) * lerpf(BLACKOUT_AIR, 1.0, power) * (1.0 + FLASH_AIR * flash)
-	environment.fog_light_color = theme.fog.lerp(DAWN_FOG, dawn * 0.6).lerp(UNDERWATER_COLOR, sunk)
+	var air := theme.ambient_energy * lerpf(1.0, 1.25, alarm) * lerpf(1.0, 1.3, dawn) * lerpf(BLACKOUT_AIR, 1.0, power) * (1.0 + FLASH_AIR * flash)
+	environment.ambient_light_energy = air * FORM.x
+	form.light_color = environment.ambient_light_color
+	form.light_energy = air * FORM.y
+	environment.fog_light_color = _mist().lerp(UNDERWATER_COLOR, sunk)
 	environment.fog_density = lerpf(theme.fog_density, UNDERWATER_FOG, sunk)
+
+func _mist() -> Color:
+	return theme.fog.lerp(DAWN_FOG, dawn * 0.6)
