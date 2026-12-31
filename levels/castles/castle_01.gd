@@ -269,9 +269,9 @@ func _south() -> void:
 	torch(&"gallery", Wall.N, 4.4)
 
 	# Kedinin kendi odası: minderler, boş kâseler, bir de altından heykeli.
-	place(&"furniture/rug_oval_a", &"cat_room", 6.4, 3.8)
-	place(&"props/pillow_a", &"cat_room", 6.0, 3.7, 15)
-	place(&"props/pillow_b", &"cat_room", 6.8, 4.0, 70)
+	var rug := place(&"furniture/rug_oval_a", &"cat_room", 6.4, 3.8)
+	on(rug, &"props/pillow_a", -0.4, -0.1, 0, 15)
+	on(rug, &"props/pillow_b", 0.4, 0.2, 0, 70)
 	place(&"props/cat_bowl_empty", &"cat_room", 4.6, 3.2)
 	place(&"props/cat_bowl_empty", &"cat_room", 4.9, 3.5)
 	place(&"decor/toy_ball", &"cat_room", 8.6, 1.4)

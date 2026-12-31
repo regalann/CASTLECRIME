@@ -301,6 +301,17 @@ func test_furniture_takes_the_castles_fabric() -> void:
 	for model: String in CastlePaint.SOFT + ["rug_oval", "rug_rectangle"]:
 		check("%s hiç yok" % model, seen.any(func(one: String) -> bool: return one.begins_with(model)))
 
+## Örgü gövdenin kenarında başlar: saçağın boyu değişip CastlePaint.FRINGE eski kalırsa desen saçağa taşar.
+func test_rug_pattern_stops_at_the_fringe() -> void:
+	for model: String in ["rug_rectangle_a", "rug_rectangle_stripes_a"]:
+		var mesh := ((load("res://assets/furniture/%s.glb" % model) as PackedScene).instantiate().get_child(0) as MeshInstance3D).mesh
+		var body := 0.0
+		for point in mesh.get_faces():
+			if point.y > 0.04:
+				body = maxf(body, point.x)
+		var edge := mesh.get_aabb().end.x - CastlePaint.FRINGE
+		check("%s: gövde %.3f m'de bitiyor, örgü %.3f m'de başlıyor" % [model, body, edge], body < edge and body > edge - 0.05)
+
 ## Mobilyanın üstüne konan eşya havada kalmaz: modelin ortasında, level_kit.gd'nin söylediği yükseklikte gerçekten bir yüz
 ## vardır. Modeli yeniden çizerken düzeni değişirse bunu yakalar.
 func test_furniture_tops_are_where_things_are_put() -> void:

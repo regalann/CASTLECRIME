@@ -61,6 +61,7 @@ void vertex() {
 	paint = front ? paint_front : paint_back;
 	inner_height = VERTEX.y;
 	facing = step(0.7, abs(NORMAL.z));
+	inner_depth = abs(VERTEX.z);
 	VERTEX = tuck_bricks(VERTEX, kind, inner_height + lift, brightness(own), wood_share(own));
 #endif
 #ifdef LEAVES

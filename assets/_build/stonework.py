@@ -7,7 +7,8 @@ import random
 from math import cos, pi
 
 from clockworks import circle, plate
-from gilding import HALF, Piece, Vector, box, finish, joined, orb, placed, turned
+from gilding import HALF, Piece, Vector, box, finish, orb, placed, turned
+from heraldry import arms
 from hideaways import cloth, tassel
 
 FLAT = 1 / cos(pi / 8)   # sekizgenin köşesi yüzünden bu kat uzaktadır
@@ -73,22 +74,7 @@ def pillar_decorated():
         strip = [[(x - 0.022, front - 0.0545 - 0.016 * cos(x * 15 + k / 8 * 3) * (0.3 + k / 8), 3.095 - 1.90 * k / 8), (x + 0.022, front - 0.0545 - 0.016 * cos(x * 15 + k / 8 * 3) * (0.3 + k / 8), 3.095 - 1.90 * k / 8)] for k in range(9)]
         p.add(cloth(strip, (0, 0.012, 0)), "gold", "matte", lift=0.02)
         tassel(p, (x, front - 0.052, 1.165), 0.16, r=0.024)
-    # Çapraz kılıçlar kalkanın arkasındadır.
-    y = front - 0.115
-    for side in (-1, 1):
-        at, turn = (0, y - 0.020 * side + 0.010, 2.130), side * 0.80
-        put = lambda shape: placed(shape, at, (0, turn, 0))
-        p.add(put(plate([(0.0, -0.900), (0.036, -0.800), (0.036, 0.560), (-0.036, 0.560), (-0.036, -0.800)], 0.018, 0.008, centre=(0, -0.1))), "steel", lift=0.06)
-        p.add(put(turned([(0, -0.150), (0.026, -0.140), (0.030, -0.110), (0.020, 0.0), (0.030, 0.110), (0.026, 0.140), (0, 0.150)], 6, (0, -0.008, 0.575), (0, HALF, 0))), "gold", lift=0.02)
-        p.add(put(turned([(0.023, 0.580), (0.027, 0.680), (0.022, 0.780)], 7, (0, -0.008, 0))), "leather", "matte")
-        p.add(put(orb(0.038, (0, -0.008, 0.800), 7, 4)), "gold", lift=0.04)
-    shape = lambda k: [(x * k, z * k) for x, z in ((0.0, -0.500), (0.150, -0.400), (0.290, -0.200), (0.340, 0.050), (0.340, 0.330), (0.170, 0.300), (0.0, 0.370), (-0.170, 0.300), (-0.340, 0.330), (-0.340, 0.050), (-0.290, -0.200), (-0.150, -0.400))]
-    p.add(plate(shape(1.0), 0.070, 0.024, (0, y - 0.040, 2.150)), "steel", lift=0.02)
-    p.add(plate(shape(0.84), 0.024, 0.010, (0, y - 0.100, 2.150)), "blue", lift=0.02)
-    p.add(plate([(-0.040, -0.385), (0.040, -0.385), (0.040, 0.292), (-0.040, 0.292)], 0.014, 0.006, (0, y - 0.1235, 2.150)), "gold", lift=0.0)
-    p.add(plate([(-0.272, -0.020), (0.272, -0.020), (0.272, 0.060), (-0.272, 0.060)], 0.014, 0.006, (0, y - 0.1225, 2.150)), "gold", lift=0.0)
-    p.add(placed(turned([(0.095, 0), (0.088, 0.020), (0.052, 0.040), (0, 0.050)], 12), (0, y - 0.128, 2.170), (HALF, 0, 0)), "gold", lift=0.04)
-    p.add(joined([orb(0.018, (x, y - 0.111, 2.150 + z), 6, 3) for x, z in ((0.306, 0.270), (-0.306, 0.270), (0.306, 0.040), (-0.306, 0.040), (0.0, -0.450), (0.0, 0.338))]), "steel", lift=0.22)
+    arms(p, front - 0.115, 2.130)
     return finish([p], reach=0.30)
 
 

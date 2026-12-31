@@ -7,6 +7,8 @@ const FOLDER := "res://assets/structure/"
 const FURNITURE := "res://assets/furniture/"
 ## Kumaşı mavi olan mobilyalar; hepsi aynı dokuyu kullanır.
 const SOFT: Array[String] = ["couch", "armchair", "bed_double", "bed_single", "chair_a"]
+## Dikdörtgen kilimlerin ucundaki saçağın boyu, m (assets/_build/rugs.py).
+const FRINGE := 0.10
 const TILE := 4.0          # m, bir duvar ya da döşeme parçasının kenarı
 ## Tavanların çizim katmanı. Ay bu katmanı aydınlatmaz: gölgesinin payı yüzünden kirişlere testere dişi gibi sızıyordu.
 const CEILING_LAYER := 1 << 9
@@ -66,6 +68,8 @@ static func upholster(castle: Node, theme: CastleTheme) -> void:
 		var model := mesh.mesh.resource_path.trim_prefix(FURNITURE)
 		if model.begins_with("rug_"):
 			var half := mesh.mesh.get_aabb().size / 2.0
+			if "rectangle" in model:
+				half.x -= FRINGE
 			mesh.material_override = braid
 			mesh.set_instance_shader_parameter(&"shape", Vector3(half.x, half.z, half.z * 0.62 if "oval" in model else 0.02))
 		elif SOFT.any(model.begins_with):
