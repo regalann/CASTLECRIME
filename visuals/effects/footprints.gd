@@ -75,6 +75,9 @@ func _on_foot_down(side: int, at: Vector3, view: Node3D, who: Node3D) -> void:
 		return
 	if puddles and puddles.is_wet(here):
 		WaterSplash.burst(get_parent(), at, 0.6)
+		if not room.open_sky:
+			_coats[view] = WET
+			return
 	if room.open_sky and _dirt.a > 0.0:
 		_coats[view] = _dirt
 	var coat := _coats[view]

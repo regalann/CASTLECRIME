@@ -276,4 +276,83 @@ def toys():
     return finish([p], reach=0.08)
 
 
-CATALOG = {"decor": {"heap_clothes": clothes, "heap_luggage": luggage, "heap_arms": arms, "heap_toys": toys}}
+def _spoon(p, bowl, way, long, bend=0.0):
+    """Teneke kaşık: çukuru `bowl` noktasında, sapı `way` yönünde; `bend` sapın ne kadar eğrildiği."""
+    bowl, way = Vector(bowl), Vector(way).normalized()
+    side = way.cross(Vector((0, 0, 1))).normalized()
+    up = side.cross(way)
+    rows = [[tuple(bowl - way * q + side * wide * u - up * (deep * (1 - u * u))) for u in (-1, -0.5, 0, 0.5, 1)] for q, wide, deep in ((-0.046, 0.011, 0.003), (-0.022, 0.030, 0.010), (0.008, 0.034, 0.013), (0.034, 0.024, 0.008), (0.048, 0.009, 0.002))]
+    p.add(cloth(rows, tuple(up * -0.004)), "steel", "matte", lift=0.08)
+    p.add(wire([bowl + way * 0.040, bowl + way * (0.04 + long * 0.45) + up * bend * 0.5, bowl + way * (0.04 + long * 0.8) + up * bend, bowl + way * (0.04 + long) + up * bend * 0.7], [0.0062, 0.0058, 0.0074, 0.0098], 6, 3, squash=0.6), "steel", "matte", lift=0.08)
+
+
+def escape():
+    """Zindandakinin gizli işi: kaşıkla kazılırken kayaya dayanmış çukur, boyuna göre fazla merdiven, toprak yığını, yarım
+    ekmek, mum. Çukurun dibi bilerek düz taştır: oyuncu oradan kaçılacağını sanmasın."""
+    p, dice = Piece("heap_escape", smooth=55), random.Random(5)
+    soil = lambda v, t, w: 0.15 + 0.18 * t + 0.08 * sin(v.x * 31 + v.y * 17) * sin(v.y * 27) + 0.16 * w.z
+    # Çukur: ağzına toprak yığılmış, dibinde kaşığın diş geçiremediği kaya
+    hole = Vector((0.300, -0.070, 0.0))
+    lip = lambda a, r, z, k: (r * (1 + 0.045 * sin(a * 3 + 0.6) + 0.030 * sin(a * 7 + k)), z * (1 + 0.22 * sin(a * 4 + 1.3) + 0.14 * sin(a * 9)) if z > 0.01 else z)
+    p.add(turned([(0.405, -0.004), (0.355, 0.034), (0.300, 0.074), (0.262, 0.066), (0.238, 0.030), (0.226, 0.006)], 26, tuple(hole), wave=lip), "leather", "matte", tones=soil)
+    p.add(turned([(0.240, 0.0085), (0.170, 0.0170), (0.080, 0.0195), (0, 0.0200)], 13, tuple(hole), wave=lambda a, r, z, k: (r, z + 0.004 * sin(a * 2 + 1))), "stone", "matte", tones=lambda v, t, w: 0.34 - 1.6 * max(((v.x - hole.x) ** 2 + (v.y - hole.y) ** 2) ** 0.5 - 0.13, 0.0))
+    for k, (x, y, turn) in enumerate(((-0.055, -0.035, 0.5), (-0.035, -0.050, 0.6), (-0.012, -0.060, 0.4), (0.060, 0.010, 2.0), (0.075, -0.010, 2.2), (0.010, 0.050, 1.2))):  # kaşığın çizikleri
+        at, way = hole + Vector((x, y, 0.0215)), Vector((cos(turn), sin(turn), 0)) * 0.032
+        p.add(tube([tuple(at - way), tuple(at + way)], 0.0028, 4), "stone", "matte", lift=0.30)
+    _spoon(p, tuple(hole + Vector((0.070, -0.105, 0.036))), (-0.94, 0.30, 0.10), 0.120, 0.055)
+    # Çatal bıçak sapından merdiven
+    feet = [Vector((hole.x + s * 0.075, hole.y + 0.120, 0.010)) for s in (-1, 1)]
+    lean = Vector((0.02, 0.230, 0.300))
+    for s, foot in zip((-1, 1), feet):
+        p.add(wire([foot, foot + lean * 0.5 + Vector((s * 0.004, 0, 0)), foot + lean * (1.0 if s < 0 else 0.93)], [0.0130, 0.0120, 0.0125], 7, 2), "wood", "matte")
+    for q in (0.22, 0.50, 0.78):
+        a, b = (foot + lean * q for foot in feet)
+        p.add(tube([tuple(a - Vector((0.022, 0, 0))), tuple(b + Vector((0.022, 0.0, 0.006)))], 0.0085, 6), "wood_light", "matte")
+        for at in (a, b):  # bağcık düğümü
+            p.add(orb((0.0165, 0.0175, 0.0140), tuple(at), 7, 4), "cream", "matte")
+    # Kazılan toprak
+    top = lambda x, y: max(0.0, 0.215 * (1 - min(((x + 0.440) / 0.330) ** 2 + ((y - 0.020) / (0.270 if y > 0.02 else 0.330)) ** 2, 1.0)) ** 1.15 * (1 + 0.06 * sin(x * 33) * sin(y * 29)))
+    verts, faces, rows, sides = [Vector((-0.440, 0.020, top(-0.440, 0.020)))], [], 6, 22
+    for j in range(1, rows + 1):
+        for k in range(sides):
+            a, r = 2 * pi * (k + 0.5 * (j % 2)) / sides, (j / rows) ** 0.92 * (1 + 0.04 * sin(k * 2.1))
+            x, y = -0.440 + cos(a) * r * 0.322, 0.020 + sin(a) * r * (0.262 if sin(a) > 0 else 0.322)
+            verts.append(Vector((x, y, top(x, y) if j < rows else -0.003)))
+    faces = [[0, 1 + k, 1 + (k + 1) % sides] for k in range(sides)]
+    for j in range(rows - 1):
+        a, b, s = 1 + j * sides, 1 + (j + 1) * sides, (j + 1) % 2
+        for k in range(sides):
+            m = (k + 1) % sides
+            faces += ([[a + k, b + k, a + m], [a + m, b + k, b + m]] if s == 0 else [[a + k, b + k, b + m], [a + k, b + m, a + m]])
+    p.add((verts, faces), "leather", "matte", tones=soil)
+    for i in range(15):  # taşlar
+        a, r = i * 2.4, 0.24 + 0.13 * dice.random()
+        x, y = -0.440 + cos(a) * r, 0.020 + sin(a) * r * 0.86
+        size = dice.uniform(0.016, 0.034)
+        p.add(placed(orb((size, size * 0.85, size * 0.68), (0, 0, 0), 6, 4), (x, min(y, 0.27), top(x, y) + size * 0.35), (0.3 * i, 0, i)), "stone", "matte", lift=-0.12)
+    _spoon(p, (-0.420, -0.015, 0.205), (0.34, -0.10, 0.92), 0.150)
+    # Teneke tabakta ısırılmış ekmek, yanında maşrapa
+    dish = Vector((-0.420, -0.440, 0.0))
+    p.add(turned([(0, 0.004), (0.066, 0.004), (0.098, 0.018), (0.104, 0.017), (0.070, 0.000), (0, 0.000)], 20, tuple(dish)), "iron", "matte", lift=0.10)
+    loaf = turned([(0.058, 0.0), (0.066, 0.016), (0.056, 0.038), (0.030, 0.050), (0, 0.052)], 18, squash=(1.0, 0.70), wave=lambda a, r, z, k: (r * (0.62 if abs(a - 0.5) < 0.42 else 1.0), z))
+    p.add(placed(loaf, (dish.x, dish.y, 0.006), (0, 0, 0.7)), "wood_light", "matte", tones=lambda v, t, w: 0.44 + 0.26 * t + 0.10 * w.z)
+    for k in range(3):
+        p.add(placed(box((0.046, 0.005, 0.004), (0, 0, 0), 0.0015), (dish.x - 0.014 + 0.017 * k, dish.y - 0.010 + 0.014 * k, 0.0555 - 0.003 * abs(k - 1)), (0, 0, 2.2)), "cream", "matte")
+    mug = Vector((-0.235, -0.400, 0.0))
+    p.add(turned([(0, 0.0), (0.036, 0.0), (0.038, 0.004), (0.036, 0.072), (0.040, 0.076), (0.036, 0.078), (0.032, 0.070), (0.031, 0.018), (0, 0.016)], 16, tuple(mug)), "iron", "matte", lift=0.10)
+    p.add(wire([mug + Vector((0.034, -0.008, 0.062)), mug + Vector((0.066, -0.016, 0.054)), mug + Vector((0.064, -0.015, 0.026)), mug + Vector((0.034, -0.008, 0.016))], 0.0048, 6, 3), "iron", "matte", lift=0.10)
+    # Çukurun ağzında erimiş mum
+    foot = Vector((0.020, -0.215, 0.022))
+    p.add(turned([(0.050, -0.012), (0.044, 0.003), (0.026, 0.010), (0.022, 0.014), (0.021, 0.060), (0.017, 0.066), (0, 0.062)], 12, tuple(foot), wave=lambda a, r, z, k: (r * (1 + 0.10 * sin(a * 3 + k * 0.7)), z)), "cream", "matte", lift=0.05)
+    p.add(tube([tuple(foot + Vector((0, 0, 0.060))), tuple(foot + Vector((0.002, 0, 0.078)))], 0.0028, 4), "black", "matte")
+    # Kaçış planı
+    at = lambda u, v: (0.560 + 0.200 * (u - 0.5) * cos(0.5) - 0.150 * (v - 0.5) * sin(0.5), -0.440 + 0.200 * (u - 0.5) * sin(0.5) + 0.150 * (v - 0.5) * cos(0.5), 0.006 + 0.016 * (2 * u - 1) ** 4 + 0.010 * v ** 3)
+    p.add(cloth([[at(u / 5, v) for u in range(6)] for v in (0, 0.5, 1.0)], (0, 0, -0.002)), "cream", "matte", lift=0.02)
+    over = lambda u, v: Vector(at(u, v)) + Vector((0, 0, 0.0025))
+    p.add(tube([over(0.16 + 0.11 * k, 0.32 + 0.16 * sin(k * 1.4)) for k in range(5)], 0.0024, 3), "red", "matte")
+    for s in (-1, 1):
+        p.add(tube([over(0.80 - 0.07, 0.62 - 0.10 * s), over(0.80 + 0.07, 0.62 + 0.10 * s)], 0.0030, 3), "red", "matte")
+    return finish([p], reach=0.08)
+
+
+CATALOG = {"decor": {"heap_clothes": clothes, "heap_luggage": luggage, "heap_arms": arms, "heap_toys": toys, "heap_escape": escape}}
