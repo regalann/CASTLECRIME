@@ -61,9 +61,6 @@ msgstr "Ctrl"
 msgid "KEY_ENTER"
 msgstr "Enter"
 
-msgid "KEY_ESCAPE"
-msgstr "Esc"
-
 msgid "KEY_LEFT"
 msgstr "Left arrow"
 
@@ -140,37 +137,25 @@ msgid "OWNER_DEAF"
 msgstr "Can't hear a thing"
 
 msgid "MENU_HOST_STEAM"
-msgstr "Host on Steam"
+msgstr "With friends"
 
 msgid "MENU_FRIEND_ROOM"
 msgstr "Join %s"
 
 msgid "MENU_STEAM_CLOSED"
-msgstr "Open Steam to see your friends' rooms"
+msgstr "Open Steam to play with friends"
 
 msgid "MENU_INVITE"
 msgstr "Invite"
 
-msgid "MENU_COPY_ADDRESS"
-msgstr "Copy address"
-
 msgid "MENU_HOST"
-msgstr "Host"
-
-msgid "MENU_JOIN"
-msgstr "Join"
+msgstr "Alone"
 
 msgid "MENU_SETTINGS"
 msgstr "Settings"
 
 msgid "MENU_QUIT"
 msgstr "Quit"
-
-msgid "MENU_CONNECT"
-msgstr "Connect"
-
-msgid "MENU_BACK"
-msgstr "Back"
 
 msgid "MENU_CANCEL"
 msgstr "Cancel"
@@ -181,11 +166,8 @@ msgstr "Done"
 msgid "MENU_CONNECTING"
 msgstr "Knocking on the door…"
 
-msgid "MENU_BAD_ADDRESS"
-msgstr "That address doesn't look right"
-
 msgid "MENU_HOST_FAILED"
-msgstr "Couldn't open a room; the game may already be running"
+msgstr "Couldn't open a room, try again"
 
 msgid "MENU_START"
 msgstr "Start heist"
@@ -208,9 +190,6 @@ msgstr "To the hideout"
 msgid "LABEL_NAME"
 msgstr "Your name"
 
-msgid "LABEL_ADDRESS"
-msgstr "Friend's address"
-
 msgid "NAME_DEFAULT"
 msgstr "Thief"
 
@@ -231,30 +210,6 @@ msgstr "%d not ready yet"
 
 msgid "LOBBY_ALL_READY"
 msgstr "Everyone is ready"
-
-msgid "LOBBY_ADDRESS"
-msgstr "Address for friends on your network"
-
-msgid "LOBBY_ADDRESS_AWAY"
-msgstr "Address for friends far away (%s)"
-
-msgid "LOBBY_INTERNET"
-msgstr "internet"
-
-msgid "LOBBY_SEARCHING"
-msgstr "Looking…"
-
-msgid "LOBBY_READY"
-msgstr "Copy it, send it to a friend"
-
-msgid "LOBBY_COPY_KEY"
-msgstr "%s to copy it"
-
-msgid "LOBBY_COPIED"
-msgstr "Copied, send it to a friend"
-
-msgid "LOBBY_TRY_FRIEND"
-msgstr "Let another friend host."
 
 msgid "LOBBY_STEAM_ROOM"
 msgstr "Your Steam friends can join from their main menu"
@@ -506,7 +461,7 @@ msgid "net_full"
 msgstr "The room is full"
 
 msgid "net_version_mismatch"
-msgstr "Your game versions differ, everyone needs the newest zip"
+msgstr "Your game versions differ, everyone should update"
 
 msgid "net_connect_failed"
 msgstr "Nobody answered the door"

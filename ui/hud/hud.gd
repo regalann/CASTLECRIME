@@ -15,8 +15,8 @@ var hiding := HideView.new()
 var pockets := Pockets.new()
 var wheel := EmoteWheel.new()
 var hideout := HideoutView.new()
-## Oda kuran üste tek başınayken adresi hep önünde durur; ilk arkadaş gelince Esc menüsünde kalır.
-var address_row := AddressRow.new()
+## Steam odasını kuran üste tek başınayken önünde durur; ilk arkadaş gelince Esc menüsünde kalır.
+var friends_note := FriendsNote.new()
 var cards := CardScreen.new()
 
 ## Üste gezerken soygunun göstergeleri yerine kasa ve gecenin şatosu görünür.
@@ -31,7 +31,7 @@ var _paused := false
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for part: Control in [give, interact, hiding, crew, pockets, loot, candle, hideout, address_row, cards, wheel, owner_face]:
+	for part: Control in [give, interact, hiding, crew, pockets, loot, candle, hideout, friends_note, cards, wheel, owner_face]:
 		add_child(part)
 	give.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	interact.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -39,7 +39,7 @@ func _ready() -> void:
 	wheel.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	hideout.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	cards.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	address_row.anchor_right = 1.0
+	friends_note.anchor_right = 1.0
 	pockets.size = Vector2(Pockets.LEFT + Pockets.RIGHT, 200)
 	_place(crew, Vector2(0, 1), Rect2(20, -330, 480, 330))
 	_place(candle, Vector2(1, 1), Rect2(-260, -330, 240, 330))
@@ -57,7 +57,7 @@ func setup(session: UiSession, book: CrewBook, base: HideoutBook) -> void:
 	give.setup(book)
 	interact.setup(book, base)
 	hideout.setup(base)
-	address_row.setup(session, book)
+	friends_note.setup(session, book)
 	cards.setup(book)
 	hiding.setup(book)
 	wheel.setup(book)
@@ -90,8 +90,8 @@ func _show_parts() -> void:
 	for part: Control in [loot, candle, pockets]:
 		part.visible = not _paused and not in_hideout
 	hideout.visible = not _paused and in_hideout and not at_table()
-	address_row.offset_top = 212.0 if hideout.shows_way_out else 156.0
-	address_row.visible = hideout.visible and crew.book and crew.book.members.size() == 1
+	friends_note.offset_top = 212.0 if hideout.shows_way_out else 156.0
+	friends_note.visible = hideout.visible and crew.book and crew.book.members.size() == 1
 	owner_face.visible = not in_hideout
 	for part: Control in [give, interact, hiding]:
 		part.visible = not _paused and not wheel.is_open() and not at_table()

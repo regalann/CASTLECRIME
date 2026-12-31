@@ -69,6 +69,14 @@ func select(key: StringName) -> void:
 	_select(_keys.find(key))
 
 
+## Menü yeni açılınca: geçen seferki seçim kalmasın.
+func select_first() -> void:
+	_selected = 0
+	_skip_off(1)
+	_aim()
+	_snap()
+
+
 ## Kelimelerin hedef boyları; toplamı her zaman NORMAL * kelime sayısıdır.
 static func heights_for(count: int, chosen_index: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()

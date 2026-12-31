@@ -2,7 +2,7 @@
 # Windows paketini üretir ve açılıp açılmadığını dener. Linux'ta ve Windows'ta (Git Bash) çalışır.
 #   tools/build_windows.sh                                 ana sahne
 #   tools/build_windows.sh res://net/demo/net_demo.tscn    seçilen sahneyle deneme paketi
-#   STEAM=eklenti.zip tools/build_windows.sh               Steam'den davet edilebilen paket (tools/README.md)
+#   STEAM=eklenti.zip STEAM_APP_ID=123 tools/build_windows.sh   Steam'e yüklenen paket (tools/README.md)
 # Sonuç build/ klasöründedir ve depoya girmez. Pakete yalnızca commit edilmiş dosyalar girer.
 set -euo pipefail
 
@@ -83,10 +83,10 @@ main_scene=$(sed -n 's/^run\/main_scene="\(.*\)"/\1/p' "$project/project.godot")
 scene=${1:-$main_scene}
 version="$(git -C "$root" log -1 --format=%cd --date=format:%Y.%m.%d)-$(git -C "$root" rev-parse --short=7 HEAD)"
 sed -i -e '/^run\/main_scene=/d' -e '/^config\/version=/d' \
-	-e "s|^\[application\]|&\n\nrun/main_scene=\"$scene\"\nconfig/version=\"$version\"|" "$project/project.godot"
+	-e "s|^\[application\]|&\n\nrun/main_scene=\"$scene\"\nconfig/version=\"$version\"${STEAM_APP_ID:+\nconfig/steam_app_id=$STEAM_APP_ID}|" "$project/project.godot"
 # Windows'un dosya özelliklerinde gösterdiği sürüm yalnızca sayı kabul eder.
 printf 'application/%s_version="%s.0"\n' file "${version%-*}" product "${version%-*}" >>"$project/export_presets.cfg"
-echo "Sürüm $version, sahne $scene${STEAM:+, Steam ile}"
+echo "Sürüm $version, sahne $scene${STEAM:+, Steam ile}${STEAM_APP_ID:+, uygulama $STEAM_APP_ID}"
 
 out="$root/build/windows"
 exe="$out/CASTLECRIME/CASTLECRIME.exe"
