@@ -21,7 +21,7 @@ jobs:
     # Hepsi tek makinede 14 dakika sürüyordu. Üçü birden yeşilse bütün testler geçmiştir.
     name: Testler ${{ matrix.part }}/3
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +32,8 @@ jobs:
         with:
           path: ~/.cache/castlecrime
           key: godot-4.8-linux
-      - run: TEST_PART=${{ matrix.part }}/3 tests/run.sh
+      # Özel depoda makine iki çekirdeklidir; söylenmezse testler tek sıra koşar ve süreye sığmaz.
+      - run: TEST_JOBS=2 TEST_PART=${{ matrix.part }}/3 tests/run.sh
 
   windows:
     name: Windows paketi
