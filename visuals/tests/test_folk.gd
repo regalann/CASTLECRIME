@@ -1,5 +1,5 @@
 extends TestCase
-## Hırsızın, ev sahibinin ve şapkaların görünüşü: her birinin kendi boyası vardır, şapkalar gözü örtmez.
+## Hırsızın, ev sahibinin, kurmalı askerin ve şapkaların görünüşü: her birinin kendi boyası vardır, şapkalar gözü örtmez.
 
 const FOLDER := "res://assets/characters/%s.glb"
 const EYE_TOP := 0.315   # m, Head kemiğinden gözün tepesine
@@ -52,3 +52,9 @@ func test_hats_leave_the_eyes_free() -> void:
 				if point.z > 0.12 and absf(point.x) < 0.14:
 					lowest = minf(lowest, point.y)
 		check("%s gözü örtüyor: %.3f" % [hat, lowest], BodyStretch.HEAD + lowest > EYE_TOP - LAP)
+
+func test_toy_soldier_is_varnished_wood() -> void:
+	var paint: BaseMaterial3D = _materials(_mesh("toy_soldier")).get("pelt_toy_soldier")
+	check("askerin boyası yok", paint != null and paint.albedo_texture != null)
+	if paint:
+		check("cilası kumaştan parlaktır", paint.roughness < _materials(_mesh("thief"))["pelt_thief"].roughness - 0.2)

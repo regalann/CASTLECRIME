@@ -1,14 +1,15 @@
-"""Şatoların canlıları: hayalet, oyuncak asker ve sandık canavarı. Kediler cats.py, kuşlar birds.py, ejderha dragon.py içindedir.
+"""Şatoların canlıları: hayalet ve sandık canavarı. Kurmalı asker nutcracker.py, kediler cats.py, kuşlar birds.py, ejderha dragon.py içindedir.
 
 İskelet düzeni bütün canlılarda aynıdır: Hips, Chest, Neck1.., Head; kuşlarda Beak alt gagadır.
 Kemiğin Y ekseni kemik boyuncadır, köşe başına en çok dört ağırlık vardır.
 """
 from math import cos, pi, sin
 
-from characters import face, human_bones, limbs, spread
+from characters import spread
 from hideaways import hide_chest
+from nutcracker import toy_soldier
 from props import _v
-from shapes import Part, ball, box, chain, cylinder, lathe, ring, skeleton, slab, tube
+from shapes import Part, ball, box, chain, lathe, ring, skeleton, slab, tube
 
 HALF = pi / 2
 SIDES = (("Left", 1), ("Right", -1))
@@ -139,53 +140,6 @@ def ghost():
 
 
 # --- Kurmalı asker ---
-
-def toy_soldier():
-    """Kürklü şapkasıyla 2,24 m kurmalı asker; gövdesi 1,85 m'lik hırsızla aynı iskelettedir."""
-    d = dict(hips=0.80, spine=0.93, chest=1.10, neck=1.37, head=1.45, top=1.85, arm_z=1.27,
-             arm_x=(0.05, 0.21, 0.47, 0.71, 0.90), leg_x=0.105, knee=0.44, ankle=0.10)
-    rig = skeleton("Skeleton", human_bones(d) | {"Key": ((0, 0.17, 1.16), (0, 0.42, 1.16), "Chest")})
-    p = Part("Body")
-    torso = spread(2, [(d["hips"], "Hips"), (d["spine"], "Spine"), (d["chest"], "Chest"), (d["neck"] - 0.03, "Neck")])
-    flat = (1, 0.80)
-    p.add(lathe([(0.14, 0.70), (0.20, 0.76), (0.205, 0.90)], 12, squash=flat), "white", weight=torso)
-    p.add(lathe([(0.25, 0.74), (0.215, 0.93), (0.215, 1.05), (0.235, 1.18), (0.225, 1.29), (0.11, 1.38)], 12, squash=flat), "red", weight=torso)
-    p.add(lathe([(0.222, 0.90), (0.222, 0.955)], 12, squash=flat), "white", weight=torso, flat=True)
-    p.add(box((0.09, 0.03, 0.07), (0, -0.182, 0.928), 0.01), "gold", "metal", weight=torso)
-    for s in (1, -1):  # çapraz kayış ve düğmeler
-        p.add(box((0.055, 0.02, 0.40), (0, -0.192, 1.13), 0.006, (-0.04, s * 0.62, 0)), "white", weight=torso, flat=True)
-        for z in (1.02, 1.12, 1.22):
-            p.add(ball((0.016, 0.012, 0.016), (s * 0.105, -0.187, z), 7, 4), "gold", "metal", weight=torso)
-    p.add(ring(0.095, 0.03, (0, 0, 1.375), 12), "blue_dark", weight="Neck")
-    p.add(lathe([(0.075, 1.34), (0.075, 1.50)], 10), "skin", weight="Neck")
-    limbs(p, d, "red", "blue_dark", "white", 0.066, 0.082)
-    for side, s in SIDES:
-        x = d["arm_x"][1]
-        p.add(ball((0.115, 0.115, 0.05), (s * (x + 0.02), 0, 1.335), 10, 5), "gold", "metal", weight=side + "UpperArm")
-        p.add(cylinder(0.075, 0.07, (s * d["arm_x"][3] - 0.035, 0, d["arm_z"]), 9, (0, HALF, 0)), "blue_dark", weight=side + "LowerArm", flat=True)
-        leg = s * d["leg_x"]
-        p.add(box((0.15, 0.27, 0.11), (leg, -0.045, 0.07), 0.04), "black", weight=side + "Foot")
-        p.add(cylinder(0.092, 0.20, (leg, 0, 0.12), 9, top=0.098), "black", weight=side + "LowerLeg")
-        p.add(cylinder(0.052, 0.018, (s * 0.115, -0.158, 1.615), 10, (HALF, 0, 0)), "pink", weight="Head", flat=True)
-        p.add(tube([(s * 0.005, -0.205, 1.585), (s * 0.055, -0.205, 1.575), (s * 0.10, -0.195, 1.60)], [0.02, 0.019, 0.004], 6), "black", weight="Head")
-    p.add(lathe([(0.12, 1.45), (0.17, 1.50), (0.178, 1.62), (0.175, 1.78)], 12, squash=(1, 0.95)), "skin", weight="Head")
-    face(p, 1.69, 0.35, 0.152, (0.03, 0.035, 0.03), "skin_dark")
-    p.add(box((0.14, 0.03, 0.05), (0, -0.168, 1.525), 0.008), "white", weight="Head", flat=True)  # ceviz kıran dişleri
-    for k in (-1, 0, 1):
-        p.add(box((0.006, 0.01, 0.05), (k * 0.035, -0.184, 1.525), 0), "charcoal", weight="Head", flat=True)
-    p.add(lathe([(0.19, 1.755), (0.215, 1.80), (0.225, 2.00), (0.205, 2.15), (0.13, 2.225), (0, 2.24)], 13), "black", weight="Head")
-    p.add(ring(0.197, 0.014, (0, 0, 1.765), 14), "gold", "metal", weight="Head")
-    p.add(box((0.24, 0.10, 0.025), (0, -0.20, 1.765), 0.008, (0.25, 0, 0)), "black", weight="Head")
-    p.add(ball((0.045, 0.02, 0.055), (0, -0.222, 1.93), 8, 5), "gold", "metal", weight="Head")
-    # Kurma anahtarı
-    p.add(cylinder(0.022, 0.24, (0, 0.40, 1.16), 8, (HALF, 0, 0)), "gold", "metal", weight="Key")
-    p.add(cylinder(0.055, 0.03, (0, 0.215, 1.16), 10, (HALF, 0, 0)), "gold_dark", "metal", weight="Chest")
-    for s in (1, -1):
-        p.add(ring(0.075, 0.022, (s * 0.092, 0.42, 1.16), 12, (HALF, 0, 0)), "gold", "metal", weight="Key")
-    p.build(armature=rig)
-
-
-# --- Taklit sandık ---
 
 def mimic():
     """Kapalıyken hide_chest ile aynı görünür; dişi, dili ve gözleri kapağın altındadır."""

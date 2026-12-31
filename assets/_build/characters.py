@@ -1,7 +1,7 @@
-"""İnsanların ortak kemikleri, kolu, bacağı ve parmaklı eli. İskelet adları Godot'nun insansı profiline uyar."""
+"""İnsanların ortak kemikleri ve parmaklı eli. İskelet adları Godot'nun insansı profiline uyar."""
 from math import copysign, cos, pi, sin
 
-from shapes import Vector, ball, box, chain, cylinder, lathe, loft, tube
+from shapes import Vector, ball, cylinder, lathe, loft, tube
 
 
 def spread(axis, joints):
@@ -41,29 +41,6 @@ def human_bones(d):
             side + "Foot": ((leg, 0, d["ankle"]), (leg, -0.18, 0.03), side + "LowerLeg"),
         }
     return bones
-
-
-def limbs(p, d, sleeve, trouser, hand, arm_r, leg_r):
-    """hand boşsa el çizilmez, kol da manşetin içinde biter."""
-    for side, s in (("Left", 1), ("Right", -1)):
-        _, x1, x2, x3, _ = d["arm_x"]
-        z = d["arm_z"]
-        arm = chain(0, [(0, side + "UpperArm"), (x2, side + "LowerArm"), (x3, side + "Hand")], 0.05)
-        xs = [x1 - 0.06, x1 + 0.05, x2 - 0.05, x2, x2 + 0.05, x3 - 0.05, x3 + (0.03 if hand else 0.01)]
-        r = arm_r
-        p.add(tube([(s * x, 0, z) for x in xs], [r * 1.15, r * 1.1, r, r * 1.02, r, r * 0.92, r * 0.95]),
-              sleeve, weight=lambda v, f=arm, s=s: f((v.x * s, v.y, v.z)))
-        if hand:  # avuç, tek parça parmaklar ve başparmak
-            p.add(box((0.13, 0.13, 0.085), (s * (x3 + 0.085), 0, z), 0.03), hand, weight=side + "Hand")
-            p.add(box((0.085, 0.115, 0.07), (s * (x3 + 0.18), 0, z - 0.004), 0.03), hand, weight=side + "Hand")
-            p.add(box((0.05, 0.08, 0.05), (s * (x3 + 0.08), -0.085, z), 0.02, (0, 0, s * 0.4)), hand,
-                  weight=side + "Hand")
-        leg = chain(2, [(0, side + "Foot"), (d["ankle"] + 0.03, side + "LowerLeg"),
-                        (d["knee"], side + "UpperLeg")], 0.05)
-        k, h, a = d["knee"], d["hips"], d["ankle"]
-        r = leg_r
-        p.add(tube([(s * d["leg_x"], 0, q) for q in (a - 0.03, a + 0.08, k - 0.05, k, k + 0.05, h - 0.08, h + 0.02)],
-                   [r * 0.95, r * 0.9, r * 0.95, r, r, r * 1.15, r * 1.15]), trouser, weight=leg)
 
 
 # Hırsızın parmakları, sol elde: kök, orta eklem ve uç (x, y), sonra kalınlık. Yükseklikleri kolunkidir.
@@ -159,13 +136,3 @@ def gloved_hand(p, side, s, wrist, z):
     # Başparmağın kökündeki etli yer, parmakla birlikte yarım döner
     p.add(ball((0.040, 0.026, 0.020), (s * (wrist + 0.066), -0.040, z - 0.0115), 10, 5, (0, 0, -s * 0.6)), "black",
           weight=lambda v: {hand: 0.6, side + "ThumbProximal": 0.4}, shade=shade)
-
-
-def face(p, z, w, depth, nose, skin):
-    """Göz, burun ve kulaklar. z: göz hizası, w: baş genişliği, depth: yüzün -Y konumu."""
-    for s in (1, -1):
-        p.add(ball((0.055, 0.03, 0.065), (s * 0.075, -depth, z), 10, 6), "white", weight="Head", flat=True)
-        p.add(ball((0.022, 0.014, 0.03), (s * 0.066, -depth - 0.026, z - 0.005), 8, 5), "black",
-              weight="Head", flat=True)
-        p.add(ball((0.03, 0.045, 0.06), (s * (w / 2 + 0.005), 0.01, z - 0.03), 8, 5), skin, weight="Head")
-    p.add(ball(nose, (0, -depth - 0.035, z - 0.085), 10, 6), skin, weight="Head")

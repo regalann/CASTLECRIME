@@ -234,36 +234,6 @@ def score_board():
 
 # --- Eğlence ---
 
-def radio():
-    """Masaüstü radyo; kadranı içeriden aydınlıktır."""
-    p = Fitted("radio")
-    w = 0.21
-    arch = [(-w, 0.0)] + [(-cos(a) * w, 0.17 + sin(a) * 0.155) for a in (pi * i / 12 for i in range(13))] + [(w, 0.0)]
-    p.add(slab(arch, 0.19, (0, 0, 0.018)), "wood", shade=(-0.1, 0.45))
-    grow = [(x * 0.90, 0.016 + z * 0.92) for x, z in arch]
-    p.add(slab(grow, 0.012, (0, -0.0965, 0.018)), "wood_light", shade=(-0.1, 0.45))
-    p.add(box((0.45, 0.215, 0.022), (0, 0, 0.011), 0.006), "wood_dark")
-    cloth = [(x * 0.66, 0.130 + max(0.0, z - 0.02) * 0.56) for x, z in arch]
-    p.add(slab(cloth, 0.006, (0, -0.1045, 0.018)), "gold_dark", flat=True)  # hoparlör bezi ve çıtaları
-    for k in range(5):
-        x = (k - 2) * 0.050
-        top = 0.018 + 0.130 + (0.15 + (1 - (x / (0.66 * w)) ** 2) ** 0.5 * 0.155) * 0.56 - 0.006
-        p.add(box((0.012, 0.010, top - 0.150), (x, -0.1085, (top + 0.150) / 2), 0.003), "wood_dark")
-    p.add(box((0.250, 0.010, 0.050), (0, -0.1055, 0.105), 0.004), "gold_dark", "metal")
-    p.add(box((0.232, 0.010, 0.036), (0, -0.1080, 0.105), 0.002), "yellow", "glow", flat=True)
-    for k in range(9):
-        p.add(box((0.003, 0.004, 0.010 + 0.008 * (k % 2 == 0)), ((k - 4) * 0.024, -0.1135, 0.100), 0.0), "wood_dark", flat=True)
-    p.add(box((0.005, 0.005, 0.032), (0.036, -0.1145, 0.105), 0.0), "red", flat=True)
-    for s in (1, -1):
-        p.add(cylinder(0.026, 0.022, (s * 0.145, -0.103, 0.056), 12, (HALF, 0, 0), 0.005), "wood_dark")
-        p.add(cylinder(0.014, 0.006, (s * 0.145, -0.124, 0.056), 10, (HALF, 0, 0)), "gold", "metal")
-        p.add(ball(0.012, (s * 0.055, -0.106, 0.056), 8, 5), "gold", "metal")
-    p.add(tube([(0.15, 0.06, 0.27), (0.17, 0.07, 0.40), (0.215, 0.09, 0.56)], [0.005, 0.004, 0.003], 5), "steel", "metal")
-    p.add(ball(0.010, (0.215, 0.09, 0.562), 7, 5), "red")
-    p.add(ball(0.013, (0.15, 0.06, 0.278), 7, 5), "steel", "metal")
-    return [p]
-
-
 def _photo(p, at, size, tilt, draw):
     """Mantara iğnelenmiş fotoğraf; draw(put) resmi çizer: put(çizgi, renk, kat)."""
     put = lambda outline, color, layer=0: p.add(moved(slab([(x * size, z * size) for x, z in outline], 0.004), (at[0], at[1] - 0.0045 - 0.0035 * layer, at[2]), (0, tilt, 0)), color, flat=True)
@@ -359,5 +329,5 @@ def plan_board():
 
 CATALOG = {"hideout": {name: fitted(make) for name, make in {
     "dart_board": dart_board, "dart": dart, "dart_line": dart_line, "card_table": card_table, "card": card, "card_deck": card_deck,
-    "score_board": score_board, "radio": radio, "plan_board": plan_board,
+    "score_board": score_board, "plan_board": plan_board,
 }.items()}}
