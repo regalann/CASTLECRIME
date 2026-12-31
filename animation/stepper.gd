@@ -28,6 +28,8 @@ var slack := 0.10
 var slack_yaw := deg_to_rad(32.0)
 ## Dururken atılan düzeltme adımının süresi (sn).
 var step_time := 0.24
+## Ayakların modele göre dönüşü: yan giderken bacaklar yola döner.
+var heading := 0.0
 ## Kalçadan en çok bu kadar uzağa basılır (m).
 var reach := 0.8
 
@@ -77,7 +79,7 @@ func _advance(delta: float, root: Transform3D, velocity: Vector3, yaw_rate: floa
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var ground_time := share / frequency if walking else 0.0
 	var air_time := minf((1.0 - share) / frequency, step_time * 2.0) if walking else step_time
-	var root_yaw := root.basis.get_euler().y
+	var root_yaw := root.basis.get_euler().y + heading
 	for i in feet.size():
 		var foot := feet[i]
 		var phase := fposmod(cycle + foot.offset, 1.0)
@@ -118,13 +120,14 @@ func _resting() -> bool:
 			return false
 	return true
 
-## Harekete en geride kalan ayak başlar.
+## Harekete en geride kalan ayak başlar. Yana giderken o taraftaki ayak başlar; öbürü önce atılsa ona dolanırdı.
 func _start_cycle(root: Transform3D, velocity: Vector3, share: float) -> void:
 	var first := feet[0]
 	var least := INF
 	for foot in feet:
 		foot.done = false
-		var ahead := (foot.at - root.origin).dot(velocity)
+		var aside := root.basis * Vector3(foot.home.x, 0.0, 0.0)
+		var ahead := (foot.at - root.origin - aside * 2.0).dot(velocity)
 		if ahead < least:
 			least = ahead
 			first = foot

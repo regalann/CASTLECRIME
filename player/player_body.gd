@@ -20,6 +20,7 @@ signal swimming_changed(swimming: bool)
 var move_input := Vector2.ZERO
 var wants_run := false
 var wants_crouch := false
+var wants_sneak := false
 var wants_jump := false
 ## Zıplama tuşu hâlâ basılı mı? Erken bırakan alçak sıçrar. Yazılmazsa hep tam zıplanır.
 var holds_jump := true
@@ -155,7 +156,7 @@ func floor_tag() -> StringName:
 	return zone.tag if zone else &""
 
 ## Bir adımının gürültüsü: boyu, bastığı zemin, ayağındaki keçe ve cebinde şıngırdayan ganimetle. Kulaç keçeyle
-## hafiflemez; çömelen çantasını tutar, şıngırdatmaz.
+## hafiflemez; çömelen ve sessiz yürüyen çantasını tutar, şıngırdatmaz.
 func step_loudness(kind: MovementRules.Gait) -> float:
 	var loudness := MovementRules.step_loudness(kind, height)
 	if kind != MovementRules.Gait.SWIM:
@@ -278,6 +279,8 @@ func _choose_gait() -> MovementRules.Gait:
 		return MovementRules.Gait.SWIM
 	if _crouched or is_bent():
 		return MovementRules.Gait.CROUCH
+	if wants_sneak:
+		return MovementRules.Gait.SNEAK
 	return MovementRules.Gait.RUN if wants_run else MovementRules.Gait.WALK
 
 ## Tutulan oyuncunun duruşu değişmez. Suda, başı su altında kalacaksa çömelinmez.

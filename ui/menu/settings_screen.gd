@@ -7,6 +7,7 @@ signal keys_requested
 
 const PITCH := 80.0
 const TOP := 216.0
+const BOTTOM := 144.0          # son satır "Tamam" yazısının üstünde biter
 const LABEL_WIDE := 330.0
 const CANDLES := 10
 const CANDLE_STEP := 38.0
@@ -119,6 +120,7 @@ func _build() -> void:
 	_switch(1, &"SET_INVERT", &"invert_y", [&"SET_OFF", &"SET_ON"])
 	_switch(1, &"SET_CROUCH", &"crouch_toggles", [&"SET_HOLD", &"SET_TOGGLE"])
 	_switch(1, &"SET_RUN", &"run_toggles", [&"SET_HOLD", &"SET_TOGGLE"])
+	_switch(1, &"SET_SNEAK", &"sneak_toggles", [&"SET_HOLD", &"SET_TOGGLE"])
 	_switch(1, &"SET_HEAD_BOB", &"head_bob", [&"SET_OFF", &"SET_ON"])
 	_choice(1, &"SET_KEYS", [&"SET_CHANGE"], func() -> int: return 0, func(_i: int) -> void: keys_requested.emit())
 
@@ -195,10 +197,18 @@ func _aim(now := false) -> void:
 				row.heights[j].value[0] = row.heights[j].goal[0]
 
 
+## Satırlar uzun sütuna sığmıyorsa sıklaşır.
+func _pitch() -> float:
+	var last := 1
+	for row in _rows:
+		last = maxi(last, row.line)
+	return minf(PITCH, (size.y - TOP - BOTTOM) / last)
+
+
 func _origin(row: Row) -> Vector2:
 	var wide := minf(size.x - 160.0, 1720.0)
 	var left := (size.x - wide) * 0.5
-	return Vector2(left + row.column * (wide * 0.5 + 24.0), TOP + row.line * PITCH)
+	return Vector2(left + row.column * (wide * 0.5 + 24.0), TOP + row.line * _pitch())
 
 
 func _option_rects(row: Row) -> Array[Rect2]:
@@ -263,7 +273,7 @@ func _mouse(event: InputEventMouse) -> void:
 	for i in _rows.size():
 		var row := _rows[i]
 		var at := _origin(row)
-		if not Rect2(at.x - 10, at.y - 62, minf(size.x - 160.0, 1720.0) * 0.5, PITCH).has_point(event.position):
+		if not Rect2(at.x - 10, at.y - 62, minf(size.x - 160.0, 1720.0) * 0.5, _pitch()).has_point(event.position):
 			continue
 		if _selected != i:
 			_select(i)

@@ -73,8 +73,10 @@ ENDING THE DAY
 
 NOISE AND THE OWNER
 - The face at the top is the owner's. When his ears reach the bells, he wakes.
-- Loot in your pockets jingles as you walk, more as they fill. Crouch to
-  keep it quiet.
+- Hold C to walk slowly and quietly without crouching. Crouching is just as
+  quiet and makes you harder to see.
+- Loot in your pockets jingles as you walk, more as they fill. Walk quietly
+  or crouch to keep it quiet.
 - Once or twice a night he gets up by himself, walks through a few rooms and
   goes back to bed. Stay out of sight.
 - Each time you wake him he sleeps more lightly. After the third he stays up.
@@ -108,6 +110,7 @@ SOUND
 KEYS
   W A S D        walk              Shift    run
   Mouse          look              Ctrl     crouch
+  C              hold: walk slowly and quietly, standing up
   Right click    look at a friend and hold: give them your height
   E              take, open, hide  G        put an item down gently
   Left click     throw, shove      1-5      pockets (wheel)

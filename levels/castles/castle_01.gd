@@ -264,7 +264,7 @@ func _south() -> void:
 	wall_loot(&"painting_portrait", &"gallery", Wall.S, 7.4, 2.25)
 	hide(&"curtain", &"gallery", Wall.E, 2.2)
 	hide(&"wardrobe", &"gallery", Wall.N, 9.6)
-	place(&"furniture/couch", &"gallery", 5.4, 3.0, 180)
+	place(&"furniture/couch", &"gallery", 5.4, 3.0, 0)
 	torch(&"gallery", Wall.S, 5.9)
 	torch(&"gallery", Wall.N, 4.4)
 

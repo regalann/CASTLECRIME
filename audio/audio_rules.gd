@@ -9,11 +9,11 @@ const STEP_DB := 5.0                  # normal boyda yürüyüşün düzeyi; mü
 ## Koşma > yürüme > sessiz yürüme. Asıl fark kayıtlardadır (`_build/sfx_house.py`), bu onun üstüne biner: böylece
 ## yakındaki adım tavana dayansa da, dev de yürüse cüce de, üçü birbirinden aynı kadar ayrı duyulur.
 const GAIT_DB: Dictionary[MovementRules.Gait, float] = {
-	MovementRules.Gait.CROUCH: -1.5, MovementRules.Gait.WALK: 0.0, MovementRules.Gait.RUN: 1.5,
+	MovementRules.Gait.CROUCH: -1.5, MovementRules.Gait.SNEAK: -1.5, MovementRules.Gait.WALK: 0.0, MovementRules.Gait.RUN: 1.5,
 }
 ## Gümlemenin, titremenin ve gıcırtının yürüyüşe göre ayrı kaydı yoktur; fark hem düzeylerine hem tavanlarına biner.
 const GAIT_LAYER_DB: Dictionary[MovementRules.Gait, float] = {
-	MovementRules.Gait.CROUCH: -8.0, MovementRules.Gait.WALK: 0.0, MovementRules.Gait.RUN: 5.0,
+	MovementRules.Gait.CROUCH: -8.0, MovementRules.Gait.SNEAK: -8.0, MovementRules.Gait.WALK: 0.0, MovementRules.Gait.RUN: 5.0,
 }
 const LAYER_CEILING_DB := 0.0         # yürüyenin gümlemesi yakında en çok bu kadar
 # Kendi ayağı kulağa çok yakındır, uzaklıkla hesaplansa yürüyüş de koşu da tavana dayanır, cüce de gümbürderdi.
