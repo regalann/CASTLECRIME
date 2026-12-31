@@ -1,13 +1,16 @@
 class_name RoomHeaps
 extends Node3D
 ## Duvar dibine yığılanlar: kömürlükte kömür, ambarda tahıl, ahırda saman, atölyede talaş, kum saati odasında kum,
-## kilerde sebze, mutfakta un, serada çiçek, kütüphanede kitap.
+## kilerde sebze, mutfakta un, serada çiçek, kütüphanede kitap, yatak odasında giysi, misafir odasında bavul, nöbetçide gülle.
 ## Çarpışmaları yoktur; alçak ve gevşektirler, basanın ayağı içine batar. Yerlerini plandan bulurlar.
 
 const EVERY := 9.0                       # m², bir yığın
 const MOST := 5
 ## Her odada aynı şey üst üste görünmesin: bunlardan en çok bu kadar.
-const FEWER: Dictionary[RoomSets.Heap, int] = { RoomSets.Heap.FLOUR: 1, RoomSets.Heap.VEGETABLES: 2, RoomSets.Heap.BOOKS: 2, RoomSets.Heap.FLOWERS: 3 }
+const FEWER: Dictionary[RoomSets.Heap, int] = {
+	RoomSets.Heap.FLOUR: 1, RoomSets.Heap.VEGETABLES: 2, RoomSets.Heap.BOOKS: 2, RoomSets.Heap.FLOWERS: 3,
+	RoomSets.Heap.CLOTHES: 1, RoomSets.Heap.LUGGAGE: 1, RoomSets.Heap.ARMS: 1, RoomSets.Heap.TOYS: 2,
+}
 const FROM_WALL := 0.62                  # m, yığının ortası duvarın ortasından; arka yarısı duvarın dibindedir
 const ALONG := 1.2                       # m, duvar parçasının ortasından iki yana
 const SIZE := Vector2(0.85, 1.4)
@@ -16,6 +19,7 @@ const SMALLEST := 0.55                   # yer bulunamadıkça bu boya kadar kü
 const THINGS := Vector2(1.15, 1.4)
 const THINGS_SMALLEST := 0.8
 const THINGS_APART := 5.0                # m
+const FROM_SIDE := 0.36                  # m, eşyanın iki ucu yan duvarın ortasından
 const FROM_DOOR := 1.55                  # m
 const APART := 1.6                       # m
 const SEED := 23
@@ -68,6 +72,8 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[RoomSe
 			var flat := Rect2(covers.position.x, covers.position.z, covers.size.x, covers.size.z)
 			if not FloorRugs.is_floor(layout, room, Rect2(at.x, at.z, 0.0, 0.0).grow(0.3)) or taken.any(flat.intersects) or at.distance_to(den) < MouseHouse.YARD + 0.8:
 				continue
+			if things and not _fits_between(layout, room, spot):
+				continue
 			if layout.openings.any(func(o: LevelLayout.Opening) -> bool: return o.pos.distance_to(at) < FROM_DOOR):
 				continue
 			if found.any(func(other: Transform3D) -> bool: return other.origin.distance_to(at) < apart):
@@ -79,3 +85,12 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[RoomSe
 			out[kind] = []
 		out[kind].append_array(found)
 	return out
+
+## Yığın köşeye dökülebilir, eşya yan duvarın içine giremez.
+static func _fits_between(layout: LevelLayout, room: LevelLayout.Room, spot: Transform3D) -> bool:
+	var box := RoomHeapMesh.BOX
+	for x: float in [box.position.x, box.end.x]:
+		for z: float in [0.0, box.end.z]:
+			if layout.room_at(spot * Vector3(x, 0.3, z) + spot.basis.x.normalized() * FROM_SIDE * signf(x)) != room.id:
+				return false
+	return true

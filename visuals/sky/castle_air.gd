@@ -67,7 +67,8 @@ func _ready() -> void:
 	moon.rotation_degrees = MOON_ANGLES
 	moon.layers = MOON_LAYER
 	moon.light_cull_mask &= ~CastlePaint.CEILING_LAYER
-	moon.shadow_caster_mask &= ~MoonShelter.LAYER
+	# Tavanların ay gölgesini üstlerindeki örtü düşürür (`CastlePaint.roof`).
+	moon.shadow_caster_mask &= ~(MoonShelter.LAYER | CastlePaint.CEILING_LAYER)
 	moon.light_angular_distance = 0.0
 	moon.shadow_enabled = true
 	moon.shadow_blur = 1.4

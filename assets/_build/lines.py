@@ -123,9 +123,7 @@ def _button(p, at, r=0.0125, color="yellow"):
 
 # --- Çamaşırlar ---
 
-def shirt():
-    """Çizgili denizci fanilası; göğsünde kalp."""
-    p = Piece("line_shirt", smooth=70)
+def draw_shirt(p):
     body = [(0, 0, -0.022, 0.092, 0.030), (0, 0, -0.034, 0.150, 0.034), (0, 0, -0.055, 0.205, 0.036), (0, 0, -0.105, 0.222, 0.042)]
     body += [(0, 0, -0.105 - 0.0595 * k, 0.214 + 0.003 * k, 0.044 + 0.001 * k) for k in range(1, 10)]
     front = sack(p, body, ["white"] * 3 + ["red" if k % 2 else "white" for k in range(9)], 16, (0.026, 21.0, 0.0))
@@ -136,6 +134,12 @@ def shirt():
         rows = [(*q, w, 0.031) for q, w in zip(arm, wide)]
         sack(p, rows, ["white", "white", "white", "red", "white", "red", "white", "red", "red"], 9, mouths=(False, True))
     p.add(stuck(heart(0.036, (0.105, -0.180), 14), front), "yellow", "matte", lift=0.04)
+
+
+def shirt():
+    """Çizgili denizci fanilası; göğsünde kalp."""
+    p = Piece("line_shirt", smooth=70)
+    draw_shirt(p)
     for x in (-0.158, 0.158):
         peg(p, x, 0.034)
     return finish([p], floor=False, reach=0.07)
@@ -187,9 +191,7 @@ def socks():
     return finish([p], floor=False, reach=0.06)
 
 
-def drawers():
-    """Ev sahibinin kalpli kocaman donu."""
-    p = Piece("line_drawers", smooth=70)
+def draw_drawers(p):
     rows = [(0, 0, 0.004, 0.262, 0.028), (0, 0, -0.046, 0.268, 0.040), (0, 0, -0.054, 0.276, 0.050), (0, 0, -0.130, 0.304, 0.066), (0, 0, -0.210, 0.322, 0.070), (0, 0, -0.272, 0.318, 0.062), (0, 0, -0.300, 0.270, 0.040)]
     front = sack(p, rows, ["red"] * 2 + ["white"] * 4, 20, mouths=(True, False))
     legs = []
@@ -202,14 +204,18 @@ def drawers():
     for s, x, z in ((-1, -0.165, -0.330), (1, 0.165, -0.330)):
         for back in (False, True):
             p.add(stuck(heart(0.026, (x, z), 10), legs[(s + 1) // 2], 0.005, back, True), "red", "matte", lift=0.02)
+
+
+def drawers():
+    """Ev sahibinin kalpli kocaman donu."""
+    p = Piece("line_drawers", smooth=70)
+    draw_drawers(p)
     for x in (-0.205, 0.205):
         peg(p, x, 0.028)
     return finish([p], floor=False, reach=0.08)
 
 
-def nightcap():
-    """Ev sahibinin ponponlu gece takkesi."""
-    p = Piece("line_nightcap", smooth=70)
+def draw_nightcap(p):
     path = curve([(0, 0, -0.040), (0.004, 0, -0.140), (0.020, 0.004, -0.245), (0.058, 0.010, -0.340), (0.118, 0.012, -0.405), (0.168, 0.010, -0.470)], 2)
     wide = [0.136, 0.132, 0.124, 0.110, 0.094, 0.078, 0.062, 0.048, 0.036, 0.026, 0.016]
     sack(p, [(*q, w, w * 0.40 + 0.006) for q, w in zip(path, wide)], ["red" if k % 2 else "white" for k in range(10)], 18, mouths=(False, False))
@@ -217,6 +223,12 @@ def nightcap():
     p.add(turned([(0.118, 0.004), (0.146, 0.002), (0.162, -0.022), (0.158, -0.052), (0.136, -0.070), (0.110, -0.066)], 20, squash=(1.0, 0.36), wave=fluff), "white", "matte", lift=0.06, tones=_cloth)
     tuft = lambda a, q, z, k: (q * (1 + 0.09 * sin(a * 5 + k * 2.4)), z)
     p.add(turned([(0, 0.044), (0.026, 0.036), (0.043, 0.014), (0.045, -0.012), (0.030, -0.034), (0, -0.044)], 12, (0.182, 0.010, -0.505), wave=tuft), "white", "matte", lift=0.08, tones=_cloth)
+
+
+def nightcap():
+    """Ev sahibinin ponponlu gece takkesi."""
+    p = Piece("line_nightcap", smooth=70)
+    draw_nightcap(p)
     for x in (-0.100, 0.100):
         peg(p, x, 0.036)
     return finish([p], floor=False, reach=0.07)

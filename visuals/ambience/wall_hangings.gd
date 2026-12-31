@@ -57,7 +57,11 @@ static func in_use(layout: LevelLayout) -> Array[AABB]:
 		out.append(_reach_of(p.box(), layout.room_by_id(p.room)))
 	for p in layout.points:
 		if p.kind in [LevelMarker.Kind.LOOT, LevelMarker.Kind.SWITCH, LevelMarker.Kind.HAZARD, LevelMarker.Kind.STATION]:
-			out.append(_reach_of(AABB(p.pos, Vector3.ZERO).grow(0.5), layout.room_by_id(p.room)))
+			var box := AABB(p.pos, Vector3.ZERO).grow(0.5)
+			if p.kind == LevelMarker.Kind.LOOT:
+				# Sarkaçlı saat gibi boylu eşya önünde durduğu duvarı da kapatır.
+				box = box.expand(p.pos + Vector3.UP * (LevelKit.bounds(StringName("loot/%s" % p.tag)).end.y - LevelMarker.GRIP))
+			out.append(_reach_of(box, layout.room_by_id(p.room)))
 	for s in layout.stairs:
 		out.append(s.box())
 	return out

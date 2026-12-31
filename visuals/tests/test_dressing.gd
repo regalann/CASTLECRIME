@@ -419,6 +419,12 @@ func test_grey_castle_wears_its_dressing() -> void:
 		return m.mesh.resource_path.begins_with(CastlePaint.FOLDER + "ceiling"))
 	check("tavan yok", not ceilings.is_empty())
 	check("tavan kendi katmanında değil", ceilings.all(func(m: MeshInstance3D) -> bool: return m.layers == CastlePaint.CEILING_LAYER))
+	check("tavan ayın gölgesine ayrıca çiziliyor", atmosphere.air.moon.shadow_caster_mask & CastlePaint.CEILING_LAYER == 0)
+	check("tavanın örtüsü aya görünmüyor", atmosphere.air.moon.shadow_caster_mask & CastlePaint.OUTER_LAYER != 0)
+	check("tavan alevlerin gölgesinden de çıkmış", atmosphere.lights.lamps()[0].shadow_caster_mask & CastlePaint.CEILING_LAYER != 0)
+	var roofs := atmosphere.find_children("*", "MultiMeshInstance3D", true, false).filter(func(m: MultiMeshInstance3D) -> bool:
+		return m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and m.multimesh.instance_count == ceilings.size())
+	equal("her tavanın üstünde ayı kesen bir örtü yok", roofs.size(), 1)
 	var torches := castle.markers(LevelMarker.Kind.LIGHT).filter(func(m: LevelMarker) -> bool: return m.tag == &"torch" and m.model != null)
 	check("meşale yok", not torches.is_empty())
 	for torch: LevelMarker in torches:
