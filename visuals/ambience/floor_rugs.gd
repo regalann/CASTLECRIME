@@ -53,7 +53,8 @@ static func places(layout: LevelLayout) -> Array[Transform3D]:
 	return out
 
 static func _deserves_rug(layout: LevelLayout, room: LevelLayout.Room) -> bool:
-	if room.open_sky or room.dead_end:
+	# Hazine odasının döşemesinde kakması vardır; üstüne halı gelirse ikisi iç içe girer.
+	if room.open_sky or room.dead_end or room.id in Treasury.ROOMS:
 		return false
 	if room.floor_model == LevelLayout.TILE and room.rect.get_area() < HALL_AREA:
 		return false

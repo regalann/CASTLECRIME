@@ -48,6 +48,12 @@ func test_every_treasury_has_a_seal_on_its_floor() -> void:
 			check("%d. şatoda kakma döşemeye taşıyor" % day, FloorRugs.is_floor(layout, rooms[i], flat))
 			check("%d. şatoda kakma yerde değil" % day, absf(seals[i].origin.y - rooms[i].floor_y()) < 0.1)
 
+func test_no_rug_covers_the_seal() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		for rug in FloorRugs.places(layout):
+			check("%d. şatoda hazine kakmasının üstüne halı serilmiş" % day, layout.room_at(rug.origin) not in Treasury.ROOMS)
+
 func test_velvet_hangs_along_the_treasury_walls() -> void:
 	for day in range(1, Castles.count() + 1):
 		var layout := _layout(day)
