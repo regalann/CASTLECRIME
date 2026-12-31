@@ -248,7 +248,7 @@ func _rooms() -> void:
 
 	loot(&"vase_porcelain", against(&"furniture/pedestal", &"music", Wall.W, 2.6))
 	shelf_loot(&"sword_jeweled", &"music", Wall.W, 4.8, 2.65)
-	place(&"furniture/couch", &"music", 4.2, 5.0, 0)
+	place(&"furniture/couch", &"music", 4.2, 5.0, 180)
 	floor_loot(&"gramophone", &"music", 6.9, 1.2, -30)
 	place(&"decor/cello", &"music", 1.0, 6.6, 60)
 	place(&"decor/music_stand", &"music", 3.4, 2.4, 160)

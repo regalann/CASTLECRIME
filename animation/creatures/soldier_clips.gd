@@ -46,7 +46,7 @@ func watch() -> PoseClip:
 func _scanning(yaw: float) -> Dictionary:
 	return {
 		HumanPose.HIPS: Vector3.ZERO, HumanPose.HIPS_TURN: Vector3.ZERO, HumanPose.SPINE: Vector3.ZERO, HumanPose.CHEST: Vector3(2, yaw * 0.25, 0), HumanPose.HEAD: Vector3(4, yaw, 0),
-		HumanPose.R_HAND: Vector3(-0.22, 0.42, 0.42), HumanPose.R_ELBOW: Vector3(1, -0.1, 0), HumanPose.R_WRIST: Vector3(0, 0, -30),
+		HumanPose.R_HAND: Vector3(0.03 - yaw * 0.004, 0.86, 0.48 - absf(yaw) * 0.001), HumanPose.R_ELBOW: Vector3(1, -0.1, 0), HumanPose.R_WRIST: Vector3(-30, -65, 0),
 		HumanPose.L_HAND: Vector3(0.05, -0.97, 0.0), HumanPose.L_ELBOW: Vector3(0.4, -0.4, -1), HumanPose.L_WRIST: Vector3.ZERO, HumanPose.FACE: Vector3(0, 0, 0.6),
 	}
 

@@ -320,91 +320,6 @@ def _vise(p, at):
 
 # --- Geliştirmeler ---
 
-def _strap(p, points, width, thick, color, at=(0, 0, 0)):
-    """XZ düzlemindeki yol boyunca yassı kayış; eni Y yönündedir."""
-    path = [Vector((x, 0, z)) for x, z in points]
-    rings = []
-    for i, here in enumerate(path):
-        way = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
-        up = Vector((-way.z, 0, way.x)) * thick / 2
-        side = Vector((0, width / 2, 0))
-        rings.append([Vector(at) + here + q for q in (-side - up, side - up, side + up, -side + up)])
-    p.add(loft(rings), color)
-
-
-def upgrade_felt_soles():
-    """Keçe tabanlı bir çift ayakkabı; sağ teki yan yatmış, tabanı görünür."""
-    p = Fitted("upgrade_felt_soles")
-    foot = [(0.0, -0.135), (0.036, -0.120), (0.052, -0.075), (0.048, -0.020), (0.036, 0.040), (0.041, 0.090), (0.030, 0.122), (0.0, 0.132)]
-    foot += [(-x, y) for x, y in foot[-2:0:-1]]
-    for at, rot in (((-0.075, 0.0, 0.0), (0, 0, 0.10)), ((0.085, 0.01, 0.058), (0, -1.20, -0.12))):
-        put = lambda shape: moved(shape, at, rot)
-        grow = lambda k: [(x * k, y * k) for x, y in foot]
-        p.add(put(slab([(x, -y) for x, y in grow(1.10)], 0.020, (0, 0, 0.010), FLAT)), "green", shade=(-0.05, 0.05))
-        p.add(put(slab([(x, -y) for x, y in grow(1.07)], 0.018, (0, 0, 0.028), FLAT)), "green_dark", shade=(-0.05, 0.08))
-        p.add(put(slab([(x, -y) for x, y in grow(1.02)], 0.012, (0, 0, 0.042), FLAT)), "white", flat=True)
-        p.add(put(tube([(0, -0.118, 0.060), (0, -0.085, 0.072), (0, -0.030, 0.088), (0, 0.040, 0.100), (0, 0.112, 0.088)], [0.026, 0.046, 0.050, 0.046, 0.034], 10, 0.92)), "charcoal", shade=(-0.02, 0.20))
-        p.add(put(lathe([(0.046, 0.085), (0.044, 0.135), (0.047, 0.175), (0.040, 0.175), (0.036, 0.13), (0, 0.12)], 12, (0, 0.062, 0), squash=(0.92, 1.12))), "charcoal", shade=(-0.02, 0.20))
-        p.add(put(ring(0.046, 0.007, (0, 0.062, 0.172), 12, tube_sides=5, squash=(0.92, 1.12))), "red")
-        for k in range(3):  # bağcık
-            y, z = -0.040 + 0.030 * k, 0.1285 + 0.0075 * k
-            p.add(put(tube([(-0.026, y, z - 0.008), (0.0, y - 0.004, z + 0.004), (0.026, y, z - 0.008)], 0.0045, 5)), "white")
-    # Rulo keçe
-    for k, r in enumerate((0.034, 0.022, 0.010)):
-        p.add(cylinder(r, 0.15 + 0.004 * k, (0.075 + 0.002 * k, 0.145, 0.034), 12, (0, HALF, 0)), ("green", "green_dark", "green")[k], flat=k == 1)
-    p.add(box((0.15, 0.10, 0.006), (0.150, 0.100, 0.003), 0.0), "green")
-    return [p]
-
-
-def upgrade_tool_rack():
-    """Kulplu alet sepeti: süt, mısır, bez ve bir balık."""
-    p = Fitted("upgrade_tool_rack")
-    w, d = 0.20, 0.10
-    p.add(box((2 * w, 2 * d, 0.018), (0, 0, 0.012), 0.004), "wood_dark")
-    for s in (1, -1):
-        p.add(box((2 * w - 0.014, 0.014, 0.085), (0, s * (d - 0.007), 0.063), 0.004), "wood")
-        p.add(slab([(-d, 0), (d, 0), (d, 0.09), (0.035, 0.235), (0.022, 0.255), (-0.022, 0.255), (-0.035, 0.235), (-d, 0.09)], 0.018,
-                   (s * (w + 0.002), 0, 0.012), (0, 0, HALF)), "wood_light", shade=(-0.1, 0.35))
-        p.add(ball(0.012, (s * (w + 0.016), 0, 0.232), 7, 5), "gold_dark", "metal")
-    p.add(cylinder(0.014, 2 * w, (-w, 0, 0.232), 8, (0, HALF, 0)), "wood_dark")
-    p.add(lathe([(0.036, 0.022), (0.036, 0.135), (0.017, 0.170), (0.017, 0.190)], 11, (-0.125, 0.012, 0)), "white")
-    p.add(cylinder(0.020, 0.018, (-0.125, 0.012, 0.188), 11), "blue")
-    p.add(lathe([(0.018, 0.02), (0.032, 0.06), (0.030, 0.13), (0.012, 0.185), (0, 0.19)], 9, (-0.035, -0.02, 0.01), (0.10, 0.22, 0)), "yellow")
-    for a in (0.3, 2.4, 4.4):
-        p.add(ball((0.026, 0.009, 0.075), (-0.028 + cos(a) * 0.026, -0.02 + sin(a) * 0.026, 0.085), 7, 5, (0.10, 0.22, a + HALF)), "green")
-    p.add(tube([(0.055, 0.02, 0.03), (0.062, 0.02, 0.12), (0.075, 0.018, 0.165)], [0.036, 0.034, 0.020], 9), "blue", shade=(-0.05, 0.2))
-    p.add(ring(0.035, 0.006, (0.0625, 0.02, 0.115), 10, (0, 0.08, 0), 5), "white")
-    lean = (0, 0.16, 0)  # balık başı yukarıda bakar
-    p.add(moved(ball((0.036, 0.024, 0.090), (0, 0, 0), 10, 8), (0.140, -0.012, 0.125), lean), "teal", shade=(0.02, 0.24))
-    p.add(moved(ball((0.022, 0.026, 0.066), (0.012, 0, -0.006), 9, 6), (0.140, -0.012, 0.125), lean), "white", shade=(0.0, 0.2))
-    for s in (1, -1):
-        p.add(moved(ball((0.0125, 0.008, 0.0125), (-0.010, s * 0.019, 0.048), 8, 5), (0.140, -0.012, 0.125), lean), "white", flat=True)
-        p.add(moved(ball((0.0065, 0.005, 0.0065), (-0.010, s * 0.0255, 0.049), 7, 5), (0.140, -0.012, 0.125), lean), "black", flat=True)
-    p.add(moved(slab([(0, 0.02), (0.030, 0.045), (0.026, -0.02), (0, -0.045)], 0.006, (-0.030, 0, 0.0), (0, pi, 0)), (0.140, -0.012, 0.125), lean), "blue", flat=True)
-    return [p]
-
-
-def upgrade_carry_strap():
-    """Sarılı taşıma kayışı: omuzluğu kırmızı, tokası pirinç."""
-    p = Fitted("upgrade_carry_strap")
-    coil = [(cos(a) * r - 0.075, sin(a) * r + 0.098) for a, r in ((HALF * 3 - 0.42 * k, 0.094 - 0.0020 * k) for k in range(36))]
-    tail = [(0.185, 0.030), (0.150, 0.012), (0.08, 0.005), (0.0, 0.0045)]
-    _strap(p, tail + coil, 0.068, 0.0075, "leather")
-    pad = [(cos(a) * 0.104 - 0.075, sin(a) * 0.104 + 0.098) for a in (HALF * 3 - 1.1 - 0.30 * k for k in range(9))]
-    _strap(p, pad, 0.092, 0.014, "red")
-    for k in (1, 4, 7):
-        x, z = pad[k]
-        p.add(box((0.008, 0.075, 0.012), (x - 0.0045 * cos(k), 0, z), 0.002), "red_dark")
-    p.add(box((0.022, 0.094, 0.008), (0.185, 0, 0.040), 0.003, (0, -0.60, 0)), "gold", "metal")  # toka
-    for s in (1, -1):
-        p.add(box((0.062, 0.012, 0.009), (0.208, s * 0.041, 0.055), 0.003, (0, -0.60, 0)), "gold", "metal")
-    p.add(box((0.012, 0.094, 0.009), (0.232, 0, 0.0725), 0.003, (0, -0.60, 0)), "gold", "metal")
-    p.add(cylinder(0.0045, 0.062, (0.183, 0, 0.043), 6, (0, 0.98, 0)), "gold_dark", "metal")
-    p.add(ring(0.030, 0.007, (0.055, -0.075, 0.008), 14, tube_sides=6, squash=(1.45, 1)), "steel", "metal")  # karabina
-    p.add(cylinder(0.010, 0.030, (0.040, -0.105, 0.008), 7, (0, HALF, 0)), "iron", "metal")
-    return [p]
-
-
 def _links(p, path, pitch, color, out, thick=0.0034):
     """Yolu izleyen zincir: baklalar bir yassı, bir dikine durur. out: noktadan dışarı bakan yön."""
     path = [Vector(q) for q in path]
@@ -598,7 +513,6 @@ def _painted_mask(p, at, r=0.206, deep=0.94):
 
 
 CATALOG = {"hideout": {name: fitted(make) for name, make in {
-    "map_table": map_table, "map_flag": map_flag, "workbench": workbench, "upgrade_felt_soles": upgrade_felt_soles,
-    "upgrade_tool_rack": upgrade_tool_rack, "upgrade_carry_strap": upgrade_carry_strap, "upgrade_snow_chain": upgrade_snow_chain, "tool_shelf": tool_shelf,
+    "map_table": map_table, "map_flag": map_flag, "workbench": workbench, "upgrade_snow_chain": upgrade_snow_chain, "tool_shelf": tool_shelf,
     "van_shelf": van_shelf, "hat_rack": hat_rack,
 }.items()}}

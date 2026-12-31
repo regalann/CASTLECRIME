@@ -34,7 +34,7 @@
 | `parrot` | Papağan (iskeletli) | 0,30 x 0,83 x 0,49 | 6718 |  |  |
 | `penguin` | Penguen (iskeletli) | 0,60 x 0,81 x 0,58 | 5346 |  |  |
 | `thief` | Hırsız (iskeletli, rengi değişir) | 1,89 x 1,85 x 0,46 | 17884 |  |  |
-| `toy_soldier` | Kurmalı asker (iskeletli) | 1,86 x 2,23 x 0,69 | 3508 |  |  |
+| `toy_soldier` | Kurmalı asker (iskeletli) | 1,81 x 2,24 x 0,72 | 19622 |  |  |
 
 ## Ganimet (`loot/`)
 
@@ -526,23 +526,23 @@
 | `millstones` | Değirmen taşları | 1,78 x 3,21 x 1,89 | 6246 | 9 | `runner_stone` |
 | `mirror_crew` | Karalamalı ekip aynası | 2,58 x 3,21 x 0,20 | 12044 |  | `mirror_glass` |
 | `plan_board` | Soygun planı panosu | 1,80 x 1,20 x 0,06 | 1792 |  |  |
-| `radio` | Radyo | 0,45 x 0,57 x 0,24 | 1162 |  |  |
+| `radio` | Radyo | 0,42 x 0,52 x 0,22 | 6728 |  |  |
 | `score_board` | Kazananların kara tahtası | 1,00 x 0,85 x 0,10 | 1228 |  |  |
 | `tool_shelf` | Alet rafı | 2,50 x 1,91 x 0,56 | 4138 | 9 |  |
-| `trophy_alchemist_castle` | Hatıra: kaynayan iksir | 0,22 x 0,34 x 0,21 | 1822 |  |  |
-| `trophy_cat_castle` | Hatıra: kedinin tasması | 0,30 x 0,33 x 0,22 | 1684 |  |  |
-| `trophy_clock_tower` | Hatıra: kule saatinin ibreleri | 0,29 x 0,38 x 0,15 | 992 |  |  |
-| `trophy_dragon_castle` | Hatıra: çatlak ejderha yumurtası | 0,31 x 0,35 x 0,24 | 3590 |  |  |
-| `trophy_goose_manor` | Hatıra: ısırılmış don | 0,37 x 0,33 x 0,12 | 688 |  |  |
-| `trophy_ice_castle` | Hatıra: kar küresi | 0,25 x 0,30 x 0,25 | 2092 |  |  |
-| `trophy_opera_castle` | Hatıra: altın nota | 0,23 x 0,37 x 0,20 | 908 |  |  |
-| `trophy_pirate_fort` | Hatıra: şişedeki gemi | 0,37 x 0,19 x 0,17 | 734 |  |  |
-| `trophy_portrait_house` | Hatıra: karalanmış portre | 0,29 x 0,37 x 0,14 | 1060 |  |  |
-| `trophy_toy_castle` | Hatıra: kurma anahtarı | 0,27 x 0,33 x 0,19 | 1524 |  |  |
+| `trophy_alchemist_castle` | Hatıra: kaynayan iksir | 0,34 x 0,48 x 0,24 | 10730 |  |  |
+| `trophy_cat_castle` | Hatıra: kedinin tasması | 0,40 x 0,38 x 0,26 | 6670 |  |  |
+| `trophy_clock_tower` | Hatıra: kule saatinin ibreleri | 0,39 x 0,46 x 0,18 | 5434 |  |  |
+| `trophy_dragon_castle` | Hatıra: çatlak ejderha yumurtası | 0,35 x 0,38 x 0,25 | 12724 |  |  |
+| `trophy_goose_manor` | Hatıra: ısırılmış don | 0,42 x 0,44 x 0,15 | 7554 |  |  |
+| `trophy_ice_castle` | Hatıra: kar küresi | 0,26 x 0,33 x 0,26 | 8894 |  |  |
+| `trophy_opera_castle` | Hatıra: altın nota | 0,41 x 0,46 x 0,25 | 7376 |  |  |
+| `trophy_pirate_fort` | Hatıra: şişedeki gemi | 0,43 x 0,24 x 0,19 | 7866 |  |  |
+| `trophy_portrait_house` | Hatıra: karalanmış portre | 0,34 x 0,45 x 0,21 | 4874 |  |  |
+| `trophy_toy_castle` | Hatıra: kurma anahtarı | 0,31 x 0,39 x 0,26 | 7484 |  |  |
 | `trophy_wall` | Hatıra duvarı | 3,21 x 2,37 x 0,30 | 3766 | 11 |  |
-| `upgrade_carry_strap` | Taşıma kayışı | 0,42 x 0,21 x 0,16 | 904 |  |  |
-| `upgrade_felt_soles` | Keçe tabanlar | 0,37 x 0,18 x 0,33 | 1280 |  |  |
+| `upgrade_carry_strap` | Taşıma kayışı | 0,44 x 0,23 x 0,18 | 6472 |  |  |
+| `upgrade_felt_soles` | Keçe tabanlar | 0,41 x 0,19 x 0,33 | 12020 |  |  |
 | `upgrade_snow_chain` | Kar zinciri | 0,35 x 0,35 x 0,16 | 6074 |  |  |
-| `upgrade_tool_rack` | Alet sepeti | 0,45 x 0,26 x 0,20 | 1322 |  |  |
+| `upgrade_tool_rack` | Alet sepeti | 0,46 x 0,27 x 0,22 | 12582 |  |  |
 | `van_shelf` | Kamyonetin alet rafı | 1,65 x 0,22 x 0,28 | 456 |  |  |
 | `workbench` | Atölye tezgâhı | 2,20 x 2,00 x 0,88 | 5244 | 9 |  |

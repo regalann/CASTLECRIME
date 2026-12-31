@@ -138,10 +138,10 @@ def _other(table):
 
 
 class Outfit:
-    def __init__(self, name, size=1024, reach=0.10, shade=0.55, grain=0.05):
+    def __init__(self, name, size=1024, reach=0.10, shade=0.55, grain=0.05, rough=0.95):
         self.pelt = Pelt(name, 0.01)
         self.name, self.size, self.reach, self.shade, self.grain = self.pelt.name, size, reach, shade, grain
-        CLOTH.update((self.name, "player_color"))
+        CLOTH.update({self.name: rough, "player_color": 0.95})
         self.pieces, self.others = [], []
         self.both = False  # açıkken eklenen parçanın sağdaki eşi de çıkar; ikisi dokuda aynı yeri kullanır
 

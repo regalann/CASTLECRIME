@@ -139,6 +139,66 @@ func test_reverses_without_sinking() -> void:
 		check("%.2f m, %s: kalçası boyunun %.2f katına indi" % [(views[n].get_parent() as PlayerBody).height, views[n].get_meta(&"how"), lowest[n]],
 				lowest[n] > 0.74)
 
+## Sağa sola gidip gelen kalçasını doğru adımda döndürür: hangi hızla dönerse dönsün bacakları birbirine değmez.
+func test_legs_stay_apart_when_dodging() -> void:
+	var views: Array[ThiefView] = []
+	for height: float in [0.5, 0.7, 1.85, 4.4]:
+		for running: bool in [false, true]:
+			for frames_each: int in [25, 40, 55, 70]:
+				var view := _thief(height, Vector3(views.size() % 8 * 60.0, 0.0, views.size() / 8 * 60.0))
+				view.set_meta(&"turns", frames_each)
+				(view.get_parent() as PlayerBody).wants_run = running
+				views.append(view)
+	var least := PackedFloat32Array()
+	least.resize(views.size())
+	least.fill(INF)
+	for i in 20:
+		await _drive(views)  # doğduğu yerde ayaklarını yerleştirsin
+	for frame in 300:
+		for view in views:
+			(view.get_parent() as PlayerBody).move_input = Vector2(1 if (frame / int(view.get_meta(&"turns"))) % 2 else -1, 0)
+		await _drive(views)
+		for n in views.size():
+			least[n] = minf(least[n], _between_legs(views[n]))
+	for n in views.size():
+		var body := views[n].get_parent() as PlayerBody
+		check("%.2f m, %s %d karede bir dönerken: bacakların arası %.2f m" % [body.height, "koşup" if body.wants_run else "yürüyüp",
+				views[n].get_meta(&"turns"), least[n]], least[n] > 0.09)
+
+## Hangi yönden hangi yöne geçerse geçsin bacakları iç içe girmez: her yön çifti, yürürken ve koşarken.
+func test_legs_stay_apart_when_changing_course() -> void:
+	const EACH := 45  # kare
+	for running: bool in [false, true]:
+		var views: Array[ThiefView] = []
+		for from in 8:
+			for to in 8:
+				var view := _thief(1.85, Vector3(from * 40.0, 0.0, to * 40.0))
+				(view.get_parent() as PlayerBody).wants_run = running
+				views.append(view)
+		var touching := PackedInt32Array()
+		touching.resize(views.size())
+		for frame in EACH * 2:
+			for n in views.size():
+				(views[n].get_parent() as PlayerBody).move_input = Vector2.UP.rotated((n / 8 if frame < EACH else n % 8) * PI / 4.0)
+			await _drive(views)
+			for n in views.size():
+				if frame >= EACH and _between_legs(views[n]) < 0.06:
+					touching[n] += 1
+		for n in views.size():
+			check("%s %d dereceden %d dereceye geçerken: bacaklar %d kare iç içe" % ["koşup" if running else "yürüyüp", n / 8 * 45, n % 8 * 45, touching[n]],
+					touching[n] <= 3)
+			views[n].get_parent().free()
+
+## İki bacağın en yakın yeri, 1,00 kalınlıktaki bedene göre (m). Bacaklar 0,14-0,17 kalındır; 0,09'un altında iç içe geçer.
+func _between_legs(view: HumanView) -> float:
+	var at := view.rig.at
+	var least := INF
+	for left: int in [HumanRig.L_UPPER_LEG, HumanRig.L_LOWER_LEG]:
+		for right: int in [HumanRig.L_UPPER_LEG + 3, HumanRig.L_LOWER_LEG + 3]:
+			var near_points := Geometry3D.get_closest_points_between_segments(at[left], at[left + 1], at[right], at[right + 1])
+			least = minf(least, near_points[0].distance_to(near_points[1]))
+	return least / view.girth
+
 ## En hızlı harekette bile kol bir karede öbür yana geçmez.
 func test_arms_never_flip() -> void:
 	for clip: StringName in [&"throw", &"shoved", &"panic", &"middle_finger", &"come_on", &"slow_clap"]:
