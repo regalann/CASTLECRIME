@@ -77,6 +77,47 @@ def graft(doc: dict, blob: bytes, part: str, new: dict, extra: bytes) -> bytes:
     return blob + extra
 
 
+def dress(doc: dict, blob: bytes, part: str, new: dict, extra: bytes, clear: list) -> bytes:
+    """`new` dosyasının üçgenlerini `part` mesh'inin içine katar: aynı malzemeyle, tek seferde çizilir. `clear`deki
+    (x0, x1, y0, y1) kutularına değen kabartma taşlar önce çıkarılır. Yeniden çalıştırınca eklenenler yenilenir."""
+    mesh = doc["meshes"][next(n["mesh"] for n in doc["nodes"] if n["name"] == part)]
+    prim = mesh["primitives"][0]
+    base = {kind: view(doc, blob, i) for kind, i in prim["attributes"].items()}
+    index = view(doc, blob, prim["indices"]).ravel().astype(int)
+    if "extras" in mesh:  # daha önce giydirilmiş: duvarın kendi köşeleri baştadır
+        base = {kind: v[:mesh["extras"]["own"][0]] for kind, v in base.items()}
+        index = index[:mesh["extras"]["own"][1]]
+    gone = np.zeros(len(base["POSITION"]), bool)
+    for island in components(base["POSITION"], index):
+        x, y, z = np.abs(base["POSITION"][island]).T
+        if z.min() > 0.1 and z.max() < 0.46 and x.max() - x.min() < 0.8 and y.max() - y.min() < 0.5 and any(x.max() > a and x.min() < b and y.max() > c and y.min() < d for a, b, c, d in clear):
+            gone[island] = True
+    index = index.reshape(-1, 3)
+    index = index[~gone[index].any(axis=1)]
+    place = np.cumsum(~gone) - 1
+    base, index = {kind: v[~gone] for kind, v in base.items()}, place[index].ravel()
+    mesh["extras"] = {"own": [int((~gone).sum()), len(index)]}
+    for add in new["meshes"][0]["primitives"]:
+        count = len(base["POSITION"])
+        base = {kind: np.concatenate([v, view(new, extra, add["attributes"][kind])]) for kind, v in base.items()}
+        index = np.concatenate([index, view(new, extra, add["indices"]).ravel() + count])
+    blob = bytearray(blob) + b"\0" * (-len(blob) % 4)
+    for kind, data in [*base.items(), (None, index.reshape(-1, 1).astype("<u2" if len(base["POSITION"]) < 65536 else "<u4"))]:
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": data.nbytes, "target": 34962 if kind else 34963})
+        acc = {"bufferView": len(doc["bufferViews"]) - 1, "count": len(data), "type": {1: "SCALAR", 2: "VEC2", 3: "VEC3"}[data.shape[1]],
+               "componentType": {"f": 5126, "u": {2: 5123, 4: 5125}[data.itemsize] if data.dtype.kind == "u" else 0}[data.dtype.kind]}
+        if kind == "POSITION":
+            acc |= {"min": data.min(axis=0).tolist(), "max": data.max(axis=0).tolist()}
+        doc["accessors"].append(acc)
+        if kind:
+            prim["attributes"][kind] = len(doc["accessors"]) - 1
+        else:
+            prim["indices"] = len(doc["accessors"]) - 1
+        blob += data.tobytes() + b"\0" * (-data.nbytes % 4)
+    _drop_unused(doc)
+    return bytes(blob)
+
+
 def _drop_unused(doc: dict) -> None:
     """Hiçbir mesh'in kullanmadığı veriyi listeden çıkarır; `save` onu dosyaya yazmaz."""
     if doc.get("skins") or doc.get("animations"):

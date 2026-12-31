@@ -19,8 +19,9 @@ FURNITURE, TABLEWARE, PROP = 0.8, 0.5, 0.8
 
 # (klasör, ölçek, çarpışma, modeller). "eski>yeni" yazımı adı değiştirir.
 # Anahtarlar (key, keyring, keyring_hanging) handy.py ile kendimiz çizdik.
-# Sütun, korkuluk, meşale ve sofra eşyaları da bizim: stonework.py, entrance.py, sideboard.py.
-# wall_doorway'in duvarı buradan gelir, kanadını sonra build_models.py değiştirir (entrance.GRAFTS).
+# Sütun, korkuluk, meşale, sancak ve sofra eşyaları da bizim: stonework.py, entrance.py, heraldry.py, sideboard.py.
+# wall_doorway'in duvarı buradan gelir, kanadını sonra build_models.py değiştirir (entrance.GRAFTS);
+# pencerelerin taş çerçevesini de o ekler (windows.DRESS).
 # KayKit merdivenleri alınmadı: basamakları 50 cm, oyuncu en çok 30 cm çıkabiliyor.
 DUNGEON = [
     ("structure", 1.0, True, """
@@ -42,16 +43,14 @@ DUNGEON = [
     ("furniture", FURNITURE, True, """
         bed_frame table_long_broken trunk_small_A chest"""),
     ("props", PROP, False, """
-        banner_red banner_blue banner_patternA_red banner_patternA_blue banner_shield_red
-        banner_shield_blue banner_thin_red banner_thin_blue banner_triple_red banner_triple_blue
-        sword_shield sword_shield_broken torch torch_lit"""),
+        banner_patternA_red banner_patternA_blue banner_shield_blue banner_thin_red
+        banner_thin_blue banner_triple_blue sword_shield_broken torch torch_lit"""),
     ("props", TABLEWARE, False, """
         candle_lit candle_melted candle_thin candle_thin_lit"""),
 ]
 BITS = [
     ("furniture", FURNITURE, True, """
         bed_single_B chair_B_wood chair_stool shelf_A_big shelf_A_small"""),
-    ("furniture", FURNITURE, False, "rug_oval_A rug_rectangle_A rug_rectangle_stripes_A"),
 ]
 
 

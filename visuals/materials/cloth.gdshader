@@ -1,9 +1,11 @@
 shader_type spatial;
-// Duvar flamalarının kumaşı. Atlastaki canlı rengi şatonun rengine çevirir; ortasına şatonun armasını, altına bir şerit basar.
+// Duvar flamalarının kumaşı. Atlastaki kırmızıyı şatonun rengine çevirir, ortasına şatonun armasını basar; çubuğu, şeridi ve
+// püskülleri kendi renginde ve parlaklığında kalır (assets/_build/heraldry.py).
 // Alt ucu serbesttir, hafifçe dalgalanır.
 render_mode cull_disabled;
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D finish : filter_linear_mipmap, repeat_enable; // yeşil: pürüz, mavi: metal
 uniform sampler2D emblem : filter_linear_mipmap, repeat_disable;
 uniform vec3 cloth : source_color = vec3(0.18, 0.35, 0.60);
 uniform vec3 thread : source_color = vec3(0.95, 0.88, 0.72);
@@ -11,7 +13,6 @@ uniform vec3 thread : source_color = vec3(0.95, 0.88, 0.72);
 uniform float emblem_size = 0.86;
 uniform float emblem_at = 1.90;
 const float TOP = 2.98;
-const vec2 HEM = vec2(0.70, 0.80);
 uniform float sway = 0.07;
 varying vec2 place;
 
@@ -24,13 +25,14 @@ void vertex() {
 
 void fragment() {
 	vec3 base = texture(atlas, UV).rgb;
-	float high = max(base.r, max(base.g, base.b));
-	float low = min(base.r, min(base.g, base.b));
-	float dyed = smoothstep(0.35, 0.60, (high - low) / max(high, 0.001));
+	// Altın da sıcaktır ama yeşili mavisinden çoktur.
+	float high = max(base.r, 0.001);
+	float dyed = smoothstep(0.35, 0.60, (base.r - max(base.g, base.b)) / high) * (1.0 - smoothstep(0.10, 0.25, (base.g - base.b) / high));
 	vec2 spot = vec2(place.x, emblem_at - place.y) / emblem_size + 0.5;
 	float mark = texture(emblem, spot).a * step(abs(spot.x - 0.5), 0.5) * step(abs(spot.y - 0.5), 0.5);
-	mark = max(mark, step(HEM.x, place.y) * step(place.y, HEM.y));
 	ALBEDO = mix(base, mix(cloth, thread, mark) * (0.25 + high * high * 0.95), dyed);
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.1;
+	vec4 shine = texture(finish, UV);
+	ROUGHNESS = mix(shine.g, 1.0, dyed);
+	METALLIC = shine.b * (1.0 - dyed);
+	SPECULAR = mix(0.5, 0.1, dyed);
 }

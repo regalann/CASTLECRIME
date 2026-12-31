@@ -1,5 +1,5 @@
 shader_type spatial;
-// Örgü kilim: kenardan ortaya doğru dolanan örgü sıraları. Modelin kendi üst yüzünü izler, dokusu yoktur.
+// Örgü kilim: kenardan ortaya doğru dolanan örgü sıraları, gövdenin dışında ip saçak. Modelin kendi üst yüzünü izler, dokusu yoktur.
 uniform vec3 cloth : source_color = vec3(0.18, 0.35, 0.60);
 uniform vec3 thread : source_color = vec3(0.95, 0.88, 0.72);
 uniform vec3 accent : source_color = vec3(1.0, 0.82, 0.86);
@@ -18,7 +18,8 @@ void vertex() {
 void fragment() {
 	vec2 q = abs(place.xz) - (shape.xy - shape.z);
 	float inside = shape.z - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
-	float row = inside / ROW;
+	bool fringe = inside < -0.01;
+	float row = max(inside, 0.0) / ROW;
 	float ring = floor(row);
 	float across = fract(row) - 0.5;
 	// Sıra boyunca gidilen yol; her sıraya tam sayıda ilmek sığar.
@@ -32,7 +33,7 @@ void fragment() {
 
 	int turn = int(ring) % 6;
 	vec3 color = turn == 0 || turn == 3 ? cloth * 0.55 : turn == 1 ? thread : turn == 4 ? accent : cloth;
-	ALBEDO = color * mix(0.78, puffed, detail);
+	ALBEDO = fringe ? thread * 0.9 : color * mix(0.78, puffed, detail);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.05;
 }
