@@ -150,7 +150,7 @@
 | `keyring` | Anahtarlık | 0,55 x 0,06 x 0,54 | 5408 |  |  |
 | `keyring_hanging` |  | 0,53 x 0,99 x 0,17 | 5328 |  |  |
 | `lantern` | Fener | 0,15 x 0,32 x 0,15 | 2360 |  |  |
-| `loot_sack` | Ganimet çuvalı | 0,48 x 0,53 x 0,50 | 350 |  |  |
+| `loot_sack` | Ganimet çuvalı | 0,48 x 0,53 x 0,50 | 1846 |  |  |
 | `milk_bottle` | Süt şişesi | 0,12 x 0,28 x 0,12 | 3762 |  |  |
 | `pillow_a` |  | 0,52 x 0,16 x 0,40 | 86 |  |  |
 | `pillow_b` |  | 0,52 x 0,16 x 0,40 | 86 |  |  |
@@ -159,16 +159,16 @@
 | `plate_food_b` |  | 0,48 x 0,12 x 0,48 | 306 |  |  |
 | `plate_small` |  | 0,24 x 0,07 x 0,24 | 120 |  |  |
 | `plate_stack` |  | 0,50 x 0,28 x 0,50 | 360 |  |  |
-| `potion_green` | Yeşil iksir | 0,20 x 0,27 x 0,21 | 188 |  |  |
-| `potion_purple` | Mor iksir | 0,12 x 0,34 x 0,14 | 188 |  |  |
-| `potion_red` | Kırmızı iksir | 0,18 x 0,28 x 0,19 | 236 |  |  |
+| `potion_green` | Yeşil iksir | 0,20 x 0,27 x 0,21 | 808 |  |  |
+| `potion_purple` | Mor iksir | 0,12 x 0,34 x 0,14 | 850 |  |  |
+| `potion_red` | Kırmızı iksir | 0,18 x 0,28 x 0,19 | 886 |  |  |
 | `safe_key` | Kasa anahtarı | 0,43 x 0,12 x 0,21 | 2110 |  |  |
 | `sword_shield` |  | 1,79 x 1,33 x 0,27 | 542 |  |  |
 | `sword_shield_broken` |  | 1,14 x 1,57 x 0,27 | 396 |  |  |
 | `torch` |  | 0,44 x 0,83 x 0,44 | 216 |  |  |
 | `torch_lit` |  | 0,44 x 0,90 x 0,44 | 270 |  |  |
 | `torch_mounted` |  | 0,44 x 0,85 x 0,49 | 278 |  |  |
-| `toy_trumpet` | Askerin borusu | 0,17 x 0,26 x 0,50 | 238 |  |  |
+| `toy_trumpet` | Askerin borusu | 0,17 x 0,26 x 0,50 | 1076 |  |  |
 
 ## Mobilya (`furniture/`)
 
@@ -352,47 +352,47 @@
 
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
-| `alembic` | Damıtma takımı | 0,70 x 0,50 x 0,30 | 598 |  |  |
-| `anchor` | Çapa | 1,39 x 1,72 x 0,22 | 502 | 2 |  |
+| `alembic` | Damıtma takımı | 0,70 x 0,50 x 0,30 | 2860 |  |  |
+| `anchor` | Çapa | 1,39 x 1,72 x 0,22 | 2060 | 2 |  |
 | `candelabra_floor` | Ayaklı şamdan | 0,60 x 1,59 x 0,60 | 9644 | 1 | `flames` |
-| `cannon` | Top | 0,81 x 0,89 x 1,51 | 1396 | 2 |  |
-| `cannonballs` | Gülle yığını | 0,62 x 0,51 x 0,62 | 1444 | 1 |  |
-| `cauldron` | Kazan | 1,62 x 1,48 x 1,29 | 1600 | 1 | `brew` |
-| `cello` | Çello | 0,45 x 1,41 x 0,23 | 444 | 1 |  |
-| `clock_face_large` | Kule saati kadranı | 2,99 x 2,99 x 0,38 | 1820 |  | `hour_hand`, `minute_hand` |
-| `clockwork_box` | Dişli tezgâhı | 1,60 x 1,70 x 0,90 | 2754 | 1 | `cog_1`, `cog_2`, `cog_3` |
-| `dragon_arch` | Ejder başlı kemer | 3,86 x 4,42 x 1,09 | 1092 | 3 |  |
-| `easel` | Şövale | 0,88 x 1,86 x 0,81 | 468 | 1 |  |
+| `cannon` | Top | 0,81 x 0,89 x 1,51 | 5976 | 2 |  |
+| `cannonballs` | Gülle yığını | 0,62 x 0,51 x 0,62 | 3544 | 1 |  |
+| `cauldron` | Kazan | 1,62 x 1,48 x 1,32 | 7770 | 1 | `brew` |
+| `cello` | Çello | 0,45 x 1,41 x 0,23 | 3142 | 1 |  |
+| `clock_face_large` | Kule saati kadranı | 2,98 x 2,98 x 0,37 | 5614 |  | `hour_hand`, `minute_hand` |
+| `clockwork_box` | Dişli tezgâhı | 1,56 x 1,70 x 0,86 | 6420 | 1 | `cog_1`, `cog_2`, `cog_3` |
+| `dragon_arch` | Ejder başlı kemer | 3,86 x 4,42 x 1,09 | 7766 | 3 |  |
+| `easel` | Şövale | 0,88 x 1,86 x 0,81 | 2552 | 1 |  |
 | `fence` | Çiftlik çiti, 2 m | 2,00 x 1,06 x 0,17 | 2320 | 1 |  |
 | `fence_b` | Çitin kırığı iple sarılı eşi | 2,00 x 1,06 x 0,17 | 3434 | 1 |  |
 | `fence_c` | Çitin salyangozlu eşi | 2,00 x 1,12 x 0,17 | 2896 | 1 |  |
 | `floor_ice_large` | Buz zemin | 4,00 x 0,18 x 4,00 | 504 | 1 |  |
-| `gear_large` | Büyük dişli | 2,24 x 2,24 x 0,31 | 1200 |  |  |
-| `gear_medium` | Orta dişli | 1,44 x 1,43 x 0,31 | 868 |  |  |
-| `gear_small` | Küçük dişli | 0,92 x 0,91 x 0,31 | 632 |  |  |
-| `gold_pile_large` | Altın yığını, büyük | 3,97 x 1,23 x 4,00 | 7388 | 1 |  |
-| `gold_pile_small` | Altın yığını, küçük | 1,46 x 0,50 x 1,54 | 2102 | 1 |  |
+| `gear_large` | Büyük dişli | 2,24 x 2,24 x 0,26 | 1338 |  |  |
+| `gear_medium` | Orta dişli | 1,44 x 1,43 x 0,26 | 958 |  |  |
+| `gear_small` | Küçük dişli | 0,92 x 0,91 x 0,26 | 578 |  |  |
+| `gold_pile_large` | Altın yığını, büyük | 4,00 x 1,37 x 4,00 | 12940 | 1 |  |
+| `gold_pile_small` | Altın yığını, küçük | 1,59 x 0,50 x 1,53 | 4040 | 1 |  |
 | `hay_bale` | Saman balyası | 1,10 x 0,57 x 0,74 | 7084 | 1 |  |
-| `height_ruler` | Zürafalı boy cetveli | 0,47 x 3,01 x 0,29 | 2144 | 1 |  |
-| `icicles` | Buz sarkıtları, 2 m | 2,00 x 0,93 x 0,25 | 330 |  |  |
+| `height_ruler` | Zürafalı boy cetveli | 0,47 x 3,01 x 0,29 | 2856 | 1 |  |
+| `icicles` | Buz sarkıtları, 2 m | 2,00 x 0,93 x 0,25 | 1832 |  |  |
 | `mirror_carved` | Meşe oymalı boy aynası | 1,54 x 2,71 x 0,31 | 9338 |  | `mirror_glass` |
 | `mirror_fun` | Lunapark aynası (8.) | 1,48 x 3,03 x 0,25 | 9892 |  | `mirror_glass` |
 | `mirror_gilded` | Altın yaldızlı boy aynası | 1,51 x 2,76 x 0,33 | 10320 |  | `mirror_glass` |
 | `mirror_ice` | Buz kristalli boy aynası (7.) | 1,55 x 2,95 x 0,34 | 7596 |  | `mirror_glass` |
-| `music_stand` | Nota sehpası | 0,52 x 1,39 x 0,44 | 340 | 2 |  |
-| `pendulum_great` | Büyük sarkaç | 1,03 x 3,47 x 0,40 | 856 |  |  |
-| `rocking_horse` | Sallanan at | 0,51 x 1,50 x 1,60 | 1070 | 2 |  |
-| `rowboat` | Kayık | 1,30 x 0,78 x 3,02 | 396 | 1 |  |
+| `music_stand` | Nota sehpası | 0,52 x 1,39 x 0,44 | 2606 | 2 |  |
+| `pendulum_great` | Büyük sarkaç | 1,03 x 3,47 x 0,40 | 2576 |  |  |
+| `rocking_horse` | Sallanan at | 0,51 x 1,50 x 1,60 | 6486 | 2 |  |
+| `rowboat` | Kayık | 1,30 x 0,78 x 3,02 | 3332 | 1 |  |
 | `scarecrow` | Şato sahibine benzeyen korkuluk | 1,57 x 2,10 x 0,60 | 8704 | 1 |  |
-| `ship_wheel` | Gemi dümeni | 1,24 x 1,24 x 0,21 | 1016 |  | `wheel` |
-| `snow_pile` | Kar yığını | 2,26 x 0,42 x 1,46 | 282 | 1 |  |
-| `snowman` | Kardan adam | 1,48 x 1,89 x 0,95 | 1444 | 2 |  |
-| `timpani` | Timpani | 0,87 x 0,88 x 0,87 | 524 | 1 |  |
-| `toy_ball` | Oyuncak top | 0,68 x 0,70 x 0,69 | 396 | 1 |  |
-| `toy_block_crown` | Oyuncak küp, taç | 0,63 x 0,60 x 0,63 | 236 | 1 |  |
-| `toy_block_heart` | Oyuncak küp, kalp | 0,63 x 0,60 x 0,63 | 252 | 1 |  |
-| `toy_block_star` | Oyuncak küp, yıldız | 0,63 x 0,60 x 0,63 | 284 | 1 |  |
-| `toy_train` | Oyuncak tren | 0,58 x 0,88 x 2,75 | 2724 | 3 |  |
+| `ship_wheel` | Gemi dümeni | 1,24 x 1,24 x 0,21 | 4490 |  | `wheel` |
+| `snow_pile` | Kar yığını | 2,26 x 0,42 x 1,46 | 1998 | 1 |  |
+| `snowman` | Kardan adam | 1,48 x 1,89 x 0,95 | 5172 | 2 |  |
+| `timpani` | Timpani | 0,87 x 0,88 x 0,87 | 3986 | 1 |  |
+| `toy_ball` | Oyuncak top | 0,68 x 0,70 x 0,69 | 794 | 1 |  |
+| `toy_block_crown` | Oyuncak küp, taç | 0,63 x 0,60 x 0,63 | 1092 | 1 |  |
+| `toy_block_heart` | Oyuncak küp, kalp | 0,63 x 0,60 x 0,63 | 1456 | 1 |  |
+| `toy_block_star` | Oyuncak küp, yıldız | 0,63 x 0,60 x 0,63 | 1176 | 1 |  |
+| `toy_train` | Oyuncak tren | 0,58 x 0,88 x 2,75 | 8846 | 3 |  |
 | `trough` | Yalak | 1,57 x 0,49 x 0,59 | 2322 | 1 |  |
 
 ## Hırsızların üssü (`hideout/`)

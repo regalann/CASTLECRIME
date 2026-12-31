@@ -12,6 +12,7 @@ sys.path.insert(0, str(HERE))
 import bpy
 
 import alarms
+import alchemy
 import birds
 import castle_02_03
 import castle_04_07
@@ -19,6 +20,7 @@ import castle_08_10
 import cats
 import cellar
 import characters
+import clockworks
 import colliders
 import contraptions
 import creatures
@@ -40,15 +42,19 @@ import loot
 import mill
 import mirrors
 import mouse
+import music_room
 import pelt
 import props
+import seafaring
 import shapes
 import strongroom
 import talking_doors
 import treasure
 import trophies
+import toys
 import upholstery
 import van
+import winter
 
 ASSETS = HERE.parent
 
@@ -79,7 +85,7 @@ def export(folder: str, name: str, make) -> None:
 def main() -> None:
     (ASSETS / "textures").mkdir(exist_ok=True)
     shapes.write_palette(str(ASSETS / "textures" / "palette.png"))
-    jobs = {(folder, name): make for module in (props, hideaways, gallery, loot, hoard, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, entry_items, strongroom, van, mirrors, contraptions, talking_doors, height_gate, alarms, handy, furnishings, garden, farm, joinery, upholstery, cellar)
+    jobs = {(folder, name): make for module in (props, hideaways, gallery, loot, hoard, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, entry_items, strongroom, van, mirrors, contraptions, talking_doors, height_gate, alarms, handy, furnishings, garden, farm, joinery, upholstery, cellar, clockworks, toys, alchemy, seafaring, music_room, winter)
             for folder, group in module.CATALOG.items() for name, make in group.items()}
     jobs |= {("characters", name): make for name, make in characters.hats().items()}
     for make in (characters.thief, characters.owner, cats.cat, cats.cat_sleeping):
