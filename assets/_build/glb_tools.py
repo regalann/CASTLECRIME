@@ -43,6 +43,22 @@ def _texture(doc: dict, name: str) -> int:
     return len(doc["textures"]) - 1
 
 
+def drop_tangents(doc: dict) -> None:
+    """Teğet hiçbir malzemede kullanılmıyor; dosyada kalırsa Godot modeli sıkıştırmaz."""
+    prims = [prim for mesh in doc["meshes"] for prim in mesh["primitives"]]
+    gone = {prim["attributes"].pop("TANGENT") for prim in prims if "TANGENT" in prim["attributes"]}
+    if not gone:
+        return
+    if doc.get("skins") or doc.get("animations"):
+        raise ValueError("iskeletli modelde teğet silinmiyor")
+    kept = [i for i in range(len(doc["accessors"])) if i not in gone]
+    place = {old: new for new, old in enumerate(kept)}
+    doc["accessors"] = [doc["accessors"][i] for i in kept]
+    for prim in prims:
+        prim["attributes"] = {kind: place[i] for kind, i in prim["attributes"].items()}
+        prim["indices"] = place[prim["indices"]]
+
+
 def scale(doc: dict, blob: bytes, factor: float) -> bytes:
     """Ölçeği düğüme değil köşelere yazar; Godot'da her modelin ölçeği 1 kalır."""
     if factor == 1.0:

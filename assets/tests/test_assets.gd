@@ -53,6 +53,8 @@ func test_every_model_matches_catalog() -> void:
 			for i in mesh.mesh.get_surface_count():
 				var material := mesh.mesh.surface_get_material(i) as BaseMaterial3D
 				check("%s dokusuz" % key, material != null and material.albedo_texture != null)
+				var packed := (mesh.mesh as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
+				check("%s sıkıştırılmamış, .import dosyasında ensure_tangents=false olmalı" % key, mesh.skin != null or packed != 0)
 		var size := Vector3(info.size[0], info.size[1], info.size[2])
 		check("%s ölçüsü %s, katalogda %s" % [key, bounds.size, size], bounds.size.distance_to(size) < 0.02)
 		equal("%s çarpışma şekli sayısı" % key, model.find_children("*", "CollisionShape3D").size(), int(info.shapes))
