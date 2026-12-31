@@ -251,7 +251,7 @@ COLLIDERS: dict[str, dict[str, list]] = {
     "crates_stacked": {"": [box(-0.87, 0.47, 0, 1.44, -0.86, 0.2), box(-0.08, 0.8, 0, 0.8, 0, 0.87)]},
     "cabinet_medium": {"": [slab(0.8, 0.4, 0, 0.8)]}, "cabinet_small": {"": [slab(0.4, 0.4, 0, 0.8)]},
     **{name: {"": chair()} for name in ("chair_a", "chair_a_wood", "chair_b_wood")},
-    "chair_rustic": {"": chair((-0.3, 0.3, -0.3, -0.12))},
+    "chair_rustic": {"": chair((0.12, 0.3, -0.3, 0.3))},
     "chair_stool": {"": [slab(0.3, 0.3, 0, 0.4)]}, "stool_rustic": {"": [slab(0.3, 0.3, 0, 0.4)]},
     "chest": {"": [box(-0.62, 0.62, 0, 0.48, -0.46, 0.46)], "chest_lid": [box(-0.66, 0.66, 0.48, 0.98, -0.5, 0.5)]},
     "fireplace": {"": [box(-1.04, -0.6, 0, 1.23, -0.33, 0.33), box(0.6, 1.04, 0, 1.23, -0.33, 0.33), box(-0.6, 0.6, 0, 1.23, -0.33, -0.22),
