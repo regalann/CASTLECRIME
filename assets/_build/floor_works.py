@@ -1,8 +1,8 @@
 """Halısı olmayan odaların zemin ortası: mutfağın hasırı, nöbetçinin talim minderi, ahırın harman taşı, kazan dairesinin
 demir kapağı, atölyenin boya örtüsü, kilerin ızgarası, şekerlemecinin döner minderi.
 
-Başlangıç parçanın ortası, zemin z = 0'dır; boyları X boyuncadır. Üstlerine basılır ve eşya düşer, çarpışmaları yoktur:
-hiçbiri 3 cm'yi geçmez. Kırmızı şerit şatonun halı rengine, mor şerit ip rengine boyanır (visuals/materials/dyed.gdshader).
+Başlangıç parçanın ortası, zemin z = 0'dır; boyları X boyuncadır. Üstlerine basılır ve eşya düşer, çarpışmaları yoktur;
+kolye, el aynası ve ayak izi gömülmesin diye çizildikten sonra `FLAT` katına bastırılırlar: hiçbiri 1,5 cm'yi geçmez. Kırmızı şerit şatonun halı rengine, mor şerit ip rengine boyanır (visuals/materials/dyed.gdshader).
 """
 import random
 from math import atan2, cos, hypot, pi, sin
@@ -15,6 +15,7 @@ from music_room import smooth_outline
 
 TAU = 2 * pi
 STEP = 0.0016      # m, üst üste iki boyanın arası
+FLAT = 0.4         # bitmiş parçanın kalınlığı bu katına iner; aşağıdaki bütün yükseklikler inmeden öncekidir
 
 
 def _flat(verts, faces):
@@ -217,7 +218,7 @@ def drill_mat():
         p.add(lay([(-0.007, -0.20), (0.007, -0.20), (0.007, 0.40), (-0.007, 0.40)], z + STEP), "black", "matte", tones=_even(0.50))
         p.add(lay(smooth_outline([(-0.135, -0.250), (0.135, -0.250), (0.135, -0.205), (-0.135, -0.205)], 3), z + STEP), "red", "matte", tones=_even(0.40))
         p.add(lay([(-0.024, -0.40), (0.024, -0.40), (0.024, -0.245), (-0.024, -0.245)], z), "wood", "matte", tones=_even(0.44))
-        p.add(lay([(cos(TAU * k / 10) * 0.040, -0.415 + sin(TAU * k / 10) * 0.040) for k in range(10)], z + STEP * 0.6), "red", "matte", tones=_even(0.36))
+        p.add(lay([(cos(TAU * k / 10) * 0.040, -0.415 + sin(TAU * k / 10) * 0.040) for k in range(10)], z + STEP), "red", "matte", tones=_even(0.36))
     # Yama ve sürtünme izleri
     patch = [(x + 0.985, y - 0.985) for x, y in ((-0.15, -0.10), (0.12, -0.14), (0.15, 0.09), (-0.11, 0.13))]
     p.add(_paint([(x - 1.72, y + 0.28) for x, y in patch], top + STEP), "red_dark", "matte", tones=_even(0.62))
@@ -302,7 +303,7 @@ def stone_ring():
             p.add(orb((0.0085, 0.0085, 0.005), (cx, cy, 0.0305), 7, 3), "yellow", "matte", tones=_even(0.50))
     for k in range(20):
         r, a = (0.672, 1.17, 1.69, 2.235)[k % 4], k * 2.39996
-        tuft(cos(a) * r, sin(a) * r, 0.060, 1 if k % 3 == 0 else 0)
+        tuft(cos(a) * r, sin(a) * r, 0.050, 1 if k % 3 == 0 else 0)
     return finish([p], reach=0.05)
 
 
@@ -416,7 +417,7 @@ def drop_cloth():
     for x, y, r, color in ((-0.86, 0.86, 0.150, "teal"), (-0.66, 0.66, 0.150, "purple")):  # kutunun dibinden kalan halka
         line = [(cos(TAU * k / 44) * r, sin(TAU * k / 44) * r) for k in range(42 if color == "teal" else 35)]
         shape = _stroke([(x + a, y + b) for a, b in line], 0.017, 0.0030, 0.002)
-        p.add(over(shape, 0.0 if color == "teal" else 0.0012), color, "matte", tones=_even(0.48))
+        p.add(over(shape, 0.0 if color == "teal" else STEP), color, "matte", tones=_even(0.48))
     # Boyaya basıp geçen kedi
     path = [Vector((0.42, -0.62)), Vector((0.20, -0.20)), Vector((-0.22, 0.12)), Vector((-0.30, 0.50)), Vector((0.06, 0.70)), Vector((0.34, 1.12))]
     walk = []
@@ -513,6 +514,13 @@ def sweet_mat():
     return finish([p], reach=0.05)
 
 
-CATALOG = {"decor": {f"floor_{name}": make for name, make in {
+def _pressed(make):
+    parts = make()
+    for p in parts:
+        p.verts = [Vector((v.x, v.y, v.z * FLAT)) for v in p.verts]
+    return parts
+
+
+CATALOG = {"decor": {f"floor_{name}": (lambda make=make: _pressed(make)) for name, make in {
     "straw_mat": straw_mat, "drill_mat": drill_mat, "stone_ring": stone_ring, "gear_plate": gear_plate,
     "drop_cloth": drop_cloth, "slats": slats, "sweet_mat": sweet_mat}.items()}}

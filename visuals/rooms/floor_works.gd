@@ -2,7 +2,8 @@ class_name FloorWorks
 extends Node3D
 ## Halısı olmayan odanın ortasına serilen: mutfağın hasırı, nöbetçinin talim minderi, ahırın harman taşı, kazan dairesinin
 ## dişli kapağı, atölyenin boya örtüsü, kilerin ızgarası. Ne olduğu `RoomSets` içindedir; modelleri
-## assets/_build/floor_works.py çizer. Çarpışmaları yoktur, üstlerine basılır; yerlerini halılarla aynı kuralla bulurlar.
+## assets/_build/floor_works.py çizer. Çarpışmaları yoktur, üstlerine basılır ve eşya düşer; ayak izleri de gömülmesin diye
+## hepsi `Footprints.OVER_FLOOR` kalınlığının altındadır. Yerlerini halılarla aynı kuralla bulurlar.
 
 const MODELS: Dictionary[RoomSets.Ground, StringName] = {
 	RoomSets.Ground.MAT: &"decor/floor_straw_mat", RoomSets.Ground.DRILL: &"decor/floor_drill_mat",
@@ -18,7 +19,6 @@ const SPAN: Dictionary[RoomSets.Ground, Vector2] = {
 }
 ## Sığmazsa bu katlara küçülür.
 const SIZES: Array[float] = [1.0, 0.88, 0.76, 0.64]
-const HIGHEST := 0.05         # m, otların ucu; kendileri 3 cm'yi geçmez
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var spots := places(layout, RoomHeaps.places(layout, theme))
@@ -64,6 +64,15 @@ static func _place(layout: LevelLayout, room: LevelLayout.Room, taken: Array[Rec
 				var turn := Basis(Vector3.UP, -PI / 2.0 if turned else 0.0) * Basis.from_scale(Vector3(size, 1.0, size))
 				return Transform3D(turn, Vector3(middle.x, room.floor_y() + LevelLayout.FLOOR_TOP, middle.y))
 	return Transform3D(Basis.IDENTITY, Vector3.INF)
+
+## Serili parçaların yerden yarım metreye kadar tuttuğu yer.
+static func boxes(works: Dictionary[RoomSets.Ground, Array]) -> Array[AABB]:
+	var out: Array[AABB] = []
+	for kind: RoomSets.Ground in works:
+		var half := Vector3(SPAN[kind].x / 2.0, 0.5, SPAN[kind].y / 2.0)
+		for spot: Transform3D in works[kind]:
+			out.append(spot * AABB(-half, half * 2.0))
+	return out
 
 ## Yerdeki nokta serili bir parçanın altında mı kalır?
 static func covers(works: Dictionary[RoomSets.Ground, Array], at: Vector3) -> bool:

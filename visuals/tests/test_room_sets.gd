@@ -251,11 +251,11 @@ func test_floor_works_lie_on_free_floor() -> void:
 	for kind: RoomSets.Ground in FloorWorks.MODELS:
 		check("hiçbir odaya serilmedi: %s" % FloorWorks.MODELS[kind], used.has(kind))
 
-## Üstüne basılır ve eşya düşer: incedir. Yerini bulan ölçü modelinkidir.
+## Üstüne basılır ve eşya düşer: ayak izi de yere düşen kolye de gömülmez. Yerini bulan ölçü modelinkidir.
 func test_floor_works_are_thin_and_as_big_as_they_say() -> void:
 	for kind: RoomSets.Ground in FloorWorks.MODELS:
 		var box := LowPoly.model(FloorWorks.MODELS[kind]).get_aabb()
 		var name := FloorWorks.MODELS[kind]
-		check("%s kalın: %.3f" % [name, box.end.y], box.end.y < FloorWorks.HIGHEST)
+		check("%s kalın: %.3f" % [name, box.end.y], box.end.y < Footprints.OVER_FLOOR)
 		var span := FloorWorks.SPAN[kind]
 		check("%s ölçüsü başka: %s" % [name, box.size], box.size.x <= span.x + 0.02 and box.size.z <= span.y + 0.02 and box.size.x > span.x - 0.25 and box.size.z > span.y - 0.25)
