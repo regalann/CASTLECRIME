@@ -38,6 +38,9 @@ func create_client(address: String) -> MultiplayerPeer:
 func configure_peer(peer: MultiplayerPeer, peer_id: int) -> void:
 	(peer as EnetPeer).admit(peer_id)
 
+func is_frozen(peer: MultiplayerPeer, peer_id: int) -> bool:
+	return (peer as EnetPeer).is_frozen(peer_id)
+
 func quality(peer: MultiplayerPeer, peer_id: int) -> String:
 	var numbers := (peer as EnetPeer).quality(peer_id)
 	return "%d ms, kayıp %%%.1f" % [numbers[0], numbers[1] * 100.0] if numbers else ""

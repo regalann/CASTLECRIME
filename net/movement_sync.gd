@@ -75,9 +75,11 @@ func _hear(peer_id: int) -> void:
 	_silence[peer_id] = 0.0
 	_heard[peer_id] = true
 
-## Kopmuş sayılır mı? Şatoya yeni gelmişken susan, onu ilk kez çizerken donmuş olabilir; o daha çok beklenir.
+## Kopmuş sayılır mı? Donduğu bilinen beklenir. Şatoya yeni gelmişken susan da, onu ilk kez çizerken donmuş olabilir.
 func is_lost(peer_id: int) -> bool:
 	var silence := silent_for(peer_id)
+	if silence < NetConfig.FROZEN_LIMIT and Net.is_frozen(peer_id):
+		return false
 	var new_here: bool = _castle_ages.get(peer_id, 0.0) - silence < NetConfig.FIRST_RUN_LIMIT
 	return silence > (NetConfig.FIRST_RUN_LIMIT if new_here else NetConfig.SILENCE_LIMIT)
 

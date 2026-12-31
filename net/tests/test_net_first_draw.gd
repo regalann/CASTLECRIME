@@ -26,6 +26,32 @@ func test_frozen_on_arrival() -> void:
 	equal("yeni şatoya geçen de kalır", Net.players.keys(), [1, bora])
 	check("Bora yine odada", OS.is_process_running(pids[1]) and await link.ask(bora, &"report", [], 16.0) != null)
 
+## Donan oyun yaşadığını ayrı bir iş parçacığından bildirir: süresi dolmuş bile olsa beklenir, çökenle karışmaz.
+func test_frozen_is_not_crashed() -> void:
+	Net.host("Host")
+	var ada := await _join("Ada", port)
+	var bora := await _join("Bora", port)
+	check("ikisi de çoktan odada", ada != 0 and bora != 0 and await _settle(ada) and await _settle(bora))
+	if ada == 0 or bora == 0:
+		return
+	link.ask(ada, &"freeze", [int(FREEZE * 1000.0)])
+	link.ask(bora, &"freeze", [60000])
+	await _wait(3.0)
+	OS.kill(pids.pop_back())
+	await _wait(FREEZE - 3.5)
+	check("donan odada", Net.players.has(ada) and Net.movement.silent_for(ada) > NetConfig.SILENCE_LIMIT)
+	check("donmuşken çöken düşer", await _until(func() -> bool: return not Net.players.has(bora), 4.0))
+	check("açılınca sürer", await _until(func() -> bool: return Net.movement.silent_for(ada) < 0.5, 5.0))
+
+	check("Ada çoktan odada", await _settle(ada))
+	OS.delay_msec(int(FREEZE * 1000.0))
+	check("host donunca arkadaşı bekler", await link.ask(ada, &"report") != null)
+
+	link.ask(ada, &"freeze", [60000])
+	await _wait(3.0)
+	Net.movement._silence[ada] = NetConfig.FROZEN_LIMIT
+	check("hiç açılmayan sonunda düşer", await _until(func() -> bool: return not Net.players.has(ada), 1.0))
+
 func _freeze(network: BadNetwork) -> void:
 	network.loss = 1.0
 	await _wait(FREEZE)

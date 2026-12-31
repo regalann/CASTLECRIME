@@ -23,5 +23,10 @@ func create_client(address: String) -> MultiplayerPeer:
 	var peer: Variant = _link.new_peer()
 	return peer if peer.create_client(host_id, 0) == OK else null
 
+## Steam bağlantıya kendi iş parçacığından bakar, oyun donunca da cevap verir. Çökeni ve ağı gideni 10 saniyede kendisi
+## düşürür; hâlâ bağlı görünen, donmuştur.
+func is_frozen(_peer: MultiplayerPeer, _peer_id: int) -> bool:
+	return true
+
 func close() -> void:
 	_link.leave_lobby()

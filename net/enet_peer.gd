@@ -20,6 +20,7 @@ var _socket: ENetConnection
 var _watch: EnetWatch  # oyun donunca _socket'e o bakar; ENet'e dokunan her iş onun kilidiyle sarılır
 var _peers: Dictionary[int, ENetPacketPeer] = {}
 var _packets: Array[Array] = []  # [gönderen, kanal, kip, veri]
+var _signs: Dictionary[int, int] = {}  # donduğunu bildirenin son bildirdiği an, ms
 var _status := CONNECTION_DISCONNECTED
 var _my_id := NO_ID
 var _target := 0
@@ -82,6 +83,10 @@ func admit(id: int) -> void:
 		# Gönderdiğimiz az ve sabit olduğu için kısmanın yararı yok: yavaşlama 0.
 		peer.throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0)
 	_watch.unlock()
+
+## Oyunu donmuş ama çökmemiş: donmuş hâliyle az önce haber verdi.
+func is_frozen(id: int) -> bool:
+	return _signs.has(id) and Time.get_ticks_msec() - _signs[id] < NetConfig.SILENCE_LIMIT * 1000.0
 
 ## Gecikme (ms) ve kayıp (0-1); bağlı değilse boş.
 func quality(id: int) -> Array:
@@ -165,12 +170,16 @@ func _on_disconnect(peer: ENetPacketPeer) -> void:
 ## Çıkanın sırada bekleyen paketi oyuna ulaşmaz, yalnızca motora hata yazdırır.
 func _forget(id: int) -> void:
 	_peers.erase(id)
+	_signs.erase(id)
 	_packets = _packets.filter(func(packet: Array) -> bool: return packet[0] != id)
 
 func _on_receive(peer: ENetPacketPeer, channel: int, flags: int, data: PackedByteArray) -> void:
 	var id: int = peer.get_meta(ID_KEY, NO_ID)
-	# Boş paket MultiplayerPeerExtension'da hata sayılır ve arkasındakileri bekletir.
-	if _peers.get(id) != peer or data.is_empty():
+	if _peers.get(id) != peer:
+		return
+	# Oyuna verilmez: boş paket MultiplayerPeerExtension'da hata sayılır ve arkasındakileri bekletir.
+	if data.is_empty():
+		_signs[id] = Time.get_ticks_msec()
 		return
 	var mode := TRANSFER_MODE_UNRELIABLE_ORDERED
 	if flags & ENetPacketPeer.FLAG_RELIABLE:
@@ -242,6 +251,7 @@ func _close() -> void:
 	_watch = null
 	_peers.clear()
 	_packets.clear()
+	_signs.clear()
 	_status = CONNECTION_DISCONNECTED
 	_my_id = NO_ID
 

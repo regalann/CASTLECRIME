@@ -19,6 +19,10 @@ func create_client(_address: String) -> MultiplayerPeer:
 func configure_peer(_peer: MultiplayerPeer, _peer_id: int) -> void:
 	pass
 
+## Susan oyuncunun oyunu donmuş ama bağlantısı ayakta mı?
+func is_frozen(_peer: MultiplayerPeer, _peer_id: int) -> bool:
+	return false
+
 ## Bağlantının gecikmesi ve kaybı, günlük için. Bilinmiyorsa boş.
 func quality(_peer: MultiplayerPeer, _peer_id: int) -> String:
 	return ""

@@ -15,6 +15,9 @@ const JOIN_TIMEOUT := 30.0
 # günün şatosu 13 sn sürdü. Kapıda cevap vermiş host (son cevabından başlayarak), odaya yeni giren ve yeni şatoya yeni
 # geçen bu kadar beklenir.
 const FIRST_RUN_LIMIT := 60.0
+# sn, donduğunu bildiren (EnetWatch) bu kadar beklenir. Çöken bildiremez, onu yukarıdakiler ve SILENCE_LIMIT düşürür;
+# bu yalnızca hiç açılmayan oyunun sınırıdır. İlk çizim oyun güzelleştikçe uzuyor: 29 Aralık'ta 38, 31'inde 56 sn.
+const FROZEN_LIMIT := 180.0
 # sn, girerken host'tan bu kadar haber gelmezse bağlantı baştan kurulur. Host cevap verdikten sonraki her denemede ve
 # kabul haberinden sonra iki katına çıkar: yoksa donan bilgisayarda her deneme yarıda kesilir ve kimse giremez.
 const JOIN_RETRY := 3.0
