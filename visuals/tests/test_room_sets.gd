@@ -53,8 +53,12 @@ func test_lines_hang_clear_of_everything() -> void:
 			for i in 11:
 				var at := cord.from.lerp(cord.to, 0.05 + i * 0.09)
 				equal(what + ": ip odadan çıkıyor", layout.room_at(at - Vector3.UP * 2.0), cord.room.id)
-			var mesh := RoomLineMesh.build(RoomSets.line_of(cord.room, theme), [cord], theme)
-			var box := mesh.get_aabb()
+			var box := AABB(cord.from, cord.to - cord.from)
+			var things := RoomLineMesh.lay(RoomSets.line_of(cord.room, theme), [cord])
+			for thing in things:
+				var own := RoomLineMesh.build(thing).get_aabb()
+				for spot: Transform3D in things[thing]:
+					box = box.merge(spot * own)
 			check(what + ": ipteki alçakta: %.2f" % (box.position.y - cord.room.floor_y()), box.position.y - cord.room.floor_y() > Tuning.HEIGHT_BASE + 0.4)
 			check(what + ": ip kirişe giriyor", box.end.y < cord.room.floor_y() + LevelLayout.CEILING - CeilingHangings.BEAM)
 			for piece in layout.pieces:
@@ -115,15 +119,28 @@ func test_busy_ceilings_hold_nothing_else() -> void:
 				check("%d. şato, %s: ipin arasında sarkan var" % [day, room.id], not RoomSets.has_busy_ceiling(room, theme))
 				equal("%d. şato, %s: yanlış sarkan" % [day, room.id], RoomSets.hanging_of(room, theme), kind)
 
+func test_litter_stays_out_of_the_heaps() -> void:
+	var tried := 0
+	for day: int in _days():
+		var heaps := RoomHeaps.places(_layout(day), CastleThemes.for_day(day))
+		for own: Array in heaps.values():
+			for heap: Transform3D in own:
+				tried += 1
+				check("%d. şatoda yığının ortası boş sayılıyor" % day, FloorLitter.in_heap(heaps, heap.origin))
+				check("%d. şatoda yığından uzağı dolu sayılıyor" % day, not FloorLitter.in_heap(heaps, heap * Vector3(0, 0, 5.0) + Vector3.UP * 2.0))
+	check("hiç yığın yok", tried > 5)
+
 ## Sarkanlar tek gölgelendiriciyi paylaşır; resmi verilmeyen bembeyaz kalır.
 func test_everything_hanging_keeps_its_colors() -> void:
 	for day: int in _days():
 		var layout := _layout(day)
-		for part: Node3D in [CeilingHangings.new(), Centerpieces.new()]:
+		for part: Node3D in [CeilingHangings.new(), Centerpieces.new(), RoomLines.new()]:
 			add_child(part)
 			part.call(&"setup", layout, CastleThemes.for_day(day))
 			for many: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):
 				var paint := many.material_override as ShaderMaterial
+				if paint == null:
+					continue     # kımıldamayan ip kendi boyasındadır
 				check("%d. şatoda sarkanın rengi yok" % day, paint.get_shader_parameter(&"atlas") is Texture2D)
 				check("%d. şatoda sarkanın resimde yeri yok" % day, many.multimesh.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV != 0)
 			part.free()
@@ -137,10 +154,12 @@ func test_room_sets_stay_light() -> void:
 			add_child(part)
 			part.call(&"setup", layout, CastleThemes.for_day(day))
 			for one in part.get_children():
-				var many := one as MultiMeshInstance3D
-				var mesh := many.multimesh.mesh if many else (one as MeshInstance3D).mesh
-				var triangles := mesh.get_faces().size() / 3 * (many.multimesh.instance_count if many else 1)
-				check("%d. şatoda bir odanın süsü ağır: %d üçgen" % [day, triangles], triangles < 24000)
+				var own := [one] if one is GeometryInstance3D else one.get_children()
+				var triangles := 0
+				for many: MultiMeshInstance3D in own:
+					triangles += many.multimesh.mesh.get_faces().size() / 3 * many.multimesh.instance_count
+				check("%d. şatoda bir odanın süsü ağır: %d üçgen" % [day, triangles], triangles < (24000 if one is GeometryInstance3D else 45000))
+				check("%d. şatoda bir odanın ipi %d ayrı çizim" % [day, own.size()], own.size() <= RoomLineMesh.THINGS[RoomSets.Line.GARMENTS].size() + 2)
 				calls += 1
 			part.free()
 		check("%d. şatoda oda süsleri %d ayrı çizim" % [day, calls], calls <= 32)
