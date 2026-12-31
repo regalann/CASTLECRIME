@@ -73,6 +73,8 @@ enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS
 @export var rug := Color.TRANSPARENT
 ## Koltukların ve yatak örtülerinin rengi; saydamsa halınınki.
 @export var fabric := Color.TRANSPARENT
+## Yalnız bu şatonun duvarlarına asılan küçük süsler (`assets/decor/trinket_<ad>.glb`), sırayla.
+@export var trinkets: Array[StringName] = []
 
 @export_group("Avlu")
 @export var bloom := Bloom.DAISY

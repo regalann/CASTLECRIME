@@ -215,7 +215,7 @@ func _furnish(castle: Level) -> void:
 	riches.lights = lights
 	var storm := FarLightning.new()
 	storm.air = air
-	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), RoomLines.new(), RoomHeaps.new(), Centerpieces.new(), CellDoodles.new(), WantedPosters.new(), WallPegs.new(), WindowCurtains.new(), TableRunners.new(), MouseHouse.new(), YardMeadow.new(), YardWalls.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
+	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), RoomLines.new(), RoomHeaps.new(), Centerpieces.new(), CellDoodles.new(), WantedPosters.new(), WallPegs.new(), WallTrinkets.new(), WindowCurtains.new(), TableRunners.new(), MouseHouse.new(), YardMeadow.new(), YardWalls.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
 	for water in zones.waters:
 		var marks := TideMarks.new()
 		_dressing.add_child(marks)
