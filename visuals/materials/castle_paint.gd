@@ -13,6 +13,8 @@ const CEILING_LAYER := 1 << 9
 ## Bütün şatoyu kaplayan tek parça örneklerin (kuleler, çatı örtüsü, kirişler) çizim katmanı. Alevlerin gölgesi bu
 ## katmanı saymaz: sayarsa her meşale her karede şatonun bütün kulelerini gölge haritasına yeniden çizer.
 const OUTER_LAYER := 1 << 10
+## Yaprakları rüzgârda salınan modeller.
+const LEAFY: Array[String] = ["tree", "hedge"]
 ## Bunlar kendi parlaklığını korur.
 const KEEP: Array[String] = ["metal", "glow", "gem"]
 
@@ -73,6 +75,7 @@ static func upholster(castle: Node, theme: CastleTheme) -> void:
 ## Boyanan yüzey sayısını döndürür.
 static func apply(castle: Node, theme: CastleTheme) -> int:
 	var paints: Dictionary[Texture2D, ShaderMaterial] = {}
+	var leaves: ShaderMaterial
 	var count := 0
 	for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
 		if mesh.mesh == null or not mesh.mesh.resource_path.begins_with(FOLDER):
@@ -87,6 +90,12 @@ static func apply(castle: Node, theme: CastleTheme) -> int:
 				continue
 			if not paints.has(own.albedo_texture):
 				paints[own.albedo_texture] = material(theme, own.albedo_texture)
-			mesh.set_surface_override_material(surface, paints[own.albedo_texture])
+			if LEAFY.any(mesh.mesh.resource_path.get_file().begins_with):
+				if leaves == null:
+					leaves = paints[own.albedo_texture].duplicate()
+					leaves.shader = preload("castle_leaves.gdshader")
+				mesh.set_surface_override_material(surface, leaves)
+			else:
+				mesh.set_surface_override_material(surface, paints[own.albedo_texture])
 			count += 1
 	return count

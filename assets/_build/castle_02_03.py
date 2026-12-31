@@ -1,5 +1,4 @@
 """Kaz Malikânesi ve Saat Kulesi: düzenekler ve süsler."""
-import random
 from math import cos, pi, sin
 
 from castle_kit import HALF, HIGH, disc, gear_shape
@@ -62,62 +61,6 @@ def goose_coop():
         door.add(box((1.04, 0.04, 0.09), (0, -d - 0.14, z), 0.01), "wood_dark")
     door.add(ring(0.07, 0.016, (0, -d - 0.17, 0.90), 10, (HALF, 0, 0)), "iron", "metal")
     return [p, door] + finish([coop_latch()], floor=False, reach=0.12)
-
-
-def fence():
-    """2 m'lik çiftlik çiti."""
-    p = Part("fence")
-    for x in (-0.93, 0.0):
-        p.add(box((0.12, 0.12, 1.02), (x, 0.0, 0.51), 0.02), "wood")
-        p.add(lathe([(0.085, 0), (0, 0.09)], 4, (x, 0, 1.01), turn=0.5), "wood_dark")
-    for z, tilt in ((0.38, 0.012), (0.76, -0.015)):
-        p.add(box((2.0, 0.05, 0.13), (0, -0.07, z), 0.012, (0, tilt, 0)), "wood_light")
-    return [p]
-
-
-def hay_bale():
-    p = Part("hay_bale")
-    p.add(box((1.1, 0.62, 0.55), (0, 0, 0.275), 0.025), "yellow", shade=(-0.35, 0.7))
-    for x in (-0.30, 0.30):
-        p.add(box((0.045, 0.645, 0.575), (x, 0, 0.275), 0.02), "leather")
-    rng = random.Random(3)
-    for _ in range(16):
-        x, y = rng.uniform(-0.5, 0.5), rng.choice((-0.32, 0.32))
-        p.add(box((0.012, 0.012, rng.uniform(0.12, 0.2)), (x, y, rng.uniform(0.08, 0.5)), 0, (rng.uniform(-0.6, 0.6), rng.uniform(-1.4, 1.4), 0)), "gold", flat=True)
-    return [p]
-
-
-def scarecrow():
-    """Şato sahibine benzeyen korkuluk: uzaktan bakınca yürek hoplatır."""
-    p = Part("scarecrow")
-    p.add(cylinder(0.04, 1.55, (0, 0, 0), 7), "wood_dark")
-    p.add(cylinder(0.03, 1.5, (-0.75, 0, 1.34), 7, (0, HALF, 0)), "wood_dark")
-    p.add(lathe([(0.36, 0.55), (0.30, 0.80), (0.24, 1.10), (0.22, 1.32), (0.10, 1.44)], 10, squash=(1, 0.7)), "white", shade=(-0.2, 1.4))
-    p.add(ring(0.355, 0.02, (0, 0, 0.56), 10, squash=(1, 0.7)), "blue")
-    for s in (1, -1):
-        p.add(tube([(s * 0.15, 0, 1.34), (s * 0.62, 0, 1.34)], [0.095, 0.12], 8), "white", shade=(1.1, 1.45))
-        for k in range(4):
-            p.add(box((0.17, 0.014, 0.014), (s * 0.70, (k - 1.5) * 0.03, 1.34 + (k % 2) * 0.03), 0, (0, s * 0.15 * (k - 1.5), s * 0.2 * (k - 1.5))), "yellow", flat=True)
-        p.add(box((0.055, 0.02, 0.055), (s * 0.085, -0.205, 1.69), 0.01, (0, 0.78, 0)), "black", flat=True)
-        p.add(tube([(0, -0.225, 1.56), (s * 0.09, -0.225, 1.55), (s * 0.17, -0.19, 1.60)], [0.03, 0.03, 0.008], 6), "yellow")
-    p.add(ball((0.20, 0.20, 0.22), (0, 0, 1.64), 10, 6), "cream")
-    p.add(ring(0.12, 0.022, (0, 0, 1.45), 8), "leather")
-    p.add(lathe([(0.03, 0), (0, 0.16)], 7, (0, -0.19, 1.62), (HALF, 0, 0)), "orange")
-    p.add(tube([(0, 0, 1.76), (0, 0.01, 1.90), (0.06, 0.03, 2.0), (0.18, 0.05, 1.98), (0.25, 0.06, 1.86)], [0.20, 0.16, 0.11, 0.06, 0.025], 9), "blue")
-    p.add(ball(0.05, (0.26, 0.06, 1.82), 8, 5), "white")
-    p.add(box((0.13, 0.02, 0.13), (0.14, -0.175, 0.92), 0.008, (0.15, 0.2, 0)), "red")  # yama
-    return [p]
-
-
-def trough():
-    p = Part("trough")
-    w = 0.75
-    for s in (1, -1):
-        p.add(box((2 * w, 0.06, 0.36), (0, s * 0.23, 0.30), 0.012, (s * -0.22, 0, 0)), "wood")
-        p.add(box((0.07, 0.54, 0.42), (s * w, 0, 0.27), 0.015), "wood_dark")
-    p.add(box((2 * w, 0.34, 0.06), (0, 0, 0.13), 0.01), "wood_dark")
-    p.add(box((2 * w - 0.08, 0.44, 0.01), (0, 0, 0.38), 0), "blue", "gem", flat=True)
-    return [p]
 
 
 def floor_creaky():
@@ -219,7 +162,6 @@ CATALOG = {
         "goose_coop": goose_coop, "floor_creaky": floor_creaky,
     },
     "decor": {
-        "fence": fence, "hay_bale": hay_bale, "scarecrow": scarecrow, "trough": trough,
         "clock_face_large": clock_face_large, "pendulum_great": pendulum_great, "clockwork_box": clockwork_box,
         "gear_large": lambda: gear("gear_large", 24, 1.0, 0.12, 0.18, "gold_dark", 6),
         "gear_medium": lambda: gear("gear_medium", 15, 0.60, 0.12, 0.18, "steel", 5),

@@ -669,6 +669,7 @@ func test_own_hands_are_seen_shoving() -> void:
 			var seen := camera.global_transform.affine_inverse() * _bone(view, bone)
 			var down := rad_to_deg(atan2(-seen.y, -seen.z))
 			check("%.2f m: el gözün %.0f derece altında" % [height, down], seen.z < 0.0 and down < 45.0)
+			check("%.2f m: el gözün dibinde, %.2f m" % [height, -seen.z], -seen.z > 0.35 * view.girth)
 		_animate(view, 1.0)
 		body.free()
 

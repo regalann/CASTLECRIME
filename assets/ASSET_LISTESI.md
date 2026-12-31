@@ -1,6 +1,6 @@
 # Asset listesi
 
-379 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+383 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -264,7 +264,7 @@
 | `floor_wood_large_dark` |  | 4,00 x 0,15 x 4,00 | 272 | 1 |  |
 | `floor_wood_small` |  | 2,00 x 0,15 x 2,00 | 78 | 1 |  |
 | `floor_wood_small_dark` |  | 2,00 x 0,15 x 2,00 | 78 | 1 |  |
-| `hedge` | Budanmış çit | 2,00 x 1,20 x 0,59 | 176 | 1 |  |
+| `hedge` | Budanmış çit | 2,00 x 1,20 x 0,59 | 7204 | 1 |  |
 | `pillar` |  | 1,50 x 4,00 x 1,50 | 136 | 3 |  |
 | `pillar_decorated` |  | 2,23 x 4,00 x 1,71 | 761 | 3 |  |
 | `rubble_half` |  | 4,00 x 3,50 x 3,00 | 390 | 4 |  |
@@ -273,7 +273,9 @@
 | `stairs_4m` | Merdiven, 4 m yükselir | 3,00 x 4,00 x 6,03 | 480 | 1 |  |
 | `stairs_rail_2m` | Korkuluk, 2 m | 0,14 x 2,88 x 2,97 | 200 | 1 |  |
 | `stairs_rail_4m` | Korkuluk, 4 m | 0,14 x 4,88 x 5,97 | 332 | 1 |  |
-| `tree` | Ağaç | 3,26 x 4,42 x 2,88 | 468 | 1 |  |
+| `tree` | Ağaç, kovuklu | 3,26 x 4,42 x 2,88 | 9478 | 1 |  |
+| `tree_b` | Ağacın kuş evli eşi | 3,26 x 4,42 x 2,88 | 9488 | 1 |  |
+| `tree_far` | Uzaktan görünen ağaç (orman, yol kenarı) | 3,26 x 4,42 x 2,88 | 718 |  |  |
 | `wall` |  | 4,00 x 4,00 x 1,00 | 494 | 3 |  |
 | `wall_arched` |  | 4,00 x 4,00 x 1,00 | 724 | 7 |  |
 | `wall_archedwindow_gated` |  | 4,00 x 4,00 x 1,00 | 732 | 3 |  |
@@ -308,7 +310,7 @@
 | `wall_window_closed_scaffold` |  | 4,00 x 4,00 x 1,00 | 736 | 3 |  |
 | `wall_window_open` |  | 4,00 x 4,00 x 1,00 | 604 | 6 |  |
 | `wall_window_open_scaffold` |  | 4,00 x 4,00 x 1,00 | 676 | 6 |  |
-| `well` | Kuyu | 2,36 x 2,79 x 1,80 | 1536 | 4 |  |
+| `well` | Kuyu | 2,36 x 2,79 x 1,80 | 11134 | 4 |  |
 
 ## Kaçış arabası (`vehicles/`)
 
@@ -361,14 +363,16 @@
 | `clockwork_box` | Dişli tezgâhı | 1,60 x 1,70 x 0,90 | 2754 | 1 | `cog_1`, `cog_2`, `cog_3` |
 | `dragon_arch` | Ejder başlı kemer | 3,86 x 4,42 x 1,09 | 1092 | 3 |  |
 | `easel` | Şövale | 0,88 x 1,86 x 0,81 | 468 | 1 |  |
-| `fence` | Çiftlik çiti, 2 m | 2,00 x 1,10 x 0,15 | 188 | 1 |  |
+| `fence` | Çiftlik çiti, 2 m | 2,00 x 1,06 x 0,17 | 2320 | 1 |  |
+| `fence_b` | Çitin kırığı iple sarılı eşi | 2,00 x 1,06 x 0,17 | 3434 | 1 |  |
+| `fence_c` | Çitin salyangozlu eşi | 2,00 x 1,12 x 0,17 | 2896 | 1 |  |
 | `floor_ice_large` | Buz zemin | 4,00 x 0,18 x 4,00 | 504 | 1 |  |
 | `gear_large` | Büyük dişli | 2,24 x 2,24 x 0,31 | 1200 |  |  |
 | `gear_medium` | Orta dişli | 1,44 x 1,43 x 0,31 | 868 |  |  |
 | `gear_small` | Küçük dişli | 0,92 x 0,91 x 0,31 | 632 |  |  |
 | `gold_pile_large` | Altın yığını, büyük | 3,97 x 1,23 x 4,00 | 7388 | 1 |  |
 | `gold_pile_small` | Altın yığını, küçük | 1,46 x 0,50 x 1,54 | 2102 | 1 |  |
-| `hay_bale` | Saman balyası | 1,10 x 0,57 x 0,74 | 324 | 1 |  |
+| `hay_bale` | Saman balyası | 1,10 x 0,57 x 0,74 | 7084 | 1 |  |
 | `height_ruler` | Zürafalı boy cetveli | 0,47 x 3,01 x 0,29 | 2144 | 1 |  |
 | `icicles` | Buz sarkıtları, 2 m | 2,00 x 0,93 x 0,25 | 330 |  |  |
 | `mirror_carved` | Meşe oymalı boy aynası | 1,54 x 2,71 x 0,31 | 9338 |  | `mirror_glass` |
@@ -379,7 +383,7 @@
 | `pendulum_great` | Büyük sarkaç | 1,03 x 3,47 x 0,40 | 856 |  |  |
 | `rocking_horse` | Sallanan at | 0,51 x 1,50 x 1,60 | 1070 | 2 |  |
 | `rowboat` | Kayık | 1,30 x 0,78 x 3,02 | 396 | 1 |  |
-| `scarecrow` | Şato sahibine benzeyen korkuluk | 1,57 x 2,10 x 0,60 | 970 | 1 |  |
+| `scarecrow` | Şato sahibine benzeyen korkuluk | 1,57 x 2,10 x 0,60 | 8704 | 1 |  |
 | `ship_wheel` | Gemi dümeni | 1,24 x 1,24 x 0,21 | 1016 |  | `wheel` |
 | `snow_pile` | Kar yığını | 2,26 x 0,42 x 1,46 | 282 | 1 |  |
 | `snowman` | Kardan adam | 1,48 x 1,89 x 0,95 | 1444 | 2 |  |
@@ -389,7 +393,7 @@
 | `toy_block_heart` | Oyuncak küp, kalp | 0,63 x 0,60 x 0,63 | 252 | 1 |  |
 | `toy_block_star` | Oyuncak küp, yıldız | 0,63 x 0,60 x 0,63 | 284 | 1 |  |
 | `toy_train` | Oyuncak tren | 0,58 x 0,88 x 2,75 | 2724 | 3 |  |
-| `trough` | Yalak | 1,57 x 0,42 x 0,59 | 232 | 1 |  |
+| `trough` | Yalak | 1,57 x 0,49 x 0,59 | 2322 | 1 |  |
 
 ## Hırsızların üssü (`hideout/`)
 

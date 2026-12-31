@@ -3,7 +3,7 @@ extends Node3D
 ## Şatonun dışı: duvarların üstünden ve pencerelerden görünen orman ya da deniz. Çarpışması yoktur.
 
 const REACH := 70.0        # m, zeminin şatodan taştığı uzaklık
-const TREE := preload("res://assets/structure/tree.glb")
+const TREE := preload("res://assets/structure/tree_far.glb")
 const TREES := 130
 const NEAR := 5.0          # m, duvara en yakın ağaç
 const FAR := 34.0
