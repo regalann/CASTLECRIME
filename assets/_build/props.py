@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 import glb_tools as glb
-from shapes import Part, ball, bmesh, box, cylinder, lathe, ring, slab, tube
+from shapes import Part, ball, bmesh, box, cylinder, lathe, tube
 
 ASSETS = Path(__file__).resolve().parent.parent
 
@@ -169,16 +169,6 @@ def dungeon_cell_door():
 
 # --- Etkileşim ---
 
-def loot_sack():
-    p = Part("loot_sack")
-    p.add(lathe([(0.14, 0), (0.22, 0.05), (0.25, 0.18), (0.21, 0.33), (0.10, 0.42), (0.06, 0.45), (0.11, 0.53), (0.08, 0.52), (0, 0.46)], 10), "cream")
-    p.add(ring(0.07, 0.016, (0, 0, 0.45), 10), "wood_dark")
-    p.add(slab([(0.045, 0.085), (0.02, 0.1), (-0.03, 0.1), (-0.05, 0.075), (-0.05, 0.045), (0.02, 0.015), (0.02, -0.01), (-0.045, -0.01), (-0.05, -0.035), (-0.03, -0.055),
-                (0.03, -0.055), (0.05, -0.03), (0.05, 0.01), (-0.02, 0.045), (-0.02, 0.07), (0.045, 0.06)], 0.02, (0, -0.243, 0.18)), "green_dark")
-    p.add(box((0.014, 0.02, 0.20), (0, -0.243, 0.20), 0), "green_dark")
-    return [p]
-
-
 CATALOG = {
     "structure": {
         "dungeon_cell_door": dungeon_cell_door, "wall_crawl": wall_crawl, "wall_gap": wall_gap,
@@ -188,5 +178,4 @@ CATALOG = {
         "stairs_rail_2m": lambda: stairs_rail("stairs_rail_2m", 10),
         "stairs_rail_4m": lambda: stairs_rail("stairs_rail_4m", 20),
     },
-    "props": {"loot_sack": loot_sack},
 }

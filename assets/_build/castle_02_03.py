@@ -1,11 +1,10 @@
-"""Kaz Malikânesi ve Saat Kulesi: düzenekler ve süsler."""
-from math import cos, pi, sin
+"""Kaz Malikânesi ve Saat Kulesi: kümes ve gıcırdayan zemin."""
+from math import cos, sin
 
-from castle_kit import HALF, HIGH, disc, gear_shape
+from castle_kit import HALF, HIGH, disc
 from contraptions import coop_latch, creaky_planks
 from gilding import finish
-from props import _v
-from shapes import Part, ball, box, cylinder, lathe, ring, slab, tube
+from shapes import Part, ball, box, cylinder, ring, slab
 
 
 # --- 2. şato: Kaz Malikânesi ---
@@ -72,99 +71,8 @@ def floor_creaky():
     return [p] + finish(creaky_planks(), floor=False, reach=0.10)
 
 
-# --- 3. şato: Saat Kulesi ---
-
-def clock_face_large():
-    """3 m çapında kule saati; arkası duvara dayanır, başlangıç noktası ortasıdır."""
-    p = Part("clock_face_large")
-    p.add(disc(1.50, 0.14, (0, 0, 0), 32, 0.03), "bronze", "metal")
-    p.add(disc(1.32, 0.05, (0, -0.12, 0), 32), "cream", flat=True)
-    p.add(ring(1.34, 0.055, (0, -0.16, 0), 32, (HALF, 0, 0)), "gold", "metal")
-    p.add(ring(0.72, 0.025, (0, -0.17, 0), 24, (HALF, 0, 0)), "gold_dark", "metal")
-    for i in range(12):
-        a = pi * i / 6
-        big = i % 3 == 0
-        p.add(box((0.13 if big else 0.07, 0.05, 0.36 if big else 0.22), (sin(a) * 1.06, -0.185, cos(a) * 1.06), 0.01, (0, a, 0)), "black" if big else "charcoal")
-    for i in range(6):
-        a = pi * i / 3
-        p.add(slab([(-0.04, 0.08), (0.04, 0.08), (0.12, 0.42), (0, 0.66), (-0.12, 0.42)], 0.03, (0, -0.175, 0), (0, a, 0)), "teal" if i % 2 else "blue_dark")
-    hour = Part("hour_hand", (0, -0.24, 0))
-    hour.add(slab([(-0.05, -0.20), (0.05, -0.20), (0.05, 0.44), (0.14, 0.50), (0, 0.80), (-0.14, 0.50), (-0.05, 0.44)], 0.04, (0, -0.24, 0)), "black", "metal")
-    minute = Part("minute_hand", (0, -0.29, 0))
-    minute.add(slab([(-0.035, -0.28), (0.035, -0.28), (0.035, 0.90), (0.09, 0.94), (0, 1.20), (-0.09, 0.94), (-0.035, 0.90)], 0.04, (0, -0.29, 0)), "black", "metal")
-    minute.add(ball((0.10, 0.06, 0.10), (0, -0.32, 0), 10, 6), "gold", "metal")
-    return [p, hour, minute]
-
-
-def gear(name, teeth, radius, tooth, thick, color, spokes):
-    """Yüzü -Y'ye bakar, ortasından döner. Aynı diş boyundaki dişliler birbirine geçer."""
-    p = Part(name, smooth=30)
-    outer = gear_shape(teeth, radius, tooth)
-    n = len(outer)
-    inner_r = radius * 0.74
-    verts, faces = [], []
-    for y in (-thick / 2, thick / 2):
-        for x, z in outer:
-            verts.append(_v(x, y, z))
-        for x, z in outer:
-            k = inner_r / (x * x + z * z) ** 0.5
-            verts.append(_v(x * k, y, z * k))
-    for i in range(n):
-        j = (i + 1) % n
-        faces += [[i, j, n + j, n + i], [2 * n + i, 3 * n + i, 3 * n + j, 2 * n + j], [i, 2 * n + i, 2 * n + j, j], [n + i, n + j, 3 * n + j, 3 * n + i]]
-    p.add((verts, faces), color, "metal")
-    for i in range(spokes):
-        a = 2 * pi * i / spokes
-        p.add(box((radius * 0.16, thick * 0.66, inner_r * 0.92), (sin(a) * inner_r * 0.52, 0, cos(a) * inner_r * 0.52), 0.01, (0, a, 0), 0.8), color, "metal")
-    p.add(cylinder(radius * 0.24, thick * 1.35, (0, thick * 0.675, 0), 14, (HALF, 0, 0), 0.015), "iron", "metal")
-    p.add(cylinder(radius * 0.10, thick * 1.7, (0, thick * 0.85, 0), 8, (HALF, 0, 0), 0.01), "gold", "metal")
-    return [p]
-
-
-def pendulum_great():
-    """3,4 m'lik kule sarkacı; başlangıç noktası tavandaki aksıdır."""
-    p = Part("pendulum_great")
-    p.add(cylinder(0.07, 0.40, (0, 0.20, 0), 10, (HALF, 0, 0)), "iron", "metal")
-    p.add(box((0.10, 0.05, 2.75), (0, 0, -1.40), 0.012), "wood_dark")
-    for z in (-0.45, -1.2, -1.95):
-        p.add(box((0.14, 0.07, 0.05), (0, 0, z), 0.01), "gold", "metal")
-    p.add(cylinder(0.52, 0.16, (0, 0.08, -2.88), 24, (HALF, 0, 0), 0.05), "gold", "metal")
-    p.add(cylinder(0.36, 0.20, (0, 0.10, -2.88), 20, (HALF, 0, 0), 0.02), "bronze", "metal")
-    for s in (1, -1):  # ayın gülen yüzü
-        p.add(ball((0.035, 0.02, 0.055), (s * 0.12, -0.105, -2.80), 8, 5), "black", flat=True)
-        p.add(ball((0.05, 0.02, 0.035), (s * 0.21, -0.10, -2.92), 8, 5), "red", flat=True)
-    p.add(tube([(-0.13, -0.108, -2.96), (-0.06, -0.112, -3.02), (0.06, -0.112, -3.02), (0.13, -0.108, -2.96)], [0.008, 0.018, 0.018, 0.008], 6), "black", flat=True)
-    return [p]
-
-
-def clockwork_box():
-    """Dişli dolu tezgâh: Saat Kulesi'nin köşe süsü ve saklanma siperi."""
-    p = Part("clockwork_box")
-    p.add(box((1.5, 0.8, 0.12), (0, 0, 0.06), 0.02), "iron", "metal")
-    for s in (1, -1):
-        for t in (1, -1):
-            p.add(box((0.10, 0.10, 1.25), (s * 0.68, t * 0.33, 0.72), 0.015), "bronze", "metal")
-    p.add(box((1.6, 0.9, 0.10), (0, 0, 1.38), 0.02), "wood_dark")
-    p.add(box((1.4, 0.04, 1.2), (0, 0.34, 0.72), 0.01), "wood_dark")
-    p.add(lathe([(0.16, 1.43), (0.13, 1.47), (0.13, 1.62), (0, 1.70)], 12, (0.45, 0, 0)), "gold", "metal")
-    p.add(cylinder(0.05, 0.22, (-0.4, 0.02, 1.43), 8), "red")
-    parts = [p]
-    for i, (x, z, teeth, r, color) in enumerate(((-0.28, 0.82, 16, 0.32, "gold"), (0.253, 0.62, 10, 0.20, "bronze"), (0.33, 1.047, 11, 0.22, "steel")), 1):
-        g = gear(f"cog_{i}", teeth, r, 0.045, 0.10, color, 5)[0]
-        q = Part(f"cog_{i}", (x, -0.12 - 0.004 * (i == 2), z), smooth=30)  # ortadaki 4 mm önde: dişleri ötekilerin üstüne biner
-        q.verts, q.faces, q.uvs, q.kinds, q.weights, q.mats = g.verts, g.faces, g.uvs, g.kinds, g.weights, g.mats
-        parts.append(q)
-    return parts
-
-
 CATALOG = {
     "obstacles": {
         "goose_coop": goose_coop, "floor_creaky": floor_creaky,
-    },
-    "decor": {
-        "clock_face_large": clock_face_large, "pendulum_great": pendulum_great, "clockwork_box": clockwork_box,
-        "gear_large": lambda: gear("gear_large", 24, 1.0, 0.12, 0.18, "gold_dark", 6),
-        "gear_medium": lambda: gear("gear_medium", 15, 0.60, 0.12, 0.18, "steel", 5),
-        "gear_small": lambda: gear("gear_small", 9, 0.34, 0.12, 0.18, "bronze", 4),
     },
 }
