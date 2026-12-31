@@ -1,6 +1,6 @@
 # Asset listesi
 
-413 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+440 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -354,6 +354,10 @@
 |---|---|---|---|---|---|
 | `alembic` | Damıtma takımı | 0,70 x 0,50 x 0,30 | 2860 |  |  |
 | `anchor` | Çapa | 1,39 x 1,72 x 0,22 | 2060 | 2 |  |
+| `big_airship` |  | 3,23 x 1,05 x 0,61 | 7100 |  |  |
+| `big_dragon` |  | 4,86 x 0,78 x 4,02 | 7882 |  |  |
+| `big_planets` |  | 2,17 x 0,93 x 1,92 | 6556 |  |  |
+| `big_whale` |  | 4,97 x 1,00 x 1,29 | 6956 |  |  |
 | `candelabra_floor` | Ayaklı şamdan | 0,60 x 1,59 x 0,60 | 9644 | 1 | `flames` |
 | `cannon` | Top | 0,81 x 0,89 x 1,51 | 5976 | 2 |  |
 | `cannonballs` | Gülle yığını | 0,62 x 0,51 x 0,62 | 3544 | 1 |  |
@@ -387,8 +391,31 @@
 | `hang_stars` |  | 0,10 x 0,97 x 0,81 | 2460 |  |  |
 | `hang_wheat` |  | 0,42 x 0,87 x 0,45 | 2286 |  |  |
 | `hay_bale` | Saman balyası | 1,10 x 0,57 x 0,74 | 7084 | 1 |  |
+| `heap_coal` |  | 1,50 x 0,41 x 0,92 | 2956 |  |  |
+| `heap_grain` |  | 1,45 x 0,31 x 0,85 | 4052 |  |  |
+| `heap_sand` |  | 1,45 x 0,41 x 0,84 | 2156 |  |  |
+| `heap_shavings` |  | 1,45 x 0,34 x 0,84 | 3450 |  |  |
+| `heap_snow` |  | 1,45 x 0,33 x 0,84 | 1720 |  |  |
+| `heap_straw` |  | 1,48 x 0,32 x 0,85 | 3056 |  |  |
 | `height_ruler` | Zürafalı boy cetveli | 0,47 x 3,01 x 0,29 | 2856 | 1 |  |
 | `icicles` | Buz sarkıtları, 2 m | 2,00 x 0,93 x 0,25 | 1832 |  |  |
+| `litter_block` |  | 0,22 x 0,09 x 0,20 | 534 |  |  |
+| `litter_bone` |  | 0,25 x 0,04 x 0,09 | 582 |  |  |
+| `litter_coal` |  | 0,28 x 0,08 x 0,28 | 520 |  |  |
+| `litter_cog` |  | 0,32 x 0,04 x 0,18 | 784 |  |  |
+| `litter_eggshell` |  | 0,18 x 0,08 x 0,19 | 506 |  |  |
+| `litter_feather` |  | 0,32 x 0,04 x 0,08 | 352 |  |  |
+| `litter_fish_bone` |  | 0,38 x 0,04 x 0,12 | 642 |  |  |
+| `litter_leaf` |  | 0,29 x 0,04 x 0,24 | 696 |  |  |
+| `litter_page` |  | 0,27 x 0,07 x 0,27 | 584 |  |  |
+| `litter_shard` |  | 0,21 x 0,09 x 0,21 | 196 |  |  |
+| `litter_shaving` |  | 0,19 x 0,08 x 0,18 | 684 |  |  |
+| `litter_sock` |  | 0,17 x 0,04 x 0,29 | 958 |  |  |
+| `litter_splat` |  | 0,36 x 0,02 x 0,35 | 710 |  |  |
+| `litter_starfish` |  | 0,23 x 0,04 x 0,21 | 706 |  |  |
+| `litter_straw` |  | 0,27 x 0,04 x 0,23 | 636 |  |  |
+| `litter_sweet` |  | 0,21 x 0,07 x 0,22 | 1264 |  |  |
+| `litter_yarn` |  | 0,33 x 0,13 x 0,13 | 1102 |  |  |
 | `mirror_carved` | Meşe oymalı boy aynası | 1,54 x 2,71 x 0,31 | 9338 |  | `mirror_glass` |
 | `mirror_fun` | Lunapark aynası (8.) | 1,48 x 3,03 x 0,25 | 9892 |  | `mirror_glass` |
 | `mirror_gilded` | Altın yaldızlı boy aynası | 1,51 x 2,76 x 0,33 | 10320 |  | `mirror_glass` |

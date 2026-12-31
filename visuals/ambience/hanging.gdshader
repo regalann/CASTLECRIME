@@ -2,10 +2,12 @@ shader_type spatial;
 // Kirişten sarkan süs: esintide salınır, başı değen dev onu iter.
 render_mode world_vertex_coords, shadows_disabled;
 
+#include "../materials/dyed.gdshaderinc"
+
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D finish : filter_linear_mipmap, repeat_enable; // yeşil: pürüz, mavi: metal
-// Kodla çizilen büyük parçaların resmi yoktur, rengi köşelerindedir.
-uniform bool own_colors = false;
+// Kırmızısı ve moru şatonun renklerini giysin mi (zeplin)?
+uniform bool dyes = false;
 
 // Oyuncuların ayağının yeri (xyz) ve boyu (w).
 uniform vec4 players[5];
@@ -30,13 +32,8 @@ void vertex() {
 
 void fragment() {
 	vec4 shine = texture(finish, UV);
-	ALBEDO = texture(atlas, UV).rgb;
+	vec3 base = texture(atlas, UV).rgb;
+	ALBEDO = dyes ? dyed(base, UV.x) : base;
 	ROUGHNESS = shine.g;
 	METALLIC = shine.b;
-	if (own_colors) {
-		// Eski ekran kartlarının çizicisi rengi olduğu gibi ister.
-		ALBEDO = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
-		ROUGHNESS = 0.85;
-		METALLIC = 0.0;
-	}
 }
