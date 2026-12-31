@@ -7,7 +7,7 @@ Test: `tests/run.sh test_assets` (dosyalar), `tests/run.sh test_passages` (kim n
 ## Herkes için
 
 - 1 birim 1 metre, ölçek 1. Modelleri büyütüp küçültme; ölçü yanlışsa assetler masasına yaz.
-- Başlangıç noktası tabanın ortasıdır. Duvara asılanlarda (tablo, KayKit rafları, kandil) ve tavana asılan `chandelier`'da asıldığı yerdedir.
+- Başlangıç noktası tabanın ortasıdır. Duvara asılanlarda (tablo, raflar, kandil) ve tavana asılan `chandelier`'da asıldığı yerdedir.
 - **Modellerin önü +Z'dir.** Godot'da oyuncu -Z'ye baktığı için karakteri gövdenin altına koyarken `rotation.y = PI` ver.
 - Düğüm yolu hep aynıdır: `<ad>/<ad>`, hareketli parçalar onun altındadır. Örnek: `hide_wardrobe/wardrobe_door_left`.
 - Hareketli parçaların başlangıç noktası menteşesidir, açmak için döndürmek yeter:
@@ -134,7 +134,7 @@ python assets/_build/make_catalog.py
 
 İki parçanın yüzleri aynı düzleme gelmesin, arada en az 3 mm kalsın; yoksa iki renk ekranda kırpışır. `tests/test_flicker.gd` bütün modellerde bunu denetler.
 
-Betikler: `props.py` ortak eşyalar, `characters.py` insanlar, `creatures.py` hayalet, asker ve sandık, `cats.py` kediler, `birds.py` kuşlar, `dragon.py` ejderha, `mouse.py` fare, `pelt.py` hayvan derisi, `castle_*.py` şatoların düzenekleri ve süsleri, `hideaways.py` saklanma yerleri, `furnishings.py` her şatoda duran büyük mobilyalar ve eşleri, `shelf_friends.py` raflardaki küçük şeyler, `garden.py` ağaçlar, çalı ve kuyu, `farm.py` saman, çit, korkuluk ve yalak, `handy.py` elde taşınan eşyalar, `gallery.py` vitrinler, gong ve gözleri oynayan tablo, `van.py` kaçış minibüsü ile şoförünün kasketi, `loot.py`, `treasure.py` ve `hoard.py` ganimetler, `gilding.py` hepsinin işçiliği (altın kaplama, oyma, taş, boncuk, çıta), `entry_items.py` kapı açan eşyalar, `colliders.py` çarpışma. Üs: `hideout.py` duraklar, `mill.py` değirmen, `game_corner.py` dart ve kart masası, `trophies.py` hatıralar.
+Betikler: `props.py` ortak eşyalar, `characters.py` insanlar, `creatures.py` hayalet, asker ve sandık, `cats.py` kediler, `birds.py` kuşlar, `dragon.py` ejderha, `mouse.py` fare, `pelt.py` hayvan derisi, `castle_*.py` şatoların düzenekleri ve süsleri, `hideaways.py` saklanma yerleri, `furnishings.py` her şatoda duran büyük mobilyalar ve eşleri, `shelf_friends.py` raflardaki küçük şeyler, `joinery.py` masa, sandalye, çekmeceli dolap ve raf, `upholstery.py` koltuk ve yataklar (mavi yerleri şatonun kumaşı olur), `cellar.py` fıçı, kasa ve sandıklar, `garden.py` ağaçlar, çalı ve kuyu, `farm.py` saman, çit, korkuluk ve yalak, `handy.py` elde taşınan eşyalar, `gallery.py` vitrinler, gong ve gözleri oynayan tablo, `van.py` kaçış minibüsü ile şoförünün kasketi, `loot.py`, `treasure.py` ve `hoard.py` ganimetler, `gilding.py` hepsinin işçiliği (altın kaplama, oyma, taş, boncuk, çıta), `entry_items.py` kapı açan eşyalar, `colliders.py` çarpışma. Üs: `hideout.py` duraklar, `mill.py` değirmen, `game_corner.py` dart ve kart masası, `trophies.py` hatıralar.
 
 `treasure_art.py` ganimetin dokusunu (`textures/treasure.png`) boyar: altta altın, gümüş, taş ve kumaş tonları, üstte tablolar, küre, porselen, saat yüzü. Yanındaki `treasure_finish.png` parlaklığı, `treasure_glow.png` taşların ve alevin kendi ışığını taşır; böylece altını, sırı, kumaşı ve taşı olan bir model tek malzemedir ve tek seferde çizilir. Rengi değiştirmek için doku yeter, model yeniden üretilmez. Ganimetin ölçüsü `SIZE` tablosundadır, model her zaman tam o ölçüye getirilir: raflar ve çarpışma kutusu ona göredir, rastgele değiştirme.
 

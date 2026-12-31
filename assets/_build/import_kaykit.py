@@ -38,11 +38,7 @@ DUNGEON = [
         pillar pillar_decorated column barrier barrier_colum_half>barrier_column_half
         barrier_column barrier_corner barrier_half rubble_half rubble_large"""),
     ("furniture", FURNITURE, True, """
-        bed_floor bed_frame chair>chair_rustic stool>stool_rustic shelf_large shelf_small shelves
-        table_long table_long_broken table_long_tablecloth table_medium>table_rustic_medium
-        table_medium_tablecloth table_small>table_rustic_small barrel_large barrel_small
-        barrel_small_stack box_large box_small crates_stacked keg
-        trunk_large_A trunk_medium_A trunk_small_A chest"""),
+        bed_frame table_long_broken trunk_small_A chest"""),
     ("props", PROP, False, """
         banner_red banner_blue banner_patternA_red banner_patternA_blue banner_shield_red
         banner_shield_blue banner_thin_red banner_thin_blue banner_triple_red banner_triple_blue
@@ -54,9 +50,7 @@ DUNGEON = [
 ]
 BITS = [
     ("furniture", FURNITURE, True, """
-        armchair couch bed_double_A bed_double_B bed_single_A bed_single_B
-        cabinet_medium cabinet_small chair_A_wood chair_B_wood chair_A chair_stool
-        shelf_A_big shelf_A_small table_low table_medium table_medium_long table_small"""),
+        bed_single_B chair_B_wood chair_stool shelf_A_big shelf_A_small"""),
     ("furniture", FURNITURE, False, "rug_oval_A rug_rectangle_A rug_rectangle_stripes_A"),
     ("props", PROP, False, "pillow_A pillow_B"),
     ("props", 0.6, False, "book_set book_single"),
