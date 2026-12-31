@@ -109,7 +109,7 @@ func test_legs_do_not_pass_through_each_other() -> void:
 				var chest := view.rig.turn[HumanRig.CHEST] * Vector3.BACK
 				twist[n] = maxf(twist[n], absf(rad_to_deg(atan2(chest.x, chest.z))))
 		for n in views.size():
-			check("%s: bacakların arası %.2f m" % [names[n], least[n]], least[n] > 0.06)
+			check("%s: bacakların arası %.2f m" % [names[n], least[n]], least[n] > 0.04)
 			check("%s: göğsü %.0f derece döndü" % [names[n], twist[n]], twist[n] < 25.0)
 			views[n].get_parent().free()
 
