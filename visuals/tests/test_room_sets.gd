@@ -112,6 +112,20 @@ func test_busy_ceilings_hold_nothing_else() -> void:
 				check("%d. şato, %s: ipin arasında sarkan var" % [day, room.id], not RoomSets.has_busy_ceiling(room, theme))
 				equal("%d. şato, %s: yanlış sarkan" % [day, room.id], RoomSets.hanging_of(room, theme), kind)
 
+## Sarkanlar tek gölgelendiriciyi paylaşır: rengini ya resminden ya köşelerinden alır, ikisi de yoksa bembeyaz kalır.
+func test_everything_hanging_keeps_its_colors() -> void:
+	for day: int in _days():
+		var layout := _layout(day)
+		for part: Node3D in [CeilingHangings.new(), Centerpieces.new()]:
+			add_child(part)
+			part.call(&"setup", layout, CastleThemes.for_day(day))
+			for many: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):
+				var paint := many.material_override as ShaderMaterial
+				var colored: bool = many.multimesh.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR
+				equal("%d. şatoda sarkanın rengi köşelerinden mi" % day, paint.get_shader_parameter(&"own_colors") == true, colored)
+				check("%d. şatoda sarkanın rengi yok" % day, colored or paint.get_shader_parameter(&"atlas") is Texture2D)
+			part.free()
+
 func test_room_sets_stay_light() -> void:
 	for day: int in _days():
 		var layout := _layout(day)
