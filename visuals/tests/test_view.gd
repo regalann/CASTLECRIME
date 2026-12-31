@@ -228,7 +228,12 @@ func test_moon_counts_what_is_carried_out() -> void:
 	castle.add_child(other)
 	shelter.watch(other)
 	equal("avludaki eşya gölgesiz", (other.get_child(0) as MeshInstance3D).layers, 1)
-	other.free()   # silinen eşya bekçiyi düşürmez
+	# Oda dağılırken eşya önce ağaçtan çıkar, sonra silinir; ikisi de bekçiyi düşürmez.
+	castle.remove_child(other)
+	shelter._process(MoonShelter.LOOK)
+	castle.add_child(other)
+	shelter.watch(other)
+	other.free()
 	await get_tree().create_timer(MoonShelter.LOOK * 2.0).timeout
 	shelter.free()
 	castle.free()

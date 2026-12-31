@@ -71,7 +71,8 @@ func _process(delta: float) -> void:
 	_next_look = LOOK
 	for i in range(_loose.size() - 1, -1, -1):
 		var gone := not is_instance_valid(_loose[i])
-		if gone or _loose[i].global_position.distance_to(_spots[i]) > STRAY:
+		# Ağaçtan çıkan parçanın yeri sorulmaz; oynamış sayılır.
+		if gone or not _loose[i].is_inside_tree() or _loose[i].global_position.distance_to(_spots[i]) > STRAY:
 			if not gone:
 				_show_to_moon(_loose[i])
 			_loose.remove_at(i)
