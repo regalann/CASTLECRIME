@@ -9,20 +9,6 @@ from shapes import Part, ball, box, cylinder, lathe, ring, slab, tube
 
 # --- 4. şato: Portreler Köşkü ---
 
-def candelabra_floor():
-    """1,65 m'lik ayaklı şamdan. Alevler ayrı parçadır, gizlenirse söner."""
-    p, f = Part("candelabra_floor"), Part("flames")
-    p.add(lathe([(0.20, 0), (0.20, 0.03), (0.06, 0.09), (0.028, 0.18), (0.028, 0.70), (0.05, 0.74), (0.028, 0.78), (0.028, 1.30), (0.05, 1.34), (0, 1.36)], 10), "iron", "metal")
-    for i in range(5):
-        a = 2 * pi * i / 5
-        x, y = cos(a) * 0.27, sin(a) * 0.27
-        p.add(tube([(0, 0, 1.18), (x * 0.6, y * 0.6, 1.14), (x, y, 1.22), (x, y, 1.33)], 0.014, 5), "iron", "metal")
-        p.add(lathe([(0.02, 0), (0.05, 0.02), (0.045, 0.03)], 8, (x, y, 1.32)), "iron", "metal")
-        p.add(cylinder(0.024, 0.16, (x, y, 1.35), 8), "cream")
-        f.add(lathe([(0, 0), (0.018, 0.024), (0, 0.08)], 6, (x, y, 1.515)), "yellow", "glow", flat=True)
-    return [p, f]
-
-
 def easel():
     """Üstünde yarım kalmış bir hırsız portresi olan şövale."""
     p = Part("easel")
@@ -276,7 +262,7 @@ CATALOG = {
         "ice_bridge": ice_bridge, "ice_pillar": ice_pillar,
     },
     "decor": {
-        "candelabra_floor": candelabra_floor, "easel": easel, "cello": cello, "music_stand": music_stand, "timpani": timpani,
+        "easel": easel, "cello": cello, "music_stand": music_stand, "timpani": timpani,
         "rowboat": rowboat, "cannon": cannon, "cannonballs": cannonballs, "anchor": anchor, "ship_wheel": ship_wheel,
         "floor_ice_large": floor_ice_large, "icicles": icicles, "snowman": snowman, "snow_pile": snow_pile,
     },

@@ -24,134 +24,6 @@ def _v(x, y, z):
 
 # --- Büyük mobilya ---
 
-def bookcase_tall():
-    """Raf yükseklikleri: 0,10 / 0,60 / 1,10 / 1,60 / 2,10 / 2,60 m, üstü 2,95 m."""
-    p = Part("bookcase_tall")
-    w, d, h = 1.6, 0.42, 2.95
-    for s in (1, -1):
-        p.add(box((0.07, d, h - 0.03), (s * (w / 2 - 0.035), 0, h / 2 - 0.005), 0.012), "wood")
-    p.add(box((w - 0.08, 0.04, h - 0.04), (0, d / 2 - 0.025, h / 2), 0.005), "wood_dark")
-    p.add(box((w + 0.12, d + 0.08, 0.09), (0, 0, h - 0.045), 0.02), "wood_dark")
-    p.add(box((w + 0.06, d + 0.04, 0.07), (0, 0, 0.035), 0.015), "wood_dark")
-    for z in (0.08, 0.58, 1.08, 1.58, 2.08, 2.58):
-        p.add(box((w - 0.12, d - 0.03, 0.04), (0, 0, z), 0.006), "wood")
-    colors = ("red", "blue_dark", "green_dark", "cream", "purple", "orange_dark", "teal")
-    k = 0
-    # Dolu raflar; 1,10 ve 2,60 rafları ganimet için boş bırakıldı
-    for z, start, stop in ((0.10, -0.70, 0.70), (0.60, -0.70, 0.15), (1.60, -0.25, 0.70), (2.10, -0.70, 0.45)):
-        x = start
-        while x < stop:
-            k += 1
-            t = 0.045 + 0.012 * (k * 7 % 4)
-            hh = 0.28 + 0.03 * (k * 5 % 4)
-            p.add(box((t, 0.25, hh), (x + t / 2, 0.0, z + hh / 2), 0.006), colors[k * 3 % 7])
-            x += t + 0.003
-    return [p]
-
-
-def fireplace():
-    p = Part("fireplace")
-    for s in (1, -1):
-        p.add(box((0.40, 0.60, 1.19), (s * 0.80, 0, 0.605), 0.04), "stone")
-        p.add(box((0.48, 0.66, 0.14), (s * 0.80, 0, 0.07), 0.03), "stone_dark")
-        p.add(box((0.48, 0.66, 0.12), (s * 0.80, 0, 1.20), 0.03), "stone_dark")
-    p.add(box((2.10, 0.62, 0.34), (0, 0, 1.40), 0.04), "stone")
-    p.add(box((2.35, 0.78, 0.10), (0, 0, 1.62), 0.02), "wood_dark")
-    p.add(box((1.5, 0.62, 2.35), (0, 0.0, 2.82), 0.05, taper=0.72), "stone")
-    p.add(box((1.24, 0.08, 1.23), (0, 0.26, 0.625), 0), "black")
-    p.add(box((1.24, 0.59, 0.06), (0, -0.005, 0.03), 0.01), "stone_dark")
-    for x, a in ((-0.12, 0.35), (0.14, -0.3), (0, 0)):
-        z = 0.24 if a == 0 else 0.13
-        p.add(cylinder(0.075, 0.70, (x - cos(a) * 0.35, -sin(a) * 0.35 + 0.02, z), 8, (0, HALF, a)), "wood_dark")
-    fire = Part("fire", (0, 0, 0.28))
-    for x, y, r, h, c in ((0, 0.03, 0.17, 0.62, "orange"), (-0.2, 0.05, 0.11, 0.40, "orange"), (0.2, 0.05, 0.12, 0.44, "orange"), (0.02, -0.07, 0.10, 0.36, "yellow")):
-        fire.add(lathe([(0, 0), (r, h * 0.22), (r * 0.6, h * 0.6), (0, h)], 7, (x, y, 0.26)), c, "glow", flat=True)
-    p.add(slab([(-0.22, 1.90), (0, 1.80), (0.22, 1.90), (0.22, 2.25), (-0.22, 2.25)], 0.06, (0, -0.31, 0)), "red")
-    p.add(slab([(-0.04, 1.845), (0.04, 1.845), (0.04, 2.255), (-0.04, 2.255)], 0.08, (0, -0.31, 0)), "gold", "metal")
-    return [p, fire]
-
-
-def kitchen_counter():
-    p = Part("kitchen_counter")
-    p.add(box((1.9, 0.62, 0.82), (0, 0, 0.45), 0.02), "wood")
-    p.add(box((2.0, 0.72, 0.08), (0, 0, 0.90), 0.02), "stone")
-    p.add(box((1.84, 0.56, 0.08), (0, 0, 0.04), 0), "wood_dark")
-    for i in range(3):
-        x = (i - 1) * 0.62
-        p.add(box((0.54, 0.03, 0.46), (x, -0.31, 0.36), 0.01), "wood_light")
-        p.add(box((0.54, 0.03, 0.16), (x, -0.31, 0.71), 0.01), "wood_light")
-        p.add(ball(0.022, (x, -0.34, 0.71), 8, 5), "iron", "metal")
-        p.add(ball(0.022, (x + 0.2, -0.34, 0.45), 8, 5), "iron", "metal")
-    return [p]
-
-
-def kitchen_stove():
-    p = Part("kitchen_stove")
-    p.add(box((1.20, 0.80, 0.86), (0, 0, 0.47), 0.04), "charcoal")
-    p.add(box((1.28, 0.88, 0.07), (0, 0, 0.92), 0.02), "iron", "metal")
-    for s in (1, -1):
-        p.add(cylinder(0.17, 0.02, (s * 0.30, -0.05, 0.955), 14), "black")
-        p.add(cylinder(0.05, 0.05, (s * 0.5, -0.3, 0), 8), "iron", "metal")
-        p.add(cylinder(0.05, 0.05, (s * 0.5, 0.3, 0), 8), "iron", "metal")
-    p.add(box((0.62, 0.04, 0.42), (-0.18, -0.41, 0.45), 0.015), "iron", "metal")
-    p.add(box((0.40, 0.02, 0.10), (-0.18, -0.435, 0.52), 0), "orange", "glow", flat=True)
-    p.add(cylinder(0.02, 0.44, (-0.40, -0.47, 0.70), 6, (0, HALF, 0)), "gold", "metal")
-    p.add(cylinder(0.12, 2.0, (0.38, 0.24, 0.94), 10), "iron", "metal")
-    p.add(ring(0.12, 0.025, (0.38, 0.24, 1.5), 10), "gold", "metal")
-    return [p]
-
-
-def chandelier(name="chandelier", drop=0.0):
-    """Başlangıç noktası tavandaki kanca, 1,05 m aşağı sarkar; drop: zincirin fazladan boyu. flames gizlenirse söner."""
-    p, f = Part(name), Part("flames")
-    p.add(cylinder(0.02, 0.72, (0, 0, -0.72 - drop), 6), "iron", "metal")
-    links = round(drop / 0.5)
-    for i in range(links):  # halkalarla birbirine bağlı çubuklar
-        p.add(cylinder(0.02, drop / links - 0.10, (0, 0, -drop * (i + 1) / links + 0.05), 6), "iron", "metal")
-        p.add(ring(0.042, 0.013, (0, 0, -drop * (i + 1) / links), 10, (HALF, 0, HALF * (i % 2)), 5), "gold", "metal")
-    p.add(lathe([(0.09, -0.04), (0.09, 0.0)], 10), "iron", "metal")
-    p.add(ring(0.62, 0.035, (0, 0, -1.02 - drop), 16, tube_sides=6), "iron", "metal")
-    p.add(ball(0.07, (0, 0, -0.72 - drop), 8, 6), "gold", "metal")
-    for i in range(8):
-        a = 2 * pi * i / 8
-        x, y = cos(a) * 0.62, sin(a) * 0.62
-        if i % 2 == 0:
-            p.add(tube([(0, 0, -0.70 - drop), (x * 0.5, y * 0.5, -0.80 - drop), (x, y, -1.0 - drop)], 0.014, 5), "iron", "metal")
-        p.add(lathe([(0.02, 0), (0.05, 0.02), (0.045, 0.03)], 8, (x, y, -0.99 - drop)), "gold", "metal")
-        p.add(cylinder(0.026, 0.12, (x, y, -0.97 - drop), 8), "white")
-        f.add(lathe([(0, 0), (0.017, 0.022), (0, 0.07)], 6, (x, y, -0.845 - drop)), "yellow", "glow", flat=True)
-    return [p, f]
-
-
-def armor_stand():
-    p = Part("armor_stand")
-    p.add(box((0.70, 0.55, 0.12), (0, 0, 0.06), 0.02), "wood_dark")
-    for s in (1, -1):
-        p.add(box((0.15, 0.28, 0.10), (s * 0.13, -0.05, 0.17), 0.04), "steel", "metal")
-        p.add(tube([(s * 0.13, 0, 0.18), (s * 0.13, 0, 0.5), (s * 0.13, 0, 0.6), (s * 0.12, 0, 0.98)], [0.075, 0.07, 0.085, 0.10], 8), "steel", "metal")
-        p.add(ball(0.055, (s * 0.13, -0.06, 0.58), 8, 5), "gold", "metal")
-        p.add(ball((0.14, 0.14, 0.11), (s * 0.28, 0, 1.45), 10, 6), "steel", "metal")
-        p.add(tube([(s * 0.31, 0, 1.42), (s * 0.36, -0.02, 1.18), (s * 0.24, -0.20, 1.02)], [0.065, 0.06, 0.055], 8), "steel", "metal")
-        p.add(ball(0.07, (s * 0.21, -0.24, 1.0), 8, 6), "iron", "metal")
-    p.add(lathe([(0.20, 0.90), (0.16, 1.02), (0.24, 1.32), (0.22, 1.48), (0.10, 1.55)], 12, squash=(1, 0.75)), "steel", "metal")
-    p.add(lathe([(0.23, 0.86), (0.19, 1.0)], 12, squash=(1, 0.78)), "red_dark")
-    for v in (helmet_knight()[0],):
-        base = len(p.verts)
-        slots = []
-        for kind in v.mats:
-            if kind not in p.mats:
-                p.mats.append(kind)
-            slots.append(p.mats.index(kind))
-        p.verts += [q + _v(0, 0, 1.50) for q in v.verts]
-        p.weights += v.weights
-        p.faces += [[base + i for i in f] for f in v.faces]
-        p.uvs += v.uvs
-        p.kinds += [slots[k] for k in v.kinds]
-    p.add(cylinder(0.022, 1.75, (0.21, -0.27, 0.12), 8), "wood")
-    p.add(lathe([(0.02, 1.86), (0.05, 1.92), (0, 2.14)], 4, (0.21, -0.27, 0), squash=(1, 0.4)), "steel", "metal")
-    return [p]
-
-
 def _cut_wall(name, half, height):
     """KayKit düz duvarının ortasında, tabandan başlayan 2*half genişliğinde boşluk açar."""
     doc, blob = glb.load(ASSETS / "structure" / "wall.glb")
@@ -360,18 +232,6 @@ def dungeon_cell_door():
 
 # --- Etkileşim ---
 
-def lantern():
-    p = Part("lantern")
-    p.add(lathe([(0.075, 0), (0.075, 0.025), (0.06, 0.035)], 8), "iron", "metal")
-    p.add(lathe([(0.05, 0.035), (0.058, 0.09), (0.05, 0.15)], 8), "yellow", "glow", flat=True)
-    for i in range(4):
-        a = HALF * i + pi / 4
-        p.add(cylinder(0.007, 0.125, (cos(a) * 0.066, sin(a) * 0.066, 0.03), 5), "iron", "metal")
-    p.add(lathe([(0.08, 0.15), (0.07, 0.165), (0.03, 0.20), (0.03, 0.215)], 8), "iron", "metal")
-    p.add(ring(0.055, 0.007, (0, 0, 0.255), 12, (HALF, 0, 0), 5), "iron", "metal")
-    return [p]
-
-
 def loot_sack():
     p = Part("loot_sack")
     p.add(lathe([(0.14, 0), (0.22, 0.05), (0.25, 0.18), (0.21, 0.33), (0.10, 0.42), (0.06, 0.45), (0.11, 0.53), (0.08, 0.52), (0, 0.46)], 10), "cream")
@@ -382,27 +242,7 @@ def loot_sack():
     return [p]
 
 
-def cooking_pot():
-    p = Part("cooking_pot")
-    p.add(lathe([(0.13, 0), (0.17, 0.03), (0.18, 0.18), (0.165, 0.18), (0.155, 0.04), (0, 0.035)], 14), "iron", "metal")
-    p.add(cylinder(0.164, 0.01, (0, 0, 0.13), 14), "orange", flat=True)
-    for s in (1, -1):
-        p.add(ring(0.035, 0.01, (s * 0.195, 0, 0.14), 10, (0, 0, 0), 5), "iron", "metal")
-    return [p]
-
-
-def frying_pan():
-    p = Part("frying_pan")
-    p.add(lathe([(0.12, 0), (0.155, 0.04), (0.145, 0.04), (0.112, 0.01), (0, 0.01)], 14), "charcoal", "metal")
-    p.add(tube([(0.145, 0, 0.034), (0.25, 0, 0.05), (0.38, 0, 0.055)], [0.012, 0.016, 0.018], 6), "wood_dark")
-    return [p]
-
-
 CATALOG = {
-    "furniture": {
-        "bookcase_tall": bookcase_tall, "fireplace": fireplace,
-        "kitchen_counter": kitchen_counter, "kitchen_stove": kitchen_stove, "armor_stand": armor_stand,
-    },
     "structure": {
         "dungeon_cell_door": dungeon_cell_door, "wall_crawl": wall_crawl, "wall_gap": wall_gap,
         "ceiling_wood_large": ceiling_wood_large, "floor_grass_large": floor_grass_large,
@@ -412,8 +252,5 @@ CATALOG = {
         "stairs_rail_2m": lambda: stairs_rail("stairs_rail_2m", 10),
         "stairs_rail_4m": lambda: stairs_rail("stairs_rail_4m", 20),
     },
-    "props": {
-        "chandelier": chandelier, "chandelier_long": lambda: chandelier("chandelier_long", 4.0), "lantern": lantern, "loot_sack": loot_sack,
-        "cooking_pot": cooking_pot, "frying_pan": frying_pan,
-    },
+    "props": {"loot_sack": loot_sack},
 }

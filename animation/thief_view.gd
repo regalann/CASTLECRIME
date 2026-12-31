@@ -23,6 +23,7 @@ const REACH_TIME := 0.55       # sn, uzanıp geri çekme; ortasında el en uzakt
 const SLIDE_TIME := 0.32       # sn, saklanma yerine atlaması ve çıkması
 const SLIDE_FAR := 3.5         # m, bundan uzağa (zindana) atlanmaz
 const GRIP_TIME := 0.15        # sn, elin eşyanın yerine gelmesi ve bırakınca inmesi
+const IN_PLACE := Vector2(0.015, 0.06)  # m, normal boyda: el, eşyanın ekrandaki yerine bu kadar yakınken eşya oradadır
 const LAUGH_AFTER := 0.45      # sn, şakayı yapan arkadaşının hâlini görüp güler
 const JOLT := Vector2(26.0, 14.0)  # derece, itilen ya da vurulan gövdenin yatması: bel ve göğüs toplamı, kalça
 const NOSE := Vector3(0.0, 0.165, 0.245)      # burnun ucu ve alın, Head kemiğine göre (başın katı 1 iken)
@@ -308,7 +309,8 @@ func reach_to(point: Vector3) -> void:
 	clips.play(&"reach")
 
 ## Eşya eldeyken her karede, görüntü yerini aldıktan sonra çağrılır; eşyanın duracağı yeri (tabanının ortası) verir.
-## Çağrı kesilince kollar iner. Kendi gözünden bakan oyuncuda eşya seen_at'ta kalır, eller oraya gider.
+## Çağrı kesilince kollar iner. Kendi gözünden bakanın eli eşyayı seen_at'ta tutar; el oradan ayrılırsa (rafa ya da
+## kapıya uzanırsa, cebinden çıkarırken) küçük eşya elle birlikte gider.
 ## grip: küçük eşyanın elde görünen büyüklüğüyle tutuluşu.
 func hold_item(item_size: Vector3, large: bool, seen_at: Transform3D, grip: HandGrip = null) -> Transform3D:
 	_held_frames = 2
@@ -319,19 +321,40 @@ func hold_item(item_size: Vector3, large: bool, seen_at: Transform3D, grip: Hand
 		clips.hold(&"hold")
 		_holding = grip if grip else HandGrip.new()
 	_held_small = not large
-	if _first_person:
-		_held_seen = _seen_from(large).affine_inverse() * seen_at
-		return seen_at
+	if _taken_size == Vector3.ZERO:
+		_taken_size = item_size
+	if _first_person and large:
+		var at := _hugged(item_size, seen_at)
+		_held_seen = _seen_from(true).affine_inverse() * at
+		return at
 	var held := Transform3D(global_transform.basis.orthonormalized(), carry_anchor.global_position - Vector3.UP * item_size.y * 0.5)
 	if not large:
 		held = _gripping() * _holding.at.affine_inverse()
-	if _taken_size == Vector3.ZERO:
-		_taken_size = item_size
+	if _first_person:
+		_held_seen = _seen_from(false).affine_inverse() * seen_at
+		var gap := gripping_at().distance_to(_holding.held_at(seen_at).origin) / girth
+		held = _gripping() * Transform3D(Basis(Vector3.UP, _holding.turned)) * _holding.at.affine_inverse()
+		held = seen_at.interpolate_with(held, smoothstep(IN_PLACE.x, IN_PLACE.y, gap))
 	var way := taken(item_size)
 	if way < 1.0:
 		return _taken_from.interpolate_with(held, way)
 	_taking = false
 	return held
+
+## Kendi gözünden kucağa alınan eşya elin gelmesini beklemez, iki kol onu olduğu yerden getirir. Yolda dönerken
+## köşesi yüze girmesin diye ortası değil, oyuncuya bakan yüzü düz gider.
+func _hugged(item_size: Vector3, seen_at: Transform3D) -> Transform3D:
+	if taken(item_size) >= 1.0:
+		if _taking:
+			_reach_left = 0.0
+		_taking = false
+		return seen_at
+	var way := smoothstep(0.0, 0.7, 1.0 - _reach_left / REACH_TIME)
+	var at := _taken_from.interpolate_with(seen_at, way)
+	var ahead := global_transform.basis.z.normalized()
+	var deep := func(box: Transform3D) -> float: return (ahead * box.basis).abs().dot(item_size) * 0.5
+	at.origin += ahead * (deep.call(at) - lerpf(deep.call(_taken_from), deep.call(seen_at), way))
+	return at
 
 ## Eşya alındı: el grab noktasına uzanır. Eşya, el varana kadar at'ta durur, sonra elle birlikte gelir.
 func take_from(at: Transform3D, grab: Vector3) -> void:
@@ -819,6 +842,7 @@ func _place_hands(delta: float) -> void:
 		_hold_small()
 	if _reach_left > 0.0:
 		_reach_left -= delta
+	if _reach_left > 0.0 and not (_first_person and _taking and _carry_box != Vector3.ZERO):
 		var k := sin(PI * clampf(_reach_left / REACH_TIME, 0.0, 1.0))
 		k = smoothstep(0.0, 0.7, k)
 		_send_hand(1, _reach_to, k)

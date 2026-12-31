@@ -301,6 +301,43 @@ func test_furniture_takes_the_castles_fabric() -> void:
 	for model: String in CastlePaint.SOFT + ["rug_oval", "rug_rectangle"]:
 		check("%s hiç yok" % model, seen.any(func(one: String) -> bool: return one.begins_with(model)))
 
+## Eşler yalnızca görüntüdür: ölçüleri aynıdır, ganimet konan rafları boştur.
+func test_looks_fit_the_same_place() -> void:
+	for model in PieceLooks.LOOKS:
+		var first := _model("furniture/%s" % model, Vector3.ZERO, self)
+		var size := (first.get_child(0) as MeshInstance3D).get_aabb()
+		first.free()
+		for look: StringName in PieceLooks.LOOKS[model]:
+			var piece := _model("furniture/%s" % look, Vector3.ZERO, self)
+			var box := (piece.get_child(0) as MeshInstance3D).get_aabb()
+			check("%s eşiyle aynı ölçüde değil: %s / %s" % [look, box, size], box.position.distance_to(size.position) < 0.03 and box.end.distance_to(size.end) < 0.03)
+			for shelf: float in LevelKit.SURFACES.get(StringName("furniture/%s" % model), []):
+				var room := AABB(Vector3(-0.70, shelf + 0.01, -0.16), Vector3(1.40, 0.24, 0.30))
+				var inside := Array((piece.get_child(0) as MeshInstance3D).mesh.get_faces()).filter(room.has_point)
+				equal("%s ganimet rafında duran bir şey var, yükseklik %.2f" % [look, shelf], inside.size(), 0)
+			piece.free()
+
+func test_neighbours_do_not_look_the_same() -> void:
+	equal("sırayla dağılmıyor", PieceLooks.share(PackedVector3Array([Vector3(3, 0, 0), Vector3(5, 0, 0), Vector3(7, 0, 0), Vector3(9, 0, 0)]), 3), PackedInt32Array([0, 1, 2, 0]))
+	var seen: Dictionary[String, bool] = {}
+	for day in range(1, Castles.count() + 1):
+		var castle := _castle(day)
+		PieceLooks.vary(castle)
+		var worn: Dictionary[String, PackedVector3Array] = {}
+		for piece: Node3D in castle.find_children("*", "Node3D", true, false):
+			if StringName(piece.scene_file_path.get_file().get_basename()) not in PieceLooks.LOOKS:
+				continue
+			var look := (piece.get_child(0) as MeshInstance3D).mesh.resource_path.get_file().get_slice(".", 0)
+			for other in worn.get(look, PackedVector3Array()):
+				check("%d. şatoda yan yana iki %s aynı" % [day, look], other.distance_to(piece.global_position) > 2.2)
+			worn.get_or_add(look, PackedVector3Array()).append(piece.global_position)
+			seen[look] = true
+			check("%s çarpışmasını kaybetti" % look, not piece.find_children("*", "CollisionShape3D", true, false).is_empty())
+		castle.free()
+	for model in PieceLooks.LOOKS:
+		for look: String in PieceLooks.LOOKS[model]:
+			check("%s hiçbir şatoda yok" % look, look in seen)
+
 func test_grey_castle_wears_its_dressing() -> void:
 	var castle := _castle(1)
 	atmosphere.dress(castle, 1)

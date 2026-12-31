@@ -145,6 +145,26 @@ func test_own_item_is_as_big_on_screen_at_every_height() -> void:
 		near("%.2f m: ekranda aynı boyda" % height, i._model.scale.x * longest / near, minf(i.view_length(), longest / near), 0.001)
 		check("%.2f m: eli eşyaya yetişir, %.2f m" % [height, stage.hand_gap(1)], stage.hand_gap(1) < 0.03 * view.girth + 0.01)
 
+## Kendi gözünden de eski cebe dönülürse eldeki eşya, yenisine uzanılıyor diye büyümez.
+func test_own_item_keeps_its_size_while_reaching_for_another() -> void:
+	var rig: PlayerRig = preload("res://gameplay/player_rig.tscn").instantiate()
+	me.add_child(rig)
+	await frames(3)
+	var i := stage.find(func(item: GameItem) -> bool: return not item.large and item.size[item.size.max_axis_index()] > item.view_length() * 1.2)
+	items.take(1, i)
+	await _wait(SETTLE)
+	var held := i._model.scale.x
+	check("%s elde küçük (%.2f)" % [i.tag, held], held < 0.9)
+	var slot := i.slot
+	items.take(1, stage.find(func(item: GameItem) -> bool: return not item.large and item != i and item.size != i.size))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("yeni eşyaya uzanıyor", view._taking and not i.visible)
+	items.select(1, slot)
+	await get_tree().process_frame
+	check("eski cep açıldı", i.visible)
+	near("eldeki eşya bir an bile büyümez", i._model.scale.x, held, 0.001)
+
 ## Kendi elindeki hiçbir küçük eşya ekranın altında kaybolmaz, ortasını da kapatmaz.
 func test_own_items_stay_in_the_corner() -> void:
 	var i := stage.low_item()
