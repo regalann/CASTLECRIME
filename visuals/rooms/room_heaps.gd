@@ -1,14 +1,21 @@
 class_name RoomHeaps
 extends Node3D
-## Duvar dibine yığılanlar: kömürlükte kömür, ambarda tahıl, ahırda saman, atölyede talaş, kum saati odasında kum.
+## Duvar dibine yığılanlar: kömürlükte kömür, ambarda tahıl, ahırda saman, atölyede talaş, kum saati odasında kum,
+## kilerde sebze, mutfakta un, serada çiçek, kütüphanede kitap.
 ## Çarpışmaları yoktur; alçak ve gevşektirler, basanın ayağı içine batar. Yerlerini plandan bulurlar.
 
 const EVERY := 9.0                       # m², bir yığın
 const MOST := 5
+## Her odada aynı şey üst üste görünmesin: bunlardan en çok bu kadar.
+const FEWER: Dictionary[RoomSets.Heap, int] = { RoomSets.Heap.FLOUR: 1, RoomSets.Heap.VEGETABLES: 2, RoomSets.Heap.BOOKS: 2, RoomSets.Heap.FLOWERS: 3 }
 const FROM_WALL := 0.62                  # m, yığının ortası duvarın ortasından; arka yarısı duvarın dibindedir
 const ALONG := 1.2                       # m, duvar parçasının ortasından iki yana
 const SIZE := Vector2(0.85, 1.4)
 const SMALLEST := 0.55                   # yer bulunamadıkça bu boya kadar küçülür
+## Bunlar eşyadır: eni boyu birlikte büyür, yoksa çuvalla kitap yassılırdı. İkisi yan yana aynı durmasın diye araları açıktır.
+const THINGS := Vector2(1.15, 1.4)
+const THINGS_SMALLEST := 0.8
+const THINGS_APART := 5.0                # m
 const FROM_DOOR := 1.55                  # m
 const APART := 1.6                       # m
 const SEED := 23
@@ -38,22 +45,32 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[RoomSe
 			if p.room == room.id and p.pos.y < room.floor_y() + 0.5:
 				var box := p.box()
 				taken.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
+		for p in layout.points:
+			if p.kind == LevelMarker.Kind.LOOT and p.room == room.id and p.pos.y < room.floor_y() + 0.5:
+				taken.append(Rect2(p.pos.x, p.pos.z, 0.0, 0.0).grow(0.25))
 		var own := walls.filter(func(f: CastleWalls.Face) -> bool: return f.front == room and f.key.x == room.level)
 		var found: Array[Transform3D] = []
+		var most: int = FEWER.get(kind, clampi(floori(room.rect.get_area() / EVERY), 2, MOST))
+		var things := kind >= RoomSets.Heap.VEGETABLES
+		var apart := THINGS_APART if things else APART
 		for i in TRIES:
-			if own.is_empty() or found.size() >= clampi(floori(room.rect.get_area() / EVERY), 2, MOST):
+			if own.is_empty() or found.size() >= most:
 				break
 			var face: CastleWalls.Face = own[random.randi() % own.size()]
 			var size := lerpf(random.randf_range(SIZE.x, SIZE.y), SMALLEST, float(i) / TRIES)
 			var at := face.at * Vector3(random.randf_range(-ALONG, ALONG), LevelLayout.FLOOR_TOP, FROM_WALL)
-			var spot := Transform3D(face.at.basis * Basis(Vector3.UP, random.randf_range(-0.2, 0.2)) * Basis.from_scale(Vector3(size, random.randf_range(0.8, 1.15), 1.0)), at)
+			var swell := Vector3(size, random.randf_range(0.8, 1.15), 1.0)
+			if things:
+				swell = Vector3.ONE * lerpf(THINGS.y if i % 2 else THINGS.x, THINGS_SMALLEST, float(i) / TRIES)
+				at += face.at.basis.z * (swell.z - 1.0) * -RoomHeapMesh.BOX.position.z
+			var spot := Transform3D(face.at.basis * Basis(Vector3.UP, random.randf_range(-0.2, 0.2)) * Basis.from_scale(swell), at)
 			var covers := spot * RoomHeapMesh.BOX
 			var flat := Rect2(covers.position.x, covers.position.z, covers.size.x, covers.size.z)
 			if not FloorRugs.is_floor(layout, room, Rect2(at.x, at.z, 0.0, 0.0).grow(0.3)) or taken.any(flat.intersects) or at.distance_to(den) < MouseHouse.YARD + 0.8:
 				continue
 			if layout.openings.any(func(o: LevelLayout.Opening) -> bool: return o.pos.distance_to(at) < FROM_DOOR):
 				continue
-			if found.any(func(other: Transform3D) -> bool: return other.origin.distance_to(at) < APART):
+			if found.any(func(other: Transform3D) -> bool: return other.origin.distance_to(at) < apart):
 				continue
 			if rugs.any(func(rug: Transform3D) -> bool: return (rug * AABB(Vector3(-0.5, -1, -0.5), Vector3(1, 2, 1))).intersects(covers)):
 				continue

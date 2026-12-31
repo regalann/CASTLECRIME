@@ -92,6 +92,18 @@ vec3 plaster(vec3 color, vec2 at, float blur) {
 	return color;
 }
 
+// Kapı kenarı gibi duvarın kesiti: köşe taşları, bir sıra tek, bir sıra çift. `deep` duvarın ortasından uzaklık, m.
+vec3 quoins(vec3 color, float deep, float height, float blur) {
+	const float ROW = 0.43;
+	float row = floor(height / ROW);
+	float up = (0.5 - abs(fract(height / ROW) - 0.5)) * ROW;
+	float gap = mod(row, 2.0) > 0.5 ? min(up, deep) : up;
+	float tone = hash(vec3(row, mod(row, 2.0) > 0.5 ? sign(inner_side) : 0.0, wall_seed * 9.0));
+	color *= 0.90 + 0.24 * tone;
+	color *= 1.0 + 0.14 * stripe(gap, 0.024, 0.014, blur);
+	return color * (1.0 - 0.42 * on(0.010 - gap, blur + 0.003));
+}
+
 // Duvarın dikmesi, payandası, pencere pervazı ve kapısı: damar parçanın uzandığı yöne gider.
 vec3 posts(vec3 color, float at_wall) {
 	float side = abs(inner_side);
@@ -123,6 +135,13 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 	light = linear_light(light);
 	if (facing > 0.5 && light > DARK && inner_depth < FACE && kind != PAPER && kind != RICH && (height > RAIL || (kind != PANEL && kind != TILES))) {
 		coat.color = plaster(coat.color, vec2(along, height), blur);
+	} else if (light > DARK && inner_height > SKIRT && inner_height < CROWN) {
+		if (inner_depth > FACE) {
+			// Öne çıkan taşların her biri başka ocaktandır.
+			coat.color *= 0.80 + 0.44 * noise(vec3(along * 1.9, height * 4.1, wall_seed * 40.0));
+		} else if (facing < 0.5 && abs(world_normal.y) < 0.3) {
+			coat.color = quoins(coat.color, inner_depth, inner_height, blur);
+		}
 	}
 	if (kind == BARE) {
 		return coat;

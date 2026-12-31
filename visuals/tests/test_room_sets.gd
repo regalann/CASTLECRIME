@@ -85,7 +85,7 @@ func test_heaps_lie_low_by_the_walls() -> void:
 				check(what + " merdivende", not layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return s.box().intersects(body)))
 				for opening in layout.openings:
 					check(what + " kapının ağzında", opening.pos.distance_to(spot.origin) > 1.4)
-				check(what + " duvardan uzakta", CastleWalls.faces(layout).any(func(f: CastleWalls.Face) -> bool: return f.front == room and absf((f.at.affine_inverse() * spot.origin).z) < 0.7))
+				check(what + " duvardan uzakta", CastleWalls.faces(layout).any(func(f: CastleWalls.Face) -> bool: return f.front == room and absf((f.at.affine_inverse() * (spot * Vector3(0, 0, RoomHeapMesh.BOX.position.z))).z) < 0.4))
 
 func test_big_pieces_leave_head_room() -> void:
 	for day: int in _days():

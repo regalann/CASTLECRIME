@@ -16,12 +16,14 @@ const WHEAT := Color("d9a840")
 const HILLS := 11
 const FAR_CASTLE := Vector2(-20.0, 96.0)       # m, avlunun çıkışından
 const FAR_SIZE := 30.0     # m
-const FAR_HILL := 9.0
+const FAR_HILL := Vector3(21.5, 50.0, 8.4)     # m, tepenin düzlüğünün ve kendisinin yarıçapı, boyu
 
 var _theme: CastleTheme
 var _road := PackedVector3Array()
 var _yard: Rect2
 var _castle: Node3D
+var _hill := CastleHill.new()
+var _approach: MeshInstance3D   # yolun düzlükten kapıya giden sonu
 var _day := 0
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
@@ -34,6 +36,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		house = house.merge(room.rect)
 	var gate := gate_of(layout, _yard)
 	_road = road(gate)
+	_raise_castle_hill(gate)
 	_lay_road()
 	_raise_hills(gate, random)
 	_plant(house, gate, random)
@@ -41,7 +44,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	_sow(random)
 	_fence()
 	_castle = Node3D.new()
-	_castle.position = Vector3(gate.x + FAR_CASTLE.x, GROUND + FAR_HILL - 0.8, gate.y + FAR_CASTLE.y)
+	_castle.position = _hill.position + Vector3.UP * (FAR_HILL.z - 0.1)
 	add_child(_castle)
 	EventBus.hideout_changed.connect(func(state: Dictionary) -> void: show_castle(state.get("castle", 0)))
 
@@ -53,10 +56,11 @@ static func gate_of(layout: LevelLayout, yard: Rect2) -> Vector2:
 			return Vector2(at.x, at.z)
 	return Vector2(yard.get_center().x, yard.end.y)
 
-## Uzaktaki şatoya kıvrılarak giden yol; y enidir.
+## Uzaktaki şatonun tepesine kıvrılarak çıkan yol; y enidir. Düzlüğün önünde biter, kapıya kalanını şato kurulunca
+## `show_castle` serer.
 static func road(gate: Vector2) -> PackedVector3Array:
 	var out := PackedVector3Array()
-	var target := gate + FAR_CASTLE
+	var target := gate + FAR_CASTLE - FAR_CASTLE.normalized() * (FAR_HILL.x - 1.0)
 	var bend := gate + Vector2(10.0, 34.0)
 	var turn := gate + Vector2(-26.0, 52.0)
 	var count := ceili(gate.distance_to(target) * 1.15 / ROAD_STEP)
@@ -67,11 +71,26 @@ static func road(gate: Vector2) -> PackedVector3Array:
 
 func _lay_road() -> void:
 	var node := MeshInstance3D.new()
-	node.mesh = MeadowMesh.road(_road)
+	node.mesh = MeadowMesh.road(_road, _climb)
 	node.material_override = MeadowMesh.road_paint(_theme, ROAD_WIDE)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position.y = GROUND + 0.02
 	add_child(node)
+
+func _raise_castle_hill(gate: Vector2) -> void:
+	var middle := gate + FAR_CASTLE
+	add_child(_hill)
+	_hill.position = Vector3(middle.x, GROUND - 0.05, middle.y)
+	var way := PackedVector2Array()
+	for point in _road:
+		var here := Vector2(point.x, point.z) - middle
+		if here.length() < FAR_HILL.y:
+			way.append(here)
+	_hill.setup(_theme, FAR_HILL, way, -FAR_CASTLE)
+
+## Şatonun tepesinin o yerdeki yüksekliği; ovada 0.
+func _climb(at: Vector2) -> float:
+	return _hill.height(at - Vector2(_hill.position.x, _hill.position.z))
 
 func _is_near_road(spot: Vector2, gap: float) -> bool:
 	for point in _road:
@@ -79,16 +98,15 @@ func _is_near_road(spot: Vector2, gap: float) -> bool:
 			return true
 	return false
 
-## Ufka doğru alçalan yuvarlak tepeler; en önemlisinin üstünde şato durur.
+## Ufka doğru alçalan yuvarlak tepeler.
 func _raise_hills(gate: Vector2, random: RandomNumberGenerator) -> void:
 	var pen := LowPoly.new()
 	var middle := _yard.get_center()
-	_mound(pen, gate + FAR_CASTLE, 30.0, FAR_HILL, 0.0, random)
 	for i in HILLS:
 		var way := Vector2.from_angle(TAU * (i + random.randf_range(-0.2, 0.2)) / HILLS)
 		var at := middle + way * random.randf_range(78.0, 100.0)
 		var wide := random.randf_range(20.0, 34.0)
-		if at.distance_to(gate + FAR_CASTLE) > wide + 22.0:
+		if at.distance_to(gate + FAR_CASTLE) > wide + 34.0:
 			_mound(pen, at, wide, random.randf_range(4.0, 8.5), random.randf_range(0.0, 0.12), random)
 	var node := MeshInstance3D.new()
 	node.mesh = pen.commit()
@@ -124,7 +142,7 @@ func _plant(house: Rect2, gate: Vector2, random: RandomNumberGenerator) -> void:
 			continue
 		if ahead.y > 0.0 and absf(angle_difference(ahead.angle(), view)) < 0.24:
 			continue
-		spots.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(1.0, 1.9)), Vector3(at.x, GROUND, at.y)))
+		spots.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(1.0, 1.9)), Vector3(at.x, GROUND + _climb(at), at.y)))
 	var tree := DistantCastle.mesh_in(CastleSurroundings.TREE.instantiate())
 	add_child(LowPoly.many(tree, spots, CastlePaint.material(_theme, (tree.surface_get_material(0) as BaseMaterial3D).albedo_texture)))
 
@@ -201,6 +219,14 @@ func show_castle(day: int) -> void:
 	_day = day
 	for old in _castle.get_children():
 		old.queue_free()
-	_castle.add_child(CastleModel.from_afar(day, FAR_SIZE))
 	# Önü yola bakar.
 	_castle.rotation.y = Vector2(0.0, -1.0).angle_to(FAR_CASTLE) * -1.0
+	var castle := CastleModel.from_afar(day, FAR_SIZE)
+	_castle.add_child(castle)
+	var middle := Vector2(_hill.position.x, _hill.position.z)
+	var gate := _castle.transform * castle.gate
+	var last := Vector2(_road[-1].x, _road[-1].z)
+	var before := Vector2(_road[-4].x, _road[-4].z)
+	if _approach:
+		_approach.queue_free()
+	_approach = _hill.lay(CastleHill.bend(PackedVector2Array([before - middle, last - middle, Vector2(gate.x, gate.z) - middle])))

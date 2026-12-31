@@ -169,6 +169,8 @@ func test_road_strip_faces_up() -> void:
 		check("yol aşağı bakıyor", (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i]).y > 0.0)
 	var box := MeadowMesh.road(points).get_aabb()
 	near("yolun eni", box.position.x, -2.0, 0.5)
+	for point in MeadowMesh.road(points, func(at: Vector2) -> float: return at.y * 0.2).get_faces():
+		near("yol yamacı izlemiyor", point.y, point.z * 0.2, 0.001)
 
 func test_every_castle_has_its_own_bloom() -> void:
 	for kind: CastleTheme.Bloom in CastleTheme.Bloom.values():

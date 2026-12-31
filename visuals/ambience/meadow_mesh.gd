@@ -190,8 +190,27 @@ static func drift() -> ArrayMesh:
 			_triangle(tool, [at.call(end, row), at.call(end, row + 1), at.call(end, 0) * Vector3(1, 0, 1)], PETAL, [0.9, 0.9, 0.85], 1000.0)
 	return tool.commit()
 
-## Kır yolunun düz şeridi; boyası `country.gdshader`. Yolun noktalarında y enidir. UV metredir: x ortadan yana, y yol boyunca.
-static func road(points: PackedVector3Array) -> ArrayMesh:
+## Karlı kırın ortasındaki yumuşak kar öbeği; yarıçapı 1 m kadardır. Eteği yerin tonundadır ki kenarı kesik durmasın.
+static func heap() -> ArrayMesh:
+	var tool := _begin()
+	const SIDES := 14
+	const RINGS: Array[Vector3] = [Vector3(1.0, -0.04, 0.70), Vector3(0.72, 0.07, 0.80), Vector3(0.36, 0.14, 0.93)]   # yarıçap, yükseklik, açıklık
+	var at := func(k: int, ring: int) -> Vector3:
+		var turn := TAU * k / SIDES
+		return _around(RINGS[ring].x * (1.0 + 0.14 * sin(turn * 2.0 + 0.6) + 0.07 * sin(turn * 3.0)), RINGS[ring].y, turn)
+	for k in SIDES:
+		var next := (k + 1) % SIDES
+		for ring in RINGS.size() - 1:
+			var low := RINGS[ring].z
+			var high := RINGS[ring + 1].z
+			_triangle(tool, [at.call(k, ring), at.call(k, ring + 1), at.call(next, ring + 1)], PETAL, [low, high, high], 1000.0)
+			_triangle(tool, [at.call(k, ring), at.call(next, ring + 1), at.call(next, ring)], PETAL, [low, high, low], 1000.0)
+		_triangle(tool, [at.call(k, RINGS.size() - 1), Vector3(0.0, 0.17, 0.0), at.call(next, RINGS.size() - 1)], PETAL, [RINGS[-1].z, 1.0, RINGS[-1].z], 1000.0)
+	return tool.commit()
+
+## Kır yolunun şeridi; boyası `country.gdshader`. Yolun noktalarında y enidir. UV metredir: x ortadan yana, y yol boyunca.
+## Yer düz değilse `ground` o yerin (x, z) yüksekliğini verir.
+static func road(points: PackedVector3Array, ground := Callable()) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var gone := 0.0
@@ -202,9 +221,13 @@ static func road(points: PackedVector3Array) -> ArrayMesh:
 		if i > 0:
 			gone += middle.distance_to(Vector3(points[i - 1].x, 0.0, points[i - 1].z))
 		for half: float in [1.0, -1.0]:
+			var at := middle + side * half
 			tool.set_normal(Vector3.UP)
+			if ground.is_valid():
+				at.y = ground.call(Vector2(at.x, at.z))
+				tool.set_normal(Vector3(at.y - float(ground.call(Vector2(at.x + 1.0, at.z))), 1.0, at.y - float(ground.call(Vector2(at.x, at.z + 1.0)))).normalized())
 			tool.set_uv(Vector2(half * points[i].y / 2.0, gone))
-			tool.add_vertex(middle + side * half)
+			tool.add_vertex(at)
 	return tool.commit()
 
 static func road_paint(theme: CastleTheme, wide: float) -> ShaderMaterial:

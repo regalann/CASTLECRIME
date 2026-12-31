@@ -105,11 +105,16 @@ func _build(plan: LevelLayout) -> void:
 	add_child(_lock)
 	set_look(look)
 
-## Uzaktan görünen şato: pencereleri yanar, tabanı yoktur. `size` uzun yanı (m).
-static func from_afar(castle_day: int, size: float) -> Node3D:
+## Uzaktan görünen şato.
+class Afar extends Node3D:
+	var gate := Vector3.ZERO   # kapısının önü
+
+## Pencereleri yanar, tabanı yoktur. `size` uzun yanı (m).
+static func from_afar(castle_day: int, size: float) -> Afar:
 	var castle := CastleThemes.for_day(castle_day)
 	var shape := CastleModelMesh.new(DistantCastle.plan_of(castle_day), castle)
-	var out := Node3D.new()
+	var out := Afar.new()
+	out.gate = (shape.gate() - Vector3.UP * CastleModelMesh.LAND) * size / CastleModelMesh.CASTLE
 	for lit: bool in [false, true]:
 		var part := _part(shape.panes() if lit else shape.keep(), lit_glass(castle) if lit else LowPoly.paint())
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

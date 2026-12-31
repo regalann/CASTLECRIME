@@ -12,11 +12,18 @@ const ICE_WIDTH := 2.0
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var banner := StringName("props/%s" % theme.banner)
-	var flags := _many(LevelKit.create(banner), banner_spots(layout, LevelKit.bounds(banner)))
-	flags.material_override = _cloth(theme, flags.multimesh.mesh.surface_get_material(0))
-	add_child(flags)
+	add_child(banners(theme, banner_spots(layout, LevelKit.bounds(banner))))
 	if theme.weather == CastleTheme.Weather.SNOW:
-		add_child(_many(LevelKit.create(&"decor/icicles"), icicle_spots(layout)))
+		add_child(icicles(icicle_spots(layout)))
+
+## Şatonun armasını taşıyan flamalar. Yeri duvarın dibinin ortasından `OFF_WALL` önüdür.
+static func banners(theme: CastleTheme, spots: Array[Transform3D]) -> MultiMeshInstance3D:
+	var flags := _many(LevelKit.create(StringName("props/%s" % theme.banner)), spots)
+	flags.material_override = _cloth(theme, flags.multimesh.mesh.surface_get_material(0))
+	return flags
+
+static func icicles(spots: Array[Transform3D]) -> MultiMeshInstance3D:
+	return _many(LevelKit.create(&"decor/icicles"), spots)
 
 ## Flamaların yerleri: her odada boş duvarlara birer atlayarak, bir de avluya bakan cepheye.
 ## `size` flamanın kutusudur; modelin başlangıcı duvarın ortasıdır.
@@ -76,15 +83,21 @@ static func icicle_spots(layout: LevelLayout) -> Array[Transform3D]:
 		var below := layout.occupant(0, face.cell.x, face.cell.y)
 		if not CastleWalls.is_outdoors(face.front) or below == null or not below.open_sky:
 			continue
-		for side: float in [-0.5, 0.5]:
-			var spot := face.at.translated_local(EAVE + Vector3(side * ICE_WIDTH, 0, 0))
-			var odd := absi(hash(spot.origin.round()))
-			spot.basis *= Basis.from_scale(Vector3(-1.0 if odd % 2 else 1.0, 0.55 + 0.15 * (odd / 2 % 5), 1.0))
-			out.append(spot)
+		out.append_array(eave(face.at))
+	return out
+
+## Bir duvarın saçağındaki iki buz; `at` duvarın dibinin ortası, +Z'si dışarı.
+static func eave(at: Transform3D) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for side: float in [-0.5, 0.5]:
+		var spot := at.translated_local(EAVE + Vector3(side * ICE_WIDTH, 0, 0))
+		var odd := absi(hash(spot.origin.round()))
+		spot.basis *= Basis.from_scale(Vector3(-1.0 if odd % 2 else 1.0, 0.55 + 0.15 * (odd / 2 % 5), 1.0))
+		out.append(spot)
 	return out
 
 ## Modelin aynısından çok sayıda.
-func _many(model: Node3D, spots: Array[Transform3D]) -> MultiMeshInstance3D:
+static func _many(model: Node3D, spots: Array[Transform3D]) -> MultiMeshInstance3D:
 	var source := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var places: Array[Transform3D] = []
 	for spot in spots:
@@ -94,7 +107,7 @@ func _many(model: Node3D, spots: Array[Transform3D]) -> MultiMeshInstance3D:
 	model.free()
 	return node
 
-func _cloth(theme: CastleTheme, own: BaseMaterial3D) -> ShaderMaterial:
+static func _cloth(theme: CastleTheme, own: BaseMaterial3D) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("../materials/cloth.gdshader")
 	m.set_shader_parameter(&"atlas", own.albedo_texture)

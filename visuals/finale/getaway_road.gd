@@ -10,8 +10,11 @@ const HALF := 2.3          # m, yolun yarı eni
 const TREES := 30
 const TREE_NEAR := 7.5     # m, yolun ortasına en yakın ağaç; kamera arada kalan yerden bakar
 const TREE_FAR := 32.0
-const TUFTS := 70
+const TUFTS := 130
+const BUSHES := 9
 const PUDDLES := 4         # yağmurda, bir parçada
+const BUSH_NEAR := 6.2     # m
+const WILD := 24.0         # m, otların üçte biri buraya kadar yayılır
 const BLOOMS := 14
 const STONES := 26
 const PEBBLE := Color("8f8a96")
@@ -105,7 +108,8 @@ func _line_with(part: Node3D) -> void:
 	meadow.set_shader_parameter(&"feet", YardMeadow.feet(get_tree()))
 	var snowy := _theme.weather == CastleTheme.Weather.SNOW
 	part.add_child(LowPoly.many(tree, _trees(), leaves, [], true))
-	part.add_child(LowPoly.many(MeadowMesh.drift() if snowy else MeadowMesh.tuft(), _tufts(TUFTS / (3 if snowy else 1)), meadow, [YardMeadow.SNOW]))
+	part.add_child(LowPoly.many(tree, _bushes(), leaves))
+	part.add_child(LowPoly.many(MeadowMesh.heap() if snowy else MeadowMesh.tuft(), _tufts(TUFTS / (6 if snowy else 1)), meadow, [YardMeadow.SNOW]))
 	part.add_child(LowPoly.many(MeadowMesh.bloom(_theme.bloom), _tufts(BLOOMS), meadow, _theme.petals))
 	var dirt := YardMeadow.soil(_theme)
 	part.add_child(LowPoly.many(MeadowMesh.stone(), _stones(), meadow, [PEBBLE.lerp(dirt, 0.2), PEBBLE.lerp(dirt, 0.45), PEBBLE.lerp(dirt, 0.7)]))
@@ -126,11 +130,21 @@ func _trees() -> Array[Transform3D]:
 		out.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), Vector3(side * (away + size), 0.0, _random.randf() * PART)))
 	return out
 
+## Ağaçların arasındaki çalılar. Kameranın yanındakiler ağaçlar kadar geride durur.
+func _bushes() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for i in BUSHES:
+		var side := -1.0 if i % 3 == 0 else 1.0
+		var size := _random.randf_range(0.8, 1.35) * CastleHill.BUSH
+		var away := (TREE_NEAR if side < 0.0 else BUSH_NEAR) + _random.randf() * 9.0
+		out.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), Vector3(side * away, -CastleHill.BUSH_SUNK * size, _random.randf() * PART)))
+	return out
+
 func _tufts(count: int) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
 	for i in count:
 		var side := -1.0 if i % 2 else 1.0
-		var at := Vector3(side * (HALF + 0.1 + pow(_random.randf(), 1.8) * 6.0), 0.0, _random.randf() * PART)
+		var at := Vector3(side * (HALF + 0.1 + pow(_random.randf(), 1.8) * (6.0 if i % 3 else WILD)), 0.0, _random.randf() * PART)
 		out.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(0.9, 1.7)), at))
 	return out
 

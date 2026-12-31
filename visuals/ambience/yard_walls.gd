@@ -1,9 +1,11 @@
 class_name YardWalls
 extends Node3D
-## Avluya bakan duvarlar: düz duvarların kimine sarmaşık tırmanır, pencerelerin altına çiçek kutusu asılır.
+## Avluya bakan duvarlar: düz duvarların kimine sarmaşık tırmanır, pencerelerin altına çiçek kutusu asılır. Seranın ve kış
+## bahçesinin içine de sarmaşık girer: alt duvara tırmanır, üst duvardan sarkar.
 ## Çiçek ve yaprak şatonunkidir; karlı şatoda sarmaşık yoktur. Çarpışmaları yoktur, tırmanılmazlar.
 
 const IVY := 0.42             # düz duvarların ne kadarında
+const IVY_INSIDE := 0.95      # serada
 const KINDS := 3
 const IVY_SIZE := Vector2(0.85, 1.1)
 const ROSE := 0.045           # yaprakların ne kadarı yerine çiçek
@@ -63,18 +65,24 @@ static func ivy_spots(layout: LevelLayout, theme: CastleTheme, random: RandomNum
 	for row in WantedPosters.places(layout, theme):
 		for poster: Transform3D in row:
 			busy.append(poster.origin)
+	for row: Array in WallPegs.places(layout, theme).values():
+		for peg: Transform3D in row:
+			busy.append(peg.origin)
+	busy.append(MouseHouse.place(layout, theme.id).origin)
 	var taken := WallHangings.kept_clear(layout)
 	var out: Array[Transform3D] = []
 	for face in CastleWalls.faces(layout):
-		if face.model != &"wall" or face.key.x != 0 or not _over_yard(layout, face) or random.randf() > IVY:
+		var inside := face.front != null and RoomSets.has_ivy(face.front, theme)
+		if face.model != &"wall" or (not inside and (face.key.x != 0 or not _over_yard(layout, face))) or random.randf() > (IVY_INSIDE if inside else IVY):
 			continue
 		var near := face.at.origin
-		if busy.any(func(other: Vector3) -> bool: return Vector2(other.x - near.x, other.z - near.z).length() < 2.2 and other.y < near.y + LevelLayout.STOREY - 0.5):
+		if busy.any(func(other: Vector3) -> bool: return Vector2(other.x - near.x, other.z - near.z).length() < 2.2 and absf(other.y - near.y) < LevelLayout.STOREY - 0.5):
 			continue
 		var reach := face.at * AABB(Vector3(-1.5, 0.1, 0.3), Vector3(3.0, 3.0, 0.5))
 		if taken.any(func(box: AABB) -> bool: return box.intersects(reach)):
 			continue
-		out.append(face.at * Transform3D(Basis.from_scale(Vector3(random.randf_range(IVY_SIZE.x, IVY_SIZE.y), random.randf_range(IVY_SIZE.x, 1.0), 1.0)), Vector3.ZERO))
+		var hung := Transform3D(Basis(Vector3.BACK, PI), Vector3.UP * LevelLayout.STOREY) if face.key.x > 0 else Transform3D.IDENTITY
+		out.append(face.at * hung * Transform3D(Basis.from_scale(Vector3(random.randf_range(IVY_SIZE.x, IVY_SIZE.y), random.randf_range(IVY_SIZE.x, 1.0), 1.0)), Vector3.ZERO))
 	return out
 
 # ---- Mesh ---------------------------------------------------------------------------

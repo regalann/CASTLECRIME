@@ -155,6 +155,29 @@ func test_the_van_breaks_out_of_every_castle() -> void:
 		_cues.clear()
 		ride.free()
 
+## Duvarın meşaleleri deliğin, flamaları meşalelerin üstüne gelmez.
+func test_the_wall_is_dressed_beside_the_hole() -> void:
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		var layout := finale._layout(day)
+		var x := layout.extraction.get_center().x
+		var castle := DistantCastle.new()
+		add_child(castle)
+		castle.setup(layout, theme, x)
+		equal("%d. şatonun meşaleleri" % day, castle.torches.size(), 2)
+		await process_frames(2)
+		for lamp: OmniLight3D in castle.find_children("*", "OmniLight3D", true, false):
+			check("%d. gün: filmin duvarındaki alev gölge düşürüyor" % day, not lamp.shadow_enabled)
+		var torch := LevelKit.bounds(&"props/torch_mounted")
+		var hole := BrokenWall.hole([1.85, 1.2, 2.4, 0.9])
+		for spot in castle.torches:
+			for corner in 8:
+				var at := spot * torch.get_endpoint(corner)
+				check("%d. gün: meşale deliğin içinde" % day, not Geometry2D.is_point_in_polygon(Vector2(at.x - x, at.y), hole))
+			for flag in castle.flags:
+				check("%d. gün: flama meşalenin üstünde" % day, not (flag * LevelKit.bounds(StringName("props/%s" % theme.banner))).intersects(spot * torch))
+		castle.free()
+
 func test_the_owner_eats_the_pillow_and_stays_behind() -> void:
 	var ride := _ride(2, _crew([1.85, 1.2]))
 	var closest := [INF]

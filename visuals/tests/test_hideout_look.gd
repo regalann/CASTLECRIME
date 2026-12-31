@@ -162,13 +162,32 @@ func test_the_road_leads_to_the_chosen_castle() -> void:
 	var gate := Countryside.gate_of(layout, YardMeadow.yards(layout)[0].rect)
 	var road := Countryside.road(gate)
 	check("yol avludan başlamıyor", Vector2(road[0].x, road[0].z).distance_to(gate) < 0.1)
-	check("yol şatoya varmıyor", Vector2(road[-1].x, road[-1].z).distance_to(gate + Countryside.FAR_CASTLE) < 0.1)
+	check("yol şatonun düzlüğüne varmıyor", Vector2(road[-1].x, road[-1].z).distance_to(gate + Countryside.FAR_CASTLE) < Countryside.FAR_HILL.x)
 	EventBus.hideout_changed.emit({ "castle": 6, "open": 7 })
 	await get_tree().process_frame
 	check("seçilen şato ufukta yok", land._castle.find_children("*", "MeshInstance3D", true, false).size() == 2)
 	EventBus.hideout_changed.emit({ "castle": 2, "open": 7 })
 	await get_tree().process_frame
 	check("eski şato ufukta kaldı", land._castle.find_children("*", "MeshInstance3D", true, false).size() == 2)
+
+## Uzaktaki her şato tepesinin düzlüğüne sığar, yol kapısında biter.
+func test_every_far_castle_fits_its_hill() -> void:
+	var land: Countryside = _part(_dressed(), "Countryside")
+	for day in range(1, Castles.count() + 1):
+		land.show_castle(day)
+		var castle: CastleModel.Afar = land._castle.get_child(-1)
+		var keep: MeshInstance3D = castle.get_child(0)
+		var hangs := 0.0
+		for point in keep.mesh.get_faces():
+			var at := keep.global_transform * point
+			if at.y < land._castle.global_position.y + 0.2:
+				hangs = maxf(hangs, at.y - land._hill.global_position.y - land._climb(Vector2(at.x, at.z)))
+		check("%d. şatonun köşesi havada: %.2f m" % [day, hangs], hangs < 0.25)
+		var door := castle.to_global(castle.gate)
+		var gap := INF
+		for point in land._approach.mesh.get_faces():
+			gap = minf(gap, Vector2(door.x, door.z).distance_to(Vector2(land._hill.position.x + point.x, land._hill.position.z + point.z)))
+		check("%d. şatoda yol kapıya varmıyor: %.1f m" % [day, gap], gap < CastleHill.WAY)
 
 func test_nothing_grows_in_the_yard_or_on_the_road() -> void:
 	var atmosphere := _dressed()
