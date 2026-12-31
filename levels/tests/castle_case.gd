@@ -7,6 +7,7 @@ const ARM := 1.35               # eşyaya yatayda bu kadar yaklaşılabilmeli
 const CLIMBABLE := 1.3          # bundan alçak mobilyanın üstüne çıkılabilir sayılır
 const TALL_RADIUS := 0.38
 const HIGH := 4.55              # beş kişilik ekipte üç arkadaşın boyunu isteyen eşya
+const BURIED := 0.1             # kar yığını ve kazan gibi süslerin tabanı yere bu kadar girebilir
 const DOOR_HEIGHT := 4.5        # bu boya kadar her yere çömelerek girilir; daha uzunu boyunu geri vermeden odadan çıkamaz
 
 var level: Level
@@ -199,6 +200,9 @@ func check_furniture() -> void:
 	for p in level.layout.pieces:
 		if p.box().size.y > 0.12 and not p.stacked:
 			solid.append(p)
+		var whole := LevelKit.bounds(p.model)
+		var sunk := level.layout.room_by_id(p.room).floor_y() + LevelLayout.FLOOR_TOP - p.pos.y - whole.position.y
+		check("%s yere gömülü (%s, %s)" % [p.model, p.room, p.pos], sunk <= whole.size.y * BURIED)
 	for i in solid.size():
 		var box := _core(solid[i].box())
 		for j in range(i + 1, solid.size()):
