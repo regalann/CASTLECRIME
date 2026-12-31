@@ -288,14 +288,21 @@ def _spoon(p, bowl, way, long, bend=0.0):
 
 def escape():
     """Zindandakinin gizli işi: kaşıkla kazılırken kayaya dayanmış çukur, boyuna göre fazla merdiven, toprak yığını, yarım
-    ekmek, mum. Çukurun dibi bilerek düz taştır: oyuncu oradan kaçılacağını sanmasın."""
+    ekmek, mum. Çukurun dibi bilerek kayadır: oyuncu oradan kaçılacağını sanmasın."""
     p, dice = Piece("heap_escape", smooth=55), random.Random(5)
     soil = lambda v, t, w: 0.15 + 0.18 * t + 0.08 * sin(v.x * 31 + v.y * 17) * sin(v.y * 27) + 0.16 * w.z
     # Çukur: ağzına toprak yığılmış, dibinde kaşığın diş geçiremediği kaya
     hole = Vector((0.300, -0.070, 0.0))
     lip = lambda a, r, z, k: (r * (1 + 0.045 * sin(a * 3 + 0.6) + 0.030 * sin(a * 7 + k)), z * (1 + 0.22 * sin(a * 4 + 1.3) + 0.14 * sin(a * 9)) if z > 0.01 else z)
     p.add(turned([(0.405, -0.004), (0.355, 0.034), (0.300, 0.074), (0.262, 0.066), (0.238, 0.030), (0.226, 0.006)], 26, tuple(hole), wave=lip), "leather", "matte", tones=soil)
-    p.add(turned([(0.240, 0.0085), (0.170, 0.0170), (0.080, 0.0195), (0, 0.0200)], 13, tuple(hole), wave=lambda a, r, z, k: (r, z + 0.004 * sin(a * 2 + 1))), "stone", "matte", tones=lambda v, t, w: 0.34 - 1.6 * max(((v.x - hole.x) ** 2 + (v.y - hole.y) ** 2) ** 0.5 - 0.13, 0.0))
+    # Dibinde ortada koca bir kaya, çevresinde toprağa gömülü taşlar: tek parça düz taş mavi ışıkta su gibi duruyordu
+    p.add(turned([(0.240, 0.0085), (0.120, 0.0060), (0, 0.0060)], 13, tuple(hole)), "leather", "matte", lift=-0.16)
+    rough = lambda a, r, z, k: (r * (1 + 0.10 * sin(a * 2 + 0.7) + 0.07 * sin(a * 5 + 2.0)), z + 0.003 * sin(a * 3 + r * 40))
+    p.add(turned([(0.128, 0.002), (0.118, 0.018), (0.098, 0.0235), (0.050, 0.0215), (0, 0.0205)], 11, tuple(hole), wave=rough), "stone", "matte", tones=lambda v, t, w: 0.30 + 0.10 * sin(v.x * 41 + 1.0) * sin(v.y * 37) - 0.22 * (1 - w.z))
+    for k in range(11):
+        a, r = 2 * pi * (k + dice.uniform(-0.18, 0.18)) / 11, dice.uniform(0.172, 0.190)
+        size = dice.uniform(0.030, 0.044)
+        p.add(placed(orb((size, size * dice.uniform(0.72, 0.92), dice.uniform(0.014, 0.022)), sides=7), hole + Vector((cos(a) * r, sin(a) * r, 0.008)), (0, 0, a + dice.uniform(-0.6, 0.6))), "stone", "matte", lift=dice.uniform(-0.16, 0.10))
     for k, (x, y, turn) in enumerate(((-0.055, -0.035, 0.5), (-0.035, -0.050, 0.6), (-0.012, -0.060, 0.4), (0.060, 0.010, 2.0), (0.075, -0.010, 2.2), (0.010, 0.050, 1.2))):  # kaşığın çizikleri
         at, way = hole + Vector((x, y, 0.0215)), Vector((cos(turn), sin(turn), 0)) * 0.032
         p.add(tube([tuple(at - way), tuple(at + way)], 0.0028, 4), "stone", "matte", lift=0.30)

@@ -5,7 +5,7 @@ Kasaların üstündeki damgalar yazısızdır: ok, kadeh, balık. Hepsi her dild
 import random
 from math import cos, pi, sin
 
-from gilding import HALF, Piece, Vector, box, finish, orb, placed, ring, slab, tube, turned
+from gilding import HALF, Piece, Vector, box, finish, orb, placed, ring, slab, tube, turned, wire
 from hideaways import rivets
 from joinery import Wood, heart
 
@@ -155,7 +155,8 @@ def _crate(p, dice, half, high, at=(0, 0, 0), turn=0.0, mark=None, lid=True, boa
     edge: tahtaların pahı. stretch: kare olmayan kasanın enine ve derinliğine çarpanı."""
     put = lambda shape: placed(([Vector((v.x * stretch[0], v.y * stretch[1], v.z)) for v in shape[0]], *shape[1:2]), at, (0, 0, turn))
     inner = half - 0.026
-    p.add(put(box((2 * inner - 0.012, 2 * inner - 0.012, high - 0.040), (0, 0, high / 2 - 0.004))), "wood_dark", "matte", lift=-0.10)
+    core = high - (0.040 if lid else 0.110)  # açık kasanın içine saman girecek kadar yer kalır
+    p.add(put(box((2 * inner - 0.012, 2 * inner - 0.012, core), (0, 0, 0.016 + core / 2))), "wood_dark", "matte", lift=-0.10)
     tall = (high - 0.030) / boards
     for side in range(4):
         face = lambda shape, side=side: put(placed(shape, (0, 0, 0), (0, 0, side * HALF)))
@@ -205,12 +206,17 @@ def crates_stacked():
     _crate(p, dice, 0.330, 0.700, (-0.532, 0.332, 0.720), -0.02, [(x, z) for x, z in GOBLET], lid=False, boards=3, stretch=(0.985, 1.56))
     _crate(p, dice, 0.420, 0.800, (0.366, -0.536, 0), -0.02, [(x * 1.1, z * 1.1) for x, z in ARROW], boards=4, stretch=(1.0, 0.78))
     base = Vector((-0.532, 0.332, 0.720))
-    for k in range(50):  # saman
-        c = base + Vector((dice.uniform(-0.260, 0.260), dice.uniform(-0.440, 0.440), dice.uniform(0.672, 0.712)))
-        t, long = dice.uniform(0, 2 * pi), dice.uniform(0.06, 0.12)
-        end = c + Vector((cos(t) * long, sin(t) * long, dice.uniform(-0.01, 0.040)))
-        side = Vector((-sin(t), cos(t), 0)) * 0.008
-        p.add(([c - side, c + side, end + Vector((0, 0, 0.004)), c + Vector((0, 0, 0.012))], [[0, 1, 2], [0, 2, 3], [1, 3, 2], [0, 3, 1]]), dice.choice(("yellow", "gold")), "matte", lift=dice.uniform(-0.12, 0.06))
+    # Saman yatağı: kabarık bir minder, üstünde incecik yatan saplar
+    across, along = 9, 14
+    bumps = lambda i, j: 0.664 + 0.022 * sin(i * 1.9 + j * 0.7) * cos(j * 1.3 - i * 0.6) + dice.uniform(-0.008, 0.012) - 0.030 * (i in (0, across) or j in (0, along))
+    bed = [base + Vector((-0.290 + 0.580 * i / across, -0.478 + 0.956 * j / along, bumps(i, j))) for j in range(along + 1) for i in range(across + 1)]
+    cells = [[j * (across + 1) + i, j * (across + 1) + i + 1, (j + 1) * (across + 1) + i + 1, (j + 1) * (across + 1) + i] for j in range(along) for i in range(across)]
+    p.add((bed, cells), "yellow", "matte", lift=-0.20)
+    for k in range(64):
+        c = base + Vector((dice.uniform(-0.235, 0.235), dice.uniform(-0.420, 0.420), dice.uniform(0.682, 0.696)))
+        t, long = dice.uniform(0, 2 * pi), dice.uniform(0.05, 0.11)
+        way = Vector((cos(t), sin(t), 0))
+        p.add(wire([c - way * long, c + Vector((0, 0, dice.uniform(0.004, 0.014))), c + way * long + Vector((-sin(t), cos(t), 0)) * dice.uniform(-0.02, 0.02) + Vector((0, 0, -0.006))], [0.0036, 0.0048, 0.0030], 3, 1), "yellow", "matte", lift=dice.uniform(-0.12, 0.02))
     for (x, y), tilt, color in (((-0.110, -0.150), 0.10, "green"), ((0.080, 0.050), -0.12, "red_dark"), ((0.120, -0.240), 0.16, "green"), ((-0.080, 0.260), -0.10, "red_dark")):
         put = lambda shape, x=x, y=y, tilt=tilt: placed(shape, base + Vector((x, y, 0.620)), (tilt, tilt * 0.7, 0))
         p.add(put(turned([(0.050, 0), (0.054, 0.010), (0.054, 0.200), (0.022, 0.265), (0.020, 0.330), (0.027, 0.334), (0.027, 0.350), (0, 0.350)], 10)), color, "glaze", lift=0.0)

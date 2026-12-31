@@ -8,7 +8,7 @@ Test: `tests/run.sh test_assets` (dosyalar), `tests/run.sh test_passages` (kim n
 
 - 1 birim 1 metre, ölçek 1. Modelleri büyütüp küçültme; ölçü yanlışsa assetler masasına yaz.
 - Başlangıç noktası tabanın ortasıdır. Duvara asılanlarda (tablo, raflar, kandil) ve tavana asılan `chandelier`'da asıldığı yerdedir.
-- **Modellerin önü +Z'dir.** Godot'da oyuncu -Z'ye baktığı için karakteri gövdenin altına koyarken `rotation.y = PI` ver.
+- **Modellerin önü +Z'dir.** Godot'da oyuncu -Z'ye baktığı için karakteri gövdenin altına koyarken `rotation.y = PI` ver. Tek ayrıksı `chair_rustic`: oturanın yüzü -X'e bakar, haritalar onu böyle dizer.
 - Düğüm yolu hep aynıdır: `<ad>/<ad>`, hareketli parçalar onun altındadır. Örnek: `hide_wardrobe/wardrobe_door_left`.
 - Hareketli parçaların başlangıç noktası menteşesidir, açmak için döndürmek yeter:
 
