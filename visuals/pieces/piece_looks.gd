@@ -28,7 +28,7 @@ static func vary(castle: Node3D) -> void:
 				_wear(stands[model][i] as Node3D, LOOKS[model][looks[i]])
 
 ## Modelin seviye planındaki adı, örneğin furniture/bookcase_tall.
-static func name_of(piece: Node3D) -> StringName:
+static func name_of(piece: Node) -> StringName:
 	return StringName(piece.scene_file_path.trim_prefix(MODELS).get_basename())
 
 ## Her yere, aynısı en uzakta kalan eşi verir. İlk eş şatodan şatoya değişir.

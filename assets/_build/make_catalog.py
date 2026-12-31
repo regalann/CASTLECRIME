@@ -96,7 +96,7 @@ TURKISH = {
     "trophy_pirate_fort": "Hatıra: şişedeki gemi", "trophy_ice_castle": "Hatıra: kar küresi", "trophy_toy_castle": "Hatıra: kurma anahtarı",
     "trophy_alchemist_castle": "Hatıra: kaynayan iksir", "trophy_dragon_castle": "Hatıra: çatlak ejderha yumurtası",
     "table_small": "Çekmeceli küçük masa", "table_medium": "Çekmeceli kare masa", "table_medium_long": "İki çekmeceli uzun masa", "table_low": "Kedi patisi ayaklı sehpa",
-    "table_rustic_small": "Küçük kalas masa", "table_rustic_medium": "Kalas masa", "table_long": "Uzun kalas masa",
+    "table_rustic_small": "Küçük kalas masa", "table_rustic_medium": "Kalas masa", "table_long": "Uzun kalas masa", "table_long_broken": "Ortasından çökmüş uzun masa",
     "table_medium_tablecloth": "Keten örtülü masa", "table_long_tablecloth": "Keten örtülü uzun masa",
     "chair_a": "Kumaş minderli sandalye", "chair_a_wood": "Kalpli ahşap sandalye", "chair_rustic": "Yamalı kalas sandalye", "stool_rustic": "Kalas tabure",
     "cabinet_small": "İki çekmeceli dolap", "cabinet_medium": "Üç çekmeceli dolap", "shelf_large": "Uzun duvar rafı", "shelf_small": "Kısa duvar rafı", "shelves": "İki katlı duvar rafı",
