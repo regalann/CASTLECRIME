@@ -1,6 +1,6 @@
 # Asset listesi
 
-495 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+502 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -370,7 +370,14 @@
 | `fence` | Çiftlik çiti, 2 m | 2,00 x 1,06 x 0,17 | 2320 | 1 |  |
 | `fence_b` | Çitin kırığı iple sarılı eşi | 2,00 x 1,06 x 0,17 | 3434 | 1 |  |
 | `fence_c` | Çitin salyangozlu eşi | 2,00 x 1,12 x 0,17 | 2896 | 1 |  |
+| `floor_drill_mat` |  | 4,27 x 0,03 x 4,27 | 13776 |  |  |
+| `floor_drop_cloth` |  | 4,16 x 0,03 x 2,75 | 18254 |  |  |
+| `floor_gear_plate` |  | 3,62 x 0,04 x 3,61 | 10868 |  |  |
 | `floor_ice_large` | Buz zemin | 4,00 x 0,18 x 4,00 | 504 | 1 |  |
+| `floor_slats` |  | 3,59 x 0,03 x 2,25 | 6224 |  |  |
+| `floor_stone_ring` |  | 4,37 x 0,06 x 4,57 | 11860 |  |  |
+| `floor_straw_mat` |  | 4,77 x 0,03 x 3,17 | 25416 |  |  |
+| `floor_sweet_mat` |  | 3,63 x 0,03 x 3,63 | 10196 |  |  |
 | `gear_large` | Büyük dişli | 2,24 x 2,24 x 0,26 | 1338 |  |  |
 | `gear_medium` | Orta dişli | 1,44 x 1,43 x 0,26 | 958 |  |  |
 | `gear_small` | Küçük dişli | 0,92 x 0,91 x 0,26 | 578 |  |  |

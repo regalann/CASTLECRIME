@@ -31,6 +31,7 @@ import dragon
 import entrance
 import entry_items
 import farm
+import floor_works
 import furnishings
 import gadgets
 import gallery
@@ -113,7 +114,7 @@ def export(folder: str, name: str, make) -> None:
 def main() -> None:
     (ASSETS / "textures").mkdir(exist_ok=True)
     shapes.write_palette(str(ASSETS / "textures" / "palette.png"))
-    jobs = {(folder, name): make for module in (props, hideaways, gallery, loot, hoard, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, keepsakes, gadgets, playroom, entry_items, strongroom, van, mirrors, contraptions, talking_doors, height_gate, alarms, handy, furnishings, garden, farm, joinery, upholstery, cellar, clockworks, toys, alchemy, seafaring, music_room, winter, entrance, stonework, sideboard, windows, heraldry, rugs, pegs, trinkets, hangings, litter, heaps, room_things, sea_things, museum, lines)
+    jobs = {(folder, name): make for module in (props, hideaways, gallery, loot, hoard, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, keepsakes, gadgets, playroom, entry_items, strongroom, van, mirrors, contraptions, talking_doors, height_gate, alarms, handy, furnishings, garden, farm, joinery, upholstery, cellar, clockworks, toys, alchemy, seafaring, music_room, winter, entrance, stonework, sideboard, windows, heraldry, rugs, pegs, trinkets, hangings, litter, heaps, floor_works, room_things, sea_things, museum, lines)
             for folder, group in module.CATALOG.items() for name, make in group.items()}
     jobs |= {("characters", name): make for name, make in headwear.hats().items()}
     for make in (burglar.thief, owners.owner, cats.cat, cats.cat_sleeping):

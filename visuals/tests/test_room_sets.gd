@@ -211,3 +211,51 @@ func test_hangings_are_drawn_room_by_room() -> void:
 		var most: int = seen.values().max()
 		check("%d. şatoda bir odanın tavanı ağır: %d üçgen" % [day, most], most < 40000)
 		check("%d. şatoda sarkanlar %d ayrı çizim" % [day, calls], calls <= 48)
+
+## Odanın ortasına serilen bütünüyle o odanın boş döşemesindedir; halının, yığının, merdivenin, gıcırdayan zeminin ve
+## saklanma yerinin üstüne gelmez.
+func test_floor_works_lie_on_free_floor() -> void:
+	var used: Dictionary[RoomSets.Ground, int] = {}
+	for day: int in _days():
+		var layout := _layout(day)
+		var theme := CastleThemes.for_day(day)
+		var heaps := RoomHeaps.places(layout, theme)
+		var works := FloorWorks.places(layout, heaps)
+		var rugs := FloorRugs.places(layout)
+		var dressed: Dictionary[StringName, bool] = {}
+		for kind: RoomSets.Ground in works:
+			used[kind] = used.get(kind, 0) + works[kind].size()
+			var half := Vector3(FloorWorks.SPAN[kind].x / 2.0, 0.0, FloorWorks.SPAN[kind].y / 2.0)
+			for spot: Transform3D in works[kind]:
+				var room := layout.room_by_id(layout.room_at(spot.origin + Vector3.UP * 0.3))
+				var what := "%d. şato, %s" % [day, room.id]
+				equal(what + ": başka odanın parçası", RoomSets.ground_of(room), kind)
+				check(what + ": iki parça üst üste", not dressed.has(room.id))
+				dressed[room.id] = true
+				near(what + ": döşemede değil", spot.origin.y, room.floor_y() + LevelLayout.FLOOR_TOP, 0.001)
+				var flat := spot * AABB(-half, half * 2.0)
+				check(what + ": duvara giriyor", room.rect.grow(-0.5).encloses(Rect2(flat.position.x, flat.position.z, flat.size.x, flat.size.z)))
+				for x: float in [flat.position.x, flat.end.x]:
+					for z: float in [flat.position.z, flat.end.z]:
+						equal(what + ": odadan taşıyor", layout.room_at(Vector3(x, spot.origin.y + 0.1, z)), room.id)
+				flat = flat.grow(0.05)
+				check(what + ": halının üstünde", not rugs.any(func(rug: Transform3D) -> bool: return flat.intersects(rug * AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 0, 1)))))
+				for own: Array in heaps.values():
+					check(what + ": yığının altında", not own.any(func(heap: Transform3D) -> bool: return flat.intersects(heap * RoomHeapMesh.BOX)))
+				for p in layout.points:
+					check("%s: %s alanını örtüyor" % [what, p.tag], p.kind != LevelMarker.Kind.HAZARD or p.tag == &"tide" or not p.zone.has_volume() or not p.zone.intersects(flat))
+				check(what + ": merdivenin altında", not layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return s.box().intersects(flat)))
+				check(what + ": saklanma yerinin altında", not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return "hide_" in String(p.model) and p.box().intersects(flat)))
+				check(what + ": ortası örtülü sayılmıyor", FloorWorks.covers(works, spot.origin))
+		check("%d. şatoda zemin süsü yok" % day, not dressed.is_empty())
+	for kind: RoomSets.Ground in FloorWorks.MODELS:
+		check("hiçbir odaya serilmedi: %s" % FloorWorks.MODELS[kind], used.has(kind))
+
+## Üstüne basılır ve eşya düşer: incedir. Yerini bulan ölçü modelinkidir.
+func test_floor_works_are_thin_and_as_big_as_they_say() -> void:
+	for kind: RoomSets.Ground in FloorWorks.MODELS:
+		var box := LowPoly.model(FloorWorks.MODELS[kind]).get_aabb()
+		var name := FloorWorks.MODELS[kind]
+		check("%s kalın: %.3f" % [name, box.end.y], box.end.y < FloorWorks.HIGHEST)
+		var span := FloorWorks.SPAN[kind]
+		check("%s ölçüsü başka: %s" % [name, box.size], box.size.x <= span.x + 0.02 and box.size.z <= span.y + 0.02 and box.size.x > span.x - 0.25 and box.size.z > span.y - 0.25)

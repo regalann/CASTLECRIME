@@ -20,8 +20,9 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	random.seed = SEED
 	var den := MouseHouse.place(layout, theme.id).origin
 	var heaps := RoomHeaps.places(layout, theme)
+	var works := FloorWorks.places(layout, heaps)
 	var spots := places(layout, random).filter(func(spot: Transform3D) -> bool:
-		return spot.origin.distance_to(den) > MouseHouse.YARD and not in_heap(heaps, spot.origin))
+		return spot.origin.distance_to(den) > MouseHouse.YARD and not in_heap(heaps, spot.origin) and not FloorWorks.covers(works, spot.origin))
 	var meshes: Dictionary[CastleTheme.Litter, Mesh] = {}
 	for at: Array[Transform3D] in LowPoly.by_room(layout, spots):
 		var kind := RoomSets.litter_of(layout.room_by_id(layout.room_at(at[0].origin + Vector3.UP * 0.3)), theme)
