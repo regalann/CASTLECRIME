@@ -125,6 +125,24 @@ func test_litter_lies_on_free_floor() -> void:
 			check("%d. şatoda döküntü merdivende: %s" % [day, spot.origin], not layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return s.box().has_point(spot.origin + Vector3.UP * 0.1)))
 			check("%d. şatoda döküntü kapı ağzında: %s" % [day, spot.origin], not layout.openings.any(func(o: LevelLayout.Opening) -> bool: return o.pos.distance_to(spot.origin) < 1.0))
 
+## Taşlar döşeme modelinin kendisindedir: yerleri modelden okunur, tablodaki eskirse burası söyler.
+func test_litter_keeps_off_stones_and_each_other() -> void:
+	var bumps: Array[Vector2] = []
+	for point in LowPoly.model(LevelLayout.DIRT).get_faces():
+		if point.y > LevelLayout.FLOOR_TOP + 0.01:
+			bumps.append(Vector2(point.x, point.z) + Vector2.ONE * LevelLayout.CELL * 0.5)
+	check("toprak döşemede taş yok", not bumps.is_empty())
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var laid: Array[Vector3] = []
+		for spot in FloorLitter.places(layout, _random(FloorLitter.SEED)):
+			var at := spot.origin
+			var here := Vector2(fposmod(at.x, LevelLayout.CELL), fposmod(at.z, LevelLayout.CELL))
+			var dirt := layout.room_by_id(layout.room_at(at + Vector3.UP * 0.3)).floor_model == LevelLayout.DIRT
+			check("%d. şatoda döküntü taşın üstünde: %s" % [day, at], not dirt or bumps.all(func(bump: Vector2) -> bool: return bump.distance_to(here) > 0.15))
+			check("%d. şatoda iki döküntü üst üste: %s" % [day, at], laid.all(func(other: Vector3) -> bool: return other.distance_to(at) >= FloorLitter.APART))
+			laid.append(at)
+
 ## Ağ iki duvarla tavanın birleştiği köşeye gerilir: köşenin iki yanı duvar, içi odadır.
 func test_webs_hang_in_ceiling_corners() -> void:
 	for day in range(1, Castles.count() + 1):
@@ -160,6 +178,8 @@ func test_hangings_leave_the_way_clear() -> void:
 			var body := AABB(low, spot.origin - low).grow(0.15)
 			check("%d. şatoda süs eşyayla iç içe: %s" % [day, low], not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return body.intersects(p.box())))
 			check("%d. şatoda süs merdivende: %s" % [day, low], not layout.on_stairs(low))
+			var top := Vector3i(room.level + roundi(room.height / LevelLayout.STOREY) - 1, floori(spot.origin.x / LevelLayout.CELL), floori(spot.origin.z / LevelLayout.CELL))
+			check("%d. şatoda süs gökyüzünden sarkıyor: %s" % [day, spot.origin], top.x == room.level or not layout.opens_to_sky(top))
 
 ## Tutsağın bakacağı bir şey olsun: her zindanın boş duvarlarında, hücrenin içine bakan en az üç karalama.
 func test_every_cell_has_doodles_on_its_walls() -> void:

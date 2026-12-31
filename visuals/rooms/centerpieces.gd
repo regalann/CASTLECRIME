@@ -15,12 +15,14 @@ var _planets: Array[MultiMeshInstance3D] = []
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	_paint.shader = preload("../ambience/hanging.gdshader")
-	_paint.set_shader_parameter(&"own_colors", true)
+	WallPegsMesh.dye(_paint, theme)
 	for room in layout.rooms:
 		var kind := RoomSets.big_of(room, theme)
 		if kind == RoomSets.Big.NONE:
 			continue
-		var mesh := CenterpieceMesh.build(kind, theme)
+		var mesh := CenterpieceMesh.build(kind)
+		LowPoly.wear(_paint, mesh)
+		_paint.set_shader_parameter(&"dyes", kind == RoomSets.Big.AIRSHIP)  # kızıl gezegen kızıl kalsın
 		var spot := place(layout, room, CenterpieceMesh.reach(kind, mesh))
 		if spot.origin == Vector3.INF:
 			continue
@@ -61,13 +63,12 @@ static func place(layout: LevelLayout, room: LevelLayout.Room, box: AABB) -> Tra
 			return best
 	return best
 
-## Dikdörtgenin üstü bütünüyle odanın kendi tavanı mı? İki katlı odada tavan, boşluğun üstündekidir.
+## Dikdörtgenin üstü bütünüyle odanın kendi tavanı mı?
 static func _has_ceiling(layout: LevelLayout, room: LevelLayout.Room, flat: Rect2) -> bool:
 	if room.voids.is_empty():
 		return FloorRugs.is_floor(layout, room, flat)
-	var top := room.level + roundi(room.height / LevelLayout.STOREY) - 1
 	for x in range(floori(flat.position.x / LevelLayout.CELL), ceili(flat.end.x / LevelLayout.CELL)):
 		for z in range(floori(flat.position.y / LevelLayout.CELL), ceili(flat.end.y / LevelLayout.CELL)):
-			if not room.voids.has(Vector3i(top, x, z)):
+			if not CeilingHangings.has_roof(layout, room, Vector2i(x, z)):
 				return false
 	return true

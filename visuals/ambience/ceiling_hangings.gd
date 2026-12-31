@@ -7,6 +7,8 @@ const BEAMS: Array[float] = [-1.5, -0.5, 0.5, 1.5]     # m, kirişlerin hücreni
 const BEAM := 0.18                    # m, kirişin kalınlığı
 const EVERY := 26.0                   # m², bir sıra
 const MOST := 4                       # odada, en çok kaç sıra
+const CROWD := 12                     # odada, en çok kaç tane
+const TRIES := 40                     # odaya hiçbiri sığmadıysa kaç kirişe daha bakılır
 const ROW := Vector2i(2, 4)           # bir kirişte yan yana
 const GAP := 0.45                     # m, yan yana ikisinin arası
 const NEXT := 2.6                     # m, aynı sıradaki ikisi en çok bu kadar ayrıdır
@@ -28,9 +30,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		var spots := places(layout, random, mesh.get_aabb().size.z, rooms[kind])
 		if spots.is_empty():
 			continue
-		var own := mesh.surface_get_material(0) as BaseMaterial3D
-		_paint.set_shader_parameter(&"atlas", own.albedo_texture)
-		_paint.set_shader_parameter(&"finish", own.roughness_texture)
+		LowPoly.wear(_paint, mesh)
 		for row in rows(spots):
 			var node := FlyerMesh.swarm(self, mesh, row.size())
 			for i in row.size():
@@ -71,12 +71,16 @@ static func places(layout: LevelLayout, random: RandomNumberGenerator, long: flo
 	var full := taken(layout)
 	for room: LevelLayout.Room in rooms:
 		var top := room.level + roundi(room.height / LevelLayout.STOREY) - 1
-		for i in clampi(roundi(room.rect.get_area() / EVERY), 1, MOST):
+		var before := out.size()
+		var count := clampi(roundi(room.rect.get_area() / EVERY), 1, MOST)
+		for i in count + TRIES:
+			if i >= count and out.size() > before:
+				break
 			var cell := room.cells[random.randi() % room.cells.size()]
 			var at := Vector3(cell.x + 0.5, top, cell.y + 0.5) * Vector3(LevelLayout.CELL, LevelLayout.STOREY, LevelLayout.CELL)
 			at += Vector3(BEAMS[random.randi() % BEAMS.size()], LevelLayout.CEILING - BEAM, random.randf_range(-1.6, 1.6))
 			for k in random.randi_range(ROW.x, ROW.y):
-				if _is_free(layout, room, top, at, long, full) and not out.any(func(other: Transform3D) -> bool: return other.origin.distance_to(at) < long + GAP * 0.8):
+				if out.size() - before < CROWD and _is_free(layout, room, at, long, full) and not out.any(func(other: Transform3D) -> bool: return other.origin.distance_to(at) < long + GAP * 0.8):
 					out.append(Transform3D(Basis.from_scale(Vector3.ONE * random.randf_range(SIZE.x, SIZE.y)), at))
 				at.z += long + GAP * random.randf_range(1.0, 1.6)
 	return out
@@ -102,11 +106,17 @@ static func taken(layout: LevelLayout) -> Array[AABB]:
 			out.append(AABB(p.pos, Vector3.ZERO).grow(0.9))
 	return out
 
-static func _is_free(layout: LevelLayout, room: LevelLayout.Room, top: int, at: Vector3, long: float, full: Array[AABB]) -> bool:
+## Odanın o karesinin üstünde kendi tavanı var mı? İki katlı odada tavan boşluğun üstündekidir; boşluk avluya açılıyorsa
+## üstü gökyüzüdür.
+static func has_roof(layout: LevelLayout, room: LevelLayout.Room, cell: Vector2i) -> bool:
+	var top := Vector3i(room.level + roundi(room.height / LevelLayout.STOREY) - 1, cell.x, cell.y)
+	return top.x == room.level or room.voids.has(top) and not layout.opens_to_sky(top)
+
+static func _is_free(layout: LevelLayout, room: LevelLayout.Room, at: Vector3, long: float, full: Array[AABB]) -> bool:
 	var cell := Vector2i(floori(at.x / LevelLayout.CELL), floori(at.z / LevelLayout.CELL))
 	if not FloorRugs.is_floor(layout, room, Rect2(at.x, at.z, 0.0, 0.0).grow(0.6 + long / 2.0)):
 		return false
-	if top > room.level and not room.voids.has(Vector3i(top, cell.x, cell.y)):
+	if not has_roof(layout, room, cell):
 		return false
 	var deep := HangingMesh.LONGEST * SIZE.y
 	var reach := AABB(at - Vector3(ROOM.x, deep + ROOM.y, ROOM.z + long / 2.0), Vector3(ROOM.x * 2.0, deep + ROOM.y, ROOM.z * 2.0 + long))

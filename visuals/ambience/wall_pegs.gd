@@ -38,7 +38,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	for kind: Kind in spots:
 		var mesh := WallPegsMesh.build(kind, theme)
 		if paint == null:
-			paint = WallPegsMesh.paint(theme, mesh.surface_get_material(0) as BaseMaterial3D)
+			paint = WallPegsMesh.paint(theme, mesh)
 		for spot: Transform3D in spots[kind]:
 			# Her biri ayrı durur: bakılmayan odadaki çizilmez.
 			var one := MeshInstance3D.new()
