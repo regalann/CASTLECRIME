@@ -4,12 +4,11 @@ Kanat mili t radyan dönünce dişler şu açılarla birbirine geçer (Godot eks
 wind_shaft.rotation.z = t, main_shaft.rotation.y = 2 t, lay_shaft.rotation.x = -6 t, runner_stone.rotation.y = 3 t.
 Taşlar dişlilerin STONES kadar doğusundadır (+X); başka uzaklıkta yatay milin dişi taşınkine denk gelmez.
 """
-import random
 from math import cos, pi, sin
 
 from castle_kit import HALF, hoop
 from gilding import Fitted, fitted
-from shapes import Vector, ball, box, cylinder, lathe, moved, ring, tube
+from shapes import Vector, ball, box, cylinder, lathe, moved, tube
 
 WIND = 10.0                     # kanat milinin yüksekliği
 WALL = 6.1                      # dişlilerin ortasından avlu duvarının iç yüzü
@@ -242,55 +241,4 @@ def _funnel(wide, narrow, low, high, thick, at):
     return verts, faces
 
 
-def _wheat(p, at, rot, size=1.0):
-    """Çuvalın önündeki başak damgası; yüzü -Y'ye bakar."""
-    put = lambda shape: moved(shape, at, rot)
-    p.add(put(box((0.008 * size, 0.012, 0.15 * size), (0, 0, 0), 0.0)), "gold_dark", flat=True)
-    for k in range(4):
-        for s in (1, -1):
-            p.add(put(ball((0.013 * size, 0.008, 0.026 * size), (s * 0.020 * size, 0, (0.005 + 0.024 * k) * size), 6, 4, (0, s * 0.5, 0))), "gold_dark", flat=True)
-    p.add(put(ball((0.012 * size, 0.008, 0.026 * size), (0, 0, 0.095 * size), 6, 4)), "gold_dark", flat=True)
-
-
-def _sack(p, at, rot=(0, 0, 0), size=1.0, color="cream", tie="leather"):
-    """Ağzı bağlı dolu çuval; at tabanının ortasıdır."""
-    put = lambda shape: moved(shape, at, rot)
-    k = size
-    p.add(put(lathe([(0.13 * k, 0), (0.205 * k, 0.035 * k), (0.235 * k, 0.16 * k), (0.222 * k, 0.32 * k), (0.165 * k, 0.45 * k), (0.060 * k, 0.515 * k)], 13, squash=(1, 0.76))), color, shade=None)
-    p.add(put(lathe([(0.056 * k, 0.505 * k), (0.062 * k, 0.545 * k), (0.115 * k, 0.610 * k), (0.100 * k, 0.615 * k), (0.040 * k, 0.560 * k), (0, 0.555 * k)], 9, squash=(1, 0.8))), color)
-    p.add(put(ring(0.058 * k, 0.012 * k, (0, 0, 0.525 * k), 10, squash=(1, 0.85))), tie)
-    for s in (1, -1):  # dipteki kulaklar
-        p.add(put(ball((0.050 * k, 0.030 * k, 0.032 * k), (s * 0.185 * k, 0, 0.040 * k), 7, 5, (0, s * 0.5, 0))), color)
-    _wheat(p, tuple(put(([Vector((0, -0.176 * k, 0.20 * k))], []))[0][0]), (rot[0] - 0.06, rot[1], rot[2]), 1.25 * k)
-
-
-def flour_sack():
-    p = Fitted("flour_sack")
-    _sack(p, (0, 0, 0))
-    p.add(box((0.10, 0.012, 0.09), (0.11, -0.152, 0.10), 0.004, (0.10, 0, 0.36)), "blue")  # yama
-    return [p]
-
-
-def flour_sack_pile():
-    """Altı çuval, biri açık; yerde saçılmış un ve kürek."""
-    p = Fitted("flour_sack_pile")
-    _sack(p, (-0.46, 0.12, 0.0), (0, 0, 0.15))
-    _sack(p, (0.02, 0.16, 0.0), (0, 0, -0.08), 1.04, "white", "red")
-    _sack(p, (0.50, 0.10, 0.0), (0, 0, -0.25), 0.98)
-    _sack(p, (-0.52, 0.12, 0.60), (0, HALF + 0.10, 0.10), 0.96)
-    _sack(p, (0.62, 0.18, 0.60), (0, -HALF - 0.08, -0.05), 0.92, "white", "red")
-    # Ağzı açık çuval
-    x, y = -0.16, -0.36
-    p.add(moved(lathe([(0.12, 0), (0.185, 0.03), (0.205, 0.14), (0.185, 0.27), (0.170, 0.31), (0.200, 0.345), (0.180, 0.35), (0.150, 0.31), (0, 0.29)], 13, squash=(1, 0.88)), (x, y, 0)), "cream", shade=(-0.1, 0.5))
-    p.add(moved(lathe([(0.160, 0.305), (0.10, 0.365), (0, 0.39)], 13, squash=(1, 0.88)), (x, y, 0)), "white")
-    p.add(tube([(x + 0.02, y, 0.36), (x + 0.11, y - 0.03, 0.47), (x + 0.17, y - 0.05, 0.55)], [0.014, 0.012, 0.015], 7), "wood_dark")
-    p.add(ball((0.055, 0.045, 0.020), (x + 0.0, y + 0.005, 0.375), 9, 5, (0, -0.7, 0)), "steel", "metal")
-    p.add(lathe([(0.30, 0.003), (0.15, 0.012), (0, 0.016)], 14, (0.13, -0.44, 0), squash=(1.15, 0.62)), "white", flat=True)
-    rng = random.Random(4)
-    for _ in range(4):
-        a, r = rng.uniform(-1.2, 0.6), rng.uniform(0.38, 0.50)
-        p.add(lathe([(0.045, 0.003), (0, 0.010)], 8, (0.13 + cos(a) * r, -0.42 + sin(a) * r * 0.40, 0)), "white", flat=True)
-    return [p]
-
-
-CATALOG = {"hideout": {name: fitted(make) for name, make in {"mill_gears": mill_gears, "millstones": millstones, "flour_sack": flour_sack, "flour_sack_pile": flour_sack_pile}.items()}}
+CATALOG = {"hideout": {name: fitted(make) for name, make in {"mill_gears": mill_gears, "millstones": millstones}.items()}}

@@ -5,7 +5,6 @@
 from math import cos, hypot, pi, sin
 
 from castle_kit import HALF, disc
-from mirrors import inset, pane, swept
 from gilding import Fitted, fitted
 from shapes import Part, Vector, ball, box, cylinder, lathe, loft, moved, ring, slab, tube
 
@@ -458,61 +457,7 @@ def van_shelf():
 
 # --- Şapka askısı ---
 
-HEADS = [(-0.63, 1.02), (-0.36, 1.62), (0.0, 1.02), (0.36, 1.62), (0.63, 1.02)]
-
-
-def hat_rack():
-    """Beş kel ve maskeli kafa; şapka slot'a olduğu gibi konur."""
-    p = Fitted("hat_rack")
-    front = -0.09
-    p.add(box((1.86, 0.40, 0.05), (0, 0.0, 0.045), 0.012), "wood_dark")
-    for s in (1, -1):
-        for t in (1, -1):
-            p.add(lathe([(0.030, 0), (0.042, 0.012), (0.030, 0.03)], 9, (s * 0.84, t * 0.15, 0)), "gold_dark", "metal")
-        p.add(box((0.07, 0.06, 1.62), (s * 0.84, 0.165, 0.86), 0.010), "wood_dark", shade=(-0.3, 2.0))
-        p.add(ball(0.045, (s * 0.84, 0.165, 1.70), 9, 6), "gold_dark", "metal")
-    for z in (0.52, 1.30, 1.62):
-        p.add(box((1.64, 0.035, 0.075), (0, 0.165, z), 0.008), "wood")
-    p.add(box((1.60, 0.02, 0.70), (0, 0.172, 0.91), 0.0), "wood_dark")
-    planks(p, 8, (1.60, 0.02, 0.70), (0, 0.155, 0.91), 0, ("wood_light", "wood"))
-    parts = [p]
-    for i, (x, top) in enumerate(HEADS):
-        low = top < 1.3
-        if low:
-            p.add(lathe([(0.085, 0.07), (0.095, 0.085), (0.045, 0.12), (0.032, 0.20), (0.042, 0.45), (0.030, 0.62), (0.055, top - 0.30), (0.075, top - 0.26)], 10, (x, front, 0)), "wood", shade=(-0.2, 1.1))
-        else:  # yukarıdakiler arkadaki kirişten uzanır
-            p.add(tube([(x, 0.16, 1.30), (x, 0.02, 1.27), (x, front, 1.32), (x, front, 1.38)], [0.030, 0.034, 0.034, 0.045], 8), "wood")
-        p.add(lathe([(0.075, top - 0.275), (0.150, top - 0.250), (0.190, top - 0.205), (0.206, top - 0.150), (0.203, top - 0.100), (0.180, top - 0.055), (0.125, top - 0.020), (0.060, top - 0.004), (0, top)],
-                    16, (x, front, 0), squash=(1, 0.94)), "skin", shade=(top - 0.55, top + 0.05))
-        _painted_mask(p, (x, front, top - 0.158))
-        parts.append(slot(f"slot_{i + 1}", (x, front, top)))
-    # Şapka takan, başını bu aynada görür: camı oyunda yansıtır (visuals/mirrors)
-    oval = [(sin(-2 * pi * k / 32) * 0.195, 1.74 + cos(2 * pi * k / 32) * 0.275) for k in range(32)]
-    p.add(moved(swept(oval, [(0, 0), (0, 0.020), (0.010, 0.032), (0.024, 0.026), (0.030, 0.010), (0.030, 0)]), (0, 0.147, 0)), "gold_dark", "metal")
-    parts.append(pane(inset(oval, 0.025), out=-0.134, bevel=0.016))
-    return parts
-
-
-def _painted_mask(p, at, r=0.206, deep=0.94):
-    """Kafanın yarısını dolanan maske ve iki göz."""
-    x, y, z = at
-    band = []
-    for k in range(13):
-        a = -HALF + (k - 6) / 6 * 1.75
-        high = 0.040 + 0.012 * abs(sin((k - 6) / 6 * pi)) - 0.018 * (abs(k - 6) / 6) ** 3
-        ring_points = []
-        for grow, dz in ((1.012, -high), (1.045, -high), (1.045, high), (1.012, high)):
-            ring_points.append(Vector((x + cos(a) * r * grow, y + sin(a) * r * deep * grow, z + dz)))
-        band.append(ring_points)
-    p.add(loft(band), "black", flat=True)
-    for s in (1, -1):
-        a = -HALF + s * 0.42
-        way = Vector((cos(a), sin(a) * deep))
-        p.add(ball((0.034, 0.012, 0.021), (x + way.x * r * 1.035, y + way.y * r * 1.035, z), 10, 5, (0, 0, s * 0.42)), "white", flat=True)
-        p.add(ball((0.013, 0.010, 0.015), (x + way.x * r * 1.075 - s * 0.006, y + way.y * r * 1.075, z), 8, 5, (0, 0, s * 0.42)), "black", flat=True)
-
-
 CATALOG = {"hideout": {name: fitted(make) for name, make in {
     "map_table": map_table, "map_flag": map_flag, "workbench": workbench, "upgrade_snow_chain": upgrade_snow_chain, "tool_shelf": tool_shelf,
-    "van_shelf": van_shelf, "hat_rack": hat_rack,
+    "van_shelf": van_shelf,
 }.items()}}
