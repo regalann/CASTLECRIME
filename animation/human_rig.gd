@@ -72,6 +72,13 @@ func solve_spine(pose: PackedVector3Array, hips: Vector3) -> void:
 	turn[HEAD] = (neck * head).slerp(bent_neck * head, free.y)
 	_follow(HEAD)
 
+## Kalçayı kendi ekseninde döndürür; yarısını bel karşılar, göğüs ve baş olduğu yöne bakmayı sürdürür.
+func turn_hips(yaw: float) -> void:
+	turn[HIPS] = turn[HIPS] * Quaternion(Vector3.UP, yaw)
+	turn[SPINE] = turn[SPINE] * Quaternion(Vector3.UP, yaw * 0.5)
+	for bone: int in [SPINE, CHEST, NECK, HEAD]:
+		_follow(bone)
+
 ## Gövdeyi duruşunu bozmadan kaydırır.
 func shift(by: Vector3) -> void:
 	for bone: int in [HIPS, SPINE, CHEST, NECK, HEAD]:

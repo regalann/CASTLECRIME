@@ -9,6 +9,8 @@ extends Node3D
 signal foot_down(side: int, position: Vector3)
 
 const MODEL_LAYER_MASK := 1  # ayağın bastığı çarpışma katmanı: dünya
+const LEGS_TURN := 0.84      # yan giderken bacaklar yolun bu kadarına döner; kalanı yana açılmadır
+const HIPS_SHARE := 0.70     # o dönüşün kalçadan gelen payı; kalanı uyluktandır
 
 var rig: HumanRig
 var motion: BodyMotion
@@ -51,6 +53,9 @@ var _blink_in := 2.0
 var _moving := 0.0
 var _running := 0.0
 var _forward := 1.0
+var _legs_yaw := 0.0       # bacakların gövdeye göre dönüşü
+var _backing := false      # geri geri gidiyor
+var _stride := 1.0         # adımın bacakların baktığı yöne göre yönü: 1 ileri, -1 geri
 var _seed := 0.0
 var _hips_y := -1.0
 
@@ -171,19 +176,32 @@ func _step(delta: float) -> void:
 	var speed := local.length()
 	_moving = move_toward(_moving, smoothstep(0.1, 0.8, speed / walk_speed), delta * 8.0)
 	_running = move_toward(_running, smoothstep(1.1, 1.5, speed / walk_speed) * (1.0 - minf(crouch * 4.0, 1.0)), delta * 6.0)
+	var walking := speed > 0.12 * walk_speed and _air < 0.5
+	_turn_legs(local, speed if walking else 0.0, delta)
 	if speed > 0.1:
 		_forward = lerpf(_forward, local.z / speed, 1.0 - exp(-12.0 * delta))
+		_stride = lerpf(_stride, local.dot(Vector3(sin(_legs_yaw), 0.0, cos(_legs_yaw))) / speed, 1.0 - exp(-12.0 * delta))
 	stepper.reach = leg * 0.95
 	stepper.slack = leg * 0.16
 	stepper.step_time = lerpf(0.16, 0.34, (bulk + 1.0) * 0.5) + giant * 0.3
 	var spread := foot_spread * girth * (1.15 + maxf(bulk, 0.0) * 0.4) + leg * (crouch * 0.25 + stance)
-	stepper.feet[0].home.x = spread
-	stepper.feet[1].home.x = -spread
-	var walking := speed > 0.12 * walk_speed and _air < 0.5
+	stepper.feet[0].home = Vector3(cos(_legs_yaw), 0.0, -sin(_legs_yaw)) * spread
+	stepper.feet[1].home = -stepper.feet[0].home
+	stepper.heading = _legs_yaw
 	var bent_leg := leg * (1.0 - crouch * 0.6)
 	var share := StrideRules.ground_share_at(speed, bent_leg)
 	var frequency := StrideRules.frequency(speed, bent_leg) if walking else 0.0
 	stepper.update(delta, motion.root, motion.velocity, motion.yaw_rate, frequency, share)
+
+## İnsan yan yan koşmaz: göğsü baktığı yerde kalır, kalçası ve bacakları gittiği yöne döner. Dönmezse adımlar
+## yana atılır ve bacaklar birbirinin içinden geçer. Arkaya giderken bacaklar yolun tersine bakar, geri geri basar.
+func _turn_legs(local: Vector3, speed: float, delta: float) -> void:
+	var goal := 0.0
+	if speed > 0.0:
+		var way := atan2(local.x, local.z)
+		_backing = absf(way) > deg_to_rad(100.0 if _backing else 112.0)
+		goal = (wrapf(way + PI, -PI, PI) if _backing else way) * LEGS_TURN
+	_legs_yaw = lerpf(_legs_yaw, goal, 1.0 - exp(-18.0 * delta))
 
 ## Bacağın öne (1) ve arkaya (-1) salınımı, yere basma payı ne olursa olsun yumuşak.
 func _leg_phase(offset: float) -> float:
@@ -211,21 +229,22 @@ func _base_pose(delta: float) -> void:
 	# Kalça: salınım, sekme, uzunlarda belirgin yalpalama
 	var waddle := _moving * (0.05 + tall * 0.05 + short * 0.05 + giant * 0.03) * (1.0 - _running * 0.6)
 	pose[HumanPose.HIPS] = Vector3(
-			weight_on * waddle + lean * 0.055,
+			weight_on * waddle * cos(_legs_yaw) + lean * 0.055,
 			bounce * _moving * lerpf(0.012, 0.055, _running) + breath * 0.004 * idle - absf(lean) * 0.012 * idle - 0.012,
-			0.0)
-	var roll := weight_on * _moving * (3.5 + tall * 3.5 + short * 4.0 + giant * 2.0)
-	var twist := ahead * _moving * lerpf(7.0, 11.0, _running) * _forward
-	pose[HumanPose.HIPS_TURN] = Vector3(forward * lerpf(2.0, 7.0, _running), -twist, roll + lean * 2.5)
-	pose[HumanPose.SPINE] = Vector3(forward * lerpf(1.5, 5.0, _running) + tall * 2.0, twist, -roll * 0.7 - lean * 2.0)
+			-weight_on * waddle * sin(_legs_yaw))
+	var roll := Vector3(sin(_legs_yaw), 0.0, cos(_legs_yaw)) \
+			* (weight_on * _moving * (3.5 + tall * 3.5 + short * 4.0 + giant * 2.0))
+	var twist := ahead * _moving * lerpf(7.0, 11.0, _running) * _stride
+	pose[HumanPose.HIPS_TURN] = Vector3(forward * lerpf(2.0, 7.0, _running), -twist, lean * 2.5) + roll
+	pose[HumanPose.SPINE] = Vector3(forward * lerpf(1.5, 5.0, _running) + tall * 2.0, twist, -lean * 2.0) - roll * 0.7
 	pose[HumanPose.CHEST] = Vector3(
 			forward * lerpf(1.0, 5.0, _running) - breath * 1.3 + tall * 5.0 + giant * 7.0 - short * 4.0,
-			twist * 0.9, -roll * 0.7 - lean * 1.5)
-	pose[HumanPose.HEAD] = Vector3(tall * 5.0 - short * 4.0 + bounce * _running * 2.0, 0.0, -roll * 0.35)
+			twist * 0.9, -lean * 1.5) - roll * 0.7
+	pose[HumanPose.HEAD] = Vector3(tall * 5.0 - short * 4.0 + bounce * _running * 2.0, 0.0, 0.0) - roll * 0.35
 
 	# Kollar: bacakların tersine; koşarken dirsek kırılır, kısalar kollarını açar, uzunlarınki sarkar.
 	for side in 2:
-		var swing := (-ahead if side == 0 else ahead) * _moving * _forward
+		var swing := (-ahead if side == 0 else ahead) * _moving * _stride
 		var hanging := Vector3(
 				0.12 + short * 0.20 + absf(swing) * 0.03,
 				-0.92 + absf(swing) * 0.10 + short * 0.10 + breath * 0.008,
@@ -346,6 +365,7 @@ func _solve(delta: float) -> void:
 	var ground := pose[HumanPose.GROUND]
 	var hips := Vector3(offset.x, lerpf(rig.hips_height, ground.y * girth, ground.x) + offset.y, offset.z)
 	rig.solve_spine(pose, hips)
+	rig.turn_hips(_legs_yaw * HIPS_SHARE)
 	var free := pose[HumanPose.FREE].x
 	if crouch > 0.0:
 		# Çömelince baş, gövdenin çarpışma yüksekliğine iner; kalça buna göre yer bulur.
@@ -359,10 +379,11 @@ func _solve(delta: float) -> void:
 	_keep_in_reach(ankles, free, delta)
 	_place_hands(delta)
 	rig.solve_arms(pose)
+	var thighs := rig.turn[HumanRig.HIPS] * Quaternion(Vector3.UP, _legs_yaw * (1.0 - HIPS_SHARE))
 	var upright := clampf((rig.turn[HumanRig.HIPS] * Vector3.UP).y, 0.0, 1.0)
 	for side in 2:
 		var out := 1.0 - 2.0 * side
-		var knee := rig.turn[HumanRig.HIPS] * Vector3(out * (0.12 + crouch * 0.9 + stance * 4.0), 0.0, 1.0)
+		var knee := thighs * Vector3(out * (0.12 + crouch * 0.9 + stance * 4.0), 0.0, 1.0)
 		# Kalça öne yatınca bu yön bacağın doğrultusuna yaklaşır ve diz geriye kırılabilir;
 		# gövde dikken diz hep öne ve yukarı bakar. Yatan gövdede (uyku, yatak altı) dokunulmaz.
 		knee.y = lerpf(knee.y, maxf(knee.y, 0.25), upright)
@@ -394,12 +415,12 @@ func _place_feet(ankles: PackedVector3Array, soles: Array[Quaternion]) -> void:
 		var pitch: float
 		var lift := 0.0
 		if foot.is_down():
-			pitch = lerpf(0.0, 48.0, smoothstep(0.5, 1.0, foot.stance)) * maxf(_forward, 0.0)
-			pitch -= 16.0 * (1.0 - smoothstep(0.0, 0.18, foot.stance)) * (1.0 - _running) * _forward
+			pitch = lerpf(0.0, 48.0, smoothstep(0.5, 1.0, foot.stance)) * maxf(_stride, 0.0)
+			pitch -= 16.0 * (1.0 - smoothstep(0.0, 0.18, foot.stance)) * (1.0 - _running) * _stride
 			pitch *= _moving
 		else:
 			var s := foot.swing
-			pitch = lerpf(48.0 + 22.0 * _running, -14.0, smoothstep(0.1, 0.85, s)) * _moving * maxf(_forward, 0.25)
+			pitch = lerpf(48.0 + 22.0 * _running, -14.0, smoothstep(0.1, 0.85, s)) * _moving * maxf(_stride, 0.25)
 			var arc := sin(PI * pow(s, 0.8))
 			lift = arc * leg * (0.13 + _running * 0.26 + crouch * 0.35 + maxf(-bulk, 0.0) * 0.12)
 		pitch += minf(crouch * 45.0, 18.0) * _moving

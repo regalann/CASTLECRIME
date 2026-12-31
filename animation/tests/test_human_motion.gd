@@ -81,6 +81,44 @@ func test_planted_feet_do_not_slide() -> void:
 			check("%.2f m, koşu %s: %d adım attı" % [height, run, steps[0]], steps[0] >= 2)
 			body.free()
 
+## Yan giden, kalçasını ve bacaklarını yola döner: bacaklar birbirinin içinden geçmez, göğsü baktığı yerde kalır.
+func test_legs_do_not_pass_through_each_other() -> void:
+	for how: String in ["yürürken", "koşarken", "çömelmişken"]:
+		var views: Array[ThiefView] = []
+		var names: Array[String] = []
+		for height: float in [0.5, 1.0, 1.85, 2.7, 7.25]:
+			for degrees: float in [90.0, -90.0, 45.0, 135.0]:
+				var body := _thief(height, Vector3(views.size() % 5 - 2, 0.0, views.size() / 5 - 2) * 30.0)
+				body.wants_run = how == "koşarken"
+				body.wants_crouch = how == "çömelmişken"
+				body.move_input = Vector2(-sin(deg_to_rad(degrees)), -cos(deg_to_rad(degrees)))
+				_view(body).set_process(false)
+				views.append(_view(body))
+				names.append("%.2f m, %.0f derece yana %s" % [height, degrees, how])
+		var least := PackedFloat32Array()
+		var twist := PackedFloat32Array()
+		least.resize(views.size())
+		least.fill(INF)
+		twist.resize(views.size())
+		for i in 70:
+			await get_tree().physics_frame
+			for n in views.size():
+				var view := views[n]
+				view.animate(1.0 / 60.0)
+				least[n] = minf(least[n], minf(_between(view, HumanRig.L_UPPER_LEG), _between(view, HumanRig.L_LOWER_LEG)) / view.girth)
+				var chest := view.rig.turn[HumanRig.CHEST] * Vector3.BACK
+				twist[n] = maxf(twist[n], absf(rad_to_deg(atan2(chest.x, chest.z))))
+		for n in views.size():
+			check("%s: bacakların arası %.2f m" % [names[n], least[n]], least[n] > 0.06)
+			check("%s: göğsü %.0f derece döndü" % [names[n], twist[n]], twist[n] < 25.0)
+			views[n].get_parent().free()
+
+## İki bacağın aynı kemiğinin en yakın yeri.
+func _between(view: HumanView, bone: int) -> float:
+	var at := view.rig.at
+	var near := Geometry3D.get_closest_points_between_segments(at[bone], at[bone + 1], at[bone + 3], at[bone + 4])
+	return near[0].distance_to(near[1])
+
 func test_short_steps_faster_than_tall() -> void:
 	var speeds: Array[float] = []
 	for height: float in [0.5, 1.0, 1.85, 2.7, 4.4, 7.25]:
