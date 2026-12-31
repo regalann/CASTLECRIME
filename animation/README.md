@@ -5,6 +5,8 @@ Test: `tests/run.sh animation`
 
 Hareketler dosyada kayıtlı animasyon değildir; her karede boydan ve hızdan hesaplanır. Basılı ayak dünyada sabit durur, gövde üstünden geçer. Yan giderken göğüs baktığı yerde kalır, kalça ve bacaklar yola döner (`HumanView.LEGS_TURN`); bacaklar çaprazlanmaz. Böylece 0,50 m'lik cüceden 7,25 m'lik deve her boyda ayak kaymaz: kısa oyuncu sık ve küçük, uzun oyuncu ağır ve geniş adım atar.
 
+Eklemler insanınki kadar döner: diz ayak ucunun baktığı yöne bükülür, bilek yetmediğinde topuk kalkar, kollar gövdenin ve birbirinin içinden geçmez, bilek avucu ters çevirmez (sınırlar `HumanView` ve `HumanRig` başındadır). Birden ters yöne giden önce geri geri basar, sonra döner; döngü ayakların durduğu yere uydurulur, gövde çökmez (`Stepper._turn_back`). Çömelen kalçasını topuklarının gerisine indirir. Sessiz yürüyen (`Gait.SNEAK`) parmak ucuna kalkar ve omuzlarını kısar, boyu ve gözünün yüksekliği değişmez. Bunların hepsini `test_human_body.gd` korur.
+
 ## Cüceden deve
 
 - Biçim `BodyStretch` içindedir: cücede baş, el ve ayak küçülür, devde irileşir ve kalınlaşır. Ayak açıklığı, basış ve avuç `BodyStretch.girth(boy)` ile büyür.
