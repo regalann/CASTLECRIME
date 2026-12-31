@@ -3,7 +3,7 @@
 Hepsini görmek için `animation/demo/animation_demo.tscn` sahnesini aç (sağ/sol ok: bölüm, yukarı/aşağı ok: ortadaki hırsızın boyu, boşluk: durdur). Öteki şatoların canlıları: `creature_demo.tscn`.
 Test: `tests/run.sh animation`
 
-Hareketler dosyada kayıtlı animasyon değildir; her karede boydan ve hızdan hesaplanır. Basılı ayak dünyada sabit durur, gövde üstünden geçer. Böylece 0,50 m'lik cüceden 7,25 m'lik deve her boyda ayak kaymaz: kısa oyuncu sık ve küçük, uzun oyuncu ağır ve geniş adım atar.
+Hareketler dosyada kayıtlı animasyon değildir; her karede boydan ve hızdan hesaplanır. Basılı ayak dünyada sabit durur, gövde üstünden geçer. Yan giderken göğüs baktığı yerde kalır, kalça ve bacaklar yola döner (`HumanView.LEGS_TURN`); bacaklar çaprazlanmaz. Böylece 0,50 m'lik cüceden 7,25 m'lik deve her boyda ayak kaymaz: kısa oyuncu sık ve küçük, uzun oyuncu ağır ve geniş adım atar.
 
 ## Cüceden deve
 
