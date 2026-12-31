@@ -26,6 +26,33 @@ func test_pegs_hang_on_free_walls() -> void:
 				check(what + ": flamayla üst üste", not flags.any(func(flag: Transform3D) -> bool: return flag.origin.distance_to(spot.origin) < 1.5))
 		check("%d. şatoda duvarlar boş: %d" % [day, count], count >= 4)
 
+## Eşyalar her gece yer değiştirir: o gece duvarın dibine gelen sarkaçlı saat, askının ve flamanın önünde durmaz.
+func test_tall_loot_never_stands_before_the_walls_things() -> void:
+	var tall := 0
+	for day: int in [1, 3, 9, 10]:
+		var theme := CastleThemes.for_day(day)
+		var flag := LevelKit.bounds(StringName("props/%s" % theme.banner))
+		var layout := _castle(day).layout
+		for night in 3:
+			layout.shuffle_loot(night + 1)
+			var hung: Array[AABB] = []
+			var pegs := WallPegs.places(layout, theme)
+			for kind: WallPegs.Kind in pegs:
+				for spot: Transform3D in pegs[kind]:
+					hung.append(spot * AABB(Vector3(-0.8, 1.2, 0.0), Vector3(1.6, 1.4, 0.4)))
+			for spot in WallHangings.banner_spots(layout, flag):
+				hung.append(spot * flag.grow(0.1))
+			for p in layout.points:
+				if p.kind != LevelMarker.Kind.LOOT or p.base > 0.0:
+					continue
+				var size := LevelKit.bounds(StringName("loot/%s" % p.tag))
+				if size.end.y < 1.3 or p.support:
+					continue
+				tall += 1
+				var body := Transform3D(Basis(Vector3.UP, deg_to_rad(p.yaw)), p.pos - Vector3.UP * LevelMarker.GRIP) * size
+				check("%d. şato, %d. gece: %s duvardakinin önünde, %s" % [day, night + 1, p.tag, p.pos.snappedf(0.1)], not hung.any(body.intersects))
+	check("hiç boylu eşya yok", tall > 5)
+
 func test_pegs_are_thin_and_out_of_the_way() -> void:
 	var theme := CastleThemes.for_day(1)
 	for kind: WallPegs.Kind in WallPegs.Kind.values():
