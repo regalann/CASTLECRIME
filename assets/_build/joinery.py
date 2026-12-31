@@ -238,6 +238,69 @@ def table_long():
     return finish([p], (1.600, 0.800, 3.200), reach=0.20)
 
 
+def _snapped(long, wide, thick, dice, ends):
+    """Ucu kırılıp sivri sivri kalmış tahta, X boyunca, üstü z = 0'da. ends: sol ve sağ uç kırık mı."""
+    n = 5
+    def end(s, broken, short):
+        if not broken:
+            return [(s * long / 2, -s * wide / 2 * k) for k in (-1, 1)][::-1]
+        teeth = [(s * (long / 2 - (dice.uniform(0.10, 0.20) if k % 2 else dice.uniform(0.0, 0.07)) - short), s * wide * (k / n - 0.5)) for k in range(n + 1)]
+        return [(x, y + dice.uniform(-0.012, 0.012) * (0 < k < n)) for k, (x, y) in enumerate(teeth)]
+    state = dice.getstate()
+    top = end(1, ends[1], 0.0) + end(-1, ends[0], 0.0)
+    dice.setstate(state)
+    under = end(1, ends[1], 0.035) + end(-1, ends[0], 0.035)
+    m = len(top)
+    verts = [Vector((x, y * 0.965, 0)) for x, y in top] + [Vector((x, y, -0.010)) for x, y in top] + [Vector((x, y, -thick)) for x, y in under]
+    faces = [list(range(m)), list(range(2 * m, 3 * m))[::-1]]
+    return verts, faces + [[r * m + (i + 1) % m, r * m + i, (r + 1) * m + i, (r + 1) * m + (i + 1) % m] for r in range(2) for i in range(m)]
+
+
+def table_long_broken():
+    """Şölen masasının üstüne biri atlamış: ortasından çökmüş, bir tahtası dikilmiş, kıymığı yere saçılmış."""
+    p, dice = Wood("table_long_broken", smooth=30), random.Random(29)
+    thick, top, each = 0.100, 0.800, 0.262
+
+    def plank(at, long, wide=each - 0.008, ends=(False, False), turn=(0, 0, 0), lift=0.0, nails=()):
+        """Tahta masanın boyuncadır (Y); turn: önce kendi ekseninde yuvarlanır, sonra eğilir, sonra döner."""
+        put = lambda shape: placed(placed(shape, (0, 0, 0), (turn[0], 0, 0)), at, (0, turn[1], HALF + turn[2]))
+        p.add(put(_snapped(long, wide, thick, dice, ends) if any(ends) else board(long, wide, thick, dice, 4, 0.006, 0.013)), "wood", "matte", lift=lift)
+        for _ in range(max(round(long * 2.4), 2)):  # damar
+            run, thin = dice.uniform(0.10, 0.26), dice.uniform(0.0024, 0.0044)
+            x, y = dice.uniform(-long / 2 + 0.10, long / 2 - 0.22 - run) if long > 0.7 else -run / 2, dice.uniform(-wide / 2 + 0.03, wide / 2 - 0.03)
+            line = [(x, y), (x + run / 2, y - thin), (x + run, y), (x + run / 2, y + thin)]
+            p.add(put(([Vector((a, b, h)) for h in (-0.004, RISE) for a, b in line], [[4, 5, 6, 7], [3, 2, 1, 0]] + [[i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4] for i in range(4)])), "wood_dark", "matte", lift=dice.uniform(-0.04, 0.12))
+        for x in nails:
+            for e in (-0.24, 0.24):
+                p.add(put(placed(turned([(0.013, 0), (0.012, 0.004), (0, 0.005)], 7), (x, e * wide, 0))), "iron", "gilt", lift=0.12)
+
+    x = lambda k: -0.790 + each * k
+    # Sağlam kalan yarısı; ortadaki tahta çatlayıp çökmüş.
+    plank((x(0) - 0.004, 0, top), 3.200, lift=0.06, nails=(-1.44, 1.44))
+    plank((x(1), 0.55, top), 2.060, ends=(True, False), lift=-0.04, nails=(0.89,))
+    plank((x(1) + 0.012, -1.075, top - 0.012), 1.050, ends=(False, True), turn=(0.05, 0.05, 0.02), lift=0.10, nails=(-0.37,))
+    plank((x(2), -0.005, top), 3.180, lift=0.02, nails=(-1.44, 1.44))
+    # Ortasından kırılan ikisi V olmuş.
+    plank((x(3), 0.880, top - 0.155), 1.480, ends=(True, False), turn=(0, -0.205, 0), lift=0.09, nails=(0.60,))
+    plank((x(3) + 0.010, -0.850, top - 0.165), 1.520, ends=(False, True), turn=(0.04, 0.215, 0.015), lift=-0.02, nails=(-0.60,))
+    plank((x(4), 1.180, top), 0.840, ends=(True, False), lift=0.03, nails=(0.26,))
+    plank((x(5), -1.330, top), 0.560, ends=(False, True), lift=0.12, nails=(-0.13,))
+    # Fırlayıp masaya dayanan tahta ile yerde yatan.
+    plank((0.640, 0.780, 0.560), 1.700, ends=(True, False), turn=(0.20, -0.560, 0.09), lift=0.05)
+    plank((0.660, -0.450, 0.105), 1.340, ends=(True, True), turn=(0, 0, -0.16), lift=0.0)
+    for s in (1, -1):
+        p.add(box((1.480, 0.120, 0.060), (0, s * 1.440, top - 0.128), 0.010), "wood_dark", "matte", lift=0.04)
+    _trestle(p, 1.600, 3.200, top - 0.150)
+    # Boydan boya kiriş de iki parçadır.
+    p.add(beam((0, -1.500, 0.273), (0.020, -0.260, 0.060), 0.070), "wood_dark", "matte", lift=0.0)
+    p.add(beam((0, 1.500, 0.273), (-0.050, 0.200, 0.045), 0.070), "wood_dark", "matte", lift=0.04)
+    for _ in range(11):  # kıymıklar
+        long = dice.uniform(0.07, 0.19)
+        put = (dice.uniform(-0.10, 0.88), dice.uniform(-0.90, 0.90), 0.016)
+        p.add(placed(([Vector(v) for v in ((-long / 2, 0, -0.012), (long * 0.2, -0.022, -0.014), (long / 2, 0.004, -0.010), (long * 0.1, 0.020, -0.014), (0, 0, 0.022))], [[3, 2, 1, 0], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]]), put, (0, 0, dice.uniform(0, 2 * pi))), "wood_light", "matte", lift=dice.uniform(-0.1, 0.06))
+    return finish([p], reach=0.20)
+
+
 def _runner(p, half, wide, dice):
     """Boydan boya kırmızı şeritli keten; iki ucu dalgalı sarkar, ucunda saçak vardır."""
     n = 10
@@ -417,6 +480,7 @@ CATALOG = {"furniture": {
     "table_medium": lambda: _parlour("table_medium", 1.600, 1.600, 4, [(0, 0.420)], (4, 4)),
     "table_medium_long": lambda: _parlour("table_medium_long", 2.400, 1.600, 6, [(-0.45, 0.420), (0.45, 0.420)], (6, 4)),
     "table_low": table_low, "table_rustic_small": table_rustic_small, "table_rustic_medium": table_rustic_medium, "table_long": table_long,
+    "table_long_broken": table_long_broken,
     "table_medium_tablecloth": table_medium_tablecloth, "table_long_tablecloth": table_long_tablecloth,
     "chair_a": lambda: _chair("chair_a", True), "chair_a_wood": lambda: _chair("chair_a_wood", False),
     "chair_rustic": chair_rustic, "stool_rustic": stool_rustic,

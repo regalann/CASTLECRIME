@@ -1,6 +1,7 @@
 // Şatonun taş ve ahşap boyası. Modelin kendi renk atlasını okur, taşı ve ahşabı ayrı renklendirir, büyük yüzeylere leke
 // ve diplerine kir ekler. `ROOMS` tanımlıysa duvarın her yüzü baktığı odanın kaplamasını giyer (`room_wall.gdshaderinc`);
-// `LEAVES` tanımlıysa yeşil yüzler rüzgârda salınır.
+// `BEDS` tanımlıysa döşemenin her tahtası ve taşı ayrı boyanır (`room_floor.gdshaderinc`); `LEAVES` tanımlıysa yeşil
+// yüzler rüzgârda salınır.
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 stone : source_color = vec3(1.0);
@@ -49,6 +50,9 @@ float grass_share(vec3 base) {
 #ifdef ROOMS
 #include "room_wall.gdshaderinc"
 #endif
+#ifdef BEDS
+#include "room_floor.gdshaderinc"
+#endif
 
 void vertex() {
 	// Köşelerde iki parçanın yüzü aynı düzleme gelir. Ahşap ve koyu taş bakandan birkaç milimetre uzak sayılır ki
@@ -63,6 +67,12 @@ void vertex() {
 	facing = step(0.7, abs(NORMAL.z));
 	inner_depth = abs(VERTEX.z);
 	VERTEX = tuck_bricks(VERTEX, kind, inner_height + lift, brightness(own), wood_share(own));
+#endif
+#ifdef BEDS
+	spot = VERTEX;
+	spot_normal = NORMAL;
+	dyed = own;
+	origin = MODEL_MATRIX[3].xz;
 #endif
 #ifdef LEAVES
 	// Gövdeyle dallar kıpırdamaz; yaprak yükseldikçe çok, her öbek ayrı zamanda oynar.
@@ -80,7 +90,11 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef BEDS
+	vec3 base = dyed;
+#else
 	vec3 base = texture(atlas, UV).rgb;
+#endif
 	float is_wood = wood_share(base);
 	float is_grass = grass_share(base);
 	// Atlasın kızılı büyük yüzeylerde bağırır; ahşap kahverengiye çekilir.
@@ -105,7 +119,15 @@ void fragment() {
 	is_wood = max(is_wood, coat.gloss);
 #endif
 
-	ALBEDO = color;
 	ROUGHNESS = mix(mix(0.92, 0.62, is_wood), 1.0, is_grass);
+#ifdef BEDS
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	float dot_size = -2.0 * VERTEX.z / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	Bed bed = floor_bed(color, patches, dot_size / max(dot(VIEW, up), 0.02));
+	color = bed.color;
+	ROUGHNESS = bed.rough < 0.0 ? ROUGHNESS : bed.rough;
+	NORMAL = normalize(mix(NORMAL, up, bed.level));
+#endif
+	ALBEDO = color;
 	SPECULAR = 0.35 * (1.0 - is_grass);
 }

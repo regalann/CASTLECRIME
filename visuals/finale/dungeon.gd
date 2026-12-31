@@ -59,6 +59,7 @@ func setup(_layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void
 	add_child(room)
 	_build(room)
 	CastlePaint.apply(room, theme)
+	RoomFloors.apply_plain(room, RoomWalls.Coat.DAMP, theme)
 	_scribble(theme)
 	add_child(_lights)
 	_lights.use_theme(theme)

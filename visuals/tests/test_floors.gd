@@ -1,0 +1,69 @@
+extends TestCase
+## Döşemelerin ayrıntısı: her parça odasının kaplamasını giyer, duvar dibindeki toz kare sınırında kesilmez.
+
+const HALF := LevelLayout.CELL / 2.0
+
+func _castle(day: int) -> Level:
+	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+	castle.day = day
+	add_child(castle)
+	return castle
+
+func test_every_floor_and_stair_wears_its_room() -> void:
+	for day in range(1, Castles.count() + 1):
+		var castle := _castle(day)
+		var theme := CastleThemes.for_day(day)
+		CastlePaint.apply(castle, theme)
+		var dressed := RoomFloors.apply(castle, castle.layout, theme)
+		var expected := 0
+		for room in castle.layout.rooms:
+			expected += 0 if room.floor_model == LevelLayout.GRASS else room.cells.size()
+		equal("%d. şatoda boyanan döşeme ve merdiven" % day, dressed, expected + castle.layout.stairs.size())
+		for stairs in castle.layout.stairs:
+			var piece: Node3D = castle.get_node(^"Stairs").get_children().filter(func(n: Node3D) -> bool: return n.position.is_equal_approx(stairs.pos))[0]
+			var steps: MeshInstance3D = piece.find_children("*", "MeshInstance3D", true, false)[0]
+			var laid: Vector2i = steps.get_instance_shader_parameter(&"laid")
+			equal("%d. şatoda %s merdiveni" % [day, stairs.room], laid, Vector2i(4, RoomWalls.coat_of(castle.layout.room_by_id(stairs.room))))
+		castle.free()
+
+## Yan yana iki karenin ortak kenarında duvara uzaklık iki yandan da aynı çıkar; çıkmazsa zeminde düz bir çizgi görünür.
+func test_dust_by_the_walls_runs_on() -> void:
+	for day in range(1, Castles.count() + 1):
+		var castle := _castle(day)
+		var layout := castle.layout
+		var walled := 0
+		var cut := ""
+		for room in layout.rooms:
+			for cell: Vector2i in room.cells:
+				var rim := RoomFloors.rim_of(layout, room.level, cell)
+				walled += int(rim != 0)
+				for way: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+					if RoomFloors._is_walled(layout, room.level, cell, way):
+						continue
+					var other := RoomFloors.rim_of(layout, room.level, cell + way)
+					for along: float in [-1.9, -1.0, 0.0, 1.0, 1.9]:
+						var at := Vector2(way) * HALF + Vector2(way.y, way.x) * along
+						if absf(_from_wall(rim, at) - _from_wall(other, at - Vector2(way) * LevelLayout.CELL)) > 0.001:
+							cut = "%s %s %s" % [room.id, cell, way]
+		check("%d. şatoda toz kare sınırında kesiliyor: %s" % [day, cut], cut == "")
+		check("%d. şatoda duvar dibi yok" % day, walled > 20)
+		castle.free()
+
+## Gölgelendiricideki `from_wall`; toz duvardan 1,7 m ötede bittiği için ötesi bir sayılır.
+func _from_wall(rim: int, at: Vector2) -> float:
+	var left := [at.x + HALF, HALF - at.x, at.y + HALF, HALF - at.y]
+	var near := 2.0
+	for i in 4:
+		if rim & 1 << i:
+			near = minf(near, left[i])
+		if rim & 16 << i:
+			near = minf(near, Vector2(left[i & 1], left[2 + (i >> 1)]).length())
+	return near
+
+func test_shader_knows_the_same_beds_and_coats() -> void:
+	var code := FileAccess.get_file_as_string("res://visuals/materials/room_floor.gdshaderinc")
+	for line: String in ["BOARDS = %d;" % RoomFloors.BEDS[LevelLayout.WOOD], "STONES = %d;" % RoomFloors.BEDS[LevelLayout.TILE],
+			"EARTH = %d;" % RoomFloors.BEDS[LevelLayout.DIRT], "STEPS = %d;" % RoomFloors.BEDS[&"structure/stairs_4m"]]:
+		check("gölgelendiricide yok: " + line, line in code)
+	for coat: String in ["BARE", "PANEL", "PAPER", "TILES", "DAMP", "RICH"]:
+		check("kaplamanın sırası başka: " + coat, "const int %s = %d;" % [coat, RoomWalls.Coat[coat]] in code)

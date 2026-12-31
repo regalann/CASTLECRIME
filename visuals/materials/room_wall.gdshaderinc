@@ -1,6 +1,7 @@
 // Duvarın odaya göre kaplaması. Desenler metreyle ölçülür ve yan yana parçalarda sürer; hiçbiri yeni parça eklemez.
 // Duvar modelinin düz yüzü ortasından 0,25 m ötededir, taşlar 8 cm çıkıntı yapar; altı ve üstü koyu taş kuşaktır.
 #include "pattern.gdshaderinc"
+#include "native.gdshaderinc"
 
 const int BARE = 0;     // çıplak taş
 const int PANEL = 1;    // altı ahşap kaplama, üstü sıva
@@ -33,15 +34,6 @@ varying flat vec3 paint;
 varying float inner_height;   // m, duvar parçasının dibinden
 varying float facing;         // 1: odaya bakan düz yüz
 varying float inner_depth;    // m, duvarın ortasından
-
-// Eski ekran kartı çizicisi renkleri doğrusala çevirmeden hesaplar: elle yazılan renk ve parlaklık ona göre okunur.
-vec3 native(vec3 linear) {
-	return OUTPUT_IS_SRGB ? pow(linear, vec3(1.0 / 2.2)) : linear;
-}
-
-float linear_light(float light) {
-	return OUTPUT_IS_SRGB ? pow(light, 2.2) : light;
-}
 
 struct Coat {
 	vec3 color;
