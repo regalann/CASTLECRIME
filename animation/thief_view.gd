@@ -24,6 +24,7 @@ const SLIDE_TIME := 0.32       # sn, saklanma yerine atlaması ve çıkması
 const SLIDE_FAR := 3.5         # m, bundan uzağa (zindana) atlanmaz
 const GRIP_TIME := 0.15        # sn, elin eşyanın yerine gelmesi ve bırakınca inmesi
 const IN_PLACE := Vector2(0.015, 0.06)  # m, normal boyda: el, eşyanın ekrandaki yerine bu kadar yakınken eşya oradadır
+const OPEN_PALM := 0.8         # kısa kollunun iterken ya da savrulurken açık eli göze en az bu kadar uzaktır; yoksa ekranı kaplar
 const LAUGH_AFTER := 0.45      # sn, şakayı yapan arkadaşının hâlini görüp güler
 const JOLT := Vector2(26.0, 14.0)  # derece, itilen ya da vurulan gövdenin yatması: bel ve göğüs toplamı, kalça
 const NOSE := Vector3(0.0, 0.165, 0.245)      # burnun ucu ve alın, Head kemiğine göre (başın katı 1 iken)
@@ -979,13 +980,14 @@ func _show_own_hands(delta: float) -> void:
 			rig.hand_goal[side] = rig.hand_goal[side].lerp(_below_sight(side, eye), _low_hands)
 	if pushing + flailing + showing > 0.0:
 		var down := global_transform.basis.inverse() * -camera.basis.y
+		var near := maxf(view_scale(), girth * OPEN_PALM)
 		for side in 2:
 			var out := 2.0 * side - 1.0
 			if flailing > 0.0:
 				var turn := flail * 16.5 + PI * side
-				_send_hand(side, camera * (Vector3(out * 0.30, -0.14 + 0.14 * sin(turn), -0.42 + 0.08 * cos(turn)) * view_scale()), flailing)
+				_send_hand(side, camera * (Vector3(out * 0.30, -0.14 + 0.14 * sin(turn), -0.42 + 0.08 * cos(turn)) * near), flailing)
 			if pushing > 0.0:
-				_send_hand(side, camera * (Vector3(out * 0.14, -0.22, -0.30 - 0.24 * smoothstep(0.02, 0.09, push)) * view_scale()), pushing)
+				_send_hand(side, camera * (Vector3(out * 0.14, -0.22, -0.30 - 0.24 * smoothstep(0.02, 0.09, push)) * near), pushing)
 			var lent := _lend_arm(side, down) * rig.hand_goal_weight[side]
 			rig.arm_shift[side] = lent if pushing + flailing > 0.0 else lent.lerp(rig.arm_shift[side], mirrored)
 	rig.shift(_own_shift)
