@@ -111,6 +111,7 @@ def convert(pack: Path, groups: list, texture: str) -> int:
             if "doorway" in name:
                 blob = raise_doorway(doc, blob)
             glb.share_textures(doc)
+            glb.drop_tangents(doc)
             if collide:
                 blob = colliders.attach(name, doc, blob)
             glb.save(ASSETS / folder / f"{name}.glb", doc, blob)

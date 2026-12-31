@@ -20,6 +20,12 @@ Net="*res://net/net.gd"
 
 buses/default_bus_layout="res://audio/bus_layout.tres"
 
+[importer_defaults]
+
+scene={
+"meshes/ensure_tangents": false
+}
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

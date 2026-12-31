@@ -243,6 +243,11 @@ func test_gold_covers_the_noisy_floor() -> void:
 	check("para alanın dışına taşıyor", zone.grow(0.01).encloses(covered))
 	check("alanın kenarı boş", covered.size.x > zone.size.x * 0.9 and covered.size.z > zone.size.z * 0.9)
 	equal("yerler her makinede aynı değil", GoldFloor.places(zone, 1), spots)
+	var coins := GoldFloor.spread(zone, CastleThemes.for_day(10))
+	var paint := coins.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	check("sikkede şatonun arması yok", (paint.get_shader_parameter(&"emblem") as Texture2D).resource_path.ends_with("/flame.svg"))
+	check("sikkeler ağır", coins.multimesh.instance_count * coins.multimesh.mesh.get_faces().size() / 3 < 110000)
+	coins.free()
 
 func test_solid_walls_hide_rooms_but_doorways_do_not() -> void:
 	var house := Node3D.new()
