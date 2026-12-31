@@ -3,7 +3,7 @@ extends Node3D
 ## Oyunun açılış sahnesi. Menü ile oyun arasındaki geçişi yönetir, oyun kurallarına karışmaz.
 ## Odaya girilince GameWorld sahneye eklenir, çıkılınca silinir; menüdeyken şato yüklenmez, mikrofon kapalıdır.
 ##
-## Denemek için menüyü atlayan komutlar:
+## Yalnızca denemeler için, Steam'siz ve menüyü atlayarak bağlanan komutlar (oyuncular arkadaşlarıyla Steam'den oynar):
 ##   godot --path . -- --host --name=Ada
 ##   godot --path . -- --join=127.0.0.1 --name=Bora        (isteğe bağlı: --port=24565)
 
@@ -57,8 +57,8 @@ func _read_command_line() -> void:
 	var options: Dictionary[String, String] = {}
 	for arg in OS.get_cmdline_user_args():
 		options[arg.get_slice("=", 0)] = arg.get_slice("=", 1) if "=" in arg else ""
-	if options.has("--port"):
-		Net.transport = EnetTransport.new(options["--port"].to_int())
+	if options.has("--host") or options.has("--join"):
+		Net.transport = EnetTransport.new(options.get("--port", str(NetConfig.DEFAULT_PORT)).to_int())
 	if options.has("--host"):
 		Net.host(options.get("--name", ""))
 	elif options.has("--join"):

@@ -95,6 +95,7 @@ func _ready() -> void:
 		Net.steam.start(FakeSteam.new(options.get("--name", "")), FakeSteamPeer.new)
 		error = Net.steam.join(options["--address"].get_slice(":", 1).to_int())
 	else:
+		Net.transport = EnetTransport.new()
 		error = Net.join(options["--address"], options.get("--name", ""))
 	if options.has("--knocking"):
 		# Bu kadar saniyedir kapıda ve host başta bir kez cevap vermiş gibi.

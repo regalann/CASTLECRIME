@@ -70,6 +70,7 @@ func _check_output(text: String) -> void:
 func _run_client(address: String, player_name: String) -> void:
 	Net.identity = player_name
 	EventBus.session_ended.connect(func(_reason: StringName) -> void: get_tree().quit())
+	Net.transport = EnetTransport.new()
 	if Net.join(address, player_name) != OK:
 		get_tree().quit(1)
 

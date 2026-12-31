@@ -517,15 +517,6 @@ msgstr "The host is gone"
 msgid "net_kicked"
 msgstr "You were removed from the room"
 
-msgid "net_door_no_router"
-msgstr "No internet address: no answer from your router, UPnP may be off."
-
-msgid "net_door_refused"
-msgstr "No internet address: your router said no."
-
-msgid "net_door_shared"
-msgstr "No internet address: this line can't be reached from outside."
-
 msgid "CASTLE_CAT_CASTLE"
 msgstr "Lazy Cat Castle"
 

@@ -21,6 +21,7 @@ func _ready() -> void:
 	NetTestLink.open(get_tree(), self)
 	EventBus.session_ended.connect(func(_reason: StringName) -> void: get_tree().quit())
 	Net.identity = options.get("--name", "")
+	Net.transport = EnetTransport.new()
 	if Net.join(options["--address"], options.get("--name", "")) != OK:
 		get_tree().quit(1)
 
