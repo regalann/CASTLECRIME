@@ -14,12 +14,18 @@ const LONG_ROOM := 2.2        # boyunun enine oranı
 const NARROW := 1.5           # m
 const WIDE := 2.8             # m
 const RUNNER := Vector2(3.6, 15.0)   # m, en kısa ve en uzun yolluk
+const ROUGH: Array[RoomWalls.Coat] = [RoomWalls.Coat.BARE, RoomWalls.Coat.DAMP, RoomWalls.Coat.TILES]   # ambarın, bodrumun ve laboratuvarın kenarına serilmez
+const APART := 1.6            # m, aynı salonun iki yolluğu arasında
 ## Taş zeminli oda bundan büyükse salondur; küçüğü mutfak, kiler veya hazine odasıdır.
 const HALL_AREA := 140.0      # m²
 ## Bunların altına halı serilir.
 const LIGHT: Array[String] = ["table", "chair", "stool", "couch", "easel", "music_stand", "rocking_horse", "toy_"]
 ## Bunlardan biri olan oda iş yeridir, halı serilmez.
-const WORK: Array[String] = ["kitchen_stove", "cauldron", "clockwork_box", "gold_pile", "rug_"]
+const WORK: Array[String] = ["kitchen_stove", "cauldron", "clockwork_box", "gold_pile"]
+## Planın kendi kilimi olan oda; bundan büyükse kilim ortada kaybolur, yanına yolluk da serilir.
+const OWN := "rug_"
+const VAST := 150.0           # m²
+const THIN := 0.05            # salonda serili halı döşemenin bu payından azsa boş yerlerine de yolluk serilir
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var spots := places(layout)
@@ -46,10 +52,17 @@ static func places(layout: LevelLayout) -> Array[Transform3D]:
 		if not _deserves_rug(layout, room):
 			continue
 		var full := taken(layout, room)
+		var before := out.size()
 		if maxf(room.rect.size.x, room.rect.size.y) >= LONG_ROOM * minf(room.rect.size.x, room.rect.size.y):
 			_lay_runners(layout, room, full, out)
 		else:
 			_lay_rug(layout, room, full, out)
+		var laid := 0.0
+		for rug in out.slice(before):
+			laid += rug.basis.x.length() * rug.basis.z.length()
+			full.append(flat_of(rug).grow(APART))
+		if laid < room.rect.get_area() * THIN and room.rect.get_area() >= VAST and RoomWalls.coat_of(room) not in ROUGH:
+			_lay_around(layout, room, full, out)
 	return out
 
 static func _deserves_rug(layout: LevelLayout, room: LevelLayout.Room) -> bool:
@@ -60,7 +73,10 @@ static func _deserves_rug(layout: LevelLayout, room: LevelLayout.Room) -> bool:
 		return false
 	if room.floor_model not in [LevelLayout.WOOD, LevelLayout.DARK_WOOD, LevelLayout.TILE]:
 		return false
-	return not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return p.room == room.id and _is_any(p.model, WORK))
+	var bare := WORK.duplicate()
+	if room.rect.get_area() < VAST:
+		bare.append(OWN)
+	return not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return p.room == room.id and _is_any(p.model, bare))
 
 static func _is_any(model: StringName, names: Array[String]) -> bool:
 	return names.any(func(part: String) -> bool: return part in String(model))
@@ -138,6 +154,47 @@ static func _lay_runners(layout: LevelLayout, room: LevelLayout.Room, taken: Arr
 			free = 0.0
 		elif not ok:
 			free = 0.0
+
+## Ortası boşluğa açılan ya da dolu olan büyük oda: boş kalan en uzun şeritlere birer yolluk.
+static func _lay_around(layout: LevelLayout, room: LevelLayout.Room, full: Array[Rect2], out: Array[Transform3D]) -> void:
+	var busy := full.duplicate()
+	for i in floori(room.rect.get_area() / VAST):
+		var best := Rect2()
+		var most := RUNNER.x
+		for turned: bool in [false, true]:
+			var long := room.rect.size.y if turned else room.rect.size.x
+			var across := room.rect.size.x if turned else room.rect.size.y
+			for lane in range(1, floori(across / 2.0)):
+				var free := 0.0
+				for step in floori(long / 0.5) + 1:
+					var slice := Rect2(room.rect.position + _flip(Vector2(step * 0.5, lane * 2.0 - WIDE / 2.0), turned), _flip(Vector2(0.5, WIDE), turned))
+					var ok := step * 0.5 > FROM_WALL and step * 0.5 < long - FROM_WALL - 0.5 and is_floor(layout, room, slice.grow(GAP)) and not busy.any(slice.intersects)
+					free = free + 0.5 if ok else 0.0
+					# Kısa kalan boşluğun iki yanı eşitse yolluk yürünen yerin ortasındadır.
+					var worth := minf(free, RUNNER.y) - absf(_room_beside(layout, room, slice, turned, 1.0) - _room_beside(layout, room, slice, turned, -1.0)) if free > most else 0.0
+					if worth > most:
+						most = worth
+						var length := minf(free, RUNNER.y)
+						best = Rect2(slice.end - _flip(Vector2(length, WIDE), turned), _flip(Vector2(length, WIDE), turned))
+		if not best.has_area():
+			return
+		var turned_best := best.size.y > best.size.x
+		out.append(_sheet(room, best.get_center(), Vector2(maxf(best.size.x, best.size.y) - 0.5, WIDE), turned_best))
+		busy.append(best.grow(APART))
+
+## Serili halının kapladığı yer.
+static func flat_of(rug: Transform3D) -> Rect2:
+	return _flat(rug * AABB(Vector3(-0.5, 0.0, -0.5), Vector3(1.0, 0.0, 1.0)))
+
+static func _flip(at: Vector2, turned: bool) -> Vector2:
+	return Vector2(at.y, at.x) if turned else at
+
+## Şeridin bir yanında odanın döşemesinin daha ne kadar sürdüğü (m), en çok 4.
+static func _room_beside(layout: LevelLayout, room: LevelLayout.Room, slice: Rect2, turned: bool, side: float) -> float:
+	for far in range(1, 9):
+		if not is_floor(layout, room, Rect2(slice.position + _flip(Vector2(0.0, side * far * 0.5), turned), slice.size)):
+			return (far - 1) * 0.5
+	return 4.0
 
 ## Dikdörtgenin altı bütünüyle bu odanın döşemesi mi?
 static func is_floor(layout: LevelLayout, room: LevelLayout.Room, flat: Rect2) -> bool:
