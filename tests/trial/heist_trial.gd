@@ -207,7 +207,7 @@ func _start_game(friend: String) -> void:
 	if _options.has("--slow"):
 		command.append("--slow=" + _options["--slow"])
 	if _options.has("--homes"):
-		command.append("--address=" + NetAddress.away())
+		command.append("--address=" + OS.get_environment("HOST_ADDRESS"))
 		command = (["ip", "netns", "exec", "ev%d" % (FRIENDS.find(friend) + 2)] as Array[String]) + command
 	_pids[friend] = OS.create_process(command[0], command.slice(1))
 
