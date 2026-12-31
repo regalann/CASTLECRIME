@@ -46,9 +46,9 @@ Uzayan oyuncu ayrıca hantallaşır: dönüşü ve hızlanması ağırlaşır. [
 ### Gürültü sayacı
 - 0-100 arası tek sayaç, herkesin ekranında görünür. Adım, konuşma şiddeti ve düşen eşya doldurur; sessizlikte yavaşça azalır (`METER_DECAY`). Küçük ekipte daha yavaş iner: iki kişide saniyede 2, üçte 3, dörtte 4, beşte 6. [V]
 - 100 olunca şato sahibi uyanır. [E]
-- Uyuyan sahibe yaklaştıkça aynı ses sayacı daha hızlı doldurur. [E] 20 m ve ötesinde olduğu gibi, 10 m'de 2 kat, 5 m'de 4 kat, başucunda 8 kat sayılır; çömelerek yürümek her yerde sessizdir. [V]
+- Uyuyan sahibe yaklaştıkça aynı ses sayacı daha hızlı doldurur. [E] 20 m ve ötesinde olduğu gibi, 10 m'de 2 kat, 5 m'de 4 kat, başucunda 8 kat sayılır; çömelerek yürümek her yerde sessizdir. [V] Ayakta sessiz yürümek için ayrı bir tuş vardır (C). [E] Çömelmek kadar yavaş ve sessizdir; çömelenin üstünlüğü daha zor görülmesidir. [V]
 - Uyandırılıp yeniden uyuyan sahip o gece daha hafif uyur. [E] Aynı ses sayacı bir uyanıştan sonra 2, iki ve sonrasında 3 kat hızlı doldurur; tek gözü aralık uyur ve yüzünün altında "Uykusu hafif" yazar. Yeni gün derin uykuyla başlar. [V]
-- Cebinde ganimet olan yürürken ve koşarken şıngırdar: her eşya adımını onda bir gürültülü yapar. Çömelince susar. Dolu cep ya sessizce taşınır ya arabaya erken bırakılır. [V]
+- Cebinde ganimet olan yürürken ve koşarken şıngırdar: her eşya adımını onda bir gürültülü yapar. Çömelince ve sessiz yürüyünce susar. Dolu cep ya sessizce taşınır ya arabaya erken bırakılır. [V]
 - Konuşma şiddeti, perde değişmeden önceki mikrofon sesinden ölçülür. Boy konuşmanın gürültüsünü değiştirmez, yalnızca perdesini değiştirir. [V]
 - Denge hedefi [V]: derin uykudaki sahibi yalnızca yürümek uyandırmaz, yürürken konuşmak uyandırır; beş kişi birden koşarsa birkaç saniyede, tek kişi uzakta aralıksız bağırırsa yaklaşık 15-35, başucunda bağırırsa 1-2 saniyede uyanır. Kesin sayılar `core/tuning.gd` içindedir.
 

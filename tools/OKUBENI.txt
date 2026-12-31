@@ -69,7 +69,10 @@ GÜNÜ BİTİRMEK
 
 GÜRÜLTÜ VE EV SAHİBİ
 - Yukarıdaki yüz ev sahibinindir. Kulakları çıngıraklara değince uyanır.
-- Cebindeki ganimet yürürken şıngırdar, doldukça daha çok. Çömelince susar.
+- C'yi basılı tutunca ayakta, sessiz ve yavaş yürürsün. Çömelmek de sessizdir,
+  ayrıca seni daha zor görürler.
+- Cebindeki ganimet yürürken şıngırdar, doldukça daha çok. Sessiz yürüyünce ya
+  da çömelince susar.
 - Gece bir iki kez kendi kalkar, birkaç oda gezip yatar. O gezerken görünme.
 - Her uyandırışınızda uykusu hafifler. Üçüncüden sonra bir daha yatmaz.
 
@@ -101,6 +104,7 @@ SES
 TUŞLAR
   W A S D        yürü              Shift    koş
   Fare           bak               Ctrl     çömel
+  C              basılı tut: ayakta sessiz ve yavaş yürü
   Sağ tık        arkadaşına bakıp basılı tut: boyunu ona ver
   E              al, aç, saklan    G        eşyayı usulca bırak
   Sol tık        eşya at, itekle   1-5      cepler (tekerlek)

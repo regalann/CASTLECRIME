@@ -56,6 +56,7 @@ func _loudness() -> float:
 func _go(gait: MovementRules.Gait) -> void:
 	body.wants_crouch = gait == MovementRules.Gait.CROUCH
 	body.wants_run = gait == MovementRules.Gait.RUN
+	body.wants_sneak = gait == MovementRules.Gait.SNEAK
 	body.move_input = Vector2(0, -1)
 	await frames(30)
 	_forget()
@@ -123,7 +124,7 @@ func test_every_floor_tells_the_gaits_apart() -> void:
 	await _spawn(Tuning.HEIGHT_BASE)
 	for surface: String in ["stone", "wood", "carpet", "grass"]:
 		ground.set_meta(&"surface", surface)
-		for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.WALK, MovementRules.Gait.RUN]:
+		for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.SNEAK, MovementRules.Gait.WALK, MovementRules.Gait.RUN]:
 			await _go(gait)
 			var wanted := StringName("step/" + surface + StepSounds.GAITS.get(gait, ""))
 			check("%s: duyulan %s" % [wanted, cues], cues.size() >= 2 and cues.all(func(cue: StringName) -> bool: return cue == wanted))
@@ -135,11 +136,12 @@ func test_own_walk_and_run_do_not_meet_at_the_ceiling() -> void:
 	camera.position.y = body.eye_height()
 	camera.make_current()
 	var levels := {}
-	for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.WALK, MovementRules.Gait.RUN]:
+	for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.SNEAK, MovementRules.Gait.WALK, MovementRules.Gait.RUN]:
 		await _go(gait)
 		levels[gait] = at_ear.max()
 		check("kulakta %.1f dB, tavanın altında" % levels[gait], levels[gait] < AudioRules.NEAR_CEILING_DB)
-	check("sessiz yürüyüş yürüyüşten kısık: %s" % levels, levels[MovementRules.Gait.CROUCH] < levels[MovementRules.Gait.WALK] - 0.5)
+	check("sessiz yürüyüş yürüyüşten kısık: %s" % levels, levels[MovementRules.Gait.CROUCH] < levels[MovementRules.Gait.WALK] - 0.5
+			and levels[MovementRules.Gait.SNEAK] < levels[MovementRules.Gait.WALK] - 0.5)
 	check("koşu yürüyüşten gür: %s" % levels, levels[MovementRules.Gait.RUN] > levels[MovementRules.Gait.WALK] + 0.5)
 
 ## Cebinde ganimet olanın her adımı şıngırdar, cepler doldukça daha çok; çömelince susar.
@@ -157,8 +159,9 @@ func test_full_pockets_jingle() -> void:
 	check("dolu cep daha çok şıngırdar: %s" % [levels], levels[1] > levels[0] + 3.0 and levels[1] < 0.0)
 	await _go(MovementRules.Gait.RUN)
 	check("koşarken de", &"item/pick_coins" in cues)
-	await _go(MovementRules.Gait.CROUCH)
-	check("çömelen torbasını tutar: %s" % [cues], cues.size() >= 2 and &"item/pick_coins" not in cues)
+	for gait: MovementRules.Gait in [MovementRules.Gait.CROUCH, MovementRules.Gait.SNEAK]:
+		await _go(gait)
+		check("çömelen ve sessiz yürüyen torbasını tutar: %s" % [cues], cues.size() >= 2 and &"item/pick_coins" not in cues)
 
 ## Adımı kısan basamaklar küçüktür (en çok 3 dB); satın alan farkı sesin renginden de anlasın.
 func test_felt_soles_are_heard() -> void:

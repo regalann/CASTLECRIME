@@ -382,6 +382,9 @@ msgstr "Crouch"
 msgid "SET_RUN"
 msgstr "Run"
 
+msgid "SET_SNEAK"
+msgstr "Walk quietly"
+
 msgid "SET_HOLD"
 msgstr "Hold"
 
@@ -426,6 +429,9 @@ msgstr "Run"
 
 msgid "ACT_CROUCH"
 msgstr "Crouch"
+
+msgid "ACT_SNEAK"
+msgstr "Walk quietly"
 
 msgid "ACT_JUMP"
 msgstr "Jump"

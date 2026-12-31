@@ -11,7 +11,7 @@
 | `emote_picker.gd` | Emote çarkının seçimi (basılı tutma, dilim, kısa dokunuş). Çizimi `ui/` yapar. |
 | `outside_camera.gd` | Twerk ve tavukta oyuncunun kendini gördüğü kamera; `player_rig.tscn` içindedir. |
 | `transfer_rules.gd`, `look_rules.gd` | Mesafe, nişan ve dönüş hesapları |
-| `controls.gd` | Tuş düzeni ve oyuncu ayarları (hassasiyet, ters eksen, görüş açısı, çömelme/koşma aç-kapa, baş sallanması) |
+| `controls.gd` | Tuş düzeni ve oyuncu ayarları (hassasiyet, ters eksen, görüş açısı, çömelme/koşma/sessiz yürüme aç-kapa, baş sallanması) |
 | `demo/gameplay_demo.tscn` | Tek kişilik deneme odası (F6). Tab ile oyuncular arasında geçilir. |
 
 Test: `tests/run.sh gameplay`
@@ -66,6 +66,7 @@ Test ana sahnede soygun istiyorsa `await MainBot.start_heist(main)` çağırır.
 | Bak | Fare | Sağ çubuk |
 | Koş | Shift | Sol çubuğa bas |
 | Çömel | Ctrl | B |
+| Ayakta sessiz ve yavaş yürü (basılı tut) | C | RB |
 | Zıpla (kısa basınca alçak ve sessiz) | Boşluk | A |
 | Boy ver (basılı tut) | Sağ tık | LT |
 | Saklanırken nefesini tut (basılı tut) | Boşluk | A |
@@ -84,7 +85,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 ## Diğer masalarla anlaşma
 
 - **ag:** `height_give_requested` istemciden host'a gider; host `giver_id` gönderenle aynı mı bakar ve sinyali kendinde yeniden yayar. `height_changed`, `height_flow_started`, `height_flow_stopped` host'tan herkese gider. Akış sürerken `height_changed` saniyede en çok 20 kez gelir. Sonradan katılana bütün boylar bir kez gönderilir. Kopup dönen oyuncu için host, gövde sahneye girmeden önce `player_rejoined(old_peer_id, new_peer_id)` yayar; saklanan boy yeni kimliğe geçer.
-- **fizik:** gövde `players` grubundadır; `peer_id`, `height`, `body_height`, `eye_height()` verir, `move_input`, `wants_run`, `wants_crouch`, `wants_jump`, `holds_jump` alır. `rotation.y` bu klasörden yazılır. Çömelme "bas ve kalsın" ayarındayken zıplama ve koşma tuşları da doğrultur; çömelikken basılan zıplama gövde doğrulana kadar bekler (`JUMP_FROM_CROUCH`).
+- **fizik:** gövde `players` grubundadır; `peer_id`, `height`, `body_height`, `eye_height()` verir, `move_input`, `wants_run`, `wants_crouch`, `wants_sneak`, `wants_jump`, `holds_jump` alır. `rotation.y` bu klasörden yazılır. Çömelme "bas ve kalsın" ayarındayken zıplama ve koşma tuşları da doğrultur; çömelikken basılan zıplama gövde doğrulana kadar bekler (`JUMP_FROM_CROUCH`).
 - **etkilesim:** eşya almak için oyuncu yerde olmalı (`PlayerBody.is_grounded()`; `is_on_floor()` uzak oyuncuların kopyasında hep `false` döner). Yoksa zıplamak, boy istemenin yerini tutar. Saklanınca gövdenin `movement_enabled` alanı kapatılır, `controls_enabled` açık kalır ki oyuncu etrafına bakabilsin; `PlayerRig.tuck_in()` kamerayı içeri alır ve bakışı sınırlar, `step_out()` bırakır. Kâğıt masasında oturan için `pitch` kamerayı eğik başlatır, `shows_body` kendi ellerini gösterir. Masada fare serbesttir: imleç ekranın kenarına gidince baş o yana döner, emote çarkında imlecin üstünde durduğu dilim seçilir.
 - **ses, seviye:** mırıldanma `humming_changed` ile başlar ve biter; host saniyede dört kez `noise_made` (VOICE, `VOICE_NORMAL`) yayar. Sesle açılan engel konuşmayla mırıldanmayı ayırmaz.
 - **Emote:** adlar, sıra ve süreler `animation/emotes.gd` içindedir. Yerel oyuncu `emote_requested` yayar, ağ bunu host'a taşır; `Emoting` kabul ederse `player_emoted` herkese gider, boş ad hareketin bittiğini söyler. Kucağında büyük eşya olan, sersem, tutulmuş, saklanan, yüzen, boy alıp veren ve dolabın kapağını tutan yapamaz; küçük eşya engel değildir, zindanda beklerken de yapılır. Twerk ve tavuk yürüyünce ya da zıplayınca biter; yürürken seçilen, oyuncu 1,5 sn içinde durursa başlar. Oturan yalnızca elleriyle yapar; ötekiler için masadan kalkması söylenir. Çarkın durumu `emote_wheel_changed(open, pick)` ile, uyarılar `own_toast_requested` ile yalnızca bu makinede yayılır.
@@ -116,7 +117,7 @@ Tuş adları `Controls` sabitleridir. İlk kullanan `Controls.ensure_actions()` 
 
 - **Uzaklık:** süreler uyuyan sahipten 20 m ve ötesi içindir; yakında `Tuning.METER_FAR / uzaklık` kat hızlı dolar (en çok 8). Tek bağıran 10 m'de 6-8, 5 m'de 3, başucunda 1-2 sn.
 - **Hafif uyku:** uyandırılıp yeniden uyuyan sahipte hepsi `Tuning.METER_LIGHT_SLEEP` kat (2, sonra 3) hızlanır. O zaman yalnızca yürümek de uyandırır: iki kişi 83, sonra 36 sn; beş kişi 50, sonra 17 sn.
-- **Çömelen:** derin uykuda başucunda bile uyandırmaz. İki kişilik ekipte uykusu hafif sahibin başucunda 3 dakika, iki kez uyandırılmışsa 54 sn kalınabilir.
-- **Dolu cep** (`JINGLE_PER_ITEM`): cepteki her ganimet yürüyenin ve koşanın adımına onda bir ekler; beş eşyayla koşmak bir buçuk kat gürültüdür. Çömelen, yüzen ve eldeki büyük eşya şıngırdamaz.
+- **Çömelen ve ayakta sessiz yürüyen** (`Gait.SNEAK`, aynı hız ve aynı gürültü; çömelen ayrıca daha yakından görülür): derin uykuda başucunda bile uyandırmaz. İki kişilik ekipte uykusu hafif sahibin başucunda 3 dakika, iki kez uyandırılmışsa 54 sn kalınabilir.
+- **Dolu cep** (`JINGLE_PER_ITEM`): cepteki her ganimet yürüyenin ve koşanın adımına onda bir ekler; beş eşyayla koşmak bir buçuk kat gürültüdür. Çömelen, sessiz yürüyen, yüzen ve eldeki büyük eşya şıngırdamaz.
 
 Sıradan bir ekibin gecesini oynatan benzetimde (kedi, engel ve üs geliştirmesi olmadan) ekip yeni bir şatoyu ilk denemede on geceden şu kadarında geçti: iki, üç ve dört kişi 5-6, beş kişi 4. Bu ayarlardan önce 7-8, 8, 6-7 ve 3'tü; iki kişi sahibi neredeyse hiç uyandırmıyordu. Ekip kasaya hiç gitmez; açan daha sık geçer. En zoru, yolları en uzun olan Buz Şatosu'dur. Gerçek oyuncularla denenmedi.
