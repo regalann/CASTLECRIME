@@ -1,7 +1,7 @@
 class_name LivingPieces
 extends Node3D
 ## Şatodaki modellere can verir: dişliler döner, sarkaç sallanır, kule saati soygunun kalanını gösterir, kazan köpürür,
-## şamdan yanar, değirmen un öğütür. Modelleri dosya adından tanır; nereye konduklarını seviye planı bilir.
+## şamdan yanar, değirmen un öğütür, yapraklar salınır. Modelleri dosya adından tanır; nereye konduklarını seviye planı bilir.
 ## Dönen parçalar gölge düşürmez: kıpırdayan gölge, yakınındaki ışıkların gölgesini her karede baştan çizdirir.
 
 ## Dişli modelleri ve dişli tezgâhının parçaları: [diş sayısı, dişlerin birbirine değdiği yarıçap (m)].
@@ -62,6 +62,8 @@ var _minutes_left := Tuning.HEIST_TIME / 60.0
 var _shown_minutes := _minutes_left
 var _time := 0.0
 var _brews := 0
+## Ağaçla çalının ortak malzemesi; ağacı olmayan şatoda null.
+var _leaves: ShaderMaterial
 
 func _ready() -> void:
 	EventBus.heist_time_changed.connect(func(left: int) -> void: _minutes_left = left / 60.0)
@@ -73,6 +75,8 @@ func setup(castle: Node3D, lights: CastleLights) -> void:
 			&"gear_large", &"gear_medium", &"gear_small":
 				_still_shadow(piece)
 				_gears.append(Gear.new(piece, model))
+			&"tree", &"hedge":
+				_leaves = (piece.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).get_surface_override_material(0)
 			&"clockwork_box":
 				for cog: StringName in [&"cog_1", &"cog_2", &"cog_3"]:
 					_gears.append(Gear.new(_part(piece, cog), cog))
@@ -128,6 +132,8 @@ func setup(castle: Node3D, lights: CastleLights) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _leaves:
+		_leaves.set_shader_parameter(&"wind_time", _time)
 	for gear in _gears:
 		gear.node.rotation.z = gear.start + gear.way * TAU * fposmod(_time * TEETH_PER_SECOND / gear.teeth, 1.0)
 	for part in _millwork:

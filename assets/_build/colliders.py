@@ -234,7 +234,7 @@ COLLIDERS: dict[str, dict[str, list]] = {
     "hedge": {"": [slab(1, 0.27, 0, 1.17)]},
     "well": {"": [cylinder(0.80, 0, 0.72), box(-0.88, -0.74, 0.7, 2.15, -0.08, 0.08), box(0.74, 0.88, 0.7, 2.15, -0.08, 0.08),
                   prism_x([(0.80, 2.05), (0, 2.75), (-0.80, 2.05)], -1.15, 1.15)]},
-    "tree": {"": [cylinder(0.22, 0, 2.3)]},
+    **dict.fromkeys(("tree", "tree_b"), {"": [cylinder(0.22, 0, 2.3)]}),
     # Mobilya
     "armchair": {"": sofa(0.72, 0.48)}, "couch": {"": sofa(1.2, 0.96)},
     **dict.fromkeys(("armor_stand", "armor_stand_b"), {"": [slab(0.35, 0.28, 0, 0.12), slab(0.34, 0.17, 0.12, 1.92)]}),
@@ -312,7 +312,7 @@ COLLIDERS |= {
         "bell": [cylinder(0.80, 1.28, 1.62), cylinder(0.57, 1.62, 2.52)],
     },
     "cuckoo_clock": {"": [box(-0.70, 0.70, 1.46, 3.42, 0, 0.55)]},
-    "fence": {"": [box(-1, 1, 0, 1.06, -0.06, 0.10)]},
+    **dict.fromkeys(("fence", "fence_b", "fence_c"), {"": [box(-1, 1, 0, 1.06, -0.06, 0.10)]}),
     "hay_bale": {"": [slab(0.55, 0.31, 0, 0.55)]},
     "scarecrow": {"": [cylinder(0.24, 0, 1.9)]},
     "trough": {"": [slab(0.78, 0.28, 0, 0.48)]},

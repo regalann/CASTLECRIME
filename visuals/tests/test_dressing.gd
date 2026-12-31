@@ -304,14 +304,15 @@ func test_furniture_takes_the_castles_fabric() -> void:
 ## Eşler yalnızca görüntüdür: ölçüleri aynıdır, ganimet konan rafları boştur.
 func test_looks_fit_the_same_place() -> void:
 	for model in PieceLooks.LOOKS:
-		var first := _model("furniture/%s" % model, Vector3.ZERO, self)
+		var first := _model(model, Vector3.ZERO, self)
+		var loose := 0.03 if model.begins_with("furniture/") else 0.12  # ağacın yaprağı, çitin otu
 		var size := (first.get_child(0) as MeshInstance3D).get_aabb()
 		first.free()
 		for look: StringName in PieceLooks.LOOKS[model]:
-			var piece := _model("furniture/%s" % look, Vector3.ZERO, self)
+			var piece := _model(look, Vector3.ZERO, self)
 			var box := (piece.get_child(0) as MeshInstance3D).get_aabb()
-			check("%s eşiyle aynı ölçüde değil: %s / %s" % [look, box, size], box.position.distance_to(size.position) < 0.03 and box.end.distance_to(size.end) < 0.03)
-			for shelf: float in LevelKit.SURFACES.get(StringName("furniture/%s" % model), []):
+			check("%s eşiyle aynı ölçüde değil: %s / %s" % [look, box, size], box.position.distance_to(size.position) < loose and box.end.distance_to(size.end) < loose)
+			for shelf: float in LevelKit.SURFACES.get(model, []):
 				var room := AABB(Vector3(-0.70, shelf + 0.01, -0.16), Vector3(1.40, 0.24, 0.30))
 				var inside := Array((piece.get_child(0) as MeshInstance3D).mesh.get_faces()).filter(room.has_point)
 				equal("%s ganimet rafında duran bir şey var, yükseklik %.2f" % [look, shelf], inside.size(), 0)
@@ -325,9 +326,9 @@ func test_neighbours_do_not_look_the_same() -> void:
 		PieceLooks.vary(castle)
 		var worn: Dictionary[String, PackedVector3Array] = {}
 		for piece: Node3D in castle.find_children("*", "Node3D", true, false):
-			if StringName(piece.scene_file_path.get_file().get_basename()) not in PieceLooks.LOOKS:
+			if PieceLooks.name_of(piece) not in PieceLooks.LOOKS:
 				continue
-			var look := (piece.get_child(0) as MeshInstance3D).mesh.resource_path.get_file().get_slice(".", 0)
+			var look := (piece.get_child(0) as MeshInstance3D).mesh.resource_path.trim_prefix(PieceLooks.MODELS).get_slice(".", 0)
 			for other in worn.get(look, PackedVector3Array()):
 				check("%d. şatoda yan yana iki %s aynı" % [day, look], other.distance_to(piece.global_position) > 2.2)
 			worn.get_or_add(look, PackedVector3Array()).append(piece.global_position)
@@ -356,6 +357,63 @@ func test_grey_castle_wears_its_dressing() -> void:
 			equal("meşalenin kolu gölge düşürüyor", mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	castle.free()
 	check("şato kalkınca süsleri kaldı", atmosphere.lights == null)
+
+## Yalnızca ağaçla çalı rüzgârlı malzemeyi giyer; duvarla zemin yerinde durur.
+func test_only_leaves_sway() -> void:
+	var castle := _castle(1)
+	CastlePaint.apply(castle, CastleThemes.for_day(1))
+	var swaying: Dictionary[String, bool] = {}
+	for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
+		var paint := mesh.get_surface_override_material(0) as ShaderMaterial if mesh.get_surface_override_material_count() else null
+		if paint and paint.shader == preload("res://visuals/materials/castle_leaves.gdshader"):
+			swaying[mesh.mesh.resource_path.get_file().get_slice(".", 0)] = true
+			equal("yaprak şatonun çimiyle aynı renkte değil", paint.get_shader_parameter(&"grass"), CastleThemes.for_day(1).grass)
+	var models := swaying.keys()
+	models.sort()
+	equal("rüzgârda salınanlar", models, ["hedge", "tree"])
+	castle.free()
+
+## Köşesi TIME ile kıpırdayıp gölge düşüren tek bir parça, yakınındaki alevlerin gölgesini her karede baştan çizdirir:
+## avludaki çizim sayısı 290'dan 400'e çıkıyordu. Rüzgârın saatini `LivingPieces` ilerletir.
+func test_moving_shapes_do_not_redraw_shadows() -> void:
+	for day: int in [1, 7]:
+		var castle := _castle(day)
+		atmosphere.dress(castle, day)
+		var paints: Dictionary[ShaderMaterial, bool] = {}
+		for root: Node in [castle, atmosphere]:
+			for part: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+				if part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or part.layers & atmosphere.lights.lamps()[0].shadow_caster_mask == 0:
+					continue
+				for paint in _paints(part):
+					paints[paint] = true
+		check("%d. şatoda gölge düşüren boya yok" % day, paints.size() > 2)
+		for paint in paints:
+			var code := paint.shader.code
+			if "stone.gdshaderinc" in code:
+				code += FileAccess.get_file_as_string("res://visuals/materials/castle_stone.gdshaderinc")
+			var moving := "TIME" in code.get_slice("void vertex()", 1).get_slice("\n}", 0)
+			check("%d. şatoda kıpırdarken gölge düşürüyor: %s" % [day, paint.shader.resource_path.get_file()], not moving or "shadows_disabled" in code)
+		for pieces: LivingPieces in atmosphere.find_children("*", "LivingPieces", true, false):
+			pieces._process(0.5)
+		var leaves := paints.keys().filter(func(m: ShaderMaterial) -> bool: return m.shader == preload("res://visuals/materials/castle_leaves.gdshader"))
+		equal("%d. şatoda yaprak boyası" % day, leaves.size(), 1)
+		check("rüzgârın saati durmuş", leaves[0].get_shader_parameter(&"wind_time") > 0.4)
+		castle.free()
+
+func _paints(part: GeometryInstance3D) -> Array[ShaderMaterial]:
+	var all: Array[Material] = [part.material_override, part.material_overlay]
+	var mesh: Mesh = null
+	if part is MeshInstance3D:
+		mesh = (part as MeshInstance3D).mesh
+		for i in (part as MeshInstance3D).get_surface_override_material_count():
+			all.append((part as MeshInstance3D).get_active_material(i))
+	elif part is MultiMeshInstance3D and (part as MultiMeshInstance3D).multimesh:
+		mesh = (part as MultiMeshInstance3D).multimesh.mesh
+		for i in mesh.get_surface_count() if mesh else 0:
+			all.append(mesh.surface_get_material(i))
+	var out: Array[ShaderMaterial] = []
+	out.assign(all.filter(func(m: Material) -> bool: return m is ShaderMaterial))
+	return out
 
 func test_snow_castle_has_icicles() -> void:
 	var castle := _castle(7)
