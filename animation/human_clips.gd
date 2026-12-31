@@ -318,7 +318,7 @@ func hide_chest() -> PoseClip:
 	return _hidden({
 		HIPS: Vector3(0, -0.62, -0.10), HIPS_TURN: Vector3(4, 0, 0),
 		SPINE: Vector3(22, 0, 0), CHEST: Vector3(26, 0, 0), HEAD: Vector3(30, 0, 0),
-		HANDS: Vector3(-0.30, -0.42, 0.52), ELBOWS: Vector3(1, -0.4, 0), WRISTS: Vector3(0, 0, -40),
+		L_HAND: Vector3(-0.30, -0.36, 0.58), R_HAND: Vector3(-0.30, -0.50, 0.46), ELBOWS: Vector3(1, -0.4, 0), WRISTS: Vector3(0, 0, -40),
 	})
 
 ## Yatak altı: yüzüstü uzanır, başını kaldırıp bakar. Başı her boyda gövdenin durduğu noktadadır, bacakları geridedir.
@@ -329,8 +329,8 @@ func hide_bed() -> PoseClip:
 func _prone(head_yaw: float) -> Dictionary:
 	return {
 		GROUND: Vector3(1, 0.20, 0), HIPS: Vector3(0, 0, -0.75),
-		HIPS_TURN: Vector3(88, 0, 0), SPINE: Vector3(-4, 0, 0), CHEST: Vector3(-12, 0, 0),
-		HEAD: Vector3(-6, head_yaw, 0), FREE: Vector3(1, 0, 0),
+		HIPS_TURN: Vector3(88, 0, 0), SPINE: Vector3(-4, 0, 0), CHEST: Vector3(-16, 0, 0),
+		HEAD: Vector3(4, head_yaw, 0), FREE: Vector3(1, 0, 0),
 		HANDS: Vector3(-0.10, -0.37, 0.62), ELBOWS: Vector3(1, -0.1, 0.1), WRISTS: Vector3(0, 0, 0),
 		L_FOOT: Vector3(0.18, -0.97, 0.0), R_FOOT: Vector3(0.10, -0.97, 0.0), ANKLES: Vector3(60, 0, 0),
 		FACE: Vector3(0.15, 0, 0),

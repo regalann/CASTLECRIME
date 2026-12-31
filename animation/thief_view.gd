@@ -16,7 +16,10 @@ const WIND_FEEL := 2.5         # itişin, gövdenin yatmasına katkısı
 const CAUGHT_TIME := 1.2       # sn, yakalanınca havada çırpınma
 const STOOP_MAX := 0.68        # en kısa arkadaşına boy verirken ya da alırken ne kadar çömeldiği
 const STOOP_SPEED := 0.8       # /sn
-const STOOP_BOW := Vector2(14.0, 12.0)  # derece, tam eğilince belin ve göğsün öne yatması
+const STOOP_BOW := Vector3(34.0, 20.0, 14.0)  # derece, tam eğilince kalçanın, belin ve göğsün öne yatması
+const LEAN_IN := Vector3(9.0, 7.0, 5.0)     # derece, eli yetişmeyenin arkadaşına uzanırken kalçasına, beline ve göğsüne eklenen
+const LEAN_HIPS := 0.13        # bacak boyu cinsinden; uzananın kalçası bu kadar öne gider, böylece başı alçalmaz
+const STOOP_BACK := -0.02      # bacak boyu cinsinden; eğilen, çömelen gibi kalçasını geriye almaz, arkadaşına uzanır
 const PALM := 0.12             # m, normal boyda bilekten avuca
 const ARM_NORMAL := 0.60       # m, etkileşimin görünen_yer uzaklığına (0,62 m) yetişen kol
 const REACH_TIME := 0.55       # sn, uzanıp geri çekme; ortasında el en uzaktadır
@@ -72,6 +75,7 @@ var _measured := 0.0
 var _givers: Dictionary[int, bool] = {}  # şu an bana boy verenler
 var _partner: Node3D          # boy alıp verdiği arkadaş
 var _stoop := 0.0              # kısa arkadaşına eğilme, çömelmeyle aynı ölçüde
+var _lean_in := 0.0            # uzak duran arkadaşına uzanma, 0-1
 var _reach_to := Vector3.ZERO
 var _reach_left := 0.0
 var _carry_box := Vector3.ZERO  # taşınan eşyanın ölçüsü, sıfırsa taşımıyor
@@ -690,6 +694,9 @@ func animate(delta: float) -> void:
 	_slide_left = maxf(_slide_left - delta, 0.0)
 	_stoop = move_toward(_stoop, _wanted_stoop(), STOOP_SPEED * delta)
 	crouch = maxf(crouch, _stoop)
+	_lean_in = clampf(_lean_in + _wanted_lean() * delta, 0.0, 1.0)
+	var quiet := _player != null and _player.gait == MovementRules.Gait.SNEAK and _air <= 0.0 and _spot < 0
+	sneak = move_toward(sneak, 1.0 if quiet else 0.0, delta * 6.0)
 	_update_seat(delta)
 	giant = HeightRules.curve(_shown_height, [0.0, 0.0, 0.0, 0.0, 1.0])
 	bulk = MovementRules.by_height(_shown_height, [-1.0, 0.0, 1.0])
@@ -994,7 +1001,7 @@ func _show_own_hands(delta: float) -> void:
 
 ## Kollar çözülmeden önce omzun yeri. rig.shoulder_joint bir önceki kareden ve o karenin kaymasıyla kalmadır.
 func _shoulder_now(side: int) -> Vector3:
-	return rig.shoulders() + Vector3((1.0 - 2.0 * side) * 0.19 * girth, 0.0, 0.0)
+	return rig.shoulders() + rig.turn[HumanRig.CHEST] * Vector3((1.0 - 2.0 * side) * 0.19 * girth, 0.0, 0.0)
 
 ## Kısanın kolu göz hizasına yetişmez: gövdesi ekranı kapatmasın diye yalnızca kolu, kökünden ne kadar kayacak.
 ## Kol ne kadar kısa kalırsa o kadar aşağıdan gelir; omzu kadraja girmez.
@@ -1055,6 +1062,15 @@ func _stoop_to(point: Vector3, reach: float) -> float:
 	var covered := sqrt(maxf(reach * reach - apart * apart, 0.0))
 	return clampf((above - covered) / _shown_height, 0.0, STOOP_MAX) * needed
 
+## Uzanmanın saniyelik değişimi: eller buluşana kadar gövde arkadaşa yatar, buluşunca orada kalır.
+func _wanted_lean() -> float:
+	var view := _partner_view() if is_instance_valid(_partner) and not _first_person and not _seated else null
+	if view == null:
+		return -3.0
+	var apart := (global_transform * rig.shoulders()).distance_to(view.global_transform * view.rig.shoulders())
+	var missing := apart - PALM * (girth + view.girth) - (rig.arm_length + view.rig.arm_length) * 0.93
+	return clampf(missing / rig.arm_length * 8.0, -3.0, 3.0)
+
 ## Eğilen, alırken de öne yatar; "receive" hareketi tek başına göğsü geriye atar.
 func _after_clips() -> void:
 	_jolt_pose()
@@ -1074,11 +1090,19 @@ func _after_clips() -> void:
 		_aim_shove()
 	if _first_person and _shut > 0.0:
 		_stand_straight(_shut)
+	if _lean_in > 0.0:
+		pose[HumanPose.HIPS].z += LEAN_HIPS * _lean_in
+		pose[HumanPose.HIPS_TURN].x += LEAN_IN.x * _lean_in
+		pose[HumanPose.SPINE].x += LEAN_IN.y * _lean_in
+		pose[HumanPose.CHEST].x += LEAN_IN.z * _lean_in
+		pose[HumanPose.HEAD].x -= (LEAN_IN.x + LEAN_IN.y) * 0.5 * _lean_in
 	if _stoop <= 0.0:
 		return
-	var bow := STOOP_BOW * (_stoop / STOOP_MAX)
-	pose[HumanPose.SPINE].x = maxf(pose[HumanPose.SPINE].x, bow.x)
-	pose[HumanPose.CHEST].x = maxf(pose[HumanPose.CHEST].x, bow.y)
+	var share := _stoop / STOOP_MAX
+	pose[HumanPose.HIPS].z = maxf(pose[HumanPose.HIPS].z, STOOP_BACK * share)
+	pose[HumanPose.HIPS_TURN].x = maxf(pose[HumanPose.HIPS_TURN].x, STOOP_BOW.x * share)
+	pose[HumanPose.SPINE].x = maxf(pose[HumanPose.SPINE].x, STOOP_BOW.y * share)
+	pose[HumanPose.CHEST].x = maxf(pose[HumanPose.CHEST].x, STOOP_BOW.z * share)
 
 func _jolt_pose() -> void:
 	var tilt := Vector3(_jolt.value.z, 0.0, -_jolt.value.x)

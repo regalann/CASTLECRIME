@@ -17,12 +17,12 @@ import bpy
 import alarms
 import alchemy
 import birds
+import burglar
 import castle_02_03
 import castle_04_07
 import castle_08_10
 import cats
 import cellar
-import characters
 import clockworks
 import colliders
 import contraptions
@@ -32,6 +32,7 @@ import entrance
 import entry_items
 import farm
 import furnishings
+import gadgets
 import gallery
 import game_corner
 import garden
@@ -43,8 +44,10 @@ import height_gate
 import heraldry
 import hideaways
 import hideout
+import headwear
 import hoard
 import joinery
+import keepsakes
 import lines
 import litter
 import loot
@@ -53,6 +56,7 @@ import mirrors
 import mouse
 import museum
 import music_room
+import owners
 import pegs
 import pelt
 import props
@@ -108,14 +112,14 @@ def export(folder: str, name: str, make) -> None:
 def main() -> None:
     (ASSETS / "textures").mkdir(exist_ok=True)
     shapes.write_palette(str(ASSETS / "textures" / "palette.png"))
-    jobs = {(folder, name): make for module in (props, hideaways, gallery, loot, hoard, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, entry_items, strongroom, van, mirrors, contraptions, talking_doors, height_gate, alarms, handy, furnishings, garden, farm, joinery, upholstery, cellar, clockworks, toys, alchemy, seafaring, music_room, winter, entrance, stonework, sideboard, windows, heraldry, rugs, pegs, trinkets, hangings, litter, heaps, room_things, sea_things, museum, lines)
+    jobs = {(folder, name): make for module in (props, hideaways, gallery, loot, hoard, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, keepsakes, gadgets, entry_items, strongroom, van, mirrors, contraptions, talking_doors, height_gate, alarms, handy, furnishings, garden, farm, joinery, upholstery, cellar, clockworks, toys, alchemy, seafaring, music_room, winter, entrance, stonework, sideboard, windows, heraldry, rugs, pegs, trinkets, hangings, litter, heaps, room_things, sea_things, museum, lines)
             for folder, group in module.CATALOG.items() for name, make in group.items()}
-    jobs |= {("characters", name): make for name, make in characters.hats().items()}
-    for make in (characters.thief, characters.owner, cats.cat, cats.cat_sleeping):
+    jobs |= {("characters", name): make for name, make in headwear.hats().items()}
+    for make in (burglar.thief, owners.owner, cats.cat, cats.cat_sleeping):
         jobs[("characters", make.__name__)] = make
     jobs[("characters", "cat_black")] = lambda: cats.cat(cats.TUXEDO, "cat_black")
-    for castle in filter(None, characters.OUTFITS):
-        jobs[("characters", f"owner_{castle}")] = lambda castle=castle: characters.owner(castle)
+    for castle in filter(None, owners.OUTFITS):
+        jobs[("characters", f"owner_{castle}")] = lambda castle=castle: owners.owner(castle)
     jobs |= {("characters", name): make for name, make in (creatures.CATALOG | birds.CATALOG | dragon.CATALOG | mouse.CATALOG).items()}
     wanted = set(sys.argv[1:])
     for (folder, name), make in jobs.items():

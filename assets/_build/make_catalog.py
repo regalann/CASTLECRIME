@@ -112,9 +112,9 @@ SOURCES = {"dungeon_texture.png": "KayKit Dungeon Remastered", "furniturebits_te
 
 
 def _source(name: str, doc: dict) -> str:
-    """Projede üretilen modellerde ortak palet vardır; yalnız KayKit dokulu olanlar paketten gelir."""
+    """Projede üretilen modellerde ortak palet ya da kendi boyası (pelt_*.png) vardır; yalnız KayKit dokulu olanlar paketten gelir."""
     images = [Path(i["uri"]).name for i in doc["images"]]
-    return SOURCES["palette.png" if name in OWN or "palette.png" in images else images[0]]
+    return SOURCES.get("palette.png" if name in OWN or "palette.png" in images else images[0], "CASTLECRIME")
 
 
 def number(value: float) -> str:
