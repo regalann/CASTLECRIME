@@ -6,7 +6,7 @@ extends RefCounted
 ## Tavanın altında duvardan duvara gerilen ipe dizilenler.
 enum Line { NONE, GARMENTS, TOWELS, PENNANTS, SWEETS, NOTES, BULBS }
 ## Duvar dibine yığılan, üstüne basılan.
-enum Heap { NONE, COAL, GRAIN, STRAW, SHAVINGS, SAND, SNOW, VEGETABLES, FLOUR, FLOWERS, BOOKS }
+enum Heap { NONE, COAL, GRAIN, STRAW, SHAVINGS, SAND, SNOW, VEGETABLES, FLOUR, FLOWERS, BOOKS, CLOTHES, LUGGAGE, ARMS, TOYS }
 ## Odanın ortasında tavana asılı tek büyük parça.
 enum Big { NONE, WHALE, AIRSHIP, PLANETS, DRAGON }
 
@@ -18,15 +18,17 @@ const FARM := { &"heap": Heap.STRAW, &"litter": L.STRAW, &"hanging": H.WHEAT }
 const GARDEN := { &"heap": Heap.FLOWERS, &"litter": L.LEAF, &"hanging": H.PLANTER, &"ivy": true, &"pegs": [P.HERBS] }
 const LARDER := { &"heap": Heap.VEGETABLES }
 const READING := { &"heap": Heap.BOOKS }
-const PLAY := { &"line": Line.PENNANTS }
+const PLAY := { &"line": Line.PENNANTS, &"heap": Heap.TOYS }
+const LUGGAGE := { &"heap": Heap.LUGGAGE }
 const MUSIC := { &"line": Line.NOTES }
 
 ## Odanın adı ya da adındaki bir sözcük.
 const BY_NAME: Dictionary[String, Dictionary] = {
-	"laundry": { &"line": Line.GARMENTS, &"litter": L.SOCK },
+	"laundry": { &"line": Line.GARMENTS, &"heap": Heap.CLOTHES, &"litter": L.SOCK },
 	"maid": { &"line": Line.GARMENTS, &"litter": L.SOCK },
-	"crew": { &"line": Line.GARMENTS, &"litter": L.SOCK },
-	"costumes": { &"line": Line.GARMENTS },
+	"crew": { &"line": Line.GARMENTS, &"heap": Heap.CLOTHES, &"litter": L.SOCK },
+	"costumes": { &"line": Line.GARMENTS, &"heap": Heap.CLOTHES },
+	"bedroom": { &"heap": Heap.CLOTHES }, "guest": LUGGAGE, "cloakroom": LUGGAGE,
 	"sauna": { &"line": Line.TOWELS, &"litter": L.LEAF, &"pegs": [P.WHISKS] },
 	"dairy": { &"hanging": H.CHEESE, &"pegs": [P.CHEESES] },
 	"granary": { &"heap": Heap.GRAIN, &"litter": L.STRAW, &"hanging": H.WHEAT },
@@ -47,7 +49,7 @@ const BY_NAME: Dictionary[String, Dictionary] = {
 	"wigs": { &"line": Line.BULBS, &"pegs": [P.WIGS, P.MIRROR] },
 	"rehearsal": MUSIC, "music": MUSIC, "instruments": MUSIC,
 	"barracks": { &"line": Line.PENNANTS, &"pegs": [P.BUSBIES] },
-	"guard": { &"pegs": [P.BUSBIES] },
+	"guard": { &"heap": Heap.ARMS, &"pegs": [P.BUSBIES] }, "armory": { &"heap": Heap.ARMS },
 	"trains": PLAY, "nursery": PLAY, "dollhouse": PLAY,
 	"candy": { &"line": Line.SWEETS, &"litter": L.SWEET },
 	"charts": { &"pegs": [P.MAPS] }, "command": { &"pegs": [P.MAPS] },

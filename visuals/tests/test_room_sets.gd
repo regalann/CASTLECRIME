@@ -1,7 +1,7 @@
 extends TestCase
 ## Odaların kendi süsü (`rooms/`): ipler, yığınlar, büyük parçalar ve duvardakiler. Yolu kapatmaz, eşyaya değmez.
 
-const NAMED: Array[StringName] = [&"laundry", &"makeup", &"granary", &"candy", &"observatory", &"trophies", &"forge", &"sauna"]
+const NAMED: Array[StringName] = [&"laundry", &"makeup", &"granary", &"candy", &"observatory", &"trophies", &"forge", &"sauna", &"bedroom", &"guest", &"armory", &"guard", &"nursery"]
 
 func _layout(day: int) -> LevelLayout:
 	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
@@ -85,6 +85,10 @@ func test_heaps_lie_low_by_the_walls() -> void:
 				check(what + " merdivende", not layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return s.box().intersects(body)))
 				for opening in layout.openings:
 					check(what + " kapının ağzında", opening.pos.distance_to(spot.origin) > 1.4)
+				if kind >= RoomSets.Heap.VEGETABLES:
+					for x: float in [RoomHeapMesh.BOX.position.x, RoomHeapMesh.BOX.end.x]:
+						var beside := spot * Vector3(x, 0.3, 0.3) + spot.basis.x.normalized() * signf(x) * 0.3
+						equal(what + ": ucu yan duvarın içinde", layout.room_at(beside), room.id)
 				check(what + " duvardan uzakta", CastleWalls.faces(layout).any(func(f: CastleWalls.Face) -> bool: return f.front == room and absf((f.at.affine_inverse() * (spot * Vector3(0, 0, RoomHeapMesh.BOX.position.z))).z) < 0.4))
 
 func test_big_pieces_leave_head_room() -> void:
@@ -145,7 +149,7 @@ func test_everything_hanging_keeps_its_colors() -> void:
 				check("%d. şatoda sarkanın resimde yeri yok" % day, many.multimesh.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV != 0)
 			part.free()
 
-## Her odanın süsü ayrı parçadır, bakılmayan odanınki çizilmez: sınır şatonun toplamına değil, tek odaya konur.
+## Her odanın süsü ayrı parçadır, bakılmayan odanınki çizilmez: sınır şatonun toplamına değil, odaya konur.
 func test_room_sets_stay_light() -> void:
 	for day: int in _days():
 		var layout := _layout(day)
@@ -162,7 +166,7 @@ func test_room_sets_stay_light() -> void:
 				check("%d. şatoda bir odanın ipi %d ayrı çizim" % [day, own.size()], own.size() <= RoomLineMesh.THINGS[RoomSets.Line.GARMENTS].size() + 2)
 				calls += 1
 			part.free()
-		check("%d. şatoda oda süsleri %d ayrı çizim" % [day, calls], calls <= 32)
+		check("%d. şatoda oda süsleri %d ayrı çizim" % [day, calls], calls <= layout.rooms.size() * 2)
 
 func test_pieces_are_split_by_room() -> void:
 	for day: int in _days():

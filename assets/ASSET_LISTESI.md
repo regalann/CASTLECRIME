@@ -1,6 +1,6 @@
 # Asset listesi
 
-469 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+473 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -391,15 +391,19 @@
 | `hang_stars` |  | 0,10 x 0,97 x 0,81 | 2460 |  |  |
 | `hang_wheat` |  | 0,42 x 0,87 x 0,45 | 2286 |  |  |
 | `hay_bale` | Saman balyası | 1,10 x 0,57 x 0,74 | 7084 | 1 |  |
+| `heap_arms` |  | 1,43 x 0,40 x 0,75 | 5958 |  |  |
 | `heap_books` |  | 1,31 x 0,23 x 0,74 | 2768 |  |  |
+| `heap_clothes` |  | 1,43 x 0,28 x 0,92 | 5632 |  |  |
 | `heap_coal` |  | 1,50 x 0,41 x 0,92 | 2956 |  |  |
 | `heap_flour` |  | 1,47 x 0,23 x 0,72 | 2920 |  |  |
 | `heap_flowers` |  | 1,47 x 0,45 x 0,85 | 5294 |  |  |
 | `heap_grain` |  | 1,45 x 0,31 x 0,85 | 4052 |  |  |
+| `heap_luggage` |  | 1,23 x 0,42 x 0,63 | 3686 |  |  |
 | `heap_sand` |  | 1,45 x 0,41 x 0,84 | 2156 |  |  |
 | `heap_shavings` |  | 1,45 x 0,34 x 0,84 | 3450 |  |  |
 | `heap_snow` |  | 1,45 x 0,33 x 0,84 | 1720 |  |  |
 | `heap_straw` |  | 1,48 x 0,32 x 0,85 | 3056 |  |  |
+| `heap_toys` |  | 1,29 x 0,37 x 0,70 | 6216 |  |  |
 | `heap_vegetables` |  | 1,30 x 0,23 x 0,71 | 4784 |  |  |
 | `height_ruler` | Zürafalı boy cetveli | 0,47 x 3,01 x 0,29 | 2856 | 1 |  |
 | `icicles` | Buz sarkıtları, 2 m | 2,00 x 0,93 x 0,25 | 1832 |  |  |
