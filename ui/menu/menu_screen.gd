@@ -34,6 +34,7 @@ func open() -> void:
 		return
 	visible = true
 	_refresh()
+	menu.select_first()   # yoksa molada Enter'a basan, geçen sefer seçtiği "Ayrıl" ile oyundan çıkar
 	menu.grab_focus.call_deferred()
 
 

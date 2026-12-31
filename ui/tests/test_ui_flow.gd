@@ -898,6 +898,29 @@ func test_lone_steam_host_reads_how_friends_get_in() -> void:
 	equal("oda dolunca susar", ui.pause.friends_note.text(), "")
 
 
+## Geçen sefer "Ayrıl" ile çıkan, yeni oyunda molaya basınca yine "Ayrıl"ın üstünde bulmasın kendini.
+func test_menus_open_on_their_first_word() -> void:
+	ui.hideout = true
+	for i in 2:
+		session.host("Mert")
+		EventBus.phase_changed.emit(EventBus.Phase.LOBBY, 1)
+		ui.set_paused(true)
+		equal("%d. açılış" % (i + 1), ui.pause.menu.selected(), &"MENU_RESUME")
+		ui.pause.menu.select(&"MENU_SETTINGS")
+		ui.pause._on_chosen(&"MENU_SETTINGS")
+		ui.settings.close()
+		equal("ayarlardan dönünce yerinde", ui.pause.menu.selected(), &"MENU_SETTINGS")
+		ui.pause.menu.select(&"MENU_LEAVE")
+		ui.pause._on_chosen(&"MENU_LEAVE")
+		equal("ayrılınca menü", _shown(), [ui.main_menu] as Array[Control])
+	ui.hideout = false
+	for i in 2:
+		session.host("Mert")
+		equal("lobi de (%d)" % (i + 1), ui.lobby.menu.selected(), &"MENU_START")
+		ui.lobby.menu.select(&"MENU_LEAVE")
+		ui.lobby._on_chosen(&"MENU_LEAVE")
+
+
 ## Tek başına oynayana arkadaş, davet ya da Steam lafı edilmez.
 func test_playing_alone_mentions_no_friends() -> void:
 	session.crew = 1
