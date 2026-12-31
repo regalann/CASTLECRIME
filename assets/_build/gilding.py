@@ -12,7 +12,7 @@ from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 import shapes
-from shapes import KAYKIT, Part, _skin, ball, box, color_uv, cylinder, loft, slab  # noqa: F401  (modeller buradan alır)
+from shapes import KAYKIT, Part, _skin, ball, box, color_uv, cylinder, loft, settle, slab  # noqa: F401  (modeller buradan alır)
 from treasure_art import NAMES, art_uv, ramp_uv
 
 HALF = pi / 2
@@ -96,6 +96,8 @@ class Piece(Part):
             self.normals |= {base + i: n for i, n in enumerate(shape[2])}
         if sheet not in self.mats:
             self.mats.append(sheet)
+        if len(faces) > 1 and sum(len(f) for f in faces) == len(verts):  # yüzleri ayrık taş (facets): yönü kendindendir
+            self.sided |= set(range(len(self.faces), len(self.faces) + len(faces)))
         self.verts += [Vector(v) - self.origin for v in verts]
         self.weights += [{} for _ in verts]
         self.faces += [[base + i for i in f] for f in faces]
@@ -176,12 +178,15 @@ def _tone(p, tree, low, high, reach, floor):
     points = [v + p.origin for v in p.verts]
     bm = bmesh.new()
     made = [bm.verts.new(v) for v in points]
-    for f in p.faces:
+    loose = []
+    for k, f in enumerate(p.faces):
         try:
-            bm.faces.new([made[i] for i in f])
+            face = bm.faces.new([made[i] for i in f])
         except ValueError:  # iki kez yazılmış yüz
-            pass
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            continue
+        if k not in p.sided:
+            loose.append(face)
+    settle(bm, loose)
     bm.normal_update()
     bm.verts.index_update()
     tone, ways = [], []

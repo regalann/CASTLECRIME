@@ -80,7 +80,7 @@ func _games() -> void:
 	place(&"hideout/dart_line", &"games", 2.2, WALL + 0.105 + DART_LINE)
 	wall_station(&"scores", against(&"hideout/score_board", &"games", Wall.N, 3.7, 1.35), Vector3(0, 0.4, 0.03), Vector2(0.8, 0.42))
 	wall_station(&"trophies", against(&"hideout/trophy_wall", &"games", Wall.E, 3.4), Vector3(0, 1.18, 0), Vector2(3.2, 2.37))
-	on(fireplace(&"games", Wall.E, 8.0), &"hideout/radio", 0.7)
+	on(fireplace(&"games", Wall.E, 8.0), &"hideout/radio", 0.945)
 
 	place(&"furniture/rug_rectangle_a", &"games", 3.6, 7.4)
 	var table := place(&"hideout/card_table", &"games", 3.6, 7.4)

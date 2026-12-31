@@ -188,7 +188,7 @@ def moved(shape, at=(0, 0, 0), rot=(0, 0, 0)):
 # --- Model ---
 
 MATERIALS = {}
-CLOTH = set()  # folk.py'nin boyadığı kumaş ve ten: mat durur
+CLOTH = {}  # folk.py'nin boyadıkları: malzeme -> pürüz. Kumaş ve ten mat, cila parlaktır
 # Arkası görünen camların opaklığı: hayaletli şişe, içindeki seçilen vitrin camı, arkasındaki şoförün yüzü okunan araba camı
 CLEAR = {"clear": 0.38, "pane": 0.20, "window": 0.12}
 
@@ -208,7 +208,7 @@ def material(kind: str):
     tex.image = bpy.data.images[texture]
     link = mat.node_tree.links.new
     link(tex.outputs["Color"], shader.inputs["Base Color"])
-    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1), "clear": (0.08, 0.1), "pane": (0.05, 0.0), "window": (0.05, 0.0)}.get(kind, (0.45 if kind == "kaykit" else 0.95 if kind in CLOTH else 0.75, 0.0))
+    rough, metal = {"metal": (0.35, 0.45), "gem": (0.12, 0.1), "clear": (0.08, 0.1), "pane": (0.05, 0.0), "window": (0.05, 0.0)}.get(kind, (0.45 if kind == "kaykit" else CLOTH.get(kind, 0.75), 0.0))
     shader.inputs["Roughness"].default_value = rough
     shader.inputs["Metallic"].default_value = metal
     if kind == "glow":
@@ -223,6 +223,29 @@ def material(kind: str):
     mat.use_backface_culling = True
     MATERIALS[kind] = mat
     return mat
+
+
+def settle(bm, faces):
+    """Yüzleri dışa çevirir. Köşesi sivri kapalı parçada (yastık) Blender'ın tahmini ters çıkabilir: hacmin işaretine bakılır."""
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+    left = set(faces)
+    while left:
+        island, todo = [], [left.pop()]
+        while todo:
+            f = todo.pop()
+            island.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g in left:
+                        left.discard(g)
+                        todo.append(g)
+        if any(len(e.link_faces) != 2 for f in island for e in f.edges):
+            continue
+        middle = island[0].verts[0].co.copy()
+        size = sum((f.verts[0].co - middle).dot((a.co - middle).cross(b.co - middle)) for f in island for a, b in zip(f.verts[1:], f.verts[2:]))
+        room = [max(v.co[k] for f in island for v in f.verts) - min(v.co[k] for f in island for v in f.verts) for k in range(3)]
+        if size / 6 < -0.06 * room[0] * room[1] * room[2]:  # içi boş ince kabuğun (gramofonun borusu) hacmi söz söylemez
+            bmesh.ops.reverse_faces(bm, faces=island)
 
 
 class Part:
@@ -293,7 +316,7 @@ class Part:
         mesh.polygons.foreach_set("material_index", self.kinds)
         bm = bmesh.new()
         bm.from_mesh(mesh)
-        bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if f.index not in self.sided])
+        settle(bm, [f for f in bm.faces if f.index not in self.sided])
         for f in bm.faces:
             f.smooth = True
         for e in bm.edges:
