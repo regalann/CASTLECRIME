@@ -1,5 +1,5 @@
 extends TestCase
-## Döşemelerin ayrıntısı: her parça odasının kaplamasını giyer, duvar dibindeki toz kare sınırında kesilmez.
+## Döşemelerin ve tavanların ayrıntısı: her parça odasının kaplamasını giyer, duvar dibindeki toz kare sınırında kesilmez.
 
 const HALF := LevelLayout.CELL / 2.0
 
@@ -9,7 +9,7 @@ func _castle(day: int) -> Level:
 	add_child(castle)
 	return castle
 
-func test_every_floor_and_stair_wears_its_room() -> void:
+func test_every_floor_stair_and_ceiling_wears_its_room() -> void:
 	for day in range(1, Castles.count() + 1):
 		var castle := _castle(day)
 		var theme := CastleThemes.for_day(day)
@@ -18,7 +18,15 @@ func test_every_floor_and_stair_wears_its_room() -> void:
 		var expected := 0
 		for room in castle.layout.rooms:
 			expected += room.cells.size()
-		equal("%d. şatoda boyanan döşeme ve merdiven" % day, dressed, expected + castle.layout.stairs.size())
+		var ceilings := castle.get_node(^"Ceilings").get_children()
+		equal("%d. şatoda boyanan döşeme, merdiven ve tavan" % day, dressed, expected + castle.layout.stairs.size() + ceilings.size())
+		for piece: Node3D in ceilings:
+			# Tavan, altındaki odanın kaplamasını giyer; üstündekinin değil.
+			var under := castle.layout.room_by_id(castle.layout.room_at(piece.position + Vector3.DOWN * 0.5))
+			var boards: MeshInstance3D = piece.find_children("*", "MeshInstance3D", true, false)[0]
+			var worn: Vector2i = boards.get_instance_shader_parameter(&"laid")
+			if under == null or worn != Vector2i(RoomFloors.CEILING, RoomWalls.coat_of(under)):
+				check("%d. şatoda %s tavanı başka odanınkini giymiş: %s" % [day, under.id if under else &"boşluk", worn], false)
 		for stairs in castle.layout.stairs:
 			var piece: Node3D = castle.get_node(^"Stairs").get_children().filter(func(n: Node3D) -> bool: return n.position.is_equal_approx(stairs.pos))[0]
 			var steps: MeshInstance3D = piece.find_children("*", "MeshInstance3D", true, false)[0]
@@ -63,7 +71,8 @@ func _from_wall(rim: int, at: Vector2) -> float:
 func test_shader_knows_the_same_beds_and_coats() -> void:
 	var code := FileAccess.get_file_as_string("res://visuals/materials/room_floor.gdshaderinc")
 	for line: String in ["BOARDS = %d;" % RoomFloors.BEDS[LevelLayout.WOOD], "STONES = %d;" % RoomFloors.BEDS[LevelLayout.TILE],
-			"EARTH = %d;" % RoomFloors.BEDS[LevelLayout.DIRT], "STEPS = %d;" % RoomFloors.BEDS[&"structure/stairs_4m"]]:
+			"EARTH = %d;" % RoomFloors.BEDS[LevelLayout.DIRT], "STEPS = %d;" % RoomFloors.BEDS[&"structure/stairs_4m"],
+			"CEILING = %d;" % RoomFloors.CEILING]:
 		check("gölgelendiricide yok: " + line, line in code)
 	for coat: String in ["BARE", "PANEL", "PAPER", "TILES", "DAMP", "RICH"]:
 		check("kaplamanın sırası başka: " + coat, "const int %s = %d;" % [coat, RoomWalls.Coat[coat]] in code)

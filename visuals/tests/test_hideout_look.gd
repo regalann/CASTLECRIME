@@ -192,3 +192,14 @@ func test_lights_hang_on_something() -> void:
 	for hook in hooks.slice(1, -1):
 		var flat := Vector2(hook.x, hook.z)
 		check("direk avlunun ortasında: %s" % flat, yard.rect.has_point(flat) and not yard.rect.grow(-0.5).has_point(flat))
+
+func test_lights_keep_out_of_the_trees() -> void:
+	var layout := _layout()
+	var hooks := FairyLights.around_yard(layout, YardMeadow.yards(layout)[0])
+	var trees := layout.pieces.filter(func(piece: LevelLayout.Piece) -> bool: return piece.model == &"structure/tree")
+	check("üssün bahçesinde ağaç yok", trees.size() >= 2)
+	for tree: LevelLayout.Piece in trees:
+		var trunk := Vector2(tree.pos.x, tree.pos.z)
+		for i in range(1, hooks.size()):
+			var near := Geometry2D.get_closest_point_to_segment(trunk, Vector2(hooks[i - 1].x, hooks[i - 1].z), Vector2(hooks[i].x, hooks[i].z))
+			check("ip %s ağacının dallarından geçiyor: %.1f m" % [trunk, near.distance_to(trunk)], near.distance_to(trunk) > 2.2)

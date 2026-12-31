@@ -4,7 +4,8 @@ from math import cos, pi, sin
 from castle_kit import HALF
 from glyphs import SUITS, suit, writing
 from hideout import FLAT, mask, planks, ribbon, slot
-from shapes import Part, Vector, ball, box, color_uv, cylinder, lathe, moved, ring, slab, tube
+from gilding import Fitted, fitted
+from shapes import Vector, ball, box, color_uv, cylinder, lathe, moved, ring, slab, tube
 
 
 def write(p, text, at, size, color, rot=(0, 0, 0), bold=0.17, thick=0.006):
@@ -58,7 +59,7 @@ def _target(at, back):
 
 def dart_board():
     """Yerden 2,30 m tahta pano. bull: tahtanın yüzünün ortası. Puanlar: dart_face.gd."""
-    p = Part("dart_board")
+    p = Fitted("dart_board")
     planks(p, 6, (0.98, 0.035, 2.06), (0, -0.0205, 1.13), 0, ("wood", "wood_light"))
     p.add(box((1.00, 0.010, 2.10), (0, -0.005, 1.13), 0.0), "wood_dark")
     for s in (1, -1):
@@ -94,7 +95,7 @@ def dart_board():
 
 def dart():
     """Ucu başlangıç noktasında, gövdesi +Z'de: look_at ile -Z'ye uçar. Tüyü oyuncunun rengindedir."""
-    p = Part("dart")
+    p = Fitted("dart")
     back = (HALF, 0, 0)  # yukarı doğru çizilen ok geriye yatar
     p.add(lathe([(0, 0), (0.0022, 0.010), (0.0026, 0.045)], 6, rot=back), "silver", "metal")
     p.add(lathe([(0.0035, 0.040), (0.0085, 0.052), (0.0098, 0.066), (0.0078, 0.070), (0.0098, 0.074), (0.0098, 0.084), (0.0078, 0.088), (0.0098, 0.092), (0.0090, 0.108), (0.0050, 0.116)], 9, rot=back), "gold", "metal")
@@ -109,7 +110,7 @@ def dart():
 
 def dart_line():
     """Yerdeki atış çizgisi, 1,20 m."""
-    p = Part("dart_line")
+    p = Fitted("dart_line")
     p.add(box((1.20, 0.085, 0.010), (0, 0, 0.005), 0.003), "gold_dark", "metal")
     for i in range(8):
         p.add(slab([(-0.068, -0.026), (0.050, -0.026), (0.068, 0.026), (-0.050, 0.026)], 0.006, ((i - 3.5) * 0.143, 0, 0.0105), FLAT), ("red", "white")[i % 2], flat=True)
@@ -125,7 +126,7 @@ FELT = 0.80
 
 def card_table():
     """1,50 m'lik yuvarlak masa; dört kişi. Sıra seat_1'den (+Z) saat yönünün tersine döner."""
-    p = Part("card_table")
+    p = Fitted("card_table")
     p.add(lathe([(0.60, FELT - 0.075), (0.715, FELT - 0.070), (0.750, FELT - 0.045), (0.750, FELT - 0.005), (0.730, FELT + 0.014), (0.690, FELT + 0.014), (0.676, FELT - 0.006), (0, FELT - 0.006)], 32), "wood", shade=(0.70, 0.83))
     p.add(cylinder(0.680, 0.020, (0, 0, FELT - 0.020), 32), "green_dark", flat=True)
     p.add(cylinder(0.630, 0.004, (0, 0, FELT - 0.0005), 32), "gold_dark", flat=True)
@@ -185,14 +186,14 @@ def _paper(p, z, thick, cell, face="cards", at=(0, 0), turn=0.0):
 
 def card():
     """Yatık tek kâğıt: yüzü +Y'ye bakar, başı -Z'dedir. card_face malzemesini card_face.gd değiştirir."""
-    p = Part("card")
+    p = Fitted("card")
     _paper(p, 0.0, 0.0012, (0, 0), "card_face")
     return [p]
 
 
 def card_deck():
     """Kapalı deste; kâğıtlar hafifçe kaymış."""
-    p = Part("card_deck")
+    p = Fitted("card_deck")
     for i in range(8):
         _paper(p, 0.0042 * i, 0.0036, BACK, at=(0.0014 * sin(2.1 * i), 0.0016 * cos(1.7 * i)), turn=0.022 * sin(3.3 * i))
     return [p]
@@ -200,7 +201,7 @@ def card_deck():
 
 def score_board():
     """Kazananların yazıldığı kara tahta. text: yazılacak alanın (0,80 x 0,42 m) sol üst köşesi."""
-    p = Part("score_board")
+    p = Fitted("score_board")
     w, h = 0.50, 0.75
     p.add(box((2 * w - 0.05, 0.016, h - 0.05), (0, -0.013, h / 2), 0.0), "wood_dark")
     p.add(box((2 * w - 0.09, 0.012, h - 0.09), (0, -0.022, h / 2), 0.0), "charcoal", flat=True)
@@ -235,7 +236,7 @@ def score_board():
 
 def radio():
     """Masaüstü radyo; kadranı içeriden aydınlıktır."""
-    p = Part("radio")
+    p = Fitted("radio")
     w = 0.21
     arch = [(-w, 0.0)] + [(-cos(a) * w, 0.17 + sin(a) * 0.155) for a in (pi * i / 12 for i in range(13))] + [(w, 0.0)]
     p.add(slab(arch, 0.19, (0, 0, 0.018)), "wood", shade=(-0.1, 0.45))
@@ -306,7 +307,7 @@ def _goose_face(put):
 
 def plan_board():
     """Soygun planı: mantar pano, şatonun krokisi, şüphelilerin fotoğrafları ve kırmızı ip. 1,80 x 1,20 m."""
-    p = Part("plan_board")
+    p = Fitted("plan_board")
     w, h = 0.90, 1.20
     p.add(box((2 * w - 0.06, 0.026, h - 0.06), (0, -0.018, h / 2), 0.0), "wood_light", flat=True)
     for s in (1, -1):
@@ -356,7 +357,7 @@ def plan_board():
     return [p]
 
 
-CATALOG = {"hideout": {
+CATALOG = {"hideout": {name: fitted(make) for name, make in {
     "dart_board": dart_board, "dart": dart, "dart_line": dart_line, "card_table": card_table, "card": card, "card_deck": card_deck,
     "score_board": score_board, "radio": radio, "plan_board": plan_board,
-}}
+}.items()}}
