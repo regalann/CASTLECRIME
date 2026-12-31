@@ -16,6 +16,8 @@ class Foot:
 	var done := false            ## Bu döngüdeki adımını attı
 	var from := Vector3.ZERO
 	var from_yaw := 0.0
+	var twist := Vector2(-MOST_TWIST, MOST_TWIST)  ## Gövdeye göre en az ve en çok dönüşü (rad)
+	var aside := Vector3.ZERO    ## Öbür bacağa dolanmamak için kendi yanına kaydığı yol
 	var ground := 0.0            ## İnilecek yerin yüksekliği
 
 	func is_down() -> bool:
@@ -32,6 +34,8 @@ var step_time := 0.24
 var heading := 0.0
 ## Kalçanın daha döneceği açı (rad). Havadaki ayak, dönüş bittiğinde duracağı yere basar.
 var turning := 0.0
+## İki ayaklının havadaki ayağı, öbür ayağın yanından en az bu kadar açıktan geçer (m). Dört ayaklıda 0: denetlenmez.
+var apart := 0.0
 ## Kalçadan en çok bu kadar uzağa basılır (m).
 var reach := 0.8
 ## Basılı ayak yerinden en çok bu kadar uzakta kalır (m); gövde daha hızlı uzaklaşırsa ayak yerde sürünür.
@@ -117,6 +121,7 @@ func _advance(delta: float, root: Transform3D, velocity: Vector3, yaw_rate: floa
 			if _should_lift(foot, root, root_yaw, walking, phase, share):
 				foot.swing = 0.0
 				foot.from = foot.at
+				foot.aside = Vector3.ZERO
 				foot.from_yaw = foot.yaw
 			else:
 				continue
@@ -134,8 +139,10 @@ func _advance(delta: float, root: Transform3D, velocity: Vector3, yaw_rate: floa
 		landing.y = foot.ground
 		var ease := smoothstep(0.0, 1.0, foot.swing)
 		foot.at = foot.from.lerp(landing, ease)
+		foot.aside = foot.aside.lerp(_own_side(foot, root, foot.at, flat) if walking and apart > 0.0 else Vector3.ZERO, 1.0 - exp(-20.0 * delta))
+		foot.at += foot.aside
 		foot.yaw = lerp_angle(foot.from_yaw, root_yaw + turning + clampf(yaw_rate * (left + ground_time * 0.5), -MOST_TWIST, MOST_TWIST) * 0.8, ease)
-		foot.yaw = root_yaw + clampf(angle_difference(root_yaw, foot.yaw), -MOST_TWIST, MOST_TWIST)
+		foot.yaw = root_yaw + clampf(angle_difference(root_yaw, foot.yaw), foot.twist.x, foot.twist.y)
 		if foot.swing >= 1.0:
 			foot.swing = -1.0
 			foot.stance = 0.0
@@ -145,7 +152,7 @@ func _advance(delta: float, root: Transform3D, velocity: Vector3, yaw_rate: floa
 ## Basılı ayak, bacağın dönebildiğinden ve yetişebildiğinden öteye bırakılmaz.
 func _hold_joints(foot: Foot, root: Transform3D, root_yaw: float, walking: bool) -> void:
 	var twist := angle_difference(root_yaw, foot.yaw)
-	var over := twist - clampf(twist, -MOST_TWIST, MOST_TWIST)
+	var over := twist - (clampf(twist, foot.twist.x, foot.twist.y) if walking else clampf(twist, -MOST_TWIST, MOST_TWIST))
 	if over != 0.0:
 		foot.yaw -= over
 		if not walking:
@@ -173,7 +180,7 @@ func _turn_back(root: Transform3D, flat: Vector3, share: float, travel: float) -
 		foot.swing = clampf((phase - share) / (1.0 - share), 0.0, 0.8) if phase >= share * 0.7 else 0.8
 		var ease := smoothstep(0.0, 1.0, foot.swing)
 		var landing := root * foot.home + flat.limit_length(reach) * 0.2
-		foot.from = (foot.at - landing * ease) / (1.0 - ease)
+		foot.from = (foot.at - foot.aside - landing * ease) / (1.0 - ease)
 		foot.from_yaw = foot.yaw
 
 func _resting() -> bool:
@@ -221,6 +228,18 @@ func _braced(foot: Foot, root: Transform3D) -> bool:
 		if other != foot and (not other.is_down() or (other.at - root * other.home).dot(_way) < 0.0):
 			return false
 	return true
+
+## Havadaki ayağın, öbür bacağa dolanmasın diye kendi yanına kayacağı yol. Yan, gidilen yola dik ölçülür;
+## kalçaya dik yürüyende (yan adım) kalçaya göre.
+func _own_side(foot: Foot, root: Transform3D, at: Vector3, flat: Vector3) -> Vector3:
+	var side := (root.basis * foot.home).normalized()
+	var way := flat.normalized()
+	var along := side.dot(way)
+	side = (side - way * along * smoothstep(1.0, 0.6, absf(along))).normalized()
+	for other in feet:
+		if other != foot and (other.is_down() or other.swing > foot.swing):
+			return side * maxf(apart - (at - other.at).dot(side), 0.0)
+	return Vector3.ZERO
 
 func _ground(at: Vector3) -> float:
 	return ground_at.call(at) if ground_at.is_valid() else at.y

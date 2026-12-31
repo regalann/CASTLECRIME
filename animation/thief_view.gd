@@ -17,7 +17,8 @@ const CAUGHT_TIME := 1.2       # sn, yakalanınca havada çırpınma
 const STOOP_MAX := 0.68        # en kısa arkadaşına boy verirken ya da alırken ne kadar çömeldiği
 const STOOP_SPEED := 0.8       # /sn
 const STOOP_BOW := Vector3(34.0, 20.0, 14.0)  # derece, tam eğilince kalçanın, belin ve göğsün öne yatması
-const LEAN_IN := Vector3(16.0, 12.0, 8.0)   # derece, eli yetişmeyenin arkadaşına uzanırken kalçasına, beline ve göğsüne eklenen
+const LEAN_IN := Vector3(9.0, 7.0, 5.0)     # derece, eli yetişmeyenin arkadaşına uzanırken kalçasına, beline ve göğsüne eklenen
+const LEAN_HIPS := 0.13        # bacak boyu cinsinden; uzananın kalçası bu kadar öne gider, böylece başı alçalmaz
 const STOOP_BACK := -0.02      # bacak boyu cinsinden; eğilen, çömelen gibi kalçasını geriye almaz, arkadaşına uzanır
 const PALM := 0.12             # m, normal boyda bilekten avuca
 const ARM_NORMAL := 0.60       # m, etkileşimin görünen_yer uzaklığına (0,62 m) yetişen kol
@@ -1090,6 +1091,7 @@ func _after_clips() -> void:
 	if _first_person and _shut > 0.0:
 		_stand_straight(_shut)
 	if _lean_in > 0.0:
+		pose[HumanPose.HIPS].z += LEAN_HIPS * _lean_in
 		pose[HumanPose.HIPS_TURN].x += LEAN_IN.x * _lean_in
 		pose[HumanPose.SPINE].x += LEAN_IN.y * _lean_in
 		pose[HumanPose.CHEST].x += LEAN_IN.z * _lean_in

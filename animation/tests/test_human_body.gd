@@ -165,6 +165,30 @@ func test_legs_stay_apart_when_dodging() -> void:
 		check("%.2f m, %s %d karede bir dönerken: bacakların arası %.2f m" % [body.height, "koşup" if body.wants_run else "yürüyüp",
 				views[n].get_meta(&"turns"), least[n]], least[n] > 0.09)
 
+## Hangi yönden hangi yöne geçerse geçsin bacakları iç içe girmez: her yön çifti, yürürken ve koşarken.
+func test_legs_stay_apart_when_changing_course() -> void:
+	const EACH := 45  # kare
+	for running: bool in [false, true]:
+		var views: Array[ThiefView] = []
+		for from in 8:
+			for to in 8:
+				var view := _thief(1.85, Vector3(from * 40.0, 0.0, to * 40.0))
+				(view.get_parent() as PlayerBody).wants_run = running
+				views.append(view)
+		var touching := PackedInt32Array()
+		touching.resize(views.size())
+		for frame in EACH * 2:
+			for n in views.size():
+				(views[n].get_parent() as PlayerBody).move_input = Vector2.UP.rotated((n / 8 if frame < EACH else n % 8) * PI / 4.0)
+			await _drive(views)
+			for n in views.size():
+				if frame >= EACH and _between_legs(views[n]) < 0.06:
+					touching[n] += 1
+		for n in views.size():
+			check("%s %d dereceden %d dereceye geçerken: bacaklar %d kare iç içe" % ["koşup" if running else "yürüyüp", n / 8 * 45, n % 8 * 45, touching[n]],
+					touching[n] <= 3)
+			views[n].get_parent().free()
+
 ## İki bacağın en yakın yeri, 1,00 kalınlıktaki bedene göre (m). Bacaklar 0,14-0,17 kalındır; 0,09'un altında iç içe geçer.
 func _between_legs(view: HumanView) -> float:
 	var at := view.rig.at
