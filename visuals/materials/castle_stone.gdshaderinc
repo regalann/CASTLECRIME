@@ -33,7 +33,6 @@ float grass_share(vec3 base) {
 	return smoothstep(0.04, 0.14, base.g - max(base.r, base.b));
 }
 
-#if defined(ROOMS) || defined(BEDS)
 // Yosun ya da kırağı: kenarı tırtıklı, üstü yastık yastık, dibi gölgeli. `share` sıfırın üstündeyken örter; `at` yüzeyde, m.
 vec3 overgrown(vec3 color, vec3 green, float share, vec2 at, float blur) {
 	float leaf = mix(0.5, noise(vec3(at * 24.0, 3.0)), smoothstep(0.024, 0.006, blur));
@@ -43,7 +42,8 @@ vec3 overgrown(vec3 color, vec3 green, float share, vec2 at, float blur) {
 	green *= (0.70 + 0.42 * smoothstep(0.0, 0.14, share)) * (0.78 + 0.44 * leaf);
 	return mix(color, green, smoothstep(-soft, soft, share) * 0.88);
 }
-#endif
+#include "native.gdshaderinc"
+#include "tide_marks.gdshaderinc"
 #ifdef ROOMS
 #include "room_wall.gdshaderinc"
 #endif
@@ -131,6 +131,12 @@ void fragment() {
 	ROUGHNESS = bed.rough < 0.0 ? ROUGHNESS : bed.rough;
 	NORMAL = normalize(mix(NORMAL, up, bed.level));
 #endif
-	ALBEDO = color;
 	SPECULAR = 0.35 * (1.0 - is_grass);
+	if (world_position.y < tide.y + REACH) {
+		Shore shore = washed(color);
+		color = shore.color;
+		ROUGHNESS = mix(ROUGHNESS, 0.16, shore.wet);
+		EMISSION = color * shore.glow;
+	}
+	ALBEDO = color;
 }

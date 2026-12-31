@@ -1,6 +1,6 @@
 class_name TideWater
 extends MeshInstance3D
-## Mahzeni basan su. `rising` açılınca kabarır, kapanınca çekilir; çekikken yerde ıslaklık bile kalmaz.
+## Mahzeni basan su. `rising` açılınca kabarır, kapanınca çekilir; çekilince birikintiler (`Puddles`) ve ıslak taş (`TideMarks`) kalır.
 
 const RISE_TIME := 4.0    # sn
 const CELL := 0.5         # m, dalga ağının karesi
@@ -9,7 +9,8 @@ var rising := false
 ## 0 kuru, 1 en yüksek.
 var level := 0.0
 
-var _floor_y := 0.0
+## Suyun bastığı zemin, dünyada (m).
+var floor_y := 0.0
 var _zone: AABB
 
 func setup(zone: AABB, theme: CastleTheme) -> void:
@@ -22,8 +23,8 @@ func setup(zone: AABB, theme: CastleTheme) -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 0.5
 	_zone = zone
-	_floor_y = zone.position.y
-	global_position = Vector3(zone.get_center().x, _floor_y, zone.get_center().z)
+	floor_y = zone.position.y
+	global_position = Vector3(zone.get_center().x, floor_y, zone.get_center().z)
 	hide()
 
 ## Nokta suyun altında mı?
@@ -44,4 +45,4 @@ static func paint(theme: CastleTheme) -> ShaderMaterial:
 func _process(delta: float) -> void:
 	level = move_toward(level, 1.0 if rising else 0.0, delta / RISE_TIME)
 	visible = level > 0.0
-	global_position.y = _floor_y + height()
+	global_position.y = floor_y + height()

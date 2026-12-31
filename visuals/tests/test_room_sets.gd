@@ -1,7 +1,7 @@
 extends TestCase
 ## Odaların kendi süsü (`rooms/`): ipler, yığınlar, büyük parçalar ve duvardakiler. Yolu kapatmaz, eşyaya değmez.
 
-const NAMED: Array[StringName] = [&"laundry", &"makeup", &"granary", &"candy", &"observatory", &"trophies", &"forge", &"sauna", &"bedroom", &"guest", &"armory", &"guard", &"nursery"]
+const NAMED: Array[StringName] = [&"laundry", &"makeup", &"granary", &"candy", &"observatory", &"trophies", &"forge", &"sauna", &"bedroom", &"guest", &"armory", &"guard", &"nursery", &"dungeon"]
 
 func _layout(day: int) -> LevelLayout:
 	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
@@ -83,13 +83,19 @@ func test_heaps_lie_low_by_the_walls() -> void:
 				for piece in layout.pieces:
 					check(what + " %s ile iç içe" % piece.model, not piece.box().intersects(body))
 				check(what + " merdivende", not layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return s.box().intersects(body)))
+				for point in layout.points:
+					check(what + " yakalananın ayağının altında", point.kind != LevelMarker.Kind.CELL or not body.grow(0.2).has_point(point.pos + Vector3.UP * 0.1))
 				for opening in layout.openings:
 					check(what + " kapının ağzında", opening.pos.distance_to(spot.origin) > 1.4)
+				var own := CastleWalls.faces(layout).filter(func(f: CastleWalls.Face) -> bool: return f.front == room)
 				if kind >= RoomSets.Heap.VEGETABLES:
 					for x: float in [RoomHeapMesh.BOX.position.x, RoomHeapMesh.BOX.end.x]:
-						var beside := spot * Vector3(x, 0.3, 0.3) + spot.basis.x.normalized() * signf(x) * 0.3
-						equal(what + ": ucu yan duvarın içinde", layout.room_at(beside), room.id)
-				check(what + " duvardan uzakta", CastleWalls.faces(layout).any(func(f: CastleWalls.Face) -> bool: return f.front == room and absf((f.at.affine_inverse() * (spot * Vector3(0, 0, RoomHeapMesh.BOX.position.z))).z) < 0.4))
+						var corner := spot * Vector3(x, 0.3, RoomHeapMesh.BOX.position.z)
+						equal(what + ": ucu yan duvarın içinde", layout.room_at(spot * Vector3(x, 0.3, 0.3) + spot.basis.x.normalized() * signf(x) * 0.45), room.id)
+						for face: CastleWalls.Face in own:
+							var local := face.at.affine_inverse() * corner
+							check(what + ": köşesi duvarın dibine giriyor", absf(local.x) > 2.0 or absf(local.y) > 1.0 or local.z > RoomHeaps.PLINTH - 0.01 or local.z < 0.0)
+				check(what + " duvardan uzakta", own.any(func(f: CastleWalls.Face) -> bool: return absf((f.at.affine_inverse() * (spot * Vector3(0, 0, RoomHeapMesh.BOX.position.z))).z) < (0.75 if kind >= RoomSets.Heap.VEGETABLES else 0.4)))
 
 func test_big_pieces_leave_head_room() -> void:
 	for day: int in _days():

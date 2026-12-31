@@ -1,14 +1,16 @@
 class_name RoomHeaps
 extends Node3D
 ## Duvar dibine yığılanlar: kömürlükte kömür, ambarda tahıl, ahırda saman, atölyede talaş, kum saati odasında kum,
-## kilerde sebze, mutfakta un, serada çiçek, kütüphanede kitap, yatak odasında giysi, misafir odasında bavul, nöbetçide gülle.
+## kilerde sebze, mutfakta un, serada çiçek, kütüphanede kitap, yatak odasında giysi, misafir odasında bavul, nöbetçide gülle,
+## denizin bastığı mahzende mercan, zindanda kaşıkla kazılmış çukur.
 ## Çarpışmaları yoktur; alçak ve gevşektirler, basanın ayağı içine batar. Yerlerini plandan bulurlar.
 
 const EVERY := 9.0                       # m², bir yığın
 const MOST := 5
 ## Her odada aynı şey üst üste görünmesin: bunlardan en çok bu kadar.
 const FEWER: Dictionary[RoomSets.Heap, int] = {
-	RoomSets.Heap.FLOUR: 1, RoomSets.Heap.VEGETABLES: 2, RoomSets.Heap.BOOKS: 2, RoomSets.Heap.FLOWERS: 3,
+	RoomSets.Heap.FLOUR: 1, RoomSets.Heap.VEGETABLES: 2, RoomSets.Heap.BOOKS: 2, RoomSets.Heap.FLOWERS: 3, RoomSets.Heap.CORAL: 3,
+	RoomSets.Heap.ESCAPE: 1,
 	RoomSets.Heap.CLOTHES: 1, RoomSets.Heap.LUGGAGE: 1, RoomSets.Heap.ARMS: 1, RoomSets.Heap.TOYS: 2,
 }
 const FROM_WALL := 0.62                  # m, yığının ortası duvarın ortasından; arka yarısı duvarın dibindedir
@@ -19,8 +21,10 @@ const SMALLEST := 0.55                   # yer bulunamadıkça bu boya kadar kü
 const THINGS := Vector2(1.15, 1.4)
 const THINGS_SMALLEST := 0.8
 const THINGS_APART := 5.0                # m
-const FROM_SIDE := 0.36                  # m, eşyanın iki ucu yan duvarın ortasından
+## Duvarın dibindeki çıkıntı, m. Gevşek yığın üstüne yığılır; eşya önünde durur, ne arkası ne ucu içine girer.
+const PLINTH := 0.50
 const FROM_DOOR := 1.55                  # m
+const CELL_ROOM := 0.45                  # m, yakalananın durduğu yerin çevresi boş kalır
 const APART := 1.6                       # m
 const SEED := 23
 const TRIES := 160
@@ -52,6 +56,8 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[RoomSe
 		for p in layout.points:
 			if p.kind == LevelMarker.Kind.LOOT and p.room == room.id and p.pos.y < room.floor_y() + 0.5:
 				taken.append(Rect2(p.pos.x, p.pos.z, 0.0, 0.0).grow(0.25))
+			elif p.kind == LevelMarker.Kind.CELL and p.room == room.id:
+				taken.append(Rect2(p.pos.x, p.pos.z, 0.0, 0.0).grow(CELL_ROOM))
 		var own := walls.filter(func(f: CastleWalls.Face) -> bool: return f.front == room and f.key.x == room.level)
 		var found: Array[Transform3D] = []
 		var most: int = FEWER.get(kind, clampi(floori(room.rect.get_area() / EVERY), 2, MOST))
@@ -62,12 +68,15 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[RoomSe
 				break
 			var face: CastleWalls.Face = own[random.randi() % own.size()]
 			var size := lerpf(random.randf_range(SIZE.x, SIZE.y), SMALLEST, float(i) / TRIES)
+			var turn := random.randf_range(-0.2, 0.2)
 			var at := face.at * Vector3(random.randf_range(-ALONG, ALONG), LevelLayout.FLOOR_TOP, FROM_WALL)
 			var swell := Vector3(size, random.randf_range(0.8, 1.15), 1.0)
 			if things:
 				swell = Vector3.ONE * lerpf(THINGS.y if i % 2 else THINGS.x, THINGS_SMALLEST, float(i) / TRIES)
-				at += face.at.basis.z * (swell.z - 1.0) * -RoomHeapMesh.BOX.position.z
-			var spot := Transform3D(face.at.basis * Basis(Vector3.UP, random.randf_range(-0.2, 0.2)) * Basis.from_scale(swell), at)
+				turn *= 0.6
+				var behind := (-RoomHeapMesh.BOX.position.z * cos(turn) + RoomHeapMesh.BOX.end.x * absf(sin(turn))) * swell.x
+				at += face.at.basis.z * (PLINTH + behind - FROM_WALL)
+			var spot := Transform3D(face.at.basis * Basis(Vector3.UP, turn) * Basis.from_scale(swell), at)
 			var covers := spot * RoomHeapMesh.BOX
 			var flat := Rect2(covers.position.x, covers.position.z, covers.size.x, covers.size.z)
 			if not FloorRugs.is_floor(layout, room, Rect2(at.x, at.z, 0.0, 0.0).grow(0.3)) or taken.any(flat.intersects) or at.distance_to(den) < MouseHouse.YARD + 0.8:
@@ -90,7 +99,7 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[RoomSe
 static func _fits_between(layout: LevelLayout, room: LevelLayout.Room, spot: Transform3D) -> bool:
 	var box := RoomHeapMesh.BOX
 	for x: float in [box.position.x, box.end.x]:
-		for z: float in [0.0, box.end.z]:
-			if layout.room_at(spot * Vector3(x, 0.3, z) + spot.basis.x.normalized() * FROM_SIDE * signf(x)) != room.id:
+		for z: float in [box.position.z, box.end.z]:
+			if layout.room_at(spot * Vector3(x, 0.3, z) + spot.basis.x.normalized() * PLINTH * signf(x)) != room.id:
 				return false
 	return true

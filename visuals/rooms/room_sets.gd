@@ -6,7 +6,7 @@ extends RefCounted
 ## Tavanın altında duvardan duvara gerilen ipe dizilenler.
 enum Line { NONE, GARMENTS, TOWELS, PENNANTS, SWEETS, NOTES, BULBS }
 ## Duvar dibine yığılan, üstüne basılan.
-enum Heap { NONE, COAL, GRAIN, STRAW, SHAVINGS, SAND, SNOW, VEGETABLES, FLOUR, FLOWERS, BOOKS, CLOTHES, LUGGAGE, ARMS, TOYS }
+enum Heap { NONE, COAL, GRAIN, STRAW, SHAVINGS, SAND, SNOW, VEGETABLES, FLOUR, FLOWERS, BOOKS, CLOTHES, LUGGAGE, ARMS, TOYS, CORAL, ESCAPE }
 ## Odanın ortasında tavana asılı tek büyük parça.
 enum Big { NONE, WHALE, AIRSHIP, PLANETS, DRAGON }
 
@@ -63,9 +63,18 @@ const IN_SNOW: Dictionary[String, Dictionary] = {
 	"workshop": { &"heap": Heap.SNOW }, "ice_cave": { &"heap": Heap.SNOW }, "museum": { &"big": Big.WHALE },
 }
 
+## Denizin kıyısındaki şatonun bodrumu: gel-git ne getirdiyse duvar dibindedir.
+const BY_THE_SEA := { &"heap": Heap.CORAL }
+## Zindan: önceki tutsağın yarım kalmış kaçışı.
+const IN_CELL := { &"heap": Heap.ESCAPE }
+
 static func of(room: LevelLayout.Room, theme: CastleTheme) -> Dictionary:
+	if room.id == &"dungeon":
+		return IN_CELL
 	if room.open_sky or room.dead_end or room.id in Treasury.ROOMS:
 		return {}
+	if room.level < 0 and theme.outside == CastleTheme.Outside.SEA:
+		return BY_THE_SEA
 	for word: String in [String(room.id)] + Array(String(room.id).split("_")):
 		if theme.weather == CastleTheme.Weather.SNOW and IN_SNOW.has(word):
 			return IN_SNOW[word]
