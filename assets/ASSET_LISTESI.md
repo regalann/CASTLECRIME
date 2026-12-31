@@ -174,35 +174,35 @@
 
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
-| `armchair` |  | 1,44 x 0,98 x 1,28 | 528 | 4 |  |
+| `armchair` | Kapitone koltuk (kumaşı şatonun renginde) | 1,44 x 0,98 x 1,28 | 3218 | 4 |  |
 | `armor_stand` | Mızrağına yaslanıp uyuyan zırh | 0,88 x 2,14 x 0,58 | 22782 | 2 |  |
 | `armor_stand_b` | Uyuyan zırhın gece takkeli eşi | 0,88 x 2,14 x 0,58 | 24814 | 2 |  |
-| `barrel_large` |  | 1,44 x 1,60 x 1,44 | 561 | 1 |  |
-| `barrel_small` |  | 0,80 x 0,81 x 0,80 | 207 | 1 |  |
-| `barrel_small_stack` |  | 1,48 x 1,42 x 0,80 | 1149 | 3 |  |
-| `bed_double_a` |  | 2,48 x 0,80 x 2,40 | 540 | 2 |  |
-| `bed_double_b` |  | 2,48 x 0,80 x 2,40 | 600 | 3 |  |
-| `bed_floor` |  | 1,20 x 0,45 x 2,40 | 232 | 1 |  |
+| `barrel_large` | Büyük fıçı | 1,44 x 1,60 x 1,44 | 2696 | 1 |  |
+| `barrel_small` | Kalpli küçük fıçı | 0,80 x 0,81 x 0,80 | 1414 | 1 |  |
+| `barrel_small_stack` | Üst üste üç fıçı | 1,48 x 1,42 x 0,80 | 3818 | 3 |  |
+| `bed_double_a` | Çift kişilik yatak | 2,48 x 0,80 x 2,40 | 3772 | 2 |  |
+| `bed_double_b` | Ayak ucu parmaklıklı çift kişilik yatak | 2,48 x 0,80 x 2,40 | 4218 | 3 |  |
+| `bed_floor` | Saman dolu yer yatağı | 1,20 x 0,45 x 2,40 | 2092 | 1 |  |
 | `bed_frame` |  | 1,20 x 0,85 x 2,40 | 304 | 1 |  |
-| `bed_single_a` |  | 1,28 x 0,80 x 2,40 | 474 | 2 |  |
+| `bed_single_a` | Tek kişilik yatak | 1,28 x 0,80 x 2,40 | 3008 | 2 |  |
 | `bed_single_b` |  | 1,28 x 0,80 x 2,40 | 534 | 3 |  |
 | `bookcase_tall` | Uzun kitaplık | 1,72 x 2,95 x 0,50 | 15802 | 14 |  |
 | `bookcase_tall_b` | Uzun kitaplığın fareli eşi | 1,72 x 2,95 x 0,50 | 22292 | 14 |  |
 | `bookcase_tall_c` | Uzun kitaplığın hayaletli eşi | 1,72 x 2,95 x 0,50 | 15062 | 14 |  |
-| `box_large` |  | 1,20 x 1,20 x 1,20 | 188 | 1 |  |
-| `box_small` |  | 0,80 x 0,80 x 0,80 | 188 | 1 |  |
-| `cabinet_medium` |  | 1,60 x 0,80 x 0,80 | 428 | 1 |  |
-| `cabinet_small` |  | 0,80 x 0,80 x 0,80 | 322 | 1 |  |
-| `chair_a` |  | 0,60 x 1,01 x 0,68 | 308 | 2 |  |
-| `chair_a_wood` |  | 0,60 x 1,01 x 0,68 | 308 | 2 |  |
+| `box_large` | Balıklı büyük kasa | 1,20 x 1,20 x 1,20 | 2168 | 1 |  |
+| `box_small` | Oklu küçük kasa | 0,80 x 0,80 x 0,80 | 1928 | 1 |  |
+| `cabinet_medium` | Üç çekmeceli dolap | 1,60 x 0,80 x 0,80 | 2514 | 1 |  |
+| `cabinet_small` | İki çekmeceli dolap | 0,80 x 0,80 x 0,80 | 2106 | 1 |  |
+| `chair_a` | Kumaş minderli sandalye | 0,60 x 1,01 x 0,68 | 2176 | 2 |  |
+| `chair_a_wood` | Kalpli ahşap sandalye | 0,60 x 1,01 x 0,68 | 1388 | 2 |  |
 | `chair_b_wood` |  | 0,60 x 1,01 x 0,68 | 384 | 2 |  |
-| `chair_rustic` |  | 0,60 x 0,98 x 0,60 | 294 | 2 |  |
+| `chair_rustic` | Yamalı kalas sandalye | 0,60 x 0,98 x 0,60 | 1036 | 2 |  |
 | `chair_stool` |  | 0,60 x 0,40 x 0,60 | 216 | 1 |  |
 | `chest` |  | 1,36 x 1,04 x 1,16 | 728 | 2 | `chest_lid` |
-| `couch` |  | 2,40 x 0,98 x 1,28 | 636 | 4 |  |
-| `crates_stacked` |  | 1,67 x 1,71 x 1,80 | 1331 | 2 |  |
+| `couch` | Kapitone kanepe (kumaşı şatonun renginde) | 2,40 x 0,98 x 1,28 | 4322 | 4 |  |
+| `crates_stacked` | Kasa yığını, üstünde şişeler | 1,67 x 1,71 x 1,80 | 5704 | 2 |  |
 | `fireplace` | Şömine | 2,35 x 4,00 x 0,79 | 8464 | 6 | `fire` |
-| `keg` |  | 1,44 x 1,64 x 1,60 | 807 | 2 |  |
+| `keg` | Musluklu fıçı ve damla kovası | 1,44 x 1,64 x 1,60 | 4034 | 2 |  |
 | `kitchen_counter` | Mutfak tezgâhı | 2,00 x 0,94 x 0,72 | 6022 | 1 |  |
 | `kitchen_counter_b` | Mutfak tezgâhının fare delikli eşi | 2,00 x 0,94 x 0,72 | 7758 | 1 |  |
 | `kitchen_stove` | Ocak | 1,28 x 2,94 x 0,93 | 10166 | 2 |  |
@@ -212,22 +212,22 @@
 | `rug_rectangle_stripes_a` |  | 2,40 x 0,08 x 1,60 | 68 |  |  |
 | `shelf_a_big` |  | 1,60 x 0,32 x 0,40 | 212 | 1 |  |
 | `shelf_a_small` |  | 0,80 x 0,32 x 0,40 | 212 | 1 |  |
-| `shelf_large` |  | 1,60 x 0,36 x 0,40 | 76 | 1 |  |
-| `shelf_small` |  | 0,80 x 0,32 x 0,40 | 60 | 1 |  |
-| `shelves` |  | 1,60 x 1,56 x 0,40 | 152 | 2 |  |
-| `stool_rustic` |  | 0,60 x 0,40 x 0,60 | 172 | 1 |  |
-| `table_long` |  | 1,60 x 0,80 x 3,20 | 280 | 5 |  |
+| `shelf_large` | Uzun duvar rafı | 1,60 x 0,36 x 0,40 | 616 | 1 |  |
+| `shelf_small` | Kısa duvar rafı | 0,80 x 0,32 x 0,40 | 544 | 1 |  |
+| `shelves` | İki katlı duvar rafı | 1,60 x 1,56 x 0,40 | 1232 | 2 |  |
+| `stool_rustic` | Kalas tabure | 0,60 x 0,40 x 0,60 | 760 | 1 |  |
+| `table_long` | Uzun kalas masa | 1,60 x 0,80 x 3,20 | 2156 | 5 |  |
 | `table_long_broken` |  | 1,93 x 1,01 x 3,52 | 550 | 5 |  |
-| `table_long_tablecloth` |  | 1,60 x 0,80 x 3,20 | 354 | 5 |  |
-| `table_low` |  | 1,92 x 0,40 x 1,20 | 276 | 1 |  |
-| `table_medium` |  | 1,60 x 0,80 x 1,60 | 168 | 5 |  |
-| `table_medium_long` |  | 2,40 x 0,80 x 1,60 | 168 | 5 |  |
-| `table_medium_tablecloth` |  | 1,60 x 0,80 x 1,60 | 270 | 5 |  |
-| `table_rustic_medium` |  | 1,60 x 0,80 x 1,60 | 256 | 5 |  |
-| `table_rustic_small` |  | 0,80 x 0,80 x 0,80 | 192 | 5 |  |
-| `table_small` |  | 0,80 x 0,80 x 0,80 | 168 | 5 |  |
-| `trunk_large_a` |  | 1,20 x 0,80 x 1,04 | 204 | 1 |  |
-| `trunk_medium_a` |  | 0,76 x 0,58 x 0,70 | 148 | 1 |  |
+| `table_long_tablecloth` | Keten örtülü uzun masa | 1,60 x 0,80 x 3,20 | 3128 | 5 |  |
+| `table_low` | Kedi patisi ayaklı sehpa | 1,92 x 0,40 x 1,20 | 2880 | 1 |  |
+| `table_medium` | Çekmeceli kare masa | 1,60 x 0,80 x 1,60 | 2820 | 5 |  |
+| `table_medium_long` | İki çekmeceli uzun masa | 2,40 x 0,80 x 1,60 | 3416 | 5 |  |
+| `table_medium_tablecloth` | Keten örtülü masa | 1,60 x 0,80 x 1,60 | 2592 | 5 |  |
+| `table_rustic_medium` | Kalas masa | 1,60 x 0,80 x 1,60 | 1684 | 5 |  |
+| `table_rustic_small` | Küçük kalas masa | 0,80 x 0,80 x 0,80 | 892 | 5 |  |
+| `table_small` | Çekmeceli küçük masa | 0,80 x 0,80 x 0,80 | 2368 | 5 |  |
+| `trunk_large_a` | Etiketli büyük yol sandığı | 1,20 x 0,80 x 1,04 | 1612 | 1 |  |
+| `trunk_medium_a` | Orta yol sandığı | 0,76 x 0,58 x 0,70 | 1472 | 1 |  |
 | `trunk_small_a` |  | 0,54 x 0,39 x 0,47 | 204 | 1 |  |
 
 ## Duvar, zemin, merdiven (`structure/`)
