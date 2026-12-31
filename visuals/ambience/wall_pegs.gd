@@ -34,13 +34,21 @@ const SIZE := 1.25            # duvar 4 m enindedir, küçük kalan süs kaybolu
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var spots := places(layout, theme)
+	var paint: ShaderMaterial
 	for kind: Kind in spots:
-		var at: Array[Transform3D] = []
+		var mesh := WallPegsMesh.build(kind, theme)
+		if paint == null:
+			paint = WallPegsMesh.paint(theme, mesh.surface_get_material(0) as BaseMaterial3D)
 		for spot: Transform3D in spots[kind]:
-			at.append(spot * Transform3D(Basis.from_scale(Vector3.ONE * SIZE), Vector3.UP * WallPegsMesh.RAIL_Y * (1.0 - SIZE)))
+			# Her biri ayrı durur: bakılmayan odadaki çizilmez.
+			var one := MeshInstance3D.new()
+			one.mesh = mesh
+			one.material_override = paint
+			one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			one.transform = spot * Transform3D(Basis.from_scale(Vector3.ONE * SIZE), Vector3.UP * WallPegsMesh.RAIL_Y * (1.0 - SIZE))
+			add_child(one)
 			if kind == Kind.MIRROR:
-				add_child(MirrorGlass.sheet(at[-1] * RoomPegsMesh.leaning().translated_local(RoomPegsMesh.GLASS_AT), RoomPegsMesh.GLASS * SIZE))
-		add_child(LowPoly.many(WallPegsMesh.build(kind, theme), at))
+				add_child(MirrorGlass.sheet(one.transform * WallPegsMesh.leaning().translated_local(WallPegsMesh.GLASS_AT), WallPegsMesh.GLASS * SIZE))
 
 static func kinds_of(room: LevelLayout.Room) -> Array:
 	if room.open_sky or room.dead_end or room.id in Treasury.ROOMS:

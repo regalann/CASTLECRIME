@@ -9,6 +9,7 @@ const EVERY := 26.0                   # m², bir sıra
 const MOST := 4                       # odada, en çok kaç sıra
 const ROW := Vector2i(2, 4)           # bir kirişte yan yana
 const GAP := 0.45                     # m, yan yana ikisinin arası
+const NEXT := 2.6                     # m, aynı sıradaki ikisi en çok bu kadar ayrıdır
 const SIZE := Vector2(1.0, 1.25)
 const ROOM := Vector3(0.45, 0.1, 0.45) # m, çevresinde boş kalan pay
 const FROM_DOOR := 1.4                # m
@@ -27,13 +28,17 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		var spots := places(layout, random, mesh.get_aabb().size.z, rooms[kind])
 		if spots.is_empty():
 			continue
-		var node := FlyerMesh.swarm(self, mesh, spots.size())
-		for i in spots.size():
-			node.multimesh.set_instance_transform(i, spots[i])
-			node.multimesh.set_instance_custom_data(i, Color(random.randf(), random.randf(), random.randf(), 0.0))
-			node.multimesh.set_instance_color(i, Color.WHITE)
-		node.extra_cull_margin = 1.0     # savrulan, mesh'inin dışına çıkar
-		node.material_override = _paint
+		var own := mesh.surface_get_material(0) as BaseMaterial3D
+		_paint.set_shader_parameter(&"atlas", own.albedo_texture)
+		_paint.set_shader_parameter(&"finish", own.roughness_texture)
+		for row in rows(spots):
+			var node := FlyerMesh.swarm(self, mesh, row.size())
+			for i in row.size():
+				node.multimesh.set_instance_transform(i, row[i])
+				node.multimesh.set_instance_custom_data(i, Color(random.randf(), random.randf(), random.randf(), 0.0))
+				node.multimesh.set_instance_color(i, Color.WHITE)
+			node.extra_cull_margin = 1.0     # savrulan, mesh'inin dışına çıkar
+			node.material_override = _paint
 
 func _process(_delta: float) -> void:
 	_paint.set_shader_parameter(&"players", heads(get_tree()))
@@ -74,6 +79,15 @@ static func places(layout: LevelLayout, random: RandomNumberGenerator, long: flo
 				if _is_free(layout, room, top, at, long, full) and not out.any(func(other: Transform3D) -> bool: return other.origin.distance_to(at) < long + GAP * 0.8):
 					out.append(Transform3D(Basis.from_scale(Vector3.ONE * random.randf_range(SIZE.x, SIZE.y)), at))
 				at.z += long + GAP * random.randf_range(1.0, 1.6)
+	return out
+
+## Bir kirişte yan yana sarkanlar bir arada çizilir; bakılmayan odadakiler çizilmez.
+static func rows(spots: Array[Transform3D]) -> Array[Array]:
+	var out: Array[Array] = []
+	for spot in spots:
+		if out.is_empty() or (out[-1][-1] as Transform3D).origin.distance_to(spot.origin) > NEXT:
+			out.append([])
+		out[-1].append(spot)
 	return out
 
 ## Mobilyanın, merdivenin, avizenin, rafa konan eşyanın ve kolun tuttuğu yerler.
