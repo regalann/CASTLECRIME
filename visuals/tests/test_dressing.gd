@@ -3,6 +3,8 @@ extends TestCase
 
 const VISUALS := preload("res://visuals/visuals.tscn")
 const MOON := CastleAir.MOON_ANGLES
+const TIMBER := preload("res://visuals/materials/joinery.gdshader")
+const FIRST_WOOD := 10.0   # treasure.png'de ilk ahşap şeridi
 
 class Thief extends Node3D:
 	var peer_id := 6
@@ -316,10 +318,29 @@ func test_furniture_takes_the_castles_fabric() -> void:
 				check("%s kendi renginde kaldı" % model, mesh.material_override is ShaderMaterial)
 				seen.append(model)
 			elif model.begins_with("hide_"):
-				check("saklanma yerinin rengi değişti: %s" % model, mesh.material_override == null)
+				# Yalnızca damar alır: kumaş boyası, saklanılan yatağın ve perdenin kırmızısını değiştirirdi.
+				var worn := mesh.get_surface_override_material(0) as ShaderMaterial
+				check("saklanma yerinin rengi değişti: %s" % model, mesh.material_override == null and worn and worn.shader == TIMBER)
 		castle.free()
 	for model: String in CastlePaint.SOFT + ["rug_oval", "rug_rectangle"]:
 		check("%s hiç yok" % model, seen.any(func(one: String) -> bool: return one.begins_with(model)))
+
+## Damarın yönü modelin içindedir (assets/_build/treasure_art.py, RUNS): masanın tahtaları boyuna, bacakları yukarı gider.
+## Eski düzenle üretilmiş bir modelde bütün damarlar yukarı bakar.
+func test_furniture_knows_which_way_its_boards_run() -> void:
+	var code := FileAccess.get_file_as_string("res://visuals/materials/joinery.gdshaderinc")
+	check("ahşabın şeridi gölgelendiricide başka", "const float WOOD = %.1f;" % FIRST_WOOD in code)
+	for model: String in ["furniture/table_long", "furniture/bookcase_tall", "hide_spots/hide_wardrobe", "hide_spots/hide_chest", "hideout/workbench"]:
+		var lanes: Array[int] = [0, 0, 0]
+		var piece := (load("res://assets/%s.glb" % model) as PackedScene).instantiate()
+		var mesh := (piece.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		piece.free()
+		for uv: Vector2 in mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]:
+			var strip := uv.x * 32.0 - FIRST_WOOD
+			if strip >= 0.0 and strip < 3.0 and uv.y > 0.375:
+				var lane := fposmod(strip, 1.0)
+				lanes[0 if lane < 0.375 else 2 if lane > 0.625 else 1] += 1
+		check("%s: enine %d, yukarı %d, derine %d köşe" % [model, lanes[0], lanes[1], lanes[2]], lanes.min() > 0)
 
 ## Örgü gövdenin kenarında başlar: saçağın boyu değişip CastlePaint.FRINGE eski kalırsa desen saçağa taşar.
 func test_rug_pattern_stops_at_the_fringe() -> void:

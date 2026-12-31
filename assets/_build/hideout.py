@@ -6,6 +6,7 @@ from math import cos, hypot, pi, sin
 
 from castle_kit import HALF, disc
 from mirrors import inset, pane, swept
+from gilding import Fitted, fitted
 from shapes import Part, Vector, ball, box, cylinder, lathe, loft, moved, ring, slab, tube
 
 # slab() bununla yere yatar: çizimin yatayı X, dikeyi masanın önü olur
@@ -106,7 +107,7 @@ def _turned_leg(p, x, y, top):
 
 def map_table():
     """On şatonun maketi slot_1..10'da durur; parşömendeki yol 1'den 10'a gider."""
-    p = Part("map_table")
+    p = Fitted("map_table")
     planks(p, 4, (2.44, 1.30, 0.06), (0, 0, TABLE - 0.035), 1)
     p.add(box((2.40, 1.20, 0.03), (0, 0, TABLE - 0.075), 0.005), "wood_dark")
     for s in (1, -1):
@@ -196,7 +197,7 @@ def _compass(p, at, size=0.105):
 
 def map_flag():
     """Seçili şatonun yanına konan flama: çetenin maskesi."""
-    p = Part("map_flag")
+    p = Fitted("map_flag")
     p.add(cylinder(0.032, 0.010, (0, 0, 0), 14, bevel=0.003), "gold_dark", "metal")
     p.add(lathe([(0.020, 0.010), (0.010, 0.022), (0.006, 0.028)], 10), "gold", "metal")
     p.add(cylinder(0.0045, 0.215, (0, 0, 0.022), 7), "wood_light")
@@ -220,7 +221,7 @@ BENCH = 0.86
 
 def workbench():
     """Dört geliştirmenin durduğu tezgâh; arkasında takım panosu, solunda mengene."""
-    p = Part("workbench")
+    p = Fitted("workbench")
     planks(p, 4, (2.16, 0.655, 0.07), (0, -0.0275, BENCH - 0.041), 1, ("wood_light", "wood"))
     p.add(box((2.20, 0.05, 0.11), (0, -0.375, BENCH - 0.062), 0.010), "wood")
     for s in (1, -1):
@@ -333,7 +334,7 @@ def _strap(p, points, width, thick, color, at=(0, 0, 0)):
 
 def upgrade_felt_soles():
     """Keçe tabanlı bir çift ayakkabı; sağ teki yan yatmış, tabanı görünür."""
-    p = Part("upgrade_felt_soles")
+    p = Fitted("upgrade_felt_soles")
     foot = [(0.0, -0.135), (0.036, -0.120), (0.052, -0.075), (0.048, -0.020), (0.036, 0.040), (0.041, 0.090), (0.030, 0.122), (0.0, 0.132)]
     foot += [(-x, y) for x, y in foot[-2:0:-1]]
     for at, rot in (((-0.075, 0.0, 0.0), (0, 0, 0.10)), ((0.085, 0.01, 0.058), (0, -1.20, -0.12))):
@@ -357,7 +358,7 @@ def upgrade_felt_soles():
 
 def upgrade_tool_rack():
     """Kulplu alet sepeti: süt, mısır, bez ve bir balık."""
-    p = Part("upgrade_tool_rack")
+    p = Fitted("upgrade_tool_rack")
     w, d = 0.20, 0.10
     p.add(box((2 * w, 2 * d, 0.018), (0, 0, 0.012), 0.004), "wood_dark")
     for s in (1, -1):
@@ -385,7 +386,7 @@ def upgrade_tool_rack():
 
 def upgrade_carry_strap():
     """Sarılı taşıma kayışı: omuzluğu kırmızı, tokası pirinç."""
-    p = Part("upgrade_carry_strap")
+    p = Fitted("upgrade_carry_strap")
     coil = [(cos(a) * r - 0.075, sin(a) * r + 0.098) for a, r in ((HALF * 3 - 0.42 * k, 0.094 - 0.0020 * k) for k in range(36))]
     tail = [(0.185, 0.030), (0.150, 0.012), (0.08, 0.005), (0.0, 0.0045)]
     _strap(p, tail + coil, 0.068, 0.0075, "leather")
@@ -425,7 +426,7 @@ def _links(p, path, pitch, color, out, thick=0.0034):
 
 def upgrade_snow_chain():
     """Kar zinciri: tekerleğe sarılmış, gergisi kırmızı, üstünde kar taneli künye."""
-    p = Part("upgrade_snow_chain")
+    p = Fitted("upgrade_snow_chain")
     r, half, z = 0.158, 0.052, 0.172
     side = (HALF, 0, 0)
     tread = [(0.080, -half + 0.006), (r - 0.022, -half), (r - 0.004, -half + 0.014), (r, 0.0), (r - 0.004, half - 0.014), (r - 0.022, half), (0.080, half - 0.006)]
@@ -477,7 +478,7 @@ SHELVES = (1.13, 0.55)  # üst ve alt sıranın tabanı
 
 def tool_shelf():
     """Sekiz gözlü alet dolabı: slot_1..4 üst sıra, 5..8 alt sıra, soldan sağa."""
-    p = Part("tool_shelf")
+    p = Fitted("tool_shelf")
     w, d = 4 * CELL, 0.52
     p.add(box((w + 0.10, d, 0.06), (0, 0, 0.03), 0.008), "wood_dark")
     p.add(box((w, 0.03, 1.70), (0, d / 2 - 0.025, 0.89), 0.0), "wood_dark")
@@ -526,7 +527,7 @@ def tool_shelf():
 
 def van_shelf():
     """Kamyonetin iki tekerinin arasına asılan raf: üstü y = 0, arkası z = 0'da. Kapıdaki ucu (-X) katlı bez sığsın diye uzundur."""
-    p = Part("van_shelf")
+    p = Fitted("van_shelf")
     mid, half = -0.150, 0.140
     planks(p, 2, (1.60, 0.25, 0.024), (-0.07, mid, -0.012), 1, ("wood", "wood_light"))
     p.add(box((1.64, 0.018, 0.060), (-0.07, mid - half + 0.009, -0.002), 0.005), "wood_dark")
@@ -547,7 +548,7 @@ HEADS = [(-0.63, 1.02), (-0.36, 1.62), (0.0, 1.02), (0.36, 1.62), (0.63, 1.02)]
 
 def hat_rack():
     """Beş kel ve maskeli kafa; şapka slot'a olduğu gibi konur."""
-    p = Part("hat_rack")
+    p = Fitted("hat_rack")
     front = -0.09
     p.add(box((1.86, 0.40, 0.05), (0, 0.0, 0.045), 0.012), "wood_dark")
     for s in (1, -1):
@@ -596,8 +597,8 @@ def _painted_mask(p, at, r=0.206, deep=0.94):
         p.add(ball((0.013, 0.010, 0.015), (x + way.x * r * 1.075 - s * 0.006, y + way.y * r * 1.075, z), 8, 5, (0, 0, s * 0.42)), "black", flat=True)
 
 
-CATALOG = {"hideout": {
+CATALOG = {"hideout": {name: fitted(make) for name, make in {
     "map_table": map_table, "map_flag": map_flag, "workbench": workbench, "upgrade_felt_soles": upgrade_felt_soles,
     "upgrade_tool_rack": upgrade_tool_rack, "upgrade_carry_strap": upgrade_carry_strap, "upgrade_snow_chain": upgrade_snow_chain, "tool_shelf": tool_shelf,
     "van_shelf": van_shelf, "hat_rack": hat_rack,
-}}
+}.items()}}

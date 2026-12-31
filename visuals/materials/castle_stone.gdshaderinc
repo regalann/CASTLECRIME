@@ -16,21 +16,7 @@ uniform float wind_time = 0.0;
 varying vec3 world_position;
 varying vec3 world_normal;
 
-float hash(vec3 p) {
-	p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
-	p *= 17.0;
-	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-float noise(vec3 x) {
-	vec3 i = floor(x);
-	vec3 f = fract(x);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
-		f.z);
-}
+#include "grain.gdshaderinc"
 
 // Atlasta taş gri, ahşap kızıldır; doygunluk ikisini ayırır.
 float wood_share(vec3 base) {
@@ -74,6 +60,8 @@ void vertex() {
 	kind = int((front ? sides.x : sides.z) + 0.5);
 	lift = front ? sides.y : sides.w;
 	paint = front ? paint_front : paint_back;
+	inner_side = VERTEX.x;
+	wall_seed = hash(MODEL_MATRIX[3].xyz);
 	inner_height = VERTEX.y;
 	facing = step(0.7, abs(NORMAL.z));
 	inner_depth = abs(VERTEX.z);

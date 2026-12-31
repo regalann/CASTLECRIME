@@ -239,7 +239,7 @@
 | `barrier_column_half` |  | 2,35 x 1,40 x 0,70 | 86 | 2 |  |
 | `barrier_corner` |  | 2,40 x 1,40 x 2,40 | 128 | 3 |  |
 | `barrier_half` |  | 2,00 x 1,10 x 0,50 | 652 | 1 |  |
-| `ceiling_wood_large` | Kirişli ahşap tavan | 4,00 x 0,22 x 4,00 | 156 | 1 |  |
+| `ceiling_wood_large` | Kirişli ahşap tavan | 4,00 x 0,22 x 4,00 | 180 | 1 |  |
 | `column` |  | 0,70 x 1,40 x 0,70 | 356 | 1 |  |
 | `dungeon_cell_door` | Zindan parmaklığı ve kapısı | 4,00 x 4,00 x 0,13 | 1216 | 4 | `cell_door` |
 | `floor_dirt_large` |  | 4,00 x 0,21 x 4,00 | 104 | 1 |  |

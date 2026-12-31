@@ -76,8 +76,6 @@ static func apply(castle: Node3D, layout: LevelLayout, theme: CastleTheme) -> in
 		var place := castle.global_transform.affine_inverse() * mesh.global_transform
 		var front := _room(layout, place * Vector3(0.0, 0.5, 1.0))
 		var back := _room(layout, place * Vector3(0.0, 0.5, -1.0))
-		if coat_of(front) == Coat.BARE and coat_of(back) == Coat.BARE:
-			continue
 		_wear(mesh, Vector4(coat_of(front), _lift(front, place), coat_of(back), _lift(back, place)), coats, theme)
 		if front:
 			mesh.set_instance_shader_parameter(&"paint_front", tones[front.id])

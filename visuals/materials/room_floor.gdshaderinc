@@ -1,13 +1,14 @@
 // Döşemenin ayrıntısı: her tahtanın ve taşın kendi tonu, damarı, aşınması; mutfakta çini, bodrumda yosun. Ölçüler metredir
-// ve yan yana parçalarda sürer, hiçbiri yeni parça eklemez. `LAWN` tanımlıysa yalnız çimdir (`castle_lawn.gdshader`). Döşeme modelleri 4 m'lik karelerdir: tahtalar 2 × 0,5 m,
-// her ikinci sıra yarım tahta kayık; taşlar 2 m arayla sekizgen, köşelerinde küçük baklava.
-#include "pattern.gdshaderinc"
+// ve yan yana parçalarda sürer, hiçbiri yeni parça eklemez. `LAWN` tanımlıysa yalnız çimdir (`castle_lawn.gdshader`),
+// `RAFTERS` tanımlıysa yalnız tavandır (`castle_ceiling.gdshader`). Döşeme modelleri 4 m'lik karelerdir: tahtalar
+// 2 × 0,5 m, her ikinci sıra yarım tahta kayık; taşlar 2 m arayla sekizgen, köşelerinde küçük baklava.
 #include "lawn.gdshaderinc"
 
 const int BOARDS = 1;
 const int STONES = 2;
 const int EARTH = 3;
 const int STEPS = 4;
+const int CEILING = 6;
 
 // Sırası `RoomWalls.Coat` ile aynıdır.
 const int BARE = 0;     // ambar, sahne arkası, açık hava: bakımsız
@@ -103,6 +104,83 @@ Bed floor_bed(vec3 color, float patches, float reach) {
 	return lawn(color, max(length(fwidth(world_position.xz)), 0.002) * 0.5, from_wall(spot.xz));
 }
 #else
+#ifdef RAFTERS
+const float BEAM = 0.09;     // m, kirişin yarı eni; kirişler 1 m arayla z boyunca, tahtalar x boyunca uzanır
+
+// Tavan: tahtaların ve kirişlerin damarı, kirişin dibinde gölge. Yatak odasında tahtalar kireç badanalı ve yıldızlı,
+// hazine odasında boyalı ve yaldızlıdır.
+Bed floor_bed(vec3 color, float patches, float reach) {
+	Bed bed = Bed(color, -1.0, 0.0);
+	if (world_normal.y > 0.5) {
+		return bed;
+	}
+	float blur = max(length(fwidth(spot)), 0.002) * 0.5;
+	float fine = smoothstep(0.030, 0.006, blur);
+	float slot = floor(spot.x) + 0.5;
+	float side = spot.x - slot;
+	bool aged = laid.y == BARE || laid.y == DAMP;
+	if (spot.y < -0.001) {
+		float seed = hash(vec3(origin.x + slot, 11.0, floor(origin.y / 8.0)));
+		float other = hash(vec3(floor(origin.y / 8.0), 29.0, origin.x + slot));
+		color *= mix(0.84, 1.14, seed);
+		vec2 at = vec2(fract((origin.y + spot.z) / 8.0) * 8.0 - 4.0, side + spot.y * sign(side));
+		color = timber(color, at, seed, other, blur);
+		// Keser izleri ve kuruyunca açılan yarık.
+		color *= 1.0 + (noise(vec3(at.x * 3.6, side * 5.0, seed * 20.0)) - 0.5) * 0.22;
+		float split = side + (noise(vec3(at.x * 1.6, seed * 9.0, 4.0)) - 0.5) * 0.10 - (seed - 0.5) * 0.06;
+		float open = 0.007 * smoothstep(0.50, 0.75, noise(vec3(at.x * 0.55, other * 40.0, 8.0)));
+		color *= 1.0 - 0.60 * on(open - abs(split), blur) * step(0.0005, open) * step(world_normal.y, -0.9);
+		// Pahlı köşesi açılmıştır.
+		float bevelled = smoothstep(0.95, 0.80, -world_normal.y) * step(0.3, -world_normal.y);
+		color *= 1.0 + 0.16 * bevelled;
+		if (laid.y == RICH) {
+			color = mix(color, thread * 0.62, bevelled * 0.85);
+		}
+		color *= 1.0 - 0.38 * smoothstep(-0.075, 0.0, spot.y);
+		bed.rough = mix(0.78, 0.58, seed);
+	} else {
+		float row = floor((spot.z + 2.0) / PLANK);
+		float shift = mod(row, 2.0);
+		// Ek yerleri kirişlerin üstündedir, görünmez.
+		float piece = floor((origin.x + spot.x + 1.5 - shift) * 0.5);
+		vec2 id = vec2(piece, origin.y + row * PLANK);
+		float seed = hash(vec3(id, 5.0));
+		float other = hash(vec3(id.yx, 17.0));
+		vec2 at = vec2(origin.x + spot.x + 0.5 - shift - piece * 2.0, spot.z + 2.0 - (row + 0.5) * PLANK);
+		bool edge_on = world_normal.y > -0.5;
+		if (spot.y > 0.012 || edge_on) {
+			// Tahtaların arasındaki karanlık; uzaktan nokta nokta görünmesin diye açılır. Alevi karşıdan gören yanak parlardı.
+			color = mix(native(vec3(0.30, 0.17, 0.10)) * wood, color, fine) * (edge_on ? 0.45 : 1.0);
+			bed.rough = 1.0;
+		} else {
+			color *= mix(0.80, 1.16, seed) * mix(vec3(1.05, 1.0, 0.90), vec3(0.95, 1.0, 1.08), other);
+			color = timber(color, at, seed, other, blur);
+			float edge = PLANK * 0.5 - abs(at.y);
+			color *= 1.0 - 0.18 * smoothstep(0.045, 0.0, edge) * fine;
+			vec2 mark = vec2(side > 0.0 ? side - 0.5 : side + 0.5, at.y);   // iki kirişin arasındaki göz
+			if (laid.y == PAPER) {
+				float worn = 0.74 - 0.20 * other - 0.30 * smoothstep(0.62, 0.80, noise(vec3(at * vec2(2.2, 11.0) + seed * 30.0, 14.0)));
+				color = mix(color, mix(native(vec3(0.60, 0.53, 0.43)), paint, 0.25) * (0.88 + 0.2 * seed), worn);
+				float turn = atan(mark.y, mark.x) + other * 6.283;
+				float star = 0.082 * (0.72 + 0.28 * cos(turn * 5.0)) - length(mark);
+				color = mix(color, paint * 0.62, on(star, blur) * step(0.45, hash(vec3(round(spot.x) + origin.x, id.y, 3.0))) * 0.85);
+			} else if (laid.y == RICH) {
+				color = mix(color, paint * (0.80 + 0.35 * seed), 0.86);
+				float gem = 0.115 - abs(mark.x) - abs(mark.y);
+				color = mix(color, thread * 0.60, max(on(gem, blur) - on(gem - 0.035, blur), on(gem - 0.075, blur)));
+				color = mix(color, thread * 0.55, stripe(abs(side), 0.135, 0.018, blur));
+			}
+		}
+		color *= 1.0 - 0.46 * smoothstep(BEAM + 0.17, BEAM, abs(side));
+	}
+	if (aged) {
+		color = mix(color, vec3(dot(color, vec3(0.3, 0.55, 0.15))) * vec3(1.05, 1.0, 0.92), 0.35);
+		color *= 1.0 - 0.30 * smoothstep(0.52, 0.66, noise(vec3((origin + spot.xz) * 0.6, 21.0)));
+	}
+	bed.color = color * (1.0 - 0.36 * smoothstep(0.70, 0.0, from_wall(spot.xz)));
+	return bed;
+}
+#else
 float dot_at(vec2 at, vec2 centre, float radius, float blur) {
 	return on(radius - length(at - centre), blur);
 }
@@ -124,19 +202,8 @@ Bed boards(vec3 color, float blur, float near, float old) {
 		color *= vec3(1.10, 1.03, 0.92);
 	}
 	if (spot.y > TOP) {
-		// Damar tahtanın boyunca uzar; uzaktan bakınca silinir ki kırpışmasın.
 		float fine = smoothstep(0.030, 0.006, blur);
-		float sway = at.y + (noise(vec3(at.x * 1.3 + seed * 40.0, at.y * 2.0, other * 30.0)) - 0.5) * 0.16;
-		float grain = noise(vec3(at.x * 1.7 + other * 50.0, sway * 30.0, seed * 60.0)) - 0.5;
-		color *= 1.0 + grain * 0.34 * fine;
-		float ring = abs(fract(sway * 11.0 + seed * 7.0) - 0.5) / 11.0;
-		color *= 1.0 - 0.22 * on(0.0045 - ring, blur) * fine * step(0.35, other);
-		// Her üç tahtadan birinde budak.
-		if (seed > 0.66) {
-			vec2 knot = vec2(fract(seed * 91.0) * 1.4 - 0.7, fract(other * 57.0) * 0.2 - 0.1);
-			float far = length((at - knot) * vec2(0.62, 1.0));
-			color *= 1.0 - 0.42 * on(0.026 - far, blur) - 0.20 * stripe(far, 0.036, 0.007, blur);
-		}
+		color = timber(color, at, seed, other, blur);
 		// Uçlarda ikişer çivi.
 		vec2 nail = vec2(abs(at.x) - 0.915, abs(at.y) - 0.135);
 		color *= 1.0 - 0.62 * dot_at(nail, vec2(0.0), 0.017, blur);
@@ -327,4 +394,5 @@ Bed floor_bed(vec3 color, float patches, float reach) {
 	}
 	return earth(color, blur, near, old);
 }
+#endif
 #endif

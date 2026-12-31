@@ -13,7 +13,7 @@ from mathutils.bvhtree import BVHTree
 
 import shapes
 from shapes import KAYKIT, Part, _skin, ball, box, color_uv, cylinder, loft, slab  # noqa: F401  (modeller buradan alır)
-from treasure_art import art_uv, ramp_uv
+from treasure_art import NAMES, art_uv, ramp_uv
 
 HALF = pi / 2
 RAYS = [Vector((cos(a) * r, sin(a) * r, z)) for z, r in ((0.25, 0.97), (0.60, 0.80), (0.88, 0.47))
@@ -26,7 +26,7 @@ class Piece(Part):
 
     def __init__(self, name, origin=(0, 0, 0), smooth=42, parent=None):
         super().__init__(name, origin, smooth, parent)
-        self.tones = []  # yüz başına (renk, kaydırma, yüz tonları ya da None, cila); resimli yüzde None
+        self.tones = []  # yüz başına (renk, kaydırma, yüz tonları ya da None, cila, damarın ekseni); resimli yüzde None
 
     def add(self, shape, color, kind="gilt", lift=0.0, tones=None):
         """color: renk adı ya da yüz başına bir ad (çizgili kumaş tek parça kalır). lift: parçanın tümü ne kadar açık (+) ya da koyu (-). tones: yüz başına sabit ton (taşların yüzeyleri) ya da
@@ -36,9 +36,10 @@ class Piece(Part):
             self.sided |= set(range(len(self.faces), len(self.faces) + len(faces)))
         each = [color] * len(faces) if isinstance(color, str) else color
         self._put(shape, "kaykit" if each[0] in KAYKIT else "treasure")
+        run = _run(shape[0])
         for k, f in enumerate(faces):
             self.uvs += [(0.0, 0.0)] * len(f)
-            self.tones.append((each[k], lift, tones if callable(tones) else tones[k] if tones else None, kind))
+            self.tones.append((each[k], lift, tones if callable(tones) else tones[k] if tones else None, kind, run))
         return self
 
     def draw(self, shape, art, place):
@@ -101,6 +102,44 @@ class Piece(Part):
         self.kinds += [self.mats.index(sheet)] * len(faces)
 
 
+class Fitted(Piece):
+    """Part gibi yazılmış modeli (üssün mobilyası, kupalar) zengin şeritten boyar. Cam, ışıklı lamba ve oyuncunun rengi
+    kendi malzemesinde kalır. flat=True: resim ve yazı; tonu her yerinde aynıdır."""
+    NEAR = {"charcoal": ("black", 0.10), "bronze": ("copper", -0.08), "orange_dark": ("orange", -0.18), "skin_dark": ("skin", -0.18)}
+    COATS = {"palette": ("matte", -0.08), "metal": ("gilt", -0.15)}  # küçük parça hep kenardır, solmasın diye koyulur
+
+    def __init__(self, name, origin=(0, 0, 0), smooth=42, parent=None, turn=0.0):
+        super().__init__(name, origin, smooth, parent)
+        self.turn = turn
+
+    def add(self, shape, color, kind="palette", weight=None, flat=False, shade=None):
+        ramp, lift = self.NEAR.get(color, (color, 0.0))
+        if kind not in self.COATS or ramp not in NAMES:
+            Part.add(self, shape, color, kind, weight, flat, shade)
+            self.tones += [None] * len(shape[1])
+            return self
+        coat, deep = self.COATS[kind]
+        super().add(shape, ramp, coat, lift + deep)
+        if flat:
+            count = len(shape[1])
+            self.tones[-count:] = [(ramp, 0.0, 0.5 + lift, *mark[3:]) for mark in self.tones[-count:]]
+        return self
+
+    def add_mesh(self, verts, faces, *how, **more):
+        super().add_mesh(verts, faces, *how, **more)
+        self.tones += [None] * len(faces)
+        return self
+
+
+def fitted(make):
+    """Bitince tonları bulunan modelin işlevi; CATALOG'a bununla yazılır."""
+    def made():
+        parts = make()
+        finish([p for p in parts if isinstance(p, Fitted)])
+        return parts
+    return made
+
+
 def finish(parts, size=None, floor=True, reach=None):
     """Ölçüyü tam `size` yapar (en, boy, derinlik; Godot sırası) ve her köşenin tonunu bulur."""
     every = [v + p.origin for p in parts for v in p.verts]
@@ -124,6 +163,13 @@ def finish(parts, size=None, floor=True, reach=None):
     for p in parts:
         _tone(p, tree, low, high, reach, floor)
     return parts
+
+
+def _run(verts):
+    """Tahtanın uzandığı eksen (0 x, 1 y, 2 z). Enine boyuna yakın olanın damarı yukarı gider."""
+    long = [max(v[k] for v in verts) - min(v[k] for v in verts) for k in range(3)]
+    best = max(range(3), key=lambda k: long[k])
+    return 2 if long[2] > long[best] * 0.8 else best
 
 
 def _tone(p, tree, low, high, reach, floor):
@@ -163,11 +209,11 @@ def _tone(p, tree, low, high, reach, floor):
     k = 0
     for f, mark in zip(p.faces, p.tones):
         if mark is not None:
-            color, lift, own, finish_ = mark
+            color, lift, own, finish_, *run = mark
             for j, i in enumerate(f):
                 t = own(points[i], tone[i], ways[i]) + lift if callable(own) else own if own is not None else tone[i] + lift
                 t = min(max(t, 0.03), 0.97)
-                p.uvs[k + j] = color_uv(color, t) if color in KAYKIT else ramp_uv(color, t, finish_)
+                p.uvs[k + j] = color_uv(color, t) if color in KAYKIT else ramp_uv(color, t, finish_, *run)
         k += len(f)
 
 

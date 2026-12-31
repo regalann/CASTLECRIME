@@ -5,6 +5,10 @@ extends RefCounted
 
 const FOLDER := "res://assets/structure/"
 const FURNITURE := "res://assets/furniture/"
+## Tahtası damarlanan modellerin klasörleri.
+const TIMBERED: Array[String] = [FURNITURE, "res://assets/hide_spots/", "res://assets/hideout/"]
+## Tahtasının damarı çizilen boya (assets/_build/treasure_art.py).
+const JOINERY := "treasure"
 ## Kumaşı mavi olan mobilyalar; hepsi aynı dokuyu kullanır.
 const SOFT: Array[String] = ["couch", "armchair", "bed_double", "bed_single", "chair_a"]
 ## Dikdörtgen kilimlerin ucundaki saçağın boyu, m (assets/_build/rugs.py).
@@ -50,8 +54,8 @@ static func roof(castle: Node) -> MultiMeshInstance3D:
 	node.layers = OUTER_LAYER
 	return node
 
-## Mobilyanın kumaşını şatonun renginde dokur: hazır kilimler, koltuklar, yatak örtüleri. Saklanılan yatak ve perde
-## uzaktan tanınsın diye her şatoda aynı kırmızıda kalır.
+## Mobilyanın kumaşını şatonun renginde dokur: hazır kilimler, koltuklar, yatak örtüleri; tahtasına damar verir. Saklanılan
+## yatak ve perde uzaktan tanınsın diye her şatoda aynı kırmızıda kalır.
 static func upholster(castle: Node, theme: CastleTheme) -> void:
 	var cloth := theme.rug if theme.rug.a > 0.0 else theme.cloth
 	var braid := ShaderMaterial.new()
@@ -62,8 +66,10 @@ static func upholster(castle: Node, theme: CastleTheme) -> void:
 	var fabric := ShaderMaterial.new()
 	fabric.shader = preload("upholstery.gdshader")
 	fabric.set_shader_parameter(&"cloth", theme.fabric if theme.fabric.a > 0.0 else cloth)
+	var timber := ShaderMaterial.new()
+	timber.shader = preload("joinery.gdshader")
 	for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
-		if mesh.mesh == null or not mesh.mesh.resource_path.begins_with(FURNITURE):
+		if mesh.mesh == null or not TIMBERED.any(mesh.mesh.resource_path.begins_with):
 			continue
 		var model := mesh.mesh.resource_path.trim_prefix(FURNITURE)
 		if model.begins_with("rug_"):
@@ -77,6 +83,14 @@ static func upholster(castle: Node, theme: CastleTheme) -> void:
 			fabric.set_shader_parameter(&"atlas", own.albedo_texture)
 			fabric.set_shader_parameter(&"finish", own.roughness_texture)
 			mesh.material_override = fabric
+		elif mesh.material_override == null:
+			for surface in mesh.mesh.get_surface_count():
+				var own := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
+				if own and own.resource_name == JOINERY and mesh.get_surface_override_material(surface) == null:
+					timber.set_shader_parameter(&"atlas", own.albedo_texture)
+					timber.set_shader_parameter(&"finish", own.roughness_texture)
+					timber.set_shader_parameter(&"glow", own.emission_texture)
+					mesh.set_surface_override_material(surface, timber)
 
 ## Boyanan yüzey sayısını döndürür.
 static func apply(castle: Node, theme: CastleTheme) -> int:

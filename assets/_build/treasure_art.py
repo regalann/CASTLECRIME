@@ -51,10 +51,15 @@ COATS = {"globe": "matte", "porcelain": "glaze", "landscape": "matte", "portrait
          "island": "matte", "tray": "gilt", "record": "glaze", "mirror": "glaze", "coin": "gilt", "satin": "matte"}
 
 
-def ramp_uv(color, t, finish):
-    """Rengin o ciladaki şeridinde yer; t 0 kuytu, 0.5 rengin kendisi, 1 parlak kenar."""
+WOODS = ("wood", "wood_dark", "wood_light")
+RUNS = (0.25, 0.75, 0.5)  # damarı enine (x), derine (y) ve yukarı (z) giden tahtanın şeritteki yeri
+
+
+def ramp_uv(color, t, finish, run=2):
+    """Rengin o ciladaki şeridinde yer; t 0 kuytu, 0.5 rengin kendisi, 1 parlak kenar. run: tahtanın uzandığı eksen;
+    rengi değiştirmez, oyundaki gölgelendirici damarı ona göre çizer (visuals/materials/joinery.gdshaderinc)."""
     foot = TALL * (len(FINISHES) - 1 - list(FINISHES).index(finish))
-    return (NAMES.index(color) + 0.5) / len(NAMES), (foot + 6 + (TALL - 12) * min(max(t, 0.0), 1.0)) / HIGH
+    return (NAMES.index(color) + (RUNS[run] if color in WOODS else 0.5)) / len(NAMES), (foot + 6 + (TALL - 12) * min(max(t, 0.0), 1.0)) / HIGH
 
 
 def art_uv(name, x, y):
