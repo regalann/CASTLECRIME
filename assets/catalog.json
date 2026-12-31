@@ -207,7 +207,7 @@
 "structure/barrier_column_half": {"size": [2.35, 1.4, 0.7], "bottom": 0, "triangles": 86, "moving": [], "shapes": 2, "source": "KayKit Dungeon Remastered"},
 "structure/barrier_corner": {"size": [2.395, 1.4, 2.395], "bottom": 0, "triangles": 128, "moving": [], "shapes": 3, "source": "KayKit Dungeon Remastered"},
 "structure/barrier_half": {"size": [2, 1.1, 0.5], "bottom": 0, "triangles": 652, "moving": [], "shapes": 1, "source": "KayKit Dungeon Remastered"},
-"structure/ceiling_wood_large": {"size": [4, 0.22, 4], "bottom": -0.18, "triangles": 156, "moving": [], "shapes": 1, "source": "CASTLECRIME"},
+"structure/ceiling_wood_large": {"size": [4, 0.22, 4], "bottom": -0.18, "triangles": 180, "moving": [], "shapes": 1, "source": "CASTLECRIME"},
 "structure/column": {"size": [0.7, 1.4, 0.7], "bottom": 0, "triangles": 356, "moving": [], "shapes": 1, "source": "KayKit Dungeon Remastered"},
 "structure/dungeon_cell_door": {"size": [4, 4, 0.13], "bottom": 0, "triangles": 1216, "moving": ["cell_door"], "shapes": 4, "source": "CASTLECRIME"},
 "structure/floor_dirt_large": {"size": [4.0, 0.209, 4.0], "bottom": -0.1, "triangles": 104, "moving": [], "shapes": 1, "source": "KayKit Dungeon Remastered"},

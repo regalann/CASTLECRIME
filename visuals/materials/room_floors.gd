@@ -1,19 +1,22 @@
 class_name RoomFloors
 extends RefCounted
-## Her döşemenin ayrıntısı: tahtanın damarı ve çivisi, taşın çatlağı, mutfağın çinisi, bodrumun yosunu, duvar dibinin tozu.
+## Her döşemenin ve tavanın ayrıntısı: tahtanın damarı ve çivisi, taşın çatlağı, mutfağın çinisi, bodrumun yosunu, duvar dibinin tozu.
 ## Hepsini gölgelendirici çizer (`room_floor.gdshaderinc`); burası parçaya odasının kaplamasını ve hangi yanında duvar
 ## olduğunu söyler. Duvarla aynı kaplamayı ve boyayı kullanır (`RoomWalls`).
 
 const E := LevelLayout.Edge
 const SIZE := Vector3(LevelLayout.CELL, LevelLayout.STOREY, LevelLayout.CELL)
-const LAWN := 5   # çimin kendi gölgelendiricisi vardır
-const GREEN := preload("castle_lawn.gdshader")
+const LAWN := 5
+const CEILING := 6
+const PLAIN := preload("castle_floor.gdshader")
+## Kendi gölgelendiricisi olanlar.
+const SHADERS: Dictionary[int, Shader] = {LAWN: preload("castle_lawn.gdshader"), CEILING: preload("castle_ceiling.gdshader")}
 ## Sırası gölgelendiricidekiyle aynıdır.
 const BEDS: Dictionary[StringName, int] = {
 	LevelLayout.WOOD: 1, LevelLayout.DARK_WOOD: 1, LevelLayout.TILE: 2, LevelLayout.DIRT: 3, &"structure/stairs_4m": 4,
-	LevelLayout.GRASS: LAWN,
+	LevelLayout.GRASS: LAWN, &"structure/ceiling_wood_large": CEILING,
 }
-const GROUPS: Array[NodePath] = [^"Floors", ^"Stairs"]
+const GROUPS: Array[NodePath] = [^"Floors", ^"Stairs", ^"Ceilings"]
 ## Dibinde toz birikmeyen kenarlar: içinden geçilir ya da duvar değildir.
 const CLEAR: Array[LevelLayout.Edge] = [E.OPEN, E.RAIL, E.FENCE, E.ROAD, E.WIDE, E.BARS, E.CELL]
 ## Karenin kenarları (-x, +x, -z, +z) ve köşeleri; sırası gölgelendiricidekiyle aynıdır.
@@ -27,12 +30,12 @@ static func apply(castle: Node3D, layout: LevelLayout, theme: CastleTheme) -> in
 	var count := 0
 	for group in GROUPS:
 		for piece: Node3D in castle.get_node(group).get_children():
-			var cell := Vector3i((piece.position / SIZE + Vector3.UP * 0.1).floor())
+			var cell := Vector3i((piece.position / SIZE + Vector3.UP * 0.02).floor())
 			var room := layout.occupant(cell.y, cell.x, cell.z)
 			if room:
 				count += _lay(piece, RoomWalls.coat_of(room), rim_of(layout, cell.y, Vector2i(cell.x, cell.z)), tones[room.id], coats, theme)
 	for coat: ShaderMaterial in coats.values():
-		if coat.shader == GREEN:
+		if coat.shader == SHADERS[LAWN]:
 			TrailMap.of(layout).wear(coat)
 	return count
 
@@ -51,9 +54,10 @@ static func _lay(piece: Node, coat: RoomWalls.Coat, rim: int, paint: Color, coat
 		var plain := mesh.get_surface_override_material(0) as ShaderMaterial
 		if plain == null:
 			continue
-		var key := "%d%s" % [plain.get_instance_id(), bed == LAWN]
+		var shader: Shader = SHADERS.get(bed, PLAIN)
+		var key := "%d %d" % [plain.get_instance_id(), shader.get_instance_id()]
 		if not coats.has(key):
-			coats[key] = _material(plain, theme, bed == LAWN)
+			coats[key] = _material(plain, theme, shader)
 		mesh.set_surface_override_material(0, coats[key])
 		mesh.set_instance_shader_parameter(&"laid", Vector2i(bed, coat))
 		mesh.set_instance_shader_parameter(&"rim", rim)
@@ -80,14 +84,13 @@ static func _is_walled(layout: LevelLayout, level: int, cell: Vector2i, way: Vec
 	var key := Vector4i(level, 1, cell.x + maxi(way.x, 0), cell.y) if way.x != 0 else Vector4i(level, 0, cell.y + maxi(way.y, 0), cell.x)
 	return layout.edges.get(key, E.OPEN) not in CLEAR
 
-static func _material(plain: ShaderMaterial, theme: CastleTheme, green: bool) -> ShaderMaterial:
+static func _material(plain: ShaderMaterial, theme: CastleTheme, shader: Shader) -> ShaderMaterial:
 	var m := plain.duplicate() as ShaderMaterial
-	if green:
-		m.shader = GREEN
+	m.shader = shader
+	if shader == SHADERS[LAWN]:
 		m.set_shader_parameter(&"soil", YardMeadow.soil(theme))
 		m.set_shader_parameter(&"buds", Color(theme.petals[0], 1.0 if theme.bloom in YardMeadow.FLOWERS else 0.0))
 		return m
-	m.shader = preload("castle_floor.gdshader")
 	m.set_shader_parameter(&"thread", theme.thread)
 	m.set_shader_parameter(&"carpet", theme.rug if theme.rug.a > 0.0 else theme.cloth)
 	m.set_shader_parameter(&"growth", RoomWalls.FROST if theme.cold else RoomWalls.MOSS)

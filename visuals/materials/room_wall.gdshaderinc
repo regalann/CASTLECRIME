@@ -1,6 +1,5 @@
 // Duvarın odaya göre kaplaması. Desenler metreyle ölçülür ve yan yana parçalarda sürer; hiçbiri yeni parça eklemez.
 // Duvar modelinin düz yüzü ortasından 0,25 m ötededir, taşlar 8 cm çıkıntı yapar; altı ve üstü koyu taş kuşaktır.
-#include "pattern.gdshaderinc"
 #include "native.gdshaderinc"
 
 const int BARE = 0;     // çıplak taş
@@ -29,8 +28,10 @@ instance uniform vec3 paint_front : source_color = vec3(0.5);
 instance uniform vec3 paint_back : source_color = vec3(0.5);
 
 varying flat int kind;
+varying flat float wall_seed;
 varying flat float lift;
 varying flat vec3 paint;
+varying float inner_side;     // m, duvar parçasının ortasından yana
 varying float inner_height;   // m, duvar parçasının dibinden
 varying float facing;         // 1: odaya bakan düz yüz
 varying float inner_depth;    // m, duvarın ortasından
@@ -65,9 +66,54 @@ vec3 walnut(float along, float height) {
 	return native(vec3(0.128, 0.060, 0.032)) * wood * (0.80 + grain * 0.42);
 }
 
+// Düz sıva: mala izleri, tek tük ince çatlak, yer yer altındaki örgünün silik çizgisi.
+vec3 plaster(vec3 color, vec2 at, float blur) {
+	float fine = smoothstep(0.030, 0.006, blur);
+	// Döküldüğü yerde taşların arası belli olur.
+	float bared = smoothstep(0.46, 0.60, noise(vec3(at * 0.85, 17.0)));
+	if (bared > 0.0) {
+		float row = floor(at.y / 0.235);
+		vec2 brick = vec2(at.x / 0.52 + 0.5 * mod(row, 2.0) + 0.18 * hash(vec3(row, 2.0, 7.0)), at.y / 0.235);
+		vec2 left = (0.5 - abs(fract(brick) - 0.5)) * vec2(0.52, 0.235);
+		float joint = 1.0 - on(min(left.x, left.y) - 0.009, blur + 0.004);
+		color *= 1.0 + bared * ((hash(vec3(floor(brick), 5.0)) - 0.5) * 0.16 - 0.24 * joint);
+	}
+	// Uzaktan seçilmeyen hiç hesaplanmaz.
+	if (fine > 0.0) {
+		float bow = at.y + 0.10 * sin(at.x * 2.3 + sin(at.y * 1.7) * 2.0);
+		color *= 1.0 + (noise(vec3(at.x * 1.6, bow * 9.0, 6.0)) - 0.5) * 0.13 * fine;
+		// Çatlak, geniş bir dalganın sınırında ilerler.
+		float where = smoothstep(0.52, 0.66, noise(vec3(at * 0.5, 47.0)));
+		if (where > 0.0) {
+			float wave = noise(vec3(at * 0.75, 41.0)) + 0.10 * noise(vec3(at * 6.0, 43.0)) + 0.03 * noise(vec3(at * 21.0, 45.0)) - 0.565;
+			color *= 1.0 - 0.42 * on(0.0045 * where - abs(wave), blur * 0.8) * fine;
+		}
+	}
+	return color;
+}
+
+// Duvarın dikmesi, payandası, pencere pervazı ve kapısı: damar parçanın uzandığı yöne gider.
+vec3 posts(vec3 color, float at_wall) {
+	float side = abs(inner_side);
+	float seed = hash(vec3(at_wall, sign(inner_side) + 3.0, 5.0));
+	vec2 at = vec2(inner_height - 1.85, facing > 0.5 ? side : inner_depth);
+	float lean = side + inner_height - 4.05;
+	if (inner_depth > 0.07 && side > 0.78 && inner_height > 2.25 && abs(lean) < 0.24) {
+		at = vec2(inner_height - side - 1.47, lean) * 0.7071;
+		seed = fract(seed + 0.37);
+	} else if (side < 1.05 && inner_depth > 0.375) {
+		at = vec2(inner_side, inner_height);
+	} else if (facing > 0.5) {
+		at.y -= side > 1.74 ? 1.875 : 0.8;
+	}
+	float blur = max(length(fwidth(at)), 0.002) * 0.5;
+	return timber(color, at, seed, hash(vec3(seed, 7.0, 2.0)), blur);
+}
+
 Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 	Coat coat = Coat(stone_color, vec3(0.0), 0.0);
-	if (kind == BARE || is_wood > 0.5) {
+	if (is_wood > 0.5) {
+		coat.color = posts(coat.color, wall_seed);
 		return coat;
 	}
 	vec3 across = abs(world_normal.x) > abs(world_normal.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
@@ -75,6 +121,12 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 	float height = inner_height + lift;
 	float blur = max(fwidth(along) + fwidth(height), 0.002) * 0.5;
 	light = linear_light(light);
+	if (facing > 0.5 && light > DARK && inner_depth < FACE && kind != PAPER && kind != RICH && (height > RAIL || (kind != PANEL && kind != TILES))) {
+		coat.color = plaster(coat.color, vec2(along, height), blur);
+	}
+	if (kind == BARE) {
+		return coat;
+	}
 	bool trim = light < DARK && (inner_height < SKIRT || inner_height > CROWN);
 	float wear = 1.0 + (patches - 0.5) * 0.22;
 

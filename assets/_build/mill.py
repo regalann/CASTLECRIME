@@ -8,7 +8,8 @@ import random
 from math import cos, pi, sin
 
 from castle_kit import HALF, hoop
-from shapes import Part, Vector, ball, box, cylinder, lathe, moved, ring, tube
+from gilding import Fitted, fitted
+from shapes import Vector, ball, box, cylinder, lathe, moved, ring, tube
 
 WIND = 10.0                     # kanat milinin yüksekliği
 WALL = 6.1                      # dişlilerin ortasından avlu duvarının iç yüzü
@@ -82,7 +83,7 @@ POST = 0.90  # kule direklerinin ortadan uzaklığı
 
 def mill_gears():
     """Dört direkli kule. Parçaları: main_shaft, wind_shaft (avlu duvarına kadar), lay_shaft (taşlara kadar)."""
-    p = Part("mill_gears")
+    p = Fitted("mill_gears")
     top = 8.30
     for s in (1, -1):
         for t in (1, -1):
@@ -132,7 +133,7 @@ def mill_gears():
     p.add(box((0.12, 0.26, 0.10), (POST + 0.42, 0, LAY - 0.03), 0.010), "wood_dark")
     p.add(moved(_hoop(0.074, 0.115, -0.05, 0.05, 12), (POST + 0.42, 0, LAY), (0, HALF, 0)), "iron", "metal")
 
-    m = Part("main_shaft", (0, 0, 0))
+    m = Fitted("main_shaft", (0, 0, 0))
     m.add(cylinder(0.055, 0.12, (0, 0, 0.36), 9), "steel", "metal")
     m.add(lathe([(0.10, 0.46), (0.17, 0.54), (0.17, 8.72), (0.10, 8.80)], 8), "wood_light", shade=(-1.0, 9.0))
     m.add(cylinder(0.055, 0.26, (0, 0, 8.79), 9), "steel", "metal")
@@ -145,7 +146,7 @@ def mill_gears():
     for a in range(4):  # dişlinin göbeğini mile bağlayan takozlar
         m.add(box((0.05, 0.10, 0.10), (cos(HALF * a) * 0.19, sin(HALF * a) * 0.19, WIND - BRAKE[1] - 0.23), 0.008, (0, 0, HALF * a)), "wood_dark")
 
-    w = Part("wind_shaft", (0, 0, WIND))
+    w = Fitted("wind_shaft", (0, 0, WIND))
     w.add(moved(lathe([(0.16, -1.24), (0.16, WALL - 0.004)], 10), (0, 0, WIND), (HALF, 0, 0)), "wood_light")
     for y in (1.0, 0.45, -1.02, -2.0, -3.3, -4.6, -5.7):
         _band(w, 0.16, (0, y, WIND), (HALF, 0, 0), 0.08, 10)
@@ -153,7 +154,7 @@ def mill_gears():
     put, back, front, inner = _peg_wheel(w, BRAKE, (0, -WALLOWER[1], WIND), (0, HALF, HALF), 0.13, 0.22)
     _clasp(put, w, inner, back, front, 0.155)
 
-    lay = Part("lay_shaft", (0, 0, LAY))
+    lay = Fitted("lay_shaft", (0, 0, LAY))
     far = STONES - STONE_GEAR[1]
     lay.add(moved(lathe([(0.05, 0.60), (0.07, 0.62), (0.07, far + 0.24), (0.05, far + 0.26)], 8), (0, 0, LAY), (0, HALF, 0)), "iron", "metal")
     _lantern(lay, PINION, (CROWN[1], 0, LAY), (0, -HALF, 0), 0.32)
@@ -165,7 +166,7 @@ def mill_gears():
 
 def millstones():
     """Dönen üst taş ve onu çeviren mil runner_stone'dur; un öndeki çuvala akar."""
-    p = Part("millstones")
+    p = Fitted("millstones")
     w, top = 0.80, LAY - 0.10
     for s in (1, -1):
         for t in (1, -1):
@@ -215,7 +216,7 @@ def millstones():
         p.add(box((0.016, 0.44, 0.060), (s * 0.085, 0.26, 1.465), 0.004, (0.36, 0, 0)), "wood_dark")
         p.add(tube([(s * 0.085, 0.10, 1.41), (s * 0.12, 0.14, 1.64)], 0.006, 5), "leather")
 
-    r = Part("runner_stone", (0, 0, 0.80))
+    r = Fitted("runner_stone", (0, 0, 0.80))
     r.add(hoop([(0.115, 0.812), (0.560, 0.812), (0.575, 0.830), (0.575, 1.030), (0.550, 1.055), (0.130, 1.075), (0.115, 1.060)], 24), "stone", shade=(0.6, 1.1))
     r.add(_hoop(0.571, 0.590, 0.895, 0.955, 24), "iron", "metal")
     for k in range(10):  # taşın yüzündeki yivler
@@ -264,7 +265,7 @@ def _sack(p, at, rot=(0, 0, 0), size=1.0, color="cream", tie="leather"):
 
 
 def flour_sack():
-    p = Part("flour_sack")
+    p = Fitted("flour_sack")
     _sack(p, (0, 0, 0))
     p.add(box((0.10, 0.012, 0.09), (0.11, -0.152, 0.10), 0.004, (0.10, 0, 0.36)), "blue")  # yama
     return [p]
@@ -272,7 +273,7 @@ def flour_sack():
 
 def flour_sack_pile():
     """Altı çuval, biri açık; yerde saçılmış un ve kürek."""
-    p = Part("flour_sack_pile")
+    p = Fitted("flour_sack_pile")
     _sack(p, (-0.46, 0.12, 0.0), (0, 0, 0.15))
     _sack(p, (0.02, 0.16, 0.0), (0, 0, -0.08), 1.04, "white", "red")
     _sack(p, (0.50, 0.10, 0.0), (0, 0, -0.25), 0.98)
@@ -292,4 +293,4 @@ def flour_sack_pile():
     return [p]
 
 
-CATALOG = {"hideout": {"mill_gears": mill_gears, "millstones": millstones, "flour_sack": flour_sack, "flour_sack_pile": flour_sack_pile}}
+CATALOG = {"hideout": {name: fitted(make) for name, make in {"mill_gears": mill_gears, "millstones": millstones, "flour_sack": flour_sack, "flour_sack_pile": flour_sack_pile}.items()}}

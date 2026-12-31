@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 import glb_tools as glb
-from shapes import Part, ball, bmesh, box, cylinder, lathe
+from shapes import Part, Vector, ball, bmesh, box, cylinder, lathe
 
 ASSETS = Path(__file__).resolve().parent.parent
 
@@ -91,7 +91,11 @@ def ceiling_wood_large():
         p.add(box((4.0, 0.49, 0.04), (0, -1.75 + 0.5 * i, 0.02), 0), "kk_wood", shade=((-0.03, 0.07), (-0.05, 0.10), (-0.02, 0.09))[i % 3])
     p.add(box((3.99, 4.0, 0.01), (0, 0, 0.025), 0), "kk_black", flat=True)
     for i in range(4):
-        p.add(box((0.18, 4.0, 0.18), (-1.5 + i, 0, -0.09), 0), "kk_wood_light", shade=(-0.35, 0.02))
+        # Altı pahlı kiriş; yandaki karenin kirişiyle uç uca gelir.
+        outline = [(-0.09, 0), (-0.09, -0.142), (-0.052, -0.18), (0.052, -0.18), (0.09, -0.142), (0.09, 0)]
+        verts = [Vector((-1.5 + i + x, y, z)) for y in (-2.0, 2.0) for x, z in outline]
+        sides = [[k, 6 + k, 7 + k, k + 1] for k in range(5)]
+        p.add((verts, sides + [[5, 4, 3, 2, 1, 0], [6, 7, 8, 9, 10, 11]]), "kk_wood_light", shade=(-0.35, 0.02))
     return [p]
 
 

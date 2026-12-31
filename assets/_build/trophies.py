@@ -6,7 +6,8 @@ from castle_kit import HALF, disc, gear_shape, hoop
 from game_corner import write
 from glyphs import suit
 from hideout import mask, ribbon, slot
-from shapes import Part, Vector, ball, box, cylinder, lathe, loft, moved, ring, slab, tube
+from gilding import Fitted, fitted
+from shapes import Vector, ball, box, cylinder, lathe, loft, moved, ring, slab, tube
 
 NICHE = 0.60              # gözlerin arası
 ROWS = (1.16, 0.42)       # üst ve alt sıranın tabanı
@@ -14,7 +15,7 @@ ROWS = (1.16, 0.42)       # üst ve alt sıranın tabanı
 
 def trophy_wall():
     """On gözlü hatıra duvarı: slot_1..5 üst sıra, 6..10 alt sıra. Arkası duvara dayanır."""
-    p = Part("trophy_wall")
+    p = Fitted("trophy_wall")
     w, d = 1.60, 0.27
     p.add(box((2 * w - 0.07, 0.03, 1.52), (0, -0.015, 1.13), 0.0), "wood_dark")
     p.add(box((2 * w, d + 0.02, 0.10), (0, -(d + 0.02) / 2, 0.05), 0.012), "wood_dark")
@@ -79,7 +80,7 @@ def _panel(p, at, tall):
 
 def trophy_cat_castle():
     """Kedinin çanlı tasması, kırmızı minderde."""
-    p = Part("trophy_cat_castle")
+    p = Fitted("trophy_cat_castle")
     p.add(ball((0.155, 0.115, 0.048), (0, 0, 0.048), 16, 7), "red", shade=(-0.02, 0.12))
     for s in (1, -1):
         for t in (1, -1):
@@ -108,7 +109,7 @@ def trophy_cat_castle():
 
 def trophy_goose_manor():
     """Kazın ısırıp kopardığı kalpli don, çerçevede."""
-    p = Part("trophy_goose_manor")
+    p = Fitted("trophy_goose_manor")
     w, h = 0.17, 0.30
     put = _panel(p, (0, 0.020, 0.004), h)
     p.add(put(box((2 * w, 0.018, h), (0, 0, h / 2 + 0.012), 0.0)), "blue_dark")
@@ -132,7 +133,7 @@ def trophy_goose_manor():
 
 def trophy_clock_tower():
     """Kule saatinin akrebiyle yelkovanı, bir dişliye çakılmış."""
-    p = Part("trophy_clock_tower")
+    p = Fitted("trophy_clock_tower")
     base = _stand(p, 0.24, 0.15)
     z = 0.205
     p.add(slab([(x, z + y) for x, y in gear_shape(14, 0.125, 0.022)], 0.034, (0, 0.010, 0)), "bronze", "metal")
@@ -152,7 +153,7 @@ def trophy_clock_tower():
 
 def trophy_portrait_house():
     """Şato sahibinin portresi; birisi kalemle bıyık ve gözlük çizmiş."""
-    p = Part("trophy_portrait_house")
+    p = Fitted("trophy_portrait_house")
     draw = lambda outline, color, layer: p.add(put(slab(outline, 0.006, (0, -0.010 - 0.0035 * layer, 0))), color, flat=True)
     w, h = 0.125, 0.325
     put = _panel(p, (0, 0.018, 0.022), h)
@@ -182,7 +183,7 @@ def trophy_portrait_house():
 
 def trophy_opera_castle():
     """Altın nota: operanın ödülü."""
-    p = Part("trophy_opera_castle")
+    p = Fitted("trophy_opera_castle")
     p.add(cylinder(0.100, 0.030, (0, 0, 0), 18, bevel=0.006), "black", "gem")
     p.add(cylinder(0.078, 0.045, (0, 0, 0.029), 18, bevel=0.008), "charcoal", "gem")
     p.add(box((0.075, 0.006, 0.024), (0, -0.0765, 0.050), 0.002), "gold", "metal")
@@ -203,7 +204,7 @@ def trophy_opera_castle():
 
 def trophy_pirate_fort():
     """Şişedeki gemi."""
-    p = Part("trophy_pirate_fort")
+    p = Fitted("trophy_pirate_fort")
     for s in (1, -1):  # beşik
         p.add(slab([(-0.075, 0.0), (0.075, 0.0), (0.070, 0.050), (0.045, 0.038), (0.0, 0.026), (-0.045, 0.038), (-0.070, 0.050)], 0.018, (s * 0.085 - 0.015, 0, 0), (0, 0, HALF)), "wood_dark")
     for t in (1, -1):
@@ -230,7 +231,7 @@ def trophy_pirate_fort():
 
 def trophy_ice_castle():
     """Kar küresi: içinde buz şatosu ve kardan adam."""
-    p = Part("trophy_ice_castle")
+    p = Fitted("trophy_ice_castle")
     p.add(lathe([(0.118, 0), (0.120, 0.020), (0.104, 0.036), (0.108, 0.058), (0.098, 0.074), (0, 0.074)], 20), "blue_dark")
     p.add(ring(0.106, 0.007, (0, 0, 0.034), 20, tube_sides=5), "silver", "metal")
     p.add(box((0.085, 0.007, 0.026), (0, -0.1105, 0.047), 0.002), "silver", "metal")
@@ -259,7 +260,7 @@ def trophy_ice_castle():
 
 def trophy_toy_castle():
     """Askerlerin kurma anahtarı, oyuncak davulun üstünde."""
-    p = Part("trophy_toy_castle")
+    p = Fitted("trophy_toy_castle")
     for z in (0.0, 0.083):
         p.add(cylinder(0.098, 0.017, (0, 0, z), 20, bevel=0.004), "red")
     p.add(cylinder(0.090, 0.075, (0, 0, 0.013), 20), "white")
@@ -280,7 +281,7 @@ def trophy_toy_castle():
 
 def trophy_alchemist_castle():
     """Kaynayan iksir balonu, üç ayaklı demirin üstünde."""
-    p = Part("trophy_alchemist_castle")
+    p = Fitted("trophy_alchemist_castle")
     m = "metal"
     for k in range(3):
         a = 2 * pi * (k + 0.25) / 3
@@ -314,7 +315,7 @@ def trophy_alchemist_castle():
 
 def trophy_dragon_castle():
     """Çatlamış ejderha yumurtası; içeriden biri bakıyor."""
-    p = Part("trophy_dragon_castle")
+    p = Fitted("trophy_dragon_castle")
     rng = random.Random(2)
     p.add(lathe([(0.150, 0), (0.138, 0.022), (0.085, 0.046), (0, 0.052)], 16, squash=(1, 0.78)), "gold", "metal")
     for _ in range(26):  # altın yuva
@@ -370,8 +371,8 @@ def _shell(rows, thin):
     return verts, faces
 
 
-CATALOG = {"hideout": {
+CATALOG = {"hideout": {name: fitted(make) for name, make in {
     "trophy_wall": trophy_wall, **{make.__name__: make for make in (
         trophy_cat_castle, trophy_goose_manor, trophy_clock_tower, trophy_portrait_house, trophy_opera_castle,
         trophy_pirate_fort, trophy_ice_castle, trophy_toy_castle, trophy_alchemist_castle, trophy_dragon_castle)},
-}}
+}.items()}}
