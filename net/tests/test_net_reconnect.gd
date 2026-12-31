@@ -75,6 +75,24 @@ func test_five_players_heights_and_reconnect() -> void:
 	await _wait(0.5)
 	await _check_same_heights("yeni gün", [c_again, d])
 
+## İki oyun aynı bilgisayarda açıksa kimlikleri aynıdır. Biri donmuşken giren öteki, onun kopup dönmüş hâli değildir.
+func test_second_game_beside_a_frozen_one() -> void:
+	Net.host("Host")
+	var first := await _join("Ada", port)
+	check("birinci oyun girdi", first != 0)
+	link.ask(first, &"freeze", [60000])
+	check("donmuş", await _until(func() -> bool: return Net.movement.silent_for(first) > NetConfig.GHOST_AFTER, 5.0))
+	var second := await _join("Ada", port)
+	equal("ikisi de odada", Net.players.keys(), [1, first, second])
+	NetTestLink.settle(second)
+
+	# Donan oyun kapatılıp yeniden açılır.
+	OS.kill(pids.pop_front())
+	await _wait(NetConfig.SIGN_LATE)
+	check("kapanan henüz listede", Net.players.has(first))
+	var third := await _join_again("Ada", port, first)
+	equal("kapatıp açan eski yerini alır, öteki kalır", Net.players.keys(), [1, second, third])
+
 ## İnterneti gidip gelen, döndükten sonra daha ilk haberi varmadan yeniden kopabilir.
 func test_drops_again_before_first_news() -> void:
 	Net.host("Host")

@@ -144,9 +144,9 @@ func leave(reason := REASON_LEFT) -> void:
 func is_online() -> bool:
 	return state == State.ONLINE
 
-## Hareketi gelmeyen oyuncu çökmedi, oyunu donmuş.
-func is_frozen(peer_id: int) -> bool:
-	return is_online() and _link.is_frozen(_api.multiplayer_peer, peer_id)
+## Hareketi gelmeyen oyuncu çökmedi, oyunu donmuş: son `within` saniyede yaşadığını bildirdi.
+func is_frozen(peer_id: int, within: float) -> bool:
+	return is_online() and _link.is_frozen(_api.multiplayer_peer, peer_id, within)
 
 ## Kararları bu makine mi veriyor? Bağlantı yokken de doğrudur; sahneler tek başına denenebilir.
 func is_host() -> bool:
