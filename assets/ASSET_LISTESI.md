@@ -1,6 +1,6 @@
 # Asset listesi
 
-473 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+475 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -395,6 +395,8 @@
 | `heap_books` |  | 1,31 x 0,23 x 0,74 | 2768 |  |  |
 | `heap_clothes` |  | 1,43 x 0,28 x 0,92 | 5632 |  |  |
 | `heap_coal` |  | 1,50 x 0,41 x 0,92 | 2956 |  |  |
+| `heap_coral` |  | 1,52 x 0,44 x 0,84 | 7818 |  |  |
+| `heap_escape` |  | 1,55 x 0,40 x 0,87 | 3144 |  |  |
 | `heap_flour` |  | 1,47 x 0,23 x 0,72 | 2920 |  |  |
 | `heap_flowers` |  | 1,47 x 0,45 x 0,85 | 5294 |  |  |
 | `heap_grain` |  | 1,45 x 0,31 x 0,85 | 4052 |  |  |

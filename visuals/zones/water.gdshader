@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_always, shadows_disabled;
 
 #include "res://visuals/materials/depth.gdshaderinc"
+#include "res://visuals/materials/water_net.gdshaderinc"
 
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 uniform vec3 shallow : source_color = vec3(0.22, 0.66, 0.64);
@@ -29,7 +30,7 @@ void fragment() {
 		float ripple = wave(at.xz * 3.4) * 0.5 + 0.5;
 		ALBEDO = vec3(0.0);
 		SPECULAR = 0.0;
-		EMISSION = mix(shallow * mix(0.35, 0.6, ripple), foam * 0.8, smoothstep(0.80, 0.86, ripple) * 0.7);
+		EMISSION = shallow * mix(0.35, 0.6, ripple) + foam * 0.34 * water_net(at.xz * 0.8);
 		ALPHA = 0.92;
 	} else {
 		// Yüzey düz üçgenlerden oluşsun diye normal, komşu piksellerden alınır.

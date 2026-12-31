@@ -236,7 +236,8 @@ func test_peepers_blink_and_hide() -> void:
 		check("%d. bakanın gözü yok" % kind, eyes.size.y > 0.05)
 		check("%d. bakanın gözü yanlış yükseklikte kapanıyor: %s" % [kind, eyes], absf(eyes.get_center().y - PeeperMesh.eye_level(kind)) < 0.02)
 
-## Su yalnız yağmurlu şatonun avlusunda birikir; duvarın, eşyanın ve kamyonetin altına girmez.
+## Su yağmurlu şatonun avlusunda, bir de denizin bastığı mahzende birikir (`test_sea_cellar.gd`); duvarın, eşyanın ve
+## kamyonetin altına girmez.
 func test_puddles_gather_only_in_the_rain() -> void:
 	for day in range(1, Castles.count() + 1):
 		var layout := _layout(day)
@@ -245,6 +246,9 @@ func test_puddles_gather_only_in_the_rain() -> void:
 		add_child(puddles)
 		puddles.setup(layout, theme)
 		var rainy := theme.weather == CastleTheme.Weather.DRIZZLE
+		if not Puddles.flooded(layout).is_empty():
+			puddles.free()
+			continue
 		check("%d. şatoda birikinti sayısı: %d" % [day, puddles._spots.size()], puddles._spots.size() > 8 if rainy else puddles._spots.is_empty())
 		equal("%d. şatoda yere çarpan damlalar" % day, not puddles.find_children("*", "GPUParticles3D", true, false).is_empty(), rainy)
 		for spot in puddles._spots:

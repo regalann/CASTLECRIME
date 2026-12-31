@@ -84,7 +84,8 @@ static func in_use(layout: LevelLayout, room: LevelLayout.Room) -> Array[Rect2]:
 		if absf(s.pos.y - room.floor_y()) < LevelLayout.STOREY * 1.5:
 			out.append(_flat(s.box()).grow(GAP))
 	for p in layout.points:
-		if p.kind == LevelMarker.Kind.HAZARD and p.room == room.id and p.zone.has_volume():
+		# Gel-git bütün mahzeni basar ama çekilince yer boştur.
+		if p.kind == LevelMarker.Kind.HAZARD and p.room == room.id and p.zone.has_volume() and p.tag != &"tide":
 			out.append(_flat(p.zone))
 	return out
 
