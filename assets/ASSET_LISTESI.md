@@ -1,6 +1,6 @@
 # Asset listesi
 
-440 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+464 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -399,6 +399,30 @@
 | `heap_straw` |  | 1,48 x 0,32 x 0,85 | 3056 |  |  |
 | `height_ruler` | Zürafalı boy cetveli | 0,47 x 3,01 x 0,29 | 2856 | 1 |  |
 | `icicles` | Buz sarkıtları, 2 m | 2,00 x 0,93 x 0,25 | 1832 |  |  |
+| `line_bulb` |  | 0,10 x 0,19 x 0,10 | 406 |  |  |
+| `line_bulb_star` |  | 0,14 x 0,20 x 0,06 | 274 |  |  |
+| `line_candy` |  | 0,27 x 0,33 x 0,15 | 854 |  |  |
+| `line_cane` |  | 0,17 x 0,47 x 0,06 | 1016 |  |  |
+| `line_clef` |  | 0,15 x 0,52 x 0,04 | 824 |  |  |
+| `line_donut` |  | 0,22 x 0,38 x 0,09 | 1590 |  |  |
+| `line_drawers` |  | 0,68 x 0,48 x 0,15 | 1720 |  |  |
+| `line_end` |  | 0,20 x 0,17 x 0,15 | 648 |  |  |
+| `line_gingerbread` |  | 0,28 x 0,44 x 0,05 | 1744 |  |  |
+| `line_lolly` |  | 0,20 x 0,52 x 0,05 | 862 |  |  |
+| `line_long_johns` |  | 0,38 x 0,79 x 0,16 | 1420 |  |  |
+| `line_nightcap` |  | 0,39 x 0,60 x 0,12 | 984 |  |  |
+| `line_note` |  | 0,19 x 0,45 x 0,05 | 700 |  |  |
+| `line_notes` |  | 0,31 x 0,50 x 0,05 | 1072 |  |  |
+| `line_pennant_crown` |  | 0,29 x 0,41 x 0,04 | 460 |  |  |
+| `line_pennant_heart` |  | 0,29 x 0,41 x 0,05 | 544 |  |  |
+| `line_pennant_star` |  | 0,29 x 0,41 x 0,04 | 496 |  |  |
+| `line_rope` |  | 0,50 x 0,02 x 0,02 | 148 |  |  |
+| `line_sheet` |  | 0,60 x 0,59 x 0,14 | 1540 |  |  |
+| `line_shirt` |  | 0,78 x 0,69 x 0,15 | 1448 |  |  |
+| `line_socks` |  | 0,40 x 0,42 x 0,08 | 1242 |  |  |
+| `line_teddy` |  | 0,33 x 0,67 x 0,20 | 2324 |  |  |
+| `line_towel` |  | 0,43 x 0,58 x 0,13 | 1558 |  |  |
+| `line_towel_long` |  | 0,45 x 0,76 x 0,15 | 1268 |  |  |
 | `litter_block` |  | 0,22 x 0,09 x 0,20 | 534 |  |  |
 | `litter_bone` |  | 0,25 x 0,04 x 0,09 | 582 |  |  |
 | `litter_coal` |  | 0,28 x 0,08 x 0,28 | 520 |  |  |

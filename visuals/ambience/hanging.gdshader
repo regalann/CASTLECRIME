@@ -1,13 +1,16 @@
 shader_type spatial;
-// Kirişten sarkan süs: esintide salınır, başı değen dev onu iter.
+// Kirişten ya da ipten sarkan süs: esintide salınır, başı değen dev onu iter.
 render_mode world_vertex_coords, shadows_disabled;
 
 #include "../materials/dyed.gdshaderinc"
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D finish : filter_linear_mipmap, repeat_enable; // yeşil: pürüz, mavi: metal
-// Kırmızısı ve moru şatonun renklerini giysin mi (zeplin)?
+// Kırmızısı ve moru şatonun renklerini giysin mi (zeplin, çamaşır)?
 uniform bool dyes = false;
+// Alev cilalı parçaların kendi ışığı (ampul); cilanın pürüzü başka hiçbirinde yoktur.
+uniform float glow = 0.0;
+const float FLAME = 0.81;
 
 // Oyuncuların ayağının yeri (xyz) ve boyu (w).
 uniform vec4 players[5];
@@ -36,4 +39,5 @@ void fragment() {
 	ALBEDO = dyes ? dyed(base, UV.x) : base;
 	ROUGHNESS = shine.g;
 	METALLIC = shine.b;
+	EMISSION = ALBEDO * glow * step(FLAME, shine.g);
 }

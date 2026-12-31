@@ -29,15 +29,16 @@ class Piece(Part):
         self.tones = []  # yüz başına (renk, kaydırma, yüz tonları ya da None, cila); resimli yüzde None
 
     def add(self, shape, color, kind="gilt", lift=0.0, tones=None):
-        """lift: parçanın tümü ne kadar açık (+) ya da koyu (-). tones: yüz başına sabit ton (taşların yüzeyleri) ya da
+        """color: renk adı ya da yüz başına bir ad (çizgili kumaş tek parça kalır). lift: parçanın tümü ne kadar açık (+) ya da koyu (-). tones: yüz başına sabit ton (taşların yüzeyleri) ya da
         (köşe, bulunan ton, köşenin yönü) -> ton: kuytusu lekelenmesin istenen geniş sac, krom, dönen tekerlek."""
         faces = shape[1]
         if tones and not callable(tones):
             self.sided |= set(range(len(self.faces), len(self.faces) + len(faces)))
-        self._put(shape, "kaykit" if color in KAYKIT else "treasure")
+        each = [color] * len(faces) if isinstance(color, str) else color
+        self._put(shape, "kaykit" if each[0] in KAYKIT else "treasure")
         for k, f in enumerate(faces):
             self.uvs += [(0.0, 0.0)] * len(f)
-            self.tones.append((color, lift, tones if callable(tones) else tones[k] if tones else None, kind))
+            self.tones.append((each[k], lift, tones if callable(tones) else tones[k] if tones else None, kind))
         return self
 
     def draw(self, shape, art, place):

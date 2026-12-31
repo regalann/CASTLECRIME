@@ -19,7 +19,9 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = SEED
 	var den := MouseHouse.place(layout, theme.id).origin
-	var spots := places(layout, random).filter(func(spot: Transform3D) -> bool: return spot.origin.distance_to(den) > MouseHouse.YARD)
+	var heaps := RoomHeaps.places(layout, theme)
+	var spots := places(layout, random).filter(func(spot: Transform3D) -> bool:
+		return spot.origin.distance_to(den) > MouseHouse.YARD and not in_heap(heaps, spot.origin))
 	var meshes: Dictionary[CastleTheme.Litter, Mesh] = {}
 	for at: Array[Transform3D] in LowPoly.by_room(layout, spots):
 		var kind := RoomSets.litter_of(layout.room_by_id(layout.room_at(at[0].origin + Vector3.UP * 0.3)), theme)
@@ -66,6 +68,11 @@ static func places(layout: LevelLayout, random: RandomNumberGenerator) -> Array[
 			var turn := Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(0.85, 1.25))
 			out.append(Transform3D(turn, at))
 	return out
+
+## Yığının içinde kalan döküntü görünmez.
+static func in_heap(heaps: Dictionary[RoomSets.Heap, Array], at: Vector3) -> bool:
+	return heaps.values().any(func(own: Array) -> bool:
+		return own.any(func(heap: Transform3D) -> bool: return RoomHeapMesh.BOX.grow(0.12).has_point(heap.affine_inverse() * at)))
 
 static func on_stone(room: LevelLayout.Room, at: Vector3) -> bool:
 	if room.floor_model != LevelLayout.DIRT:
