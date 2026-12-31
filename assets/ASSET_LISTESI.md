@@ -115,21 +115,21 @@
 | `banner_triple_red` |  | 2,96 x 2,56 x 0,29 | 263 |  |  |
 | `biscuit` | Bisküvi | 0,12 x 0,03 x 0,12 | 904 |  |  |
 | `biscuit_tin` | Bisküvi kutusu | 0,44 x 0,24 x 0,34 | 9080 |  |  |
-| `book_set` |  | 0,47 x 0,30 x 0,22 | 196 |  |  |
-| `book_single` |  | 0,16 x 0,30 x 0,22 | 68 |  |  |
-| `bottle_a_brown` |  | 0,18 x 0,44 x 0,18 | 144 |  |  |
-| `bottle_a_green` |  | 0,18 x 0,44 x 0,18 | 144 |  |  |
-| `bottle_a_labeled_green` |  | 0,18 x 0,44 x 0,18 | 144 |  |  |
-| `bottle_b_brown` |  | 0,28 x 0,44 x 0,28 | 144 |  |  |
-| `bottle_b_green` |  | 0,28 x 0,44 x 0,28 | 144 |  |  |
-| `bottle_c_brown` |  | 0,37 x 0,45 x 0,37 | 144 |  |  |
-| `bottle_c_green` |  | 0,37 x 0,45 x 0,37 | 144 |  |  |
-| `candle` |  | 0,17 x 0,44 x 0,17 | 66 |  |  |
+| `book_set` |  | 0,47 x 0,30 x 0,22 | 1512 |  |  |
+| `book_single` |  | 0,16 x 0,30 x 0,22 | 484 |  |  |
+| `bottle_a_brown` |  | 0,18 x 0,44 x 0,18 | 848 |  |  |
+| `bottle_a_green` |  | 0,18 x 0,44 x 0,18 | 848 |  |  |
+| `bottle_a_labeled_green` |  | 0,18 x 0,44 x 0,18 | 932 |  |  |
+| `bottle_b_brown` |  | 0,28 x 0,44 x 0,28 | 778 |  |  |
+| `bottle_b_green` |  | 0,28 x 0,44 x 0,28 | 778 |  |  |
+| `bottle_c_brown` |  | 0,37 x 0,45 x 0,37 | 1496 |  |  |
+| `bottle_c_green` |  | 0,37 x 0,45 x 0,37 | 1496 |  |  |
+| `candle` |  | 0,17 x 0,44 x 0,17 | 542 |  |  |
 | `candle_lit` |  | 0,17 x 0,53 x 0,17 | 120 |  |  |
 | `candle_melted` |  | 0,17 x 0,35 x 0,17 | 66 |  |  |
 | `candle_thin` |  | 0,10 x 0,44 x 0,10 | 66 |  |  |
 | `candle_thin_lit` |  | 0,10 x 0,53 x 0,10 | 120 |  |  |
-| `candle_triple` |  | 0,25 x 0,44 x 0,20 | 198 |  |  |
+| `candle_triple` |  | 0,24 x 0,44 x 0,22 | 1256 |  |  |
 | `cat_bowl_empty` | Boş kedi kabı | 0,24 x 0,08 x 0,24 | 2840 |  |  |
 | `cat_bowl_milk` | Süt dolu kedi kabı | 0,24 x 0,08 x 0,24 | 3526 |  |  |
 | `chandelier` | Avize | 1,33 x 1,05 x 1,33 | 12270 |  | `flames` |
@@ -152,13 +152,13 @@
 | `lantern` | Fener | 0,15 x 0,32 x 0,15 | 2360 |  |  |
 | `loot_sack` | Ganimet çuvalı | 0,48 x 0,53 x 0,50 | 1846 |  |  |
 | `milk_bottle` | Süt şişesi | 0,12 x 0,28 x 0,12 | 3762 |  |  |
-| `pillow_a` |  | 0,52 x 0,16 x 0,40 | 86 |  |  |
-| `pillow_b` |  | 0,52 x 0,16 x 0,40 | 86 |  |  |
-| `plate` |  | 0,48 x 0,07 x 0,48 | 120 |  |  |
-| `plate_food_a` |  | 0,51 x 0,39 x 0,48 | 547 |  |  |
-| `plate_food_b` |  | 0,48 x 0,12 x 0,48 | 306 |  |  |
-| `plate_small` |  | 0,24 x 0,07 x 0,24 | 120 |  |  |
-| `plate_stack` |  | 0,50 x 0,28 x 0,50 | 360 |  |  |
+| `pillow_a` |  | 0,52 x 0,16 x 0,40 | 1052 |  |  |
+| `pillow_b` |  | 0,52 x 0,16 x 0,40 | 1052 |  |  |
+| `plate` |  | 0,48 x 0,07 x 0,48 | 560 |  |  |
+| `plate_food_a` |  | 0,47 x 0,32 x 0,48 | 1658 |  |  |
+| `plate_food_b` |  | 0,47 x 0,10 x 0,48 | 1350 |  |  |
+| `plate_small` |  | 0,24 x 0,07 x 0,24 | 504 |  |  |
+| `plate_stack` |  | 0,50 x 0,28 x 0,50 | 2136 |  |  |
 | `potion_green` | Yeşil iksir | 0,20 x 0,27 x 0,21 | 808 |  |  |
 | `potion_purple` | Mor iksir | 0,12 x 0,34 x 0,14 | 850 |  |  |
 | `potion_red` | Kırmızı iksir | 0,18 x 0,28 x 0,19 | 886 |  |  |
@@ -167,7 +167,7 @@
 | `sword_shield_broken` |  | 1,14 x 1,57 x 0,27 | 396 |  |  |
 | `torch` |  | 0,44 x 0,83 x 0,44 | 216 |  |  |
 | `torch_lit` |  | 0,44 x 0,90 x 0,44 | 270 |  |  |
-| `torch_mounted` |  | 0,44 x 0,85 x 0,49 | 278 |  |  |
+| `torch_mounted` |  | 0,44 x 0,85 x 0,49 | 1924 |  |  |
 | `toy_trumpet` | Askerin borusu | 0,17 x 0,26 x 0,50 | 1076 |  |  |
 
 ## Mobilya (`furniture/`)
@@ -234,13 +234,13 @@
 
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
-| `barrier` |  | 4,00 x 1,10 x 0,50 | 90 | 1 |  |
+| `barrier` |  | 4,00 x 1,10 x 0,50 | 1300 | 1 |  |
 | `barrier_column` |  | 4,00 x 1,40 x 0,70 | 110 | 2 |  |
 | `barrier_column_half` |  | 2,35 x 1,40 x 0,70 | 86 | 2 |  |
 | `barrier_corner` |  | 2,40 x 1,40 x 2,40 | 128 | 3 |  |
-| `barrier_half` |  | 2,00 x 1,10 x 0,50 | 42 | 1 |  |
+| `barrier_half` |  | 2,00 x 1,10 x 0,50 | 652 | 1 |  |
 | `ceiling_wood_large` | Kirişli ahşap tavan | 4,00 x 0,22 x 4,00 | 156 | 1 |  |
-| `column` |  | 0,70 x 1,40 x 0,70 | 44 | 1 |  |
+| `column` |  | 0,70 x 1,40 x 0,70 | 356 | 1 |  |
 | `dungeon_cell_door` | Zindan parmaklığı ve kapısı | 4,00 x 4,00 x 0,13 | 1216 | 4 | `cell_door` |
 | `floor_dirt_large` |  | 4,00 x 0,21 x 4,00 | 104 | 1 |  |
 | `floor_dirt_large_rocky` |  | 4,00 x 0,39 x 4,00 | 187 | 1 |  |
@@ -265,8 +265,8 @@
 | `floor_wood_small` |  | 2,00 x 0,15 x 2,00 | 78 | 1 |  |
 | `floor_wood_small_dark` |  | 2,00 x 0,15 x 2,00 | 78 | 1 |  |
 | `hedge` | Budanmış çit | 2,00 x 1,20 x 0,59 | 7204 | 1 |  |
-| `pillar` |  | 1,50 x 4,00 x 1,50 | 136 | 3 |  |
-| `pillar_decorated` |  | 2,23 x 4,00 x 1,71 | 761 | 3 |  |
+| `pillar` |  | 1,50 x 4,00 x 1,50 | 1408 | 3 |  |
+| `pillar_decorated` |  | 1,50 x 4,00 x 1,63 | 2922 | 3 |  |
 | `rubble_half` |  | 4,00 x 3,50 x 3,00 | 390 | 4 |  |
 | `rubble_large` |  | 8,13 x 3,50 x 3,18 | 788 | 5 |  |
 | `stairs_2m` | Merdiven, 2 m yükselir | 3,00 x 2,00 x 3,03 | 240 | 1 |  |
@@ -289,8 +289,8 @@
 | `wall_cracked` |  | 4,00 x 4,00 x 1,26 | 2010 | 3 |  |
 | `wall_crawl` | Emekleme delikli duvar (1,00 x 1,00 m) | 4,00 x 4,00 x 1,16 | 910 | 7 |  |
 | `wall_crossing` |  | 4,00 x 4,00 x 4,00 | 698 | 9 |  |
-| `wall_doorway` | Kapılı duvar | 4,00 x 4,00 x 1,00 | 1068 | 7 | `wall_doorway_door` |
-| `wall_doorway_scaffold` | Kapılı duvar, ahşap destekli | 4,00 x 4,00 x 1,00 | 1150 | 7 | `wall_doorway_scaffold_door` |
+| `wall_doorway` | Kapılı duvar | 4,00 x 4,00 x 1,00 | 3556 | 7 | `wall_doorway_door` |
+| `wall_doorway_scaffold` | Kapılı duvar, ahşap destekli | 4,00 x 4,00 x 1,00 | 3638 | 7 | `wall_doorway_scaffold_door` |
 | `wall_doorway_sides` | Kapı boşluğu, yan duvarlı | 5,00 x 4,00 x 4,00 | 1160 | 12 |  |
 | `wall_doorway_tsplit` | Kapı boşluğu, iki yan duvar kolu | 8,00 x 4,00 x 2,50 | 1096 | 12 |  |
 | `wall_endcap` |  | 1,07 x 4,00 x 1,00 | 222 | 3 |  |

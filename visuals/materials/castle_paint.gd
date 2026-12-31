@@ -16,7 +16,7 @@ const OUTER_LAYER := 1 << 10
 ## Yaprakları rüzgârda salınan modeller.
 const LEAFY: Array[String] = ["tree", "hedge"]
 ## Bunlar kendi parlaklığını korur.
-const KEEP: Array[String] = ["metal", "glow", "gem"]
+const KEEP: Array[String] = ["metal", "glow", "gem", "treasure"]
 
 static func material(theme: CastleTheme, atlas: Texture2D) -> ShaderMaterial:
 	var m := ShaderMaterial.new()

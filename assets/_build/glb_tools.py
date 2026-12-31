@@ -45,18 +45,64 @@ def _texture(doc: dict, name: str) -> int:
 
 def drop_tangents(doc: dict) -> None:
     """Teğet hiçbir malzemede kullanılmıyor; dosyada kalırsa Godot modeli sıkıştırmaz."""
-    prims = [prim for mesh in doc["meshes"] for prim in mesh["primitives"]]
-    gone = {prim["attributes"].pop("TANGENT") for prim in prims if "TANGENT" in prim["attributes"]}
-    if not gone:
-        return
+    found = [prim["attributes"].pop("TANGENT", None) for mesh in doc["meshes"] for prim in mesh["primitives"]]
+    if any(i is not None for i in found):
+        _drop_unused(doc)
+
+
+def graft(doc: dict, blob: bytes, part: str, new: dict, extra: bytes) -> bytes:
+    """`part` adlı düğümün mesh'ini `new` dosyasındaki aynı adlı düğümünkiyle değiştirir; düğüm ve çarpışması kalır."""
+    blob += b"\0" * (-len(blob) % 4)
+    first = {key: len(doc.get(key, [])) for key in ("bufferViews", "accessors", "images", "samplers", "textures", "materials")}
+    for view in new["bufferViews"]:
+        view["byteOffset"] = view.get("byteOffset", 0) + len(blob)
+    for acc in new["accessors"]:
+        acc["bufferView"] += first["bufferViews"]
+    for texture in new.get("textures", []):
+        texture |= {key: texture[key] + first[many] for key, many in (("source", "images"), ("sampler", "samplers")) if key in texture}
+    for material in new.get("materials", []):
+        for info in [material.get("emissiveTexture"), *material["pbrMetallicRoughness"].values()]:
+            if isinstance(info, dict):
+                info["index"] += first["textures"]
+    mesh = new["meshes"][next(n["mesh"] for n in new["nodes"] if n["name"] == part)]
+    for prim in mesh["primitives"]:
+        prim["attributes"] = {kind: i + first["accessors"] for kind, i in prim["attributes"].items()}
+        prim["indices"] += first["accessors"]
+        prim["material"] += first["materials"]
+    for key in first:
+        if new.get(key):
+            doc.setdefault(key, []).extend(new[key])
+    doc["meshes"][next(n["mesh"] for n in doc["nodes"] if n["name"] == part)] = mesh
+    _drop_unused(doc)
+    return blob + extra
+
+
+def _drop_unused(doc: dict) -> None:
+    """Hiçbir mesh'in kullanmadığı veriyi listeden çıkarır; `save` onu dosyaya yazmaz."""
     if doc.get("skins") or doc.get("animations"):
-        raise ValueError("iskeletli modelde teğet silinmiyor")
-    kept = [i for i in range(len(doc["accessors"])) if i not in gone]
-    place = {old: new for new, old in enumerate(kept)}
-    doc["accessors"] = [doc["accessors"][i] for i in kept]
+        raise ValueError("iskeletli modelde veri silinmiyor")
+    prims = [prim for mesh in doc["meshes"] for prim in mesh["primitives"]]
+    used = sorted({i for prim in prims for i in [*prim["attributes"].values(), prim["indices"]]})
+    place = {old: new for new, old in enumerate(used)}
+    doc["accessors"] = [doc["accessors"][i] for i in used]
     for prim in prims:
         prim["attributes"] = {kind: place[i] for kind, i in prim["attributes"].items()}
         prim["indices"] = place[prim["indices"]]
+    infos = lambda: [info for m in doc["materials"] for info in (m.get("emissiveTexture"), *m.get("pbrMetallicRoughness", {}).values()) if isinstance(info, dict)]
+    _keep(doc, "materials", prims, "material")
+    _keep(doc, "textures", infos(), "index")
+    _keep(doc, "images", doc["textures"], "source")
+    _keep(doc, "samplers", doc["textures"], "sampler")
+
+
+def _keep(doc: dict, many: str, users: list, key: str) -> None:
+    """`many` listesinde yalnızca `users`ın `key` ile gösterdikleri kalır."""
+    used = sorted({user[key] for user in users if key in user})
+    for user in users:
+        if key in user:
+            user[key] = used.index(user[key])
+    if many in doc:
+        doc[many] = [doc[many][i] for i in used]
 
 
 def scale(doc: dict, blob: bytes, factor: float) -> bytes:
