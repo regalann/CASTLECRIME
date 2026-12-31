@@ -31,20 +31,20 @@ Engeller ve gün sırası [docs/satolar.md](../../docs/satolar.md) içindedir; b
 
 ### Büyüklük
 
-Süre, yolu bilen ve hiç oyalanmayan bir ekibin hedefi arabaya koyması: en iyi hâl, gerçek oyuncu değil. Dolaşma, tek kişinin bütün odaları yürüyerek görmesi. 30 Aralık 2026'da, toplam ganimet ve az kişinin payı artmadan önce plandan ölçüldü.
+Süre, yolu bilen ve hiç oyalanmayan bir ekibin hedefi arabaya koyması: en iyi hâl, gerçek oyuncu değil. Dolaşma, tek kişinin bütün odaları yürüyerek görmesi. 31 Aralık 2026'da plandan ölçüldü. Kasadaki külçe yığını sayılır, anahtarını sahibin belinden çalmanın süresi sayılmaz.
 
 | Şato | İç alan, m² | Oda | Eşya | 5 kişi, sn | Hedefe yeten eşya | 2 kişi, sn | Dolaşma, sn |
 |---|---|---|---|---|---|---|---|
-| 1 | 1.872 | 17 | 44 | 62 | 17 | 60 | 74 |
-| 2 | 1.648 | 16 | 38 | 66 | 16 | 92 | 98 |
-| 3 | 2.816 | 23 | 45 | 86 | 20 | 92 | 128 |
-| 4 | 2.080 | 19 | 46 | 91 | 22 | 103 | 106 |
-| 5 | 3.072 | 22 | 42 | 75 | 21 | 66 | 138 |
-| 6 | 2.272 | 16 | 43 | 72 | 20 | 88 | 104 |
-| 7 | 2.192 | 20 | 45 | 81 | 22 | 87 | 140 |
-| 8 | 2.240 | 17 | 44 | 80 | 22 | 88 | 89 |
-| 9 | 2.576 | 18 | 44 | 81 | 23 | 80 | 116 |
-| 10 | 3.904 | 22 | 45 | 99 | 27 | 101 | 129 |
+| 1 | 1.872 | 17 | 45 | 56 | 16 | 60 | 74 |
+| 2 | 1.648 | 16 | 39 | 62 | 12 | 79 | 98 |
+| 3 | 2.816 | 23 | 46 | 79 | 16 | 85 | 128 |
+| 4 | 2.080 | 19 | 47 | 76 | 18 | 76 | 106 |
+| 5 | 3.072 | 22 | 43 | 72 | 15 | 56 | 138 |
+| 6 | 2.272 | 16 | 44 | 66 | 16 | 76 | 104 |
+| 7 | 2.192 | 20 | 46 | 73 | 17 | 85 | 140 |
+| 8 | 2.240 | 17 | 45 | 70 | 17 | 62 | 89 |
+| 9 | 2.576 | 18 | 45 | 71 | 18 | 68 | 116 |
+| 10 | 3.904 | 22 | 46 | 72 | 20 | 71 | 129 |
 
 ## Giriş eşyaları
 
