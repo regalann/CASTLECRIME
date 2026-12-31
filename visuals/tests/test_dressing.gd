@@ -178,6 +178,8 @@ func test_hangings_leave_the_way_clear() -> void:
 			var body := AABB(low, spot.origin - low).grow(0.15)
 			check("%d. şatoda süs eşyayla iç içe: %s" % [day, low], not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return body.intersects(p.box())))
 			check("%d. şatoda süs merdivende: %s" % [day, low], not layout.on_stairs(low))
+			var top := Vector3i(room.level + roundi(room.height / LevelLayout.STOREY) - 1, floori(spot.origin.x / LevelLayout.CELL), floori(spot.origin.z / LevelLayout.CELL))
+			check("%d. şatoda süs gökyüzünden sarkıyor: %s" % [day, spot.origin], top.x == room.level or not layout.opens_to_sky(top))
 
 ## Tutsağın bakacağı bir şey olsun: her zindanın boş duvarlarında, hücrenin içine bakan en az üç karalama.
 func test_every_cell_has_doodles_on_its_walls() -> void:

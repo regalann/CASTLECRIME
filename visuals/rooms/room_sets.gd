@@ -42,6 +42,7 @@ const BY_NAME: Dictionary[String, Dictionary] = {
 	"wigs": { &"line": Line.BULBS, &"pegs": [P.WIGS, P.MIRROR] },
 	"rehearsal": MUSIC, "music": MUSIC, "instruments": MUSIC,
 	"barracks": { &"line": Line.PENNANTS, &"pegs": [P.BUSBIES] },
+	"guard": { &"pegs": [P.BUSBIES] },
 	"trains": PLAY, "nursery": PLAY, "dollhouse": PLAY,
 	"candy": { &"line": Line.SWEETS, &"litter": L.SWEET },
 	"charts": { &"pegs": [P.MAPS] }, "command": { &"pegs": [P.MAPS] },
