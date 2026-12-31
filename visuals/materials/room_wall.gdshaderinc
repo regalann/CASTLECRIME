@@ -15,6 +15,7 @@ const float RAIL = 1.60;      // m, alt kaplamanın bittiği yer; iki taş sıra
 const float CROWN = 3.20;     // m, üst kuşağın altı
 const float DARK = 0.13;      // koyu taşın parlaklığı bunun altındadır
 const float FACE = 0.262;     // m, bundan dışarıda duran taş düz yüzün parçası değildir
+const float LEDGE = 0.36;     // m, bundan dışarı taşan pencere pervazıdır
 const float NICHE = 0.062;    // m, kemerli duvarın içerlek yüzü için aynı ölçü
 
 uniform vec3 thread : source_color = vec3(0.95, 0.88, 0.72);
@@ -31,6 +32,7 @@ varying flat float lift;
 varying flat vec3 paint;
 varying float inner_height;   // m, duvar parçasının dibinden
 varying float facing;         // 1: odaya bakan düz yüz
+varying float inner_depth;    // m, duvarın ortasından
 
 // Eski ekran kartı çizicisi renkleri doğrusala çevirmeden hesaplar: elle yazılan renk ve parlaklık ona göre okunur.
 vec3 native(vec3 linear) {
@@ -109,8 +111,8 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 		coat.gloss = 1.0;
 		return coat;
 	}
-	if (facing < 0.5) {
-		return coat;
+	if (facing < 0.5 || light < DARK || inner_depth > LEDGE) {
+		return coat;  // pencerenin pervazı ve taş çerçevesi boyanmaz
 	}
 	vec3 bend = vec3(0.0);
 	if (kind == PANEL || kind == TILES) {

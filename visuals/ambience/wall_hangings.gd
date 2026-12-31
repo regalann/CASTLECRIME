@@ -98,6 +98,7 @@ func _cloth(theme: CastleTheme, own: BaseMaterial3D) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("../materials/cloth.gdshader")
 	m.set_shader_parameter(&"atlas", own.albedo_texture)
+	m.set_shader_parameter(&"finish", own.roughness_texture)
 	m.set_shader_parameter(&"cloth", theme.cloth)
 	m.set_shader_parameter(&"thread", theme.thread)
 	m.set_shader_parameter(&"emblem", load("res://visuals/materials/emblems/%s.svg" % theme.emblem))

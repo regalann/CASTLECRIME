@@ -1,5 +1,5 @@
 extends TestCase
-## Duvar askıları, masa örtüleri, sarmaşık ve pencere kutuları: yerlerini plandan bulur, hiçbir şeyin önünü kapatmaz.
+## Duvar askıları, perdeler, masa örtüleri, sarmaşık ve pencere kutuları: yerlerini plandan bulur, hiçbir şeyin önünü kapatmaz.
 
 func _castle(day: int) -> Level:
 	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
@@ -38,6 +38,37 @@ func test_pegs_are_thin_and_out_of_the_way() -> void:
 			check("%s duvardan geniş: %s" % [what, box], box.size.x < 2.6)
 	check("bayrağı siyah olan şatonun kumaşı seçilmiyor", WallPegsMesh.soft(CastleThemes.for_day(10).cloth).v > 0.35)
 	check("rengi değişti", absf(WallPegsMesh.soft(theme.cloth).h - theme.cloth.h) < 0.01)
+
+func test_curtains_frame_the_windows_of_lived_in_rooms() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _castle(day).layout
+		var theme := CastleThemes.for_day(day)
+		var tones := RoomWalls.paints(layout, theme)
+		var kept := WallHangings.kept_clear(layout)
+		var faces := WindowCurtains.windows(layout)
+		check("%d. şatoda perde yok" % day, not faces.is_empty())
+		for face in faces:
+			var what := "%d. şato, %s" % [day, face.front.id if face.front else &"dışarısı"]
+			check(what + ": perde avluya asılmış", not CastleWalls.is_outdoors(face.front))
+			check(what + ": pencere olmayan duvara asılmış: %s" % face.model, String(face.model).contains("window"))
+			var box := face.at * WindowCurtains.REACH
+			check(what + ": perde eşyanın ya da mobilyanın içinde", not kept.any(func(b: AABB) -> bool: return b.intersects(box)))
+			var dye := WindowCurtains.dye(tones[face.front.id], theme)
+			# Kırmızı perdenin arkasına saklanılır; bunlarınki sanılmasın.
+			check(what + ": perde kırmızı: %s" % dye.to_html(false), not WindowCurtains.is_red(dye))
+			check(what + ": perde duvarla aynı renk", dye == WindowCurtains.LINEN or WindowCurtains.hue_gap(dye, tones[face.front.id]) > WindowCurtains.APART)
+
+## Açık pencereden eşya fırlatılır: kumaş açıklığın önüne sarkmaz.
+func test_curtains_leave_the_opening_free() -> void:
+	var mesh := WindowCurtains.build(CastleThemes.for_day(1))
+	var box := mesh.get_aabb()
+	check("perde duvar parçasından taşıyor: %s" % box, box.position.x > -1.5 and box.end.x < 1.5 and box.end.y < 3.2)
+	check("perde yere değiyor: %.2f" % box.position.y, box.position.y > 0.9)
+	check("perde odaya çok çıkıyor: %.2f" % box.end.z, box.end.z < 0.08)
+	var inside := 0
+	for point in mesh.get_faces():
+		inside += int(absf(point.x) < 0.84 and point.y < 2.6)
+	equal("açıklığın önündeki köşeler", inside, 0)
 
 ## Eşya örtünün içine girmiş gibi durmasın.
 func test_runners_lie_flat_on_the_table() -> void:
@@ -81,7 +112,7 @@ func test_details_stay_light() -> void:
 	for day in range(1, Castles.count() + 1):
 		var castle := _castle(day)
 		var triangles := 0
-		for part: Node3D in [WallPegs.new(), TableRunners.new(), YardWalls.new()]:
+		for part: Node3D in [WallPegs.new(), WindowCurtains.new(), TableRunners.new(), YardWalls.new()]:
 			add_child(part)
 			part.call(&"setup", castle.layout, CastleThemes.for_day(day))
 			for many: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):

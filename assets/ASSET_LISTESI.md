@@ -103,16 +103,16 @@
 
 | Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |
 |---|---|---|---|---|---|
-| `banner_blue` |  | 1,20 x 2,56 x 0,25 | 97 |  |  |
+| `banner_blue` |  | 1,20 x 2,51 x 0,19 | 1028 |  |  |
 | `banner_patterna_blue` |  | 1,20 x 2,56 x 0,25 | 110 |  |  |
 | `banner_patterna_red` |  | 1,20 x 2,56 x 0,25 | 110 |  |  |
-| `banner_red` |  | 1,20 x 2,56 x 0,25 | 97 |  |  |
+| `banner_red` |  | 1,20 x 2,51 x 0,19 | 1028 |  |  |
 | `banner_shield_blue` |  | 1,79 x 2,56 x 0,30 | 639 |  |  |
-| `banner_shield_red` |  | 1,79 x 2,56 x 0,30 | 639 |  |  |
+| `banner_shield_red` |  | 1,29 x 2,51 x 0,38 | 1750 |  |  |
 | `banner_thin_blue` |  | 0,88 x 2,54 x 0,29 | 83 |  |  |
 | `banner_thin_red` |  | 0,88 x 2,54 x 0,29 | 83 |  |  |
 | `banner_triple_blue` |  | 2,96 x 2,56 x 0,29 | 263 |  |  |
-| `banner_triple_red` |  | 2,96 x 2,56 x 0,29 | 263 |  |  |
+| `banner_triple_red` |  | 2,90 x 2,51 x 0,19 | 3084 |  |  |
 | `biscuit` | Bisküvi | 0,12 x 0,03 x 0,12 | 904 |  |  |
 | `biscuit_tin` | Bisküvi kutusu | 0,44 x 0,24 x 0,34 | 9080 |  |  |
 | `book_set` |  | 0,47 x 0,30 x 0,22 | 1512 |  |  |
@@ -163,7 +163,7 @@
 | `potion_purple` | Mor iksir | 0,12 x 0,34 x 0,14 | 850 |  |  |
 | `potion_red` | Kırmızı iksir | 0,18 x 0,28 x 0,19 | 886 |  |  |
 | `safe_key` | Kasa anahtarı | 0,43 x 0,12 x 0,21 | 2110 |  |  |
-| `sword_shield` |  | 1,79 x 1,33 x 0,27 | 542 |  |  |
+| `sword_shield` |  | 1,29 x 1,22 x 0,24 | 722 |  |  |
 | `sword_shield_broken` |  | 1,14 x 1,57 x 0,27 | 396 |  |  |
 | `torch` |  | 0,44 x 0,83 x 0,44 | 216 |  |  |
 | `torch_lit` |  | 0,44 x 0,90 x 0,44 | 270 |  |  |
@@ -207,9 +207,9 @@
 | `kitchen_counter_b` | Mutfak tezgâhının fare delikli eşi | 2,00 x 0,94 x 0,72 | 7758 | 1 |  |
 | `kitchen_stove` | Ocak | 1,28 x 2,94 x 0,93 | 10166 | 2 |  |
 | `pedestal` | Sergi kaidesi | 0,55 x 1,00 x 0,55 | 3658 | 3 |  |
-| `rug_oval_a` |  | 2,40 x 0,08 x 1,60 | 176 |  |  |
-| `rug_rectangle_a` |  | 2,40 x 0,08 x 1,60 | 44 |  |  |
-| `rug_rectangle_stripes_a` |  | 2,40 x 0,08 x 1,60 | 68 |  |  |
+| `rug_oval_a` |  | 2,40 x 0,05 x 1,60 | 236 |  |  |
+| `rug_rectangle_a` |  | 2,40 x 0,05 x 1,60 | 640 |  |  |
+| `rug_rectangle_stripes_a` |  | 2,40 x 0,05 x 1,60 | 640 |  |  |
 | `shelf_a_big` |  | 1,60 x 0,32 x 0,40 | 212 | 1 |  |
 | `shelf_a_small` |  | 0,80 x 0,32 x 0,40 | 212 | 1 |  |
 | `shelf_large` | Uzun duvar rafı | 1,60 x 0,36 x 0,40 | 616 | 1 |  |
@@ -278,9 +278,9 @@
 | `tree_far` | Uzaktan görünen ağaç (orman, yol kenarı) | 3,26 x 4,42 x 2,88 | 718 |  |  |
 | `wall` |  | 4,00 x 4,00 x 1,00 | 494 | 3 |  |
 | `wall_arched` |  | 4,00 x 4,00 x 1,00 | 724 | 7 |  |
-| `wall_archedwindow_gated` |  | 4,00 x 4,00 x 1,00 | 732 | 3 |  |
+| `wall_archedwindow_gated` |  | 4,00 x 4,00 x 1,00 | 1936 | 3 |  |
 | `wall_archedwindow_gated_scaffold` |  | 4,00 x 4,00 x 1,00 | 674 | 3 |  |
-| `wall_archedwindow_open` |  | 4,00 x 4,00 x 1,00 | 635 | 6 |  |
+| `wall_archedwindow_open` |  | 4,00 x 4,00 x 1,00 | 1852 | 6 |  |
 | `wall_broken` |  | 4,00 x 4,00 x 1,00 | 784 | 6 |  |
 | `wall_corner` |  | 2,50 x 4,00 x 2,50 | 443 | 6 |  |
 | `wall_corner_gated` |  | 2,50 x 4,00 x 2,50 | 557 | 6 |  |
@@ -308,8 +308,8 @@
 | `wall_tsplit_sloped` |  | 4,00 x 4,00 x 2,50 | 555 | 6 |  |
 | `wall_window_closed` |  | 4,00 x 4,00 x 1,00 | 664 | 3 |  |
 | `wall_window_closed_scaffold` |  | 4,00 x 4,00 x 1,00 | 736 | 3 |  |
-| `wall_window_open` |  | 4,00 x 4,00 x 1,00 | 604 | 6 |  |
-| `wall_window_open_scaffold` |  | 4,00 x 4,00 x 1,00 | 676 | 6 |  |
+| `wall_window_open` |  | 4,00 x 4,00 x 1,00 | 750 | 6 |  |
+| `wall_window_open_scaffold` |  | 4,00 x 4,00 x 1,00 | 822 | 6 |  |
 | `well` | Kuyu | 2,36 x 2,79 x 1,80 | 11134 | 4 |  |
 
 ## Kaçış arabası (`vehicles/`)
