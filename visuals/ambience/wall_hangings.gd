@@ -11,19 +11,23 @@ const EAVE := Vector3(0.0, 3.52, 0.38)     # duvarın dibinden
 const ICE_WIDTH := 2.0
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
-	var banner := StringName("props/%s" % theme.banner)
-	add_child(banners(theme, banner_spots(layout, LevelKit.bounds(banner))))
+	var banner := _banner(theme)
+	var cloth := _cloth(theme)
+	for spots: Array[Transform3D] in LowPoly.by_room(layout, banner_spots(layout, LevelKit.bounds(banner))):
+		add_child(_many(banner, spots, cloth))
 	if theme.weather == CastleTheme.Weather.SNOW:
-		add_child(icicles(icicle_spots(layout)))
+		for spots: Array[Transform3D] in LowPoly.by_room(layout, icicle_spots(layout)):
+			add_child(icicles(spots))
+
+static func _banner(theme: CastleTheme) -> StringName:
+	return StringName("props/%s" % theme.banner)
 
 ## Şatonun armasını taşıyan flamalar. Yeri duvarın dibinin ortasından `OFF_WALL` önüdür.
 static func banners(theme: CastleTheme, spots: Array[Transform3D]) -> MultiMeshInstance3D:
-	var flags := _many(LevelKit.create(StringName("props/%s" % theme.banner)), spots)
-	flags.material_override = _cloth(theme, flags.multimesh.mesh.surface_get_material(0))
-	return flags
+	return _many(_banner(theme), spots, _cloth(theme))
 
 static func icicles(spots: Array[Transform3D]) -> MultiMeshInstance3D:
-	return _many(LevelKit.create(&"decor/icicles"), spots)
+	return _many(&"decor/icicles", spots)
 
 ## Flamaların yerleri: her odada boş duvarlara birer atlayarak, bir de avluya bakan cepheye.
 ## `size` flamanın kutusudur; modelin başlangıcı duvarın ortasıdır.
@@ -100,18 +104,21 @@ static func eave(at: Transform3D) -> Array[Transform3D]:
 		out.append(spot)
 	return out
 
-## Modelin aynısından çok sayıda.
-static func _many(model: Node3D, spots: Array[Transform3D]) -> MultiMeshInstance3D:
+## Modelin aynısından çok sayıda; `skin` verilmezse kendi boyasıyla.
+static func _many(kind: StringName, spots: Array[Transform3D], skin: Material = null) -> MultiMeshInstance3D:
+	var model := LevelKit.create(kind)
 	var source := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var places: Array[Transform3D] = []
 	for spot in spots:
 		places.append(spot * source.transform)
-	var node := LowPoly.many(source.mesh, places)
-	node.material_override = null
+	var node := LowPoly.many(source.mesh, places, skin)
 	model.free()
 	return node
 
-static func _cloth(theme: CastleTheme, own: BaseMaterial3D) -> ShaderMaterial:
+static func _cloth(theme: CastleTheme) -> ShaderMaterial:
+	var model := LevelKit.create(_banner(theme))
+	var own := (model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D
+	model.free()
 	var m := ShaderMaterial.new()
 	m.shader = preload("../materials/cloth.gdshader")
 	m.set_shader_parameter(&"atlas", own.albedo_texture)

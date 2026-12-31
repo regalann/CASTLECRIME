@@ -22,7 +22,8 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	for model: StringName in spots:
 		var at: Array[Transform3D] = []
 		at.assign(spots[model])
-		add_child(LowPoly.many(build(LevelKit.bounds(model), theme), at))
+		for own in LowPoly.many_by_room(layout, build(LevelKit.bounds(model), theme), at):
+			add_child(own)
 
 ## Masanın kutusuna göre örtü; masanın kendi eksenlerinde.
 static func build(table: AABB, theme: CastleTheme) -> ArrayMesh:

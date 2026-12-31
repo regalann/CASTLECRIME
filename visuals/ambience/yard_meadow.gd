@@ -47,8 +47,8 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		elif snowy:
 			grown.append_array(drifts(layout, yard, random))
 		blooms.append_array(flowers(layout, yard, roads, random))
-	add_child(LowPoly.many(MeadowMesh.drift() if snowy else MeadowMesh.tuft(), grown, _paint, [SNOW]))
-	add_child(LowPoly.many(MeadowMesh.bloom(theme.bloom), blooms, _paint, theme.petals))
+	for patch in LowPoly.many_by_room(layout, MeadowMesh.drift() if snowy else MeadowMesh.tuft(), grown, _paint, [SNOW]) + LowPoly.many_by_room(layout, MeadowMesh.bloom(theme.bloom), blooms, _paint, theme.petals):
+		add_child(patch)
 
 ## Otlar yürüyenin ayağının altında yatar; dev daha genişini yatırır.
 func _process(_delta: float) -> void:

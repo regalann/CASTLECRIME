@@ -33,13 +33,33 @@ float grass_share(vec3 base) {
 	return smoothstep(0.04, 0.14, base.g - max(base.r, base.b));
 }
 
+const float TUFTS = 17.0;       // yosunun bir metresindeki yaprak öbeği
+const mat2 TURNED = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)); // gürültünün kareleri duvara koşut durup göze batmasın
+
+// Yan yana yuvarlak öbekler. x: en yakın öbeğin ortasından uzaklık, y: öbeğin tonu.
+vec2 leaves(vec2 at) {
+	vec2 cell = floor(at);
+	vec2 best = vec2(1.0, 0.5);
+	for (int i = 0; i < 9; i++) {
+		vec2 own = cell + vec2(float(i % 3), float(i / 3)) - 1.0;
+		vec2 odd = vec2(hash(vec3(own, 1.0)), hash(vec3(own.yx, 7.0)));
+		float far = length(at - own - 0.5 - (odd - 0.5) * 0.8);
+		best = far < best.x ? vec2(far, fract(odd.x * 7.0 + odd.y * 3.0)) : best;
+	}
+	return best;
+}
+
 // Yosun ya da kırağı: kenarı tırtıklı, üstü yastık yastık, dibi gölgeli. `share` sıfırın üstündeyken örter; `at` yüzeyde, m.
 vec3 overgrown(vec3 color, vec3 green, float share, vec2 at, float blur) {
-	float leaf = mix(0.5, noise(vec3(at * 24.0, 3.0)), smoothstep(0.024, 0.006, blur));
-	share += (leaf - 0.5) * 0.14;
+	if (share < -0.16) {
+		return color;
+	}
+	float fine = smoothstep(0.024, 0.006, blur);
+	vec2 leaf = fine > 0.0 ? mix(vec2(0.5), leaves(at * TUFTS), fine) : vec2(0.5);
+	share += (0.5 - leaf.x) * 0.16;
 	float soft = 0.010 + blur * 2.0;
 	color *= 1.0 - 0.30 * smoothstep(-0.07, 0.0, share);
-	green *= (0.70 + 0.42 * smoothstep(0.0, 0.14, share)) * (0.78 + 0.44 * leaf);
+	green *= (0.70 + 0.42 * smoothstep(0.0, 0.14, share)) * (0.82 + 0.36 * leaf.y) * (1.22 - 0.44 * leaf.x);
 	return mix(color, green, smoothstep(-soft, soft, share) * 0.88);
 }
 #include "native.gdshaderinc"
@@ -74,9 +94,24 @@ void vertex() {
 		VERTEX.y *= smoothstep(0.0, -0.15, trail_depth((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz));
 	}
 #endif
+#ifndef LAWN
+#ifndef RAFTERS
+	if (laid.x == BOARDS && VERTEX.y > TOP) {
+		vec3 place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float dot_size = -2.0 * (VIEW_MATRIX * vec4(place, 1.0)).z / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+		VERTEX.xz = widened(VERTEX.xz, footprint(normalize(CAMERA_POSITION_WORLD - place), max(dot_size, 0.0)));
+	}
+#endif
+#endif
 	spot = VERTEX;
 	spot_normal = NORMAL;
 	dyed = own;
+#ifdef RAFTERS
+	// Yarığın içi de tahta rengindedir; karartmasını `floor_bed` uzaklığa göre yapar.
+	if (VERTEX.y > 0.012 || (VERTEX.y > -0.001 && abs(NORMAL.z) > 0.5)) {
+		dyed = native(BOARD);
+	}
+#endif
 	origin = MODEL_MATRIX[3].xz;
 #endif
 #ifdef LEAVES
@@ -124,12 +159,19 @@ void fragment() {
 
 	ROUGHNESS = mix(mix(0.92, 0.62, is_wood), 1.0, is_grass);
 #ifdef BEDS
-	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	float dot_size = -2.0 * VERTEX.z / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	Bed bed = floor_bed(color, patches, dot_size / max(dot(VIEW, up), 0.02));
+	vec3 sight = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
+	vec2 groove = vec2(0.0);
+#ifdef RAFTERS
+	vec3 up = (VIEW_MATRIX * vec4(0.0, -1.0, 0.0, 0.0)).xyz;
+#else
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+#endif
+	Bed bed = floor_bed(color, patches, dot_size / max(dot(VIEW, up), 0.02), footprint(sight, dot_size), groove);
 	color = bed.color;
 	ROUGHNESS = bed.rough < 0.0 ? ROUGHNESS : bed.rough;
-	NORMAL = normalize(mix(NORMAL, up, bed.level));
+	vec2 lean = groove * sign(sight.xz);
+	NORMAL = normalize(mix(NORMAL, up, bed.level) + (VIEW_MATRIX * vec4(lean.x, 0.0, lean.y, 0.0)).xyz);
 #endif
 	SPECULAR = 0.35 * (1.0 - is_grass);
 	if (world_position.y < tide.y + REACH) {

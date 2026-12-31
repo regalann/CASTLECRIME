@@ -15,8 +15,11 @@ RISE = 0.0011  # m, damarla kakmanın tahtadan yüksekliği
 class Wood(Piece):
     """Ahşabı odanın kapısı ve kirişleri kadar koyu tutan parça. Yana yatık ayakların altını yere düz keser."""
     stands = True
+    facing = 0.0  # köşeleri Z çevresinde çevirir; `turn` düğümü çevirirdi, tek ağa bakanlar onu görmez
 
     def add(self, shape, color, kind="gilt", lift=0.0, tones=None):
+        if self.facing:
+            shape = placed(shape, rot=(0, 0, self.facing))
         if self.stands:
             shape = ([Vector((v[0], v[1], max(v[2], 0.0))) for v in shape[0]], shape[1])
         return super().add(shape, color, kind, lift - {"wood": 0.17, "wood_dark": 0.08, "wood_light": 0.10}.get(color, 0.0), tones)
@@ -391,8 +394,10 @@ def stool_rustic():
 
 
 def chair_rustic():
-    """Üç tahtadan arkalık; ortadaki kırılmış, iki çivili yamayla tutturulmuş."""
+    """Üç tahtadan arkalık; ortadaki kırılmış, iki çivili yamayla tutturulmuş. Oturanın yüzü -X'e bakar (öteki
+    sandalyelerinki Godot'ta +Z'ye): haritalar onu böyle dizer."""
     p, dice = Wood("chair_rustic", smooth=36), random.Random(9)
+    p.facing = -HALF
     _planked(p, dice, 0.600, 0.600, 0.400, 0.080, 3)
     for sx in (1, -1):
         for sy in (1, -1):

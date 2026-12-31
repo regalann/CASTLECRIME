@@ -2,7 +2,7 @@ class_name PlayerRig
 extends Node3D
 ## Yerel oyuncunun gözü ve elleri: girdiyi okur, birinci şahıs kamerayı taşır, boy verme isteğini gönderir.
 ## Yalnızca bu makinedeki oyuncunun gövdesine çocuk olarak eklenir (player_rig.tscn).
-## Gövdeye yazdıkları: move_input, wants_run, wants_crouch, wants_jump, holds_jump, rotation.y.
+## Gövdeye yazdıkları: move_input, wants_run, wants_crouch, wants_sneak, wants_jump, holds_jump, rotation.y.
 ## Gövdeden okudukları: peer_id, height, body_height, velocity, is_on_floor(), eye_height().
 
 const GLIDE_TIME := 0.5     # sn, saklanma yerine girerken ve çıkarken kameranın yolu
@@ -47,6 +47,7 @@ var _bob_weight := 0.0
 var _jump_left := 0.0
 var _crouch_on := false
 var _run_on := false
+var _sneak_on := false
 var _target := 0        # bakılan, boy verilebilecek arkadaş
 var _wants_give := false  # tuşa basıldı, henüz kimseye bağlanmadı
 var _giving_to := 0
@@ -238,9 +239,13 @@ func _physics_process(delta: float) -> void:
 	var runs := Input.is_action_just_pressed(Controls.RUN) and _body.movement_enabled
 	# Çömelik kalan, zıplama ve koşma tuşuyla doğrulur; yoksa o tuşlar ona hiçbir şey yapmazdı.
 	_crouch_on = Controls.crouch_toggles and not (jumps or runs) and _crouch_on != Input.is_action_just_pressed(Controls.CROUCH)
-	_run_on = Controls.run_toggles and not _crouch_on and _body.move_input != Vector2.ZERO and _run_on != runs
+	# Sessiz yürüme ile koşmadan son basılan geçerlidir; ikisi de basılı tutuluyorsa sessiz yürünür.
+	var sneaks := Input.is_action_just_pressed(Controls.SNEAK)
+	_sneak_on = Controls.sneak_toggles and not runs and _sneak_on != sneaks
+	_run_on = Controls.run_toggles and not (_crouch_on or sneaks) and _body.move_input != Vector2.ZERO and _run_on != runs
 	_body.wants_run = _run_on if Controls.run_toggles else Input.is_action_pressed(Controls.RUN)
 	_body.wants_crouch = _crouch_on if Controls.crouch_toggles else Input.is_action_pressed(Controls.CROUCH)
+	_body.wants_sneak = _sneak_on if Controls.sneak_toggles else Input.is_action_pressed(Controls.SNEAK)
 	# Yere değmeden ya da doğrulmadan az önce basılan zıplama da sayılır; bir basış bir kez zıplatır.
 	if jumps:
 		_jump_left = Tuning.JUMP_FROM_CROUCH if _body.is_bent() else Tuning.JUMP_BUFFER
@@ -271,6 +276,7 @@ func _release_all() -> void:
 	_run_on = false
 	_body.move_input = Vector2.ZERO
 	_body.wants_run = false
+	_body.wants_sneak = false
 	_body.wants_jump = false
 	_set_target(0)
 

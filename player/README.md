@@ -9,7 +9,7 @@ Başlangıç noktası ayakların altıdır. Her gövde `players` grubundadır. `
 
 | Kim | Ne yapar |
 |---|---|
-| gameplay | Her fizik karesinde `move_input` (y geri), `wants_run`, `wants_crouch`, `wants_jump`, `holds_jump` (zıplama tuşu hâlâ basılı mı) ve `rotation.y` yazar. Kamera için `eye_height()`, erişim için `reach()` okur. |
+| gameplay | Her fizik karesinde `move_input` (y geri), `wants_run`, `wants_crouch`, `wants_sneak` (ayakta sessiz yürüyüş), `wants_jump`, `holds_jump` (zıplama tuşu hâlâ basılı mı) ve `rotation.y` yazar. Kamera için `eye_height()`, erişim için `reach()` okur. |
 | ağ | `peer_id` ve düğümün yetkisini verir. Konum, `rotation.y` ve `gait` eşitlenir; başka alan gerekmez. Boy `EventBus.height_changed` ile gelir. Host hızı `MovementRules.top_speed` ile denetler. İstemcide `push_requested` sinyalini host'a iletir, host eşyaya `apply_impulse` uygular. |
 | etkileşim | Saklanınca `movement_enabled = false`, büyük eşyada `carried_mass` (kg), doğma ve zindan için `teleport()`. Host, başka oyuncunun yerde olup olmadığını `is_grounded()` ile sorar; `is_on_floor()` uzaktaki kopyada hep false döner. |
 | animasyon, ses | `stepped(gait, loudness)`, `step_loudness(gait)`, `gait`, `body_height`, `velocity`, `is_grounded()`; hepsi uzaktaki kopyada da doğrudur. |

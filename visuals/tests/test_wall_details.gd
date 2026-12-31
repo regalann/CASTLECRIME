@@ -138,7 +138,10 @@ func test_cold_castle_has_no_ivy() -> void:
 		var walls := YardWalls.new()
 		add_child(walls)
 		walls.setup(_castle(day).layout, CastleThemes.for_day(day))
-		equal("%d. şatoda sarmaşık parçaları" % day, walls.get_child_count() > 2, day != 7)
+		var kinds: Dictionary[Mesh, bool] = {}
+		for part: MultiMeshInstance3D in walls.get_children():
+			kinds[part.multimesh.mesh] = true
+		equal("%d. şatoda sarmaşık parçaları" % day, kinds.size() > 2, day != 7)
 
 func test_details_stay_light() -> void:
 	for day in range(1, Castles.count() + 1):

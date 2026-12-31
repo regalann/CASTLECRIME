@@ -2,7 +2,8 @@ class_name MovementRules
 extends RefCounted
 ## Hareketin saf hesapları. Durum tutmaz; host, istemcinin hızını da bununla denetler.
 
-enum Gait { CROUCH, WALK, RUN, SWIM }
+## SNEAK: ayakta sessiz yürüyüş; çömelen kadar yavaş ve sessizdir, ama boyu kısalmaz.
+enum Gait { CROUCH, WALK, RUN, SWIM, SNEAK }
 
 ## Boya göre değer; dizinin anlamı HeightRules.curve'dedir.
 static func by_height(height: float, v: Array) -> float:
@@ -12,7 +13,7 @@ static func carry_mult(carried_mass: float) -> float:
 	return maxf(1.0 - carried_mass * BodyTuning.CARRY_SLOW_PER_KG, BodyTuning.CARRY_MULT_MIN)
 
 static func top_speed(gait: Gait, height: float, carried_mass := 0.0) -> float:
-	var base: float = [Tuning.SPEED_CROUCH, Tuning.SPEED_WALK, Tuning.SPEED_RUN, BodyTuning.SPEED_SWIM][gait]
+	var base: float = [Tuning.SPEED_CROUCH, Tuning.SPEED_WALK, Tuning.SPEED_RUN, BodyTuning.SPEED_SWIM, Tuning.SPEED_CROUCH][gait]
 	return base * HeightRules.speed_mult(height) * carry_mult(carried_mass)
 
 ## Suda yürürken hızın kaçta kaçı kalır. submerged: gövdenin su altındaki oranı.
@@ -31,13 +32,13 @@ static func landing_mult(height: float, drop: float) -> float:
 	return minf(sqrt(maxf(drop, 0.0) / jump_height(height)), BodyTuning.LAND_MULT_MAX)
 
 static func stride(gait: Gait) -> float:
-	return [BodyTuning.STRIDE_CROUCH, BodyTuning.STRIDE_WALK, BodyTuning.STRIDE_RUN, BodyTuning.STRIDE_SWIM][gait]
+	return [BodyTuning.STRIDE_CROUCH, BodyTuning.STRIDE_WALK, BodyTuning.STRIDE_RUN, BodyTuning.STRIDE_SWIM, BodyTuning.STRIDE_CROUCH][gait]
 
 static func step_loudness(gait: Gait, height: float) -> float:
-	var base: float = [Tuning.STEP_CROUCH, Tuning.STEP_WALK, Tuning.STEP_RUN, BodyTuning.STEP_SWIM][gait]
+	var base: float = [Tuning.STEP_CROUCH, Tuning.STEP_WALK, Tuning.STEP_RUN, BodyTuning.STEP_SWIM, Tuning.STEP_CROUCH][gait]
 	return base * HeightRules.step_noise_mult(height)
 
-## Cepteki ganimet bu yürüyüşte şıngırdar mı? Çömelen çantasını tutar, yüzeninki suyun içindedir.
+## Cepteki ganimet bu yürüyüşte şıngırdar mı? Çömelen ve sessiz yürüyen çantasını tutar, yüzeninki suyun içindedir.
 static func jingles(gait: Gait) -> bool:
 	return gait == Gait.WALK or gait == Gait.RUN
 

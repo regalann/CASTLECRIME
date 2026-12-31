@@ -382,6 +382,9 @@ msgstr "Çömelme"
 msgid "SET_RUN"
 msgstr "Koşma"
 
+msgid "SET_SNEAK"
+msgstr "Sessiz yürüme"
+
 msgid "SET_HOLD"
 msgstr "Basılı tut"
 
@@ -426,6 +429,9 @@ msgstr "Koş"
 
 msgid "ACT_CROUCH"
 msgstr "Çömel"
+
+msgid "ACT_SNEAK"
+msgstr "Sessiz yürü"
 
 msgid "ACT_JUMP"
 msgstr "Zıpla"

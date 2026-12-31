@@ -3,7 +3,7 @@ extends Node
 ## Oyuncuların ayak sesi. Şiddet hareketin kendisinden gelir (PlayerBody), kalınlık boydan:
 ## uzunun adımı yüksek, kalın ve gümbür gümbür, kısanınki ince ve hafiftir. Devinki yeri titretir.
 ## Hareketli modeli olan oyuncunun sesi, ayağı yere değdiği anda çıkar: kısa sık sık tıpırdar, uzun ağır ağır basar.
-## Yürüyen, koşan ve çömelerek süzülen ayağın kaydı ayrıdır.
+## Yürüyen, koşan ve sessizce (çömelerek ya da ayakta) süzülen ayağın kaydı ayrıdır.
 
 const OWN_FEET := 2.0                 # m, kendi ayağının kulağa en çok uzaklığı; dev de kendi adımını duyar
 const OWN_NEAR := 1.0                 # m, kamera ayağın bu kadar yakınında (yatayda) ise adım dinleyenindir
@@ -15,7 +15,7 @@ const SURFACES: Dictionary[String, StringName] = {
 }
 ## Yürüyüşün kayıt adına eklenen sonu; yürüme eksizdir.
 const GAITS: Dictionary[MovementRules.Gait, String] = {
-	MovementRules.Gait.CROUCH: "_sneak", MovementRules.Gait.RUN: "_run",
+	MovementRules.Gait.CROUCH: "_sneak", MovementRules.Gait.SNEAK: "_sneak", MovementRules.Gait.RUN: "_run",
 }
 const HARD: Array[StringName] = [&"step/stone", &"step/wood"]   # keçe taban bunlarda halıya basar gibi duyulur
 

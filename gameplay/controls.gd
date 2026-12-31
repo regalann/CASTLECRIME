@@ -14,6 +14,7 @@ const LOOK_DOWN := &"look_down"
 const JUMP := &"jump"
 const RUN := &"run"
 const CROUCH := &"crouch"
+const SNEAK := &"sneak"
 const GIVE_HEIGHT := &"give_height"
 const INTERACT := &"interact"
 const USE_ITEM := &"use_item"
@@ -40,6 +41,7 @@ static var invert_y := false
 static var fov := Tuning.CAMERA_FOV
 static var crouch_toggles := false
 static var run_toggles := false
+static var sneak_toggles := false
 static var head_bob_scale := 1.0      # 0: baş sallanması kapalı
 
 ## Var olan eylemlere dokunmaz; birden çok kez çağrılabilir.
@@ -55,6 +57,7 @@ static func ensure_actions() -> void:
 	_add(JUMP, [_key(KEY_SPACE), _pad(JOY_BUTTON_A)])
 	_add(RUN, [_key(KEY_SHIFT), _pad(JOY_BUTTON_LEFT_STICK)])
 	_add(CROUCH, [_key(KEY_CTRL), _pad(JOY_BUTTON_B)])
+	_add(SNEAK, [_key(KEY_C), _pad(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add(GIVE_HEIGHT, [_mouse(MOUSE_BUTTON_RIGHT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
 	_add(INTERACT, [_key(KEY_E), _pad(JOY_BUTTON_X)])
 	_add(USE_ITEM, [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])

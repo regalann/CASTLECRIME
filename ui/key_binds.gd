@@ -5,7 +5,7 @@ extends RefCounted
 ## Ayar ekranındaki sıra. InputMap'te olmayan eylem listelenmez.
 const ACTIONS: Array[StringName] = [
 	Controls.MOVE_FORWARD, Controls.MOVE_BACK, Controls.MOVE_LEFT, Controls.MOVE_RIGHT,
-	Controls.RUN, Controls.CROUCH, Controls.JUMP, Controls.GIVE_HEIGHT,
+	Controls.RUN, Controls.CROUCH, Controls.SNEAK, Controls.JUMP, Controls.GIVE_HEIGHT,
 	Controls.INTERACT, Controls.USE_ITEM, Controls.DROP_ITEM,
 	Controls.SLOT_1, Controls.SLOT_2, Controls.SLOT_3, Controls.SLOT_4, Controls.SLOT_5,
 	Controls.PUSH_TO_TALK, &"hum", &"emote",
