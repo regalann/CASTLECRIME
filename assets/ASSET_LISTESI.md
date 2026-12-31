@@ -1,6 +1,6 @@
 # Asset listesi
 
-383 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+413 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -372,6 +372,20 @@
 | `gear_small` | Küçük dişli | 0,92 x 0,91 x 0,26 | 578 |  |  |
 | `gold_pile_large` | Altın yığını, büyük | 4,00 x 1,37 x 4,00 | 12940 | 1 |  |
 | `gold_pile_small` | Altın yığını, küçük | 1,59 x 0,50 x 1,53 | 4040 | 1 |  |
+| `hang_cage` |  | 0,38 x 0,99 x 0,39 | 2804 |  |  |
+| `hang_cheese` |  | 0,25 x 0,94 x 0,85 | 2690 |  |  |
+| `hang_clock_weight` |  | 0,21 x 0,98 x 0,20 | 2624 |  |  |
+| `hang_crystal` |  | 0,47 x 0,63 x 0,51 | 674 |  |  |
+| `hang_fish` |  | 0,21 x 0,97 x 0,22 | 1838 |  |  |
+| `hang_floats` |  | 0,24 x 0,98 x 0,88 | 3288 |  |  |
+| `hang_garlic` |  | 0,21 x 0,91 x 0,20 | 2648 |  |  |
+| `hang_herbs` |  | 0,31 x 0,80 x 0,28 | 2986 |  |  |
+| `hang_icicles` |  | 0,11 x 0,73 x 1,11 | 2236 |  |  |
+| `hang_planter` |  | 0,47 x 0,80 x 0,47 | 3314 |  |  |
+| `hang_rags` |  | 0,18 x 0,98 x 0,95 | 1448 |  |  |
+| `hang_sandbag` |  | 0,30 x 0,95 x 0,30 | 1282 |  |  |
+| `hang_stars` |  | 0,10 x 0,97 x 0,81 | 2460 |  |  |
+| `hang_wheat` |  | 0,42 x 0,87 x 0,45 | 2286 |  |  |
 | `hay_bale` | Saman balyası | 1,10 x 0,57 x 0,74 | 7084 | 1 |  |
 | `height_ruler` | Zürafalı boy cetveli | 0,47 x 3,01 x 0,29 | 2856 | 1 |  |
 | `icicles` | Buz sarkıtları, 2 m | 2,00 x 0,93 x 0,25 | 1832 |  |  |
@@ -380,6 +394,22 @@
 | `mirror_gilded` | Altın yaldızlı boy aynası | 1,51 x 2,76 x 0,33 | 10320 |  | `mirror_glass` |
 | `mirror_ice` | Buz kristalli boy aynası (7.) | 1,55 x 2,95 x 0,34 | 7596 |  | `mirror_glass` |
 | `music_stand` | Nota sehpası | 0,52 x 1,39 x 0,44 | 2606 | 2 |  |
+| `peg_antlers` |  | 0,83 x 0,96 x 0,35 | 2608 |  |  |
+| `peg_big_fish` |  | 1,12 x 0,52 x 0,27 | 1814 |  |  |
+| `peg_bunting` |  | 2,26 x 0,58 x 0,15 | 1730 |  |  |
+| `peg_busbies` |  | 1,28 x 0,46 x 0,33 | 4110 |  |  |
+| `peg_cheeses` |  | 1,24 x 0,81 x 0,34 | 3568 |  |  |
+| `peg_crystals` |  | 1,22 x 1,26 x 0,49 | 1266 |  |  |
+| `peg_cups` |  | 1,24 x 0,48 x 0,31 | 4742 |  |  |
+| `peg_hats` |  | 1,28 x 0,85 x 0,30 | 3824 |  |  |
+| `peg_herbs` |  | 1,31 x 0,64 x 0,24 | 5678 |  |  |
+| `peg_ladles` |  | 1,28 x 0,66 x 0,26 | 2744 |  |  |
+| `peg_map` |  | 1,55 x 0,99 x 0,12 | 2302 |  |  |
+| `peg_mirror` |  | 1,08 x 1,15 x 0,32 | 3150 |  |  |
+| `peg_sheets` |  | 1,40 x 0,88 x 0,13 | 2028 |  |  |
+| `peg_tools` |  | 1,30 x 0,68 x 0,21 | 3264 |  |  |
+| `peg_whisks` |  | 1,29 x 0,61 x 0,30 | 3976 |  |  |
+| `peg_wigs` |  | 1,32 x 0,91 x 0,34 | 5200 |  |  |
 | `pendulum_great` | Büyük sarkaç | 1,03 x 3,47 x 0,40 | 2576 |  |  |
 | `rocking_horse` | Sallanan at | 0,51 x 1,50 x 1,60 | 6486 | 2 |  |
 | `rowboat` | Kayık | 1,30 x 0,78 x 3,02 | 3332 | 1 |  |
