@@ -84,9 +84,9 @@ func admit(id: int) -> void:
 		peer.throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0)
 	_watch.unlock()
 
-## Oyunu donmuş ama çökmemiş: donmuş hâliyle az önce haber verdi.
-func is_frozen(id: int) -> bool:
-	return _signs.has(id) and Time.get_ticks_msec() - _signs[id] < NetConfig.SILENCE_LIMIT * 1000.0
+## Oyunu donmuş ama çökmemiş: donmuş hâliyle son `within` saniyede haber verdi.
+func is_frozen(id: int, within: float) -> bool:
+	return _signs.has(id) and Time.get_ticks_msec() - _signs[id] < within * 1000.0
 
 ## Gecikme (ms) ve kayıp (0-1); bağlı değilse boş.
 func quality(id: int) -> Array:

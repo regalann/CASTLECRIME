@@ -22,6 +22,7 @@ const FROZEN_LIMIT := 180.0
 # kabul haberinden sonra iki katına çıkar: yoksa donan bilgisayarda her deneme yarıda kesilir ve kimse giremez.
 const JOIN_RETRY := 3.0
 const GHOST_AFTER := 2.0             # sn, bu kadar susanın yerine kendisi geri gelebilir
+const SIGN_LATE := 3.0               # sn, donan oyun saniyede bir haber verir; bu kadar gecikirse o da susmuş sayılır
 const SILENCE_LIMIT := 10.0          # sn, hareket paketi bu kadar kesilen düşer
 # ENet'in kendi sınırı, ms. Kopanı yukarıdakiler düşürür, bu yalnızca onların arkasında durur. En uzununun iki katından
 # kısaltma: ENet cevapsız her denemede beklemeyi ikiye katlar ve sınıra yeniden denemeden ÖNCE bakar. 60 saniyelik

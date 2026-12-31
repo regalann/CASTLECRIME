@@ -24,9 +24,9 @@ func create_client(address: String) -> MultiplayerPeer:
 	return peer if peer.create_client(host_id, 0) == OK else null
 
 ## Steam bağlantıya kendi iş parçacığından bakar, oyun donunca da cevap verir. Çökeni ve ağı gideni 10 saniyede kendisi
-## düşürür; hâlâ bağlı görünen, donmuştur.
-func is_frozen(_peer: MultiplayerPeer, _peer_id: int) -> bool:
-	return true
+## düşürür; hâlâ bağlı görünen, donmuştur. Daha kısasını bilemeyiz.
+func is_frozen(_peer: MultiplayerPeer, _peer_id: int, within: float) -> bool:
+	return within >= NetConfig.SILENCE_LIMIT
 
 func close() -> void:
 	_link.leave_lobby()

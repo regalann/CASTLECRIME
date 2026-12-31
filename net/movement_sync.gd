@@ -78,13 +78,17 @@ func _hear(peer_id: int) -> void:
 ## Kopmuş sayılır mı? Donduğu bilinen beklenir. Şatoya yeni gelmişken susan da, onu ilk kez çizerken donmuş olabilir.
 func is_lost(peer_id: int) -> bool:
 	var silence := silent_for(peer_id)
-	if silence < NetConfig.FROZEN_LIMIT and Net.is_frozen(peer_id):
+	if silence < NetConfig.FROZEN_LIMIT and Net.is_frozen(peer_id, NetConfig.SILENCE_LIMIT):
 		return false
 	var new_here: bool = _castle_ages.get(peer_id, 0.0) - silence < NetConfig.FIRST_RUN_LIMIT
 	return silence > (NetConfig.FIRST_RUN_LIMIT if new_here else NetConfig.SILENCE_LIMIT)
 
 ## Aynı kişi geri gelince: eski hâli kopmuş mu? Daha hiç haber vermeyenin oyunu yükleniyor olabilir, o daha çok beklenir.
+## Donmuşsa kopmamıştır, gelen aynı bilgisayarda açılan ikinci oyundur. Donan oyununu kapatıp açan yine eski yerini alır:
+## yeniden açılana dek SIGN_LATE çoktan dolar.
 func is_ghost(peer_id: int) -> bool:
+	if Net.is_frozen(peer_id, NetConfig.SIGN_LATE):
+		return false
 	return silent_for(peer_id) > (NetConfig.GHOST_AFTER if has_heard(peer_id) else NetConfig.SILENCE_LIMIT)
 
 ## Yalnızca host: oyuncuyu bir yere koyar. Hız denetimine takılmaz.
