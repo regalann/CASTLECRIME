@@ -18,26 +18,27 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		return
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("cobweb.gdshader")
-	_scatter(_web(), webs, paint, random)
+	_scatter(layout, _web(), webs, paint, random)
 	var perches: Array = range(0, webs.size(), SPIDERS).map(func(i: int) -> Transform3D:
 		var web: Transform3D = webs[i]
 		return Transform3D(Basis.IDENTITY, web * Vector3(0.34, -0.05, 0.34)))
 	_spiders = ShaderMaterial.new()
 	_spiders.shader = preload("spider.gdshader")
-	_scatter(_spider(), perches, _spiders, random)
+	_scatter(layout, _spider(), perches, _spiders, random)
 
 func _process(_delta: float) -> void:
 	if _spiders:
 		_spiders.set_shader_parameter(&"feet", YardMeadow.feet(get_tree()))
 
-func _scatter(mesh: Mesh, spots: Array, paint: Material, random: RandomNumberGenerator) -> void:
-	var node := FlyerMesh.swarm(self, mesh, spots.size())
-	for i in spots.size():
-		node.multimesh.set_instance_transform(i, spots[i])
-		node.multimesh.set_instance_custom_data(i, Color(random.randf(), random.randf(), random.randf(), 0.0))
-		node.multimesh.set_instance_color(i, Color.WHITE)
-	node.extra_cull_margin = 1.5     # sarkan örümcek kendi mesh'inin dışına çıkar
-	node.material_override = paint
+func _scatter(layout: LevelLayout, mesh: Mesh, places: Array, paint: Material, random: RandomNumberGenerator) -> void:
+	for spots: Array[Transform3D] in LowPoly.by_room(layout, places):
+		var node := FlyerMesh.swarm(self, mesh, spots.size())
+		for i in spots.size():
+			node.multimesh.set_instance_transform(i, spots[i])
+			node.multimesh.set_instance_custom_data(i, Color(random.randf(), random.randf(), random.randf(), 0.0))
+			node.multimesh.set_instance_color(i, Color.WHITE)
+		node.extra_cull_margin = 1.5     # sarkan örümcek kendi mesh'inin dışına çıkar
+		node.material_override = paint
 
 ## İki duvarın tavanda buluştuğu iç köşeler. Dönüşüm (1,0,0) ve (0,0,1)'i duvarlara, (0,-1,0)'ı köşenin aşağısına götürür.
 static func corners(layout: LevelLayout) -> Array[Transform3D]:

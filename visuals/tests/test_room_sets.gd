@@ -172,7 +172,7 @@ func test_room_sets_stay_light() -> void:
 				check("%d. şatoda bir odanın ipi %d ayrı çizim" % [day, own.size()], own.size() <= RoomLineMesh.THINGS[RoomSets.Line.GARMENTS].size() + 2)
 				calls += 1
 			part.free()
-		check("%d. şatoda oda süsleri %d ayrı çizim" % [day, calls], calls <= layout.rooms.size() * 2)
+		check("%d. şatoda oda süsleri %d ayrı çizim" % [day, calls], calls <= layout.rooms.size() * 3)
 
 func test_pieces_are_split_by_room() -> void:
 	for day: int in _days():
@@ -184,6 +184,10 @@ func test_pieces_are_split_by_room() -> void:
 		for own: Array[Transform3D] in LowPoly.by_room(layout, spots):
 			var rooms := own.map(func(spot: Transform3D) -> StringName: return layout.room_at(spot.origin + Vector3.UP * 0.3))
 			check("%d. şatoda iki odanın döküntüsü birlikte çiziliyor: %s" % [day, rooms], rooms.count(rooms[0]) == rooms.size())
+			var reach := AABB(own[0].origin, Vector3.ZERO)
+			for spot in own:
+				reach = reach.expand(spot.origin)
+			check("%d. şatoda birlikte çizilen döküntü %.1f m'ye yayılmış" % [day, reach.get_longest_axis_size()], reach.get_longest_axis_size() <= LowPoly.PATCH)
 			count += own.size()
 		equal("%d. şatoda döküntü kayboldu" % day, count, spots.size())
 

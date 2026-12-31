@@ -4,6 +4,7 @@ extends RefCounted
 
 const ROPE := Color("8d7450")
 const IRON := Color("4b4d58")
+const PATCH := 16.0           # m, büyük salonda birlikte çizilen parçanın boyu
 
 ## Bundan sonra çizilenin yeri ve duruşu.
 var place := Transform3D.IDENTITY
@@ -70,15 +71,38 @@ static func many(mesh: Mesh, spots: Array[Transform3D], skin: Material = paint()
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
 
-## Yerleri odalarına ayırır: her oda ayrı çizilsin, bakılmayan odanınki çizilmesin.
+## `many` gibi, ama her odanınki ayrı çizilir.
+static func many_by_room(layout: LevelLayout, mesh: Mesh, spots: Array[Transform3D], skin: Material = paint(), colors: Array[Color] = [], shadows := false) -> Array[MultiMeshInstance3D]:
+	var out: Array[MultiMeshInstance3D] = []
+	for part in _parts(layout, spots):
+		var at: Array[Transform3D] = []
+		var own: Array[Color] = []
+		for i in part:
+			at.append(spots[i])
+			if colors:
+				own.append(colors[i % colors.size()])
+		out.append(many(mesh, at, skin, own, shadows))
+	return out
+
+## Yerleri odalarına, büyük salonu da parçalara ayırır.
 static func by_room(layout: LevelLayout, spots: Array) -> Array:
-	var out: Dictionary[StringName, Array] = {}
-	for spot: Transform3D in spots:
-		var room := layout.room_at(spot.origin + Vector3.UP * 0.3)
-		if not out.has(room):
-			out[room] = [] as Array[Transform3D]
-		out[room].append(spot)
-	return out.values()
+	return _parts(layout, spots).map(func(part: PackedInt32Array) -> Array[Transform3D]:
+		var at: Array[Transform3D] = []
+		for i in part:
+			at.append(spots[i])
+		return at)
+
+## Birlikte çizileceklerin sıraları. Bakılmayan odanınki çizilmesin, uzaktaki hafiflesin; eski kartlarda da hepsi yanındaki
+## meşaleden ışık alsın: orada birlikte çizilenlere en çok on altı lamba vurur.
+static func _parts(layout: LevelLayout, spots: Array) -> Array[PackedInt32Array]:
+	var parts: Dictionary[Array, PackedInt32Array] = {}
+	for i in spots.size():
+		var at: Vector3 = spots[i].origin
+		var key := [layout.room_at(at + Vector3.UP * 0.3), floori(at.x / PATCH), floori(at.z / PATCH)]
+		if not parts.has(key):
+			parts[key] = PackedInt32Array()
+		parts[key].append(i)
+	return parts.values()
 
 func triangle(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 	var p := place * a

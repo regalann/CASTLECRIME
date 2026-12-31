@@ -1,5 +1,5 @@
 class_name StairBacks
-extends MultiMeshInstance3D
+extends Node3D
 ## Merdivenin arkası modelde dümdüz bir levhadır; üstüne şatonun duvarı giydirilir, altına giren merdiveni değil
 ## duvarı görür. Arkası zaten duvara dayanan merdivene konmaz.
 
@@ -13,14 +13,8 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var wall := LevelKit.create(&"structure/wall")
 	var model: Mesh = (wall.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	wall.free()
-	var backs := places(layout)
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = model
-	multimesh.instance_count = backs.size()
-	for i in backs.size():
-		multimesh.set_instance_transform(i, backs[i])
-	material_override = CastlePaint.material(theme, (model.surface_get_material(0) as BaseMaterial3D).albedo_texture)
+	for backs in LowPoly.many_by_room(layout, model, places(layout), CastlePaint.material(theme, (model.surface_get_material(0) as BaseMaterial3D).albedo_texture), [], true):
+		add_child(backs)
 
 static func places(layout: LevelLayout) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []

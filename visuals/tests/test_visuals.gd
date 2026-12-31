@@ -465,6 +465,9 @@ func test_tall_rooms_are_lit_up_high() -> void:
 		var layout := castle.layout
 		var spots := CastleAtmosphere.fill_spots(layout, [])
 		placed += spots.size()
+		# Eski kartların çizicisi fazlasını saymaz; hangisini saymadığı belli olmaz, yanındaki meşale sönük kalırdı.
+		var lit := spots.size() + layout.points.filter(func(p: LevelLayout.Point) -> bool: return p.kind == LevelMarker.Kind.LIGHT).size()
+		check("%d. şatoda %d ışık var, eski kart bu kadarını saymaz" % [day, lit], lit + 20 <= int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_lights")))
 		for spot in spots:
 			var id := layout.room_at(spot)
 			check("%d. şatoda dolgu ışığı %s şatonun dışında" % [day, spot], not id.is_empty())

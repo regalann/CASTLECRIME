@@ -27,16 +27,18 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 			var spots: Array[Transform3D] = []
 			for i in range(kind, patches.size(), KINDS):
 				spots.append(patches[i])
-			if spots:
-				add_child(LowPoly.many(ivy(theme, SEED + kind), spots))
+			for patch in LowPoly.many_by_room(layout, ivy(theme, SEED + kind), spots):
+				add_child(patch)
 	var boxes := box_spots(layout)
-	add_child(LowPoly.many(_box(theme), boxes))
+	for row in LowPoly.many_by_room(layout, _box(theme), boxes):
+		add_child(row)
 	var blooms: Array[Transform3D] = []
 	for at in boxes:
 		for i in BLOOMS:
 			var x := ((i + 0.5) / BLOOMS - 0.5) * (BOX.x - 0.16) + random.randf_range(-0.05, 0.05)
 			blooms.append(at * Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(0.62, 0.95)), Vector3(x, -0.02, random.randf_range(-0.05, 0.05))))
-	add_child(LowPoly.many(MeadowMesh.bloom(theme.bloom), blooms, YardMeadow.paint(theme), theme.petals))
+	for row in LowPoly.many_by_room(layout, MeadowMesh.bloom(theme.bloom), blooms, YardMeadow.paint(theme), theme.petals):
+		add_child(row)
 
 # ---- Plan ---------------------------------------------------------------------------
 
