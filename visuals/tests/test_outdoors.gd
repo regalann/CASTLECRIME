@@ -114,6 +114,62 @@ func test_growth_leaves_the_way_clear() -> void:
 				equal("%d. şatoda ot avlunun dışında: %s" % [day, at], layout.room_at(at), yard.id)
 				check("%d. şatoda ot yükleme yerinde: %s" % [day, at], not layout.extraction.has_point(at + Vector3.UP))
 
+## Haritada her patikanın ortası toprak, kapısının uzağı çimdir; kamyonete giden yol kesilmez.
+func test_trails_are_drawn_where_the_paths_go() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var trails := TrailMap.of(layout)
+		check("%d. şatonun haritası iki kez çizildi" % day, trails == TrailMap.of(layout))
+		var broken := ""
+		var clear := 0
+		for yard in YardMeadow.yards(layout):
+			if yard.floor_model != LevelLayout.GRASS:
+				continue
+			var roads := YardMeadow.paths(layout, yard)
+			for road in roads:
+				for point in road:
+					if trails.depth(Vector2(point.x, point.z)) < point.y / 2.0 - 0.3:
+						broken = "%s %s" % [yard.id, point]
+			for cell in yard.cells:
+				var at := (Vector2(cell) + Vector2.ONE * 0.5) * LevelLayout.CELL
+				var far := roads.all(func(road: PackedVector3Array) -> bool:
+					return Array(road).all(func(p: Vector3) -> bool: return Vector2(p.x, p.z).distance_to(at) > 2.0))
+				if far:
+					clear += 1
+					near("%d. şatoda patikadan uzakta toprak: %s" % [day, at], trails.depth(at), -TrailMap.REACH, 0.01)
+		check("%d. şatoda patika kesik: %s" % [day, broken], broken == "")
+		check("%d. şatoda çim kalmamış" % day, clear > 3 or day == 7)
+
+## Kısa çim her çimenli karede biter, uzakta ve düşük kalitede çizilmez, gölge düşürmez.
+func test_turf_covers_every_lawn() -> void:
+	for day in [1, 7, 9]:
+		var layout := _layout(day)
+		var lawns := 0
+		for room in layout.rooms:
+			if room.floor_model == LevelLayout.GRASS:
+				lawns += room.cells.filter(func(c: Vector2i) -> bool: return layout.has_floor(room.level, c.x, c.y)).size()
+		var turf := Turf.new()
+		add_child(turf)
+		turf.setup(layout, CastleThemes.for_day(day))
+		equal("%d. şatoda çimsiz kare var" % day, turf.get_child_count(), lawns)
+		turf._process(0.0)
+		for patch: MultiMeshInstance3D in turf.get_children():
+			check("çim uzaktan da çiziliyor", patch.visibility_range_end > 0.0 and patch.visibility_range_end < 25.0)
+			equal("çim gölge düşürüyor", patch.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		turf.queue_free()
+	equal("düşük kalitede çim var", Turf.REACH[CastleAtmosphere.Quality.LOW], 0.0)
+
+## Yolun şeridi yukarı bakar, noktaların üstünden geçer.
+func test_road_strip_faces_up() -> void:
+	var points := PackedVector3Array([Vector3(0, 4, 0), Vector3(1, 4, 5), Vector3(4, 4, 9)])
+	var faces := MeadowMesh.road(points).get_faces()
+	equal("yolun üçgenleri", faces.size() / 3, 4)
+	for i in range(0, faces.size(), 3):
+		# Godot'da ön yüz saat yönündedir.
+		check("yol aşağı bakıyor", (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i]).y > 0.0)
+	var box := MeadowMesh.road(points).get_aabb()
+	near("yolun eni", box.position.x, -2.0, 0.5)
+
 func test_every_castle_has_its_own_bloom() -> void:
 	for kind: CastleTheme.Bloom in CastleTheme.Bloom.values():
 		var mesh := MeadowMesh.bloom(kind)

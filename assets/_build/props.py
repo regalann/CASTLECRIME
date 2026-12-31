@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 import glb_tools as glb
-from shapes import Part, ball, bmesh, box, cylinder, lathe, tube
+from shapes import Part, ball, bmesh, box, cylinder, lathe
 
 ASSETS = Path(__file__).resolve().parent.parent
 
@@ -120,24 +120,6 @@ def stairs(name, steps):
     return [p]
 
 
-def stairs_rail(name, steps):
-    """Merdivenin yan kenarına konan korkuluk; başlangıç noktası merdiveninkiyle aynı düzendedir."""
-    p = Part(name)
-    depth = steps * 0.30
-
-    def at(i):
-        return -depth / 2 + (i + 0.5) * 0.30, (i + 1) * 0.20
-
-    for i in range(0, steps, 3):
-        y, z = at(i)
-        p.add(box((0.14, 0.14, 0.95), (0, y, z + 0.47), 0.02), "stone_dark")
-    y0, z0 = at(0)
-    y1, z1 = at(steps - 1)
-    for up, r in ((0.95, 0.09), (0.45, 0.05)):
-        p.add(tube([(0, y0 - 0.1, z0 + up - 0.067), (0, y1 + 0.1, z1 + up + 0.067)], r, 4), "stone")
-    return [p]
-
-
 def dungeon_cell_door():
     """KayKit'in 4 m'lik duvar aralığına uyar. Kapı boşluğu 1,40 x 3,05 m."""
     p = Part("dungeon_cell_door")
@@ -175,7 +157,5 @@ CATALOG = {
         "ceiling_wood_large": ceiling_wood_large, "floor_grass_large": floor_grass_large,
         "stairs_2m": lambda: stairs("stairs_2m", 10),
         "stairs_4m": lambda: stairs("stairs_4m", 20),
-        "stairs_rail_2m": lambda: stairs_rail("stairs_rail_2m", 10),
-        "stairs_rail_4m": lambda: stairs_rail("stairs_rail_4m", 20),
     },
 }

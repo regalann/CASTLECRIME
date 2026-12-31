@@ -1,4 +1,4 @@
-"""Taş ustasının işleri: sütun, bayraklı sütun, balkon korkuluğu, korkuluğun babası.
+"""Taş ustasının işleri: sütun, bayraklı sütun, balkon korkuluğu, korkuluğun babası, merdiven korkuluğu.
 
 Hepsi KayKit dokusunun taşından boyanır; şatonun teması onları duvarlarla aynı renge çevirir. Çarpışma kutularının dışına
 taşmazlar: sütunun kaidesi 0,50 m'ye kadar ±0,75, gövdesi ±0,55, başlığı 3,35 m'den yukarıda yine ±0,75.
@@ -130,4 +130,39 @@ def column():
     return finish([p], (0.700, 1.400, 0.700), reach=0.20)
 
 
-CATALOG = {"structure": {"pillar": pillar, "pillar_decorated": pillar_decorated, "barrier": barrier, "barrier_half": barrier_half, "column": column}}
+def _slope(p, outline, low, high, color, tone=0.14):
+    """Merdiven boyunca eğik uzanan çıta: `outline` (en, yükseklik) kesiti, `low` ve `high` uçları (derinlik, yükseklik)."""
+    n = len(outline)
+    verts = [Vector((x, y, z + up)) for y, z in (low, high) for x, up in outline]
+    faces = [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)] + [list(range(n))[::-1], list(range(n, 2 * n))]
+    p.add((verts, faces), color, tones=lambda v, t, w: tone + 0.60 * t)
+
+
+def _both(half):
+    """Sağ yarısı verilen kesitin bütünü."""
+    return half + [(-x, z) for x, z in half[::-1]]
+
+
+def stairs_rail(name, steps):
+    """Merdivenin yan kenarına konan korkuluk: iki ucunda toplu baba, aralarında torna parmaklar, yuvarlak küpeşte.
+    Başlangıç noktası merdiveninkiyle aynıdır; +Z'den -Z'ye çıkar. Çarpışma kutusu ±0,07 m, süsler ondan bir parmak taşar."""
+    p = Piece(name, smooth=36)
+    at = lambda i: (-steps * 0.15 + (i + 0.5) * 0.30, (i + 1) * 0.20)
+    low, high = at(0), at(steps - 1)
+    _slope(p, _both([(0.092, -0.170), (0.092, 0.120), (0.060, 0.165)]), low, high, DARK)
+    _slope(p, _both([(0.034, 0.835), (0.044, 0.868), (0.082, 0.892), (0.092, 0.925), (0.086, 0.965), (0.050, 0.995)]), low, high, STONE, 0.22)
+    for i in range(1, steps - 1):
+        if i % 2 == 0 or steps - 1 - i == 1:
+            continue
+        y, z = at(i)
+        p.add(turned([(0.052, 0.140), (0.036, 0.215), (0.044, 0.270), (0.064, 0.360), (0.054, 0.460), (0.029, 0.620), (0.029, 0.690), (0.048, 0.715), (0.030, 0.745), (0.044, 0.860)], 7, (0, y, z)), STONE, tones=lambda v, t, w: 0.16 + 0.60 * t)
+    square = lambda rows, y, z, color: p.add(turned([(half * 2 ** 0.5, up) for half, up in rows], 4, (0, y, z)), color, tones=lambda v, t, w: 0.14 + 0.62 * t)
+    for y, z in (low, high):
+        square([(0, -0.04), (0.106, -0.04), (0.106, 0.080), (0.090, 0.105), (0.080, 0.105)], y, z, DARK)
+        square([(0.082, 0.090), (0.082, 0.985)], y, z, STONE)
+        square([(0.080, 0.980), (0.096, 0.990), (0.108, 1.012), (0.108, 1.055), (0.040, 1.085), (0, 1.085)], y, z, DARK)
+        p.add(orb(0.062, (0, y, z + 1.128), 10, 6), STONE, tones=lambda v, t, w: 0.24 + 0.60 * t)
+    return finish([p], reach=0.20)
+
+
+CATALOG = {"structure": {"stairs_rail_2m": lambda: stairs_rail("stairs_rail_2m", 10), "stairs_rail_4m": lambda: stairs_rail("stairs_rail_4m", 20), "pillar": pillar, "pillar_decorated": pillar_decorated, "barrier": barrier, "barrier_half": barrier_half, "column": column}}

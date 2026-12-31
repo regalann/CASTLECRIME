@@ -47,6 +47,17 @@ float grass_share(vec3 base) {
 	return smoothstep(0.04, 0.14, base.g - max(base.r, base.b));
 }
 
+#if defined(ROOMS) || defined(BEDS)
+// Yosun ya da kırağı: kenarı tırtıklı, üstü yastık yastık, dibi gölgeli. `share` sıfırın üstündeyken örter; `at` yüzeyde, m.
+vec3 overgrown(vec3 color, vec3 green, float share, vec2 at, float blur) {
+	float leaf = mix(0.5, noise(vec3(at * 24.0, 3.0)), smoothstep(0.024, 0.006, blur));
+	share += (leaf - 0.5) * 0.14;
+	float soft = 0.010 + blur * 2.0;
+	color *= 1.0 - 0.30 * smoothstep(-0.07, 0.0, share);
+	green *= (0.70 + 0.42 * smoothstep(0.0, 0.14, share)) * (0.78 + 0.44 * leaf);
+	return mix(color, green, smoothstep(-soft, soft, share) * 0.88);
+}
+#endif
 #ifdef ROOMS
 #include "room_wall.gdshaderinc"
 #endif
@@ -69,6 +80,12 @@ void vertex() {
 	VERTEX = tuck_bricks(VERTEX, kind, inner_height + lift, brightness(own), wood_share(own));
 #endif
 #ifdef BEDS
+#ifdef LAWN
+	// Çim modelinin otları patikada bitmez.
+	if (VERTEX.y > 0.03) {
+		VERTEX.y *= smoothstep(0.0, -0.15, trail_depth((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz));
+	}
+#endif
 	spot = VERTEX;
 	spot_normal = NORMAL;
 	dyed = own;
@@ -105,9 +122,7 @@ void fragment() {
 
 	float patches = noise(world_position * 0.55) * 0.6 + noise(world_position * 2.3) * 0.4;
 	color *= 1.0 + (patches - 0.5) * 0.45 * mix(grime, grime * 0.5, is_wood);
-	// Çimin tonu kenarları belli yamalarla değişir; yerden çıkan ot bıçakları çimle aynı ışığı alır.
-	float lawn = is_grass * step(0.9, world_normal.y);
-	color *= mix(1.0, 0.86 + floor(noise(world_position * 0.42 + 7.0) * 4.0 + 0.5) * 0.075, lawn);
+	// Yerden çıkan ot bıçakları çimle aynı ışığı alır.
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, is_grass * smoothstep(0.30, 0.12, world_position.y)));
 	float wall = 1.0 - abs(world_normal.y);
 	float foot = smoothstep(0.9, 0.0, world_position.y + (patches - 0.5) * 0.6) * step(-0.2, world_position.y);

@@ -271,8 +271,8 @@
 | `rubble_large` |  | 8,13 x 3,50 x 3,18 | 788 | 5 |  |
 | `stairs_2m` | Merdiven, 2 m yükselir | 3,00 x 2,00 x 3,03 | 240 | 1 |  |
 | `stairs_4m` | Merdiven, 4 m yükselir | 3,00 x 4,00 x 6,03 | 480 | 1 |  |
-| `stairs_rail_2m` | Korkuluk, 2 m | 0,14 x 2,88 x 2,97 | 200 | 1 |  |
-| `stairs_rail_4m` | Korkuluk, 4 m | 0,14 x 4,88 x 5,97 | 332 | 1 |  |
+| `stairs_rail_2m` | Korkuluk, 2 m | 0,22 x 3,16 x 2,92 | 968 | 1 |  |
+| `stairs_rail_4m` | Korkuluk, 4 m | 0,22 x 5,16 x 5,92 | 1648 | 1 |  |
 | `tree` | Ağaç, kovuklu | 3,26 x 4,42 x 2,88 | 9478 | 1 |  |
 | `tree_b` | Ağacın kuş evli eşi | 3,26 x 4,42 x 2,88 | 9488 | 1 |  |
 | `tree_far` | Uzaktan görünen ağaç (orman, yol kenarı) | 3,26 x 4,42 x 2,88 | 718 |  |  |

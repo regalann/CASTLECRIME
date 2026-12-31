@@ -7,7 +7,7 @@ const EVERY := 34.0               # m², avlunun bu kadarına bir birikinti
 const WIDE := Vector2(1.5, 3.2)   # m, eni
 const NARROW := Vector2(0.5, 0.8) # boyunun enine oranı
 const APART := 3.0                # m
-const LIFT := 0.006               # m, çimin ve en üstteki patikanın üstünde
+const LIFT := 0.012               # m, çimin üstünde
 const SHORE := 0.80               # suyun kenarı, yarı boyunun payı; puddle.gdshader içindekiyle aynıdır
 const DROPS := 1.1                # m² başına, yere çarpıp sıçrayan damla
 const DROPS_MOST := 700
@@ -41,7 +41,7 @@ static func pool(at: Vector3, random: RandomNumberGenerator) -> Transform3D:
 static func spots(layout: LevelLayout, yard: LevelLayout.Room, random: RandomNumberGenerator) -> Array[Transform3D]:
 	var hollows: Array[Vector2] = []
 	var roads := YardMeadow.paths(layout, yard)
-	var height := yard.floor_y() + YardMeadow.top(yard) + MeadowMesh.road_lift(roads.size()) + LIFT
+	var height := yard.floor_y() + YardMeadow.top(yard) + LIFT
 	for road in roads:
 		for i in range(3, road.size() - 2, 4):
 			hollows.append(Vector2(road[i].x, road[i].z) + Vector2.from_angle(random.randf() * TAU) * 0.5)

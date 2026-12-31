@@ -7,15 +7,13 @@ const PART := 24.0         # m, bir parçanın boyu
 const PARTS := 7
 const BEHIND := 2          # kamyonetin arkasında kalan parça sayısı
 const HALF := 2.3          # m, yolun yarı eni
-const ROW := 1.5           # m, yolun bir sırası
-const RUT := Vector2(0.62, 1.06)   # m, tekerlek izinin iç ve dış kenarı
 const TREES := 30
 const TREE_NEAR := 7.5     # m, yolun ortasına en yakın ağaç; kamera arada kalan yerden bakar
 const TREE_FAR := 32.0
 const TUFTS := 70
 const PUDDLES := 4         # yağmurda, bir parçada
 const BLOOMS := 14
-const DIRT := YardMeadow.DIRT
+const STONES := 26
 const PEBBLE := Color("8f8a96")
 const POST := Vector3(2.9, 2.05, 6.0)   # m, fener direğinin yeri ve boyu
 const POST_WOOD := Color("5a4632")
@@ -38,6 +36,7 @@ const ROADSIDE: Dictionary[StringName, Array] = {
 var _theme: CastleTheme
 var _parts: Array[Node3D] = []
 var _ground: MeshInstance3D
+var _way: ArrayMesh
 var _weather: CastleWeather
 var _random := RandomNumberGenerator.new()
 
@@ -51,10 +50,7 @@ func setup(theme: CastleTheme) -> void:
 		var part := Node3D.new()
 		add_child(part)
 		_parts.append(part)
-		var way := MeshInstance3D.new()
-		way.mesh = _pave()
-		way.material_override = LowPoly.earth()
-		part.add_child(way)
+		part.add_child(_pave())
 		_line_with(part)
 		_light(part)
 	_blow()
@@ -82,34 +78,24 @@ func _land() -> MeshInstance3D:
 	node.material_override = CastleSurroundings.soil(_theme)
 	return node
 
-## Bir parçanın yolu: ortası, tekerlek izleri, çime karışan kenarları ve taşları.
-func _pave() -> Mesh:
-	var pen := LowPoly.new()
-	var dirt := DIRT.lerp(_theme.grass, 0.30)
-	var verge := DIRT.lerp(_theme.grass.darkened(0.22), 0.55)
-	var lines: Array[float] = [-HALF, -1.45, -RUT.y, -RUT.x, RUT.x, RUT.y, 1.45, HALF]
-	var paints: Array[Color] = [verge, dirt, dirt.darkened(0.28), dirt.lightened(0.05), dirt.darkened(0.28), dirt, verge]
-	var rows := roundi(PART / ROW)
-	var before := PackedVector3Array()
-	for row in rows + 1:
-		# Parçaların uçları düzdür, birbirine uyar.
-		var loose := 0.0 if row == 0 or row == rows else 1.0
-		var points := PackedVector3Array()
-		for i in lines.size():
-			var edge := i == 0 or i == lines.size() - 1
-			var stray := (0.42 if edge else 0.09) * loose
-			points.append(Vector3(lines[i] + _random.randf_range(-stray, stray), 0.02 if edge else 0.035, row * ROW))
-		if row > 0:
-			for i in lines.size() - 1:
-				var color := paints[i].lightened(_random.randf_range(0.0, 0.08))
-				pen.triangle(before[i], points[i + 1], points[i], color)
-				pen.triangle(before[i], before[i + 1], points[i + 1], color)
-		before = points
-	for i in 26:
-		var at := Vector2(_random.randf_range(-HALF, HALF) * 1.25, _random.randf_range(0.4, PART - 0.4))
-		var size := _random.randf_range(0.05, 0.15)
-		pen.slab(LowPoly.disc(at, size, 6, 0.2), 0.0, 0.035 + size * 0.45, PEBBLE.lerp(dirt, _random.randf_range(0.2, 0.7)))
-	return pen.commit()
+## Bir parçanın yolu. Bütün parçalarınki birdir.
+func _pave() -> MeshInstance3D:
+	if _way == null:
+		_way = MeadowMesh.road(PackedVector3Array([Vector3(0.0, HALF * 2.0, 0.0), Vector3(0.0, HALF * 2.0, PART)]))
+		_way.surface_set_material(0, MeadowMesh.road_paint(_theme, HALF * 2.0))
+	var road := MeshInstance3D.new()
+	road.mesh = _way
+	road.position.y = 0.035
+	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return road
+
+## Yola saçılan taşlar.
+func _stones() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for i in STONES:
+		var at := Vector3(_random.randf_range(-HALF, HALF) * 1.25, 0.03, _random.randf_range(0.4, PART - 0.4))
+		out.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(0.05, 0.15)), at))
+	return out
 
 ## Yolun iki yanı.
 func _line_with(part: Node3D) -> void:
@@ -121,6 +107,8 @@ func _line_with(part: Node3D) -> void:
 	part.add_child(LowPoly.many(tree, _trees(), leaves, [], true))
 	part.add_child(LowPoly.many(MeadowMesh.drift() if snowy else MeadowMesh.tuft(), _tufts(TUFTS / (3 if snowy else 1)), meadow, [YardMeadow.SNOW]))
 	part.add_child(LowPoly.many(MeadowMesh.bloom(_theme.bloom), _tufts(BLOOMS), meadow, _theme.petals))
+	var dirt := YardMeadow.soil(_theme)
+	part.add_child(LowPoly.many(MeadowMesh.stone(), _stones(), meadow, [PEBBLE.lerp(dirt, 0.2), PEBBLE.lerp(dirt, 0.45), PEBBLE.lerp(dirt, 0.7)]))
 	if _theme.weather == CastleTheme.Weather.DRIZZLE:
 		var hollows: Array[Transform3D] = []
 		for i in PUDDLES:
