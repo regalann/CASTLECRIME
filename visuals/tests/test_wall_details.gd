@@ -112,10 +112,36 @@ func test_details_stay_light() -> void:
 	for day in range(1, Castles.count() + 1):
 		var castle := _castle(day)
 		var triangles := 0
-		for part: Node3D in [WallPegs.new(), WindowCurtains.new(), TableRunners.new(), YardWalls.new()]:
+		for part: Node3D in [WindowCurtains.new(), TableRunners.new(), YardWalls.new()]:
 			add_child(part)
 			part.call(&"setup", castle.layout, CastleThemes.for_day(day))
 			for many: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):
 				triangles += many.multimesh.mesh.get_faces().size() / 3 * many.multimesh.instance_count
 			part.free()
 		check("%d. şatoda küçük süsler ağır: %d üçgen" % [day, triangles], triangles < 60000)
+
+## Duvardakiler model olduğundan her biri ayrı durur: bakılmayan odanınki çizilmez, bir odadakiler hafiftir.
+func test_pegs_are_drawn_one_by_one() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _castle(day).layout
+		var pegs := WallPegs.new()
+		add_child(pegs)
+		pegs.setup(layout, CastleThemes.for_day(day))
+		equal("%d. şatoda duvar süsleri odadan odaya birleşmiş" % day, pegs.find_children("*", "MultiMeshInstance3D", true, false).size(), 0)
+		var seen: Dictionary[StringName, int] = {}
+		for one: MeshInstance3D in pegs.find_children("*", "MeshInstance3D", true, false):
+			var room := layout.room_at(one.global_transform * Vector3(0, 1, 0.5))
+			seen[room] = seen.get(room, 0) + one.mesh.get_faces().size() / 3
+		var most: int = seen.values().max()
+		check("%d. şatoda bir odanın duvar süsleri ağır: %d üçgen" % [day, most], most < 20000)
+		pegs.free()
+
+## Kumaşlar şatonun rengine boyanır; gölgelendirici onları resimdeki iki şeridin yerinden tanır.
+func test_dyed_strips_are_red_and_purple() -> void:
+	var own := WallPegsMesh.build(WallPegs.Kind.HATS, CastleThemes.for_day(1)).surface_get_material(0) as BaseMaterial3D
+	var image := own.albedo_texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	for strip: Array in [[15, 0.0, "kırmızı"], [24, 0.76, "mor"]]:
+		var color := image.get_pixel(int((strip[0] + 0.5) / 32.0 * image.get_width()), image.get_height() / 2)
+		check("%s şeridi yerinde değil: %s" % [strip[2], color], color.s > 0.12 and absf(angle_difference(color.h * TAU, strip[1] * TAU)) < 0.4)

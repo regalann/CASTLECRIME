@@ -35,6 +35,13 @@ static func earth() -> StandardMaterial3D:
 		m.metallic_specular = 0.1
 		return m)
 
+## Tek parça modelin mesh'i.
+static func model(key: StringName) -> Mesh:
+	var scene := LevelKit.create(key)
+	var mesh := (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	scene.free()
+	return mesh
+
 ## Aynı şeyden çok sayıda; hepsi tek seferde çizilir. `colors` verilirse sırayla gölgelendiriciye gider (INSTANCE_CUSTOM),
 ## `tints` köşelerin rengiyle çarpılır.
 static func many(mesh: Mesh, spots: Array[Transform3D], skin: Material = paint(), colors: Array[Color] = [], shadows := false, tints: Array[Color] = []) -> MultiMeshInstance3D:

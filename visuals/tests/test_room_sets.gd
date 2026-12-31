@@ -112,12 +112,26 @@ func test_busy_ceilings_hold_nothing_else() -> void:
 				check("%d. şato, %s: ipin arasında sarkan var" % [day, room.id], not RoomSets.has_busy_ceiling(room, theme))
 				equal("%d. şato, %s: yanlış sarkan" % [day, room.id], RoomSets.hanging_of(room, theme), kind)
 
+## Sarkanlar tek gölgelendiriciyi paylaşır: rengini ya resminden ya köşelerinden alır, ikisi de yoksa bembeyaz kalır.
+func test_everything_hanging_keeps_its_colors() -> void:
+	for day: int in _days():
+		var layout := _layout(day)
+		for part: Node3D in [CeilingHangings.new(), Centerpieces.new()]:
+			add_child(part)
+			part.call(&"setup", layout, CastleThemes.for_day(day))
+			for many: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):
+				var paint := many.material_override as ShaderMaterial
+				var colored: bool = many.multimesh.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR
+				equal("%d. şatoda sarkanın rengi köşelerinden mi" % day, paint.get_shader_parameter(&"own_colors") == true, colored)
+				check("%d. şatoda sarkanın rengi yok" % day, colored or paint.get_shader_parameter(&"atlas") is Texture2D)
+			part.free()
+
 func test_room_sets_stay_light() -> void:
 	for day: int in _days():
 		var layout := _layout(day)
 		var triangles := 0
 		var calls := 0
-		for part: Node3D in [RoomLines.new(), RoomHeaps.new(), Centerpieces.new(), CeilingHangings.new(), FloorLitter.new()]:
+		for part: Node3D in [RoomLines.new(), RoomHeaps.new(), Centerpieces.new(), FloorLitter.new()]:
 			add_child(part)
 			part.call(&"setup", layout, CastleThemes.for_day(day))
 			for many: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):
@@ -129,3 +143,24 @@ func test_room_sets_stay_light() -> void:
 			part.free()
 		check("%d. şatoda oda süsleri ağır: %d üçgen" % [day, triangles], triangles < 90000)
 		check("%d. şatoda oda süsleri %d ayrı çizim" % [day, calls], calls <= 24)
+
+## Sarkanlar model olduğundan toplamları değil, bir odada birden görülebilenleri sınırlıdır: her sıra kendi odasındadır,
+## bakılmayan odanınki çizilmez.
+func test_hangings_are_drawn_room_by_room() -> void:
+	for day: int in _days():
+		var layout := _layout(day)
+		var random := RandomNumberGenerator.new()
+		random.seed = CeilingHangings.SEED
+		var seen: Dictionary[StringName, int] = {}
+		var calls := 0
+		var kinds := CeilingHangings.rooms_by_kind(layout, CastleThemes.for_day(day))
+		for kind: CastleTheme.Hanging in kinds:
+			var mesh := HangingMesh.build(kind)
+			for row in CeilingHangings.rows(CeilingHangings.places(layout, random, mesh.get_aabb().size.z, kinds[kind])):
+				var rooms: Array = row.map(func(spot: Transform3D) -> StringName: return layout.room_at(spot.origin - Vector3.UP * 1.5))
+				check("%d. şatoda bir sıra birden çok odaya yayılmış: %s" % [day, rooms], rooms.count(rooms[0]) == rooms.size())
+				seen[rooms[0]] = seen.get(rooms[0], 0) + mesh.get_faces().size() / 3 * row.size()
+				calls += 1
+		var most: int = seen.values().max()
+		check("%d. şatoda bir odanın tavanı ağır: %d üçgen" % [day, most], most < 40000)
+		check("%d. şatoda sarkanlar %d ayrı çizim" % [day, calls], calls <= 48)

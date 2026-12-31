@@ -15,6 +15,7 @@ var _planets: Array[MultiMeshInstance3D] = []
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	_paint.shader = preload("../ambience/hanging.gdshader")
+	_paint.set_shader_parameter(&"own_colors", true)
 	for room in layout.rooms:
 		var kind := RoomSets.big_of(room, theme)
 		if kind == RoomSets.Big.NONE:
