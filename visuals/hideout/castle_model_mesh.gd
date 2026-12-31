@@ -62,6 +62,19 @@ func flag_foot() -> Vector3:
 			tallest = tower
 	return _tip(tallest) + Vector3.UP * 0.030 if tallest else at(Vector3(_middle.x, 12.0, _middle.y))
 
+## Kapının önü.
+func gate() -> Vector3:
+	return at(_gate_face().origin)
+
+## Kamyonetin girdiği kapı, planda: yükleme yerinin güneyindeki dış duvar.
+func _gate_face() -> Transform3D:
+	var x := _layout.extraction.get_center().x
+	var south := 0
+	for cell in _tops:
+		if cell.x == floori(x / LevelLayout.CELL):
+			south = maxi(south, cell.y + 1)
+	return Transform3D(Basis.IDENTITY, Vector3(x, 0.0, south * LevelLayout.CELL))
+
 func _tip(tower: CastleSkyline.Tower) -> Vector3:
 	return at(tower.at) + Vector3.UP * _tower_size(tower).y
 
@@ -173,6 +186,16 @@ func _build(pen: LowPoly) -> void:
 			_wall(pen, cell, side)
 	for tower in _towers:
 		_raise(pen, tower)
+	_open_gate(pen)
+
+## Dış duvarın önüne çıkan kapı kulesi: iki ayak, üstünde mazgallı kemer, içinde tahta kapı.
+func _open_gate(pen: LowPoly) -> void:
+	var face := _gate_face()
+	for side: float in [-1.0, 1.0]:
+		_block(pen, face.translated_local(Vector3(side * 2.2, 2.4, 0.0)), Vector3(1.5, 4.8, 1.8), _stone.lightened(0.10))
+		_block(pen, face.translated_local(Vector3(side * 2.2, 5.2, 0.0)), Vector3(1.1, 0.9, 1.3), _stone.darkened(0.18))
+	_block(pen, face.translated_local(Vector3(0.0, 4.0, 0.0)), Vector3(3.2, 1.4, 1.5), _stone.lightened(0.04))
+	_quad(pen, face, Vector2(-1.45, 0.0), Vector2(1.45, 3.4), 0.3, WOOD.lightened(0.10))
 
 ## Karenin bir yanının dışarı bakan yüzü; +Z dışarıdadır, dibi duvarın ortasındadır.
 static func _face(cell: Vector2i, side: int) -> Transform3D:
@@ -247,6 +270,9 @@ func panes() -> ArrayMesh:
 				if _random.randf() < 0.55:
 					var foot := storey * LevelLayout.STOREY
 					_quad(pen, _face(cell, side), Vector2(-0.55, foot + 1.0), Vector2(0.55, foot + 2.7), 0.06, Color.WHITE)
+	# Kapının iki yanındaki meşaleler.
+	for side: float in [-1.0, 1.0]:
+		_quad(pen, _gate_face().translated_local(Vector3(side * 2.2, 0.0, 0.0)), Vector2(-0.35, 2.2), Vector2(0.35, 3.2), 0.96, Color.WHITE)
 	for tower in _towers:
 		var size := _tower_size(tower)
 		for i in 4:

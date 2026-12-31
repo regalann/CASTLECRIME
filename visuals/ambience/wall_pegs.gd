@@ -1,10 +1,10 @@
 class_name WallPegs
 extends Node3D
 ## Boş duvarlara odasına uygun gündelik şeyler: mutfakta kepçe ve tava, kilerde soğan ve sucuk, girişte atkı ve
-## şapka, nöbetçi odasında pano, salonda av hatırası, çocuk odasında bayrak ipi. Çarpışmaları yoktur, toplanmazlar.
+## şapka, nöbetçi odasında pano, cephanelikte ve uzun geçitlerde okçu hedefi, salonda av hatırası, çocuk odasında bayrak ipi. Çarpışmaları yoktur, toplanmazlar.
 ## Yerlerini plandan bulur; flamanın, afişin, mobilyanın ve eşyanın duvarına asılmaz.
 
-enum Kind { LADLES, HERBS, HATS, SHEETS, TOOLS, TROPHY, BUNTING, MIRROR, WIGS, MAPS, CHEESES, WHISKS, BUSBIES, CRYSTALS, CUPS }
+enum Kind { LADLES, HERBS, HATS, SHEETS, TOOLS, TROPHY, BUNTING, MIRROR, WIGS, MAPS, CHEESES, WHISKS, BUSBIES, CRYSTALS, CUPS, ARCHERY }
 
 ## Odanın kaplamasına göre sırayla asılanlar.
 const BY_COAT: Dictionary[RoomWalls.Coat, Array] = {
@@ -21,7 +21,8 @@ const BY_NAME: Dictionary[String, Array] = {
 	"pantry": [Kind.HERBS, Kind.TOOLS], "library": [Kind.SHEETS, Kind.TROPHY], "study": [Kind.SHEETS, Kind.TROPHY],
 	"nursery": [Kind.BUNTING, Kind.SHEETS], "dollhouse": [Kind.BUNTING], "playroom": [Kind.BUNTING, Kind.SHEETS],
 	"laboratory": [Kind.SHEETS, Kind.HERBS], "music": [Kind.BUNTING, Kind.HATS], "workshop": [Kind.TOOLS, Kind.SHEETS],
-	"armory": [Kind.TOOLS, Kind.SHEETS], "machine": [Kind.TOOLS, Kind.SHEETS],
+	"armory": [Kind.ARCHERY, Kind.TOOLS], "barn": [Kind.ARCHERY, Kind.TOOLS], "passage": [Kind.ARCHERY, Kind.HATS, Kind.TOOLS],
+	"tunnel": [Kind.ARCHERY, Kind.TOOLS, Kind.HERBS], "understage": [Kind.ARCHERY, Kind.TOOLS, Kind.HERBS], "machine": [Kind.TOOLS, Kind.SHEETS],
 }
 const WALLS: Array[StringName] = [&"wall", &"wall_arched"]
 const EVERY := 40.0           # m², odada bir tane daha

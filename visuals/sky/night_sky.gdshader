@@ -6,6 +6,7 @@ shader_type sky;
 uniform vec3 top_color : source_color = vec3(0.04, 0.07, 0.19);
 uniform vec3 horizon_color : source_color = vec3(0.23, 0.29, 0.53);
 uniform vec3 hills_color : source_color = vec3(0.08, 0.10, 0.22);
+uniform vec3 mist_color : source_color = vec3(0.23, 0.29, 0.53);   // sisin rengi; tepelerin dibinde birikir
 uniform vec3 moon_color : source_color = vec3(1.0, 0.95, 0.84);
 uniform vec3 aurora_color : source_color = vec3(0.3, 1.0, 0.76);
 uniform float clouds : hint_range(0.0, 1.0) = 0.35;
@@ -46,6 +47,26 @@ float noise(vec3 x) {
 
 float fbm(vec3 p) {
 	return noise(p) * 0.55 + noise(p * 2.1 + 5.0) * 0.28 + noise(p * 4.3 + 11.0) * 0.17;
+}
+
+// Ufuktaki ağaçların tepeleri: `width` (rad) aralıkla dizilmiş, boyu eni ayrı yuvarlaklar.
+float treetops(float around, float width, float seed) {
+	float many = floor(TAU / width);
+	float at = (around / TAU + 0.5) * many;
+	float high = 0.0;
+	for (float i = -1.0; i < 1.5; i++) {
+		float cell = mod(floor(at) + i, many);
+		float size = hash(vec3(cell, seed, 1.0));
+		float off = (fract(at) - i - 0.5 - (hash(vec3(cell, seed, 2.0)) - 0.5) * 0.6) / mix(0.55, 1.0, size);
+		high = max(high, sqrt(max(1.0 - off * off, 0.0)) * mix(0.35, 1.0, size));
+	}
+	return high * width;
+}
+
+// Uzaktaki bir sırt: tepesi keskin, dibi sise batmış. `top` sırtın o yöndeki yüksekliğidir.
+vec3 ridge(vec3 sky_color, vec3 color, float top, float height, float mist) {
+	color = mix(color, mist_color, mist * (1.0 - smoothstep(0.0, 0.05, height)));
+	return mix(sky_color, color, smoothstep(top + 0.0012, top - 0.0012, height));
 }
 
 // Kırık çizginin `high` yüksekliğinde (rad) yana kayması ve o parçasının eğimi.
@@ -122,12 +143,16 @@ void sky() {
 		color = mix(color, flash_color * 2.4, line * smoothstep(0.30, 0.75, flash));
 	}
 
-	float around = atan(dir.x, dir.z);
-	vec3 ring = vec3(sin(around), 0.0, cos(around));
-	float far_hill = 0.035 + 0.085 * noise(ring * 4.0 + 7.0);
-	float near_hill = 0.005 + 0.055 * noise(ring * 9.0 + 3.0) + 0.006 * noise(ring * 90.0);
-	vec3 far_color = mix(mix(hills_color, horizon_color, 0.35), dawn_hills, dawn * (0.4 + 0.4 * east));
-	color = mix(color, far_color, smoothstep(far_hill + 0.003, far_hill - 0.003, dir.y));
-	color = mix(color, mix(hills_color * 0.7, dawn_hills * 0.45, dawn * 0.5), smoothstep(near_hill + 0.003, near_hill - 0.003, dir.y));
+	// Ufuk: arkada çıplak tepeler, önünde iki sıra orman.
+	if (dir.y < 0.14) {
+		float around = atan(dir.x, dir.z);
+		vec3 ring = vec3(sin(around), 0.0, cos(around));
+		float bare = 0.035 + 0.085 * noise(ring * 4.0 + 7.0);
+		float woods = 0.014 + 0.062 * noise(ring * 6.0 + 21.0) + treetops(around, 0.0085, 1.0) * 0.8;
+		float near_woods = 0.002 + 0.050 * noise(ring * 9.0 + 3.0) + treetops(around, 0.0150, 4.0) * 0.9;
+		color = ridge(color, mix(mix(hills_color, horizon_color, 0.42), dawn_hills, dawn * (0.4 + 0.4 * east)), bare, dir.y, 0.35);
+		color = ridge(color, mix(mix(hills_color, horizon_color, 0.20), mix(dawn_hills, dawn_high, 0.12) * 0.75, dawn * 0.6), woods, dir.y, 0.55);
+		color = ridge(color, mix(hills_color * 0.8, dawn_hills * 0.45, dawn * 0.5), near_woods, dir.y, 0.80);
+	}
 	COLOR = color;
 }

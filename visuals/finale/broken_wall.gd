@@ -17,7 +17,7 @@ var _theme: CastleTheme
 ## `span`: duvarın iki ucu, kamyonetin ortasına göre (m). `heights`: tepede oturanların boyları.
 func setup(theme: CastleTheme, span: Vector2, heights: Array[float]) -> void:
 	_theme = theme
-	var stone := CastlePaint.material(theme, TowerMesh.atlas())
+	var stone := RoomWalls.outer(theme, TowerMesh.atlas())
 	var mesh := DistantCastle.mesh_in(LevelKit.create(MODEL))
 	var opening := _jagged(hole(heights))
 	var tool := SurfaceTool.new()

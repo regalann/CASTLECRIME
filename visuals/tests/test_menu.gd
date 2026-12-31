@@ -136,6 +136,29 @@ func _on_screen(camera: Camera3D, at: Vector3) -> Vector2:
 	var half := tan(deg_to_rad(NightWatch.VIEW * 0.5)) * -seen.z
 	return Vector2(0.5 + 0.5 * seen.x / (half * NightWatch.WIDE), 0.5 - 0.5 * seen.y / half) if seen.z < 0.0 else Vector2.INF
 
+## Şatonun dibi tepenin düzlüğünden taşmaz, büyük yoldan ayrılan yol kapısına varır; yamacın ağaçları önünü kapatmaz.
+func test_the_castle_sits_on_its_hill() -> void:
+	for day in range(1, Castles.count() + 1):
+		view.show_castle(day)
+		var watch: NightWatch = view.stage
+		var hill: CastleHill = watch.get_children().filter(func(n: Node) -> bool: return n is CastleHill)[0]
+		var keep: MeshInstance3D = watch._castle.get_child(0)
+		var hangs := 0.0
+		for point in keep.mesh.get_faces():
+			var at := hill.global_transform.affine_inverse() * keep.global_transform * point
+			if at.y < hill.high + 0.2:
+				hangs = maxf(hangs, at.y - hill.height(Vector2(at.x, at.z)))
+		check("%d. gün: şatonun köşesi havada: %.2f m" % [day, hangs], hangs < 0.25)
+		var gate := hill.global_transform.affine_inverse() * watch._castle.global_transform * (watch._castle as CastleModel.Afar).gate
+		check("%d. gün: yol kapıya varmıyor" % day, hill.way[-1].distance_to(Vector2(gate.x, gate.z)) < 0.5)
+		check("%d. gün: yolda fener yok" % day, hill.lamps.size() >= 3)
+		var eye := Vector2(NightWatch.EYE.x, NightWatch.EYE.z) - Vector2(hill.position.x, hill.position.z)
+		for tree in hill.trees:
+			var ahead := absf(Vector2(tree.origin.x, tree.origin.z).angle_to(eye)) < 0.5
+			var tip := tree.origin.y + tree.basis.get_scale().y * CastleHill.TREE_TALL
+			check("%d. gün: ağaç şatonun önünde" % day, not ahead or tip < hill.high + 1.0)
+			check("%d. gün: ağaç yolda" % day, not hill._is_near_way(Vector2(tree.origin.x, tree.origin.z), CastleHill.WAY * 0.5))
+
 func test_height_only_changes_hands() -> void:
 	view.show_castle(1)
 	var watch: NightWatch = view.stage

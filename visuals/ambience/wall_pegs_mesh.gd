@@ -12,6 +12,7 @@ const MODELS: Dictionary[WallPegs.Kind, StringName] = {
 	WallPegs.Kind.TOOLS: &"tools", WallPegs.Kind.TROPHY: &"antlers", WallPegs.Kind.BUNTING: &"bunting", WallPegs.Kind.MIRROR: &"mirror",
 	WallPegs.Kind.WIGS: &"wigs", WallPegs.Kind.MAPS: &"map", WallPegs.Kind.CHEESES: &"cheeses", WallPegs.Kind.WHISKS: &"whisks",
 	WallPegs.Kind.BUSBIES: &"busbies", WallPegs.Kind.CRYSTALS: &"crystals", WallPegs.Kind.CUPS: &"cups",
+	WallPegs.Kind.ARCHERY: &"archery",
 }
 ## Balıkçı şatolarında geyik başının yerine asılan.
 const CATCH := &"big_fish"

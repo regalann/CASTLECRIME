@@ -5,8 +5,9 @@ o boşluğu doldurur (BRICK). Kırmızı şatonun kumaş rengine, mor ip rengine
 Çalınacak eşyaya benzemesinler diye altın ve parlak metal yoktur.
 """
 import random
-from math import cos, pi, sin
+from math import atan2, cos, pi, sin
 
+from mathutils import Euler
 from mathutils.bvhtree import BVHTree
 
 from clockworks import circle, plate
@@ -763,7 +764,67 @@ def cups():
     return finish([p], floor=False, reach=0.12)
 
 
+# --- Cephanelik ---
+
+def _arrow(p, tip, tail, color):
+    """Ok: gövdesi, gezi, üç tüyü; ucu saplandığı yerin içindedir."""
+    tip, tail = Vector(tip), Vector(tail)
+    way = (tail - tip).normalized()
+    p.add(tube([tuple(tip), tuple(tail)], 0.0085, 6), "wood_light", "matte", lift=0.04)
+    p.add(orb(0.0105, tuple(tail), 6, 4), "wood_dark", "matte")
+    side = way.cross(Vector((0, 0, 1))).normalized()
+    up = side.cross(way)
+    for k in range(3):
+        out = side * cos(2 * pi * k / 3 + HALF) + up * sin(2 * pi * k / 3 + HALF)
+        a, b = tail - way * 0.120, tail - way * 0.012
+        p.add(cloth([[tuple(a + out * 0.006), tuple(b + out * 0.006)], [tuple(a + way * 0.030 + out * 0.036), tuple(b + way * 0.010 + out * 0.036)]], tuple(way.cross(out) * 0.0030)), color, "matte", lift=0.06)
+
+
+def archery():
+    """Okçuluk hedefi: hasır örgü, boyalı halkalar, saplanmış üç ok; biri hedefi ıskalayıp duvarı bulmuş. Yanında yay ile sadak."""
+    p = Piece("peg_archery", smooth=45)
+    z, front = 2.10, -0.105
+    face = lambda shape: placed(shape, (0, 0, z), (HALF, 0, 0))
+    straw = lambda v, t, w: 0.28 + 0.34 * t + 0.09 * sin(atan2(v.z - z, v.x) * 44)
+    p.add(face(turned([(0, -0.005), (0.40, -0.005), (0.42, 0.030), (0.40, 0.095), (0, 0.095)], 28)), "wood_light", "matte", tones=straw)
+    for r in (0.412, 0.350):
+        p.add(face(ring(r, 0.034, (0, 0, 0.074), 28, tube_sides=7)), "yellow", "matte", tones=straw)
+    for k in range(10):  # hasırın bağları
+        a = 2 * pi * k / 10
+        p.add(face(placed(tube([(0.368, 0, 0.100), (0.412, 0, 0.114), (0.450, 0, 0.076)], 0.0100, 5), (0, 0, 0), (0, 0, a))), "wood_dark", "matte", lift=0.08)
+    p.add(face(turned([(0.330, 0.086), (0.326, 0.100), (0, 0.104)], 28)), "white", "matte", lift=0.02)
+    for r, high, color in ((0.252, 0.1065, CLOTH), (0.172, 0.1090, "white"), (0.092, 0.1115, CLOTH), (0.034, 0.1140, "white")):
+        p.add(face(turned([(r, high - 0.006), (r, high), (0, high)], 26)), color, "matte", lift=0.02)
+    p.add(wire([(-0.020, -0.012, z + 0.470), (0, -0.030, z + 0.540), (0.020, -0.012, z + 0.470)], 0.0085, 6, 4), "wood_light", "matte", lift=-0.10)
+    p.add(tube([(0, 0.0, z + 0.540), (0, -0.055, z + 0.550)], [0.012, 0.015], 7), "wood_dark", "matte")
+    for tip, tail in (((-0.050, front, z + 0.048), (-0.215, front - 0.150, z + 0.155)), ((0.130, front, z - 0.105), (0.310, front - 0.150, z - 0.040)), ((-0.200, front, z - 0.190), (-0.355, front - 0.145, z - 0.095))):
+        _arrow(p, tip, tail, "teal")
+    _arrow(p, (0.560, 0.02, z + 0.330), (0.690, -0.235, z + 0.470), CLOTH)
+    # Yay
+    x = -0.735
+    bow = [(x + 0.075, -0.045, z + 0.440), (x + 0.020, -0.045, z + 0.400), (x - 0.055, -0.045, z + 0.260), (x - 0.080, -0.045, z + 0.110), (x - 0.055, -0.045, z), (x - 0.080, -0.045, z - 0.110), (x - 0.055, -0.045, z - 0.260), (x + 0.020, -0.045, z - 0.400), (x + 0.075, -0.045, z - 0.440)]
+    p.add(wire(bow, [0.008, 0.012, 0.015, 0.016, 0.017, 0.016, 0.015, 0.012, 0.008], 8, 3), "wood", "matte", lift=0.06)
+    p.add(tube([(x - 0.058, -0.045, z - 0.062), (x - 0.055, -0.045, z), (x - 0.058, -0.045, z + 0.062)], 0.0215, 9), "leather", "matte", lift=-0.04)
+    p.add(tube([(x + 0.045, -0.045, z + 0.420), (x + 0.045, -0.045, z - 0.420)], 0.0034, 4), "cream", "matte")
+    p.add(tube([(x - 0.030, 0.0, z + 0.300), (x - 0.030, -0.075, z + 0.312)], [0.011, 0.014], 7), "wood_dark", "matte")
+    # Sadak
+    x, tilt = 0.735, 0.16
+    put = lambda shape: placed(shape, (x, -0.080, z - 0.300), (0, tilt, 0))
+    p.add(put(turned([(0, 0.0), (0.050, 0.004), (0.058, 0.020), (0.066, 0.330), (0.070, 0.345), (0.058, 0.345), (0.052, 0.300), (0, 0.290)], 14)), "leather", "matte", lift=0.02)
+    for low, high in ((0.040, 0.070), (0.262, 0.300)):
+        p.add(put(turned([(0.0600, low), (0.0665, low + 0.004), (0.0705, high - 0.004), (0.0650, high)], 14)), CLOTH, "matte", lift=0.04)
+    for k, (dx, dy) in enumerate(((-0.028, -0.012), (0.006, 0.020), (0.030, -0.018), (0.002, -0.034))):
+        a, b = Vector((dx * 0.6, dy * 0.6, 0.250)), Vector((dx * 1.5, dy * 1.5, 0.470 + 0.018 * (k % 2)))
+        spin = Euler((0, tilt, 0)).to_matrix()
+        root = Vector((x, -0.080, z - 0.300))
+        _arrow(p, root + spin @ a, root + spin @ b, ("teal", CLOTH)[k % 2])
+    p.add(wire([(x - 0.020, -0.050, z + 0.020), (x - 0.070, -0.040, z + 0.180), (x + 0.010, -0.030, z + 0.330), (x + 0.075, -0.040, z + 0.190), (x + 0.070, -0.050, z + 0.030)], 0.0085, 6, 4), "leather", "matte", lift=0.08)
+    p.add(tube([(x + 0.008, 0.0, z + 0.320), (x + 0.008, -0.065, z + 0.330)], [0.011, 0.014], 7), "wood_dark", "matte")
+    return finish([p], floor=False, reach=0.10)
+
+
 CATALOG = {"decor": {
+    "peg_archery": archery,
     "peg_ladles": ladles, "peg_herbs": herbs, "peg_hats": hats, "peg_sheets": sheets, "peg_tools": tools, "peg_antlers": antlers, "peg_big_fish": big_fish,
     "peg_bunting": bunting, "peg_mirror": mirror, "peg_wigs": wigs, "peg_map": maps, "peg_cheeses": cheeses, "peg_whisks": whisks, "peg_busbies": busbies,
     "peg_crystals": crystals, "peg_cups": cups,

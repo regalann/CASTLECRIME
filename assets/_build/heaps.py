@@ -1,4 +1,4 @@
-"""Duvar dibine yığılanlar: kömür, tahıl, saman, talaş, kum, kar.
+"""Duvar dibine yığılanlar: kömür, tahıl, saman, talaş, kum, kar, sebze, un, çiçek tarhı, kitap.
 
 Başlangıç yığının ortası, zemin z = 0; duvar +Y'dedir. Alçak ve gevşektirler, basanın ayağı içine batar: yığının kendisi
 24 cm'yi, saplanmış bir iki şey 42 cm'yi geçmez. Kapladıkları yer `RoomHeapMesh.BOX` ile aynıdır.
@@ -6,7 +6,7 @@ Başlangıç yığının ortası, zemin z = 0; duvar +Y'dedir. Alçak ve gevşek
 import random
 from math import atan2, cos, exp, pi, sin
 
-from gilding import Piece, Vector, box, finish, orb, placed, tube, turned
+from gilding import HALF, Piece, Vector, box, finish, joined, orb, placed, ring, tube, turned, wire
 from hideaways import cloth
 from litter import _coal_tones, _lump, _ribbon, _soot
 from pegs import _leaf, _leafy
@@ -198,4 +198,201 @@ def snow():
     return finish([p], reach=0.08)
 
 
-CATALOG = {"decor": {"heap_coal": coal, "heap_grain": grain, "heap_straw": straw, "heap_shavings": shavings, "heap_sand": sand, "heap_snow": snow}}
+def _sack(p, at, turn, color, r=0.150, long=0.40):
+    """Yan yatmış çuval: ağzı +X'e açık, `turn` kadar dönük."""
+    fold = lambda a, r_, z, k: (r_ * (1 + (0.0, 0.02, 0.03, 0.03, 0.06, 0.09, 0.09, 0.09, 0)[k] * sin(7 * a + 0.9 * k)), z)
+    line = [(0, 0), (r * 0.72, 0.006), (r, 0.075), (r * 1.02, long * 0.52), (r * 0.92, long * 0.76), (r * 0.78, long * 0.90), (r * 0.88, long), (r * 0.72, long * 0.985), (0, long * 0.62)]
+    skin = turned(line, 20, squash=(0.74, 1.0), wave=fold)
+    p.add(placed(placed(skin, (0, 0, r * 0.74), (0, HALF, 0)), at, (0, 0, turn)), color, "matte", tones=lambda v, t, w: 0.30 + 0.34 * t + 0.10 * w.z)
+    p.add(placed(placed(ring(r * 0.80, 0.0095, (0, 0, long * 0.90), 16, squash=(0.74, 1.0)), (0, 0, r * 0.74), (0, HALF, 0)), at, (0, 0, turn)), "wood_light", "matte", lift=0.04)
+
+
+def _carrot(p, at, turn, long=0.17, r=0.026):
+    put = lambda shape: placed(placed(shape, (0, 0, 0), (0, HALF, 0)), at, (0, 0, turn))
+    p.add(put(turned([(0, -0.004), (r * 0.62, 0), (r, 0.016), (r * 0.90, long * 0.30), (r * 0.58, long * 0.68), (r * 0.20, long * 0.94), (0, long)], 9)), "orange", "matte", tones=lambda v, t, w: 0.42 + 0.30 * t)
+    p.add(put(joined([ring(r * k, 0.0022, (0, 0, long * z), 9, tube_sides=3) for k, z in ((0.93, 0.22), (0.80, 0.42), (0.60, 0.62))])), "red_dark", "matte", lift=0.10)
+    for k in range(5):
+        a = (k - 2) * 0.34
+        p.add(put(_leaf((0, 0, 0), (0.020 * (k % 2), sin(a) * 0.090, -cos(a) * 0.105 - 0.012 * (k % 3)), 0.030, 0.30, True)), "green", "matte", 0.04, _leafy)
+
+
+def _onion(p, at, r, lean, color):
+    p.add(turned([(0, r * 1.42), (r * 0.13, r * 1.20), (r * 0.20, r * 0.92), (r * 0.62, r * 0.68, 0.05), (r, r * 0.05, 0.07), (r * 0.82, -r * 0.50, 0.06), (r * 0.32, -r * 0.84), (0, -r * 0.88)], 10, at, lean, lobes=5), color, "glaze")
+
+
+def vegetables():
+    """Sebze: devrilen çuvaldan dökülen patatesler, havuç demeti, lahana, soğan, şalgam."""
+    p, dice = Piece("heap_vegetables", smooth=60), random.Random(12)
+    _sack(p, (-0.660, 0.030, 0.0), -0.10, "wood_light")
+    # Patatesler çuvalın ağzından yayılır, dipte iki kat durur.
+    for i in range(34):
+        far = (i / 34) ** 0.75
+        layer = 1 if i % 3 == 0 and far < 0.62 else 0
+        size = dice.uniform(0.032, 0.044)
+        x = -0.270 + 0.42 * far * (0.72 if layer else 1.0)
+        y = 0.005 + dice.uniform(-1, 1) * (0.075 + 0.150 * far) - 0.09 * far
+        p.add(placed(orb((size * 1.30, size, size * 0.88), (0, 0, 0), 8, 5), (x, y, size * 0.80 + layer * 0.056), (dice.uniform(-0.4, 0.4), dice.uniform(-0.4, 0.4), i * 1.9)), "wood_light", "matte", lift=-0.10 + 0.06 * (i % 4), tones=lambda v, t, w: 0.34 + 0.34 * t)
+    for x, y, z, a in ((0.300, -0.300, 0.026, 0.30), (0.310, -0.235, 0.026, 0.05), (0.335, -0.270, 0.066, -0.20), (0.290, -0.370, 0.026, 0.62)):
+        _carrot(p, (x, y, z), a, dice.uniform(0.15, 0.19))
+    # Lahana
+    x, y, r = 0.420, 0.030, 0.105
+    p.add(orb((r * 0.92, r * 0.92, r * 0.86), (x, y, r * 0.90), 14, 9), "green", "matte", 0.16, _leafy)
+    for ring_, (count, high, reach, big) in enumerate(((5, 1.05, 0.80, 0.130), (6, 0.66, 1.12, 0.150))):
+        for k in range(count):
+            a = 2 * pi * k / count + ring_ * 0.5
+            way = Vector((cos(a), sin(a), 0))
+            root = Vector((x, y, 0.018)) + way * r * 0.55
+            p.add(_leaf(root, Vector((x, y, r * high * 1.35)) + way * r * reach, big, 0.16), "green", "matte", 0.02 + 0.07 * (k % 2) - 0.04 * ring_, _leafy)
+    _onion(p, (0.215, 0.120, 0.050), 0.054, (0.10, 0.25, 0), "orange")
+    _onion(p, (0.590, -0.170, 0.046), 0.050, (-0.9, 0.5, 0), "pink")
+    # Şalgam: üstü mor, altı beyaz
+    for x, y, a in ((0.110, -0.420, 0.6), (-0.180, -0.330, 2.6)):
+        put = lambda shape: placed(shape, (x, y, 0.046), (1.25, 0, a))
+        p.add(put(turned([(0, -0.092), (0.006, -0.066), (0.034, -0.036), (0.049, 0.004)], 12)), "white", "matte")
+        p.add(put(turned([(0.049, 0.004), (0.040, 0.034), (0.016, 0.046), (0, 0.044)], 12)), "amethyst", "matte", lift=0.04)
+        for k in range(3):
+            p.add(put(_leaf((0, 0, 0.040), (0.045 * (k - 1), 0.012, 0.130 - 0.016 * abs(k - 1)), 0.032, 0.3, True)), "green", "matte", 0.04, _leafy)
+    return finish([p], reach=0.08)
+
+
+def flour():
+    """Un: devrilen çuval, içinde kedi patisi izi kalmış un, oklava, iki yumurta."""
+    p = Piece("heap_flour", smooth=60)
+    _sack(p, (-0.690, 0.040, 0.0), -0.06, "cream", 0.142, 0.38)
+    for z in (0.110, 0.150):  # çuvalın mavi çizgileri
+        p.add(placed(ring(0.1450, 0.0065, (0, 0, z), 20, squash=(0.74, 1.0)), (-0.690, 0.040, 0.105), (0, HALF, -0.06)), "blue", "matte", lift=0.06)
+    # Un çuvalın ağzından alçalarak yayılır.
+    def top(x, y):
+        fall = max(1 - ((x + 0.20) / 0.62) ** 2 - ((y + 0.06) / 0.37) ** 2, 0.0)
+        return 0.105 * fall ** 0.85 * (1 + 0.05 * sin(x * 19) * sin(y * 23)) + 0.055 * exp(-((x + 0.26) ** 2 + (y - 0.02) ** 2) * 55)
+    rows, sides = 9, 32
+    verts = [Vector((-0.20, -0.06, top(-0.20, -0.06)))]
+    for j in range(1, rows + 1):
+        for k in range(sides):
+            a = 2 * pi * (k + 0.5 * (j % 2)) / sides
+            r = (j / rows) * (1.0 + 0.05 * sin(a * 5) + 0.04 * sin(a * 9 + 1))
+            x, y = -0.20 + 0.60 * r * cos(a), -0.06 + 0.35 * r * sin(a)
+            verts.append(Vector((x, y, max(top(x, y), 0.0) + (0.004 if j < rows else -0.002))))
+    faces = [[0, 1 + k, 1 + (k + 1) % sides] for k in range(sides)]
+    for j in range(rows - 1):
+        a, b, s = 1 + j * sides, 1 + (j + 1) * sides, (j + 1) % 2
+        for k in range(sides):
+            m = (k + 1) % sides
+            faces += ([[a + k, b + k, a + m], [a + m, b + k, b + m]] if s == 0 else [[a + k, b + k, b + m], [a + k, b + m, a + m]])
+    p.add((verts, faces), "white", "matte", tones=lambda v, t, w: 0.52 + 0.24 * w.z + 0.05 * sin(v.x * 40 + v.y * 23))
+    for x, y, a in ((0.020, -0.185, 0.35), (0.115, -0.085, 0.45), (0.205, -0.165, 0.30), (0.290, -0.060, 0.40)):  # pati izleri
+        ahead, side = Vector((cos(a), sin(a), 0)), Vector((-sin(a), cos(a), 0))
+        for u, v, r in ((0, 0, 0.0165), (0.026, -0.021, 0.0080), (0.034, -0.007, 0.0085), (0.034, 0.008, 0.0085), (0.026, 0.021, 0.0080)):
+            q = Vector((x, y, 0)) + ahead * u + side * v
+            p.add(orb((r, r, 0.0020), (q.x, q.y, top(q.x, q.y) + 0.0048), 8, 4), "wood_light", "matte", lift=-0.06)
+    # Oklava
+    put = lambda shape: placed(shape, (0.430, -0.255, 0.041), (0, HALF, 0.55))
+    p.add(put(turned([(0, -0.150), (0.034, -0.150), (0.040, -0.140), (0.040, 0.140), (0.034, 0.150), (0, 0.150)], 14)), "wood", "matte", lift=0.06)
+    for s in (-1, 1):
+        p.add(put(turned([(0, s * 0.146), (0.012, s * 0.150), (0.012, s * 0.172), (0.019, s * 0.196), (0.016, s * 0.236), (0, s * 0.244)][::s], 10)), "wood_dark", "matte", lift=0.10)
+    for x, y, a in ((0.500, 0.050, 0.4), (0.565, -0.020, 1.7)):
+        p.add(placed(turned([(0, -0.036), (0.020, -0.028), (0.030, -0.006), (0.027, 0.018), (0.014, 0.038), (0, 0.043)], 12), (x, y, 0.029), (HALF * 0.92, 0, a)), "cream", "glaze", lift=0.08)
+    return finish([p], reach=0.08)
+
+
+def flowers():
+    """Çiçek tarhı: taşla çevrili toprak, laleler, papatyalar, yeni filizler; başında süzgeçli kova."""
+    p, dice = Piece("heap_flowers", smooth=55), random.Random(14)
+    top = _top(lambda x, y: 0.10 * sin(x * 15 + 2) * sin(y * 17), 0.135)
+    _mound(p, top, "wood_light", lambda v, t, w: 0.07 + 0.09 * sin(v.x * 61 + v.y * 17) * sin(v.y * 53) + 0.07 * w.z, 7, 24)
+    for i in range(18):  # kesekler
+        at = _spot(i, 18, top, 0.92)
+        p.add(placed(_lump(dice.uniform(0.014, 0.027), i + 3), tuple(at + Vector((0, 0, 0.004))), (0, 0, i * 1.1)), "wood_light", "matte", tones=lambda v, t, w: 0.05 + 0.14 * max(w.z, 0) + 0.03 * (int(v.x * 300) % 3))
+    for k in range(19):  # çevresindeki taşlar
+        a = pi * (1.0 + k / 18)
+        r, size = _reach(a) * 0.965, dice.uniform(0.044, 0.056)
+        x, y = max(min(cos(a) * r, WIDE - 0.055), 0.055 - WIDE), max(sin(a) * r, 0.055 - DEEP)
+        p.add(placed(orb((size * 1.25, size * 0.92, size * 0.86), (0, 0, 0), 7, 5), (x, y, size * 0.52), (dice.uniform(-0.25, 0.25), dice.uniform(-0.25, 0.25), a + HALF)), "stone", "matte", lift=-0.10 + 0.07 * (k % 3))
+
+    def stalk(x, y, tall, lean):
+        root = Vector((x, y, top(x, y) - 0.010))
+        tip = root + Vector((lean * tall * 0.35, -0.10 * tall, tall))
+        p.add(tube([tuple(root), tuple(root.lerp(tip, 0.55) + Vector((-lean * tall * 0.05, 0.02 * tall, 0))), tuple(tip)], [0.0068, 0.0058, 0.0050], 4), "green", "matte", lift=-0.04)
+        return root, tip
+
+    def tulip(x, y, tall, lean, color):
+        root, tip = stalk(x, y, tall, lean)
+        for s in (-1, 1):
+            p.add(_leaf(root, root + Vector((s * 0.070, -0.016, tall * 0.62)), 0.040, 0.22, True), "green", "matte", 0.03 * s, _leafy)
+        p.add(turned([(0, -0.004), (0.020, 0.004), (0.032, 0.026), (0.029, 0.050), (0.019, 0.066), (0.010, 0.050), (0, 0.044)], 9, tuple(tip), (0.12, lean * 0.4, 0), lobes=0, wave=lambda a, r, z, k: (r, z + (0.012 * cos(3 * a) if k == 4 else 0.0))), color, "matte", tones=lambda v, t, w: 0.36 + 0.42 * t)
+
+    def daisy(x, y, tall, lean):
+        root, tip = stalk(x, y, tall, lean)
+        p.add(_leaf(root, root + Vector((0.045 * (1 if lean > 0 else -1), -0.02, tall * 0.45)), 0.030, 0.25, True), "green", "matte", 0.02, _leafy)
+        put = lambda shape: placed(shape, tuple(tip), (0.75, lean * 0.3, 0))
+        p.add(put(orb((0.0135, 0.0135, 0.0090), (0, 0, 0.004), 7, 4)), "orange", "matte", lift=0.10)
+        for k in range(8):
+            a = 2 * pi * k / 8
+            p.add(put(placed(orb((0.0170, 0.0078, 0.0040), (0.0270, 0, 0), 5, 3), (0, 0, 0), (0, 0, a))), "white", "matte", lift=0.04)
+
+    for x, y, tall, lean, color in ((-0.42, 0.06, 0.225, -0.4, "red"), (-0.25, -0.05, 0.235, 0.2, "yellow"), (-0.07, 0.09, 0.235, -0.2, "pink"), (0.13, -0.02, 0.220, 0.4, "red"),
+                                    (0.30, 0.09, 0.230, 0.1, "yellow"), (-0.33, -0.21, 0.170, -0.5, "pink"), (0.02, -0.16, 0.200, 0.1, "yellow"),
+                                    (-0.54, 0.02, 0.190, -0.5, "yellow"), (-0.16, 0.16, 0.215, 0.0, "red"), (0.40, 0.00, 0.190, 0.4, "pink"), (0.22, 0.15, 0.200, 0.2, "pink")):
+        tulip(x, y, tall, lean, color)
+    for x, y, tall, lean in ((-0.16, -0.25, 0.120, -0.3), (0.21, -0.20, 0.140, 0.4), (-0.52, -0.09, 0.120, -0.6), (0.10, -0.34, 0.085, 0.3), (0.36, -0.08, 0.120, 0.5)):
+        daisy(x, y, tall, lean)
+    for x, y in ((-0.02, -0.30), (-0.40, -0.31), (0.30, -0.33), (0.44, 0.04)):  # filizler
+        z = top(x, y)
+        for s in (-1, 1):
+            p.add(_leaf((x, y, z - 0.004), (x + s * 0.030, y - 0.006, z + 0.042), 0.022, 0.30, True), "green", "matte", 0.12, _leafy)
+    # Süzgeçli kova
+    x, y = 0.575, -0.130
+    put = lambda shape: placed(shape, (x, y, 0.0), (0, 0, 2.5))
+    p.add(put(turned([(0, 0.004), (0.074, 0.0), (0.082, 0.010), (0.076, 0.120), (0.080, 0.132), (0.070, 0.132), (0.066, 0.120), (0, 0.105)], 14)), "teal", "glaze", tones=lambda v, t, w: 0.30 + 0.44 * t)
+    p.add(put(joined([ring(0.0800, 0.0045, (0, 0, z), 14, tube_sides=4) for z in (0.034, 0.098)])), "teal", "matte", lift=0.10)
+    p.add(put(wire([(0.070, 0, 0.040), (0.115, 0, 0.075), (0.150, 0, 0.140), (0.165, 0, 0.175)], [0.017, 0.013, 0.010, 0.010], 6, 2)), "teal", "matte")
+    p.add(put(placed(turned([(0, 0), (0.010, 0), (0.030, 0.022), (0.030, 0.029), (0, 0.032)], 12), (0.163, 0, 0.170), (0, 0.45, 0))), "orange", "matte", lift=0.06)
+    p.add(put(wire([(0.040, 0, 0.128), (0.010, 0, 0.215), (-0.080, 0, 0.205), (-0.110, 0, 0.120), (-0.076, 0, 0.060)], 0.0080, 5, 3)), "orange", "matte", lift=0.04)
+    return finish([p], reach=0.08)
+
+
+def _book(p, at, turn, size, color, lift=0.0, lean=0.0):
+    """Yatan kitap: kapağı, sırtı, sayfaları. size: en, boy, kalınlık."""
+    w, h, t = size
+    put = lambda shape: placed(placed(shape, (0, 0, 0), (0, lean, 0)), at, (0, 0, turn))
+    for z in (0.005, t - 0.005):
+        p.add(put(box((w, h, 0.010), (0, 0, z), 0.003)), color, "matte", lift=lift)
+    p.add(put(tube([(-w / 2 + 0.004, -h / 2, t / 2), (-w / 2 + 0.004, h / 2, t / 2)], t / 2, 8, 0.45)), color, "matte", lift=lift - 0.04)
+    p.add(put(box((w - 0.022, h - 0.018, t - 0.018), (0.003, 0, t / 2), 0.002)), "cream", "matte", tones=lambda v, t_, w_: 0.48 + 0.14 * sin(v.z * 900))
+    for y in (-h * 0.30, h * 0.30):
+        p.add(put(box((w * 0.94, 0.012, 0.0024), (0.002, y, t + 0.0006), 0)), "yellow", "matte", lift=-0.10)
+
+
+def books():
+    """Kitaplar: yan yatmış yığın, devrilenler, açık kalmış bir kitap, iki parşömen."""
+    p, dice = Piece("heap_books", smooth=35), random.Random(16)
+    colors = ("red_dark", "blue_dark", "green", "teal", "leather", "purple")
+    z = 0.0
+    for i in range(5):
+        size = (0.215 - 0.016 * i + 0.012 * (i % 2), 0.290 - 0.020 * i, dice.uniform(0.036, 0.052))
+        _book(p, (-0.470 + dice.uniform(-0.018, 0.018), 0.060, z), dice.uniform(-0.35, 0.35) + (pi if i % 2 else 0), size, colors[i], -0.22 if colors[i] == "green" else 0.0)
+        z += size[2] + 0.002
+    for i, (x, y, a, w, h, t, color) in enumerate(((-0.170, 0.100, 1.30, 0.190, 0.260, 0.046, "teal"), (-0.200, -0.250, 2.30, 0.180, 0.240, 0.038, "red_dark"), (0.420, 0.090, 0.40, 0.205, 0.270, 0.050, "blue_dark"), (0.560, -0.230, 2.00, 0.170, 0.230, 0.040, "green"))):
+        _book(p, (x, y, 0.0), a, (w, h, t), color, -0.22 if color == "green" else 0.0)
+    _book(p, (0.395, 0.060, 0.052), 1.05, (0.180, 0.235, 0.036), "leather", 0.08)
+    _book(p, (-0.105, -0.105, 0.030), 0.20, (0.170, 0.230, 0.034), "purple", 0.04, -0.20)
+    # Açık kitap: iki yana kavisli sayfalar
+    put = lambda shape: placed(shape, (0.170, -0.300, 0.0), (0, 0, -0.28))
+    p.add(put(box((0.360, 0.250, 0.010), (0, 0, 0.005), 0.003)), "red_dark", "matte", lift=0.04)
+    for s in (-1, 1):
+        curve = [(0.004, 0.014), (0.030, 0.034), (0.075, 0.040), (0.125, 0.032), (0.166, 0.020)]
+        rows = [[(s * x, y, high) for x, high in (curve if s > 0 else curve[::-1])] for y in (0.112, -0.112)]
+        p.add(put(cloth(rows, (0, 0, -0.012))), "cream", "matte", tones=lambda v, t, w: 0.62 + 0.16 * w.z)
+        for k in range(6):
+            y = 0.080 - 0.030 * k
+            line = [(s * x, y, high + 0.0012) for x, high in (curve[1:4] if k % 3 != 2 else curve[1:3])]
+            p.add(put(tube(line, 0.0022, 3)), "wood_dark", "matte", lift=0.06)
+    p.add(put(cloth([[(0.004, -0.108, 0.018), (0.012, -0.108, 0.018)], [(0.006, -0.150, 0.004), (0.016, -0.150, 0.004)], [(0.012, -0.185, 0.003), (0.022, -0.185, 0.003)]], (0, 0, -0.0016))), "red", "matte", lift=0.10)
+    for x, y, a, long in ((-0.360, -0.290, 0.5, 0.250), (0.330, -0.120, -0.35, 0.210)):  # parşömenler
+        put = lambda shape: placed(shape, (x, y, 0.026), (0, HALF, a))
+        p.add(put(turned([(0.008, -long / 2), (0.025, -long / 2), (0.026, 0), (0.025, long / 2), (0.008, long / 2), (0.010, long / 2 - 0.02)], 12)), "cream", "matte", lift=0.04)
+        p.add(put(turned([(0.0262, -0.014), (0.0285, -0.010), (0.0285, 0.010), (0.0262, 0.014)], 12)), "red", "matte", lift=0.04)
+    return finish([p], reach=0.08)
+
+
+CATALOG = {"decor": {"heap_vegetables": vegetables, "heap_flour": flour, "heap_flowers": flowers, "heap_books": books, "heap_coal": coal, "heap_grain": grain, "heap_straw": straw, "heap_shavings": shavings, "heap_sand": sand, "heap_snow": snow}}

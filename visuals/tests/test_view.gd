@@ -57,7 +57,12 @@ func test_dawn_alarm_and_water_mix_without_erasing_each_other() -> void:
 	air.alarm = 0.0
 	check("telaş aydınlatmadı", alarmed > air.environment.ambient_light_energy)
 	air.dawn = 0.0
-	near("gece ışığı", air.environment.ambient_light_energy, atmosphere.theme.ambient_energy)
+	near("gece ışığı", air.environment.ambient_light_energy, atmosphere.theme.ambient_energy * CastleAir.FORM.x)
+	near("yönlü pay", air.form.light_energy, atmosphere.theme.ambient_energy * CastleAir.FORM.y)
+	check("yönlü pay gölge düşürüyor", not air.form.shadow_enabled)
+	air.power = 0.0
+	near("elektrik kesilince yönlü pay da kısılır", air.form.light_energy, atmosphere.theme.ambient_energy * CastleAir.FORM.y * CastleAir.BLACKOUT_AIR)
+	air.power = 1.0
 
 func _spot(tag: StringName, id: int) -> void:
 	var marker := LevelMarker.new()
