@@ -15,8 +15,11 @@ const ANKLE_UP := 32.0        # derece, ayak ucunun baldıra doğru kalkabildiğ
 const ANKLE_DOWN := 52.0      # derece, parmak ucuna kalkarken bileğin açılabildiği
 const TIPTOE := 26.0          # derece, sessiz yürüyenin topuğu hep bu kadar kalkıktır
 const HEEL_UP := 1.05         # radyan, geride kalan ayağın topuğu en çok bu kadar kalkar
+const TOE_IN := deg_to_rad(12.0)  # ayak içe, öbür bacağa doğru en çok bu kadar döner; diz de onunla gider
 const ANKLE_ASIDE := 28.0     # derece, bileğin yana yatabildiği
 const CLOSEST_ANKLE := 0.27   # bacak boyu cinsinden; diz bu yakınlıkta 149 derece bükülüdür
+const KNEES_APART := 0.135     # m, bacaklar bundan çok yaklaşınca dizler dışa açılır
+const MOST_KNEES_OUT := 0.8    # radyan
 const HIPS_SHARE := 0.70      # o dönüşün kalçadan gelen payı; kalanı uyluktandır
 
 var rig: HumanRig
@@ -66,6 +69,8 @@ var _forward := 1.0
 var _legs_yaw := 0.0       # bacakların gövdeye göre dönüşü
 var _paused := 1.0         # sn, durduğundan beri
 var _turned_back := 0.0    # sn, birden ters yöne gideli
+var _knees_out := 0.0      # radyan, bacakları birbirine değmesin diye dizlerin dışa dönüşü
+var _feet_apart := Vector3.ZERO  # önceki karede sağ ayaktan sola
 var _backing := false      # geri geri gidiyor
 var _stride := 1.0         # adımın bacakların baktığı yöne göre yönü: 1 ileri, -1 geri
 var _seed := 0.0
@@ -90,6 +95,8 @@ func _set_model(scene: PackedScene) -> void:
 	stepper.feet.clear()
 	stepper.add_foot(Vector3(foot_spread, 0.0, 0.0), 0.0)
 	stepper.add_foot(Vector3(-foot_spread, 0.0, 0.0), 0.5)
+	stepper.feet[0].twist.x = -TOE_IN
+	stepper.feet[1].twist.y = TOE_IN
 	stepper.ground_at = _ground_height
 
 ## Devin her basışında gövdesi çöker.
@@ -200,6 +207,7 @@ func _step(delta: float) -> void:
 	stepper.slack = minf(leg * 0.16, spread * 0.85)
 	stepper.feet[0].home = Vector3(cos(_legs_yaw), 0.0, -sin(_legs_yaw)) * spread
 	stepper.feet[1].home = -stepper.feet[0].home
+	stepper.apart = spread * 1.9
 	stepper.heading = _legs_yaw
 	var bent_leg := leg * (1.0 - crouch)
 	var share := StrideRules.ground_share_at(speed, bent_leg)
@@ -225,11 +233,22 @@ func _turn_legs(local: Vector3, speed: float, delta: float) -> void:
 			goal = behind
 		elif absf(goal - _legs_yaw) > 1.7 and absf(behind - _legs_yaw) < 1.2:
 			_turned_back += delta
-			if _turned_back < TURN_LATER:
+			# Fren yapan yeniden yön değiştirebilir; kalçası ancak yoluna girince döner.
+			var braking := motion.acceleration.dot(motion.velocity) < -speed
+			if _turned_back < TURN_LATER or braking or not (_legs_part((goal + _legs_yaw) * 0.5) or _turned_back > TURN_LATER * 4.0):
 				goal = behind
 		else:
 			_turned_back = 0.0
 	_legs_yaw = lerpf(_legs_yaw, goal, 1.0 - exp(-18.0 * delta))
+	stepper.turning = goal - _legs_yaw
+	_feet_apart = stepper.feet[0].at - stepper.feet[1].at
+
+## Kalça o yöne dönükken sol ayak solda mı ve açılıyor mu? Tersine dönen kalça bu adımda dönerse bacaklar dolanmaz.
+func _legs_part(yaw: float) -> bool:
+	var left := motion.root.basis * Vector3(cos(yaw), 0.0, -sin(yaw))
+	var apart := (stepper.feet[0].at - stepper.feet[1].at).dot(left)
+	var early := maxf(stepper.feet[0].swing, stepper.feet[1].swing) < 0.7  # basacağı yere dönmeye vakti var
+	return early and apart > rig.leg_length * 0.12 and apart > _feet_apart.dot(left)
 
 ## Bacağın öne (1) ve arkaya (-1) salınımı, yere basma payı ne olursa olsun yumuşak.
 func _leg_phase(offset: float) -> float:
@@ -440,6 +459,7 @@ func _solve(delta: float) -> void:
 	_place_hands(delta)
 	for side in 2:
 		_solve_leg(side, ankles[side], soles[side], free)
+	_knees_out = clampf(_knees_out + clampf(KNEES_APART - _between_legs() / girth, -0.05, 0.05) * 160.0 * delta, 0.0, MOST_KNEES_OUT)
 	rig.girth = girth
 	rig.settle = 1.0 - exp(-25.0 * delta)
 	rig.haste = 34.0 * delta
@@ -469,6 +489,7 @@ func _solve_leg(side: int, ankle: Vector3, sole: Quaternion, free: float) -> voi
 	var before := thighs * Vector3.BACK
 	var turned := angle_difference(atan2(before.x, before.z), atan2(toes.x, toes.z))
 	knee = knee.rotated(Vector3.UP, clampf(turned, -1.0, 1.0) * 0.5 * (1.0 - free))
+	knee = knee.rotated(Vector3.UP, out * _knees_out * (1.0 - free))
 	# Kalça öne yatınca bu yön bacağın doğrultusuna yaklaşır ve diz geriye kırılabilir;
 	# gövde dikken diz hep öne ve yukarı bakar. Yatan gövdede (uyku, yatak altı) dokunulmaz.
 	knee.y = lerpf(knee.y, maxf(knee.y, 0.25), clampf((hips * Vector3.UP).y, 0.0, 1.0))
@@ -489,6 +510,15 @@ func _solve_leg(side: int, ankle: Vector3, sole: Quaternion, free: float) -> voi
 	var tip := (aside - clampf(aside, -ANKLE_ASIDE, ANKLE_ASIDE)) * out * (1.0 - free)
 	if absf(tip) > 1.0:
 		rig.turn[HumanRig.L_FOOT + side * 3] = sole * Quaternion(Vector3.BACK, -deg_to_rad(tip))
+
+## İki bacağın en yakın yeri.
+func _between_legs() -> float:
+	var least := INF
+	for left: int in [HumanRig.L_UPPER_LEG, HumanRig.L_LOWER_LEG]:
+		for right: int in [HumanRig.L_UPPER_LEG + 3, HumanRig.L_LOWER_LEG + 3]:
+			var near := Geometry3D.get_closest_points_between_segments(rig.at[left], rig.at[left + 1], rig.at[right], rig.at[right + 1])
+			least = minf(least, near[0].distance_to(near[1]))
+	return least
 
 ## Bilek kalçaya dizin bükülebildiğinden çok yaklaşmaz; yüksekliğini koruyup öne kayar.
 static func _off_the_hip(joint: Vector3, ankle: Vector3, least: float, before: Vector3) -> Vector3:
