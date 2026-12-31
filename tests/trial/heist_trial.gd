@@ -4,7 +4,8 @@ extends Node
 
 const HOST_NAME := "Ada"
 const FRIENDS: Array[String] = ["Bora", "Cem", "Deniz", "Ece"]
-const OPEN_LIMIT := 60.0      # sn, oyunların açılıp şatoyu kurması
+const OPEN_LIMIT := 60.0      # sn, oyunların açılıp şatoyu kurması; --slow ile bir de donmaları beklenir
+const FREEZES := 3            # odayı kuran donar, girenler art arda iki kez donabilir
 const REST := 4.0             # sn, atılan eşyalar yere otursun
 const FILM_LIMIT := 15.0      # sn, soygunun sonundaki sahne
 const TRIES := 20             # paketler yoldayken fark görülebilir; bu kadar sorulduktan sonra da sürüyorsa hatadır
@@ -85,6 +86,9 @@ func _draw_new_place(day: int) -> void:
 	await get_tree().process_frame
 	OS.delay_msec(roundi(_options["--slow"].to_float() * 1000.0))
 	_drawing = false
+
+func _open_limit() -> float:
+	return OPEN_LIMIT + FREEZES * _options.get("--slow", "0").to_float()
 
 func is_in_hideout() -> bool:
 	return not _drawing and _player.is_in_castle() and _player.phase == EventBus.Phase.LOBBY
@@ -179,12 +183,12 @@ func _open_room(day: int) -> bool:
 	var crew := FRIENDS.slice(0, _options.get("--players", "5").to_int() - 1)
 	for friend: String in crew:
 		_start_game(friend)
-	if not await _until(func() -> bool: return Net.players.size() == crew.size() + 1, OPEN_LIMIT):
+	if not await _until(func() -> bool: return Net.players.size() == crew.size() + 1, _open_limit()):
 		return _fail("odaya %d kişiden yalnızca %d kişi girebildi" % [crew.size() + 1, Net.players.size()])
 	for id: int in Net.players:
 		if id != Net.my_id():
 			_friends[id] = Net.players[id].name
-	return await _everyone(&"is_in_hideout", OPEN_LIMIT) or _fail("üs herkeste kurulmadı")
+	return await _everyone(&"is_in_hideout", _open_limit()) or _fail("üs herkeste kurulmadı")
 
 ## O güne kadar gelmiş bir ekibin üssü: kasada para, geçtiği şatolardan getirdiği ve kapıların istediği her şey.
 static func _savings(day: int) -> Dictionary:
@@ -223,7 +227,7 @@ func _join_late(friend: String) -> int:
 	var before := Net.players.keys()
 	_start_game(friend)
 	var arrived := func() -> Array: return Net.players.keys().filter(func(id: int) -> bool: return id not in before)
-	if not await _until(func() -> bool: return not arrived.call().is_empty(), OPEN_LIMIT):
+	if not await _until(func() -> bool: return not arrived.call().is_empty(), _open_limit()):
 		_fail("%s sonradan odaya giremedi" % friend)
 		return 0
 	var id: int = arrived.call()[0]
@@ -236,7 +240,7 @@ func _let_in(friend: String, seconds: float, mischief: float) -> void:
 	var id := await _join_late(friend)
 	if id == 0:
 		return
-	if not await _everyone(&"is_heist_open", OPEN_LIMIT):
+	if not await _everyone(&"is_heist_open", _open_limit()):
 		if is_heist_open():  # yoksa o dönene kadar kalanların hepsi yakalanmış, gece bitmiştir
 			_fail("%s girdi ama soygunu açılmadı" % friend)
 		return
@@ -271,7 +275,7 @@ func _go_to_next_night(won: bool) -> bool:
 	if _options.has("--outage"):
 		await _wait(0.05 if _player.day % 2 else 0.4)  # haber yoldayken ya da üs kurulurken
 		await _cut_network()
-	if not await _everyone(&"is_in_hideout", OPEN_LIMIT):
+	if not await _everyone(&"is_in_hideout", _open_limit()):
 		return _fail("gece bitince herkes üsse dönemedi")
 	await _forget_everywhere()
 	await _compare()
@@ -368,7 +372,7 @@ func _play(seconds: float, wins: bool, night: int) -> bool:
 	if _options.has("--outage") and night > 0:
 		await _wait(0.05 if night % 2 else 0.4)  # haber yoldayken ya da şato kurulurken
 		await _cut_network()
-	if not await _everyone(&"is_heist_open", OPEN_LIMIT):
+	if not await _everyone(&"is_heist_open", _open_limit()):
 		return _fail("soygun herkeste başlamadı")
 	await _check_arrival()
 	await _forget_everywhere()  # şatoyu geç kuran, canlıların son hâlini bir kez daha duyar
