@@ -66,6 +66,7 @@ var _forward := 1.0
 var _legs_yaw := 0.0       # bacakların gövdeye göre dönüşü
 var _paused := 1.0         # sn, durduğundan beri
 var _turned_back := 0.0    # sn, birden ters yöne gideli
+var _feet_apart := Vector3.ZERO  # önceki karede sağ ayaktan sola
 var _backing := false      # geri geri gidiyor
 var _stride := 1.0         # adımın bacakların baktığı yöne göre yönü: 1 ileri, -1 geri
 var _seed := 0.0
@@ -225,11 +226,22 @@ func _turn_legs(local: Vector3, speed: float, delta: float) -> void:
 			goal = behind
 		elif absf(goal - _legs_yaw) > 1.7 and absf(behind - _legs_yaw) < 1.2:
 			_turned_back += delta
-			if _turned_back < TURN_LATER:
+			# Fren yapan yeniden yön değiştirebilir; kalçası ancak yoluna girince döner.
+			var braking := motion.acceleration.dot(motion.velocity) < -speed
+			if _turned_back < TURN_LATER or braking or not (_legs_part((goal + _legs_yaw) * 0.5) or _turned_back > TURN_LATER * 4.0):
 				goal = behind
 		else:
 			_turned_back = 0.0
 	_legs_yaw = lerpf(_legs_yaw, goal, 1.0 - exp(-18.0 * delta))
+	stepper.turning = goal - _legs_yaw
+	_feet_apart = stepper.feet[0].at - stepper.feet[1].at
+
+## Kalça o yöne dönükken sol ayak solda mı ve açılıyor mu? Tersine dönen kalça bu adımda dönerse bacaklar dolanmaz.
+func _legs_part(yaw: float) -> bool:
+	var left := motion.root.basis * Vector3(cos(yaw), 0.0, -sin(yaw))
+	var apart := (stepper.feet[0].at - stepper.feet[1].at).dot(left)
+	var early := maxf(stepper.feet[0].swing, stepper.feet[1].swing) < 0.7  # basacağı yere dönmeye vakti var
+	return early and apart > rig.leg_length * 0.12 and apart > _feet_apart.dot(left)
 
 ## Bacağın öne (1) ve arkaya (-1) salınımı, yere basma payı ne olursa olsun yumuşak.
 func _leg_phase(offset: float) -> float:

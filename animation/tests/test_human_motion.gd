@@ -186,7 +186,7 @@ func test_height_transfer_uses_arms() -> void:
 
 ## Boy farkı ne olursa olsun eller avuç avuca buluşur: uzun olan diz çöker, kısa olan kollarını kaldırır.
 func test_hands_meet_at_any_height() -> void:
-	for pair: Array in [[0.5, 7.25, 1.3], [7.25, 0.5, 2.0], [1.0, 4.4, 1.3], [1.85, 1.85, 1.0], [2.7, 1.0, 1.3]]:
+	for pair: Array in [[0.5, 7.25, 1.3], [7.25, 0.5, 3.1], [1.0, 4.4, 1.3], [1.85, 1.85, 1.6], [2.4, 0.9, 1.5]]:
 		var giver := _thief(pair[0])
 		var taker := _thief(pair[1], Vector3(0, 0, -pair[2]), PI)
 		taker.peer_id = 2

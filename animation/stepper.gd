@@ -30,6 +30,8 @@ var slack_yaw := deg_to_rad(32.0)
 var step_time := 0.24
 ## Ayakların modele göre dönüşü: yan giderken bacaklar yola döner.
 var heading := 0.0
+## Kalçanın daha döneceği açı (rad). Havadaki ayak, dönüş bittiğinde duracağı yere basar.
+var turning := 0.0
 ## Kalçadan en çok bu kadar uzağa basılır (m).
 var reach := 0.8
 ## Basılı ayak yerinden en çok bu kadar uzakta kalır (m); gövde daha hızlı uzaklaşırsa ayak yerde sürünür.
@@ -46,6 +48,8 @@ const MOST_PARTS := 8
 var feet: Array[Foot] = []
 var cycle := 0.0
 var _root := Transform3D.IDENTITY  # önceki karede modelin yeri
+var _pace := 0.0                   # önceki karede yatay hızın büyüklüğü
+var _setting_off := false          # duruyordu, hızlanıyor
 var _way := Vector3.ZERO           # önceki karede yatay hız
 
 func add_foot(home: Vector3, offset: float) -> void:
@@ -96,6 +100,8 @@ func _advance(delta: float, root: Transform3D, velocity: Vector3, yaw_rate: floa
 			_turn_back(root, flat, share, flat.length() * share / frequency)
 		cycle = fposmod(cycle + frequency * delta, 1.0)
 	_way = flat if walking else Vector3.ZERO
+	_setting_off = not walking and flat.length() > _pace + 0.01
+	_pace = flat.length()
 	var ground_time := share / frequency if walking else 0.0
 	# Olduğu yerde hızlı dönen, ayaklarını da hızlı toplar.
 	var air_time := minf((1.0 - share) / frequency, step_time * 2.0) if walking else step_time / (1.0 + absf(yaw_rate) * 0.25)
@@ -122,13 +128,13 @@ func _advance(delta: float, root: Transform3D, velocity: Vector3, yaw_rate: floa
 		foot.swing = minf(foot.swing + (1.0 - foot.swing) * delta / maxf(left, delta), 1.0)
 		left = maxf(left - delta, 0.0)
 		var lead := (flat * (left + ground_time * 0.5)).limit_length(reach + flat.length() * left)
-		var landing := root * foot.home + lead
+		var landing := root * foot.home.rotated(Vector3.UP, turning) + lead
 		if foot.swing >= 0.3 or not foot.ground:
 			foot.ground = _ground(landing)
 		landing.y = foot.ground
 		var ease := smoothstep(0.0, 1.0, foot.swing)
 		foot.at = foot.from.lerp(landing, ease)
-		foot.yaw = lerp_angle(foot.from_yaw, root_yaw + clampf(yaw_rate * (left + ground_time * 0.5), -MOST_TWIST, MOST_TWIST) * 0.8, ease)
+		foot.yaw = lerp_angle(foot.from_yaw, root_yaw + turning + clampf(yaw_rate * (left + ground_time * 0.5), -MOST_TWIST, MOST_TWIST) * 0.8, ease)
 		foot.yaw = root_yaw + clampf(angle_difference(root_yaw, foot.yaw), -MOST_TWIST, MOST_TWIST)
 		if foot.swing >= 1.0:
 			foot.swing = -1.0
@@ -198,7 +204,8 @@ func _should_lift(foot: Foot, root: Transform3D, root_yaw: float, walking: bool,
 	var away := Vector2(foot.at.x - home.x, foot.at.z - home.z).length()
 	if walking:
 		return (phase >= share and not foot.done) or away > reach * 1.25 or (away > reach * 0.57 and _braced(foot, root))
-	if absf(angle_difference(foot.yaw, root_yaw)) < slack_yaw and away < slack:
+	# Yürümeye başlayan durduğu yeri düzeltmez; ilk adımını doğru ayakla atar.
+	if _setting_off or (absf(angle_difference(foot.yaw, root_yaw)) < slack_yaw and away < slack):
 		return false
 	# Dururken bir adım bitmeden öbürü başlamaz.
 	for other in feet:
