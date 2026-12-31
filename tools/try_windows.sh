@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Paketteki CASTLECRIME.exe'yi oyuncunun gördüğü hâliyle dener; Windows gerekmez, Wine'da çalışır. Ada menüden oda
-# kurar, Bora adresi yazıp katılır, üste arabanın şoför kapısına yürüyüp ekibi yola çıkarır. Şatoda sanal mikrofona
-# konuşur, sonra kulaklığı çıkmış gibi olur. En son ikisi de odadan ve oyundan çıkar.
+# Paketteki CASTLECRIME.exe'yi oyuncunun gördüğü hâliyle dener; Windows gerekmez, Wine'da çalışır. Ada oda kurar, Bora
+# katılır, üste arabanın şoför kapısına yürüyüp ekibi yola çıkarır. Şatoda sanal mikrofona konuşur, sonra kulaklığı
+# çıkmış gibi olur. En son ikisi de odadan ayrılır, Ada menüden tek başına bir oyun açar, ikisi de oyundan çıkar.
+# Birlikte oynamak Steam'den olur ve burada Steam yoktur; oda bu yüzden menüden değil, denemeler için duran --host ve
+# --join ile kurulur.
 #   tools/try_windows.sh                      build/windows/CASTLECRIME/CASTLECRIME.exe
 #   tools/try_windows.sh Ada.exe Bora.exe     iki ayrı paket
 #   DRIVER=opengl3 tools/try_windows.sh       Vulkan'sız bilgisayar gibi, daha hızlı
@@ -83,9 +85,9 @@ while True: sys.stdout.buffer.write(second)" 2>/dev/null |
 	pids+=($!)
 }
 
-# play <oyuncu> <exe> <ayarlar>: oyunu açar, menü ekrana gelene kadar bekler.
+# play <oyuncu> <exe> <ayarlar> <oyunun seçenekleri...>: oyunu açar, beklemez.
 play() {
-	local who=$1 data="$cache/$1/prefix/drive_c/users/$(id -un)/AppData/Roaming/Godot/app_userdata/CASTLECRIME"
+	local who=$1 exe=$2 data="$cache/$1/prefix/drive_c/users/$(id -un)/AppData/Roaming/Godot/app_userdata/CASTLECRIME"
 	if [[ ! -s "$work/$who.screen" ]]; then
 		Xvfb -displayfd 3 -screen 0 1280x720x24 3>"$work/$who.screen" 2>/dev/null &
 		pids+=($!)
@@ -94,25 +96,26 @@ play() {
 	rm -rf "$data/logs" "$data/"*save*
 	mkdir -p "$data"
 	printf '[settings]\nplayer_name="%s"\n%s\n' "${who^}" "$3" >"$data/settings.cfg"
+	shift 3
 	# Kopyası oynanır: yeni paket üretilirken açık oyunun dosyası silinirse oyun çöker.
 	mkdir -p "$work/$who"
-	cp "$2" "$work/$who/CASTLECRIME.exe"
-	find "$(dirname "$2")" -maxdepth 1 -name '*.dll' -exec cp {} "$work/$who/" \; # Steam'li pakette
-	run "$who" wine "$work/$who/CASTLECRIME.exe" ${DRIVER:+--rendering-driver "$DRIVER"} >"$out/$who.log" 2>&1 &
+	cp "$exe" "$work/$who/CASTLECRIME.exe"
+	find "$(dirname "$exe")" -maxdepth 1 -name '*.dll' -exec cp {} "$work/$who/" \; # Steam'li pakette
+	run "$who" wine "$work/$who/CASTLECRIME.exe" ${DRIVER:+--rendering-driver "$DRIVER"} -- "$@" >"$out/$who.log" 2>&1 &
 	game[$who]=$!
-	menu_up "$who"
-	snap "$who" menu
 }
 
 # menu_up <oyuncu>: ana menü gelene kadar bekler. Açılış resminde de mum titrer ama ad levhası yoktur.
 menu_up() {
 	for _ in {1..90}; do
 		kill -0 "${game[$1]}" 2>/dev/null || { echo "BOZUK   ${1^} oynarken oyun kapandı: $out/$1.log"; exit 1; }
-		(($(light "$1" 220:20:530:310) > 150)) && break
+		in_menu "$1" && break
 		sleep 1
 	done
 	alive "$1"
 }
+
+in_menu() { (($(light "$1" 220:20:530:310) > 150)); }
 
 # alive <oyuncu>: ekran akana kadar bekler. Menüde mum titrer, üste değirmen döner; gölgelendiriciler derlenirken
 # görüntü donar, basılan tuşlar boşa gider.
@@ -137,9 +140,13 @@ press() {
 	sleep 1.5
 }
 
-# until_log <oyuncu> <yazı> <saniye>
+# until_log <oyuncu> <yazı> <saniye>: oyun kapanırsa beklemez.
 until_log() {
-	for ((i = 0; i < $3 * 2; i++)); do grep -qa "$2" "$out/$1.log" && return; sleep 0.5; done
+	for ((i = 0; i < $3 * 2; i++)); do
+		grep -qa "$2" "$out/$1.log" && return
+		kill -0 "${game[$1]}" 2>/dev/null || return 1
+		sleep 0.5
+	done
 	return 1
 }
 
@@ -162,6 +169,17 @@ leave() {
 	press "$1" key Escape
 	press "$1" key Left
 	press "$1" key Return
+}
+
+# alone <oyuncu>: ana menünün ilk satırıyla, arkadaşsız ve Steam'siz oyun açar.
+alone() {
+	menu_up "$1"
+	press "$1" key Return
+	for _ in {1..60}; do
+		in_menu "$1" || { alive "$1"; return; }
+		sleep 1
+	done
+	return 1
 }
 
 # quits <oyuncu>: ana menüden çıkar; oyun 20 saniye içinde hatasız kapanmalı.
@@ -205,20 +223,14 @@ if [[ ${FIRST_RUN:-} || $cpu != "$(cat "$cache/cpu" 2>/dev/null)" ]]; then
 	rm -rf "$cache"/*/.cache/mesa_shader_cache* "$cache"/*/prefix/drive_c/users/*/AppData/Roaming/Godot
 	echo "$cpu" >"$cache/cpu"
 fi
-play bora "$bora_exe" 'volumes={&"Master": 0.0}'
-play ada "$ada_exe" $'mic=2\nvolumes={&"Music": 0.0, &"Effects": 0.0}'
-press bora key Right
-press bora key Return
-press bora type --delay 100 127.0.0.1
-snap bora adres
-press ada key Return
-until_log ada "Ada girdi" 30 && ok=0 || ok=1
-check "Ada menüden oda kurdu" $ok
+play ada "$ada_exe" $'mic=2\nvolumes={&"Music": 0.0, &"Effects": 0.0}' --host --name=Ada
+until_log ada "Ada girdi" 180 && ok=0 || ok=1
+check "Ada oda kurdu" $ok
 # Ada üssü ilk kez çizerken donar; ilk açılış denemesinde Bora kapıyı tam o sırada çalar.
 [[ ${FIRST_RUN:-} ]] || alive ada
-press bora key Return
-until_log bora "Bora girdi" 120 && ok=0 || ok=1
-check "Bora adresi yazıp katıldı" $ok
+play bora "$bora_exe" 'volumes={&"Master": 0.0}' --join=127.0.0.1 --name=Bora
+until_log bora "Bora girdi" 240 && ok=0 || ok=1
+check "Bora katıldı" $ok
 if [[ $ok == 0 ]]; then
 	alive bora
 	alive ada
@@ -266,8 +278,12 @@ s = socket.socket(socket.AF_UNIX); s.connect('$work/cli'); s.sendall(b'kill-sour
 	quits bora && ok=0 || ok=1
 	check "Bora'nın oyunu kapandı" $ok
 	leave ada
+	alone ada && ok=0 || ok=1
+	check "Ada odayı kapatıp menüden tek başına oyun açtı" $ok
+	snap ada yalniz
+	leave ada
 	quits ada && ok=0 || ok=1
-	check "Ada odayı kapatıp oyundan çıktı" $ok
+	check "Ada oyundan çıktı" $ok
 fi
 # Mikrofon kopunca Godot'nun ses sürücüsü, oyun onu yeniden açana kadar saniyede bin kez hata yazabiliyor; sayılmaz.
 cat "$out"/*.log | grep -av '^$' | awk '

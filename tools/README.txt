@@ -3,53 +3,24 @@ CASTLECRIME
 (Türkçesi: OKUBENI.txt)
 
 HOW TO OPEN
-1. Right-click the zip file and choose "Extract All".
-2. In the new folder, double-click CASTLECRIME.exe. Nothing to install.
-3. If you see "Windows protected your PC", click "More info" and then
-   "Run anyway". It shows up because the game is not signed.
-4. If the firewall asks, allow access. Otherwise friends can't join you.
+The game is in your Steam library. Start it from there.
 
 LANGUAGE
 The game starts in Turkish on a Turkish computer and in English everywhere
 else. Change it in the top left corner of the main menu, or in "Settings".
 
 PLAYING TOGETHER
-- Everyone needs the same zip. If the version in the file name differs, the
-  game won't let you into the room.
-- One player clicks "Host". The others click "Join" and type the host's
-  address.
-- In the same house, the address is on the host's screen under
-  "Address for friends on your network". Once a friend joins, it moves to the
-  Esc menu. In different houses, see below.
-
-PLAYING ON STEAM (in the zip with "steam" in its name)
 1. Everyone keeps Steam open, and you are all friends on Steam.
-2. One player clicks "Host on Steam" in the main menu.
+2. One player clicks "With friends" in the main menu.
 3. A sign like "Join Ada", with that player's Steam name, appears in the
-   others' main menu. Click it. You don't need an address.
-Steam shows you playing "Spacewar". That is Valve's name for test games.
-If there is no sign, the host may appear offline on Steam or hide their game
-details. To play without Steam, see the next section.
-
-PLAYING FROM DIFFERENT HOUSES
-1. One player clicks "Host". When Windows asks, allow both private and public
-   networks.
-2. The game opens a port on that player's router so friends can get in. After
-   a few seconds, press Esc, click "Copy address" and send the address to your
-   friends. It is your home's internet address: only give it to people who
-   will play.
-3. The others click "Join" and paste the address (Ctrl+V).
-If the host's screen says "No internet address", let another friend host. If
-it says so for all of you, there are two more ways:
-- Turn on UPnP in the host's router settings. If the router has no UPnP,
-  forward UDP port 24565 to the host's computer; the others type the host's
-  internet (IP) address.
-- Everyone installs the free program Radmin VPN: www.radmin-vpn.com. There,
-  one player clicks "Create network" and the others click "Join network" with
-  the same name and password. An address starting with 26 appears on the
-  host's screen. Type that one.
-The player with the fastest upload should host. Five players need at least
-3 Mbit/s, or voices cut out. For two players any connection will do.
+   others' main menu. Click it. The host can also call friends with "Invite".
+- If there is no sign, the host may appear offline on Steam or hide their
+  game details.
+- If the game says your versions differ, one of you has an update waiting.
+  Close the game and update it in Steam.
+- The player with the fastest upload should host. Five players need at least
+  3 Mbit/s, or voices cut out. For two players any connection will do.
+- To play on your own, click "Alone". That works without Steam.
 
 THE MILL
 - This is your hideout. The game starts here and you come back after every

@@ -3,50 +3,24 @@ CASTLECRIME
 (English: README.txt)
 
 AÇMAK
-1. Zip dosyasına sağ tıkla, "Tümünü ayıkla" de.
-2. Çıkan klasörde CASTLECRIME.exe dosyasına çift tıkla. Kurulum yok.
-3. "Windows bilgisayarınızı korudu" yazarsa "Ek bilgi"ye, sonra
-   "Yine de çalıştır"a bas. Oyun imzalı olmadığı için çıkar.
-4. Güvenlik duvarı sorarsa izin ver. Yoksa arkadaşların odana giremez.
+Oyun Steam kütüphanendedir, oradan başlat.
 
 DİL
 Oyun Türkçe bilgisayarda Türkçe, ötekilerde İngilizce açılır. Ana menünün
 sol üst köşesinden ya da "Ayarlar" ekranından değiştirilir.
 
 BİRLİKTE OYNAMAK
-- Herkeste aynı zip olsun. Dosya adındaki sürüm farklıysa oyun odaya almaz.
-- Bir kişi "Oyun kur"a basar. Ötekiler "Katıl"a basıp onun adresini yazar.
-- Aynı evdeyseniz adres, oda kuranın ekranında "Aynı evdekiler için adres"
-  diye yazar. İlk arkadaş girince Esc menüsüne geçer. Ayrı evlerdeyseniz
-  aşağıya bakın.
-
-STEAM'LE OYNAMAK (adında "steam" yazan zip'te)
 1. Herkeste Steam açık olsun, Steam'de birbirinize arkadaş ekli olun.
-2. Bir kişi ana menüde "Steam'de kur"a bassın.
+2. Bir kişi ana menüde "Arkadaşlarla"ya bassın.
 3. Ötekilerin ana menüsünde onun Steam adıyla "Katıl: Ada" gibi bir levha
-   çıkar, ona tıklasınlar. Adres yazmak gerekmez.
-Steam sizi "Spacewar" oynuyor gösterir. Bu, Valve'ın deneme için verdiği addır.
-Levha çıkmıyorsa oda kuran Steam'de çevrimdışı görünüyordur ya da oyun
-bilgisini gizlemiştir. Steam'siz oynamak için sıradaki bölüme bakın.
-
-AYRI EVLERDEN OYNAMAK
-1. Bir kişi "Oyun kur"a bassın. Windows sorunca hem özel hem ortak ağlar için
-   izin versin.
-2. Oyun, dışarıdan girilebilsin diye o kişinin modeminde bir kapı açar. Birkaç
-   saniye sonra Esc'ye, "Adresi kopyala"ya basıp adresi arkadaşlarına
-   göndersin. Bu, evinin internet adresidir: yalnızca oynayacaklara versin.
-3. Ötekiler "Katıl"a basıp adresi yapıştırsın (Ctrl+V).
-Oda kuranın ekranında "İnternet adresi yok" yazarsa odayı başka biriniz kursun.
-Hiçbirinizde olmazsa iki yol daha var:
-- Oda kuranın modem ayarlarında UPnP'yi açın. Orada UPnP yoksa UDP 24565
-  numaralı bağlantı noktasını onun bilgisayarına yönlendirin; ötekiler onun
-  internet adresini (IP) yazar.
-- Herkes ücretsiz Radmin VPN programını kursun: www.radmin-vpn.com. Orada bir
-  kişi "Ağ oluştur"a (Create network) bassın, ötekiler "Ağa giriş yap"a (Join
-  network) basıp aynı ad ve parolayla girsin. Oda kuranın ekranında 26 ile
-  başlayan bir adres çıkar, onu yazın.
-Odayı, internetinin yükleme hızı en yüksek olan kursun. Beş kişi için en az
-3 Mbit/sn gerekir, azsa sesler kesilir. İki kişiye her internet yeter.
+   çıkar, ona tıklasınlar. Oda kuran "Davet et" ile Steam'den de çağırabilir.
+- Levha çıkmıyorsa oda kuran Steam'de çevrimdışı görünüyordur ya da oyun
+  bilgisini gizlemiştir.
+- Sürüm farklı yazarsa birinizin güncellemesi bekliyordur: oyunu kapatıp
+  Steam'den güncelleyin.
+- Odayı, internetinin yükleme hızı en yüksek olan kursun. Beş kişi için en az
+  3 Mbit/sn gerekir, azsa sesler kesilir. İki kişiye her internet yeter.
+- Yalnız oynamak için "Tek başına"ya bas. Bunun için Steam gerekmez.
 
 DEĞİRMEN
 - Ekibin üssü burası: oyun burada başlar, her soygundan sonra buraya dönülür.
