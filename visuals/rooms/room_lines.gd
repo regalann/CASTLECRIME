@@ -14,7 +14,8 @@ const APART := 1.7             # m, yan yana iki ipin arası
 const EVERY := 20.0            # m², bir ip
 const MOST := 3
 const SOLID: Array[LevelLayout.Edge] = [LevelLayout.Edge.WALL, LevelLayout.Edge.DOOR, LevelLayout.Edge.CRAWL, LevelLayout.Edge.GAP]
-const BULB_GLOW := 0.6
+const BULB_GLOW := 1.5
+const OWN_COLORS: Array[RoomSets.Line] = [RoomSets.Line.SWEETS, RoomSets.Line.BULBS]  # şatonun rengini giymezler
 
 class Cord:
 	var room: LevelLayout.Room
@@ -25,21 +26,33 @@ var _paints: Array[ShaderMaterial] = []
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var cords := places(layout, theme)
+	var random := RandomNumberGenerator.new()
+	random.seed = RoomLineMesh.SEED
 	for room in layout.rooms:
 		var own := cords.filter(func(c: Cord) -> bool: return c.room == room)
 		if own.is_empty():
 			continue
 		var kind := RoomSets.line_of(room, theme)
-		var node := MeshInstance3D.new()
-		node.mesh = RoomLineMesh.build(kind, own, theme)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.extra_cull_margin = 0.6
 		var paint := ShaderMaterial.new()
-		paint.shader = preload("line.gdshader")
+		paint.shader = preload("../ambience/hanging.gdshader")
+		WallPegsMesh.dye(paint, theme)
+		paint.set_shader_parameter(&"dyes", kind not in OWN_COLORS)
 		paint.set_shader_parameter(&"glow", BULB_GLOW if kind == RoomSets.Line.BULBS else 0.0)
-		node.material_override = paint
 		_paints.append(paint)
-		add_child(node)
+		var group := Node3D.new()
+		group.name = room.id
+		add_child(group)
+		var things := RoomLineMesh.lay(kind, own)
+		for thing in things:
+			var mesh := RoomLineMesh.build(thing)
+			LowPoly.wear(paint, mesh)
+			var still := thing in [RoomLineMesh.ROPE, RoomLineMesh.END]
+			var odd: Array[Color] = []
+			for spot in things[thing]:
+				odd.append(Color(random.randf(), random.randf(), random.randf(), 0.0))
+			var node := LowPoly.many(mesh, things[thing], mesh.surface_get_material(0) if still else paint, odd)
+			node.extra_cull_margin = 0.6
+			group.add_child(node)
 
 func _process(_delta: float) -> void:
 	if _paints.is_empty():
