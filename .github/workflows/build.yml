@@ -1,10 +1,10 @@
 name: Oyun
 
-# Her pull request'te testleri çalıştırır, Windows paketini üretip gerçek Windows'ta açar.
+# Her pull request'te Windows paketini üretip gerçek Windows'ta açar. Bütün testler GitHub'da elle başlatılır:
+#     gh api -X POST repos/OWNER/REPO/actions/workflows/build.yml/dispatches -f ref=main
 # Paketi GitHub'a yüklemez: depo herkese açılırsa bu, oyunu yayınlamak olur.
 
 on:
-  # Birleşince bir daha çalışmaz: istek, main ile birleşmiş hâliyle denenir. Özel depoda GitHub dakikası sayılıdır.
   pull_request:
   workflow_dispatch:
 
@@ -17,10 +17,13 @@ concurrency:
 
 jobs:
   test:
+    # Özel depoda GitHub dakikası sayılıdır, üç parça istek başına yarım saat tutar. Bütün testler her birleştirmeden
+    # önce test masasında koşar (`tests/run.sh`); burada paketten önce, temiz commit'te bir kez koşar.
+    if: github.event_name == 'workflow_dispatch'
     # Hepsi tek makinede 14 dakika sürüyordu. Üçü birden yeşilse bütün testler geçmiştir.
     name: Testler ${{ matrix.part }}/3
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:

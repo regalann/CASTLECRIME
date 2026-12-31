@@ -13,7 +13,7 @@ Sonuç `build/windows/CASTLECRIME-windows-<tarih>-<commit>.zip`. İçinde tek `.
 - Sürüm, oyunda `ProjectSettings.get_setting("application/config/version")` ile okunur. Birlikte oynayanların sürümü aynı olmalıdır.
 - Paket imzasızdır, Windows ilk açılışta uyarır.
 
-`.github/workflows/build.yml` her pull request'te testleri çalıştırır ve paketi gerçek Windows'ta üretip açar. Paketi GitHub'a yüklemez: depo herkese açılırsa bu, oyunu yayınlamak olur.
+`.github/workflows/build.yml` her pull request'te paketi gerçek Windows'ta üretip açar. Paketi GitHub'a yüklemez: depo herkese açılırsa bu, oyunu yayınlamak olur.
 
 ### Steam'li paket
 
