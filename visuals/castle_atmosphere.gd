@@ -5,7 +5,8 @@ extends Node3D
 
 enum Quality { LOW, MEDIUM, HIGH }
 
-const SHADOWS: Dictionary[Quality, int] = { Quality.LOW: 1, Quality.MEDIUM: 5, Quality.HIGH: 9 }
+## Gölge düşüren alev sayısı. Sahibin feneriyle birlikte `CastleLights.SHADOW_ROOM`u geçmez.
+const SHADOWS: Dictionary[Quality, int] = { Quality.LOW: 1, Quality.MEDIUM: 5, Quality.HIGH: 7 }
 const MSAA: Dictionary[Quality, Viewport.MSAA] = {
 	Quality.LOW: Viewport.MSAA_DISABLED, Quality.MEDIUM: Viewport.MSAA_2X, Quality.HIGH: Viewport.MSAA_4X,
 }
@@ -28,6 +29,9 @@ const GROUP := &"castle_atmosphere"
 const TALL_ROOM := 5.0     # m
 const FILL_EVERY := 8.0    # m, dolgu ışıklarının aralığı
 const FILL_BELOW_CEILING := 1.7
+const FILL_CLEARANCE := 1.0
+const FILL_STEPS := 16     # yarımşar adımla en çok bu kadar kayar
+const CORNERS: Array[Vector3] = [Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(-1, 0, -1)]
 const ALARM_SPEED := 0.6   # /sn
 const SINK_SPEED := 7.0    # /sn, baş suya girince görüşün bulanması
 const POWER_SPEED := 1.25  # /sn, elektrik kesilince ışıkların sönmesi; ani yanıp sönme göz yorar
@@ -49,6 +53,7 @@ var air := CastleAir.new()
 var lights: CastleLights
 var zones: HazardZones
 var skyline: CastleSkyline
+var shelter: MoonShelter
 
 var _frames := FrameWatch.new()
 var _alarm_target := 0.0
@@ -65,6 +70,7 @@ func _ready() -> void:
 	if auto_quality:
 		quality = Quality.LOW if CastleAir.is_old_card() else quality_for(RenderingServer.get_video_adapter_type())
 	get_viewport().use_occlusion_culling = true
+	CastleLights.share_shadow_room(get_viewport())
 	add_child(air)
 	EventBus.castle_ready.connect(_on_castle_ready)
 	EventBus.phase_changed.connect(_on_phase_changed)
@@ -91,6 +97,7 @@ func _on_castle_ready(day: int) -> void:
 	if castle:
 		dress(castle, day)
 		_paint_doors.call_deferred()
+		_shelter_things.call_deferred()
 
 ## Kapıları etkileşim masası aynı sinyalde kurar; o bitince boyanırlar.
 func _paint_doors() -> void:
@@ -103,6 +110,19 @@ func _paint_doors() -> void:
 	for leaf: MeshInstance3D in get_tree().root.find_children(VoiceDoorBack.LEAF, "MeshInstance3D", true, false):
 		VoiceDoorBack.fit(leaf, theme.wood)
 		VoiceDoorFace.fit(leaf)
+
+## Öteki masaların `castle_ready` gelince kurdukları da ay görmüyorsa ayın gölgesine girmez.
+func _shelter_things() -> void:
+	if shelter == null:
+		return
+	var game := get_tree().root
+	for fixture: Interactable in game.find_children("*", "Interactable", true, false):
+		shelter.cover(fixture, MoonShelter.SWING, true)
+	for obstacles: Obstacles in game.find_children("*", "Obstacles", true, false):
+		shelter.cover(obstacles, MoonShelter.MARGIN, true)
+	for group: StringName in [GameItem.GROUP, &"creatures"]:
+		for piece: Node3D in get_tree().get_nodes_in_group(group):
+			shelter.watch(piece)
 
 func _on_session_ended(_reason: StringName) -> void:
 	undress()
@@ -135,6 +155,7 @@ func undress() -> void:
 	lights = null
 	zones = null
 	skyline = null
+	shelter = null
 	_trophies = null
 	_shopping = null
 	air.alarm = 0.0
@@ -161,7 +182,8 @@ func dress(castle: Level, day: int) -> void:
 	lamps.assign(get_tree().get_nodes_in_group(LIGHT_GROUP).filter(func(m: Node) -> bool:
 		return castle.is_ancestor_of(m) and m.get(&"id") not in switched))
 	dress_with(castle, day, lamps, open_areas)
-	MoonShelter.apply(castle, air.moon)
+	shelter = MoonShelter.over(castle, air.moon)
+	_dressing.add_child(shelter)
 	add_surroundings(bounds, pits, day != Castles.HIDEOUT)
 	var hazards: Array[Marker3D] = []
 	hazards.assign(get_tree().get_nodes_in_group(HazardZones.GROUP).filter(castle.is_ancestor_of))
@@ -175,7 +197,7 @@ func dress(castle: Level, day: int) -> void:
 		lamp_spots.append(castle.to_local(m.global_position))
 	for crown in Treasury.crowns(castle.layout):
 		lamp_spots.append(crown.origin)
-	for spot in fill_spots(castle.layout.rooms, lamp_spots):
+	for spot in fill_spots(castle.layout, lamp_spots):
 		lights.add_lamp(&"fill", castle.global_transform * Transform3D(Basis.IDENTITY, spot))
 	# Işık noktası olmayan şato karanlık kalmasın.
 	if lamps.is_empty():
@@ -236,23 +258,49 @@ func _let_live(castle: Level, puddles: Puddles) -> void:
 
 ## Yüksek odaların üst yarısını aydınlatacak noktalar. `lamps`: ışık noktalarının yerleri; hepsi şatonun
 ## kendi konumundadır. Tepesinde zaten avize olan yer atlanır.
-static func fill_spots(rooms: Array[LevelLayout.Room], lamps: Array[Vector3]) -> Array[Vector3]:
+static func fill_spots(layout: LevelLayout, lamps: Array[Vector3]) -> Array[Vector3]:
 	var spots: Array[Vector3] = []
-	for r in rooms:
+	for r in layout.rooms:
 		if r.open_sky or r.height < TALL_ROOM:
 			continue
 		var count := Vector2i((r.rect.size / FILL_EVERY).ceil())
 		for x in count.x:
 			for z in count.y:
 				var at := r.rect.position + r.rect.size * Vector2(x + 0.5, z + 0.5) / Vector2(count)
-				var spot := Vector3(at.x, r.floor_y() + r.height - FILL_BELOW_CEILING, at.y)
-				var lit := false
+				var spot := _clear_of_walls(layout, r, Vector3(at.x, r.floor_y() + r.height - FILL_BELOW_CEILING, at.y))
+				var lit := not spot.is_finite()
 				for lamp in lamps:
 					if lamp.y > r.floor_y() + TALL_ROOM - 1.0 and Vector2(lamp.x - spot.x, lamp.z - spot.z).length() < FILL_EVERY / 2.0:
 						lit = true
 				if not lit:
 					spots.append(spot)
 	return spots
+
+## Duvarın içine denk gelen ışık taşın üstünde kör edici bir leke yapar; duvardan ayrılacak kadar kayar. Köşeli
+## odanınki yan odaya düşebilir, orada kalır: o oda da onunla aydınlanır. Şatonun dışına düşen kendi odasına
+## döner, orada yer yoksa hiç konmaz (`Vector3.INF`).
+static func _clear_of_walls(layout: LevelLayout, room: LevelLayout.Room, spot: Vector3) -> Vector3:
+	if _open_around(layout, spot):
+		return spot
+	var best := Vector3.INF
+	var nearest := INF
+	for x in range(-FILL_STEPS, FILL_STEPS + 1):
+		for z in range(-FILL_STEPS, FILL_STEPS + 1):
+			var at := spot + Vector3(x, 0.0, z) * FILL_CLEARANCE * 0.5
+			var own := _above(layout, at) == room
+			var far := at.distance_to(spot) + (0.0 if own else 0.01)
+			if far < nearest and (own or far < FILL_CLEARANCE * 2.0) and _open_around(layout, at):
+				nearest = far
+				best = at
+	return best
+
+## Noktanın bir metre çevresi aynı odada mı?
+static func _open_around(layout: LevelLayout, at: Vector3) -> bool:
+	var home := _above(layout, at)
+	return home != null and CORNERS.all(func(way: Vector3) -> bool: return _above(layout, at + way * FILL_CLEARANCE) == home)
+
+static func _above(layout: LevelLayout, at: Vector3) -> LevelLayout.Room:
+	return layout.occupant(floori(at.y / LevelLayout.STOREY), floori(at.x / LevelLayout.CELL), floori(at.z / LevelLayout.CELL))
 
 ## Kolla yakılan avizelerin numaraları. Onlar sönük başlar, ışıklarını etkileşim masası açar.
 func _switched_lights(castle: Level) -> Array[int]:
