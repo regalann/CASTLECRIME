@@ -24,7 +24,7 @@ const float GEM = 0.625;       // m, baklavanın ortasından köşesine
 const float WALL_HALF = 0.26;  // m, duvarın karenin içine giren yarısı
 const float RISE = 0.2;        // m, basamağın yüksekliği; derinliği 0,3 m
 const float RUNNER = 0.62;     // m, merdiven halısının yarı eni
-const float HEM = 0.55;        // m, duvardan kakma kenara; duvarın dibi 0,24 m çıkar
+const float HEM = 0.45;        // m, duvardan kakma kenara; duvarın dibi 0,24 m çıkar, tahta eki içteki çizginin altında kalır
 
 uniform vec3 thread : source_color = vec3(0.95, 0.88, 0.72);
 uniform vec3 growth : source_color = vec3(0.39, 0.48, 0.27);
