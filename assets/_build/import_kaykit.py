@@ -41,7 +41,7 @@ DUNGEON = [
         barrier_colum_half>barrier_column_half barrier_column barrier_corner
         rubble_half rubble_large"""),
     ("furniture", FURNITURE, True, """
-        bed_frame table_long_broken trunk_small_A chest"""),
+        bed_frame trunk_small_A chest"""),
     ("props", PROP, False, """
         banner_patternA_red banner_patternA_blue banner_shield_blue banner_thin_red
         banner_thin_blue banner_triple_blue sword_shield_broken torch torch_lit"""),

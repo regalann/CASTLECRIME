@@ -11,7 +11,7 @@
 | `cat_sleeping` | Uyuyan kedi (sabit) | 0,55 x 0,31 x 0,55 | 3196 |  |  |
 | `cuckoo` | Guguk kuşu (iskeletli) | 0,23 x 0,42 x 0,39 | 4922 |  |  |
 | `dragon` | Ejderha (iskeletli) | 5,32 x 3,40 x 7,32 | 14144 |  |  |
-| `ghost` | Utangaç hayalet (iskeletli) | 1,62 x 1,66 x 0,76 | 1442 |  |  |
+| `ghost` | Utangaç hayalet (iskeletli) | 1,58 x 1,83 x 0,76 | 3494 |  |  |
 | `goose` | Kaz (iskeletli) | 0,50 x 1,02 x 1,05 | 6640 |  |  |
 | `goose_captain` | Miğferli elebaşı kaz (iskeletli) | 0,50 x 1,20 x 1,05 | 7826 |  |  |
 | `hat_bandana` | Bandana | 0,44 x 0,27 x 0,49 | 430 |  |  |
@@ -217,7 +217,7 @@
 | `shelves` | İki katlı duvar rafı | 1,60 x 1,56 x 0,40 | 1232 | 2 |  |
 | `stool_rustic` | Kalas tabure | 0,60 x 0,40 x 0,60 | 760 | 1 |  |
 | `table_long` | Uzun kalas masa | 1,60 x 0,80 x 3,20 | 2156 | 5 |  |
-| `table_long_broken` |  | 1,93 x 1,01 x 3,52 | 550 | 5 |  |
+| `table_long_broken` | Ortasından çökmüş uzun masa | 1,81 x 1,03 x 3,24 | 1958 | 5 |  |
 | `table_long_tablecloth` | Keten örtülü uzun masa | 1,60 x 0,80 x 3,20 | 3128 | 5 |  |
 | `table_low` | Kedi patisi ayaklı sehpa | 1,92 x 0,40 x 1,20 | 2880 | 1 |  |
 | `table_medium` | Çekmeceli kare masa | 1,60 x 0,80 x 1,60 | 2820 | 5 |  |
