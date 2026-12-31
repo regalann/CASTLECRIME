@@ -320,35 +320,135 @@ func test_taken_item_waits_for_hand() -> void:
 
 ## Eşya alınırken başka cebe geçilince, o cepteki eşya öncekinin rafından gelmez.
 func test_other_pocket_is_not_on_shelf() -> void:
-	var view := _view(_thief(1.85))
-	for i in 10:
-		await get_tree().process_frame
-	var shelf := Transform3D(Basis.IDENTITY, Vector3(0.1, 1.2, -0.6))
-	view.take_from(shelf, shelf.origin)
-	view.hold_item(Vector3(0.11, 0.29, 0.12), false, Transform3D.IDENTITY)
-	await get_tree().process_frame
-	var at := view.hold_item(Vector3(0.14, 0.21, 0.13), false, Transform3D.IDENTITY)
-	check("cepteki eşya rafta göründü", at.origin.distance_to(shelf.origin) > 0.2)
-	check("cepteki eşya elde değil", at.origin.distance_to(_bone(view, HumanRig.R_HAND)) < 0.3)
+	for own: bool in [false, true]:
+		var view := _driven(1.85)
+		var eye := _own_eye(view) if own else null
+		await _drive(view, 10)
+		var seen := _in_front(eye, view) if own else Transform3D.IDENTITY
+		var shelf := Transform3D(Basis.IDENTITY, Vector3(0.1, 1.2, -0.6))
+		view.take_from(shelf, shelf.origin)
+		view.hold_item(Vector3(0.11, 0.29, 0.12), false, seen)
+		await _drive(view)
+		var at := view.hold_item(Vector3(0.14, 0.21, 0.13), false, seen)
+		var who := "kendi gözünden" if own else "dışarıdan"
+		check("%s: cepteki eşya rafta göründü" % who, at.origin.distance_to(shelf.origin) > 0.2)
+		check("%s: cepteki eşya elde değil" % who, at.origin.distance_to(_bone(view, HumanRig.R_HAND)) < 0.3)
+		view.get_parent().free()
 
-## Kendi gözünden eşya verilen yerde kalır, el ona gider: cücenin kısa kolu da yetişir.
+## Bakanın kendi gözü: kamera gövdenin göz hizasında.
+func _own_eye(view: ThiefView) -> Camera3D:
+	var camera := Camera3D.new()
+	var body: PlayerBody = view.get_parent()
+	body.add_child(camera)
+	camera.position.y = body.eye_height()
+	camera.make_current()
+	return camera
+
+## Küçük eşyanın ekranda durduğu yer.
+func _in_front(eye: Camera3D, view: ThiefView) -> Transform3D:
+	return eye.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.36, -0.42, -0.62) * view.view_scale())
+
+## Kendi gözünden, cepten çıkan eşya elle birlikte gelir ve verilen yerde durur: cücenin kısa kolu da yetişir.
 func test_own_hand_reaches_item() -> void:
 	for height in HEIGHTS:
-		var body := _thief(height)
-		var view := _view(body)
-		var camera := Camera3D.new()
-		body.add_child(camera)
-		camera.position.y = body.eye_height()
-		camera.make_current()
+		var view := _driven(height)
+		var eye := _own_eye(view)
 		var seen := Transform3D.IDENTITY
 		for i in 40:
-			await get_tree().process_frame
-			camera.position.y = body.eye_height()
-			seen = camera.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.36, -0.42, -0.62) * view.view_scale())
-			check("%.2f m: eşya yerinden oynadı" % height, view.hold_item(Vector3.ONE * 0.2, false, seen).is_equal_approx(seen))
+			await _drive(view)
+			eye.position.y = (view.get_parent() as PlayerBody).eye_height()
+			seen = _in_front(eye, view)
+			var at := view.hold_item(Vector3.ONE * 0.2, false, seen)
+			var apart := at.origin.distance_to(view.gripping_at())
+			check("%.2f m: eşya elden %.2f m uzakta" % [height, apart], apart < 0.06 * view.girth)
+			if i > 20:
+				check("%.2f m: eşya yerinden oynadı" % height, at.is_equal_approx(seen))
 		var gap := _bone(view, HumanRig.R_HAND).distance_to(seen.origin)
 		check("%.2f m: el eşyaya %.2f m kala durdu" % [height, gap], gap < 0.2 * view.girth + 0.04)
-		body.free()
+		view.get_parent().free()
+
+## Kendi gözünden de eşya elin gelmesini rafta bekler, elle birlikte gelir. Sonra kapıya uzanınca rafa geri gitmez.
+func test_own_taken_item_comes_with_the_hand() -> void:
+	const BOTTLE := Vector3(0.11, 0.29, 0.12)
+	for height in HEIGHTS:
+		var view := _driven(height)
+		var eye := _own_eye(view)
+		await _drive(view, 10)
+		var shelf := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), eye.global_position + Vector3(-0.1, -0.3, -0.9) * view.view_scale())
+		view.take_from(shelf, shelf.origin)
+		var at := shelf
+		var nearest := INF
+		for i in 36:
+			at = view.hold_item(BOTTLE, false, _in_front(eye, view))
+			var reached := view.gripping_at().distance_to(shelf.origin)
+			if view.taken(BOTTLE) == 0.0:
+				nearest = minf(nearest, reached)
+				check("%.2f m: eşya el varmadan raftan ayrıldı" % height, at.is_equal_approx(shelf))
+			elif view.taken(BOTTLE) == 1.0:
+				var apart := at.origin.distance_to(view.gripping_at())
+				check("%.2f m: gelen eşya elden %.2f m uzakta" % [height, apart], apart < 0.06 * view.girth)
+			await _drive(view)
+		check("%.2f m: el rafa %.2f m kala döndü" % [height, nearest], nearest < 0.45 * view.view_scale())
+		check("%.2f m: eşya yerine gelmedi" % height, at.is_equal_approx(_in_front(eye, view)))
+		view.reach_to(shelf.origin)
+		for i in 24:
+			await _drive(view)
+			var apart := view.hold_item(BOTTLE, false, _in_front(eye, view)).origin.distance_to(view.gripping_at())
+			check("%.2f m: başka yere uzanan el eşyayı %.2f m geride bıraktı" % [height, apart], apart < 0.06 * view.girth)
+		view.get_parent().free()
+
+## Oyundaki gibi: rafta gerçek boyunda ve yerinde bekler, gelirken küçülür, avuca küçülmüş olarak girer.
+func test_own_item_shrinks_on_the_way() -> void:
+	var stage := HeistStage.new()
+	add_child(stage)
+	await stage.open()
+	var items := stage.interaction.items
+	var me := stage.player(1, stage.level.markers(LevelMarker.Kind.PLAYER_SPAWN)[0].global_position, HeistStage.THIEF)
+	me.add_child(preload("res://gameplay/player_rig.tscn").instantiate())
+	await frames(3)
+	var i := stage.find(func(item: GameItem) -> bool: return not item.large and item.size[item.size.max_axis_index()] > item.view_length() * 1.2)
+	var shelf := i.global_position
+	items.take(1, i)
+	for n in 2:
+		await get_tree().process_frame
+		near("%s rafta gerçek boyunda" % i.tag, i._model.scale.x, 1.0, 0.05)
+		check("rafta bekler", i.global_position.distance_to(shelf) < 0.05)
+	var clock := 0.0
+	var before := i._model.scale.x
+	while clock < 1.0:
+		await get_tree().process_frame
+		clock += get_process_delta_time()
+		check("yolda büyüdü", i._model.scale.x < before + 0.001)
+		before = i._model.scale.x
+	check("elde küçük (%.2f)" % before, before < 0.9)
+	check("avucunda değil, %.2f m" % stage.hand_gap(1), stage.hand_gap(1) < 0.04)
+
+## Kendi gözünden kucağa alınan büyük eşya beklemez. Dönerek gelirken köşesi yüze girmez, el de boş rafa uzanmaz.
+func test_own_large_item_does_not_wait() -> void:
+	const PAINTING := Vector3(1.2, 0.8, 0.1)
+	for height in HEIGHTS:
+		var view := _driven(height)
+		var eye := _own_eye(view)
+		await _drive(view, 10)
+		var seen := Transform3D(Basis(Vector3.UP, PI), eye.global_position + Vector3(0.0, -1.0, -0.5 * view.girth))
+		var shelf := Transform3D(Basis.IDENTITY, seen.origin + Vector3(0.1, 0.4, -0.5))
+		view.take_from(shelf, shelf.origin)
+		var at := view.hold_item(PAINTING, true, seen)
+		check("%.2f m: eşya raftan almadan sıçradı" % height, at.is_equal_approx(shelf))
+		var before := at.origin
+		for i in 33:
+			await _drive(view)
+			at = view.hold_item(PAINTING, true, seen)
+			if i < 5:
+				check("%.2f m: %d. karede bekliyor" % [height, i], at.origin.distance_to(before) > 0.0005)
+			before = at.origin
+			var deep := (Vector3.FORWARD * at.basis).abs().dot(PAINTING) * 0.5
+			check("%.2f m: köşesi yüze girdi" % height, -at.origin.z - deep > -seen.origin.z - PAINTING.z * 0.5 - 0.001)
+		check("%.2f m: yerine gelmedi" % height, at.is_equal_approx(seen))
+		await _drive(view, 2)
+		var hands := [_bone(view, HumanRig.L_HAND), _bone(view, HumanRig.R_HAND)]
+		check("%.2f m: eller eşyanın iki yanında değil: %s" % [height, hands], absf(hands[0].y - hands[1].y) < 0.05 * view.girth)
+		view.get_parent().free()
 
 ## Sapından tutulan eşya her boyda yumruğun içindedir: dışarıdan da, tutanın kendi gözünden de.
 func test_handle_stays_in_the_fist() -> void:

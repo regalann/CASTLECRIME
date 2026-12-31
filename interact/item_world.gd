@@ -434,7 +434,7 @@ func _hand_of(body: PlayerBody, i: GameItem) -> Transform3D:
 	if big:
 		i.shrink_to(0.0)
 	elif camera:
-		i.shrink_to(i.view_length() * near)
+		i.shrink_to(i.view_length() * near, view.taken(i.size) if view else 1.0)
 	else:
 		i.shrink_to(i.worn_length(view.girth if view else 1.0), view.taken(i.size) if view else 1.0)
 	if camera and not big:
