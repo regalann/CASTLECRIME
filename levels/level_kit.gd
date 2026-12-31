@@ -36,6 +36,14 @@ const BODIES: Dictionary[StringName, AABB] = {
 	&"hideout/mill_gears": AABB(Vector3(-1.0, 0.0, -1.0), Vector3(2.0, 11.5, 2.0)),
 }
 
+## Hazine modellerinin ortak dokusu. bounds() modeli açıp bırakır; doku burada tutulmasa her modelde diskten yeniden okunur,
+## şatoyu tek başına kuran denemeler kat kat yavaşlar.
+const SHARED_TEXTURES: Array[Texture2D] = [
+	preload("res://assets/textures/treasure.png"),
+	preload("res://assets/textures/treasure_finish.png"),
+	preload("res://assets/textures/treasure_glow.png"),
+]
+
 static var _bounds: Dictionary[StringName, AABB] = {}
 
 static func exists(key: StringName) -> bool:
