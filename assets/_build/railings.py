@@ -143,8 +143,14 @@ def _goose(add):
     add(orb((0.016, 0.012, 0.018), (0, -0.056, 0.088), 7, 5), "red", "matte", lift=0.16)
 
 
+NECK = (0.290, 0.680)   # m, direğin ince yeri: yarım metrelik oyuncunun gözü oradadır, dışa bakan köşede direğin dibine sokulur
+
+
 def _barn_post(add, half, high):
-    add(box((half * 2, half * 2, high), (0, 0, high / 2), half * 0.14), "wood", "matte", tones=tone(0.22, 0.52))
+    for low, top in ((0.0, NECK[0] - 0.030), (NECK[1] + 0.030, high)):
+        add(box((half * 2, half * 2, top - low), (0, 0, (low + top) / 2), half * 0.14), "wood", "matte", tones=tone(0.22, 0.52))
+    a, b = NECK
+    add(turned([(0.122, a - 0.034), (0.122, a - 0.006), (0.092, a + 0.018), (0.090, a + 0.060), (0.120, (a + b) / 2), (0.090, b - 0.060), (0.092, b - 0.018), (0.122, b + 0.006), (0.122, b + 0.034)], 10), "wood", "matte", tones=tone(0.18, 0.52))
     add(box((half * 2.36, half * 2.36, 0.050), (0, 0, high + 0.014), 0.014), "wood_dark", "matte", tones=tone(0.28, 0.50))
     add(turned([(half * 1.06, 0.034), (half * 0.96, 0.060), (half * 0.50, 0.086), (0, 0.088)], 12, (0, 0, high)), "wood_dark", "matte", tones=tone(0.28, 0.50))
     for way in range(4):
@@ -301,10 +307,12 @@ def _gothic_post(add, half, high):
     k = half / 0.10
     square = lambda rows, color, kind, **more: add(turned([(h * k * 2 ** 0.5, z) for h, z in rows], 4), color, kind, **more)
     square([(0.109, 0), (0.109, 0.140), (0.088, 0.160)], "stone", "matte", tones=tone(0.20, 0.56))
-    square([(0.078, 0.150), (0.078, high - 0.060), (0.100, high - 0.030), (0.100, high + 0.010), (0.080, high + 0.024), (0, high + 0.024)], "iron", "gilt", lift=0.10)
+    a, b = NECK   # incelen yeri sekizgen sütun
+    add(turned([(0.120, 0.150), (0.120, a - 0.050), (0.124, a - 0.030), (0.124, a - 0.006), (0.090, a + 0.020), (0.090, b - 0.020), (0.124, b + 0.006), (0.124, b + 0.040)], 8), "iron", "gilt", lift=0.06)
+    square([(0.078, b + 0.030), (0.078, high - 0.060), (0.100, high - 0.030), (0.100, high + 0.010), (0.080, high + 0.024), (0, high + 0.024)], "iron", "gilt", lift=0.10)
     for way in range(4):
         put = lambda shape: placed(shape, (0, 0, 0), (0, 0, way * HALF))
-        arch = [(-0.042 * k, 0, 0.230), (-0.042 * k, 0, high - 0.300), (-0.030 * k, 0, high - 0.220), (0, 0, high - 0.150), (0.030 * k, 0, high - 0.220), (0.042 * k, 0, high - 0.300), (0.042 * k, 0, 0.230)]
+        arch = [(-0.042 * k, 0, b + 0.060), (-0.042 * k, 0, high - 0.210), (-0.030 * k, 0, high - 0.150), (0, 0, high - 0.090), (0.030 * k, 0, high - 0.150), (0.042 * k, 0, high - 0.210), (0.042 * k, 0, b + 0.060)]
         add(put(placed(wire(arch, 0.0090 * k ** 0.5, 4, 1), (0, -0.079 * k, 0))), "iron", "gilt", lift=0.24)
         add(placed(turned([(0.022 * k, 0), (0.017 * k, 0.020), (0, 0.105)], 4, (0.082 * k, 0.082 * k, high + 0.008)), (0, 0, 0), (0, 0, way * HALF)), "iron", "gilt", lift=0.16)
 
@@ -372,13 +380,17 @@ def _opera_post(add, half, high):
     k = half / 0.10
     square = lambda rows, color, kind, **more: add(turned([(h * k * 2 ** 0.5, z) for h, z in rows], 4), color, kind, **more)
     square([(0.106, 0), (0.106, 0.130), (0.094, 0.152), (0.080, 0.160)], "marble", "glaze", tones=tone(0.26, 0.56))
-    square([(0.078, 0.152), (0.078, high - 0.060)], "marble", "glaze", tones=tone(0.26, 0.56))
+    a, b = NECK   # incelen yeri yuvarlak sütun, altında üstünde yaldız bilezik
+    add(turned([(0.112, 0.152), (0.118, a - 0.040), (0.114, (a + b) / 2), (0.106, b + 0.040)], 12), "marble", "glaze", tones=tone(0.30, 0.50))
+    for z in (a - 0.070, b + 0.016):
+        add(turned([(0.110, z - 0.020), (0.128, z - 0.014), (0.128, z + 0.014), (0.110, z + 0.020)], 12), "gold", "gilt", lift=0.04)
+    square([(0.078, b + 0.032), (0.078, high - 0.060)], "marble", "glaze", tones=tone(0.26, 0.56))
     square([(0.080, high - 0.066), (0.092, high - 0.050), (0.104, high - 0.026), (0.104, high + 0.014), (0.090, high + 0.026), (0, high + 0.026)], "gold", "gilt", lift=0.04)
     for way in range(4):
         put = lambda shape: placed(shape, (0, 0, 0), (0, 0, way * HALF))
-        panel = [(-0.050 * k, 0.230), (0.050 * k, 0.230), (0.050 * k, high - 0.170), (0.036 * k, high - 0.140), (-0.036 * k, high - 0.140), (-0.050 * k, high - 0.170)]
+        panel = [(-0.050 * k, b + 0.066), (0.050 * k, b + 0.066), (0.050 * k, high - 0.120), (0.036 * k, high - 0.092), (-0.036 * k, high - 0.092), (-0.050 * k, high - 0.120)]
         add(put(wire([(x, -0.079 * k, z) for x, z in panel], 0.0070 * k ** 0.5, 5, 1, closed=True)), "gold", "gilt", lift=0.08)
-        add(put(placed(domed(circle(0.024 * k, 10, squash=1.7), 0.004, 0.012, (0, 0)), (0, -0.077 * k, (high + 0.070) / 2))), "ruby", "jewel", lift=0.10)
+        add(put(placed(domed(circle(0.024 * k, 10, squash=1.7), 0.004, 0.012, (0, 0)), (0, -0.077 * k, (high + b - 0.026) / 2))), "ruby", "jewel", lift=0.10)
 
 
 def _masks(add):
@@ -426,8 +438,8 @@ def _helm(add):
 
 def _ship_post(add, half, high):
     k = half / 0.10
-    add(turned([(0.106 * k, 0), (0.106 * k, 0.130), (0.090 * k, 0.156), (0.080 * k, 0.166), (0.078 * k, high - 0.120), (0.092 * k, high - 0.096), (0.108 * k, high - 0.060), (0.110 * k, high - 0.006), (0.096 * k, high + 0.020), (0, high + 0.030)], 14), "wood", "matte", tones=tone(0.24, 0.52))
-    add(turned([(0.074 * k, 0.560)] + [q for j in range(5) for q in ((0.096 * k, 0.572 + 0.034 * j), (0.096 * k, 0.588 + 0.034 * j), (0.084 * k, 0.597 + 0.034 * j))] + [(0.074 * k, 0.740)], 14), "cream", "matte", tones=lambda v, t, way: 0.20 + 0.40 * t + 0.08 * sin(9 * atan2(way.y, way.x) + 60 * v.z))
+    add(turned([(0.106 * k, 0), (0.106 * k, 0.130), (0.090 * k, 0.156), (0.080 * k, 0.166), (0.075 * k, NECK[0]), (0.075 * k, high - 0.120), (0.092 * k, high - 0.096), (0.108 * k, high - 0.060), (0.110 * k, high - 0.006), (0.096 * k, high + 0.020), (0, high + 0.030)], 14), "wood", "matte", tones=tone(0.24, 0.52))
+    add(turned([(0.074 * k, 0.680)] + [q for j in range(5) for q in ((0.096 * k, 0.692 + 0.034 * j), (0.096 * k, 0.708 + 0.034 * j), (0.084 * k, 0.717 + 0.034 * j))] + [(0.074 * k, 0.860)], 14), "cream", "matte", tones=lambda v, t, way: 0.20 + 0.40 * t + 0.08 * sin(9 * atan2(way.y, way.x) + 60 * v.z))
     add(turned([(0.080 * k, 0.236), (0.088 * k, 0.240), (0.088 * k, 0.276), (0.080 * k, 0.280)], 14), "iron", "gilt", lift=0.12)
 
 
@@ -507,10 +519,10 @@ def _flake(r):
 def _ice_post(add, half, high):
     k = half / 0.10
     add(turned([(0.106 * k * 1.08, 0), (0.106 * k * 1.08, 0.130), (0.088 * k, 0.160)], 8), "stone", "matte", tones=tone(0.26, 0.56))
-    add(turned([(0.080 * k, 0.150), (0.088 * k, 0.300), (0.074 * k, 0.560), (0.086 * k, high - 0.090), (0.096 * k, high - 0.030), (0.090 * k, high)], 6), "blue", "jewel", tones=_ice)
+    add(turned([(0.084 * k, 0.150), (0.073 * k, NECK[0]), (0.068 * k, 0.480), (0.073 * k, NECK[1]), (0.086 * k, high - 0.090), (0.096 * k, high - 0.030), (0.090 * k, high)], 6), "blue", "jewel", tones=_ice)
     for j in range(4):
         a = tau * j / 4 + 0.5
-        add(placed(turned([(0.028 * k, 0), (0.030 * k, 0.10), (0, (0.34, 0.24, 0.42, 0.28)[j])], 6), (cos(a) * 0.088 * k, sin(a) * 0.088 * k, 0.140), (-sin(a) * 0.16, cos(a) * 0.16, 0)), "blue", "jewel", tones=_ice)
+        add(placed(turned([(0.030 * k, 0), (0.032 * k, 0.06), (0, (0.145, 0.12, 0.15, 0.13)[j])], 6), (cos(a) * 0.088 * k, sin(a) * 0.088 * k, 0.140), (-sin(a) * 0.16, cos(a) * 0.16, 0)), "blue", "jewel", tones=_ice)
     add(turned([(0.070 * k, high - 0.022), (0.106 * k, high - 0.010), (0.112 * k, high + 0.014), (0.090 * k, high + 0.036), (0, high + 0.046)], 14, wave=lambda a, rad, z, q: (rad * (1 + 0.06 * sin(3 * a + q)), z - (0.016 * max(sin(2 * a + 1), 0) if q == 1 else 0))), "white", "matte", tones=_powder)
 
 
@@ -603,18 +615,17 @@ def _abacus(add):
 
 
 def _block_post(add, half, high):
-    """Üst üste küpler; yüzlerinde yıldız, kalp, daire."""
-    n = max(round(high / (half * 2)), 1)
-    tall = high / n
+    """Üst üste küp, silindir, küp; küplerin yüzlerinde yıldız, kalp, daire."""
     star = [(sin(pi * i / 5) * (1.0 if i % 2 == 0 else 0.46), cos(pi * i / 5) * (1.0 if i % 2 == 0 else 0.46)) for i in range(10)]
-    for i in range(n):
-        color = ("blue", "yellow", "red_dark", "green", "orange", "teal")[i % 6]
-        put = lambda shape: placed(shape, (0, 0, tall * (i + 0.5)), (0, 0, (0.06, -0.09, 0.05, -0.04, 0.08, -0.06)[i % 6]))
-        add(put(box((half * 1.96, half * 1.96, tall - 0.004), (0, 0, 0), half * 0.16)), "wood_light", "matte", tones=tone(0.34, 0.44))
-        for way in range(4) if n < 5 else (i % 2, i % 2 + 2):
-            shape = (star, heart(1.0, n=12), circle(0.86, 12))[(i + way) % 3]
-            size = min(half, tall / 2) * 0.62
+    for i, (low, top, turn) in enumerate(((0.0, NECK[0], 0.06), (NECK[1], high, -0.07))):
+        put = lambda shape: placed(shape, (0, 0, (low + top) / 2), (0, 0, turn))
+        add(put(box((half * 1.96, half * 1.96, top - low - 0.004), (0, 0, 0), half * 0.16)), "wood_light", "matte", tones=tone(0.34, 0.44))
+        for way in range(4):
+            k = (i * 2 + way) % 3
+            color, shape = ("blue", "red_dark", "green")[k], (star, heart(1.0, n=12), circle(0.86, 12))[k]
+            size = min(half, (top - low) / 2) * 0.62
             add(put(placed(placed(plate([(x * size, z * size) for x, z in shape], 0.008, 0.003), (0, -half * 0.98 + 0.001, 0)), (0, 0, 0), (0, 0, way * HALF))), color, "glaze", lift=BRIGHT[color])
+    add(turned([(0.112, NECK[0]), (0.124, NECK[0] + 0.012), (0.124, NECK[1] - 0.012), (0.112, NECK[1])], 12), "yellow", "glaze", tones=tone(0.28 + BRIGHT["yellow"], 0.40))
 
 
 def _teddy(add):
@@ -745,13 +756,13 @@ FIRE = [q for k, q in enumerate(smooth_outline([(0.0, 0.0), (0.170, 0.020), (0.2
 def _basalt_post(add, half, high):
     k = half / 0.10
     add(turned([(0.106 * k * 1.10, 0), (0.106 * k * 1.10, 0.120), (0.092 * k, 0.150)], 6), "black", "matte", tones=tone(0.34, 0.50))
-    add(turned([(0.078 * k, 0.145), (0.066 * k, 0.340), (0.062 * k, high * 0.55), (0.070 * k, high - 0.130), (0.100 * k, high - 0.040), (0.104 * k, high), (0, high + 0.010)], 6), "black", "gilt", lift=0.18)
+    add(turned([(0.078 * k, 0.145), (0.060 * k, NECK[0]), (0.058 * k, high * 0.55), (0.070 * k, high - 0.130), (0.100 * k, high - 0.040), (0.104 * k, high), (0, high + 0.010)], 6), "black", "gilt", lift=0.18)
     for way in range(6):  # dibinden gövdesini yalayan alevler
         a = tau * way / 6
         tall, side = (0.46, 0.34)[way % 2], (1, -1)[way % 2]
         for size, out, color, kind in ((1.0, 0.0, "gold", "gilt"), (0.58, 0.012, "orange", "flame")):
-            shape = plate([(x * k * 1.5, z) for x, z in _blade(tall * size, 0.030 * size, 0.022 * side)], 0.016, 0.005, centre=(0, tall * size * 0.3))
-            add(placed(placed(shape, (0, -0.0600 * k - out, 0.150), (0.06, 0, 0)), (0, 0, 0), (0, 0, a)), color, kind, lift=0.0 if kind == "gilt" else -0.10)
+            shape = plate([(x * k * 1.05, z) for x, z in _blade(tall * size, 0.030 * size, 0.022 * side)], 0.016, 0.005, centre=(0, tall * size * 0.3))
+            add(placed(placed(shape, (0, -0.0515 * k - out, 0.150), (0.015, 0, 0)), (0, 0, 0), (0, 0, a)), color, kind, lift=0.0 if kind == "gilt" else -0.10)
     add(turned([(0.060 * k, -0.022), (0.078 * k, -0.016), (0.078 * k, 0.016), (0.060 * k, 0.022)], 6, (0, 0, high - 0.170)), "gold", "gilt", lift=0.02)
 
 

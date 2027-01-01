@@ -80,6 +80,8 @@ enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS
 @export var pillar_above := &""
 ## Balkon ve merdiven korkuluğunun deseni (`assets/decor/rail_<ad>.glb`); boşsa düz taş korkuluk kalır.
 @export var rail := &""
+## Oda kapılarının kanadı (`assets/decor/door_<ad>.glb`, çift kanatlısı `_wide`); boşsa düz tahta kapı kalır.
+@export var door := &""
 
 @export_group("Avlu")
 @export var bloom := Bloom.DAISY

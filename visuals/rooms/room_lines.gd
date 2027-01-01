@@ -63,7 +63,7 @@ func _process(_delta: float) -> void:
 
 static func places(layout: LevelLayout, theme: CastleTheme) -> Array[Cord]:
 	var out: Array[Cord] = []
-	var full := CeilingHangings.taken(layout)
+	var full := CeilingHangings.taken(layout) + Doorcases.views(layout)
 	for room in layout.rooms:
 		if RoomSets.line_of(room, theme) == RoomSets.Line.NONE:
 			continue
@@ -91,9 +91,11 @@ static func _across(layout: LevelLayout, room: LevelLayout.Room, axis: int, full
 			at += 0.25
 	return out
 
+## İpin ve dizilenlerin yeri. Uçları duvardadır: duvarın arkasındaki odanın lambasına, rafına bakılmaz.
 static func _reach(cord: Cord) -> AABB:
 	var box := AABB(cord.from, cord.to - cord.from)
-	return AABB(box.position - Vector3(HALF, LOW, HALF), box.size + Vector3(HALF * 2.0, LOW + 0.1, HALF * 2.0))
+	var beside := Vector3(0, 0, HALF) if box.size.x > box.size.z else Vector3(HALF, 0, 0)
+	return AABB(box.position - beside - Vector3(0, LOW, 0), box.size + beside * 2.0 + Vector3(0, LOW + 0.1, 0))
 
 ## `axis` boyunca, öteki eksende `at` metrede iki duvar arasına gerilen ip; iki ucu sağlam duvar değilse null.
 static func _cord(layout: LevelLayout, room: LevelLayout.Room, axis: int, at: float) -> Cord:
