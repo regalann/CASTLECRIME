@@ -354,7 +354,7 @@ func _is_lost(i: GameItem, delta: float) -> bool:
 
 ## Kaybolan eşya, onu son tutanın durduğu yere gelir: oraya gidilebildiği bellidir. Yine kaybolursa ilk yerine döner.
 func _bring_back(i: GameItem) -> void:
-	var at := _room_beside(i, i.left_at) if i.left_at != Vector3.INF else Vector3.INF
+	var at := _room_beside(i, _off_the_stairs(i.left_at)) if i.left_at != Vector3.INF else Vector3.INF
 	if at == Vector3.INF:
 		at = i.home.origin
 	i.left_at = Vector3.INF
@@ -363,6 +363,14 @@ func _bring_back(i: GameItem) -> void:
 	i.angular_velocity = Vector3.ZERO
 	i.release(at)
 	EventBus.item_dropped.emit(i.item_id, at)
+
+## Basamağa eşya sığmaz, uzun olanı devrilir: merdivende elden çıkan, merdivenin yakın ucuna gelir.
+func _off_the_stairs(at: Vector3) -> Vector3:
+	var here := _castle.to_local(at)
+	for s in _castle.layout.stairs:
+		if LeftBehind.is_on(s, here):
+			return _castle.to_global(s.bottom if here.distance_to(s.bottom) < here.distance_to(s.top) else s.top)
+	return at
 
 ## Noktada ya da hemen yanında eşyanın sığdığı boş zemin; yoksa INF. Atan hâlâ orada duruyor olabilir.
 func _room_beside(i: GameItem, at: Vector3) -> Vector3:

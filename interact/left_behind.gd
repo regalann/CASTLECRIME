@@ -41,13 +41,13 @@ static func _grounds(castle: Level, space: PhysicsDirectSpaceState3D, at: Vector
 	return out
 
 static func _is_walked(castle: Level, at: Vector3) -> bool:
-	var storey := floori((at.y + 0.2) / LevelLayout.STOREY)
+	var storey := floori((at.y + 0.1) / LevelLayout.STOREY)   # döşemenin alt yüzü kat düzleminin 0,2 m altındadır
 	var on_floor := castle.layout.has_floor(storey, floori(at.x / LevelLayout.CELL), floori(at.z / LevelLayout.CELL)) \
 			and at.y - storey * LevelLayout.STOREY < CLIMB
-	return on_floor or castle.layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return _is_on(s, at))
+	return on_floor or castle.layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return is_on(s, at))
 
 ## Basamakların üstünde mi? Korkuluk ve merdivenin yanındaki çıkıntılar sayılmaz.
-static func _is_on(stairs: LevelLayout.Stairs, at: Vector3) -> bool:
+static func is_on(stairs: LevelLayout.Stairs, at: Vector3) -> bool:
 	var ahead := ((stairs.top - stairs.bottom) * Vector3(1.0, 0.0, 1.0)).normalized()
 	var off := at - stairs.pos
 	var along := off.dot(ahead)
