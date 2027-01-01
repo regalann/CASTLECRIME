@@ -129,4 +129,7 @@ static func _material(plain: ShaderMaterial, theme: CastleTheme, shader: Shader)
 	m.set_shader_parameter(&"thread", theme.thread)
 	m.set_shader_parameter(&"carpet", theme.rug if theme.rug.a > 0.0 else theme.cloth)
 	m.set_shader_parameter(&"growth", RoomWalls.FROST if theme.cold else RoomWalls.MOSS)
+	if shader == SHADERS[CEILING] and theme.door != &"":
+		m.set_shader_parameter(&"folk", load("res://visuals/materials/beams/%s.png" % theme.door))
+		m.set_shader_parameter(&"accent", theme.petals[0])
 	return m
