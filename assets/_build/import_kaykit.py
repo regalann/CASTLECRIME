@@ -2,7 +2,7 @@
 
 Kemerli kapılar ayrıca yükseltilir: özgün açıklıktan 2,70 m boyundaki oyuncu geçemiyor.
 
-Kullanım: python3 -I import_kaykit.py <dungeon-remastered klonu> <furniture-bits klonu>
+Kullanım: python3 -I import_kaykit.py <dungeon-remastered klonu> <furniture-bits klonu>   (gerekenler: far.py'ninkiler)
 """
 import shutil
 import sys
@@ -12,6 +12,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import colliders
+import far
 import glb_tools as glb
 
 ASSETS = Path(__file__).resolve().parent.parent
@@ -92,10 +93,10 @@ def raise_doorway(doc: dict, blob: bytes) -> bytes:
     return bytes(data)
 
 
-def convert(pack: Path, groups: list, texture: str) -> int:
+def convert(pack: Path, groups: list, texture: str) -> list[Path]:
     root = next(pack.glob("addons/*/Assets"))
     shutil.copyfile(root / "texture" / texture, ASSETS / "textures" / texture)
-    count = 0
+    made = []
     for folder, factor, collide, names in groups:
         for entry in names.split():
             old, _, new = entry.partition(">")
@@ -111,13 +112,14 @@ def convert(pack: Path, groups: list, texture: str) -> int:
             glb.drop_tangents(doc)
             if collide:
                 blob = colliders.attach(name, doc, blob)
-            glb.save(ASSETS / folder / f"{name}.glb", doc, blob)
-            count += 1
-    return count
+            made.append(ASSETS / folder / f"{name}.glb")
+            glb.save(made[-1], doc, blob)
+    return made
 
 
 if __name__ == "__main__":
     (ASSETS / "textures").mkdir(exist_ok=True)
-    total = convert(Path(sys.argv[1]), DUNGEON, "dungeon_texture.png")
-    total += convert(Path(sys.argv[2]), BITS, "furniturebits_texture.png")
-    print(f"{total} model yazıldı")
+    written = convert(Path(sys.argv[1]), DUNGEON, "dungeon_texture.png")
+    written += convert(Path(sys.argv[2]), BITS, "furniturebits_texture.png")
+    far.add(written)
+    print(f"{len(written)} model yazıldı")

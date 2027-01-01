@@ -247,6 +247,7 @@ func test_no_mirror_near_costs_nothing() -> void:
 	await frames(3)
 	equal("ayna çizilmiyor", eye.render_target_update_mode, SubViewport.UPDATE_DISABLED)
 	equal("yakındaki alevlerin gölgesi bir daha çizilmiyor", eye.positional_shadow_atlas_size, 0)
+	check("duvarların arkasındaki odalar yansıma için de çizilmiyor", eye.use_occlusion_culling)
 	for glass in eye.glasses:
 		var part := glass.get_parent() as MeshInstance3D
 		check("camlar birbirini görmez", part.layers & eye.camera.cull_mask == 0)
