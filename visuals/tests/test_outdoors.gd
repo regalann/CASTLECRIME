@@ -140,6 +140,61 @@ func test_trails_are_drawn_where_the_paths_go() -> void:
 		check("%d. şatoda patika kesik: %s" % [day, broken], broken == "")
 		check("%d. şatoda çim kalmamış" % day, clear > 3 or day == 7)
 
+## Patikaların buluştuğu yer kenarından geniş bir açıklıktır.
+func test_paths_meet_in_a_clearing() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		for yard in YardMeadow.yards(layout):
+			for road in YardMeadow.paths(layout, yard):
+				if yard.floor_model == LevelLayout.GRASS and road[0].y > YardMeadow.PATH * 0.9:
+					near("%d. şatoda %s açıklığı dar" % [day, yard.id], TrailMap.of(layout).depth(Vector2(road[-1].x, road[-1].z)), TrailMap.REACH, 0.01)
+
+## Basamak taşları patikada, duvara, eşyaya ve birbirine değmeden durur; yükleme yerine girmez, geniş yolda bir sağa bir sola düşer.
+func test_stepping_stones_follow_the_paths() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var lawn := YardMeadow.yards(layout).any(func(r: LevelLayout.Room) -> bool: return r.floor_model == LevelLayout.GRASS)
+		equal("%d. şatonun çimi ile taşları tutmuyor" % day, CastleThemes.for_day(day).steps.is_empty(), not lawn)
+		var spots := SteppingStones.places(layout)
+		if not lawn:
+			equal("%d. şatoda çimsiz yere taş konmuş" % day, spots.size(), 0)
+			continue
+		check("%d. şatoda taş az: %d" % [day, spots.size()], spots.size() >= 25)
+		check("%d. şatoda taş çok: %d" % [day, spots.size()], spots.size() <= 300)
+		var loading := Rect2(layout.extraction.position.x, layout.extraction.position.z, layout.extraction.size.x, layout.extraction.size.z)
+		for i in spots.size():
+			var at := Vector2(spots[i].origin.x, spots[i].origin.z)
+			var size := spots[i].basis.x.length()
+			var reach := SteppingStones.REACH * size
+			check("%d. şatoda taş patikadan taşıyor: %s" % [day, at], TrailMap.of(layout).depth(at) > reach - 0.13)
+			check("%d. şatoda taş yükleme yerinde: %s" % [day, at], not loading.grow(reach * 0.8).has_point(at))
+			check("%d. şatoda taş yan yatmış: %s" % [day, at], spots[i].basis.y.normalized().y > 0.999)
+			for k in i:
+				var other := spots[k]
+				if Vector2(other.origin.x, other.origin.z).distance_to(at) < 0.5 * (size + other.basis.x.length()) / 2.0:
+					check("%d. şatoda taşlar üst üste: %s" % [day, at], false)
+
+## Taşın üstü ayağın bastığı yerdedir; kabartması ayak izinden alçak kalır. Her çeşidi kullanılır.
+func test_stepping_stones_sink_nobody() -> void:
+	for day: int in [Castles.HIDEOUT] + range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		for key in theme.steps:
+			var box := LowPoly.model(StringName("decor/%s" % key)).get_aabb()
+			check("%s yere batık" % key, YardMeadow.GROUND + box.end.y > LevelLayout.FLOOR_TOP - 0.005)
+			check("%s yüksek: %.3f" % [key, box.end.y], YardMeadow.GROUND + box.end.y < LevelLayout.FLOOR_TOP + Footprints.OVER_FLOOR - 0.003)
+			check("%s havada duruyor" % key, box.position.y < 0.0)
+			check("%s çok büyük: %s" % [key, box.size], maxf(box.size.x, box.size.z) < 0.62)
+	var layout := _layout(8)
+	var stones := SteppingStones.new()
+	add_child(stones)
+	stones.setup(layout, CastleThemes.for_day(8))
+	var used: Dictionary[Mesh, int] = {}
+	for patch: MultiMeshInstance3D in stones.get_children():
+		used[patch.multimesh.mesh] = used.get(patch.multimesh.mesh, 0) + patch.multimesh.instance_count
+	equal("taşın her çeşidi yolda değil", used.size(), CastleThemes.for_day(8).steps.size())
+	equal("yola konmayan taş var", used.values().reduce(func(a: int, b: int) -> int: return a + b), SteppingStones.places(layout).size())
+	stones.queue_free()
+
 ## Kısa çim her çimenli karede biter, uzakta ve düşük kalitede çizilmez, gölge düşürmez.
 func test_turf_covers_every_lawn() -> void:
 	for day in [1, 7, 9]:

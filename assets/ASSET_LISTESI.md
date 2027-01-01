@@ -1,6 +1,6 @@
 # Asset listesi
 
-621 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+641 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -604,6 +604,26 @@
 | `ship_wheel` | Gemi dümeni | 1,24 x 1,24 x 0,21 | 4490 |  | `wheel` |
 | `snow_pile` | Kar yığını | 2,26 x 0,42 x 1,46 | 1998 | 1 |  |
 | `snowman` | Kardan adam | 1,48 x 1,89 x 0,95 | 5172 | 2 |  |
+| `step_abacus` |  | 0,57 x 0,04 x 0,36 | 238 |  |  |
+| `step_abacus_b` |  | 0,48 x 0,05 x 0,48 | 166 |  |  |
+| `step_abacus_c` |  | 0,46 x 0,04 x 0,46 | 238 |  |  |
+| `step_abacus_d` |  | 0,48 x 0,05 x 0,48 | 166 |  |  |
+| `step_bat` |  | 0,38 x 0,05 x 0,59 | 279 |  |  |
+| `step_bat_b` |  | 0,42 x 0,05 x 0,52 | 253 |  |  |
+| `step_cat` |  | 0,51 x 0,05 x 0,49 | 560 |  |  |
+| `step_cat_b` |  | 0,51 x 0,05 x 0,47 | 199 |  |  |
+| `step_flames` |  | 0,49 x 0,04 x 0,48 | 212 |  |  |
+| `step_flames_b` |  | 0,50 x 0,04 x 0,52 | 129 |  |  |
+| `step_flasks` |  | 0,54 x 0,05 x 0,46 | 82 |  |  |
+| `step_flasks_b` |  | 0,52 x 0,05 x 0,45 | 260 |  |  |
+| `step_gears` |  | 0,50 x 0,05 x 0,51 | 394 |  |  |
+| `step_gears_b` |  | 0,50 x 0,06 x 0,50 | 278 |  |  |
+| `step_goose` |  | 0,46 x 0,04 x 0,44 | 227 |  |  |
+| `step_goose_b` |  | 0,49 x 0,05 x 0,46 | 162 |  |  |
+| `step_helm` |  | 0,57 x 0,04 x 0,46 | 282 |  |  |
+| `step_helm_b` |  | 0,49 x 0,05 x 0,49 | 177 |  |  |
+| `step_lyre` |  | 0,47 x 0,05 x 0,47 | 150 |  |  |
+| `step_lyre_b` |  | 0,49 x 0,05 x 0,49 | 286 |  |  |
 | `timpani` | Timpani | 0,87 x 0,88 x 0,87 | 3986 | 1 |  |
 | `toy_ball` | Oyuncak top | 0,68 x 0,70 x 0,69 | 794 | 1 |  |
 | `toy_block_crown` | Oyuncak küp, taç | 0,63 x 0,60 x 0,63 | 1092 | 1 |  |
