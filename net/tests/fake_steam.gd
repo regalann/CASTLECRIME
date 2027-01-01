@@ -16,6 +16,8 @@ var enter_response := 1
 var silent := false
 var left: Array[int] = []
 var invited_to: Array[int] = []
+var entered: Array[int] = []
+var owners: Dictionary[int, int] = {}  # yazılmayan lobinin sahibi, lobinin kimliğini taşır
 var overlay := true
 ## Arkadaş kimliği -> [adı, oyunun numarası, lobisi]
 var friends: Dictionary[int, Array] = {}
@@ -50,7 +52,7 @@ func getSteamID() -> int:
 	return MY_ID
 
 func getLobbyOwner(lobby_id: int) -> int:
-	return MY_ID if lobby_id == _own_lobby else lobby_id
+	return MY_ID if lobby_id == _own_lobby else owners.get(lobby_id, lobby_id)
 
 func createLobby(_type: int, _max_members: int) -> void:
 	_callbacks.append(func() -> void:
@@ -59,6 +61,7 @@ func createLobby(_type: int, _max_members: int) -> void:
 			lobby_joined.emit(_own_lobby, 0, false, 1))
 
 func joinLobby(lobby_id: int) -> void:
+	entered.append(lobby_id)
 	_callbacks.append(func() -> void: lobby_joined.emit(lobby_id, 0, false, enter_response))
 
 func leaveLobby(lobby_id: int) -> void:

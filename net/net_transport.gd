@@ -8,6 +8,10 @@ extends RefCounted
 var failure := &"net_connect_failed"
 ## Girerken host'tan bu kadar sn haber gelmezse bağlantı baştan kurulur. 0 ise kurulmaz.
 var retry_after := 0.0
+## Host bağlantıyı açtıktan sonra da baştan kurulabilir mi?
+var retry_when_open := true
+## Host'tan hiç cevap gelmezse bu kadar sn sonra vazgeçilir.
+var give_up_after := NetConfig.JOIN_TIMEOUT
 
 func create_host() -> MultiplayerPeer:
 	return null
