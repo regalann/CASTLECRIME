@@ -7,7 +7,6 @@ extends Node3D
 
 const E := LevelLayout.Edge
 const FACE := 0.25                     # m, duvarın ortasından yüzüne
-const FINE := 0.5                      # uzaktaki, başka parçaların yarı uzaklığında sadeleşir
 const SEEN := 60.0                     # m
 ## Direklerin ve alınlığın kapladığı yer; +Z odadır. Mobilyanın ya da lambanın durduğu yere çerçeve konmaz.
 const POSTS: Dictionary[LevelLayout.Edge, float] = { E.DOOR: 1.275, E.WIDE: 1.875 }
@@ -36,7 +35,6 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 			one.mesh = mesh
 			one.material_override = skin
 			one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # duvara yapışıktır
-			one.lod_bias = FINE
 			one.visibility_range_end = SEEN
 			one.transform = spot
 			add_child(one)
@@ -49,13 +47,20 @@ static func places(layout: LevelLayout, edge: LevelLayout.Edge) -> Array[Transfo
 	var taken: Array[AABB] = []
 	for p in layout.pieces:
 		taken.append(p.box())
+	var swings: Dictionary[LevelLayout.Opening, Array] = {}
+	for o in layout.openings:
+		swings[o] = DoorLeaf.swing(o)
 	var out: Array[Transform3D] = []
 	for o in layout.openings:
 		if o.edge != edge or o.lock != &"":
 			continue
+		var full := taken.duplicate()
+		for other in layout.openings:
+			if other != o:
+				full.append_array(swings[other])   # köşedeki öbür kapının açılan kanadı
 		for turn: float in [0.0, PI]:
 			var spot := Transform3D(Basis(Vector3.UP, deg_to_rad(o.yaw) + turn), o.pos).translated_local(Vector3.BACK * FACE)
-			if not boxes(spot, edge).any(func(box: AABB) -> bool: return taken.any(box.intersects)):
+			if not boxes(spot, edge).any(func(box: AABB) -> bool: return full.any(box.intersects)):
 				out.append(spot)
 	return out
 

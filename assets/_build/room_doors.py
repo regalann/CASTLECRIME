@@ -201,6 +201,7 @@ def goose(d):
     h, cut, edges = d.half, 1.420, [-1.0, -0.60, -0.20, 0.20, 0.60, 1.0]
     d.planks(edges, "wood", 0.0, cut - 0.014)
     d.planks(edges, "wood", cut + 0.014, light=(-0.04, 0.05, -0.02, 0.06, 0.0))
+    d.p.add(medal(d.panel(0.016 - h, h - 0.016, cut - 0.034, 0.0, cut + 0.034), 0.016, 0.003), "wood", "matte", tones=tone(0.04, 0.0))   # iki yarının arasından öbür oda görünmesin
     paint = dict(kind="matte", tones=lambda v, t, way: 0.36 + 0.40 * max(t, 0.35))
     w, x = 0.118, h - 0.020
     d.hoop(d.panel(-x, x, 0.045, 0.0, cut - 0.034), w, 0.020, "cream", **paint)

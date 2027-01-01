@@ -1,6 +1,7 @@
 """Projeye özel modelleri üretir ve assets/ altına yazar. Kullanım: python build_models.py [ad ...]
 
-Gerekenler: pip install bpy numpy pillow. wall_crawl ve wall_gap, import_kaykit.py'nin yazdığı wall.glb'den kesilir.
+Gerekenler: pip install bpy numpy pillow; uzaktan görünen sade hâller için far.py'ninkiler. wall_crawl ve wall_gap,
+import_kaykit.py'nin yazdığı wall.glb'den kesilir.
 """
 import room_things
 import sea_things
@@ -30,6 +31,7 @@ import creatures
 import dragon
 import entrance
 import entry_items
+import far
 import farm
 import floor_works
 import furnishings
@@ -129,9 +131,12 @@ def main() -> None:
         jobs[("characters", f"owner_{castle}")] = lambda castle=castle: owners.owner(castle)
     jobs |= {("characters", name): make for name, make in (creatures.CATALOG | birds.CATALOG | dragon.CATALOG | mouse.CATALOG).items()}
     wanted = set(sys.argv[1:])
+    made = []
     for (folder, name), make in jobs.items():
         if not wanted or name in wanted:
             export(folder, name, make)
+            made.append(ASSETS / folder / f"{name}.glb")
+    far.add(made)
 
 
 if __name__ == "__main__":

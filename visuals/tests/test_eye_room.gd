@@ -1,0 +1,48 @@
+extends TestCase
+## Çarpışması olmayan süs oyuncunun gözüne girmez. Göz duvara, çitin ucuna gövdenin yarıçapı kadar sokulur; kısa oyuncuda
+## bu bir karıştan azdır. Kamera kendine `NEAR`dan yakın olanı çizmez, direğin içi görünürdü. Çömelen en kısa oyuncunun
+## gözü direklerin dibine iner; orada aranmaz.
+
+const NEAR := 0.045     # m
+const STEP := 0.02      # m
+const TALL := 1.55      # m, korkuluk direğinin süsünün tepesi
+## Duvar parçasının bittiği yer (m) ve yanındakinin süpürgeliğinin çıkıntısı; gövdeyi direğin dış yanından uzak tutar.
+const EDGE := CastlePaint.TILE / 2.0
+const SKIRTING := 0.25
+
+## Göz `eye` yükseklikteyken `room(nokta, yarıçap)`: modelin o noktasına en az bu kadar yaklaşılır (m).
+func _keeps_off(key: StringName, room: Callable) -> void:
+	var faces := LowPoly.model(key).get_faces()
+	var bad: Array[String] = []
+	var eye := Tuning.HEIGHT_MIN - BodyTuning.EYE_BELOW_TOP
+	while eye < TALL:
+		var body := MovementRules.by_height(eye + BodyTuning.EYE_BELOW_TOP, BodyTuning.RADIUS)
+		var least := INF
+		for i in range(0, faces.size(), 3):
+			var cut: Array[Vector2] = []
+			for k in 3:
+				var a := faces[i + k]
+				var b := faces[i + (k + 1) % 3]
+				if (a.y - eye) * (b.y - eye) < 0.0:
+					var on := a.lerp(b, (eye - a.y) / (b.y - a.y))
+					cut.append(Vector2(on.x, on.z))
+			if cut.size() == 2:
+				for at: Vector2 in [cut[0], cut[0].lerp(cut[1], 0.5), cut[1]]:
+					least = minf(least, room.call(at, body))
+		if least < NEAR:
+			bad.append("%.2f m yukarıda %.3f m kalıyor" % [eye, least])
+		eye += STEP
+	check("%s: %s" % [key, bad.slice(0, 3)], bad.is_empty())
+
+## Çitin bittiği yerde direğin ortasına kadar sokulunur.
+func test_railing_posts() -> void:
+	for day in range(2, Castles.count() + 1):
+		_keeps_off(Railings.part(CastleThemes.for_day(day), "_post"), func(at: Vector2, body: float) -> float:
+			return body - maxf(absf(at.x), absf(at.y)))
+
+## Çift kapının direkleri dümdüz duvardadır. Tek kapınınkiler süpürgeliğin üstündedir, oraya göz giremez.
+func test_double_door_posts() -> void:
+	for day in range(1, Castles.count() + 1):
+		_keeps_off(Doorcases.part(CastleThemes.for_day(day), LevelLayout.Edge.WIDE), func(at: Vector2, body: float) -> float:
+			var side := maxf(absf(at.x) - (EDGE - body), 0.0)
+			return minf(Vector2(side, maxf(body - at.y, 0.0)).length() if side == 0.0 or at.y < body else side, SKIRTING + body - at.y))

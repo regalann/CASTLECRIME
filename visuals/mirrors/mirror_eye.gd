@@ -39,6 +39,7 @@ func _init(air: CastleAir) -> void:
 	_air = air
 	process_priority = LATE
 	use_hdr_2d = true
+	use_occlusion_culling = true
 	gui_disable_input = true
 	# Yakındaki alevlerin gölgesi yansıma için bir daha çizilmez; ayın ne ışığı ne gölgesi. Eski kart, gölgeli ışığa yer
 	# bulamayınca odayı hiç çizmiyor; orada gölgeler küçük çizilir.

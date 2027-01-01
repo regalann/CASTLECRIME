@@ -12,7 +12,6 @@ const DECORATED := &"structure/pillar_decorated"
 const UNDER_THE_BANNER := &"candy"
 const EIGHTH := PI / 4.0       # sütun sekizgendir
 const SEEN := 48.0             # m
-const FINE := 0.5              # uzaktan bakılanı, başka parçaların yarı uzaklığında sadeleşir; bir salonda yirmi tane olabilir
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var wraps := places(layout, theme)
@@ -26,7 +25,6 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 			one.material_override = paint
 			one.layers = MoonShelter.LAYER
 			one.visibility_range_end = SEEN
-			one.lod_bias = FINE
 			one.transform = spot
 			add_child(one)
 

@@ -11,7 +11,6 @@ const WIDE := "_wide"   # çift kapının kanadı
 const GAP := 0.05       # m, duvarın yanında kalan aralık
 ## Çift kapı köşedeki duvarın ve çerçevesinin dibine açılır; kanadı onlardan bu kadar uzak durur ki içinden taş, direk çıkmasın.
 const CLEAR := 0.08     # m
-const FINE := 0.5       # uzaktaki, başka parçaların yarı uzaklığında sadeleşir; bir şatoda otuz kanat vardır
 
 static func fit(door: Door, theme: CastleTheme = null, skin: Material = null) -> void:
 	var hinges := door.get_children().filter(func(n: Node) -> bool: return n.has_meta(&"side"))
@@ -47,18 +46,23 @@ static func _dress(leaf: MeshInstance3D, side: float, mesh: Mesh, skin: Material
 	leaf.material_override = skin
 	leaf.transform = Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(-GAP * side, 0.0, 0.0))
 	leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	leaf.lod_bias = FINE
 
 ## Açık duran kanatların kapladığı yerler: kanat kapının +Z yanına, tam yana döner. Duvara asılan oraya konmaz.
 static func when_open(layout: LevelLayout) -> Array[AABB]:
 	var out: Array[AABB] = []
 	for o in layout.openings:
-		if o.edge not in [LevelLayout.Edge.DOOR, LevelLayout.Edge.WIDE, LevelLayout.Edge.CELL]:
-			continue
-		var double := o.edge == LevelLayout.Edge.WIDE
-		var at := Transform3D(Basis(Vector3.UP, deg_to_rad(o.yaw)), o.pos)
-		for side: float in ([-1.0, 1.0] if double else [-1.0]):
-			var foot := Vector3(o.size().x / 2.0 * side, 0.0, 0.0)
-			var tip := foot + Vector3(0.0, o.size().y, o.size().x / (2.0 if double else 1.0))
-			out.append((at * AABB(foot, Vector3.ZERO).expand(tip)).grow(0.12))
+		out.append_array(swing(o))
+	return out
+
+## Bir kapınınki.
+static func swing(o: LevelLayout.Opening) -> Array[AABB]:
+	var out: Array[AABB] = []
+	if o.edge not in [LevelLayout.Edge.DOOR, LevelLayout.Edge.WIDE, LevelLayout.Edge.CELL]:
+		return out
+	var double := o.edge == LevelLayout.Edge.WIDE
+	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(o.yaw)), o.pos)
+	for side: float in ([-1.0, 1.0] if double else [-1.0]):
+		var foot := Vector3(o.size().x / 2.0 * side, 0.0, 0.0)
+		var tip := foot + Vector3(0.0, o.size().y, o.size().x / (2.0 if double else 1.0))
+		out.append((at * AABB(foot, Vector3.ZERO).expand(tip)).grow(0.12))
 	return out

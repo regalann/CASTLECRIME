@@ -1,7 +1,8 @@
 class_name CastleOccluders
 extends RefCounted
 ## Dolu duvarların, döşemelerin ve tavanların içine görünmez örtü koyar: arkalarındaki odalar çizilmez.
-## Kapılı ve pencereli parçada örtünün deliği vardır, içinden bakılır. Parmaklık ve geniş geçit örtülmez.
+## Kapılı ve pencereli parçada örtünün deliği vardır, içinden bakılır; kapı kapalıyken deliği `DoorCover` kapatır.
+## Parmaklık örtülmez.
 
 const WALLS: Array[StringName] = [&"wall", &"wall_arched", &"wall_cracked", &"wall_scaffold"]
 const DOORWAY := Rect2(-1.1, 0.0, 2.2, 3.3)
@@ -13,8 +14,21 @@ const HOLES: Dictionary[StringName, Rect2] = {
 	&"wall_archedwindow_open": WINDOW, &"wall_archedwindow_gated": WINDOW, &"wall_archedwindow_gated_scaffold": WINDOW,
 	&"wall_window_open": WINDOW, &"wall_window_open_scaffold": WINDOW,
 	&"wall_crawl": Rect2(-2.0, 0.0, 4.0, 1.4),
+	&"wall_open_scaffold": Rect2(-2.0, 0.0, 4.0, 3.4),
 }
 const HALF := CastlePaint.TILE / 2.0
+## Duvar, üstünde durduğu döşemenin içine bu kadar iner (m). Yüksek salona bakan üst kat duvarının altı ile alttaki katın
+## tavanı arasındaki bu ince aralıktan bütün odalar görünür sayılıyordu.
+const SLAB := LevelLayout.STOREY - LevelLayout.CEILING
+## Örtüleri yoklayan en az ışın. Motorunki çekirdek sayısına bağlıdır: dört çekirdekte ekranın her noktasına değil otuz
+## noktada birine bakar, duvarın arkasındaki eşyanın çoğu çizilirdi.
+const RAYS := 8192
+const RAYS_SETTING := "rendering/occlusion_culling/occlusion_rays_per_thread"
+
+static func watch(view: Viewport) -> void:
+	view.use_occlusion_culling = true
+	var usual: int = ProjectSettings.get_setting(RAYS_SETTING)
+	RenderingServer.viewport_set_occlusion_rays_per_thread(maxi(usual, ceili(RAYS / float(OS.get_processor_count()))))
 
 ## Örtülecek parçası olmayan şatoda null döner.
 static func build(castle: Node) -> OccluderInstance3D:
@@ -45,7 +59,8 @@ static func _panels(model: String) -> Array[PackedVector3Array]:
 	elif model in WALLS or HOLES.has(model):
 		for pane in panes(HOLES.get(model, Rect2())):
 			var to := pane.end
-			out.append(PackedVector3Array([Vector3(pane.position.x, pane.position.y, 0), Vector3(to.x, pane.position.y, 0), Vector3(to.x, to.y, 0), Vector3(pane.position.x, to.y, 0)]))
+			var foot := pane.position.y - (SLAB if is_zero_approx(pane.position.y) else 0.0)
+			out.append(PackedVector3Array([Vector3(pane.position.x, foot, 0), Vector3(to.x, foot, 0), Vector3(to.x, to.y, 0), Vector3(pane.position.x, to.y, 0)]))
 	return out
 
 ## Delikten arta kalan duvar: iki yanı, altı ve üstü.

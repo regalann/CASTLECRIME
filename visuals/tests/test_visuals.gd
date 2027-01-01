@@ -273,7 +273,7 @@ func test_walls_hide_rooms_but_not_through_their_openings() -> void:
 				for v: float in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]:
 					var at := inner.position + inner.size * Vector2(u, v)
 					check("%s: örtü %s noktasında duvarın dışında" % [model, at], _is_solid(solid, at))
-		check("%s hiçbir şeyi örtmüyor" % model, covered > 5.0)
+		check("%s hiçbir şeyi örtmüyor" % model, covered > (2.0 if model == "wall_open_scaffold" else 5.0))
 		wall.free()
 	var house := Node3D.new()
 	add_child(house)
@@ -282,6 +282,10 @@ func test_walls_hide_rooms_but_not_through_their_openings() -> void:
 	var occluders := CastleOccluders.build(house)
 	# Kapının iki yanı ile üstü, döşeme, duvar; parmaklık örtülmez.
 	equal("örtü sayısı", (occluders.occluder as ArrayOccluder3D).indices.size() / 6, 5)
+	var lowest := 0.0
+	for point in (occluders.occluder as ArrayOccluder3D).vertices:
+		lowest = minf(lowest, point.y)
+	near("duvarın örtüsü alttaki katın tavanına kadar iner", lowest, LevelLayout.CEILING - LevelLayout.STOREY)
 	occluders.free()
 	check("parçalar boyanmadı", CastlePaint.apply(house, CastleThemes.for_day(1)) >= 4)
 
