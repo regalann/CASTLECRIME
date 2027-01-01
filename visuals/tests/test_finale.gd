@@ -96,6 +96,7 @@ func test_a_quality_change_reaches_the_playing_film() -> void:
 	atmosphere.choose_quality(CastleAtmosphere.Quality.LOW)
 	equal("film sürerken inen keskinlik ona geçmedi", finale._port.scaling_3d_scale, CastleAtmosphere.SHARPNESS[CastleAtmosphere.Quality.LOW])
 	equal("kenar yumuşatması geçmedi", finale._port.msaa_3d, CastleAtmosphere.MSAA[CastleAtmosphere.Quality.LOW])
+	near("uzaktakilerin sadeleşmesi geçmedi", finale._port.mesh_lod_threshold, CastleAtmosphere.LOD_PIXELS[CastleAtmosphere.Quality.LOW], 0.01)
 	near("ay gölgesinin uzaklığı geçmedi", finale.stage.air.moon.directional_shadow_max_distance, CastleAtmosphere.MOON_REACH[CastleAtmosphere.Quality.LOW], 0.01)
 	atmosphere.choose_quality(CastleAtmosphere.Quality.MEDIUM)
 

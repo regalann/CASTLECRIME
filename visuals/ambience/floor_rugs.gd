@@ -25,6 +25,8 @@ const WORK: Array[String] = ["kitchen_stove", "cauldron", "clockwork_box", "gold
 ## Planın kendi kilimi olan oda; bundan büyükse kilim ortada kaybolur, yanına yolluk da serilir.
 const OWN := "rug_"
 const VAST := 150.0           # m²
+## Gel-git bütün mahzeni basar ama çekilince yer boştur.
+const EBBING: Array[StringName] = [&"tide"]
 const THIN := 0.05            # salonda serili halı döşemenin bu payından azsa boş yerlerine de yolluk serilir
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
@@ -74,27 +76,32 @@ static func _deserves_rug(layout: LevelLayout, room: LevelLayout.Room) -> bool:
 static func _is_any(model: StringName, names: Array[String]) -> bool:
 	return names.any(func(part: String) -> bool: return part in String(model))
 
-## Odanın zemininde halının değmemesi gereken yerler: planın koydukları ve duvara yaslanan ayna.
-static func taken(layout: LevelLayout, room: LevelLayout.Room) -> Array[Rect2]:
-	var out := in_use(layout, room)
+## Odanın zemininde halının değmemesi gereken yerler: planın koydukları ve duvara yaslanan ayna. `passing`: bölgesi
+## sayılmayan engeller.
+static func taken(layout: LevelLayout, room: LevelLayout.Room, passing: Array[StringName] = EBBING) -> Array[Rect2]:
+	var out := in_use(layout, room, passing)
 	for stand in Mirrors.stands(layout):
 		if stand.room == room:
 			out.append(_flat(stand.box()))
 	return out
 
-static func in_use(layout: LevelLayout, room: LevelLayout.Room) -> Array[Rect2]:
-	var out: Array[Rect2] = []
+static func in_use(layout: LevelLayout, room: LevelLayout.Room, passing: Array[StringName] = EBBING) -> Array[Rect2]:
+	var out := off_limits(layout, room, passing)
 	for p in layout.pieces:
 		if p.room == room.id and not _is_any(p.model, LIGHT):
 			var box := p.box()
 			if box.position.y < room.floor_y() + 0.5:
 				out.append(_flat(box).grow(GAP))
+	return out
+
+## Eşyasız da basılmayan yerler: merdivenler ve engellerin bölgesi.
+static func off_limits(layout: LevelLayout, room: LevelLayout.Room, passing: Array[StringName] = EBBING) -> Array[Rect2]:
+	var out: Array[Rect2] = []
 	for s in layout.stairs:
 		if absf(s.pos.y - room.floor_y()) < LevelLayout.STOREY * 1.5:
 			out.append(_flat(s.box()).grow(GAP))
 	for p in layout.points:
-		# Gel-git bütün mahzeni basar ama çekilince yer boştur.
-		if p.kind == LevelMarker.Kind.HAZARD and p.room == room.id and p.zone.has_volume() and p.tag != &"tide":
+		if p.kind == LevelMarker.Kind.HAZARD and p.room == room.id and p.zone.has_volume() and p.tag not in passing:
 			out.append(_flat(p.zone))
 	return out
 

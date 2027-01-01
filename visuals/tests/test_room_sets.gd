@@ -213,7 +213,7 @@ func test_hangings_are_drawn_room_by_room() -> void:
 		check("%d. şatoda sarkanlar %d ayrı çizim" % [day, calls], calls <= 48)
 
 ## Odanın ortasına serilen bütünüyle o odanın boş döşemesindedir; halının, yığının, merdivenin, gıcırdayan zeminin ve
-## saklanma yerinin üstüne gelmez.
+## saklanma yerinin üstüne gelmez. Döşemeye kakılan (`INLAID`) eşyanın tam altındadır, her heykele bir tane düşebilir.
 func test_floor_works_lie_on_free_floor() -> void:
 	var used: Dictionary[RoomSets.Ground, int] = {}
 	for day: int in _days():
@@ -230,8 +230,13 @@ func test_floor_works_lie_on_free_floor() -> void:
 				var room := layout.room_by_id(layout.room_at(spot.origin + Vector3.UP * 0.3))
 				var what := "%d. şato, %s" % [day, room.id]
 				equal(what + ": başka odanın parçası", RoomSets.ground_of(room), kind)
-				check(what + ": iki parça üst üste", not dressed.has(room.id))
+				var others: Array[Transform3D] = []
+				others.assign(works[kind].filter(func(other: Transform3D) -> bool: return other != spot))
+				check(what + ": iki parça üst üste", not dressed.has(room.id) if not FloorWorks.INLAID.has(kind) else others.all(func(other: Transform3D) -> bool:
+					return other.origin.distance_to(spot.origin) >= FloorWorks.SPAN[kind].x / 2.0 * (spot.basis.x.length() + other.basis.x.length())))
 				dressed[room.id] = true
+				if FloorWorks.INLAID.has(kind):
+					_check_inlay(what, layout, room, kind, spot)
 				near(what + ": döşemede değil", spot.origin.y, room.floor_y() + LevelLayout.FLOOR_TOP, 0.001)
 				var flat := spot * AABB(-half, half * 2.0)
 				check(what + ": duvara giriyor", room.rect.grow(-0.5).encloses(Rect2(flat.position.x, flat.position.z, flat.size.x, flat.size.z)))
@@ -243,13 +248,26 @@ func test_floor_works_lie_on_free_floor() -> void:
 				for own: Array in heaps.values():
 					check(what + ": yığının altında", not own.any(func(heap: Transform3D) -> bool: return flat.intersects(heap * RoomHeapMesh.BOX)))
 				for p in layout.points:
-					check("%s: %s alanını örtüyor" % [what, p.tag], p.kind != LevelMarker.Kind.HAZARD or p.tag == &"tide" or not p.zone.has_volume() or not p.zone.intersects(flat))
+					check("%s: %s alanını örtüyor" % [what, p.tag], p.kind != LevelMarker.Kind.HAZARD or p.tag in FloorWorks.PASSING or not p.zone.has_volume() or not p.zone.intersects(flat))
 				check(what + ": merdivenin altında", not layout.stairs.any(func(s: LevelLayout.Stairs) -> bool: return s.box().intersects(flat)))
 				check(what + ": saklanma yerinin altında", not layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return "hide_" in String(p.model) and p.box().intersects(flat)))
 				check(what + ": ortası örtülü sayılmıyor", FloorWorks.covers(works, spot.origin))
 		check("%d. şatoda zemin süsü yok" % day, not dressed.is_empty())
 	for kind: RoomSets.Ground in FloorWorks.MODELS:
 		check("hiçbir odaya serilmedi: %s" % FloorWorks.MODELS[kind], used.has(kind))
+
+## Yuvarlak kakma: ortasında eşyası durur, kenarı sütuna ve kilime değmez.
+func _check_inlay(what: String, layout: LevelLayout, room: LevelLayout.Room, kind: RoomSets.Ground, spot: Transform3D) -> void:
+	var middle := Vector2(spot.origin.x, spot.origin.z)
+	var reach := FloorWorks.SPAN[kind].x / 2.0 * spot.basis.x.length()
+	if FloorWorks.INLAID[kind] == &"":
+		check(what + ": odanın ortasında değil", middle.distance_to(room.rect.get_center()) < 0.01)
+	else:
+		check(what + ": üstünde %s yok" % FloorWorks.INLAID[kind], layout.pieces.any(func(p: LevelLayout.Piece) -> bool: return p.model == FloorWorks.INLAID[kind] and p.pos.distance_to(spot.origin) < 0.1))
+	for p in layout.pieces:
+		if p.room == room.id and FloorWorks.ROOTED.any(func(part: String) -> bool: return part in String(p.model)):
+			var box := p.box()
+			check("%s: %s ile iç içe" % [what, p.model], middle.distance_to(middle.clamp(Vector2(box.position.x, box.position.z), Vector2(box.end.x, box.end.z))) >= reach)
 
 ## Üstüne basılır ve eşya düşer: ayak izi de yere düşen kolye de gömülmez. Yerini bulan ölçü modelinkidir.
 func test_floor_works_are_thin_and_as_big_as_they_say() -> void:

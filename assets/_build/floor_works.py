@@ -9,7 +9,7 @@ from math import atan2, cos, hypot, pi, sin
 
 from gilding import HALF, Piece, Vector, finish, joined, leaf, orb, placed, ring, tube, turned
 from glyphs import writing
-from joinery import board, round_rect
+from joinery import board
 from litter import _puff
 from music_room import smooth_outline
 
@@ -95,13 +95,13 @@ def straw_mat():
                 off = (s - 1) * cell / 3
                 half, tone = cell / 6 * 0.94, dice.uniform(-0.09, 0.09)
                 verts = []
-                for k in range(4):
-                    t = k / 3 - 0.5
+                for k in range(3):
+                    t = k / 2 - 0.5
                     z = 0.0150 - 0.0400 * abs(t) ** 2.2
                     for q, dz in ((-half, -0.0045), (0.0, 0.0), (half, -0.0045)):
                         a, b = t * cell * 1.05, off + q
                         verts.append((x + a, y + b, z + dz) if along else (x - b, y + a, z + dz))
-                faces = [[3 * k + q, 3 * k + 3 + q, 3 * k + 4 + q, 3 * k + 1 + q] for k in range(3) for q in range(2)]
+                faces = [[3 * k + q, 3 * k + 3 + q, 3 * k + 4 + q, 3 * k + 1 + q] for k in range(2) for q in range(2)]
                 low = 0.0150 - 0.0400 * 0.5 ** 2.2
                 color = "red" if dyed else "purple" if third else "cream"
                 base = 0.46 if dyed or third else 0.34
