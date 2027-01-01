@@ -15,6 +15,7 @@ const NEXT := 2.6                     # m, aynı sıradaki ikisi en çok bu kada
 const SIZE := Vector2(1.0, 1.25)
 const ROOM := Vector3(0.45, 0.1, 0.45) # m, çevresinde boş kalan pay
 const FROM_DOOR := 1.4                # m
+const IN_FRONT := 0.9                 # m, saklanılan perdenin kornişinin önünde boş kalan
 const PLAYERS := 5
 const SEED := 17
 
@@ -68,7 +69,7 @@ static func rooms_by_kind(layout: LevelLayout, theme: CastleTheme) -> Dictionary
 ## `long`: bir sarkanın kiriş boyunca tuttuğu yer (m).
 static func places(layout: LevelLayout, random: RandomNumberGenerator, long: float, rooms: Array) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
-	var full := taken(layout) + Doorcases.views(layout)
+	var full := taken(layout) + Doorcases.views(layout) + HidingLooks.pelmets(layout, IN_FRONT)
 	for room: LevelLayout.Room in rooms:
 		var top := room.level + roundi(room.height / LevelLayout.STOREY) - 1
 		var before := out.size()

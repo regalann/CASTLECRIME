@@ -5,10 +5,19 @@ shader_type spatial;
 uniform sampler2D atlas : source_color, filter_linear, repeat_enable;
 uniform sampler2D finish : filter_linear, repeat_enable; // yeşil: pürüz, mavi: metal
 uniform sampler2D glow : source_color, filter_linear, repeat_enable;
+uniform vec3 stain : source_color = vec3(1.0);               // tahtaya sürülen boya
+uniform float stained : hint_range(0.0, 1.0) = 0.0;          // ne kadar örtücü; 0 çıplak tahta
+
+const float WOOD_LIGHT = 0.30; // çıplak tahtanın ortalama ışığı
 
 void fragment() {
 	vec4 shine = texture(finish, UV);
-	ALBEDO = grained(texture(atlas, UV).rgb, UV);
+	vec3 color = grained(texture(atlas, UV).rgb, UV);
+	float strip = floor(UV.x * STRIPS);
+	if (UV.y > PICTURES && strip >= WOOD && strip < WOOD + 3.0) {
+		color = mix(color, stain * dot(color, vec3(0.3, 0.55, 0.15)) / WOOD_LIGHT, stained);
+	}
+	ALBEDO = color;
 	ROUGHNESS = shine.g;
 	METALLIC = shine.b;
 	SPECULAR = sheen(UV, shine.g);

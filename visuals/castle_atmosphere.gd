@@ -99,6 +99,7 @@ func _on_castle_ready(day: int) -> void:
 	if castle:
 		dress(castle, day)
 		_paint_doors.call_deferred()
+		_disguise_mimics.call_deferred()
 		_shelter_things.call_deferred()
 
 ## Kapıları etkileşim masası aynı sinyalde kurar; o bitince boyanırlar.
@@ -114,6 +115,10 @@ func _paint_doors() -> void:
 	for leaf: MeshInstance3D in get_tree().root.find_children(VoiceDoorBack.LEAF, "MeshInstance3D", true, false):
 		VoiceDoorBack.fit(leaf, theme.wood)
 		VoiceDoorFace.fit(leaf)
+
+func _disguise_mimics() -> void:
+	for view: MimicView in get_tree().root.find_children("*", "MimicView", true, false):
+		HidingLooks.disguise(view, theme)
 
 ## Öteki masaların `castle_ready` gelince kurdukları da ay görmüyorsa ayın gölgesine girmez.
 func _shelter_things() -> void:
@@ -348,6 +353,7 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 		RoomWalls.apply(castle, (castle as Level).layout, theme)
 		RoomFloors.apply(castle, (castle as Level).layout, theme)
 		WallNotches.cut(castle, (castle as Level).layout)
+	HidingLooks.dress(castle, theme)
 	CastlePaint.upholster(castle, theme)
 	WallHangings.fly(castle, theme)
 	var roof := CastlePaint.roof(castle)

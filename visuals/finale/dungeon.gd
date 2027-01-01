@@ -145,7 +145,10 @@ func _post_guard(theme: CastleTheme) -> void:
 			stand.position.y += 0.81
 			stand.rotation.y = PI + 0.5
 		add_child(stand)
-		stand.add_child((load("res://animation/%s.tscn" % guard[0]) as PackedScene).instantiate())
+		var view := (load("res://animation/%s.tscn" % guard[0]) as PackedScene).instantiate()
+		stand.add_child(view)
+		if view is MimicView:
+			HidingLooks.disguise(view, theme)
 		if theme.id == &"portrait_house":
 			GhostGlow.attach(stand)
 
