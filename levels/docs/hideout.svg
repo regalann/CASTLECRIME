@@ -45,14 +45,14 @@
 <text x="178.0" y="82.0" font-size="9" text-anchor="middle" fill="#212529">merdiven</text>
 <rect x="206.0" y="115.6" width="28.0" height="28.0" fill="#b08968"/>
 <rect x="271.9" y="117.1" width="24.9" height="26.5" fill="#b08968"/>
-<rect x="294.2" y="151.0" width="8.2" height="7.7" fill="#b08968"/>
-<rect x="271.9" y="61.0" width="19.9" height="13.7" fill="#b08968"/>
+<rect x="294.1" y="150.8" width="8.6" height="7.9" fill="#b08968"/>
+<rect x="271.7" y="61.0" width="20.3" height="13.6" fill="#b08968"/>
 <rect x="201.7" y="159.6" width="36.6" height="18.4" fill="#b08968"/>
-<rect x="153.8" y="208.0" width="26.0" height="7.0" fill="#b08968"/>
+<rect x="153.8" y="207.6" width="26.0" height="7.4" fill="#b08968"/>
 <rect x="269.9" y="210.9" width="6.5" height="4.1" fill="#b08968"/>
 <rect x="327.2" y="61.0" width="15.1" height="1.9" fill="#b08968"/>
 <rect x="326.4" y="95.1" width="16.8" height="1.2" fill="#ead7c3"/>
-<rect x="348.8" y="61.0" width="14.0" height="1.4" fill="#b08968"/>
+<rect x="348.8" y="61.0" width="14.0" height="1.5" fill="#b08968"/>
 <rect x="404.8" y="79.1" width="4.2" height="45.0" fill="#b08968"/>
 <rect x="397.9" y="149.5" width="11.1" height="32.9" fill="#b08968"/>
 <rect x="337.6" y="146.4" width="33.6" height="22.4" fill="#ead7c3"/>
@@ -65,7 +65,7 @@
 <rect x="375.1" y="61.0" width="20.2" height="22.4" fill="#b08968"/>
 <rect x="56.2" y="61.0" width="30.8" height="12.3" fill="#b08968"/>
 <rect x="31.0" y="107.0" width="7.9" height="35.0" fill="#b08968"/>
-<rect x="31.0" y="72.2" width="0.8" height="25.2" fill="#b08968"/>
+<rect x="31.0" y="72.2" width="1.0" height="25.2" fill="#b08968"/>
 <rect x="102.7" y="61.0" width="21.8" height="12.0" fill="#b08968"/>
 <rect x="117.8" y="85.6" width="11.2" height="20.7" fill="#b08968"/>
 <rect x="66.0" y="147.8" width="11.2" height="11.2" fill="#b08968"/>
@@ -119,8 +119,8 @@
 <line x1="416.0" y1="334.0" x2="416.0" y2="390.0" stroke="#c9a26b" stroke-width="3.0"/>
 <circle cx="220.0" cy="168.8" r="4" fill="#d9480f" stroke="#fff"/>
 <text x="220.0" y="162.8" font-size="8" text-anchor="middle" fill="#212529">map</text>
-<circle cx="166.8" cy="212.1" r="4" fill="#d9480f" stroke="#fff"/>
-<text x="166.8" y="206.1" font-size="8" text-anchor="middle" fill="#212529">hats</text>
+<circle cx="166.8" cy="212.0" r="4" fill="#d9480f" stroke="#fff"/>
+<text x="166.8" y="206.0" font-size="8" text-anchor="middle" fill="#212529">hats</text>
 <circle cx="334.8" cy="62.5" r="4" fill="#d9480f" stroke="#fff"/>
 <text x="334.8" y="56.5" font-size="8" text-anchor="middle" fill="#212529">dart</text>
 <circle cx="355.8" cy="61.4" r="4" fill="#d9480f" stroke="#fff"/>

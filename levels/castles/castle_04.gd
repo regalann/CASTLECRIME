@@ -205,7 +205,7 @@ func _rooms() -> void:
 	torch(&"dining", Wall.S, 2.4)
 
 	hide(&"chest", &"guard", Wall.W, 5.0)
-	loot(&"coin_stack_small", against(&"furniture/table_small", &"guard", Wall.N, 2.8))
+	loot(&"coin_stack_small", against(&"furniture/table_small", &"guard", Wall.N, 2.1))
 	torch(&"guard", Wall.W, 3.6)
 	against(&"furniture/bed_floor", &"dungeon", Wall.S, 2.6)
 	jail(&"dungeon", 2.4, 4.0, -90)
