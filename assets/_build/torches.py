@@ -1,4 +1,4 @@
-"""Her şatonun kendi duvar meşalesi (visuals/rooms/torch_looks.gd takar).
+"""Her şatonun kendi duvar meşalesi (visuals/pieces/piece_looks.gd takar).
 
 Sırtı duvardadır (y = 0), önü -Y'ye bakar. Alevin dibi bütün meşalelerde aynı yerdedir: duvardan 0,273 m önde, 0,46 m yukarıda
 (CastleLights.KINDS). Ağızlar onu bir iki santim geçer, dibi aşağıdan bakana görünmez. Hiçbir yanı kendiliğinden ışımaz: elektrik kesilince kararır.
