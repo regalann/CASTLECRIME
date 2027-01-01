@@ -214,7 +214,7 @@
 <rect x="477.6" y="93.2" width="44.8" height="22.4" fill="#b08968"/>
 <rect x="423.0" y="88.8" width="12.8" height="20.0" fill="#b08968"/>
 <rect x="703.0" y="114.0" width="12.8" height="20.0" fill="#b08968"/>
-<rect x="729.6" y="61.0" width="11.2" height="11.2" fill="#b08968"/>
+<rect x="719.8" y="61.0" width="11.2" height="11.2" fill="#b08968"/>
 <rect x="780.0" y="125.4" width="16.8" height="33.6" fill="#b08968"/>
 <rect x="703.0" y="206.4" width="12.8" height="20.0" fill="#b08968"/>
 <rect x="703.0" y="281.8" width="5.5" height="37.1" fill="#b08968"/>
@@ -493,7 +493,7 @@
 <text x="458.0" y="55.9" font-size="8" text-anchor="middle" fill="#212529">2.10 m</text>
 <circle cx="429.3" cy="98.8" r="4" fill="#2f9e44" stroke="#fff"/>
 <circle cx="709.3" cy="124.0" r="4" fill="#2f9e44" stroke="#fff"/>
-<circle cx="735.2" cy="66.6" r="4" fill="#e0a800" stroke="#fff"/>
+<circle cx="725.4" cy="66.6" r="4" fill="#e0a800" stroke="#fff"/>
 <circle cx="785.6" cy="110.0" r="4" fill="#212529" stroke="#fff"/>
 <text x="785.6" y="104.0" font-size="8" text-anchor="middle" fill="#212529">cell</text>
 <circle cx="798.2" cy="224.8" r="4" fill="#e0a800" stroke="#fff"/>

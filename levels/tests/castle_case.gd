@@ -213,6 +213,10 @@ func check_furniture() -> void:
 		for s in level.layout.stairs:
 			check("%s merdivende (%s)" % [solid[i].model, solid[i].room], not box.intersects(s.box()))
 	for o in level.layout.openings:
+		if o.edge == LevelLayout.Edge.DOOR or o.edge == LevelLayout.Edge.CELL:
+			var leaf := _open_leaf(o)
+			for p in level.layout.pieces:
+				check("%s|%s kapısı açılınca %s içine giriyor (%s)" % [o.a, o.b, p.model, p.room], not leaf.intersects(p.transform() * LevelKit.bounds(p.model)))
 		for free in o.clearance():
 			for p in solid:
 				check("%s, %s|%s geçişini kapatıyor" % [p.model, o.a, o.b], not free.intersects(_core(p.box())))
@@ -226,6 +230,12 @@ func check_furniture() -> void:
 ## Kutunun kenarlarından 4 cm içerisi: değen iki mobilya iç içe sayılmaz. İnce levhada payı kalınlığı kadar küçüktür.
 func _core(box: AABB) -> AABB:
 	return box.grow(-minf(0.04, box.get_shortest_axis_size() * 0.4))
+
+## Sonuna kadar açılan kanadın durduğu yer. Kalınlığının yarısı menteşenin öte yanına taşar.
+func _open_leaf(o: LevelLayout.Opening) -> AABB:
+	var size := o.size()
+	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(o.yaw)), o.pos + Vector3.UP * LevelLayout.FLOOR_TOP)
+	return at * AABB(Vector3(-size.x / 2.0 - Door.THICKNESS, 0.05, LevelLayout.WALL), Vector3(Door.THICKNESS * 2.0, size.y - 0.1, size.x - LevelLayout.WALL))
 
 ## Yan yana asılı dişlilerin dişleri birbirine geçer.
 func _meshed(a: LevelLayout.Piece, b: LevelLayout.Piece) -> bool:

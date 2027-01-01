@@ -225,8 +225,8 @@ func _west_upper() -> void:
 	torch(&"guest", Wall.E, 6.4)
 
 	vitrine(&"library", 3.2, 3.6, 0, [&"ring_box"])
-	against(&"furniture/bookcase_tall", &"library", Wall.S, 2.6)
-	against(&"furniture/bookcase_tall", &"library", Wall.S, 4.4)
+	against(&"furniture/bookcase_tall", &"library", Wall.S, 2.9)
+	against(&"furniture/bookcase_tall", &"library", Wall.S, 4.7)
 	floor_loot(&"gramophone", &"library", 7.0, 5.4, -90)
 	hide(&"curtain", &"library", Wall.N, 2.6)
 	torch(&"library", Wall.S, 6.2)
