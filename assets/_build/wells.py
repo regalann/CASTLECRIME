@@ -6,6 +6,9 @@ Taşın ve tahtanın rengi KayKit dokusundandır (kk_), şatonun teması boyar; 
 import random
 from math import atan2, cos, hypot, pi, sin, sqrt, tau
 
+import bmesh
+
+
 from castle_kit import gear_shape
 from clockworks import circle
 from doorcases import GOOSE, Open, brick, dome, flat, lid
@@ -14,6 +17,7 @@ from gilding import HALF, Piece, Vector, box, curve, cylinder, finish, joined, o
 from music_room import smooth_outline
 from railings import BAT, _lyre, tone
 from room_doors import line, moved, star
+from shapes import settle
 
 RIM, WATER, INNER = 0.735, 0.655, 0.615   # m: bileziğin üstü, su, bileziğin içi; üstüne konan eşya 0,72'de durur
 POST, AXLE = 0.810, 1.620                 # m: direklerin yanı, çıkrığın yüksekliği
@@ -187,6 +191,41 @@ def _bucket(p, at, wood="kk_wood_light", hoop="kk_stone_dark", kind="matte", rop
         p.add(tube([(top.x * 0.2, -0.058, AXLE), (top.x * 0.7, -0.060, AXLE - 0.14), tuple(top)], 0.0135, 6), rope, "matte", lift=-0.20)
 
 
+def _done(p):
+    """Çatının altına bakan yüzler dümdüz aşağı bakıyormuş gibi aydınlanır. Ay alçaktır: eğik duran alt yüz ona dönüktür, gölge
+    haritasının kaçırdığı kenarlarda benek benek parlardı."""
+    finish([p], reach=0.24)
+    bm = bmesh.new()
+    made = [bm.verts.new(v + p.origin) for v in p.verts]
+    faces, corner = {}, 0
+    for k, f in enumerate(p.faces):
+        try:
+            faces[k] = (bm.faces.new([made[i] for i in f]), corner)
+        except ValueError:   # iki kez yazılmış yüz
+            pass
+        corner += len(f)
+    bm.normal_update()
+    before = {k: face.normal.copy() for k, (face, _) in faces.items()}
+    settle(bm, [face for k, (face, _) in faces.items() if k not in p.sided])
+    bm.normal_update()
+    for k, (face, first) in faces.items():
+        middle = face.calc_center_median()
+        under = EAVE * (RIDGE - middle.z) / (RIDGE - SPRING)   # çatının o yükseklikte öne uzandığı
+        if face.normal.z > -0.12 or middle.z < SPRING - 0.10 or abs(middle.y) > under or abs(middle.x) > HALF_ROOF:
+            continue
+        f, count, base = p.faces[k], len(p.faces[k]), len(p.verts)
+        if face.normal.dot(before[k]) < 0:
+            f = f[::-1]
+            p.uvs[first:first + count] = p.uvs[first:first + count][::-1]
+        p.verts += [p.verts[i] for i in f]
+        p.weights += [{} for _ in f]
+        p.normals |= {base + i: Vector((0, 0, -1)) for i in range(count)}
+        p.faces[k] = [base + i for i in range(count)]
+        p.sided.add(k)
+    bm.free()
+    return [p]
+
+
 def _ridge_beam(p, color, kind="matte"):
     """İki yüzün içeride birleştiği çizgiyi kapatır: gölge orada bir parmak kadar eksik kalır, ay ışığı benek benek sızardı."""
     p.add(box((2 * HALF_ROOF - 0.190, 0.110, 0.080), (0, 0, RIDGE - 0.135), 0.012), color, kind, lift=-0.10)
@@ -275,7 +314,7 @@ def well_cat():
             lean = placed(Open(([Vector((v.x, v.y + 0.46 * v.z, v.z)) for v in inner[0]], inner[1])), (0, -0.146, 0))
             _put(p, Open(placed(placed(lean, rot=(0, 0, 0 if s < 0 else pi)), (side * 0.700, 0, RIDGE - 0.010), (0, side * 0.24, 0))), "pink", "matte", lift=0.02)
     p.add(tube([(-HALF_ROOF - 0.010, 0, RIDGE + 0.012), (HALF_ROOF + 0.010, 0, RIDGE + 0.012)], 0.052, 8), "orange", "matte", lift=-0.10)
-    return finish([p], reach=0.24)
+    return _done(p)
 
 
 # --- 2: Kaz Malikânesi ---
@@ -335,7 +374,7 @@ def well_goose():
     p.add(turn(slab([(x * 0.420, 3.030 + z * 0.420) for x, z in ((0.420, 0.900), (0.445, 0.790), (0.640, 0.800))], 0.018)), "orange", "glaze", lift=0.04)
     for s in (1, -1):
         p.add(turn(orb((0.012, 0.006, 0.012), (0.139, s * 0.0115, 3.398), 6, 4)), "black", "matte")
-    return finish([p], reach=0.24)
+    return _done(p)
 
 
 # --- 3: Saat Kulesi ---
@@ -426,7 +465,7 @@ def well_gears():
     for s, minutes in ((1, 2 * 60 + 52), (-1, 10 * 60 + 8)):
         _clock(p, s, 2.300, 0.170, minutes)
         p.add(_gable(slab([(-0.800, SPRING - 2.300 + 0.020), (0.800, SPRING - 2.300 + 0.020), (0.0, RIDGE - 2.300 - 0.029)], 0.034), s, 2.300, -0.026), "iron", "gilt", lift=-0.02)
-    return finish([p], reach=0.24)
+    return _done(p)
 
 
 # --- 4: Portreler Köşkü ---
@@ -492,7 +531,7 @@ def well_bat():
         for e in (1, -1):
             p.add(_gable(orb((0.025, 0.014, 0.027), (e * 0.034, -0.064, 0.072), 8, 6), s, 2.215, 0.050), "yellow", "flame", tones=lambda v, t, way: 0.52)
             p.add(_gable(orb((0.006, 0.006, 0.016), (e * 0.031, -0.077, 0.070), 6, 4), s, 2.215, 0.050), "black", "matte")
-    return finish([p], reach=0.24)
+    return _done(p)
 
 
 # --- 5: Opera Şatosu ---
@@ -588,7 +627,7 @@ def well_lyre():
     for s in (1, -1):   # yan üçgenlerde lir
         _lyre(lambda shape, color, kind="gilt", s=s, **more: p.add(_gable(placed(shape, scale=0.78), s, 2.130, -0.040), color, kind, **more))
         p.add(_gable(tube([(-0.560, 0, 0), (0.560, 0, 0)], 0.018, 6), s, 2.125, -0.040), "gold", "gilt", lift=0.02)
-    return finish([p], reach=0.24)
+    return _done(p)
 
 
 # --- 6: Korsan Kalesi ---
@@ -708,7 +747,7 @@ def well_helm():
         verts = [wave(q) for q in outline] + [wave(mid)]
         m = len(outline)
         _put(p, Open((verts, [[i, (i + 1) % m, m] if way > 0 else [i, (i + 1) % m, m] for i in range(m)])), "white", "matte", tones=tone(0.60, 0.0))
-    return finish([p], reach=0.24)
+    return _done(p)
 
 
 # --- 7: Buz Şatosu ---
@@ -796,7 +835,7 @@ def well_frost():
         faces.append([base + j for j in range(cols, -1, -1)] + [base + m, base + m + 1])   # tahtaların dışına taşan altı
         _put(p, Open((verts, faces)), "white", "matte", tones=snow)
     p.add(tube([(-HALF_ROOF - 0.032 + (2 * HALF_ROOF + 0.064) * k / 12, 0, RIDGE + 0.070 + 0.014 * sin(2.1 * k)) for k in range(13)], [0.050] + [0.118 + 0.014 * sin(1.7 * k) for k in range(11)] + [0.050], 10), "white", "matte", tones=snow)
-    return finish([p], reach=0.24)
+    return _done(p)
 
 
 # --- 8: Oyuncak Şatosu ---
@@ -907,7 +946,7 @@ def well_abacus():
     # Ayraç kurdelesi
     tail = [[(HALF_ROOF + 0.016 + 0.010 * sin(5 * t), side * 0.040 + 0.020 * sin(4 * t), 2.170 + 0.560 * t + (0.050 if t == 0 and side == 0 else 0.0)) for side in (-1, 0, 1)] for t in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)]
     p.add(_cloth(tail, 0.010)[0], "red", "matte", lift=0.10)
-    return finish([p], reach=0.24)
+    return _done(p)
 
 
 # --- 9: Simyacı Şatosu ---
@@ -1021,7 +1060,7 @@ def well_flasks():
         for s in (1, -1):
             at = (x * (HALF_ROOF + 0.014), s * (EAVE + 0.090), SPRING + 0.060)
             p.add(turned([(0, -0.092), (0.030, -0.084), (0.040, -0.056), (0.030, -0.026), (0.009, -0.012), (0.009, 0.012)], 8, at), "gold", "gilt", lift=0.06)
-    return finish([p], reach=0.24)
+    return _done(p)
 
 
 # --- 10: Ejderha Şatosu ---
@@ -1120,7 +1159,7 @@ def well_flames():
             p.add(tube([tuple(spot(reach(x, t), -0.016 + (LONG + 0.030) * t, 0.036 + 0.022 * sin(pi * t))) for t in (0.0, 0.25, 0.5, 0.75, 1.0)], [0.017, 0.020, 0.024, 0.029, 0.036], 7), "red_dark", "glaze", lift=0.06)
             p.add(_roof(placed(turned([(0.021, 0), (0.014, 0.050), (0, 0.100)], 6), rot=(pi - 0.25, 0, 0)), s, x, -0.008, 0.036), "gold", "gilt", lift=0.06)
             p.add(_roof(orb((0.030, 0.026, 0.034), (0, 0, 0), 7, 5), s, reach(x, 0.5), LONG * 0.5, 0.058), "red_dark", "glaze", lift=0.10)
-    return finish([p], reach=0.24)
+    return _done(p)
 
 
 CATALOG = {"structure": {f.__name__: f for f in (well_cat, well_goose, well_gears, well_bat, well_lyre, well_helm, well_frost, well_abacus, well_flasks, well_flames)}}

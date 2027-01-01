@@ -1,6 +1,6 @@
 # Asset listesi
 
-651 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+691 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -97,7 +97,7 @@
 | `hide_bed` | Yatak altı (en çok 1,60 m) | 2,14 x 2,38 x 2,52 | 24288 | 11 |  |
 | `hide_chest` | Sandık (en çok 1,30 m) | 1,43 x 1,02 x 0,92 | 7356 | 6 | `chest_lid` |
 | `hide_curtain` | Perde (sınırsız, ayaklar görünür) | 2,65 x 3,12 x 0,39 | 8772 | 1 | `curtain_left`, `curtain_right` |
-| `hide_wardrobe` | Dolap (en çok 2,00 m) | 1,26 x 2,46 x 0,88 | 10818 | 7 | `wardrobe_door_left`, `wardrobe_door_right` |
+| `hide_wardrobe` | Dolap (en çok 2,00 m) | 1,26 x 2,46 x 0,88 | 10818 | 7 | `wardrobe_crest`, `wardrobe_door_left`, `wardrobe_door_right` |
 
 ## Etkileşim ve süs eşyaları (`props/`)
 
@@ -402,8 +402,28 @@
 | `cannonballs` | Gülle yığını | 0,62 x 0,51 x 0,62 | 3544 | 1 |  |
 | `cauldron` | Kazan | 1,62 x 1,48 x 1,32 | 7770 | 1 | `brew` |
 | `cello` | Çello | 0,45 x 1,41 x 0,23 | 3142 | 1 |  |
+| `chest_abacus` |  | 1,38 x 0,47 x 0,07 | 1270 |  |  |
+| `chest_bat` |  | 1,41 x 0,51 x 0,17 | 1963 |  |  |
+| `chest_cat` |  | 1,41 x 0,67 x 0,14 | 1496 |  |  |
+| `chest_flames` |  | 1,42 x 0,51 x 0,18 | 1404 |  |  |
+| `chest_flasks` |  | 1,35 x 0,51 x 0,11 | 2034 |  |  |
+| `chest_frost` |  | 1,41 x 0,51 x 0,15 | 2160 |  |  |
+| `chest_gears` |  | 1,43 x 0,48 x 0,18 | 2560 |  |  |
+| `chest_goose` |  | 1,42 x 0,49 x 0,14 | 974 |  |  |
+| `chest_helm` |  | 1,40 x 0,50 x 0,14 | 1572 |  |  |
+| `chest_lyre` |  | 1,33 x 0,46 x 0,13 | 2056 |  |  |
 | `clock_face_large` | Kule saati kadranı | 2,98 x 2,98 x 0,37 | 5614 |  | `hour_hand`, `minute_hand` |
 | `clockwork_box` | Dişli tezgâhı | 1,56 x 1,70 x 0,86 | 6420 | 1 | `cog_1`, `cog_2`, `cog_3` |
+| `crown_abacus` |  | 1,19 x 2,83 x 0,25 | 3602 |  |  |
+| `crown_bat` |  | 1,24 x 2,71 x 0,22 | 4490 |  |  |
+| `crown_cat` |  | 1,27 x 2,67 x 0,18 | 2890 |  |  |
+| `crown_flames` |  | 1,20 x 2,78 x 0,31 | 5338 |  |  |
+| `crown_flasks` |  | 1,22 x 2,65 x 0,32 | 6632 |  |  |
+| `crown_frost` |  | 1,24 x 2,75 x 1,06 | 4850 |  |  |
+| `crown_gears` |  | 1,19 x 2,62 x 0,74 | 5710 |  |  |
+| `crown_goose` |  | 1,26 x 2,70 x 0,22 | 7504 |  |  |
+| `crown_helm` |  | 1,27 x 2,71 x 0,31 | 5474 |  |  |
+| `crown_lyre` |  | 1,19 x 2,73 x 0,21 | 4614 |  |  |
 | `door_abacus` |  | 2,00 x 3,12 x 0,24 | 2228 |  |  |
 | `door_abacus_wide` |  | 1,75 x 3,19 x 0,24 | 2036 |  |  |
 | `door_bat` |  | 2,00 x 3,12 x 0,27 | 2852 |  |  |
@@ -509,6 +529,16 @@
 | `heap_vegetables` |  | 1,30 x 0,23 x 0,71 | 4784 |  |  |
 | `height_ruler` | Zürafalı boy cetveli | 0,47 x 3,01 x 0,29 | 2856 | 1 |  |
 | `icicles` | Buz sarkıtları, 2 m | 2,00 x 0,93 x 0,25 | 1832 |  |  |
+| `lid_abacus` |  | 0,74 x 0,21 x 0,33 | 1520 |  |  |
+| `lid_bat` |  | 0,77 x 0,28 x 0,31 | 1878 |  |  |
+| `lid_cat` |  | 0,70 x 0,25 x 0,35 | 612 |  |  |
+| `lid_flames` |  | 0,74 x 0,29 x 0,62 | 2330 |  |  |
+| `lid_flasks` |  | 0,78 x 0,33 x 0,46 | 3038 |  |  |
+| `lid_frost` |  | 1,42 x 0,16 x 0,63 | 2224 |  |  |
+| `lid_gears` |  | 0,78 x 0,12 x 0,30 | 1704 |  |  |
+| `lid_goose` |  | 0,90 x 0,08 x 0,19 | 4184 |  |  |
+| `lid_helm` |  | 0,51 x 0,40 x 0,90 | 3492 |  |  |
+| `lid_lyre` |  | 0,78 x 0,23 x 0,77 | 1752 |  |  |
 | `line_bulb` |  | 0,10 x 0,19 x 0,10 | 406 |  |  |
 | `line_bulb_star` |  | 0,14 x 0,20 x 0,06 | 274 |  |  |
 | `line_candy` |  | 0,27 x 0,33 x 0,15 | 854 |  |  |
@@ -572,6 +602,16 @@
 | `peg_tools` |  | 1,30 x 0,68 x 0,21 | 3264 |  |  |
 | `peg_whisks` |  | 1,29 x 0,61 x 0,30 | 3976 |  |  |
 | `peg_wigs` |  | 1,32 x 0,91 x 0,34 | 5200 |  |  |
+| `pelmet_abacus` |  | 2,69 x 0,40 x 0,60 | 3514 |  |  |
+| `pelmet_bat` |  | 2,72 x 0,43 x 0,54 | 4584 |  |  |
+| `pelmet_cat` |  | 2,72 x 0,42 x 0,50 | 6766 |  |  |
+| `pelmet_flames` |  | 2,82 x 0,41 x 0,48 | 5412 |  |  |
+| `pelmet_flasks` |  | 2,72 x 0,46 x 0,45 | 3852 |  |  |
+| `pelmet_frost` |  | 2,80 x 0,48 x 0,48 | 5234 |  |  |
+| `pelmet_gears` |  | 2,72 x 0,38 x 0,48 | 8002 |  |  |
+| `pelmet_goose` |  | 2,72 x 0,35 x 0,49 | 5940 |  |  |
+| `pelmet_helm` |  | 2,70 x 0,43 x 0,50 | 6784 |  |  |
+| `pelmet_lyre` |  | 2,72 x 0,46 x 0,55 | 6250 |  |  |
 | `pendulum_great` | Büyük sarkaç | 1,03 x 3,47 x 0,40 | 2576 |  |  |
 | `pillar_candy` |  | 1,22 x 2,77 x 1,27 | 12262 |  |  |
 | `pillar_dragon` |  | 1,51 x 2,37 x 1,79 | 8456 |  |  |
