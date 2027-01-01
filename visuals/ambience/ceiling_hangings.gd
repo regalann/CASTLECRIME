@@ -68,7 +68,7 @@ static func rooms_by_kind(layout: LevelLayout, theme: CastleTheme) -> Dictionary
 ## `long`: bir sarkanın kiriş boyunca tuttuğu yer (m).
 static func places(layout: LevelLayout, random: RandomNumberGenerator, long: float, rooms: Array) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
-	var full := taken(layout)
+	var full := taken(layout) + Doorcases.views(layout)
 	for room: LevelLayout.Room in rooms:
 		var top := room.level + roundi(room.height / LevelLayout.STOREY) - 1
 		var before := out.size()

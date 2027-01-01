@@ -87,11 +87,13 @@ static func _reach_of(box: AABB, room: LevelLayout.Room) -> AABB:
 ## Buzların yerleri: gökyüzüne bakan her saçakta yan yana iki tane, boyları birbirini tutmaz.
 static func icicle_spots(layout: LevelLayout) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
+	var doors := Doorcases.views(layout)   # kapının alınlığı kendi karını taşır
 	for face in CastleWalls.faces(layout):
 		var below := layout.occupant(0, face.cell.x, face.cell.y)
 		if not CastleWalls.is_outdoors(face.front) or below == null or not below.open_sky:
 			continue
-		out.append_array(eave(face.at))
+		if not doors.any((face.at * AABB(EAVE, Vector3.ZERO).grow(0.1)).intersects):
+			out.append_array(eave(face.at))
 	return out
 
 ## Bir duvarın saçağındaki iki buz; `at` duvarın dibinin ortası, +Z'si dışarı.

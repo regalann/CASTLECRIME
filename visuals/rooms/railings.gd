@@ -21,7 +21,7 @@ var castle: Node3D
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	if theme.rail == &"":
 		return
-	var skin := paint(theme)
+	var skin := paint(theme, LowPoly.model(part(theme, "")))
 	for piece: Node3D in castle.find_children("*", "Node3D", true, false):
 		var model := PieceLooks.name_of(piece)
 		if model in KINDS:
@@ -35,9 +35,8 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 static func part(theme: CastleTheme, kind: String) -> StringName:
 	return StringName("decor/rail_%s%s" % [theme.rail, kind])
 
-## Korkuluğun boyası: taşı şatonun taşı, kumaşı halısı, ipi ipi olur. Bütün parçalar aynısını giyer.
-static func paint(theme: CastleTheme) -> ShaderMaterial:
-	var mesh := LowPoly.model(part(theme, ""))
+## Korkuluğun ve kapının boyası: taşı şatonun taşı, kumaşı halısı, ipi ipi olur. Bütün parçalar aynısını giyer.
+static func paint(theme: CastleTheme, mesh: Mesh) -> ShaderMaterial:
 	var skin := ShaderMaterial.new()
 	skin.shader = preload("../materials/railing.gdshader")
 	LowPoly.wear(skin, mesh)

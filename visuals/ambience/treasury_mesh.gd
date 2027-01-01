@@ -123,14 +123,3 @@ static func wicks() -> Array[Vector3]:
 	for k in POINTS:
 		out.append(Basis(Vector3.UP, TAU * (k + 0.5) / POINTS) * Vector3(0, BAND + CANDLE - 0.02, RADIUS))
 	return out
-
-## Kapının üstüne asılan yassı taç: ortası başlangıçta, yüzü +Z'ye bakar.
-static func door_crown() -> ArrayMesh:
-	var pen := LowPoly.new()
-	pen.place = Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3.ZERO)
-	pen.slab(PackedVector2Array([Vector2(-0.24, 0.08), Vector2(-0.31, -0.13), Vector2(-0.15, -0.01), Vector2(0.0, -0.20), Vector2(0.15, -0.01), Vector2(0.31, -0.13), Vector2(0.24, 0.08)]), 0.0, 0.05, GOLD)
-	pen.slab(PackedVector2Array([Vector2(-0.27, 0.07), Vector2(0.27, 0.07), Vector2(0.27, 0.17), Vector2(-0.27, 0.17)]), 0.0, 0.075, SHADE)
-	for k: int in [-1, 0, 1]:
-		pen.ball(Vector3(k * 0.31, 0.03, -0.15 - 0.06 * (1 - absi(k))), 0.036, 6, PEARL)
-		pen.ball(Vector3(k * 0.16, 0.07, 0.12), 0.034, 4, JEWELS[k + 1])
-	return pen.commit()

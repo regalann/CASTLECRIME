@@ -7,6 +7,7 @@ const CAP := 0.5            # m, duvar tepeliğinin iç yüzü
 const WALL := 0.33          # m, tepeliğin altında duvarın iç yüzü
 const HIGH := 3.70          # m, ağın tutunduğu yer, katın zemininden
 const SPIDERS := 5          # her bu kadar ağdan birinde
+const NEAR_POST := 0.5      # m, sarkan örümcek kapı direğine bu kadar yakınsa onun içine girerdi
 
 var _spiders: ShaderMaterial
 
@@ -19,9 +20,11 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("cobweb.gdshader")
 	_scatter(layout, _web(), webs, paint, random)
+	var posts := Doorcases.posts(layout)
 	var perches: Array = range(0, webs.size(), SPIDERS).map(func(i: int) -> Transform3D:
 		var web: Transform3D = webs[i]
 		return Transform3D(Basis.IDENTITY, web * Vector3(0.34, -0.05, 0.34)))
+	perches = perches.filter(func(perch: Transform3D) -> bool: return not posts.any(AABB(perch.origin, Vector3.ZERO).grow(NEAR_POST).intersects))
 	_spiders = ShaderMaterial.new()
 	_spiders.shader = preload("spider.gdshader")
 	_scatter(layout, _spider(), perches, _spiders, random)
