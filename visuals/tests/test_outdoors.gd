@@ -315,6 +315,61 @@ func test_puddles_gather_only_in_the_rain() -> void:
 			check("birikintinin dışı ıslak: %s" % at, not puddles.is_wet(at + spot.basis.x * 0.45))
 		puddles.free()
 
+## Her şatonun avlusunda kendi çörteni vardır; duvarın yüzündedir, altı boştur, kapıya, sancağa ve üst katın sütununa gelmez.
+func test_gargoyles_lean_out_over_the_yards() -> void:
+	var seen: Array[StringName] = []
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		check("%d. şatonun çörteni yok ya da başkasınınki" % day, theme.gargoyle != &"" and theme.gargoyle not in seen)
+		seen.append(theme.gargoyle)
+		var layout := _layout(day)
+		var spots := Gargoyles.places(layout)
+		check("%d. şatoda çörten sayısı: %d" % [day, spots.size()], spots.size() >= 3 and spots.size() <= 26)
+		var taken := WallHangings.in_use(layout)
+		for i in spots.size():
+			var spot := spots[i]
+			var under := Gargoyles.landing(spot)
+			var yard := layout.room_by_id(layout.room_at(under))
+			check("%d. şatoda çörten avluya bakmıyor: %s" % [day, spot.origin], yard != null and yard.open_sky)
+			check("%d. şatoda çörtenin altı dolu: %s" % [day, spot.origin], YardMeadow.is_free(layout, yard, Vector2(under.x, under.z), [], 0.3))
+			check("%d. şatoda çörten duvarda değil: %s" % [day, spot.origin], layout.room_at(spot * Vector3(0.0, -1.0, -LevelLayout.WALL * 2.0)) != yard.id)
+			check("%d. şatoda çörten sancağa veya kapıya biniyor: %s" % [day, spot.origin], not taken.any((spot * Gargoyles.REACH).intersects))
+			for k in i:
+				check("%d. şatoda çörtenler dip dibe: %s" % [day, spot.origin], spots[k].origin.distance_to(spot.origin) >= Gargoyles.APART)
+			for key in layout.edges:
+				if key.x == 1 and layout.edges[key] != LevelLayout.Edge.OPEN:
+					var middle := spot.affine_inverse() * layout.edge_position(key)
+					# Duvarla bir hizada olan parça çörtenin arkasında kalır; ona dik duran üstüne biner.
+					var across := absf((spot.basis.inverse() * (Vector3.RIGHT if key.y == 0 else Vector3.BACK)).z) > 0.5
+					check("%d. şatoda çörten üst katın duvarına biniyor: %s" % [day, spot.origin], not (across and absf(middle.x) < 0.5 and absf(middle.z) < LevelLayout.CELL * 0.6 + LevelLayout.WALL))
+
+## Modeller ayrılan yere sığar; dev dibine sokulunca gözüne girmesin diye çizilmezler. Su yalnızca yağmurda akar, altında birikir.
+func test_gargoyles_fit_and_spout_only_in_the_rain() -> void:
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		var box := LowPoly.model(StringName("decor/%s" % theme.gargoyle)).get_aabb()
+		check("%s ayrılan yere sığmıyor: %s" % [theme.gargoyle, box], box.position.z > -LevelLayout.WALL and Gargoyles.REACH.grow(0.01).encloses(box.intersection(AABB(Vector3(-9.0, -9.0, -0.10), Vector3.ONE * 18.0))))
+		check("%s duvardan kopuk" % theme.gargoyle, box.position.z < 0.0)
+		var layout := _layout(day)
+		var gargoyles := Gargoyles.new()
+		add_child(gargoyles)
+		gargoyles.setup(layout, theme)
+		var shown := gargoyles.find_children("*", "MeshInstance3D", true, false)
+		var rainy := theme.weather == CastleTheme.Weather.DRIZZLE
+		var spots := Gargoyles.places(layout)
+		equal("%d. şatoda dökülen su" % day, shown.size() - spots.size(), spots.size() if rainy else 0)
+		var reach := maxf(Gargoyles.REACH.size.x / 2.0, Gargoyles.REACH.size.z)
+		for one: MeshInstance3D in shown.slice(0, spots.size()):
+			check("%d. şatoda çörten göze girer" % day, one.visibility_range_begin > reach)
+		if rainy:
+			var puddles := Puddles.new()
+			add_child(puddles)
+			puddles.setup(layout, theme)
+			for spot in spots:
+				check("dökülen suyun altı kuru: %s" % Gargoyles.landing(spot), puddles.is_wet(Gargoyles.landing(spot)))
+			puddles.free()
+		gargoyles.free()
+
 ## Her makine aynı yıldızı aynı saniyede, göğün aynı yerinde görür. Kapalı gökte ve gün ağarırken kaymaz.
 func test_everyone_sees_the_same_shooting_star() -> void:
 	for day in range(1, Castles.count() + 1):

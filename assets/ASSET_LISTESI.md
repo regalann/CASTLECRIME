@@ -1,6 +1,6 @@
 # Asset listesi
 
-641 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+651 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -461,6 +461,16 @@
 | `floor_stone_ring` |  | 4,37 x 0,02 x 4,55 | 11860 |  |  |
 | `floor_straw_mat` |  | 4,77 x 0,01 x 3,17 | 18216 |  |  |
 | `floor_sweet_mat` |  | 3,63 x 0,01 x 3,63 | 10196 |  |  |
+| `gargoyle_abacus` |  | 0,86 x 1,59 x 0,83 | 3610 |  |  |
+| `gargoyle_bat` |  | 0,65 x 1,50 x 0,75 | 3166 |  |  |
+| `gargoyle_cat` |  | 0,86 x 1,25 x 0,85 | 3406 |  |  |
+| `gargoyle_flames` |  | 0,77 x 1,45 x 1,05 | 3852 |  |  |
+| `gargoyle_flasks` |  | 0,80 x 1,08 x 0,78 | 4596 |  |  |
+| `gargoyle_frost` |  | 0,69 x 1,37 x 0,72 | 3040 |  |  |
+| `gargoyle_gears` |  | 0,66 x 1,73 x 0,74 | 2838 |  |  |
+| `gargoyle_goose` |  | 1,27 x 1,12 x 1,08 | 3320 |  |  |
+| `gargoyle_helm` |  | 1,32 x 1,39 x 0,83 | 5302 |  |  |
+| `gargoyle_lyre` |  | 0,94 x 1,31 x 0,67 | 4474 |  |  |
 | `gear_large` | Büyük dişli | 2,24 x 2,24 x 0,26 | 1338 |  |  |
 | `gear_medium` | Orta dişli | 1,44 x 1,43 x 0,26 | 958 |  |  |
 | `gear_small` | Küçük dişli | 0,92 x 0,91 x 0,26 | 578 |  |  |

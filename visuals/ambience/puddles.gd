@@ -43,8 +43,10 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	if theme.weather != CastleTheme.Weather.DRIZZLE:
 		return
 	var rained: Array[Transform3D] = []
+	if Gargoyles.is_spouting(theme):
+		rained.append_array(Gargoyles.pools(layout))
 	for yard in YardMeadow.yards(layout):
-		rained.append_array(spots(layout, yard, random))
+		rained.append_array(spots(layout, yard, random, rained))
 		add_child(_patter(yard))
 	add_child(pools(rained))
 	_spots.append_array(rained)
@@ -61,8 +63,8 @@ static func pool(at: Vector3, random: RandomNumberGenerator) -> Transform3D:
 	var wide := random.randf_range(WIDE.x, WIDE.y)
 	return Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled_local(Vector3(wide, 1.0, wide * random.randf_range(NARROW.x, NARROW.y))), at)
 
-## Birikintilerin yerleri: çoğu patikaların çukurunda, gerisi çimin ortasında.
-static func spots(layout: LevelLayout, yard: LevelLayout.Room, random: RandomNumberGenerator) -> Array[Transform3D]:
+## Birikintilerin yerleri: çoğu patikaların çukurunda, gerisi çimin ortasında; `others`a yaklaşmazlar.
+static func spots(layout: LevelLayout, yard: LevelLayout.Room, random: RandomNumberGenerator, others: Array[Transform3D] = []) -> Array[Transform3D]:
 	var hollows: Array[Vector2] = []
 	var roads := YardMeadow.paths(layout, yard)
 	var height := yard.floor_y() + YardMeadow.top(yard) + LIFT
@@ -76,7 +78,7 @@ static func spots(layout: LevelLayout, yard: LevelLayout.Room, random: RandomNum
 		if out.size() >= int(yard.rect.get_area() / EVERY):
 			break
 		var next := pool(Vector3(hollow.x, height, hollow.y), random)
-		if YardMeadow.is_free(layout, yard, hollow, [], next.basis.x.length() * 0.45) and out.all(func(o: Transform3D) -> bool: return o.origin.distance_to(next.origin) > APART):
+		if YardMeadow.is_free(layout, yard, hollow, [], next.basis.x.length() * 0.45) and out.all(func(o: Transform3D) -> bool: return o.origin.distance_to(next.origin) > APART) and others.all(func(o: Transform3D) -> bool: return o.origin.distance_to(next.origin) > APART):
 			out.append(next)
 	return out
 

@@ -96,6 +96,8 @@ enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS
 @export var well := &"well"
 ## Çimdeki patikaların basamak taşları (`assets/decor/`); sırayla dizilirler. Boşsa patika topraktır (`SteppingStones`).
 @export var steps: Array[StringName] = []
+## Avluya bakan duvarların çörteni (`assets/decor/`); boşsa yoktur (`Gargoyles`).
+@export var gargoyle := &""
 @export var bloom := Bloom.DAISY
 ## Öbekteki çiçekler sırayla bu renkleri alır.
 @export var petals: Array[Color] = [Color("ffffff"), Color("ffe88a"), Color("ffd0dc")]
