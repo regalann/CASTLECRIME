@@ -649,3 +649,13 @@ func test_glints_only_on_visible_loot() -> void:
 	item.free()
 	await process_frames()
 	equal("silinen eşya çakıyor", glints.multimesh.visible_instance_count, 0)
+
+## Eski ekran kartı çizicisi, toplanarak karışan yüzeyde ALPHA'yı yok sayabiliyor: ay huzmesi parlak bir kutu oluyordu.
+func test_added_light_does_not_rely_on_alpha() -> void:
+	var found := 0
+	for path in ProjectFiles.find(["gdshader"]):
+		var code := FileAccess.get_file_as_string(path)
+		if "blend_add" in code:
+			found += 1
+			check("%s: parlaklığı ALPHA'ya yazıyor, `added` kullan" % path, not "ALPHA =" in code)
+	check("toplanarak karışan yüzey bulundu", found > 0)
