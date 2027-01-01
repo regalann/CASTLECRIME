@@ -26,6 +26,7 @@ const TURNS: Array[float] = [0.0, 0.48, 0.80, 0.30, 0.62]
 const PINK_FROM := 0.72    # mor, mum ışığında kırmızıya döner: komşu renkte çivit olur; bayrağı mor olanın kendi rengi kalır
 const RED_FROM := 0.955
 const RED_TO := 0.085
+const WOOD_HUE := 0.06     # ahşap kaplamanın rengi
 ## Nemli taşın üstünde biten; buz şatosunda kırağı.
 const MOSS := Color("637a45")
 const FROST := Color("c4dcec")
@@ -40,7 +41,8 @@ static func coat_of(room: LevelLayout.Room) -> Coat:
 		return Coat.DAMP
 	return Coat.PANEL if room.floor_model in [LevelLayout.WOOD, LevelLayout.DARK_WOOD] else Coat.BAND
 
-## Odaların boyası. Aynı kaplamayı giyen odalar sırayla bayrağın renginden uzaklaşır; ev tek renge boğulmaz.
+## Odaların boyası. Aynı kaplamayı giyen odalar sırayla bayrağın renginden uzaklaşır; ev tek renge boğulmaz. Arasında duvar
+## olmayan odalar tek mekândır: rengi düz duvarın ortasında değişmez, içlerinden ahşaba en az benzeyen boyayı giyerler.
 static func paints(layout: LevelLayout, theme: CastleTheme) -> Dictionary[StringName, Color]:
 	var out: Dictionary[StringName, Color] = {}
 	var used: Dictionary[Coat, int] = {}
@@ -49,6 +51,28 @@ static func paints(layout: LevelLayout, theme: CastleTheme) -> Dictionary[String
 		var turn: int = used.get(coat, 0)
 		used[coat] = turn + 1
 		out[room.id] = gilded(theme) if coat == Coat.RICH else paint(theme, turn + int(coat))
+	var off_wood := func(color: Color) -> float: return absf(wrapf(color.h - WOOD_HUE, -0.5, 0.5))
+	for space in spaces(layout):
+		var best := out[space[0].id]
+		for room: LevelLayout.Room in space:
+			best = out[room.id] if off_wood.call(out[room.id]) > off_wood.call(best) else best
+		for room: LevelLayout.Room in space:
+			out[room.id] = best
+	return out
+
+## Aynı katta, arasında duvar olmayan ve aynı kaplamayı giyen odalar.
+static func spaces(layout: LevelLayout) -> Array[Array]:
+	var out: Array[Array] = []
+	for key in layout.edges:
+		var rooms := layout.edge_rooms(key)
+		if layout.edges[key] != LevelLayout.Edge.OPEN or null in rooms or rooms[0].level != rooms[1].level or coat_of(rooms[0]) != coat_of(rooms[1]):
+			continue
+		var whole: Array = [rooms[0]] if rooms[0] == rooms[1] else [rooms[0], rooms[1]]
+		for space: Array in out.duplicate():
+			if rooms[0] in space or rooms[1] in space:
+				out.erase(space)
+				whole += space.filter(func(room: LevelLayout.Room) -> bool: return room not in whole)
+		out.append(whole)
 	return out
 
 ## Hazine odasının kumaşı bayrağın kendi rengindedir; bayrağı siyah olan şatoda kömür rengi.

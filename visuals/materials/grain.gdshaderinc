@@ -1,4 +1,4 @@
-// Gürültü ve ondan çizilen ahşap damarı: duvar, döşeme, tavan ve mobilya aynısını kullanır.
+// Gürültü ve ondan çizilen ahşap damarı ile örme taş: duvar, döşeme, tavan ve mobilya aynısını kullanır.
 #include "pattern.gdshaderinc"
 
 float hash(vec3 p) {
@@ -53,4 +53,31 @@ vec3 timber(vec3 color, vec2 at, float seed, float other, float blur) {
 		color *= 1.0 - 0.42 * on(0.026 - far, blur) - 0.20 * stripe(far, 0.036, 0.007, blur);
 	}
 	return color;
+}
+
+// Örme taşın yüzü: her taşın tonu ayrı, dibi koyu, yakından pürüzlü ve gözenekli. `up` taşın ortasından yukarı, -1..1; `tone` 0..1
+// taşın kendisidir; aynı yerde `slice`ı ayrı olan başka desendir.
+vec3 stone_face(vec3 color, float up, vec2 at, float tone, float slice, float blur) {
+	float fine = smoothstep(0.030, 0.006, blur);
+	color *= (0.80 + 0.36 * tone) * mix(vec3(1.03, 1.0, 0.95), vec3(0.96, 1.0, 1.05), fract(tone * 7.0));
+	color *= 1.0 + 0.13 * up;
+	color *= 1.0 + (rolling(at * 11.0, slice).x - 0.5) * 0.20 * fine;
+	float near = smoothstep(0.006, 0.002, blur);
+	if (near > 0.0) {
+		float pits = rolling(at * 46.0, slice).x;
+		color *= 1.0 + near * ((pits - 0.5) * 0.10 - 0.22 * smoothstep(0.76, 0.88, pits));
+	}
+	return color;
+}
+
+// Derzi ve taşın yuvarlak kenarı. `from` taşın ortasından, `size` örgünün gözü, m; `lean` kenarın eğimi, yana ve yukarı.
+vec3 stone_edge(vec3 color, vec2 from, vec2 size, vec2 at, float tone, float blur, out vec2 lean) {
+	const float ROUND = 0.055;
+	float fine = smoothstep(0.030, 0.006, blur);
+	float rough = fine > 0.0 ? (rolling(at * 13.0, 3.0).x - 0.5) * 0.016 * fine : 0.0;
+	vec2 over = abs(from) - (size * 0.5 - 0.013 - 0.010 * fract(tone * 13.0)) + ROUND;
+	float edge = ROUND - length(max(over, 0.0)) - min(max(over.x, over.y), 0.0) + rough;
+	vec2 out_ = max(over, 0.0) + 0.0001;
+	lean = sign(from) * (out_ / length(out_)) * smoothstep(0.050, 0.004, edge) * 0.75 * fine * step(-0.05, max(over.x, over.y));
+	return color * mix(0.40, 1.0, on(edge, blur));
 }

@@ -76,6 +76,29 @@ func test_no_two_stones_can_meet() -> void:
 					check("%s: taşın geçebileceği yerde başka bir parça var: %s" % [name_, at], false)
 					break
 
+## Dipteki ve tepedeki kuşak: gölgelendirici köşesini ve çentiğini bu ölçülerde arar, ahşap odada çentiği doldurur.
+func test_the_bands_are_where_the_shader_looks() -> void:
+	var shader := FileAccess.get_file_as_string("res://visuals/materials/room_wall.gdshaderinc")
+	check("gölgelendiricinin kuşağı başka yerde", "NOSE = vec2(0.25, 3.45)" in shader)
+	for name_ in WALLS:
+		var rest := PackedVector3Array()
+		_stones(_mesh(name_), rest)
+		var low := 0.0
+		var high := 4.0
+		var notches := 0
+		for at in rest:
+			if at.y > 0.52 and at.y < 3.2:
+				continue
+			if absf(at.x) > 1.98 and absf(absf(at.z) - 0.5) < 0.002:   # parçanın ucunda; ortada moloz olabilir
+				low = maxf(low, at.y) if at.y < 2.0 else low
+				high = minf(high, at.y) if at.y > 2.0 else high
+			elif absf(absf(at.z) - 0.43) < 0.012 and absf(absf(at.x) - 1.0) < 0.02:
+				notches += 1
+				check("%s: çentiğin köşesi başka yerde: %s" % [name_, at], [0.0, 0.32, 3.38, 4.0].any(func(y: float) -> bool: return absf(at.y - y) < 0.02))
+		near("%s: dipteki kuşağın köşesi" % name_, low, 0.25, 0.005)
+		near("%s: tepedeki kuşağın köşesi" % name_, high, 3.45, 0.005)
+		check("%s: çentiği yok" % name_, notches > 0)
+
 func test_a_notched_wall_keeps_its_stones() -> void:
 	var whole := _mesh("wall")
 	var cut := WallNotches.carved(whole, AABB(Vector3(-3.0, 3.79, -1.0), Vector3(6.0, 1.0, 2.0)))

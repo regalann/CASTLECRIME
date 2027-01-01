@@ -14,6 +14,7 @@ const int RICH = 6;     // hazine odasının yaldızlı kumaşı
 const float SKIRT = 0.52;     // m, alttaki koyu kuşağın üstü
 const float RAIL = 1.60;      // m, alt kaplamanın bittiği yer; iki taş sırasının arasına gelir
 const float CROWN = 3.20;     // m, üst kuşağın altı
+const vec2 NOSE = vec2(0.25, 3.45);  // m, kuşakların öne en çok çıktığı köşe: altta eğik yüz bunun üstünde, üstte altındadır
 const float DARK = 0.13;      // koyu taşın parlaklığı bunun altındadır
 const float FACE = 0.262;     // m, bundan dışarıda duran düz yüzün parçası değildir
 const float LEDGE = 0.36;     // m, bundan dışarı taşan pencere pervazıdır
@@ -83,6 +84,20 @@ vec3 set_stone(vec3 at, vec2 home, int coat, float above, float world_height) {
 	return vec3(at.xy, sign(at.z) * (arched && abs(at.z) < 0.16 ? NICHE : FACE) - sign(at.z) * 0.04);
 }
 
+// Taş kuşağın çentikleri ahşapta olmaz: süpürgelik ve pervaz duvar boyunca düz gider.
+bool boarded(inout vec3 at, inout vec3 normal, int coat) {
+	bool band = at.y < SKIRT || at.y > CROWN;
+	if (!band || (coat != PANEL && coat != PAPER && coat != RICH)) {
+		return false;
+	}
+	if (abs(abs(mod(at.x, 2.0) - 1.0)) < 0.02 && abs(abs(at.z) - 0.43) < 0.012) {
+		at.z = sign(at.z) * 0.5;
+		at.y = abs(at.y - 0.32) < 0.02 ? NOSE.x : abs(at.y - 3.38) < 0.02 ? NOSE.y : at.y;
+	}
+	normal = abs(normal.x) > 0.5 && abs(normal.z) > 0.75 ? vec3(0.0, 0.0, sign(normal.z)) : normal;
+	return true;
+}
+
 // Koyu ceviz. Mobilyadan koyudur ki dolaplar ve sandıklar önünde seçilsin.
 vec3 walnut(float along, float height) {
 	float grain = noise(vec3(along * 9.0, height * 0.9, 3.0)) * 0.5 + noise(vec3(along * 31.0, height * 1.7, 9.0)) * 0.5;
@@ -106,35 +121,118 @@ vec3 plaster(vec3 color, vec2 at, float blur) {
 	return color;
 }
 
-// Taş örgüsü. `own` parçanın kendi ölçüsünde, `at` dünyada; `lean` taşın yuvarlak kenarının eğimi. Her gözün tonu ayrıdır
-// ve iki parçaya bölünen taşın iki yarısı aynı tondadır.
+// Taş örgüsü. `own` parçanın kendi ölçüsünde, `at` dünyada; `lean` taşın yuvarlak kenarının eğimi. İki parçaya bölünen taşın
+// iki yarısı aynı tondadır.
 vec3 masonry(vec3 color, vec2 own, vec2 at, float blur, out vec2 lean) {
 	float row = floor(own.y / BRICK.y);
 	vec2 cell = vec2((own.x + 2.0) / BRICK.x + 0.5 * mod(row, 2.0), own.y / BRICK.y);
 	vec2 from = (fract(cell) - 0.5) * BRICK;
 	vec2 middle = at - vec2(from.x * run.y, from.y);
-	vec3 seed = vec3(floor(middle * 8.0 + 0.3), run.z);
-	float tone = hash(seed);
-	float fine = smoothstep(0.030, 0.006, blur);
-	color *= (0.80 + 0.36 * tone) * mix(vec3(1.03, 1.0, 0.95), vec3(0.96, 1.0, 1.05), fract(tone * 7.0));
-	color *= 1.0 + 0.13 * from.y / (BRICK.y * 0.5);
-	color *= 1.0 + (rolling(at * 11.0, run.z).x - 0.5) * 0.20 * fine;
-	float near = smoothstep(0.006, 0.002, blur);
-	if (near > 0.0) {
-		float pits = rolling(at * 46.0, run.z).x;
-		color *= 1.0 + near * ((pits - 0.5) * 0.10 - 0.22 * smoothstep(0.76, 0.88, pits));
-	}
+	float tone = hash(vec3(floor(middle * 8.0 + 0.3), run.z));
+	color = stone_face(color, from.y / (BRICK.y * 0.5), at, tone, run.z, blur);
 	lean = vec2(0.0);
-	if (stony < 0.5) {
-		const float ROUND = 0.055;
-		float rough = fine > 0.0 ? (rolling(at * 13.0, 3.0).x - 0.5) * 0.016 * fine : 0.0;
-		vec2 over = abs(from) - (BRICK * 0.5 - 0.013 - 0.010 * fract(tone * 13.0)) + ROUND;
-		float edge = ROUND - length(max(over, 0.0)) - min(max(over.x, over.y), 0.0) + rough;
-		color *= mix(0.40, 1.0, on(edge, blur));
-		vec2 out_ = max(over, 0.0) + 0.0001;
-		lean = sign(from) * (out_ / length(out_)) * smoothstep(0.050, 0.004, edge) * 0.75 * fine * step(-0.05, max(over.x, over.y));
-	}
+	return stony > 0.5 ? color : stone_edge(color, from, BRICK, at, tone, blur, lean);
+}
+
+// Kuşağın köşesine uzaklık, m: artı duvara giden eğik yüzde, eksi odaya bakan dik yüzde.
+float from_nose() {
+	return inner_height < 2.0 ? inner_height - NOSE.x : NOSE.y - inner_height;
+}
+
+// Taş kuşak: iri bloklar. Modelin kuşağı tek metrelerde çentiklidir (yüzü orada 7 cm içeri girer), eğik yüzde çentik boyanan derzle
+// sürer; iki çentiğin arasındaki derz bütünüyle boyadır, yeri her seferinde biraz kayar. Köşesi aşınmış, yer yer kopmuştur.
+vec3 kerb(vec3 color, vec3 front, vec3 across, float along, float blur, out vec3 bend) {
+	float fine = smoothstep(0.030, 0.006, blur);
+	float part = floor((inner_side + 1.0) * 0.5) * 2.0;
+	float from = (inner_side - part) * sign(run.y);
+	vec3 seed = vec3(floor((run.x + part * run.y) * 2.0 + 0.5), step(2.0, inner_height), run.z);
+	float off = from - (hash(seed) - 0.5) * 0.7;
+	float side = sign(off);
+	float tone = hash(seed + vec3(0.0, 4.0 + side, 0.0));
+	float nose = from_nose();
+	bool notch = abs(dot(world_normal, across)) > 0.3;
+	color = stone_face(color, 0.0, vec2(along, inner_height * 1.3), tone, run.z + 5.0, blur);
+	// En yakın derze uzaklık; `side` derzin hangi yanda olduğudur.
+	float joint = min(abs(off), 1.0 - abs(from));
+	side *= joint < abs(off) ? -1.0 : 1.0;
+	color *= mix(0.42, 1.0, on(joint - 0.007, blur)) * (notch ? mix(0.55, 1.0, smoothstep(0.0, 0.10, 1.0 - abs(from))) : 1.0);
+	// Kopan yer iki yüzlü bir çentiktir: biri sağa, öbürü sola bakar.
+	const float EVERY = 0.62;
+	float place = floor(along / EVERY);
+	float luck = hash(vec3(place, seed.yz));
+	float at = along - (place + 0.5 + (fract(luck * 31.0) - 0.5) * 0.5) * EVERY;
+	float wide = mix(0.05, 0.14, fract(luck * 17.0));
+	float deep = wide * 0.42;
+	float bite = deep * (1.0 - abs(at) / wide) - abs(nose);
+	float gone = luck < 0.5 ? on(bite, blur) * fine : 0.0;
+	color *= 1.0 + 0.14 * smoothstep(0.045, 0.0, abs(nose)) * (1.0 - gone) * fine + gone * 0.20;
+	float turn = mix(smoothstep(-0.05, 0.05, nose) * 0.7854, 0.3927, gone);
+	vec3 shape = front * cos(turn) + vec3(0.0, sin(turn) * (inner_height < 2.0 ? 1.0 : -1.0), 0.0);
+	shape -= across * mix(side * smoothstep(0.050, 0.004, joint) * 0.7, sign(at) * 0.45, gone);
+	bend = notch ? vec3(0.0) : (shape - world_normal) * fine;
 	return color;
+}
+
+// Ahşap süpürgelik ve tavan pervazı. Model dümdüz eğimlidir; silmeyi ışığın eğimi biçimlendirir: düz tahta, çizgi, yuvarlak
+// burun, oyuk, boncuk. `bead` boncuğun payı: hazine odasında yaldızlanır.
+vec3 moulding(vec3 color, vec3 front, float blur, out vec3 bend, out float bead) {
+	float nose = from_nose();
+	float deep = nose * 1.414;          // eğik yüzde, köşeden duvara
+	float fine = smoothstep(0.024, 0.006, blur);
+	float round_ = on(nose + 0.055, blur);
+	float ledge = on(nose, blur);
+	float cove = on(deep - 0.030, blur);
+	float groove = on(deep - 0.262, blur);
+	bead = on(deep - 0.280, blur);
+	float hollow = clamp((deep - 0.030) / 0.232, 0.0, 1.0);
+	float turn = mix(0.0, mix(-0.9, 1.1, clamp(nose / 0.055 + 1.0, 0.0, 1.0)), round_);
+	turn = mix(turn, 1.35, ledge);
+	turn = mix(turn, mix(1.35, 0.08, hollow), cove);
+	turn = mix(turn, mix(-0.7, 1.3, clamp((deep - 0.280) / 0.074, 0.0, 1.0)), groove);
+	float shade = 1.0 - 0.55 * stripe(nose, -0.069, 0.014, blur);
+	shade *= mix(1.0, 1.0 - 0.34 * sin(hollow * 3.1416), cove * (1.0 - groove)) * (1.0 - 0.5 * (groove - bead));
+	float way = inner_height < 2.0 ? 1.0 : -1.0;
+	bend = (front * cos(turn) + vec3(0.0, sin(turn) * way, 0.0) - world_normal) * fine;
+	bead *= fine;
+	return color * mix(1.0, shade, fine);
+}
+
+// Duvar kâğıdının soyulan köşesi. Kâğıt şerit şerit yapıştırılmıştır; kiminin üst köşesi ayrılıp öne kıvrılmış, kiminin alt köşesi
+// kalkmıştır. Altından sıva çıkar, kıvrılan yerde kâğıdın arkası görünür: kat çizgisinden aynalanan köşe.
+vec3 peeled(vec3 paper, vec3 wall, vec3 across, float along, float blur, out vec3 bend) {
+	const float EVERY = 2.64;   // m; üç şerit
+	const float TIP = 0.09;     // m, kâğıdın ucunun yuvarlağı
+	bend = vec3(0.0);
+	float place = floor(along / EVERY + 0.5);
+	float above = step(2.0, inner_height);
+	float luck = hash(vec3(place, run.z + above * 7.0, 12.0));
+	if (luck > mix(0.16, 0.45, above)) {
+		return paper;
+	}
+	float side = fract(luck * 53.0) < 0.5 ? -1.0 : 1.0;
+	float size = mix(0.70, 1.0, fract(luck * 97.0)) * mix(0.40, 1.0, above);
+	vec2 at = vec2((along - place * EVERY) * side, above > 0.5 ? CROWN - inner_height : inner_height - SKIRT);
+	vec2 legs = vec2(mix(0.52, 0.84, fract(luck * 31.0)), mix(0.75, 1.20, fract(luck * 17.0))) * size;  // kat çizgisinin kestiği yerler
+	vec2 away = normalize(legs.yx);
+	float off = dot(at, away) - legs.x * away.x;     // kat çizgisinden odanın içine; eksisi soyulan köşe
+	float fine = smoothstep(0.030, 0.006, blur);
+	off += (rolling(vec2(along, inner_height) * 5.0, luck * 40.0).x - 0.5) * 0.030 * fine * smoothstep(0.0, 0.03, abs(off));
+	vec2 fold = at - 2.0 * off * away;               // kâğıdın bu noktaya kıvrılan yeri
+	float inside = min(min(fold.x, fold.y), TIP - length(max(TIP - fold, 0.0)));
+	float flap = on(off, blur) * on(inside, blur);
+	float gone = on(-off, blur) * on(min(at.x, at.y), blur);
+	// Kıvrım yuvarlaktır: kat yerinde yana bakar, ucu duvardan uzaklaşıp gölge düşürür.
+	float deep = legs.x * away.x;
+	float curl = clamp(off / deep, 0.0, 1.0);
+	vec2 cast = fold - vec2(-0.03, 0.05) * (0.3 + curl);
+	float shade = smoothstep(-0.08, 0.05, min(cast.x, cast.y)) * step(0.0, off) * smoothstep(1.35, 1.0, off / deep);
+	paper *= 1.0 - 0.45 * shade * fine;
+	// Altındaki sıva: kâğıdın dibinde gölge, üstünde tutkal izleri.
+	float glue = smoothstep(0.45, 0.62, rolling(vec2(along * 5.0, inner_height * 16.0), 23.0).x);
+	wall *= mix(1.0, 0.84, glue * fine) * mix(1.0, 0.50, smoothstep(0.07, 0.0, -off) * fine) * mix(1.0, 0.65, smoothstep(0.03, 0.0, min(at.x, at.y)) * fine);
+	vec3 back = mix(native(vec3(0.50, 0.44, 0.34)), paint, 0.16) * mix(0.66, 1.06, smoothstep(0.0, 0.45, curl));
+	bend = (across * (side * away.x) + vec3(0.0, above > 0.5 ? -away.y : away.y, 0.0)) * mix(-0.85, 0.35, smoothstep(0.0, 0.6, curl)) * flap * fine;
+	return mix(mix(paper, wall, gone), back, flap);
 }
 
 // Kapı kenarı gibi duvarın kesiti: köşe taşları, bir sıra tek, bir sıra çift. `deep` duvarın ortasından uzaklık, m.
@@ -207,10 +305,14 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 	} else if (light > DARK && inner_height > SKIRT && inner_height < CROWN && facing < 0.5 && abs(world_normal.y) < 0.3) {
 		coat.color = quoins(coat.color, inner_depth, inner_height, blur);
 	}
+	bool trim = light < DARK && (inner_height < SKIRT || inner_height > CROWN);
+	vec3 front = vec3(world_normal.x, 0.0, world_normal.z) / max(length(world_normal.xz), 0.001);
+	if (trim && facing > 0.5 && (kind == BARE || kind == TILES || kind == BAND || kind == DAMP)) {
+		coat.color = kerb(coat.color, front, across, along, blur, coat.bend);
+	}
 	if (kind == BARE) {
 		return coat;
 	}
-	bool trim = light < DARK && (inner_height < SKIRT || inner_height > CROWN);
 	float wear = 1.0 + (patches - 0.5) * 0.22;
 
 	if (kind == DAMP) {
@@ -236,6 +338,11 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 		// Kuşaklar da ahşaba döner: süpürgelik ve tavan pervazı.
 		coat.color = walnut(along, height) * wear * mix(0.78, 1.0, facing);
 		coat.gloss = 1.0;
+		if (facing > 0.5) {
+			float bead;
+			coat.color = moulding(coat.color, front, blur, coat.bend, bead);
+			coat.color = mix(coat.color, thread * 0.50, bead * (kind == RICH ? 1.0 : 0.0));
+		}
 		return coat;
 	}
 	if (stony > 0.5 || facing < 0.5 || light < DARK || inner_depth > LEDGE) {
@@ -306,7 +413,7 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 		bool inside = max(abs(at.x), abs(at.y)) < 0.5;
 		float mark = inside ? textureLod(emblem, at + 0.5, clamp(log2(blur * 2.0 / 0.17 * 256.0), 0.0, 8.0)).a : 0.0;
 		color = mix(color, mix(paint, thread, 0.5) * 0.85, mark * 0.75);
-		coat.color = color;
+		coat.color = peeled(color, plaster(stone_color, vec2(along, height), blur), across, along, blur, coat.bend);
 		return coat;
 	}
 	// RICH: yaldızlı baklava ağı, her gözde şatonun arması.

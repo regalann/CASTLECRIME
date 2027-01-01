@@ -95,6 +95,8 @@ void vertex() {
 	if (stony > 0.5) {
 		VERTEX = set_stone(VERTEX, UV2, kind, lift, MODEL_MATRIX[3].y);
 		inner_side = VERTEX.x;
+	} else if (boarded(VERTEX, NORMAL, kind)) {
+		inner_height = VERTEX.y;
 	}
 #endif
 #ifdef BEDS
@@ -190,7 +192,7 @@ void fragment() {
 	Bed bed = floor_bed(color, patches, dot_size / max(dot(VIEW, up), 0.02), footprint(sight, dot_size), edge_on);
 	color = bed.color;
 	ROUGHNESS = bed.rough < 0.0 ? ROUGHNESS : bed.rough;
-	NORMAL = normalize(mix(NORMAL, up, bed.level));
+	NORMAL = normalize(mix(NORMAL, up, bed.level) + (VIEW_MATRIX * vec4(bed.bend, 0.0)).xyz);
 #endif
 	SPECULAR = 0.35 * (1.0 - is_grass);
 	if (world_position.y < tide.y + REACH) {
