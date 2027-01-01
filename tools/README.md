@@ -21,6 +21,7 @@ Sonuç `build/windows/CASTLECRIME-windows-<tarih>-<commit>.zip`. İçinde tek `.
 
 - `STEAM_APP_ID` oyunun Steam'deki numarasıdır, pakete `config/steam_app_id` diye yazılır ve oyun Steam'den değil elle açılınca kullanılır. Steam'den açılınca numarayı Steam söyler, bu yüzden aynı paket hem Playtest'e hem asıl oyuna yüklenir. Verilmezse Valve'ın deneme numarası kullanılır (480).
 - Steam'e klasörün kendisi yüklenir, zip'i değil. Açılacak dosya `CASTLECRIME.exe`'dir.
+- `tools/steam/YUKLE.bat` paketi Windows'tan Steam'e yükler: yanına zip'in içi `oyun` adıyla konur, çift tıklanır. Şifreyi Steam'in kendi programı sorar. Yüklenen sürüm oyunculara, Steamworks'te elle `default` dalına verilince gider.
 - Eklenti depoya konmaz ve bu paket, ekip Valve'ın [Steamworks sözleşmesini](https://partner.steamgames.com/documentation/sdk_access_agreement) kabul etmeden kimseye verilmez: `steam_api64.dll` Valve'ındır.
 - Betikteki sha256 yayıncının değil, bizim indirdiğimiz dosyanın değeridir. Yalnızca dosyanın o günden beri değişmediğini gösterir.
 
