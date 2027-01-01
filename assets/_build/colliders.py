@@ -231,9 +231,9 @@ COLLIDERS: dict[str, dict[str, list]] = {
     "ceiling_wood_large": {"": [slab(2, 2, 0, 0.05)]},
     "rubble_half": {"": [rocks(24)]}, "rubble_large": {"": [rocks(35)]},
     # Avlu
-    "hedge": {"": [slab(1, 0.27, 0, 1.17)]},
-    "well": {"": [cylinder(0.80, 0, 0.72), box(-0.88, -0.74, 0.7, 2.15, -0.08, 0.08), box(0.74, 0.88, 0.7, 2.15, -0.08, 0.08),
-                  prism_x([(0.80, 2.05), (0, 2.75), (-0.80, 2.05)], -1.15, 1.15)]},
+    **dict.fromkeys(("hedge", "hedge_cat", "hedge_goose", "hedge_gears", "hedge_bat", "hedge_lyre", "hedge_abacus", "hedge_abacus_b", "hedge_flasks"), {"": [slab(1, 0.27, 0, 1.17)]}),
+    **dict.fromkeys(("well", "well_cat", "well_goose", "well_gears", "well_bat", "well_lyre", "well_helm", "well_frost", "well_abacus", "well_flasks", "well_flames"), {"": [
+        cylinder(0.80, 0, 0.72), box(-0.88, -0.74, 0.7, 2.15, -0.08, 0.08), box(0.74, 0.88, 0.7, 2.15, -0.08, 0.08), prism_x([(0.80, 2.05), (0, 2.75), (-0.80, 2.05)], -1.15, 1.15)]}),
     **dict.fromkeys(("tree", "tree_b", "tree_cat", "tree_fish", "tree_goose", "tree_apple", "tree_hourglass", "tree_clock", "tree_gnarled", "tree_blossom", "tree_palm", "tree_fir", "tree_candy", "tree_balloon", "tree_shroom", "tree_potion", "tree_ember", "tree_nest"), {"": [cylinder(0.22, 0, 2.3)]}),
     # Mobilya
     "armchair": {"": sofa(0.72, 0.48)}, "couch": {"": sofa(1.2, 0.96)},

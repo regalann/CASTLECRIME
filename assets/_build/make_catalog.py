@@ -41,8 +41,8 @@ TURKISH = {
     "wall_doorway": "Kapılı duvar", "wall_doorway_scaffold": "Kapılı duvar, ahşap destekli",
     "wall_doorway_tsplit": "Kapı boşluğu, iki yan duvar kolu", "wall_doorway_sides": "Kapı boşluğu, yan duvarlı",
     "wall_crawl": "Emekleme delikli duvar (1,00 x 1,00 m)", "wall_gap": "Yarıklı duvar (0,50 x 3,00 m)",
-    "ceiling_wood_large": "Kirişli ahşap tavan", "floor_grass_large": "Çim zemin", "hedge": "Budanmış çit",
-    "well": "Kuyu", "tree": "Ağaç, kovuklu", "tree_b": "Ağacın kuş evli eşi", "tree_far": "Uzaktan görünen ağaç (orman, yol kenarı)", "tree_cat": "Kedi kafası biçiminde budanmış ağaç (1. şato)", "tree_fish": "Balık biçiminde budanmış ağaç (1.)", "tree_goose": "Kaz biçiminde budanmış ağaç (2.)", "tree_apple": "Elma ağacı (2. ve üs)",
+    "ceiling_wood_large": "Kirişli ahşap tavan", "floor_grass_large": "Çim zemin", "hedge": "Budanmış çit", "hedge_cat": "İçinde kedi uyuyan çit, çiçekten pati izi (1. şato)", "hedge_goose": "Dibi söğüt örgülü, ayçiçekli çit (2.)", "hedge_gears": "Tepesi dişli, çarklı çit (3.)", "hedge_bat": "Dikenli, içinden gözler bakan çit (4.)", "hedge_lyre": "Yaldız kemerli gül çiti (5.)", "hedge_abacus": "Budanarak lokomotif yapılmış çit (8.)", "hedge_abacus_b": "Lokomotifin vagonu (8.)", "hedge_flasks": "Işıldayan mantarlı, köpüklü çit (9.)",
+    "well": "Kuyu", "well_cat": "Çatısı uyuyan kedi başı olan kuyu (1. şato)", "well_goose": "Hasır çatılı, rüzgâr güllü, ördekli kuyu (2.)", "well_gears": "Bakır çatılı, dişlilerle dönen kuyu (3.)", "well_bat": "Yarasalı, mumlu kuyu (4.)", "well_lyre": "Kadife perde çatılı mermer kuyu (5.)", "well_helm": "Fıçıdan gövdeli, yelken çatılı kuyu (6.)", "well_frost": "Buz kalıbından, çatısı karlı kuyu (7.)", "well_abacus": "Çatısı masal kitabı, içi top havuzu olan kuyu (8.)", "well_flasks": "Kaynayan kazan, çatısı büyücü şapkası (9.)", "well_flames": "Lavlı kuyu, çatısı ejderhanın kanatları (10.)", "tree": "Ağaç, kovuklu", "tree_b": "Ağacın kuş evli eşi", "tree_far": "Uzaktan görünen ağaç (orman, yol kenarı)", "tree_cat": "Kedi kafası biçiminde budanmış ağaç (1. şato)", "tree_fish": "Balık biçiminde budanmış ağaç (1.)", "tree_goose": "Kaz biçiminde budanmış ağaç (2.)", "tree_apple": "Elma ağacı (2. ve üs)",
     "tree_hourglass": "Kum saati biçiminde budanmış ağaç (3.)", "tree_clock": "Çalar saat biçiminde budanmış ağaç (3.)", "tree_gnarled": "Dallarından portreler sarkan yaşlı ağaç (4.)", "tree_blossom": "Çiçek açmış kiraz (5.)", "tree_palm": "Palmiye (6.)",
     "tree_fir": "Karlı çam (7.)", "tree_candy": "Lolipop ağacı (8.)", "tree_balloon": "Balon ağacı (8.)", "tree_shroom": "Dev mantar (9.)", "tree_potion": "Dallarından iksir şişeleri sarkan ağaç (9.)", "tree_ember": "Korlu kavruk ağaç (10.)", "tree_nest": "Ejderha yuvası taşıyan ağaç (10.)", "tree_far_palm": "Uzaktan görünen palmiye (6. şatonun adası)", "tree_far_fir": "Uzaktan görünen karlı çam (7. şatonun ormanı)", "tree_far_candy": "Uzaktan görünen lolipop ağacı (8.)", "tree_far_shroom": "Uzaktan görünen dev mantar (9.)", "tree_far_ember": "Uzaktan görünen kavruk ağaç (10.)", "getaway_van": "Kaçış minibüsü, ekip gibi giyinik", "driver_cap": "Şoför kazın kasketi ve göz maskesi",
     # On şato: canlılar
@@ -108,7 +108,7 @@ TURKISH = {
     "box_small": "Oklu küçük kasa", "box_large": "Balıklı büyük kasa", "crates_stacked": "Kasa yığını, üstünde şişeler", "trunk_medium_a": "Orta yol sandığı", "trunk_large_a": "Etiketli büyük yol sandığı",
 }
 # KayKit dokusunu kullanan ama projede üretilen modeller
-OWN = {"ceiling_wood_large", "floor_grass_large", "hedge", "well"} | {name for name in TURKISH if name.startswith("tree")}
+OWN = {"ceiling_wood_large", "floor_grass_large"} | {name for name in TURKISH if name.startswith(("tree", "hedge", "well"))}
 SOURCES = {"dungeon_texture.png": "KayKit Dungeon Remastered", "furniturebits_texture.png": "KayKit Furniture Bits",
            "palette.png": "CASTLECRIME", "cards.png": "CASTLECRIME", "treasure.png": "CASTLECRIME"}
 

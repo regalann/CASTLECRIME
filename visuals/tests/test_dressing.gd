@@ -459,7 +459,7 @@ func test_every_castle_plants_its_own_trees() -> void:
 			equal("%s yürüyenin önüne dal uzatıyor" % tree, ahead.size(), 0)
 			model.free()
 		var castle := _castle(day)
-		PieceLooks.plant(castle, theme.trees)
+		PieceLooks.plant(castle, theme)
 		CastlePaint.apply(castle, theme)
 		var worn: Dictionary[StringName, bool] = {}
 		for piece: Node3D in castle.find_children("*", "Node3D", true, false):
@@ -476,6 +476,74 @@ func test_every_castle_plants_its_own_trees() -> void:
 		found.sort()
 		equal("%d. şatoda dikilenler" % day, found, Array(wanted))
 		castle.free()
+
+func _pieces(castle: Level, model: StringName) -> Array[Node]:
+	return castle.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return PieceLooks.name_of(node) == model)
+
+func _look(piece: Node) -> StringName:
+	return StringName((piece.get_child(0) as MeshInstance3D).mesh.resource_path.get_file().get_basename())
+
+## Kuyu ile çit de öyledir: başka şatoda eşi yoktur, çarpışması planınkidir. Çitin tepesinin ortası boştur, oradan bir hayvan
+## bakar.
+func test_every_castle_has_its_own_well_and_hedges() -> void:
+	var home: Dictionary[StringName, int] = {}
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		var castle := _castle(day)
+		PieceLooks.plant(castle, theme)
+		CastlePaint.apply(castle, theme)
+		var hedges := _pieces(castle, PieceLooks.HEDGE)
+		var wells := _pieces(castle, PieceLooks.WELL)
+		check("%d. şatoda kuyu yok" % day, not wells.is_empty())
+		for piece in hedges + wells:
+			var look := _look(piece)
+			equal("%s başka şatoda da var" % look, home.get_or_add(look, day), day)
+			check("%d. şato kendi %s parçasını giymiyor" % [day, look], look == theme.well or look in theme.hedges)
+			check("%s çarpışmasını kaybetti" % look, not piece.find_children("*", "CollisionShape3D", true, false).is_empty())
+		for hedge in hedges:
+			var body := hedge.get_child(0) as MeshInstance3D
+			check("%s tepesinde hayvana yer bırakmıyor" % _look(hedge), not Array(body.mesh.get_faces()).any(func(v: Vector3) -> bool: return absf(v.x) < 0.2 and v.y > 1.2))
+			var leaves := _paints(body).filter(func(m: ShaderMaterial) -> bool: return m.shader == preload("res://visuals/materials/castle_leaves.gdshader"))
+			check("%s yaprağı şatonun çimiyle aynı renkte değil" % _look(hedge), not leaves.is_empty() and leaves.all(func(m: ShaderMaterial) -> bool: return m.get_shader_parameter(&"grass") == theme.grass))
+		castle.free()
+
+## Oyuncak şatonun çitleri budanmış bir trendir: başında lokomotif, arkasında birbirine ters duran vagonlar.
+func test_the_hedge_train_has_one_engine() -> void:
+	var castle := _castle(8)
+	PieceLooks.plant(castle, CastleThemes.for_day(8))
+	var train := _pieces(castle, PieceLooks.HEDGE)
+	train.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.to_local(b.global_position).x < 0.0)
+	equal("tren", train.map(_look), [&"hedge_abacus", &"hedge_abacus_b", &"hedge_abacus_b"])
+	var turns := train.map(func(piece: Node) -> float: return (piece.get_child(0) as MeshInstance3D).rotation.y)
+	check("iki vagon aynı duruyor: %s" % [turns], absf(angle_difference(turns[1], turns[2])) > 3.0)
+	castle.free()
+
+## Yapı parçalarının boyası renk hücreleridir; `castle_stone.gdshaderinc` bir yüzün rengini köşesinin hücresinden okur.
+func test_no_face_reads_two_colours() -> void:
+	var seen := 0
+	for file in DirAccess.get_files_at(CastlePaint.FOLDER):
+		if file.get_extension() != "glb":
+			continue
+		var model := (load(CastlePaint.FOLDER + file) as PackedScene).instantiate()
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			for s in part.mesh.get_surface_count():
+				var own := part.mesh.surface_get_material(s) as BaseMaterial3D
+				if own == null or own.albedo_texture == null or own.resource_name in CastlePaint.KEEP:
+					continue
+				var arrays := part.mesh.surface_get_arrays(s)
+				var at: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+				var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				var swatches := CastlePaint.swatches(own.albedo_texture)
+				var torn := 0
+				for i in range(0, order.size(), 3):
+					var swatch := (at[order[i]] * swatches).floor()
+					for k in 3:
+						var inside := at[order[i + k]] * swatches - swatch
+						torn += int(inside != inside.clampf(0.01, 0.99))
+				check("%s %d: %d köşe yüzünün renk hücresinden taşıyor" % [file, s, torn], torn == 0)
+				seen += 1
+		model.free()
+	check("yalnızca %d yüzey bakıldı" % seen, seen > 60)
 
 func test_grey_castle_wears_its_dressing() -> void:
 	var castle := _castle(1)

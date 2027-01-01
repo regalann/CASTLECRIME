@@ -28,10 +28,17 @@ static func material(theme: CastleTheme, atlas: Texture2D) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("castle_stone.gdshader")
 	m.set_shader_parameter(&"atlas", atlas)
+	m.set_shader_parameter(&"swatches", swatches(atlas))
 	m.set_shader_parameter(&"stone", theme.stone)
 	m.set_shader_parameter(&"wood", theme.wood)
 	m.set_shader_parameter(&"grass", theme.grass)
 	return m
+
+## Boya dokusundaki renk hücreleri, yan yana ve alt alta: kare olan KayKit'in, uzun olan hazinenin, ince şerit paletindir.
+static func swatches(atlas: Texture2D) -> Vector2:
+	if atlas.get_width() == atlas.get_height():
+		return Vector2(8, 4)
+	return Vector2(32, 8 if atlas.get_height() > atlas.get_width() else 1)
 
 ## Ağaçların yaprak rengi.
 static func leaf(theme: CastleTheme) -> Color:

@@ -70,7 +70,7 @@ def _clipped(p, dice, shapes, size, apart, clear=()):
         return (at - spot).dot(way) < -0.01
 
     for k, shape in enumerate(shapes):
-        p.add(shape, LEAF, "matte", lift=-0.14)
+        _sheet(p, shape, LEAF, -0.14)   # yönünü `_outward` buldu
         for at, way in _spread(shape, apart, dice):
             if any(inside(tree, at) for j, tree in enumerate(trees) if j != k) or any((at - Vector(c)).length < r for c, r in clear):
                 continue
@@ -446,11 +446,12 @@ def tree_fir():
     _trunk(p, [(0, 0, -0.017), (0.01, 0, 0.35), (-0.02, 0.01, 1.25), (0.01, 0, 2.10), (0, 0, 3.90)], [0.215, 0.175, 0.155, 0.135, 0.050])
     tiers = ((2.700, 1.400, 13), (3.080, 1.130, 12), (3.440, 0.870, 11), (3.780, 0.620, 9), (4.080, 0.380, 7))
     for level, (z, r, count) in enumerate(tiers):
+        sag = 0.36 if level else 0.27   # alt kat az sarkar: altında zıplayanın yüzüne değmez
         for k in range(count):
             a = 2 * pi * (k + 0.5 * (level % 2)) / count + dice.uniform(-0.06, 0.06)
             long = r * dice.uniform(0.92, 1.03)
             d, e = Vector((cos(a), sin(a), 0)), Vector((-sin(a), cos(a), 0))
-            spot = lambda t, side=0.0, up=0.0: d * (0.05 + long * t) + e * side + Vector((0, 0, z + 0.20 * r * (1 - t) - 0.36 * r * t ** 1.8 + 0.03 * t ** 6 + up))
+            spot = lambda t, side=0.0, up=0.0: d * (0.05 + long * t) + e * side + Vector((0, 0, z + 0.20 * r * (1 - t) - sag * r * t ** 1.8 + 0.03 * t ** 6 + up))
             wide = 2 * pi * long / count * 0.58
             # Dal: ortası sırtlı, kenarı iğne iğne
             n = 9
