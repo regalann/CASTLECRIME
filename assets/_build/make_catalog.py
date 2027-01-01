@@ -42,7 +42,9 @@ TURKISH = {
     "wall_doorway_tsplit": "Kapı boşluğu, iki yan duvar kolu", "wall_doorway_sides": "Kapı boşluğu, yan duvarlı",
     "wall_crawl": "Emekleme delikli duvar (1,00 x 1,00 m)", "wall_gap": "Yarıklı duvar (0,50 x 3,00 m)",
     "ceiling_wood_large": "Kirişli ahşap tavan", "floor_grass_large": "Çim zemin", "hedge": "Budanmış çit",
-    "well": "Kuyu", "tree": "Ağaç, kovuklu", "tree_b": "Ağacın kuş evli eşi", "tree_far": "Uzaktan görünen ağaç (orman, yol kenarı)", "getaway_van": "Kaçış minibüsü, ekip gibi giyinik", "driver_cap": "Şoför kazın kasketi ve göz maskesi",
+    "well": "Kuyu", "tree": "Ağaç, kovuklu", "tree_b": "Ağacın kuş evli eşi", "tree_far": "Uzaktan görünen ağaç (orman, yol kenarı)", "tree_cat": "Kedi kafası biçiminde budanmış ağaç (1. şato)", "tree_fish": "Balık biçiminde budanmış ağaç (1.)", "tree_goose": "Kaz biçiminde budanmış ağaç (2.)", "tree_apple": "Elma ağacı (2. ve üs)",
+    "tree_hourglass": "Kum saati biçiminde budanmış ağaç (3.)", "tree_clock": "Çalar saat biçiminde budanmış ağaç (3.)", "tree_gnarled": "Dallarından portreler sarkan yaşlı ağaç (4.)", "tree_blossom": "Çiçek açmış kiraz (5.)", "tree_palm": "Palmiye (6.)",
+    "tree_fir": "Karlı çam (7.)", "tree_candy": "Lolipop ağacı (8.)", "tree_balloon": "Balon ağacı (8.)", "tree_shroom": "Dev mantar (9.)", "tree_potion": "Dallarından iksir şişeleri sarkan ağaç (9.)", "tree_ember": "Korlu kavruk ağaç (10.)", "tree_nest": "Ejderha yuvası taşıyan ağaç (10.)", "tree_far_palm": "Uzaktan görünen palmiye (6. şatonun adası)", "tree_far_fir": "Uzaktan görünen karlı çam (7. şatonun ormanı)", "tree_far_candy": "Uzaktan görünen lolipop ağacı (8.)", "tree_far_shroom": "Uzaktan görünen dev mantar (9.)", "tree_far_ember": "Uzaktan görünen kavruk ağaç (10.)", "getaway_van": "Kaçış minibüsü, ekip gibi giyinik", "driver_cap": "Şoför kazın kasketi ve göz maskesi",
     # On şato: canlılar
     "goose": "Kaz (iskeletli)", "goose_captain": "Miğferli elebaşı kaz (iskeletli)", "cuckoo": "Guguk kuşu (iskeletli)",
     "parrot": "Papağan (iskeletli)", "penguin": "Penguen (iskeletli)", "ghost": "Utangaç hayalet (iskeletli)",
@@ -106,7 +108,7 @@ TURKISH = {
     "box_small": "Oklu küçük kasa", "box_large": "Balıklı büyük kasa", "crates_stacked": "Kasa yığını, üstünde şişeler", "trunk_medium_a": "Orta yol sandığı", "trunk_large_a": "Etiketli büyük yol sandığı",
 }
 # KayKit dokusunu kullanan ama projede üretilen modeller
-OWN = {"ceiling_wood_large", "floor_grass_large", "hedge", "well", "tree", "tree_b", "tree_far"}
+OWN = {"ceiling_wood_large", "floor_grass_large", "hedge", "well"} | {name for name in TURKISH if name.startswith("tree")}
 SOURCES = {"dungeon_texture.png": "KayKit Dungeon Remastered", "furniturebits_texture.png": "KayKit Furniture Bits",
            "palette.png": "CASTLECRIME", "cards.png": "CASTLECRIME", "treasure.png": "CASTLECRIME"}
 

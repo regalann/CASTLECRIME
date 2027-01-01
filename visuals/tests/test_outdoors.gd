@@ -368,3 +368,30 @@ func test_watchers_know_where_the_players_are() -> void:
 	equal("boş yerler de dolu olmalı", feet.size(), YardMeadow.FEET)
 	near("oyuncunun yeri", Vector3(feet[0].x, feet[0].y, feet[0].z).distance_to(player.position), 0.0, 0.01)
 	check("boş yer sahnenin içinde", feet[1].y < -50.0)
+
+## Duvarların dışındaki orman şatosunundur: yaprağı onun renginde, boyalı parçası (kar, şeker, mantar) kendi renginde kalır.
+## Yüzlercesi dizilir, hafif olmalıdır; yamaçtaki boyu `CastleHill.TREE_TALL` sayılır.
+func test_every_castle_has_its_own_forest() -> void:
+	for day: int in [Castles.HIDEOUT] + range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		var tree := CastleSurroundings.tree(theme)
+		check("%d. şatonun orman ağacı ağır: %d üçgen" % [day, tree.get_faces().size() / 3], tree.get_faces().size() / 3 <= 900)
+		check("%d. şatonun orman ağacı %.2f m" % [day, tree.get_aabb().end.y], absf(tree.get_aabb().end.y - CastleHill.TREE_TALL) < 0.15)
+		var dyed := 0
+		for surface in tree.get_surface_count():
+			var paint := tree.surface_get_material(surface) as ShaderMaterial
+			if paint:
+				dyed += 1
+				equal("%d. şatonun ormanı hangi renk" % day, paint.get_shader_parameter(&"grass"), CastlePaint.leaf(theme))
+			else:
+				equal("%d. şatonun ormanında boyasız parça" % day, tree.surface_get_material(surface).resource_name, "treasure")
+		check("%d. şatonun ormanı kendi renginde değil" % day, dyed > 0 or String(theme.forest) in ["tree_far_candy", "tree_far_shroom"])
+		if theme.outside == CastleTheme.Outside.SEA:
+			continue
+		var outside := CastleSurroundings.new()
+		add_child(outside)
+		outside.setup(theme, AABB(Vector3(0, -4, 0), Vector3(60, 8, 60)))
+		var woods := outside.find_children("*", "MultiMeshInstance3D", false, false)
+		equal("%d. şatoda dikilen ağaç" % day, woods.reduce(func(sum: int, part: MultiMeshInstance3D) -> int: return sum + part.multimesh.instance_count, 0), CastleSurroundings.TREES)
+		check("%d. şatonun ormanında başka ağaç var" % day, woods.all(func(part: MultiMeshInstance3D) -> bool: return part.multimesh.mesh.get_aabb().is_equal_approx(tree.get_aabb())))
+		outside.free()

@@ -152,9 +152,9 @@ func _scatter(front: float) -> void:
 			2:
 				if rocks.size() < ROCKS:
 					rocks.append(Transform3D(turn.scaled(Vector3(1.0, _random.randf_range(0.7, 1.2), 1.0) * size * 1.25), Vector3(spot.x, y, spot.y)))
-	var tree := DistantCastle.mesh_in(CastleSurroundings.TREE.instantiate())
-	var leaves := CastlePaint.material(_theme, (tree.surface_get_material(0) as BaseMaterial3D).albedo_texture)
-	add_child(LowPoly.many(tree, trees + bushes, leaves))
+	var bush := DistantCastle.mesh_in(CastleSurroundings.TREE.instantiate())
+	add_child(LowPoly.many(CastleSurroundings.tree(_theme), trees, null))
+	add_child(LowPoly.many(bush, bushes, CastlePaint.material(_theme, (bush.surface_get_material(0) as BaseMaterial3D).albedo_texture)))
 	add_child(LowPoly.many(rock(ROCK * _theme.stone, _cap()), rocks))
 
 func _is_near_way(spot: Vector2, gap: float) -> bool:

@@ -406,7 +406,7 @@ func test_furniture_tops_are_where_things_are_put() -> void:
 func test_looks_fit_the_same_place() -> void:
 	for model in PieceLooks.LOOKS:
 		var first := _model(model, Vector3.ZERO, self)
-		var loose := 0.03 if model.begins_with("furniture/") else 0.12  # ağacın yaprağı, çitin otu
+		var loose := 0.03 if model.begins_with("furniture/") else 0.12  # çitin otu
 		var size := (first.get_child(0) as MeshInstance3D).get_aabb()
 		first.free()
 		for look: StringName in PieceLooks.LOOKS[model]:
@@ -439,6 +439,43 @@ func test_neighbours_do_not_look_the_same() -> void:
 	for model in PieceLooks.LOOKS:
 		for look: String in PieceLooks.LOOKS[model]:
 			check("%s hiçbir şatoda yok" % look, look in seen)
+
+## Her şatonun ağacı kendinindir, planın ağaç koyduğu yere sığar ve yaprağı şatonun rengindedir. Yürüyenin gözü dala girmesin
+## diye baş hizasında gövdeden başka bir şey yoktur.
+func test_every_castle_plants_its_own_trees() -> void:
+	var first := _model(PieceLooks.TREE, Vector3.ZERO, self)
+	var place := (first.get_child(0) as MeshInstance3D).get_aabb().grow(0.08)
+	first.free()
+	var planted: Dictionary[StringName, int] = {}
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		for tree in theme.trees:
+			check("%s hem %d. hem %d. şatoda" % [tree, planted.get(tree, 0), day], not planted.has(tree))
+			planted[tree] = day
+			var model := _model(StringName("structure/" + tree), Vector3.ZERO, self)
+			var body := model.get_child(0) as MeshInstance3D
+			check("%s yerine sığmıyor: %s / %s" % [tree, body.get_aabb(), place], place.encloses(body.get_aabb()))
+			var ahead := Array(body.mesh.get_faces()).filter(func(v: Vector3) -> bool: return v.y > 0.25 and v.y < 1.9 and Vector2(v.x, v.z).length() > 0.52)
+			equal("%s yürüyenin önüne dal uzatıyor" % tree, ahead.size(), 0)
+			model.free()
+		var castle := _castle(day)
+		PieceLooks.plant(castle, theme.trees)
+		CastlePaint.apply(castle, theme)
+		var worn: Dictionary[StringName, bool] = {}
+		for piece: Node3D in castle.find_children("*", "Node3D", true, false):
+			if PieceLooks.name_of(piece) != PieceLooks.TREE:
+				continue
+			var body := piece.get_child(0) as MeshInstance3D
+			worn[StringName(body.mesh.resource_path.get_file().get_basename())] = true
+			check("%d. şatoda ağacın çarpışması gitti" % day, not piece.find_children("*", "CollisionShape3D", true, false).is_empty())
+			for paint in _paints(body).filter(func(m: ShaderMaterial) -> bool: return m.shader == preload("res://visuals/materials/castle_leaves.gdshader")):
+				equal("%d. şatoda yaprağın rengi" % day, paint.get_shader_parameter(&"grass"), theme.canopy if theme.canopy.a > 0.0 else theme.grass)
+		var wanted := theme.trees.duplicate()
+		wanted.sort()
+		var found: Array = worn.keys()
+		found.sort()
+		equal("%d. şatoda dikilenler" % day, found, Array(wanted))
+		castle.free()
 
 func test_grey_castle_wears_its_dressing() -> void:
 	var castle := _castle(1)
@@ -504,8 +541,9 @@ func test_moving_shapes_do_not_redraw_shadows() -> void:
 		for pieces: LivingPieces in atmosphere.find_children("*", "LivingPieces", true, false):
 			pieces._process(0.5)
 		var leaves := paints.keys().filter(func(m: ShaderMaterial) -> bool: return m.shader == preload("res://visuals/materials/castle_leaves.gdshader"))
-		equal("%d. şatoda yaprak boyası" % day, leaves.size(), 1)
-		check("rüzgârın saati durmuş", leaves[0].get_shader_parameter(&"wind_time") > 0.4)
+		var hedges := castle.find_children("*", "Node3D", true, false).any(func(piece: Node) -> bool: return PieceLooks.name_of(piece) == &"structure/hedge")
+		equal("%d. şatoda yaprak boyası" % day, leaves.size(), 2 if hedges and CastleThemes.for_day(day).canopy.a > 0.0 else 1)
+		check("%d. şatoda rüzgârın saati durmuş" % day, leaves.all(func(m: ShaderMaterial) -> bool: return m.get_shader_parameter(&"wind_time") > 0.4))
 		castle.free()
 
 func _paints(part: GeometryInstance3D) -> Array[ShaderMaterial]:
