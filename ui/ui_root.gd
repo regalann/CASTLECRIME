@@ -4,6 +4,8 @@ extends CanvasLayer
 ## Bağlantı: ui/README.md
 
 signal menu_open_changed(open: bool)
+## Menüde Çık seçildi; oyunu kapatmak ana sahnenin işidir.
+signal quit_requested
 
 ## Tasarım 1080 satıra göredir; pencereye oranla ölçeklenir.
 const DESIGN_HEIGHT := 1080.0
@@ -99,7 +101,7 @@ func _ready() -> void:
 	session.roster_changed.connect(_sync_roster)
 	EventBus.phase_changed.connect(_on_phase_changed)
 	main_menu.settings_requested.connect(settings.open)
-	main_menu.quit_requested.connect(func() -> void: get_tree().quit())
+	main_menu.quit_requested.connect(quit_requested.emit)
 	lobby.settings_requested.connect(settings.open)
 	pause.settings_requested.connect(settings.open)
 	pause.resumed.connect(set_paused.bind(false))
