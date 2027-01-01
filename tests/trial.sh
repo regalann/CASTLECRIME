@@ -3,7 +3,7 @@
 #   tests/trial.sh                 on şatonun hepsi, şato başına yaklaşık 75 saniye
 #   tests/trial.sh 3 7             3. ve 7. gün
 #   tests/trial.sh 3 --time=90     90 saniye oynarlar (yazılmazsa 60)
-#   tests/trial.sh 3 --players=2   iki kişi oynar (yazılmazsa 5)
+#   tests/trial.sh 3 --players=2   iki kişi oynar (yazılmazsa 5); 1 ise menünün "Tek başına"sı, ağa hiç çıkmaz
 #   tests/trial.sh 3 --giant       önce dört cüce ve bir dev olurlar
 #   tests/trial.sh 3 --safe        biri sahibin anahtarını çalar, dev olan duvar kasasını açar; --players=2 ile en kolay izlenir
 #   tests/trial.sh 3 --pranks      hep birbirlerine sataşırlar: iterler, kafalarına eşya atarlar

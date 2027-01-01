@@ -164,7 +164,8 @@ func _open_room(day: int) -> bool:
 	_save = "user://heist_trial_%d.json" % port
 	SaveStore.new(_save).write({ "day": day, "run_total": 0, "best_day": day, "hideout": _savings(day) })
 	_player.main.save_path = _save
-	Net.transport = EnetTransport.new(port)
+	var crew := FRIENDS.slice(0, _options.get("--players", "5").to_int() - 1)
+	Net.transport = EnetTransport.new(port) if crew else SoloTransport.new()  # yalnızsa menünün "Tek başına"sı
 	if Net.host(HOST_NAME) != OK:
 		return _fail("oda açılamadı")
 	_join_port = port
@@ -180,7 +181,6 @@ func _open_room(day: int) -> bool:
 		add_child(_network)
 		_join_port = NetTestLink.free_port()
 		_network.start(_join_port, port)
-	var crew := FRIENDS.slice(0, _options.get("--players", "5").to_int() - 1)
 	for friend: String in crew:
 		_start_game(friend)
 	if not await _until(func() -> bool: return Net.players.size() == crew.size() + 1, _open_limit()):
@@ -378,7 +378,7 @@ func _play(seconds: float, wins: bool, night: int) -> bool:
 	await _forget_everywhere()  # şatoyu geç kuran, canlıların son hâlini bir kez daha duyar
 	var robs := _options.has("--safe")
 	var giant := Net.my_id() if robs or _options.has("--giant") else 0
-	var tall: int = _friends.keys()[0]
+	var tall: int = _friends.keys()[0] if _friends else 0
 	var mischief := 0.8 if _options.has("--pranks") else 0.15
 	for id in _friends:
 		_link.ask(id, &"play", [seconds, giant, tall, mischief, _options.has("--talk"), robs])
@@ -432,9 +432,12 @@ func _watch_traffic() -> void:
 		await _wait(1.0)
 		_traffic.append(_pop_traffic())
 
-## Son sorulduğundan beri yolladığı ve aldığı, Mbit; her paketin 28 baytlık UDP ve IP başlığıyla.
+## Son sorulduğundan beri yolladığı ve aldığı, Mbit; her paketin 28 baytlık UDP ve IP başlığıyla. Yalnızken sıfır.
 func _pop_traffic() -> Vector2:
-	var socket := (multiplayer.multiplayer_peer as EnetPeer)._socket
+	var peer := multiplayer.multiplayer_peer as EnetPeer
+	if peer == null:
+		return Vector2.ZERO
+	var socket := peer._socket
 	return Vector2(
 			socket.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA) + 28 * socket.pop_statistic(ENetConnection.HOST_TOTAL_SENT_PACKETS),
 			socket.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA) + 28 * socket.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_PACKETS)) * 8.0 / 1e6
