@@ -64,33 +64,65 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[Kind, 
 	var out: Dictionary[Kind, Array] = {}
 	var hung: Dictionary[StringName, int] = {}
 	var taken := WallHangings.kept_clear(layout)
-	var busy: Array[Vector3] = []
-	for flag in WallHangings.banner_spots(layout, LevelKit.bounds(StringName("props/%s" % theme.banner))):
-		busy.append(flag.origin)
-	for row in WantedPosters.places(layout, theme):
-		for poster: Transform3D in row:
-			busy.append(poster.origin * Vector3(1, 0, 1) + Vector3.UP * floorf(poster.origin.y / LevelLayout.STOREY) * LevelLayout.STOREY)
-	for face in CastleWalls.faces(layout):
-		var room := face.front
-		if face.model not in WALLS or CastleWalls.is_outdoors(room) or face.at.origin.y > room.floor_y() + 0.1:
-			continue
-		var kinds := kinds_of(room)
-		var count: int = hung.get(room.id, 0)
-		if kinds.is_empty() or count >= mini(1 + floori(room.rect.get_area() / EVERY), MOST):
+	for at in Murals.places(layout, theme):
+		taken.append(at * Murals.ON_WALL)
+	var busy := _near(layout, theme)
+	for face in _walls(layout):
+		var kinds := kinds_of(face.front)
+		var count: int = hung.get(face.front.id, 0)
+		if count >= mini(1 + floori(face.front.rect.get_area() / EVERY), MOST):
 			continue
 		var kind: Kind = kinds[count % kinds.size()]
-		var spot := face.at.translated_local(Vector3(0, 0, surface(face)))
-		if busy.any(func(other: Vector3) -> bool: return other.distance_to(spot.origin) < NEAR):
+		if not _fits(face, kind, taken, busy):
 			continue
-		var needed := spot * reach(kind)
-		if taken.any(func(box: AABB) -> bool: return box.intersects(needed)):
-			continue
-		hung[room.id] = count + 1
+		var spot := _spot(face)
+		hung[face.front.id] = count + 1
 		busy.append(spot.origin)
 		if not out.has(kind):
 			out[kind] = []
 		out[kind].append(spot)
 	return out
+
+## Duvar resimlerinin boş bırakacağı yerler: her odanın ilk askısı. Salonda tek boş duvar varsa resmindir.
+static func kept(layout: LevelLayout, theme: CastleTheme) -> Array[AABB]:
+	var taken := WallHangings.kept_clear(layout)
+	var busy := _near(layout, theme)
+	var free: Dictionary[LevelLayout.Room, Array] = {}
+	for face in _walls(layout):
+		var kind: Kind = kinds_of(face.front)[0]
+		if _fits(face, kind, taken, busy):
+			if not free.has(face.front):
+				free[face.front] = []
+			free[face.front].append(_spot(face) * reach(kind))
+	var out: Array[AABB] = []
+	for room in free:
+		if free[room].size() > 1 or room.rect.get_area() < Murals.HALL:
+			out.append(free[room][0])
+	return out
+
+## Askısı olan odaların alt kattaki uygun duvarları.
+static func _walls(layout: LevelLayout) -> Array[CastleWalls.Face]:
+	return CastleWalls.faces(layout).filter(func(face: CastleWalls.Face) -> bool:
+		return face.model in WALLS and not CastleWalls.is_outdoors(face.front) and face.at.origin.y <= face.front.floor_y() + 0.1 and not kinds_of(face.front).is_empty())
+
+## Yanına askı gelmeyen flamalar ve afişler.
+static func _near(layout: LevelLayout, theme: CastleTheme) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for flag in WallHangings.banner_spots(layout, LevelKit.bounds(StringName("props/%s" % theme.banner))):
+		out.append(flag.origin)
+	for row in WantedPosters.places(layout, theme):
+		for poster: Transform3D in row:
+			out.append(poster.origin * Vector3(1, 0, 1) + Vector3.UP * floorf(poster.origin.y / LevelLayout.STOREY) * LevelLayout.STOREY)
+	return out
+
+static func _spot(face: CastleWalls.Face) -> Transform3D:
+	return face.at.translated_local(Vector3(0, 0, surface(face)))
+
+static func _fits(face: CastleWalls.Face, kind: Kind, taken: Array[AABB], busy: Array[Vector3]) -> bool:
+	var spot := _spot(face)
+	if busy.any(func(other: Vector3) -> bool: return other.distance_to(spot.origin) < NEAR):
+		return false
+	return not taken.any((spot * reach(kind)).intersects)
 
 ## Duvarın yüzünün, ortasından uzaklığı (m).
 static func surface(face: CastleWalls.Face) -> float:
