@@ -68,6 +68,21 @@ func _from_wall(rim: int, at: Vector2) -> float:
 			near = minf(near, Vector2(left[i & 1], left[2 + (i >> 1)]).length())
 	return near
 
+## Kirişlerde şatonun kendi deseni boyalıdır. Uzakta karıncalanmasın diye küçülmüş eşleri de içeri alınmıştır.
+func test_every_castle_paints_its_own_beams() -> void:
+	var seen: Array[Texture2D] = []
+	for day in range(1, Castles.count() + 1):
+		var castle := _castle(day)
+		var theme := CastleThemes.for_day(day)
+		CastlePaint.apply(castle, theme)
+		RoomFloors.apply(castle, castle.layout, theme)
+		var boards: MeshInstance3D = castle.get_node(^"Ceilings").find_children("*", "MeshInstance3D", true, false)[0]
+		var folk: Texture2D = (boards.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter(&"folk")
+		check("%d. şatonun kirişi çıplak ya da başkasınınki" % day, folk != null and folk not in seen)
+		check("%d. şatonun deseni uzakta karıncalanır" % day, folk.get_image().has_mipmaps())
+		seen.append(folk)
+		castle.free()
+
 func test_shader_knows_the_same_beds_and_coats() -> void:
 	var code := FileAccess.get_file_as_string("res://visuals/materials/room_floor.gdshaderinc")
 	for line: String in ["BOARDS = %d;" % RoomFloors.BEDS[LevelLayout.WOOD], "STONES = %d;" % RoomFloors.BEDS[LevelLayout.TILE],

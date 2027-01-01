@@ -5,6 +5,7 @@ const VISUALS := preload("res://visuals/visuals.tscn")
 
 class Lamp extends Marker3D:
 	var tag: StringName
+	var model: Node3D
 
 class Cat extends Node3D:
 	var cat_id := 3
@@ -418,6 +419,11 @@ func test_blackout_leaves_only_the_fireplace() -> void:
 		spots.append(spot)
 	var room := Node3D.new()
 	add_child(room)
+	var chandelier := LevelKit.create(&"props/chandelier")
+	room.add_child(chandelier)
+	(spots[1] as Lamp).model = chandelier
+	var candles := chandelier.find_child(PieceLooks.FLAMES, true, false) as MeshInstance3D
+	var layers := candles.layers
 	atmosphere.dress_with(room, 1, spots, [])
 	atmosphere.lights._process(0.01)
 	var lamps := atmosphere.lights.lamps()
@@ -430,12 +436,14 @@ func test_blackout_leaves_only_the_fireplace() -> void:
 	atmosphere.lights._process(0.0)
 	near("meşale", lamps[0].light_energy, 0.0, 0.001)
 	near("avize", lamps[1].light_energy, 0.0, 0.001)
+	equal("avizenin mumları karanlıkta yanıyor", candles.layers, 0)
 	near("şömine", lamps[2].light_energy, hearth, 0.01)
 	EventBus.power_changed.emit(true)
 	for i in 20:
 		atmosphere._process(0.1)
 	atmosphere.lights._process(0.0)
 	check("ışık geri gelmedi", lamps[0].light_energy > 0.5)
+	equal("avizenin mumları geri gelmedi", candles.layers, layers)
 	EventBus.power_changed.emit(false)
 	atmosphere._process(2.0)
 	atmosphere.dress_with(room, 2, spots, [])
