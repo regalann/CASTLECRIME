@@ -171,9 +171,10 @@ leave() {
 	press "$1" key Return
 }
 
-# alone <oyuncu>: ana menünün ilk satırıyla, arkadaşsız ve Steam'siz oyun açar.
+# alone <oyuncu>: ana menüden arkadaşsız ve Steam'siz oyun açar. "Tek başına" ilk kelimedir; Steam'li pakette önünde "Arkadaşlarla" vardır.
 alone() {
 	menu_up "$1"
+	[[ -e $work/$1/steam_api64.dll ]] && press "$1" key Right
 	press "$1" key Return
 	for _ in {1..60}; do
 		in_menu "$1" || { alive "$1"; return; }
