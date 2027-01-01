@@ -1,6 +1,6 @@
 # Asset listesi
 
-711 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+731 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -232,7 +232,27 @@
 | `rug_rectangle_stripes_a` |  | 2,40 x 0,05 x 1,60 | 640 |  |  |
 | `shelf_a_big` |  | 1,60 x 0,32 x 0,40 | 212 | 1 |  |
 | `shelf_a_small` |  | 0,80 x 0,32 x 0,40 | 212 | 1 |  |
+| `shelf_abacus` |  | 0,80 x 0,27 x 0,40 | 2434 |  |  |
+| `shelf_abacus_large` |  | 1,60 x 0,29 x 0,39 | 3256 |  |  |
+| `shelf_bat` |  | 0,80 x 0,31 x 0,40 | 3508 |  |  |
+| `shelf_bat_large` |  | 1,60 x 0,35 x 0,40 | 5772 |  |  |
+| `shelf_cat` |  | 0,80 x 0,31 x 0,40 | 3304 |  |  |
+| `shelf_cat_large` |  | 1,60 x 0,35 x 0,40 | 3932 |  |  |
+| `shelf_flames` |  | 0,80 x 0,32 x 0,41 | 4310 |  |  |
+| `shelf_flames_large` |  | 1,60 x 0,35 x 0,41 | 5294 |  |  |
+| `shelf_flasks` |  | 0,80 x 0,31 x 0,41 | 6604 |  |  |
+| `shelf_flasks_large` |  | 1,60 x 0,34 x 0,41 | 8116 |  |  |
+| `shelf_frost` |  | 0,80 x 0,31 x 0,40 | 1944 |  |  |
+| `shelf_frost_large` |  | 1,60 x 0,35 x 0,40 | 2932 |  |  |
+| `shelf_gears` |  | 0,80 x 0,31 x 0,40 | 4868 |  |  |
+| `shelf_gears_large` |  | 1,60 x 0,34 x 0,40 | 7128 |  |  |
+| `shelf_goose` |  | 0,80 x 0,32 x 0,40 | 4572 |  |  |
+| `shelf_goose_large` |  | 1,60 x 0,35 x 0,40 | 6174 |  |  |
+| `shelf_helm` |  | 0,80 x 0,32 x 0,41 | 4970 |  |  |
+| `shelf_helm_large` |  | 1,60 x 0,36 x 0,41 | 5542 |  |  |
 | `shelf_large` | Uzun duvar rafı | 1,60 x 0,36 x 0,40 | 616 | 1 |  |
+| `shelf_lyre` |  | 0,80 x 0,30 x 0,41 | 4246 |  |  |
+| `shelf_lyre_large` |  | 1,60 x 0,34 x 0,41 | 5462 |  |  |
 | `shelf_small` | Kısa duvar rafı | 0,80 x 0,32 x 0,40 | 544 | 1 |  |
 | `shelves` | İki katlı duvar rafı | 1,60 x 1,56 x 0,40 | 1232 | 2 |  |
 | `stool_rustic` | Kalas tabure | 0,60 x 0,40 x 0,60 | 760 | 1 |  |

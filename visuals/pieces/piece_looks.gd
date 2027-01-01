@@ -2,7 +2,7 @@ class_name PieceLooks
 ## Aynı parçadan yan yana birkaç tane durunca birbirinin aynısı görünmesin: kitaplığın, tezgâhın, zırhın ve çitin ölçüsü aynı,
 ## ayrıntısı farklı eşleri vardır. Seviye planı hep ilkini koyar; burada yalnızca görüntüsü değişir, çarpışması ve rafları
 ## yerinde kalır. Seçim konuma bağlıdır, bütün oyuncular aynı eşi görür. Avlunun ağacı, çiti ve kuyusu (`plant`), duvarın
-## meşalesi ve tavanın avizesi (`light`) şatoya göredir.
+## meşalesi ve tavanın avizesi (`light`), ganimetin durduğu duvar rafı (`shelve`) şatoya göredir.
 
 const LOOKS: Dictionary[StringName, Array] = {
 	&"furniture/bookcase_tall": [&"furniture/bookcase_tall", &"furniture/bookcase_tall_b", &"furniture/bookcase_tall_c"],
@@ -22,6 +22,11 @@ const FLAMES := "flames"             # avizenin mum alevleri; gizlenince avize s
 const FRAME := "Frame"               # zincire takılan gövde
 const GRAND := 1.6                   # uzun zincirli avizenin gövdesi: üç kat yüksek salonda öteki kadar küçük kalırdı
 const LAMP := -1.45                  # m, avizenin ışığı kısa zincirin kancasından bu kadar aşağıda (CastleLights)
+## Duvar rafı -> şatonun rafının adının sonu. Üstleri aynı yerdedir.
+const SHELVES: Dictionary[StringName, String] = { &"furniture/shelf_small": "", &"furniture/shelf_large": "_large", &"furniture/shelves": "_large" }
+const TIERS := &"furniture/shelves"  # iki katlısı, uzun rafın iki kez asılmışıdır
+const TIER: Array[Vector3] = [Vector3(0.0, 0.88, 0.20), Vector3(0.0, 2.08, 0.20)]   # m, katlarının yeri; iki katlının sırtı 20 cm öndedir
+const UPPER := "Upper"
 const MODELS := "res://assets/"
 
 static func vary(castle: Node3D) -> void:
@@ -58,6 +63,25 @@ static func light(root: Node3D, theme: CastleTheme) -> void:
 		elif hung and model in CHAINS:
 			_wear(piece, CHAINS[model])
 			_hang(piece, load(frame) as PackedScene, end, _body(piece).mesh.get_aabb().position.y - end)
+
+## Duvar raflarının yerine şatonun kendininkini asar: rafı kedi, kaz, ahtapot, ejderha pençesi tutar. Ganimetin durduğu
+## yüz bütün raflarda aynı düzlüktedir. Üssünkiler olduğu gibi kalır.
+static func shelve(castle: Node3D, theme: CastleTheme) -> void:
+	if theme.door == &"":
+		return
+	for piece: Node3D in castle.find_children("*", "Node3D", true, false):
+		var model := name_of(piece)
+		if model not in SHELVES:
+			continue
+		_wear(piece, StringName("furniture/shelf_%s%s" % [theme.door, SHELVES[model]]))
+		if model == TIERS:
+			var body := _body(piece)
+			var upper := MeshInstance3D.new()
+			upper.name = UPPER
+			upper.mesh = body.mesh
+			upper.position = TIER[1] - TIER[0]
+			body.position += TIER[0]
+			body.add_child(upper)
 
 ## Gövdeyi zincirin ucuna (end, kısa zincirde) takar. drop: zincirin kısasından ne kadar aşağıda, m.
 static func _hang(chandelier: Node3D, frame: PackedScene, end: float, drop: float) -> void:

@@ -349,6 +349,7 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 			_drop_shadow(m.get(&"model"))
 	PieceLooks.plant(castle, theme)
 	PieceLooks.light(castle, theme)
+	PieceLooks.shelve(castle, theme)
 	CastlePaint.apply(castle, theme)
 	if castle is Level:
 		RoomWalls.apply(castle, (castle as Level).layout, theme)
