@@ -113,6 +113,7 @@ func _connect_to(address: String, attempt: int) -> void:
 			peer.close()  # beklerken vazgeçilmiş
 	elif peer:
 		_api.multiplayer_peer = peer
+		_unanswered = 0.0  # Steam lobisinin cevabını beklemek host'un susması değildir
 	elif _in_join:
 		state = State.OFFLINE  # hatayı join döndürür
 	else:
@@ -124,9 +125,9 @@ func _connect_to(address: String, attempt: int) -> void:
 func _watch_join(delta: float) -> void:
 	_waited += delta
 	_unanswered += delta
-	if _waited > (NetConfig.FIRST_RUN_LIMIT if _answered else NetConfig.JOIN_TIMEOUT):
+	if _waited > (NetConfig.FIRST_RUN_LIMIT if _answered else _link.give_up_after):
 		_end(REASON_FAILED)
-	elif _patience > 0.0 and _unanswered > _patience:
+	elif _patience > 0.0 and _unanswered > _patience and not _api.multiplayer_peer is OfflineMultiplayerPeer:
 		NetLog.write("Cevap gelmedi, yeniden bağlanılıyor")
 		if _answered:
 			_patience *= 2.0
@@ -191,6 +192,8 @@ func _on_peer_authenticating(peer_id: int) -> void:
 	else:
 		NetLog.write("Odayı kuran cevap verdi")
 		_answered = true
+		if not _link.retry_when_open:
+			_patience = 0.0
 		_waited = 0.0
 		_unanswered = 0.0
 		_api.send_auth(peer_id, var_to_bytes([_version(), _my_name, identity, _window]))

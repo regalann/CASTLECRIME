@@ -83,6 +83,37 @@ func test_cancelled_join() -> void:
 	equal("geç gelen lobiden çıkılır", steam.left, [12])
 	check("yeni oda yerinde", Net.is_online() and Net.steam.can_invite())
 
+## Host'un oyunu donmuşken Steam bağlantıdan 10 saniyede vazgeçer, eklenti ise hep "bağlanıyor" der.
+func test_frozen_host_is_knocked_again() -> void:
+	_start()
+	steam.silent = true
+	Net.steam.join(12)
+	Net._unanswered = NetConfig.STEAM_JOIN_RETRY + 1.0
+	await _tick()
+	equal("lobinin cevabı beklenirken yeniden denenmez", steam.entered, [12])
+	steam.silent = false
+	await _answers()
+	var first := multiplayer.multiplayer_peer
+	check("bağlanıyor", first is FakeSteamPeer)
+	await _tick()
+	check("hemen yenilenmez", multiplayer.multiplayer_peer == first)
+	Net._unanswered = NetConfig.STEAM_JOIN_RETRY + 1.0
+	await _tick()
+	var second := multiplayer.multiplayer_peer
+	check("bağlantı yenilenir", second is FakeSteamPeer and second != first)
+	equal("lobiden çıkmadan", [steam.entered, steam.left], [[12], []])
+	Net._waited = NetConfig.JOIN_TIMEOUT + 1.0
+	await _tick()
+	equal("hâlâ bekleniyor", [Net.state, endings], [Net.State.CONNECTING, []])
+	steam.owners[12] = FakeSteam.MY_ID
+	Net._unanswered = NetConfig.STEAM_JOIN_RETRY + 1.0
+	await _tick()
+	equal("odayı kuran gittiyse vazgeçilir", [Net.state, endings, steam.left], [Net.State.OFFLINE, [&"net_connect_failed"], [12]])
+
+func _tick() -> void:
+	for i in 2:
+		await get_tree().physics_frame
+
 func test_accepted_invite() -> void:
 	_start()
 	Net.steam.host()

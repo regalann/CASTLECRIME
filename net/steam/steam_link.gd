@@ -174,10 +174,12 @@ func open_lobby() -> void:
 	_opening = true
 	_steam.createLobby(LOBBY_FRIENDS_ONLY, Tuning.MAX_PLAYERS)
 
-## Lobiye girer, sahibinin Steam kimliğini döndürür. Girilemezse veya vazgeçilirse 0.
+## Lobiye girer, sahibinin Steam kimliğini döndürür. Girilemezse veya vazgeçilirse 0. İçindeysek hemen döner.
 func enter_lobby(lobby_id: int) -> int:
 	if lobby_id <= 0:
 		return 0
+	if lobby_id == _lobby:
+		return _steam.getLobbyOwner(lobby_id)
 	_entering = lobby_id
 	last_answer = 0
 	_steam.joinLobby(lobby_id)
