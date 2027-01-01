@@ -184,7 +184,9 @@ func test_the_wall_is_dressed_beside_the_hole() -> void:
 		await process_frames(2)
 		for lamp: OmniLight3D in castle.find_children("*", "OmniLight3D", true, false):
 			check("%d. gün: filmin duvarındaki alev gölge düşürüyor" % day, not lamp.shadow_enabled)
-		var torch := LevelKit.bounds(&"props/torch_mounted")
+		var torch := LevelKit.bounds(StringName("props/torch_%s" % theme.door))
+		for lit: Node3D in castle.find_children("*", "Node3D", false, false).filter(func(n: Node) -> bool: return PieceLooks.name_of(n) == PieceLooks.TORCH):
+			equal("%d. gün: filmin meşalesi şatonunki değil" % day, (lit.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, LowPoly.model(StringName("props/torch_%s" % theme.door)))
 		var hole := BrokenWall.hole([1.85, 1.2, 2.4, 0.9])
 		for spot in castle.torches:
 			for corner in 8:

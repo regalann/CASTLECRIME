@@ -102,9 +102,9 @@ static func upholster(castle: Node, theme: CastleTheme) -> void:
 					mesh.set_surface_override_material(surface, wood)
 
 ## Modelin kendi boyasının, tahtasında damar görüneni.
-static func timber(own: BaseMaterial3D) -> ShaderMaterial:
+static func timber(own: BaseMaterial3D, shader: Shader = preload("joinery.gdshader")) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = preload("joinery.gdshader")
+	m.shader = shader
 	m.set_shader_parameter(&"atlas", own.albedo_texture)
 	m.set_shader_parameter(&"finish", own.roughness_texture)
 	m.set_shader_parameter(&"glow", own.emission_texture)
