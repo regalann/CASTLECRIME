@@ -677,24 +677,21 @@ def armor_stand(name="armor_stand", dreamer=False):
 
 # --- Avize, fener, tencere, tava ---
 
-def _candle(p, f, at, top, dice, r=0.0245, flame=0.074):
+def _candle(p, f, at, top, dice, r=0.0245, flame=0.074, wax="cream"):
     """`at` tabağın üstündeki mum; akan mumu ve fitiliyle. Alevi f parçasına girer."""
     x, y, z = at
-    p.add(turned([(r, z), (r * 0.98, top - 0.022), (r * 1.05, top - 0.008), (r * 0.94, top), (r * 0.5, top - 0.006), (0, top - 0.007)], 12, (x, y, 0)), "cream", "matte", lift=0.14)
+    p.add(turned([(r, z), (r * 0.98, top - 0.022), (r * 1.05, top - 0.008), (r * 0.94, top), (r * 0.5, top - 0.006), (0, top - 0.007)], 12, (x, y, 0)), wax, "matte", lift=0.14)
     for _ in range(3):
         b, long = dice.uniform(0, 2 * pi), dice.uniform(0.3, 0.8) * (top - z)
         side = lambda k: (x + cos(b) * r * k, y + sin(b) * r * k)
-        p.add(wire([(*side(0.90), top - 0.005), (*side(1.06), top - 0.016), (*side(1.04), top - long)], [0.0050, 0.0055, 0.0066], 5, 2), "cream", "matte", lift=0.18)
+        p.add(wire([(*side(0.90), top - 0.005), (*side(1.06), top - 0.016), (*side(1.04), top - long)], [0.0050, 0.0055, 0.0066], 5, 2), wax, "matte", lift=0.18)
     p.add(cylinder(0.0020, 0.016, (x, y, top - 0.008), 5), "black", "matte", lift=-0.1)
     low = top + 0.005
     f.add(_flame((x, y, low), 0.0172, flame, 0.003, dice.uniform(0, 6), 8), "flame", "flame", tones=lambda v, t, way: min(max(0.86 - 8.5 * (v.z - low), 0.12), 0.90))
 
 
-def chandelier(name="chandelier", drop=0.0):
-    """Ferforje avize: mazgallı halka, kıvrık kollar, cam damlalar. Başlangıç noktası tavandaki kanca, 1,05 m aşağı sarkar;
-    drop: zincirin fazladan boyu. flames gizlenirse söner."""
-    p, f, dice = Piece(name, smooth=50), Piece("flames", smooth=70), random.Random(9)
-    down = -drop
+def hook_and_chain(p, drop):
+    """Avizenin tavandaki kancası ve zinciri: 0,635 m iner, drop kadar da uzar."""
     p.add(turned([(0.096, 0.0), (0.100, -0.010), (0.080, -0.022), (0.052, -0.034), (0.034, -0.052), (0.012, -0.060)][::-1], 18), "iron", lift=-0.04)
     # Zincir: bir enine bir boyuna halkalar
     long = 0.560 + drop
@@ -702,6 +699,14 @@ def chandelier(name="chandelier", drop=0.0):
     for k in range(count):
         z = -0.075 - long * (k + 0.5) / count
         p.add(placed(ring(0.0300, 0.0070, (0, 0, 0), 8, (HALF, 0, 0), 4, (0.62, 1.55)), (0, 0, z), (0, 0, HALF * (k % 2))), "iron", lift=-0.02 + 0.04 * (k % 2))
+
+
+def chandelier(name="chandelier", drop=0.0):
+    """Ferforje avize: mazgallı halka, kıvrık kollar, cam damlalar. Başlangıç noktası tavandaki kanca, 1,05 m aşağı sarkar;
+    drop: zincirin fazladan boyu. flames gizlenirse söner."""
+    p, f, dice = Piece(name, smooth=50), Piece("flames", smooth=70), random.Random(9)
+    down = -drop
+    hook_and_chain(p, drop)
     # Göbek
     p.add(turned([(0.010, -0.630), (0.030, -0.645), (0.022, -0.662), (0.046, -0.690), (0.062, -0.722), (0.046, -0.756), (0.022, -0.780), (0.034, -0.796), (0.018, -0.815), (0.018, -0.930), (0.040, -0.950), (0.052, -0.978), (0.034, -1.008), (0.014, -1.022), (0.020, -1.036), (0, -1.055)][::-1], 18, (0, 0, down)), "iron", lift=-0.02)
     # Mazgallı halka

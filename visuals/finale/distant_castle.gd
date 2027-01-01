@@ -107,6 +107,7 @@ func _dress(theme: CastleTheme, front: Dictionary[float, StringName], van_x: flo
 		torch.transform = spot
 		add_child(torch)
 		lights.add_lamp(&"torch", spot.translated_local(Vector3(0.0, 0.5, 0.35)))
+	PieceLooks.light(self, theme)
 
 ## Taşı şatonun taşıyla boyar; pencerenin demiri gibi kendi resmi olan parçalar kendi boyasıyla kalır.
 static func painted(mesh: Mesh, stone: Material) -> Mesh:

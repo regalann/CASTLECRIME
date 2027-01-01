@@ -1,6 +1,7 @@
 shader_type spatial;
 // Ahşap mobilya: kendi renginde, cilasında ve ışığında kalır, tahtalarının damarı görünür.
 #include "joinery.gdshaderinc"
+#include "native.gdshaderinc"
 
 uniform sampler2D atlas : source_color, filter_linear, repeat_enable;
 uniform sampler2D finish : filter_linear, repeat_enable; // yeşil: pürüz, mavi: metal
@@ -15,7 +16,8 @@ void fragment() {
 	vec3 color = grained(texture(atlas, UV).rgb, UV);
 	float strip = floor(UV.x * STRIPS);
 	if (UV.y > PICTURES && strip >= WOOD && strip < WOOD + 3.0) {
-		color = mix(color, stain * dot(color, vec3(0.3, 0.55, 0.15)) / WOOD_LIGHT, stained);
+		vec3 bare = linear_color(color);
+		color = native(mix(bare, linear_color(stain) * dot(bare, vec3(0.3, 0.55, 0.15)) / WOOD_LIGHT, stained));
 	}
 	ALBEDO = color;
 	ROUGHNESS = shine.g;
