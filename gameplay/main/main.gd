@@ -11,6 +11,7 @@ const World := preload("res://gameplay/main/world.tscn")
 
 @onready var voice: VoiceChat = $Voice
 @onready var ui: UiRoot = $Ui
+@onready var exit: GameExit = $Exit
 @onready var _menu_camera: Camera3D = $MenuCamera
 
 ## Odada değilken null. Yolu her makinede aynı olmalı: RPC'ler düğümü yoluyla bulur.
@@ -22,6 +23,7 @@ func _ready() -> void:
 	Controls.ensure_actions()
 	ui.voice = voice
 	ui.menu_open_changed.connect(_on_menu_open_changed)
+	ui.quit_requested.connect(exit.quit)
 	EventBus.session_started.connect(_on_session_started)
 	EventBus.session_ended.connect(_on_session_ended)
 	_read_command_line.call_deferred()

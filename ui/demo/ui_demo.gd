@@ -60,6 +60,7 @@ func _ready() -> void:
 	_ui.captures_mouse = false
 	add_child(_ui.session)
 	add_child(_cards)
+	_ui.quit_requested.connect(get_tree().quit)
 	add_child(_ui)
 	_help.text = HELP
 	_help.position = Vector2(16, 16)

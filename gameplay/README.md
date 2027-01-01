@@ -3,6 +3,7 @@
 | Dosya | İçindeki |
 |---|---|
 | `main/main.tscn` | Oyunun açılış sahnesi (F5): menü, ses, gök ve ışık. Odaya girilince `world.tscn`'i ekler, çıkılınca siler. |
+| `main/game_exit.gd` | Oyunun tek çıkış yolu (pencerenin X'i, Alt+F4, menüdeki Çık). Arka planda derlenen gölgelendiriciler bitmeden `get_tree().quit()` çağrılırsa Godot 4.8 donar; burası odadan çıkar, sırayı bekler, sonra kapatır. |
 | `main/world.tscn` | Oda açıkken yaşayan her şey. Diğer masaların parçaları buraya takılır, bkz. "Ana sahneye parça takma". |
 | `player_rig.tscn` | Yerel oyuncunun kamerası, girdisi ve boy verme isteği. Yalnızca bu makinedeki oyuncunun gövdesine eklenir. |
 | `height_transfer.gd` | Boy defteri. Oyun sahnesine bir tane konur, yalnızca host'ta çalışır. |
