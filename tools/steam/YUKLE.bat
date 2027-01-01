@@ -33,6 +33,8 @@ if not exist steamcmd\steamcmd.exe (
 	mkdir steamcmd 2>nul
 	curl -fsSL -o steamcmd\steamcmd.zip https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip
 	tar -xf steamcmd\steamcmd.zip -C steamcmd
+	rem Ilk acilista kendini gunceller ve 0'dan baska bir kodla kapanabilir; yukleme o kodu hata sanmasin.
+	if exist steamcmd\steamcmd.exe steamcmd\steamcmd.exe +quit
 )
 if not exist steamcmd\steamcmd.exe (
 	echo Inmedi. Internetine bakip yeniden dene.
