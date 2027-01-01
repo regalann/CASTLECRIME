@@ -45,7 +45,7 @@ func test_the_water_line_is_where_the_water_reaches() -> void:
 		equal("su yükseldi, taş bilmiyor", _tide(paint).w, 1.0)
 		near("suyun yeri", _tide(paint).z, water.global_position.y)
 
-## Birikintiler kuru odanın ortasındadır: duvara, eşyaya, merdivene, ganimete ve mercana değmez.
+## Birikintiler kuru odanın ortasındadır: duvara, eşyaya, merdivene, ganimete, mercana ve yere serilene değmez.
 func test_puddles_stay_behind_when_the_tide_leaves() -> void:
 	var layout := _castle.layout
 	var theme := CastleThemes.for_day(DAY)
@@ -55,6 +55,7 @@ func test_puddles_stay_behind_when_the_tide_leaves() -> void:
 	check("birikinti az: %d" % puddles._spots.size(), puddles._spots.size() >= 16)
 	var heaps := RoomHeaps.places(layout, theme)
 	check("mercan yığını az: %d" % heaps[RoomSets.Heap.CORAL].size(), heaps[RoomSets.Heap.CORAL].size() >= 8)
+	var laid := FloorWorks.boxes(FloorWorks.places(layout, heaps))
 	for spot in puddles._spots:
 		var room := layout.room_by_id(layout.room_at(spot.origin + Vector3.UP * 0.3))
 		check("birikinti mahzende değil: %s" % spot.origin, room != null and room.level < 0)
@@ -63,6 +64,7 @@ func test_puddles_stay_behind_when_the_tide_leaves() -> void:
 			check("birikinti %s ile iç içe" % piece.model, not piece.box().intersects(covers))
 		for heap: Transform3D in heaps[RoomSets.Heap.CORAL]:
 			check("birikinti mercanın altında: %s" % spot.origin, not (heap * RoomHeapMesh.BOX).intersects(covers))
+		check("birikinti yere serilinin üstünde: %s" % spot.origin, not laid.any(covers.intersects))
 		check("birikintinin ortası kuru", puddles.is_wet(spot.origin))
 
 ## Birikintiye basan mahzende ıslak iz bırakır.

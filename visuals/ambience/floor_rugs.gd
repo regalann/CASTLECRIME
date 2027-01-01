@@ -106,13 +106,13 @@ static func _lay_rug(layout: LevelLayout, room: LevelLayout.Room, taken: Array[R
 	for size in SIZES:
 		for turned: bool in [across, not across]:
 			var flat := Vector2(size.y, size.x) if turned else size
-			var spot := _nearest_free(layout, room, taken, flat)
+			var spot := nearest_free(layout, room, taken, flat)
 			if spot != Vector2.INF:
 				out.append(_sheet(room, spot, size, turned))
 				return
 
 ## Odanın ortasına en yakın, halının sığdığı nokta; yoksa INF.
-static func _nearest_free(layout: LevelLayout, room: LevelLayout.Room, taken: Array[Rect2], size: Vector2) -> Vector2:
+static func nearest_free(layout: LevelLayout, room: LevelLayout.Room, taken: Array[Rect2], size: Vector2) -> Vector2:
 	var inner := room.rect.grow(-FROM_WALL)
 	var best := Vector2.INF
 	var middle := room.rect.get_center()
