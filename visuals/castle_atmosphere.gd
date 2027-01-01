@@ -342,7 +342,7 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 		lights.add_lamp(m.get(&"tag"), m.global_transform)
 		if m.get(&"tag") == &"torch":
 			_drop_shadow(m.get(&"model"))
-	PieceLooks.plant(castle, theme.trees)
+	PieceLooks.plant(castle, theme)
 	CastlePaint.apply(castle, theme)
 	if castle is Level:
 		RoomWalls.apply(castle, (castle as Level).layout, theme)

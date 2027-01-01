@@ -10,6 +10,9 @@ const TALL := 1.55      # m, korkuluk direğinin süsünün tepesi
 const EDGE := CastlePaint.TILE / 2.0
 const SKIRTING := 0.25
 const BARS := 0.05      # m, hücre parmaklığının çarpışmasının yarı kalınlığı
+const HEDGE := Vector2(1.0, 0.27)   # m, çitin çarpışmasının yarısı
+const WELL := 0.80      # m, kuyunun bileziğinin çarpışması
+const POST := Vector2(0.88, 0.08)   # m, kuyunun direklerinin çarpışmasının dış kenarı
 
 ## Göz `eye` yükseklikteyken `room(nokta, yarıçap)`: modelin o noktasına en az bu kadar yaklaşılır (m).
 func _keeps_off(key: StringName, room: Callable) -> void:
@@ -55,3 +58,13 @@ func test_double_door_posts() -> void:
 ## Hücrenin parmaklığı incedir, oyuncu dibine kadar sokulup bakar; kapının kilidi ve tutsağın bardağı da gözüne girmez.
 func test_cell_bars() -> void:
 	_keeps_off(&"structure/dungeon_cell_door", func(at: Vector2, body: float) -> float: return BARS + body - absf(at.y))
+
+## Avlunun çitiyle kuyusuna oyuncu çarpışmalarının dibine kadar sokulur.
+func test_garden_pieces() -> void:
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		for hedge in theme.hedges:
+			_keeps_off(StringName("structure/" + hedge), func(at: Vector2, body: float) -> float:
+				return body - maxf(absf(at.x) - HEDGE.x, absf(at.y) - HEDGE.y))
+		_keeps_off(StringName("structure/" + theme.well), func(at: Vector2, body: float) -> float:
+			return body - minf(at.length() - WELL, (at.abs() - POST).max(Vector2.ZERO).length()))
