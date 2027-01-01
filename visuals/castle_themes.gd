@@ -25,11 +25,11 @@ const LIST: Array[Dictionary] = [
 		"flame": Color("ffc04d"), "flame_energy": 1.1, "fog": Color("5a4658"), "motes": M.BRASS,
 		"stone": Color("f2dcb4"), "wood": Color("ffd9a0"), "grass": Color("6d8048") },
 	# Mor alacakaranlık, solgun mumlar.
-	{ "id": &"portrait_house", "door": &"bat", "rail": &"bat", "trinkets": [&"palette", &"smock"], "litter": L.PAGE, "hanging": H.RAGS, "webs": 0.9, "peeper": P.BAT, "eyes": Color("e2c8ff"), "bloom": B.MUSHROOM, "petals": [Color("b79cff"), Color("8f6ee0"), Color("e0ccff")], "bloom_glow": 0.35, "roof": Color("5f4396"), "roof_band": Color("4f367f"), "banner": &"banner_red", "cloth": Color("5a3f9a"), "thread": Color("f0c860"), "emblem": &"eye", "sky_top": Color("120a26"), "sky_horizon": Color("4a3570"), "hills": Color("150f26"),
-		"moon": Color("e9dcff"), "clouds": 0.6, "stars": 0.5, "storm": true, "moonlight": Color("b59dff"), "moonlight_energy": 0.8,
-		"ambient": Color("7a64ac"), "ambient_energy": 0.42, "flame": Color("ffc98a"), "flame_energy": 0.85,
-		"alarm": Color("ff5c8a"), "fog": Color("3c2f60"), "fog_density": 0.012, "motes": M.WISPS,
-		"stone": Color("d9cdf0"), "wood": Color("d8b8c4"), "grass": Color("4c6a5c") },
+	{ "id": &"portrait_house", "door": &"bat", "rail": &"bat", "trinkets": [&"palette", &"smock"], "litter": L.PAGE, "hanging": H.RAGS, "webs": 0.9, "peeper": P.BAT, "eyes": Color("e2c8ff"), "fireflies": Color("c4a6ff"), "bloom": B.MUSHROOM, "petals": [Color("b79cff"), Color("8f6ee0"), Color("e0ccff")], "bloom_glow": 0.35, "roof": Color("5f4396"), "roof_band": Color("4f367f"), "banner": &"banner_red", "cloth": Color("5a3f9a"), "thread": Color("f0c860"), "emblem": &"eye", "sky_top": Color("120a26"), "sky_horizon": Color("4a3570"), "hills": Color("150f26"),
+		"moon": Color("e9dcff"), "clouds": 0.6, "stars": 0.5, "storm": true, "moonlight": Color("b59dff"), "moonlight_energy": 1.0,
+		"ambient": Color("7a6cb0"), "ambient_energy": 0.52, "flame": Color("ffc98a"), "flame_energy": 0.85,
+		"alarm": Color("ff5c8a"), "fog": Color("3c2f60"), "fog_density": 0.012, "weather": T.MIST, "motes": M.WISPS,
+		"stone": Color("d9cdf0"), "wood": Color("d8b8c4"), "grass": Color("6f8a86") },
 	# Kadife kırmızısı, sahne ışığı.
 	{ "id": &"opera_castle", "door": &"lyre", "rail": &"lyre", "trinkets": [&"slippers", &"fan"], "litter": L.PAGE, "hanging": H.SANDBAG, "webs": 0.2, "peeper": P.RABBIT, "flyer": F.GULL, "flyer_color": Color("f4e4ea"), "fireflies": Color("ff9ac0"), "bloom": B.TULIP, "petals": [Color("d81f4a"), Color("ff7fa0"), Color("a8123a")], "roof": Color("8e2549"), "roof_band": Color("c08a3c"), "banner": &"banner_triple_red", "cloth": Color("c8902c"), "thread": Color("fff0d0"), "emblem": &"note", "rug": Color("6e1f44"), "sky_top": Color("1c0b26"), "sky_horizon": Color("8a3b62"), "hills": Color("260f26"),
 		"moon": Color("ffd9e2"), "stars": 1.0, "moonlight": Color("ffb3d0"), "ambient": Color("a8688c"),
@@ -38,7 +38,7 @@ const LIST: Array[Dictionary] = [
 	# Deniz yeşili, nemli mahzen, fener ışığı.
 	{ "id": &"pirate_fort", "door": &"helm", "rail": &"helm", "trinkets": [&"lifebuoy", &"oars"], "pillar": &"net", "fabric": Color("8c3a2c"), "litter": L.STARFISH, "hanging": H.FLOATS, "peeper": P.PIRATE, "flyer": F.GULL, "flyer_color": Color("eef4f2"), "petals": [Color("ff9ab8"), Color("f4f0ff"), Color("c8e0ff")], "roof": Color("3b4751"), "roof_band": Color("2e3942"), "banner": &"banner_red", "cloth": Color("23272f"), "thread": Color("e8e4d4"), "emblem": &"skull", "outside": CastleTheme.Outside.SEA, "sky_top": Color("061a26"), "sky_horizon": Color("2f7a7a"), "hills": Color("08202a"),
 		"moon": Color("e2fff0"), "clouds": 0.55, "moonlight": Color("8fe6d8"), "ambient": Color("4f9a98"),
-		"flame": Color("ffb04a"), "fog": Color("2a6466"), "fog_density": 0.016, "weather": T.SEA_MIST, "motes": M.SALT,
+		"flame": Color("ffb04a"), "fog": Color("2a6466"), "fog_density": 0.016, "weather": T.MIST, "motes": M.SALT,
 		"stone": Color("c4e0d4"), "wood": Color("d8c4a0"), "grass": Color("7a8c58") },
 	# Buz mavisi, kuzey ışıkları, kar.
 	{ "id": &"ice_castle", "door": &"frost", "rail": &"frost", "trinkets": [&"skis", &"snowshoes"], "pillar": &"scarf", "litter": L.SHARD, "hanging": H.ICICLES, "webs": 0.0, "dirt": Color("f6fbff", 0.9), "peeper": P.OWL, "flyer": F.NONE, "eyes": Color("a8e8ff"), "bloom": B.CRYSTAL, "petals": [Color("cdeaff"), Color("eef8ff"), Color("b4d8f4")], "bloom_glow": 0.20, "roof": Color("ecf6ff"), "roof_band": Color("b4d4ee"), "banner": &"banner_red", "cloth": Color("2f6fb8"), "thread": Color("ffffff"), "emblem": &"snowflake", "rug": Color("9c2f3e"), "sky_top": Color("071a38"), "sky_horizon": Color("5fa8d8"), "hills": Color("a8cdea"),

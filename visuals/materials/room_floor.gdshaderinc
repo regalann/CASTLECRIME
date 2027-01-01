@@ -86,6 +86,7 @@ struct Bed {
 	vec3 color;
 	float rough;    // eksi: değişmez
 	float level;    // 1: yüzey düz sayılır
+	vec3 bend;      // normale eklenir, dünyada
 };
 
 // En yakın duvarın yüzüne uzaklık. Duvarı komşu karede olan köşe de sayılır ki kare sınırı belli olmasın.
@@ -117,7 +118,7 @@ float covered(float off, float half_wide, float across) {
 #ifdef LAWN
 // Çim: yamalar, fırça izi gibi otlar, tek tük çiçek. Patika aynı yüzeydedir: çakıllı toprak, kenarında çimin gölgesi.
 Bed lawn(vec3 color, float blur, float near) {
-	Bed bed = Bed(color, 1.0, 0.0);
+	Bed bed = Bed(color, 1.0, 0.0, vec3(0.0));
 	vec2 at = world_position.xz;
 	if (spot.y > 0.03 || world_normal.y < 0.9) {
 		bed.color = color * lawn_tone(at);
@@ -172,7 +173,7 @@ bool is_beam() {
 // Tavan: tahtaların ve kirişlerin damarı, kirişin dibinde gölge. Yatak odasında tahtalar kireç badanalı ve yıldızlı,
 // hazine odasında boyalı ve yaldızlıdır.
 Bed floor_bed(vec3 color, float patches, float reach, vec2 across, float edge_on) {
-	Bed bed = Bed(color, -1.0, 0.0);
+	Bed bed = Bed(color, -1.0, 0.0, vec3(0.0));
 	if (world_normal.y > 0.5) {
 		return bed;
 	}
@@ -287,7 +288,7 @@ vec2 widened(vec2 at, vec2 across) {
 }
 
 Bed boards(vec3 color, float blur, float near, float old, vec2 across, float edge_on) {
-	Bed bed = Bed(color, -1.0, 0.0);
+	Bed bed = Bed(color, -1.0, 0.0, vec3(0.0));
 	float row = floor((spot.z + 2.0) / PLANK);
 	float shift = mod(row, 2.0);
 	vec2 centre = vec2((floor((spot.x + shift) * 0.5) + 0.5) * 2.0 - shift, (row + 0.5) * PLANK - 2.0);
@@ -337,7 +338,7 @@ Bed boards(vec3 color, float blur, float near, float old, vec2 across, float edg
 }
 
 Bed stones(vec3 color, float blur, float near, float old, float patches) {
-	Bed bed = Bed(color, -1.0, 0.0);
+	Bed bed = Bed(color, -1.0, 0.0, vec3(0.0));
 	vec2 gem_at = spot.xz - (floor(spot.xz * 0.5) * 2.0 + 1.0);
 	float corner = abs(gem_at.x) + abs(gem_at.y);
 	bool gem = corner < GEM;
@@ -418,7 +419,7 @@ Bed stones(vec3 color, float blur, float near, float old, float patches) {
 
 // Ezilmiş toprak: iki tonda leke, gömülü çakıllar, bodrumda yosun.
 Bed earth(vec3 color, float blur, float near, float old) {
-	Bed bed = Bed(color, -1.0, 0.0);
+	Bed bed = Bed(color, -1.0, 0.0, vec3(0.0));
 	if (spot.y > 0.03 || world_normal.y < 0.9) {
 		return bed;  // modelin kendi taşları
 	}
@@ -439,21 +440,20 @@ Bed earth(vec3 color, float blur, float near, float old) {
 
 // Taş merdiven: yanı örme duvar, basamağının ortası aşınmış. Oturulan odalarda ortasından halı iner.
 Bed steps(vec3 color, float blur, float patches) {
-	Bed bed = Bed(color, -1.0, 0.0);
+	Bed bed = Bed(color, -1.0, 0.0, vec3(0.0));
 	vec3 facing = abs(spot_normal);
 	if (facing.x > 0.7) {
+		const vec2 STONE = vec2(0.75, RISE * 2.0);
 		vec2 at = vec2(spot.z, spot.y);
-		float row = floor(at.y / (RISE * 2.0));
-		float shifted = at.x / 0.75 + 0.5 * mod(row, 2.0);
-		float block = floor(shifted);
-		float seed = hash(vec3(block, row, origin.x + origin.y));
-		vec2 left = 0.5 - abs(vec2(fract(shifted), fract(at.y / (RISE * 2.0))) - 0.5);
-		float edge = min(left.x * 0.75, left.y * RISE * 2.0);
+		vec2 cell = at / STONE + vec2(0.5 * mod(floor(at.y / STONE.y), 2.0), 0.0);
+		vec2 from = (fract(cell) - 0.5) * STONE;
+		float tone = hash(vec3(floor(cell), origin.x + origin.y));
 		// Modelin yanında her basamak başka tondadır; örme taşın tek bir tonu olur.
-		color = stone * native(vec3(0.255, 0.238, 0.222)) * mix(0.82, 1.16, seed) * (1.0 + (patches - 0.5) * 0.25);
-		float above = fract(at.y / (RISE * 2.0));
-		color *= 1.0 + 0.16 * stripe(edge, 0.016, 0.020, blur) * step(0.5, above) - 0.14 * stripe(edge, 0.016, 0.022, blur) * step(above, 0.5);
-		color *= mix(0.42, 1.0, on(edge - 0.013, blur));
+		color = stone * native(vec3(0.255, 0.238, 0.222)) * (1.0 + (patches - 0.5) * 0.25);
+		color = stone_face(color, from.y / (STONE.y * 0.5), at, tone, origin.x + origin.y, blur);
+		vec2 lean;
+		color = stone_edge(color, from, STONE, at, tone, blur, lean);
+		bed.bend = cross(vec3(0.0, 1.0, 0.0), world_normal) * -sign(spot_normal.x) * lean.x + vec3(0.0, lean.y, 0.0);
 		bed.color = color * (1.0 - 0.35 * smoothstep(0.5, 0.0, spot.y));
 		return bed;
 	}
@@ -491,7 +491,7 @@ Bed floor_bed(vec3 color, float patches, float reach, vec2 across, float edge_on
 		return steps(color, max(length(fwidth(spot)), 0.002) * 0.5, patches);
 	}
 	if (laid.x == 0 || world_normal.y < 0.5 && spot.y < 0.0) {
-		return Bed(color, -1.0, 0.0);
+		return Bed(color, -1.0, 0.0, vec3(0.0));
 	}
 	float blur = max(length(fwidth(world_position.xz)), 0.002) * 0.5;
 	float near = from_wall(spot.xz);

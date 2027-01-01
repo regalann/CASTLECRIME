@@ -29,7 +29,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 		_fly(roost(layout), theme, random)
 	if theme.fireflies.a > 0.0:
 		_twinkle(fireflies(layout, random), theme.fireflies, random)
-	if theme.weather == CastleTheme.Weather.CLEAR:
+	if theme.weather in [CastleTheme.Weather.CLEAR, CastleTheme.Weather.MIST]:
 		_moths(layout, random)
 	_peep(eyes(layout, random), theme, random)
 
