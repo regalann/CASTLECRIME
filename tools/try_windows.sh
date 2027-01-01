@@ -143,7 +143,7 @@ press() {
 # until_log <oyuncu> <yazı> <saniye>: oyun kapanırsa beklemez.
 until_log() {
 	for ((i = 0; i < $3 * 2; i++)); do
-		grep -qa "$2" "$out/$1.log" && return
+		grep -qsa "$2" "$out/$1.log" && return
 		kill -0 "${game[$1]}" 2>/dev/null || return 1
 		sleep 0.5
 	done
@@ -171,9 +171,10 @@ leave() {
 	press "$1" key Return
 }
 
-# alone <oyuncu>: ana menünün ilk satırıyla, arkadaşsız ve Steam'siz oyun açar.
+# alone <oyuncu>: ana menüden arkadaşsız ve Steam'siz oyun açar. "Tek başına" ilk kelimedir; Steam'li pakette önünde "Arkadaşlarla" vardır.
 alone() {
 	menu_up "$1"
+	[[ -e $work/$1/steam_api64.dll ]] && press "$1" key Right
 	press "$1" key Return
 	for _ in {1..60}; do
 		in_menu "$1" || { alive "$1"; return; }

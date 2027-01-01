@@ -37,7 +37,7 @@ FIRST_RUN=1 tools/try_windows.sh        # oyunu ilk kez açan bilgisayarlar gibi
 `CASTLECRIME.exe`'nin kendisini penceresiyle açar ve oyuncunun yapacağı sırayı oynar: Ada oda kurar, Bora katılır, arabanın şoför kapısından ekibi yola çıkarır, şatoda sanal mikrofona konuşur, sonra kulaklığı çıkmış gibi olur. Sonunda Ada menüden tek başına bir oyun açar. Birlikte oynamak Steam'den olduğu için oda, denemelere ayrılmış `--host` ve `--join` ile kurulur; Steam yolu burada denenmez. Her adım için `tamam` ya da `BOZUK` yazar. Ekran görüntüleri ve günlükler `build/deneme/` içindedir; görüntülere gözle bakılır.
 
 - Ubuntu 24.04'te root olarak çalışır. İlk seferde Wine'ı, PulseAudio'yu ve ekran kartsız Vulkan'ı kurar.
-- `FIRST_RUN=1` gölgelendirici önbelleklerini siler: ikisi de üssü ilk kez çizerken bir dakika kadar donar, Bora odaya tam o sırada girmeye çalışır.
+- `FIRST_RUN=1` gölgelendirici önbelleklerini siler: ikisi de üssü ilk kez çizerken iki dakikaya kadar donar, Bora odaya tam o sırada girmeye çalışır.
 - Ekran kartı olmadığı için saniyede birkaç kare çizilir ve deneme birkaç dakika sürer. Oyunun hızı ve gerçek ekran kartı sürücüleri böyle denenmez.
 
 ## Şato başına boyut
