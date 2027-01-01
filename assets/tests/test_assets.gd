@@ -24,6 +24,8 @@ const CREATURE_BONES: Dictionary[String, Array] = {
 	"dragon": [&"Hips", &"Spine", &"Chest", &"Neck1", &"Neck2", &"Neck3", &"Neck4", &"Head", &"Jaw", &"Tail1", &"Tail6",
 		&"LeftWing1", &"LeftWing2", &"LeftWing3", &"RightWing3", &"LeftFrontUpperLeg", &"LeftFrontLowerLeg", &"LeftFrontPaw", &"RightBackPaw"],
 }
+const SHEET := "treasure"
+const PICTURES := 0.374   # ortak boyada resimlerin bittiği yer; altı renk şeritleridir
 const FINGERS: Array[String] = ["Thumb", "Index", "Middle", "Ring", "Little"]
 ## Uzun oyuncunun elle tuttuğu parçalar (CastleTuning.HIGH_REACH).
 const HIGH_PARTS: Dictionary[String, String] = {
@@ -34,6 +36,12 @@ const STRETCH_HEIGHTS: Array[float] = [0.5, 0.75, 1.0, 1.5, Tuning.HEIGHT_BASE, 
 
 func _catalog() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://assets/catalog.json"))
+
+func _uses_pictures(uv: PackedVector2Array) -> bool:
+	for at in uv:
+		if at.y < PICTURES:
+			return true
+	return false
 
 func _open(key: String) -> Node3D:
 	var model := (load("res://assets/%s.glb" % key) as PackedScene).instantiate() as Node3D
@@ -47,6 +55,8 @@ func test_every_model_matches_catalog() -> void:
 		var info: Dictionary = catalog[key]
 		var model := _open(key)
 		var bounds := AABB()
+		var sheet: BaseMaterial3D
+		var pictured := false
 		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D"):
 			var box := mesh.get_aabb() if mesh.skin else mesh.global_transform * mesh.get_aabb()
 			bounds = box if bounds.size == Vector3.ZERO else bounds.merge(box)
@@ -55,6 +65,12 @@ func test_every_model_matches_catalog() -> void:
 				check("%s dokusuz" % key, material != null and material.albedo_texture != null)
 				var packed := (mesh.mesh as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 				check("%s sıkıştırılmamış, .import dosyasında ensure_tangents=false olmalı" % key, mesh.skin != null or packed != 0)
+				if material.resource_name == SHEET:
+					sheet = material
+					pictured = pictured or _uses_pictures(mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV])
+		if sheet:
+			# Eski içeri alınmışta kalır: .godot/imported silinip yeniden içeri alınmalı.
+			equal("%s boyasının okunuşu (far_steps.gd, _sharpen)" % key, sheet.texture_filter, BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if pictured else BaseMaterial3D.TEXTURE_FILTER_LINEAR)
 		var size := Vector3(info.size[0], info.size[1], info.size[2])
 		check("%s ölçüsü %s, katalogda %s" % [key, bounds.size, size], bounds.size.distance_to(size) < 0.02)
 		equal("%s çarpışma şekli sayısı" % key, model.find_children("*", "CollisionShape3D").size(), int(info.shapes))

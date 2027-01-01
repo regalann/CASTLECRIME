@@ -1,7 +1,7 @@
 extends TestCase
 ## Çarpışması olmayan süs oyuncunun gözüne girmez. Göz duvara, çitin ucuna gövdenin yarıçapı kadar sokulur; kısa oyuncuda
-## bu bir karıştan azdır. Kamera kendine `NEAR`dan yakın olanı çizmez, direğin içi görünürdü. Çömelen en kısa oyuncunun
-## gözü direklerin dibine iner; orada aranmaz.
+## bu bir karıştan azdır. Kamera kendine `NEAR`dan yakın olanı çizmez, direğin içi görünürdü. Avluda zıplayanınkine de bakılır.
+## Çömelen en kısa oyuncunun gözü direklerin dibine iner; orada aranmaz.
 
 const NEAR := 0.045     # m
 const STEP := 0.02      # m
@@ -13,18 +13,21 @@ const BARS := 0.05      # m, hücre parmaklığının çarpışmasının yarı k
 const HEDGE := Vector2(1.0, 0.27)   # m, çitin çarpışmasının yarısı
 const WELL := 0.80      # m, kuyunun bileziğinin çarpışması
 const POST := Vector2(0.88, 0.08)   # m, kuyunun direklerinin çarpışmasının dış kenarı
+const ROOF := Vector2(1.15, 0.80)   # m, kuyunun çatısının çarpışmasının yarısı
+const UNDER_ROOF := 2.05 - BodyTuning.EYE_BELOW_TOP  # m, başı çatıya değmeyenin gözü; daha uzunu çatı dışarıda tutar
+const OVER_WELL := 2.60 # m, kuyunun saçağının epeyce üstü
 
 ## Göz `eye` yükseklikteyken `room(nokta, yarıçap)`: modelin o noktasına en az bu kadar yaklaşılır (m).
-func _keeps_off(key: StringName, room: Callable) -> void:
+func _keeps_off(key: StringName, room: Callable, body_at := _standing, top := TALL, low := Tuning.HEIGHT_MIN - BodyTuning.EYE_BELOW_TOP) -> void:
 	var scene := LevelKit.create(key)
 	var faces := PackedVector3Array()
 	for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		faces.append_array(part.transform * part.mesh.get_faces())
 	scene.free()
 	var bad: Array[String] = []
-	var eye := Tuning.HEIGHT_MIN - BodyTuning.EYE_BELOW_TOP
-	while eye < TALL:
-		var body := MovementRules.by_height(eye + BodyTuning.EYE_BELOW_TOP, BodyTuning.RADIUS)
+	var eye := low
+	while eye < top:
+		var body: float = body_at.call(eye)
 		var least := INF
 		for i in range(0, faces.size(), 3):
 			var cut: Array[Vector2] = []
@@ -41,6 +44,17 @@ func _keeps_off(key: StringName, room: Callable) -> void:
 			bad.append("%.2f m yukarıda %.3f m kalıyor" % [eye, least])
 		eye += STEP
 	check("%s: %s" % [key, bad.slice(0, 3)], bad.is_empty())
+
+## Gözü ayaktayken o yükseklikte olanın yarıçapı (m).
+func _standing(eye: float) -> float:
+	return MovementRules.by_height(eye + BodyTuning.EYE_BELOW_TOP, BodyTuning.RADIUS)
+
+## Gözü o yüksekliğe zıplayarak da olsa çıkan en ince gövdenin yarıçapı (m).
+func _jumping(eye: float) -> float:
+	var height := Tuning.HEIGHT_MIN
+	while height - BodyTuning.EYE_BELOW_TOP + MovementRules.jump_height(height) < eye:
+		height += 0.01
+	return MovementRules.by_height(height, BodyTuning.RADIUS)
 
 ## Çitin bittiği yerde direğin ortasına kadar sokulunur.
 func test_railing_posts() -> void:
@@ -65,6 +79,8 @@ func test_garden_pieces() -> void:
 		var theme := CastleThemes.for_day(day)
 		for hedge in theme.hedges:
 			_keeps_off(StringName("structure/" + hedge), func(at: Vector2, body: float) -> float:
-				return body - maxf(absf(at.x) - HEDGE.x, absf(at.y) - HEDGE.y))
+				return body - maxf(absf(at.x) - HEDGE.x, absf(at.y) - HEDGE.y), _jumping)
 		_keeps_off(StringName("structure/" + theme.well), func(at: Vector2, body: float) -> float:
-			return body - minf(at.length() - WELL, (at.abs() - POST).max(Vector2.ZERO).length()))
+			return body - minf(at.length() - WELL, (at.abs() - POST).max(Vector2.ZERO).length()), _jumping, UNDER_ROOF)
+		_keeps_off(StringName("structure/" + theme.well), func(at: Vector2, body: float) -> float:
+			return body - (at.abs() - ROOF).max(Vector2.ZERO).length(), _jumping, OVER_WELL, UNDER_ROOF)

@@ -51,7 +51,7 @@ func setup(layout: LevelLayout, theme: CastleTheme, van_x: float) -> void:
 	for model: StringName in walls:
 		var spots: Array[Transform3D] = []
 		spots.assign(walls[model])
-		add_child(LowPoly.many(mesh_in(LevelKit.create(model)), spots, stone, [], true))
+		add_child(LowPoly.many(painted(mesh_in(LevelKit.create(model)), stone), spots, null, [], true))
 	var pane := QuadMesh.new()
 	pane.size = GLOW
 	var light := StandardMaterial3D.new()
@@ -107,6 +107,14 @@ func _dress(theme: CastleTheme, front: Dictionary[float, StringName], van_x: flo
 		torch.transform = spot
 		add_child(torch)
 		lights.add_lamp(&"torch", spot.translated_local(Vector3(0.0, 0.5, 0.35)))
+
+## Taşı şatonun taşıyla boyar; pencerenin demiri gibi kendi resmi olan parçalar kendi boyasıyla kalır.
+static func painted(mesh: Mesh, stone: Material) -> Mesh:
+	var out: ArrayMesh = mesh.duplicate()
+	for i in out.get_surface_count():
+		if out.surface_get_material(i).resource_name not in CastlePaint.KEEP:
+			out.surface_set_material(i, stone)
+	return out
 
 ## O günün şatosunun planı; sahnesi oyuna konmadan okunur.
 static func plan_of(day: int) -> LevelLayout:

@@ -4,8 +4,8 @@ shader_type spatial;
 #include "joinery.gdshaderinc"
 #include "dyed.gdshaderinc"
 
-uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D finish : filter_linear_mipmap, repeat_enable; // yeşil: pürüz, mavi: metal
+uniform sampler2D atlas : source_color, filter_linear, repeat_enable;
+uniform sampler2D finish : filter_linear, repeat_enable; // yeşil: pürüz, mavi: metal
 uniform vec3 stone : source_color = vec3(1.0);  // şatonun taşı
 
 const int IRON = 5;

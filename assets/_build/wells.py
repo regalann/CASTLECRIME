@@ -41,6 +41,11 @@ def _roof(shape, s, x=0.0, up=0.0, out=0.0):
     return _hung(shape, Vector((0, s * EAVE, SPRING)) + right * x + rise * up + right.cross(rise) * out, right, rise)
 
 
+def _head_room(x):
+    """Saçağın x'inde ne kadar sarkılabilir, m. Ortada bilezik oyuncuyu dışarıda tutar; köşelerde çatının altına girilir, göz oradadır."""
+    return 0.030 + 0.210 * min(max((0.620 - abs(x)) / 0.200, 0), 1)
+
+
 def _gable(shape, s, z, out=0.0, y=0.0):
     """Çatının yan üçgenine (s = 1 sağdaki); x oradan bakanın sağıdır."""
     return _hung(shape, (s * (HALF_ROOF + out), s * y, z), (0, s, 0), UP)
@@ -182,8 +187,14 @@ def _bucket(p, at, wood="kk_wood_light", hoop="kk_stone_dark", kind="matte", rop
         p.add(tube([(top.x * 0.2, -0.058, AXLE), (top.x * 0.7, -0.060, AXLE - 0.14), tuple(top)], 0.0135, 6), rope, "matte", lift=-0.20)
 
 
+def _ridge_beam(p, color, kind="matte"):
+    """İki yüzün içeride birleştiği çizgiyi kapatır: gölge orada bir parmak kadar eksik kalır, ay ışığı benek benek sızardı."""
+    p.add(box((2 * HALF_ROOF - 0.190, 0.110, 0.080), (0, 0, RIDGE - 0.135), 0.012), color, kind, lift=-0.10)
+
+
 def _boards(p, dice, color="kk_wood", count=4, lift=-0.16):
-    """Çatının altı: kaplama tahtaları ve yan üçgenlerin mertekleri. Sırtta çakışan iki yüzün uçları aynı hizada bitmez."""
+    """Çatının altı: kaplama tahtaları, yan üçgenlerin mertekleri, sırt kirişi. Sırtta çakışan iki yüzün uçları aynı hizada bitmez."""
+    _ridge_beam(p, color)
     for s in (1, -1):
         slip = 0.002 * (s > 0)
         for k in range(count):
@@ -393,12 +404,13 @@ def well_gears():
         p.add(ring(0.0250, 0.0075, (0, -0.045, AXLE - 0.030 - 0.0395 * k), 9, (HALF, 0, HALF * (k % 2)), 5, (1.0, 1.5)), "iron", "gilt", lift=0.12)
     _reel(p, "iron", 5, 0.050, "gilt", lift=0.06)
     _bucket(p, (0, -0.040, 0.900), "gold_dark", "copper", "gilt", None, False)
-    # Çatı: kenetli bakır saclar, perçinler, sırtta yarım dişliler
+    # Çatı: birbirine binen bakır saclar, perçinler, sırtta yarım dişliler
+    _ridge_beam(p, "iron", "gilt")
     for s in (1, -1):
         for k in range(6):
             wide = 2 * HALF_ROOF / 6
             x = (k - 2.5) * wide
-            p.add(_roof(box((wide - 0.004, 0.030, LONG + 0.020), (0, 0, 0), 0.006), s, x, LONG / 2 - 0.006, dice.uniform(-0.003, 0.003)), "copper", "gilt", lift=dice.uniform(-0.12, 0.06))
+            p.add(_roof(box((wide + 0.012 * (0 < k < 5), 0.026, LONG + 0.020), (0, 0, 0), 0.006), s, x, LONG / 2 - 0.006, (0.004, -0.004)[k % 2] + dice.uniform(-0.001, 0.001)), "copper", "gilt", lift=dice.uniform(-0.12, 0.06))
             p.add(joined([_roof(placed(_stud(0.016, 0.011), (x + d, -0.016, 0.050), (HALF, 0, 0)), s) for d in (-0.120, -0.040, 0.040, 0.120)]), "gold", "gilt", lift=0.06)
         for k in range(7):
             p.add(_roof(tube([(-HALF_ROOF + 0.012 + k * (2 * HALF_ROOF - 0.024) / 6, -0.018, -0.014), (-HALF_ROOF + 0.012 + k * (2 * HALF_ROOF - 0.024) / 6, -0.018, LONG - 0.010)], 0.0190, 6), s), "gold_dark", "gilt", lift=0.02)
@@ -413,7 +425,7 @@ def well_gears():
         p.add(placed(turned([(r * 0.30, -0.024), (r * 0.30, 0.024)], 10), (x, 0, RIDGE + 0.040 + r * 0.42), (HALF, 0, 0)), "copper", "gilt", lift=0.04)
     for s, minutes in ((1, 2 * 60 + 52), (-1, 10 * 60 + 8)):
         _clock(p, s, 2.300, 0.170, minutes)
-        p.add(_gable(slab([(-0.800, SPRING - 2.300 + 0.020), (0.800, SPRING - 2.300 + 0.020), (0.0, RIDGE - 2.300 - 0.045)], 0.034), s, 2.300, -0.026), "iron", "gilt", lift=-0.02)
+        p.add(_gable(slab([(-0.800, SPRING - 2.300 + 0.020), (0.800, SPRING - 2.300 + 0.020), (0.0, RIDGE - 2.300 - 0.029)], 0.034), s, 2.300, -0.026), "iron", "gilt", lift=-0.02)
     return finish([p], reach=0.24)
 
 
@@ -556,13 +568,17 @@ def well_lyre():
         hang = lambda t: 0.030 - 0.050 * sin(pi * t)
         rows = [[spot(x, LONG * t, hang(t) + 0.017 * fold(x) * (1 - 0.75 * t)) for x in (-HALF_ROOF + 2 * HALF_ROOF * j / cols for j in range(cols + 1))] for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
         p.add(_cloth(rows, 0.016)[0], "red", "matte", tones=velvet)
-        edge, drop = rows[0], [0.150 + 0.060 * abs(sin(pi * j / (cols / 8))) ** 0.8 for j in range(cols + 1)]   # etek saçaktan dik iner
+        edge = rows[0]
+        drop = [min(0.150 + 0.060 * abs(sin(pi * j / (cols / 8))) ** 0.8, _head_room(q.x) + 0.020 + 0.012 * abs(sin(pi * j / (cols / 8)))) for j, q in enumerate(edge)]   # etek saçaktan dik iner, sahne perdesi gibi köşelerde toplanır
         skirt = [[q + Vector((0, s * (0.010 + 0.010 * fold(q.x) * t), -drop[j] * t + 0.012)) for j, q in enumerate(edge)] for t in (1.0, 0.86, 0.12, 0.0)]
         shape, cells = _cloth(skirt, 0.018)
         _put(p, _pick(shape, cells, lambda i, j: i == 1), "red", "matte", tones=velvet)
         _put(p, _pick(shape, cells, lambda i, j: i != 1), "gold", "gilt", lift=0.02)
         for k in range(9):   # dilimlerin arasındaki püsküller
             q = skirt[0][round(k * cols / 8)]
+            if _head_room(q.x) < 0.10:   # toplandığı yerde püskülün yerini yaldız düğme alır
+                p.add(orb((0.020, 0.014, 0.020), (min(max(q.x, -HALF_ROOF + 0.020), HALF_ROOF - 0.020), q.y + s * 0.006, q.z + 0.016), 8, 5), "gold", "gilt", lift=0.06)
+                continue
             p.add(turned([(0.008, 0.016), (0.021, 0.0), (0.013, -0.016), (0.027, -0.070), (0, -0.074)], 7, (min(max(q.x, -HALF_ROOF + 0.020), HALF_ROOF - 0.020), q.y + s * 0.004, q.z - 0.004)), "gold", "gilt", lift=0.06)
         for x in (1, -1):   # yan kenarların kordonu
             p.add(tube([tuple(spot(x * HALF_ROOF, LONG * k / 6, hang(k / 6) + 0.012)) for k in range(7)], 0.0210, 6), "gold", "gilt", lift=0.04)
@@ -749,7 +765,7 @@ def well_frost():
     for s in (1, -1):   # saçağın sarkıtları
         for k in range(15):
             x = -1.060 + 2.120 * k / 14 + dice.uniform(-0.03, 0.03)
-            drops.append((x, s * (EAVE - 0.010), SPRING - 0.020, dice.uniform(0.07, 0.24), dice.uniform(0.016, 0.026)))
+            drops.append((x, s * (EAVE - 0.010), SPRING - 0.020, min(dice.uniform(0.07, 0.24), _head_room(x)), dice.uniform(0.016, 0.026)))
     p.add(joined([turned([(r, 0.020), (r * 0.94, 0), (r * 0.60, -t * 0.5), (0, -t)], 6, (x, y, z)) for x, y, z, t, r in drops]), "diamond", "jewel", tones=ice)
     _boards(p, dice)
     for s in (1, -1):   # karın altından görünen en alt sıra
@@ -1041,9 +1057,9 @@ def well_flames():
         p.add(turned([(0.070, 0.905), (0.088, 0.912), (0.088, 0.952), (0.070, 0.960)], 12, (x0, 0, 0)), "gold", "gilt", lift=0.04)
         for t in (1, -1):
             for side in (1, -1):
-                toe = [(x0, t * 0.030, 0.845), (x0 + side * 0.048, t * 0.100, 0.830), (x0 + side * 0.066, t * 0.168, 0.775)]
+                toe = [(x0, t * 0.030, 0.845), (x0 - 0.006 * s + side * 0.044, t * 0.090, 0.828), (x0 - 0.016 * s + side * 0.050, t * 0.146, 0.778)]
                 p.add(wire(toe, [0.046, 0.040, 0.030], 7, 2), "red_dark", "glaze", tones=lambda v, t, way: 0.42 + 0.12 * way.z)
-                p.add(wire([toe[-1], (x0 + side * 0.070, t * 0.208, 0.752), (x0 + side * 0.070, t * 0.226, 0.706)], [0.026, 0.018, 0.002], 6, 2), "gold", "gilt", lift=0.06)
+                p.add(wire([toe[-1], (x0 - 0.022 * s + side * 0.050, t * 0.178, 0.756), (x0 - 0.026 * s + side * 0.050, t * 0.190, 0.712)], [0.026, 0.018, 0.002], 6, 2), "gold", "gilt", lift=0.06)
     # Çıkrık, zincir, kor dolu demir kova
     _axle(p, "black", "iron")
     _reel(p, "iron", 7, 0.050, "gilt", lift=0.04)
@@ -1054,7 +1070,7 @@ def well_flames():
         a, r = 2.39996 * k, 0.032 * sqrt(k)
         p.add(orb(dice.uniform(0.030, 0.038), (cos(a) * r, -0.040 + sin(a) * r, 1.140 + 0.030 * (1 - r / 0.10)), 7, 5), "orange" if k % 3 else "black", "flame" if k % 3 else "matte", lift=0.04)
     # Gövde, kuyruk, boyun: sırt boyunca uzanır
-    spine = [((-1.120, 0.210, 2.330), 0.018), ((-1.280, 0.165, 2.290), 0.030), ((-1.390, 0.080, 2.400), 0.042), ((-1.350, 0.020, 2.590), 0.056), ((-1.180, 0, 2.750), 0.078), ((-0.920, 0, 2.820), 0.108), ((-0.560, 0, 2.850), 0.146),
+    spine = [((-1.100, 0.210, 2.350), 0.018), ((-1.240, 0.165, 2.310), 0.030), ((-1.318, 0.080, 2.410), 0.040), ((-1.308, 0.020, 2.590), 0.056), ((-1.180, 0, 2.750), 0.078), ((-0.920, 0, 2.820), 0.108), ((-0.560, 0, 2.850), 0.146),
              ((-0.080, 0, 2.870), 0.172), ((0.400, 0, 2.870), 0.176), ((0.740, 0, 2.890), 0.140), ((0.930, 0, 3.000), 0.104), ((1.030, 0, 3.150), 0.088), ((1.060, 0, 3.310), 0.084), ((1.100, 0, 3.400), 0.080)]
     path = curve([q for q, _ in spine], 2)
     fat = [(spine[k // 2][1] + spine[min((k + 1) // 2, len(spine) - 1)][1]) / 2 for k in range(len(path))]

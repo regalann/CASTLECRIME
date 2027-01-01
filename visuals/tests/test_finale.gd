@@ -159,6 +159,18 @@ func test_the_van_breaks_out_of_every_castle() -> void:
 		_cues.clear()
 		ride.free()
 
+## Filmin şatosunda duvar şatonun taşıdır; penceresinin demiri kendi rengindedir.
+func test_window_irons_keep_their_own_paint() -> void:
+	var stone := ShaderMaterial.new()
+	var wall := DistantCastle.mesh_in(LevelKit.create(&"structure/wall_archedwindow_gated"))
+	var painted := DistantCastle.painted(wall, stone)
+	var irons := 0
+	for i in wall.get_surface_count():
+		var iron := wall.surface_get_material(i).resource_name in CastlePaint.KEEP
+		irons += int(iron)
+		equal("%d. yüzün boyası" % i, painted.surface_get_material(i), wall.surface_get_material(i) if iron else stone)
+	equal("pencerenin demiri", irons, 1)
+
 ## Duvarın meşaleleri deliğin, flamaları meşalelerin üstüne gelmez.
 func test_the_wall_is_dressed_beside_the_hole() -> void:
 	for day in range(1, Castles.count() + 1):
