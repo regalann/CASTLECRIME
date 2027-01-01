@@ -24,6 +24,7 @@ type="PackedScene"
 
 [params]
 
+meshes/ensure_tangents=false
 import_script/path="{SCRIPT}"
 """
 

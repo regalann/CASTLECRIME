@@ -1,6 +1,6 @@
 # Asset listesi
 
-582 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+603 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -274,8 +274,29 @@
 | `stairs_rail_2m` | Korkuluk, 2 m | 0,22 x 3,16 x 2,92 | 968 | 1 |  |
 | `stairs_rail_4m` | Korkuluk, 4 m | 0,22 x 5,16 x 5,92 | 1648 | 1 |  |
 | `tree` | Ağaç, kovuklu | 3,26 x 4,42 x 2,88 | 9478 | 1 |  |
+| `tree_apple` | Elma ağacı (2. ve üs) | 3,24 x 4,40 x 2,86 | 12100 | 1 |  |
 | `tree_b` | Ağacın kuş evli eşi | 3,26 x 4,42 x 2,88 | 9488 | 1 |  |
+| `tree_balloon` | Balon ağacı (8.) | 2,25 x 4,41 x 2,42 | 8850 | 1 |  |
+| `tree_blossom` | Çiçek açmış kiraz (5.) | 3,24 x 4,40 x 2,86 | 10724 | 1 |  |
+| `tree_candy` | Lolipop ağacı (8.) | 3,00 x 4,41 x 1,02 | 6858 | 1 |  |
+| `tree_cat` | Kedi kafası biçiminde budanmış ağaç (1. şato) | 3,00 x 4,40 x 2,30 | 8942 | 1 |  |
+| `tree_clock` | Çalar saat biçiminde budanmış ağaç (3.) | 2,06 x 4,42 x 0,94 | 5128 | 1 |  |
+| `tree_ember` | Korlu kavruk ağaç (10.) | 2,98 x 4,42 x 2,64 | 7780 | 1 |  |
 | `tree_far` | Uzaktan görünen ağaç (orman, yol kenarı) | 3,26 x 4,42 x 2,88 | 718 |  |  |
+| `tree_far_candy` | Uzaktan görünen lolipop ağacı (8.) | 3,00 x 4,41 x 1,02 | 640 |  |  |
+| `tree_far_ember` | Uzaktan görünen kavruk ağaç (10.) | 2,98 x 4,42 x 2,64 | 814 |  |  |
+| `tree_far_fir` | Uzaktan görünen karlı çam (7. şatonun ormanı) | 2,86 x 4,42 x 2,86 | 342 |  |  |
+| `tree_far_palm` | Uzaktan görünen palmiye (6. şatonun adası) | 2,64 x 4,34 x 2,56 | 866 |  |  |
+| `tree_far_shroom` | Uzaktan görünen dev mantar (9.) | 2,90 x 4,39 x 2,76 | 736 |  |  |
+| `tree_fir` | Karlı çam (7.) | 2,86 x 4,42 x 2,86 | 7372 | 1 |  |
+| `tree_fish` | Balık biçiminde budanmış ağaç (1.) | 2,96 x 4,32 x 1,22 | 3928 | 1 |  |
+| `tree_gnarled` | Dallarından portreler sarkan yaşlı ağaç (4.) | 2,98 x 4,40 x 2,56 | 11664 | 1 |  |
+| `tree_goose` | Kaz biçiminde budanmış ağaç (2.) | 3,20 x 4,39 x 1,62 | 5400 | 1 |  |
+| `tree_hourglass` | Kum saati biçiminde budanmış ağaç (3.) | 2,16 x 4,42 x 2,16 | 7558 | 1 |  |
+| `tree_nest` | Ejderha yuvası taşıyan ağaç (10.) | 2,84 x 4,20 x 2,80 | 10468 | 1 |  |
+| `tree_palm` | Palmiye (6.) | 2,57 x 4,50 x 2,66 | 8900 | 1 |  |
+| `tree_potion` | Dallarından iksir şişeleri sarkan ağaç (9.) | 2,96 x 4,41 x 2,87 | 10586 | 1 |  |
+| `tree_shroom` | Dev mantar (9.) | 2,90 x 4,39 x 2,76 | 7868 | 1 |  |
 | `wall` |  | 4,00 x 4,00 x 1,00 | 726 | 3 |  |
 | `wall_arched` |  | 4,00 x 4,00 x 1,00 | 1066 | 7 |  |
 | `wall_archedwindow_gated` |  | 4,00 x 4,00 x 1,00 | 3478 | 3 |  |

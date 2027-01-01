@@ -84,6 +84,12 @@ enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS
 @export var door := &""
 
 @export_group("Avlu")
+## Planın ağaç koyduğu yere dikilenler (`assets/structure/`); birkaç taneyse yan yana duranlar sırayla değişir.
+@export var trees: Array[StringName] = [&"tree", &"tree_b"]
+## Ağaçların yaprakları; saydamsa çimin rengindedir.
+@export var canopy := Color.TRANSPARENT
+## Duvarların dışındaki ormanın ağacı. Pencereden ve kaçış yolundan görünür; yaprağı `canopy` rengindedir.
+@export var forest := &"tree_far"
 @export var bloom := Bloom.DAISY
 ## Öbekteki çiçekler sırayla bu renkleri alır.
 @export var petals: Array[Color] = [Color("ffffff"), Color("ffe88a"), Color("ffd0dc")]

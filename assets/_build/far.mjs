@@ -178,6 +178,7 @@ class Model {
 		const art = color ? doc.images[doc.textures[color.index].source].name : 'palette';
 		this.texture = texture(art);
 		this.ramps = art == 'treasure';
+		this.cells = art == 'dungeon_texture';   // 8 x 4 hücre, her biri aşağıdan yukarı açılan tek renk; ahşapla taşın sağ kenarında açık bir şerit
 		this.seen = VIEWS.map(([yaw, pitch]) => eye(yaw * Math.PI / 180, pitch * Math.PI / 180));
 		for (const eye of this.seen) for (let i = 0; i < this.own; i++) this.place(eye, i);
 		this.weld();
@@ -199,14 +200,14 @@ class Model {
 		this.corners = [];
 		const place = [], marks = [];
 		for (let i = 0; i < this.own; i++) {
-			const [u, v] = this.at.get(i), ramp = this.ramps && v > RAMPS;
-			const zone = ramp ? Math.floor(u * 32) + 100 * Math.floor(v * 8) : `${Math.round(u * 2048)},${Math.round(v * 2048)}`;
+			const [u, v] = this.at.get(i), ramp = this.cells || this.ramps && v > RAMPS, rows = this.cells ? 4 : 8;
+			const zone = ramp ? Math.floor(u * 32) + 100 * Math.floor(v * rows) : `${Math.round(u * 2048)},${Math.round(v * 2048)}`;
 			const key = `${same[i]}|${zone}`;
 			if (!nodes.has(key)) {
 				nodes.set(key, this.corners.length);
 				this.corners.push([]);
 				place.push(...this.points.get(i));
-				marks.push(ramp ? v * 8 % 1 : 0, ramp ? 0 : u * PICTURE, ramp ? 0 : v * PICTURE);
+				marks.push(ramp ? v * rows % 1 : 0, ramp ? 0 : u * PICTURE, ramp ? 0 : v * PICTURE);
 				many.set(same[i], (many.get(same[i]) ?? 0) + 1);
 			}
 			this.node[i] = nodes.get(key);
