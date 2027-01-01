@@ -1,6 +1,6 @@
 # Asset listesi
 
-603 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+621 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -265,6 +265,14 @@
 | `floor_wood_small` |  | 2,00 x 0,15 x 2,00 | 78 | 1 |  |
 | `floor_wood_small_dark` |  | 2,00 x 0,15 x 2,00 | 78 | 1 |  |
 | `hedge` | Budanmış çit | 2,00 x 1,20 x 0,59 | 7204 | 1 |  |
+| `hedge_abacus` | Budanarak lokomotif yapılmış çit (8.) | 2,03 x 1,44 x 0,67 | 7160 | 1 |  |
+| `hedge_abacus_b` | Lokomotifin vagonu (8.) | 1,99 x 1,35 x 0,62 | 5806 | 1 |  |
+| `hedge_bat` | Dikenli, içinden gözler bakan çit (4.) | 2,08 x 1,49 x 0,66 | 6502 | 1 |  |
+| `hedge_cat` | İçinde kedi uyuyan çit, çiçekten pati izi (1. şato) | 2,19 x 1,46 x 0,63 | 4056 | 1 |  |
+| `hedge_flasks` | Işıldayan mantarlı, köpüklü çit (9.) | 2,10 x 1,44 x 0,77 | 8294 | 1 |  |
+| `hedge_gears` | Tepesi dişli, çarklı çit (3.) | 2,17 x 1,37 x 0,65 | 5076 | 1 |  |
+| `hedge_goose` | Dibi söğüt örgülü, ayçiçekli çit (2.) | 2,13 x 1,28 x 0,69 | 5480 | 1 |  |
+| `hedge_lyre` | Yaldız kemerli gül çiti (5.) | 2,11 x 1,51 x 0,68 | 8522 | 1 |  |
 | `pillar` |  | 1,50 x 4,00 x 1,50 | 1408 | 3 |  |
 | `pillar_decorated` |  | 1,50 x 4,00 x 1,50 | 2436 | 3 |  |
 | `rubble_half` |  | 4,00 x 3,50 x 3,00 | 390 | 4 |  |
@@ -332,6 +340,16 @@
 | `wall_window_open` |  | 4,00 x 4,00 x 1,00 | 1218 | 6 |  |
 | `wall_window_open_scaffold` |  | 4,00 x 4,00 x 1,00 | 858 | 6 |  |
 | `well` | Kuyu | 2,36 x 2,79 x 1,80 | 11134 | 4 |  |
+| `well_abacus` | Çatısı masal kitabı, içi top havuzu olan kuyu (8.) | 2,31 x 2,82 x 1,71 | 9364 | 4 |  |
+| `well_bat` | Yarasalı, mumlu kuyu (4.) | 2,55 x 2,99 x 1,84 | 13830 | 4 |  |
+| `well_cat` | Çatısı uyuyan kedi başı olan kuyu (1. şato) | 2,31 x 3,13 x 1,89 | 15686 | 4 |  |
+| `well_flames` | Lavlı kuyu, çatısı ejderhanın kanatları (10.) | 2,91 x 3,72 x 1,92 | 11397 | 4 |  |
+| `well_flasks` | Kaynayan kazan, çatısı büyücü şapkası (9.) | 2,38 x 3,41 x 1,93 | 12228 | 4 |  |
+| `well_frost` | Buz kalıbından, çatısı karlı kuyu (7.) | 2,35 x 2,96 x 1,72 | 9628 | 4 |  |
+| `well_gears` | Bakır çatılı, dişlilerle dönen kuyu (3.) | 2,41 x 2,98 x 1,76 | 12060 | 4 |  |
+| `well_goose` | Hasır çatılı, rüzgâr güllü, ördekli kuyu (2.) | 2,34 x 3,44 x 1,93 | 15404 | 4 |  |
+| `well_helm` | Fıçıdan gövdeli, yelken çatılı kuyu (6.) | 2,40 x 3,38 x 1,75 | 15026 | 4 |  |
+| `well_lyre` | Kadife perde çatılı mermer kuyu (5.) | 2,38 x 3,10 x 1,84 | 15732 | 4 |  |
 
 ## Kaçış arabası (`vehicles/`)
 

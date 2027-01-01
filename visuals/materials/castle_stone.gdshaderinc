@@ -15,6 +15,10 @@ uniform float wind_time = 0.0;
 #endif
 varying vec3 world_position;
 varying vec3 world_normal;
+// Boya dokusu yan yana renk hücreleridir, bir yüzün bütün köşeleri aynı hücrededir. Uzakta iğne gibi incelen yüzün ekrandaki
+// noktası yüzün dışına düşebilir; renk oradan okunursa komşu hücreninki gelir, koyu yaprakta beyaz bir nokta yanıp söner.
+uniform vec2 swatches = vec2(8.0, 4.0);
+varying flat vec2 swatch;
 
 #include "grain.gdshaderinc"
 
@@ -75,6 +79,7 @@ void vertex() {
 	// Köşelerde iki parçanın yüzü aynı düzleme gelir. Ahşap ve koyu taş bakandan birkaç milimetre uzak sayılır ki
 	// kırpışmasınlar; ekrandaki yerleri değişmez.
 	vec3 own = textureLod(atlas, UV, 0.0).rgb;
+	swatch = floor(UV * swatches);
 #ifdef ROOMS
 	bool front = VERTEX.z > 0.0;
 	kind = int((front ? sides.x : sides.z) + 0.5);
@@ -155,7 +160,7 @@ void fragment() {
 #ifdef BEDS
 	vec3 base = dyed;
 #else
-	vec3 base = texture(atlas, UV).rgb;
+	vec3 base = texture(atlas, (swatch + clamp(UV * swatches - swatch, 0.01, 0.99)) / swatches).rgb;
 #endif
 	float is_wood = wood_share(base);
 	float is_grass = grass_share(base);

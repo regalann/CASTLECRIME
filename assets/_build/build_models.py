@@ -44,6 +44,7 @@ import hall_floors
 import handy
 import hangings
 import heaps
+import hedges
 import height_gate
 import heraldry
 import hideaways
@@ -82,6 +83,7 @@ import trinkets
 import trophies
 import toys
 import trees
+import wells
 import upholstery
 import van
 import windows
@@ -127,7 +129,7 @@ def export(folder: str, name: str, make) -> None:
 def main() -> None:
     (ASSETS / "textures").mkdir(exist_ok=True)
     shapes.write_palette(str(ASSETS / "textures" / "palette.png"))
-    jobs = {(folder, name): make for module in (props, hideaways, gallery, loot, hoard, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, keepsakes, gadgets, playroom, entry_items, strongroom, van, mirrors, contraptions, talking_doors, height_gate, alarms, handy, furnishings, garden, farm, joinery, upholstery, cellar, clockworks, toys, alchemy, seafaring, music_room, winter, entrance, stonework, sideboard, windows, ironwork, heraldry, rugs, pegs, trinkets, hangings, litter, heaps, floor_works, hall_floors, pillar_wraps, railings, room_doors, doorcases, room_things, sea_things, museum, lines, trees)
+    jobs = {(folder, name): make for module in (props, hideaways, gallery, loot, hoard, castle_02_03, castle_04_07, castle_08_10, treasure, hideout, mill, game_corner, trophies, keepsakes, gadgets, playroom, entry_items, strongroom, van, mirrors, contraptions, talking_doors, height_gate, alarms, handy, furnishings, garden, farm, joinery, upholstery, cellar, clockworks, toys, alchemy, seafaring, music_room, winter, entrance, stonework, sideboard, windows, ironwork, heraldry, rugs, pegs, trinkets, hangings, litter, heaps, floor_works, hall_floors, pillar_wraps, railings, room_doors, doorcases, room_things, sea_things, museum, lines, trees, wells, hedges)
             for folder, group in module.CATALOG.items() for name, make in group.items()}
     jobs |= {("characters", name): make for name, make in headwear.hats().items()}
     for make in (burglar.thief, owners.owner, cats.cat, cats.cat_sleeping):
