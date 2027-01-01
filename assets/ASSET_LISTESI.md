@@ -1,6 +1,6 @@
 # Asset listesi
 
-513 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+541 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -491,6 +491,34 @@
 | `pillar_scarf` |  | 1,46 x 3,28 x 1,46 | 8340 |  |  |
 | `pillar_scratcher` |  | 1,23 x 1,99 x 1,36 | 19240 |  |  |
 | `pillar_swag` |  | 1,29 x 0,48 x 1,29 | 6208 |  |  |
+| `rail_abacus` |  | 4,00 x 1,10 x 0,40 | 2396 |  |  |
+| `rail_abacus_post` |  | 0,36 x 1,48 x 0,36 | 2626 |  |  |
+| `rail_abacus_stairs` |  | 0,19 x 4,96 x 5,90 | 7434 |  |  |
+| `rail_bat` |  | 4,00 x 1,10 x 0,43 | 2152 |  |  |
+| `rail_bat_post` |  | 0,36 x 1,47 x 0,36 | 1146 |  |  |
+| `rail_bat_stairs` |  | 0,25 x 5,09 x 5,89 | 4848 |  |  |
+| `rail_flames` |  | 4,00 x 1,10 x 0,42 | 2614 |  |  |
+| `rail_flames_post` |  | 0,34 x 1,43 x 0,40 | 2014 |  |  |
+| `rail_flames_stairs` |  | 0,20 x 4,99 x 5,91 | 6146 |  |  |
+| `rail_flasks` |  | 4,00 x 1,11 x 0,46 | 2780 |  |  |
+| `rail_flasks_post` |  | 0,35 x 1,52 x 0,35 | 1648 |  |  |
+| `rail_flasks_stairs` |  | 0,39 x 4,98 x 5,89 | 5974 |  |  |
+| `rail_frost` |  | 4,00 x 1,09 x 0,45 | 2302 |  |  |
+| `rail_frost_post` |  | 0,39 x 1,54 x 0,39 | 1460 |  |  |
+| `rail_frost_stairs` |  | 0,28 x 5,02 x 5,92 | 5382 |  |  |
+| `rail_gears` |  | 4,00 x 1,11 x 0,43 | 2140 |  |  |
+| `rail_gears_post` |  | 0,36 x 1,53 x 0,36 | 1470 |  |  |
+| `rail_gears_stairs` |  | 0,20 x 5,01 x 5,88 | 5516 |  |  |
+| `rail_goose` |  | 4,00 x 1,10 x 0,34 | 772 |  |  |
+| `rail_goose_post` |  | 0,40 x 1,47 x 0,42 | 1244 |  |  |
+| `rail_goose_stairs` |  | 0,25 x 5,07 x 5,98 | 2858 |  |  |
+| `rail_helm` |  | 4,00 x 1,10 x 0,34 | 2444 |  |  |
+| `rail_helm_post` |  | 0,36 x 1,51 x 0,37 | 2554 |  |  |
+| `rail_helm_stairs` |  | 0,27 x 5,01 x 5,89 | 7548 |  |  |
+| `rail_lyre` |  | 4,00 x 1,10 x 0,43 | 2398 |  |  |
+| `rail_lyre_half` |  | 2,00 x 1,10 x 0,49 | 3644 |  |  |
+| `rail_lyre_post` |  | 0,36 x 1,50 x 0,36 | 2034 |  |  |
+| `rail_lyre_stairs` |  | 0,24 x 5,00 x 5,89 | 6414 |  |  |
 | `rocking_horse` | Sallanan at | 0,51 x 1,50 x 1,60 | 6486 | 2 |  |
 | `rowboat` | Kayık | 1,30 x 0,78 x 3,02 | 3332 | 1 |  |
 | `scarecrow` | Şato sahibine benzeyen korkuluk | 1,57 x 2,10 x 0,60 | 8704 | 1 |  |
