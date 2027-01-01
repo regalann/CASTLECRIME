@@ -79,6 +79,7 @@ func setup(_layout: LevelLayout, theme: CastleTheme, crew: Array[Actor]) -> void
 	for spot: Transform3D in [Transform3D(Basis.IDENTITY, Vector3(-3.45, LevelLayout.TORCH_HEIGHT, 0.30)), Transform3D(Basis.IDENTITY, Vector3(3.0, LevelLayout.TORCH_HEIGHT, 0.30)), Transform3D(Basis(Vector3.UP, PI), Vector3(-1.9, LevelLayout.TORCH_HEIGHT, DEEP - 0.30))]:
 		_put(room, &"props/torch_mounted", spot.origin, rad_to_deg(spot.basis.get_euler().y))
 		_lights.add_lamp(&"torch", spot.translated_local(Vector3(0.0, 0.5, 0.35)))
+	PieceLooks.light(room, theme)
 	_put(room, &"props/keyring_hanging", KEYS + Vector3.UP * 0.35)
 	_line_up(crew)
 	add_child(_owner)

@@ -1,6 +1,6 @@
 # Asset listesi
 
-691 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+711 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -133,7 +133,17 @@
 | `cat_bowl_empty` | Boş kedi kabı | 0,24 x 0,08 x 0,24 | 2840 |  |  |
 | `cat_bowl_milk` | Süt dolu kedi kabı | 0,24 x 0,08 x 0,24 | 3526 |  |  |
 | `chandelier` | Avize | 1,33 x 1,05 x 1,33 | 12270 |  | `flames` |
+| `chandelier_abacus` |  | 1,23 x 0,42 x 1,24 | 13594 |  | `flames` |
+| `chandelier_bat` |  | 1,32 x 0,42 x 1,32 | 16030 |  | `flames` |
+| `chandelier_cat` |  | 1,34 x 0,42 x 1,34 | 19184 |  | `flames` |
+| `chandelier_chain` |  | 0,20 x 0,65 x 0,20 | 660 |  |  |
+| `chandelier_chain_long` |  | 0,20 x 4,65 x 0,20 | 4052 |  |  |
+| `chandelier_flames` |  | 1,25 x 0,41 x 1,25 | 15480 |  | `flames` |
+| `chandelier_flasks` |  | 1,30 x 0,42 x 1,30 | 12798 |  | `flames` |
+| `chandelier_frost` |  | 1,12 x 0,42 x 1,28 | 7770 |  | `flames` |
+| `chandelier_goose` |  | 1,28 x 0,42 x 1,28 | 16680 |  | `flames` |
 | `chandelier_long` | Uzun zincirli avize (5,05 m) | 1,33 x 5,05 x 1,33 | 15662 |  | `flames` |
+| `chandelier_lyre` |  | 1,32 x 0,43 x 1,32 | 23190 |  | `flames` |
 | `cheese` | Peynir | 0,25 x 0,09 x 0,26 | 1874 |  |  |
 | `cloth_bucket` | Islak bez kovası | 0,52 x 0,34 x 0,49 | 6948 |  |  |
 | `cloth_folded` | Katlı örtü (tablo ve kafes için) | 0,42 x 0,14 x 0,34 | 4978 |  |  |
@@ -166,7 +176,17 @@
 | `sword_shield` |  | 1,29 x 1,22 x 0,24 | 722 |  |  |
 | `sword_shield_broken` |  | 1,14 x 1,57 x 0,27 | 396 |  |  |
 | `torch` |  | 0,44 x 0,83 x 0,44 | 216 |  |  |
+| `torch_abacus` |  | 0,40 x 0,73 x 0,46 | 6436 |  |  |
+| `torch_bat` |  | 0,38 x 0,76 x 0,44 | 5430 |  |  |
+| `torch_cat` |  | 0,30 x 0,73 x 0,45 | 4354 |  |  |
+| `torch_flames` |  | 0,41 x 0,85 x 0,42 | 5056 |  |  |
+| `torch_flasks` |  | 0,26 x 0,70 x 0,40 | 5792 |  |  |
+| `torch_frost` |  | 0,37 x 0,73 x 0,45 | 3386 |  |  |
+| `torch_gears` |  | 0,40 x 0,68 x 0,47 | 5188 |  |  |
+| `torch_goose` |  | 0,32 x 0,74 x 0,46 | 4878 |  |  |
+| `torch_helm` |  | 0,38 x 0,75 x 0,42 | 5950 |  |  |
 | `torch_lit` |  | 0,44 x 0,90 x 0,44 | 270 |  |  |
+| `torch_lyre` |  | 0,42 x 0,90 x 0,40 | 5242 |  |  |
 | `torch_mounted` |  | 0,44 x 0,85 x 0,49 | 1924 |  |  |
 | `toy_trumpet` | Askerin borusu | 0,17 x 0,26 x 0,50 | 1076 |  |  |
 

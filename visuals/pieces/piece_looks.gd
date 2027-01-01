@@ -1,8 +1,8 @@
 class_name PieceLooks
 ## Aynı parçadan yan yana birkaç tane durunca birbirinin aynısı görünmesin: kitaplığın, tezgâhın, zırhın ve çitin ölçüsü aynı,
 ## ayrıntısı farklı eşleri vardır. Seviye planı hep ilkini koyar; burada yalnızca görüntüsü değişir, çarpışması ve rafları
-## yerinde kalır. Seçim konuma bağlıdır, bütün oyuncular aynı eşi görür. Avlunun ağacı, çiti ve kuyusu şatoya göredir
-## (`plant`).
+## yerinde kalır. Seçim konuma bağlıdır, bütün oyuncular aynı eşi görür. Avlunun ağacı, çiti ve kuyusu (`plant`), duvarın
+## meşalesi ve tavanın avizesi (`light`) şatoya göredir.
 
 const LOOKS: Dictionary[StringName, Array] = {
 	&"furniture/bookcase_tall": [&"furniture/bookcase_tall", &"furniture/bookcase_tall_b", &"furniture/bookcase_tall_c"],
@@ -14,6 +14,14 @@ const TREE := &"structure/tree"
 const HEDGE := &"structure/hedge"
 const WELL := &"structure/well"
 const HEDGE_LONG := 2.0   # m
+const TORCH := &"props/torch_mounted"
+## Avize -> yalnız kancası ve zinciri. Gövdesi ayrı modeldir, zincirin ucuna takılır.
+const CHAINS: Dictionary[StringName, StringName] = { &"props/chandelier": &"props/chandelier_chain", &"props/chandelier_long": &"props/chandelier_chain_long" }
+const SHORT_CHAIN := &"props/chandelier_chain"
+const FLAMES := "flames"             # avizenin mum alevleri; gizlenince avize söner
+const FRAME := "Frame"               # zincire takılan gövde
+const GRAND := 1.6                   # uzun zincirli avizenin gövdesi: üç kat yüksek salonda öteki kadar küçük kalırdı
+const LAMP := -1.45                  # m, avizenin ışığı kısa zincirin kancasından bu kadar aşağıda (CastleLights)
 const MODELS := "res://assets/"
 
 static func vary(castle: Node3D) -> void:
@@ -33,6 +41,42 @@ static func plant(castle: Node3D, theme: CastleTheme) -> void:
 		if room:
 			var way := room.rect.get_center() - Vector2(piece.global_position.x, piece.global_position.z)
 			_body(piece).rotation.y = atan2(way.x, way.y) - piece.global_rotation.y
+
+## Meşale ile avizenin yerine şatonun kendininkini takar. Alevlerin yeri bütün meşalelerde aynıdır, ışık oynamaz. Üssün ve
+## avizesi çizilmemiş şatonunki olduğu gibi kalır.
+static func light(root: Node3D, theme: CastleTheme) -> void:
+	if theme.door == &"":
+		return
+	var torch := StringName("props/torch_%s" % theme.door)
+	var frame := MODELS + "props/chandelier_%s.glb" % theme.door
+	var hung := ResourceLoader.exists(frame)
+	var end := LowPoly.model(SHORT_CHAIN).get_aabb().position.y
+	for piece: Node3D in root.find_children("*", "Node3D", true, false):
+		var model := name_of(piece)
+		if model == TORCH:
+			_wear(piece, torch)
+		elif hung and model in CHAINS:
+			_wear(piece, CHAINS[model])
+			_hang(piece, load(frame) as PackedScene, end, _body(piece).mesh.get_aabb().position.y - end)
+
+## Gövdeyi zincirin ucuna (end, kısa zincirde) takar. drop: zincirin kısasından ne kadar aşağıda, m.
+static func _hang(chandelier: Node3D, frame: PackedScene, end: float, drop: float) -> void:
+	var grown := GRAND if drop < 0.0 else 1.0
+	var lift := end * (1.0 - grown)
+	var twin := frame.instantiate()
+	for part: MeshInstance3D in twin.find_children("*", "MeshInstance3D", true, false):
+		var own := chandelier.find_child(FLAMES, true, false) as MeshInstance3D
+		if part.name != FLAMES:
+			own = MeshInstance3D.new()
+			own.name = FRAME
+			var paint := CastlePaint.timber(part.mesh.surface_get_material(0) as BaseMaterial3D, preload("../materials/chandelier.gdshader"))
+			paint.set_shader_parameter(&"lamp", Vector3.UP * (LAMP - lift) / grown)
+			own.material_override = paint
+			_body(chandelier).add_child(own)
+		own.mesh = part.mesh
+		own.position = Vector3.UP * (drop + lift)
+		own.scale = Vector3.ONE * grown
+	twin.free()
 
 ## Çitler arka arkaya dizilir: sıranın başına ilk eş, arkasına sonuncusu gelir (lokomotif ile vagonlar). Yan yana ikisi aynı
 ## durmasın diye her ikincisi ters döner.
