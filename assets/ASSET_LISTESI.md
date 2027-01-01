@@ -1,6 +1,6 @@
 # Asset listesi
 
-541 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+582 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -365,6 +365,46 @@
 | `cello` | Çello | 0,45 x 1,41 x 0,23 | 3142 | 1 |  |
 | `clock_face_large` | Kule saati kadranı | 2,98 x 2,98 x 0,37 | 5614 |  | `hour_hand`, `minute_hand` |
 | `clockwork_box` | Dişli tezgâhı | 1,56 x 1,70 x 0,86 | 6420 | 1 | `cog_1`, `cog_2`, `cog_3` |
+| `door_abacus` |  | 2,00 x 3,12 x 0,24 | 2228 |  |  |
+| `door_abacus_wide` |  | 1,75 x 3,19 x 0,24 | 2036 |  |  |
+| `door_bat` |  | 2,00 x 3,12 x 0,27 | 2852 |  |  |
+| `door_bat_wide` |  | 1,75 x 3,19 x 0,27 | 2756 |  |  |
+| `door_cat` |  | 2,00 x 3,12 x 0,23 | 3072 |  |  |
+| `door_cat_wide` |  | 1,75 x 3,19 x 0,23 | 2976 |  |  |
+| `door_flames` |  | 2,00 x 3,12 x 0,27 | 2552 |  |  |
+| `door_flames_wide` |  | 1,75 x 3,19 x 0,27 | 2456 |  |  |
+| `door_flasks` |  | 2,03 x 3,12 x 0,26 | 2996 |  |  |
+| `door_flasks_wide` |  | 1,79 x 3,19 x 0,26 | 2772 |  |  |
+| `door_frost` |  | 2,00 x 3,12 x 0,26 | 2996 |  |  |
+| `door_frost_wide` |  | 1,75 x 3,19 x 0,26 | 2900 |  |  |
+| `door_gears` |  | 2,00 x 3,12 x 0,23 | 3060 |  |  |
+| `door_gears_wide` |  | 1,75 x 3,19 x 0,23 | 2868 |  |  |
+| `door_goose` |  | 2,00 x 3,12 x 0,23 | 2336 |  |  |
+| `door_goose_wide` |  | 1,75 x 3,19 x 0,23 | 2144 |  |  |
+| `door_helm` |  | 2,00 x 3,12 x 0,23 | 3040 |  |  |
+| `door_helm_wide` |  | 1,75 x 3,19 x 0,23 | 2912 |  |  |
+| `door_lyre` |  | 2,00 x 3,12 x 0,23 | 3168 |  |  |
+| `door_lyre_wide` |  | 1,75 x 3,19 x 0,23 | 3032 |  |  |
+| `doorcase_abacus` |  | 2,79 x 3,27 x 0,43 | 1245 |  |  |
+| `doorcase_abacus_wide` |  | 3,99 x 3,27 x 0,43 | 1245 |  |  |
+| `doorcase_bat` |  | 2,79 x 3,27 x 0,39 | 1467 |  |  |
+| `doorcase_bat_wide` |  | 3,99 x 3,27 x 0,39 | 1467 |  |  |
+| `doorcase_cat` |  | 2,79 x 3,27 x 0,39 | 1745 |  |  |
+| `doorcase_cat_wide` |  | 3,99 x 3,27 x 0,39 | 1745 |  |  |
+| `doorcase_flames` |  | 2,79 x 3,25 x 0,48 | 2174 |  |  |
+| `doorcase_flames_wide` |  | 3,99 x 3,27 x 0,49 | 2174 |  |  |
+| `doorcase_flasks` |  | 2,79 x 3,27 x 0,43 | 2198 |  |  |
+| `doorcase_flasks_wide` |  | 3,99 x 3,26 x 0,43 | 2198 |  |  |
+| `doorcase_frost` |  | 2,79 x 3,27 x 0,42 | 1030 |  |  |
+| `doorcase_frost_wide` |  | 3,99 x 3,26 x 0,41 | 1030 |  |  |
+| `doorcase_gears` |  | 2,79 x 3,27 x 0,41 | 1881 |  |  |
+| `doorcase_gears_wide` |  | 3,99 x 3,27 x 0,41 | 1881 |  |  |
+| `doorcase_goose` |  | 2,79 x 3,27 x 0,40 | 1554 |  |  |
+| `doorcase_goose_wide` |  | 3,99 x 3,27 x 0,40 | 1554 |  |  |
+| `doorcase_helm` |  | 2,79 x 3,27 x 0,46 | 1874 |  |  |
+| `doorcase_helm_wide` |  | 3,99 x 3,26 x 0,44 | 1874 |  |  |
+| `doorcase_lyre` |  | 2,79 x 3,26 x 0,39 | 1492 |  |  |
+| `doorcase_lyre_wide` |  | 3,99 x 3,26 x 0,39 | 1492 |  |  |
 | `dragon_arch` | Ejder başlı kemer | 3,86 x 4,42 x 1,09 | 7766 | 3 |  |
 | `easel` | Şövale | 0,88 x 1,86 x 0,81 | 2552 | 1 |  |
 | `fence` | Çiftlik çiti, 2 m | 2,00 x 1,06 x 0,17 | 2320 | 1 |  |
@@ -492,10 +532,10 @@
 | `pillar_scratcher` |  | 1,23 x 1,99 x 1,36 | 19240 |  |  |
 | `pillar_swag` |  | 1,29 x 0,48 x 1,29 | 6208 |  |  |
 | `rail_abacus` |  | 4,00 x 1,10 x 0,40 | 2396 |  |  |
-| `rail_abacus_post` |  | 0,36 x 1,48 x 0,36 | 2626 |  |  |
+| `rail_abacus_post` |  | 0,36 x 1,48 x 0,36 | 2414 |  |  |
 | `rail_abacus_stairs` |  | 0,19 x 4,96 x 5,90 | 7434 |  |  |
 | `rail_bat` |  | 4,00 x 1,10 x 0,43 | 2152 |  |  |
-| `rail_bat_post` |  | 0,36 x 1,47 x 0,36 | 1146 |  |  |
+| `rail_bat_post` |  | 0,37 x 1,47 x 0,37 | 1270 |  |  |
 | `rail_bat_stairs` |  | 0,25 x 5,09 x 5,89 | 4848 |  |  |
 | `rail_flames` |  | 4,00 x 1,10 x 0,42 | 2614 |  |  |
 | `rail_flames_post` |  | 0,34 x 1,43 x 0,40 | 2014 |  |  |
@@ -504,20 +544,20 @@
 | `rail_flasks_post` |  | 0,35 x 1,52 x 0,35 | 1648 |  |  |
 | `rail_flasks_stairs` |  | 0,39 x 4,98 x 5,89 | 5974 |  |  |
 | `rail_frost` |  | 4,00 x 1,09 x 0,45 | 2302 |  |  |
-| `rail_frost_post` |  | 0,39 x 1,54 x 0,39 | 1460 |  |  |
+| `rail_frost_post` |  | 0,38 x 1,54 x 0,39 | 1472 |  |  |
 | `rail_frost_stairs` |  | 0,28 x 5,02 x 5,92 | 5382 |  |  |
 | `rail_gears` |  | 4,00 x 1,11 x 0,43 | 2140 |  |  |
 | `rail_gears_post` |  | 0,36 x 1,53 x 0,36 | 1470 |  |  |
 | `rail_gears_stairs` |  | 0,20 x 5,01 x 5,88 | 5516 |  |  |
 | `rail_goose` |  | 4,00 x 1,10 x 0,34 | 772 |  |  |
-| `rail_goose_post` |  | 0,40 x 1,47 x 0,42 | 1244 |  |  |
+| `rail_goose_post` |  | 0,40 x 1,47 x 0,42 | 1464 |  |  |
 | `rail_goose_stairs` |  | 0,25 x 5,07 x 5,98 | 2858 |  |  |
 | `rail_helm` |  | 4,00 x 1,10 x 0,34 | 2444 |  |  |
-| `rail_helm_post` |  | 0,36 x 1,51 x 0,37 | 2554 |  |  |
+| `rail_helm_post` |  | 0,36 x 1,51 x 0,37 | 2582 |  |  |
 | `rail_helm_stairs` |  | 0,27 x 5,01 x 5,89 | 7548 |  |  |
 | `rail_lyre` |  | 4,00 x 1,10 x 0,43 | 2398 |  |  |
 | `rail_lyre_half` |  | 2,00 x 1,10 x 0,49 | 3644 |  |  |
-| `rail_lyre_post` |  | 0,36 x 1,50 x 0,36 | 2034 |  |  |
+| `rail_lyre_post` |  | 0,36 x 1,50 x 0,36 | 2310 |  |  |
 | `rail_lyre_stairs` |  | 0,24 x 5,00 x 5,89 | 6414 |  |  |
 | `rocking_horse` | Sallanan at | 0,51 x 1,50 x 1,60 | 6486 | 2 |  |
 | `rowboat` | Kayık | 1,30 x 0,78 x 3,02 | 3332 | 1 |  |
@@ -531,6 +571,7 @@
 | `toy_block_heart` | Oyuncak küp, kalp | 0,63 x 0,60 x 0,63 | 1456 | 1 |  |
 | `toy_block_star` | Oyuncak küp, yıldız | 0,63 x 0,60 x 0,63 | 1176 | 1 |  |
 | `toy_train` | Oyuncak tren | 0,58 x 0,88 x 2,75 | 8846 | 3 |  |
+| `treasury_crown` |  | 0,71 x 0,50 x 0,21 | 604 |  |  |
 | `trinket_cat_perch` |  | 0,64 x 0,90 x 0,47 | 2330 |  |  |
 | `trinket_cat_scratcher` |  | 0,55 x 1,10 x 0,23 | 2092 |  |  |
 | `trinket_cuckoo` |  | 0,47 x 0,86 x 0,34 | 2828 |  |  |

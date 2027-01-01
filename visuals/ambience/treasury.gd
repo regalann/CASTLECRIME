@@ -15,9 +15,13 @@ const HIGH := Vector2(3.88, 1.0)
 const LOW := Vector2(3.50, 0.64)
 ## Kadifenin altına ya da önüne eşya gelirse bu katlardan sığan ilkine toplanır; hiçbiri sığmazsa orada asılmaz.
 const TUCKED: Array[float] = [1.0, 0.8, 0.64, 0.5, 0.36, 0.24]
-const SIGN := Vector3(0.0, 3.33, 0.50)
-const GATE_SIGN := Vector3(0.985, 3.401, 0.50)
-const GATE_SIGN_SIZE := 0.70
+const SIGN := &"decor/treasury_crown"
+## Kapının üstündeki tacın dibi: kornişin 45 derecelik eğimine yaslanır, aşağıdan gelene bakar. Duvarın ortasından ölçülür.
+const SIGN_AT := Vector3(0.0, 3.225, 0.275)
+const SIGN_SIZE := 0.85
+const PAIR_SIZE := 0.66       # ikisi birden konursa
+const GATE_SIGN := Vector3(0.985, 3.300, 0.50)   # boy kapısının tabelasının iki yanında dik durur, tavan kirişine değmez
+const GATE_SIGN_SIZE := 0.56
 const CROWN_AT := 2.30        # m, tavandan avizenin çemberine
 const SAFE_SWING := 0.25      # m, kasanın kapağı açılırken yanına bu kadar taşar
 
@@ -35,7 +39,10 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	for spot in seals(layout):
 		add_child(_seal(spot, velvet, theme.emblem))
 	var spots := crowns(layout)
-	add_child(LowPoly.many(TreasuryMesh.door_crown(), signs(layout)))
+	var sign_mesh := LowPoly.model(SIGN)
+	var marks := LowPoly.many(sign_mesh, signs(layout))
+	marks.material_override = Railings.paint(theme, sign_mesh)
+	add_child(marks)
 	add_child(LowPoly.many(TreasuryMesh.crown(velvet, CROWN_AT - TreasuryMesh.TOP), spots))
 	for spot in spots:
 		lights.add_lamp(&"crown", global_transform * spot)
@@ -93,18 +100,28 @@ static func crowns(layout: LevelLayout) -> Array[Transform3D]:
 		out.append(Transform3D(Basis.IDENTITY, Vector3(middle.x, room.floor_y() + room.height - CROWN_AT, middle.y)))
 	return out
 
-## Kapıların öteki odaya bakan yüzünde, kemerin üstü. Boy kapısının tabelası orayı kaplar; taç onun iki yanına konur.
+## Taçlar kapının öteki odaya bakan yüzündedir, kemerin üstünde. Çerçeveli kapının alınlığını, boy kapısının tabelasını örtmesin
+## diye oralarda iki tane konur: direklerin başına, tabelanın iki yanına.
 static func signs(layout: LevelLayout) -> Array[Transform3D]:
 	var gates := GateFrame.edges(layout)
+	var framed := Doorcases.places(layout, LevelLayout.Edge.DOOR)
 	var out: Array[Transform3D] = []
 	for face in CastleWalls.faces(layout):
 		if not face.back or face.back.id not in ROOMS or layout.edges[face.key] != LevelLayout.Edge.DOOR:
 			continue
-		if face.key not in gates:
-			out.append(face.at.translated_local(SIGN))
-			continue
-		for side: float in [-1.0, 1.0]:
-			out.append(face.at.translated_local(GATE_SIGN * Vector3(side, 1.0, 1.0)).scaled_local(Vector3.ONE * GATE_SIGN_SIZE))
+		var wall := face.at * Vector3(0.0, 0.0, Doorcases.FACE)
+		var at := SIGN_AT
+		var size := SIGN_SIZE
+		var lean := Basis(Vector3.RIGHT, PI / 4.0)
+		if face.key in gates:
+			at = GATE_SIGN
+			size = GATE_SIGN_SIZE
+			lean = Basis.IDENTITY
+		elif framed.any(func(spot: Transform3D) -> bool: return spot.origin.distance_to(wall) < 0.1):
+			at.x = Doorcases.POSTS[LevelLayout.Edge.DOOR]
+			size = PAIR_SIZE
+		for side: float in ([1.0] if at.x == 0.0 else [-1.0, 1.0]):
+			out.append(face.at * Transform3D(lean.scaled(Vector3.ONE * size), at * Vector3(side, 1.0, 1.0)))
 	return out
 
 ## Kilitli kapının ardı hazine odası mı?
@@ -117,7 +134,7 @@ static func is_behind(castle: Level, door: Node3D) -> bool:
 ## kadifenin sağ ucu `ends` dizisine yazılır; oraya ayrıca bir halka ve sarkan uç asılır.
 static func swags(layout: LevelLayout, ends: Array[Transform3D] = []) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
-	var loot := shown_loot(layout)
+	var loot := shown_loot(layout) + Doorcases.views(layout)   # kapının alınlığı kadifenin altında kalmaz
 	var walls: Dictionary[Array, CastleWalls.Face] = {}
 	for face in CastleWalls.faces(layout):
 		if face.front and face.front.id in ROOMS and face.key.x == face.front.level:
