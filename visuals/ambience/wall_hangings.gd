@@ -1,6 +1,7 @@
 class_name WallHangings
 extends Node3D
-## Duvarlara asılan flamalar, kar yağan şatoda da saçaklardan sarkan buzlar. Çarpışmaları yoktur.
+## Duvarlara asılan flamalar, kar yağan şatoda da saçaklardan sarkan buzlar. Çarpışmaları yoktur. Planın kendi koyduğu
+## sancakları da şatonun rengine boyar (`fly`).
 ## Yerlerini plandan bulur: önünde mobilya, raf, tablo, kol, merdiven veya açık kapı kanadı olan duvara asılmaz.
 
 const BANNER_WALLS: Array[StringName] = [&"wall", &"wall_arched"]
@@ -9,6 +10,12 @@ const OFF_WALL := 0.11        # m, duvardan çıkan taşlar kumaşı delmesin
 const HUNG_ABOVE := 1.2       # m, bundan yukarıdaki parça duvara asılıdır; oyuncu sayısına göre yükselip alçalabilir
 const EAVE := Vector3(0.0, 3.52, 0.38)     # duvarın dibinden
 const ICE_WIDTH := 2.0
+const BANNERS := "res://assets/props/banner_"
+const PILLAR := "res://assets/structure/pillar_decorated"
+## Armanın eni ve ortasının yüksekliği, modelin dibinden (m).
+const ON_BANNER := Vector2(0.86, 1.90)
+const ON_PILLAR := Vector2(0.75, 2.115)
+const NOWHERE := Vector2(0.01, -9.0)       # arması olmayan kumaş; önünde zaten kalkan vardır
 
 func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var banner := _banner(theme)
@@ -25,6 +32,31 @@ static func _banner(theme: CastleTheme) -> StringName:
 ## Şatonun armasını taşıyan flamalar. Yeri duvarın dibinin ortasından `OFF_WALL` önüdür.
 static func banners(theme: CastleTheme, spots: Array[Transform3D]) -> MultiMeshInstance3D:
 	return _many(_banner(theme), spots, _cloth(theme))
+
+## Planın astığı sancaklar ve sancaklı sütunlar da şatonun rengini ve armasını taşır. Boyanan parça sayısını döndürür.
+static func fly(castle: Node, theme: CastleTheme) -> int:
+	var count := 0
+	var paints: Dictionary[Vector2, ShaderMaterial] = {}
+	for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
+		var path := mesh.mesh.resource_path if mesh.mesh else ""
+		if path.begins_with(BANNERS):
+			if "_blue" in path:   # gölgelendirici kırmızıyı boyar; mavisi kırmızısının eşidir
+				mesh.mesh = LowPoly.model(StringName(path.get_slice("::", 0).trim_prefix("res://assets/").trim_suffix(".glb").replace("_blue", "_red")))
+			var where := NOWHERE if "_shield" in path else ON_BANNER
+			if not paints.has(where):
+				paints[where] = _cloth(theme, where)
+			mesh.material_override = paints[where]
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # kıpırdayan kumaş ışığın gölgesini her karede yeniden çizdirir
+			count += 1
+		elif path.begins_with(PILLAR):
+			if not paints.has(ON_PILLAR):
+				paints[ON_PILLAR] = _cloth(theme, ON_PILLAR)
+				paints[ON_PILLAR].shader = preload("../materials/cloth_still.gdshader")
+			for surface in mesh.mesh.get_surface_count():
+				if mesh.mesh.surface_get_material(surface).resource_name == "treasure":
+					mesh.set_surface_override_material(surface, paints[ON_PILLAR])
+					count += 1
+	return count
 
 static func icicles(spots: Array[Transform3D]) -> MultiMeshInstance3D:
 	return _many(&"decor/icicles", spots)
@@ -117,7 +149,7 @@ static func _many(kind: StringName, spots: Array[Transform3D], skin: Material = 
 	model.free()
 	return node
 
-static func _cloth(theme: CastleTheme) -> ShaderMaterial:
+static func _cloth(theme: CastleTheme, emblem := ON_BANNER) -> ShaderMaterial:
 	var model := LevelKit.create(_banner(theme))
 	var own := (model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D
 	model.free()
@@ -128,4 +160,6 @@ static func _cloth(theme: CastleTheme) -> ShaderMaterial:
 	m.set_shader_parameter(&"cloth", theme.cloth)
 	m.set_shader_parameter(&"thread", theme.thread)
 	m.set_shader_parameter(&"emblem", load("res://visuals/materials/emblems/%s.svg" % theme.emblem))
+	m.set_shader_parameter(&"emblem_size", emblem.x)
+	m.set_shader_parameter(&"emblem_at", emblem.y)
 	return m

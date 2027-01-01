@@ -266,7 +266,7 @@
 | `floor_wood_small_dark` |  | 2,00 x 0,15 x 2,00 | 78 | 1 |  |
 | `hedge` | Budanmış çit | 2,00 x 1,20 x 0,59 | 7204 | 1 |  |
 | `pillar` |  | 1,50 x 4,00 x 1,50 | 1408 | 3 |  |
-| `pillar_decorated` |  | 1,50 x 4,00 x 1,63 | 2922 | 3 |  |
+| `pillar_decorated` |  | 1,50 x 4,00 x 1,50 | 2436 | 3 |  |
 | `rubble_half` |  | 4,00 x 3,50 x 3,00 | 390 | 4 |  |
 | `rubble_large` |  | 8,13 x 3,50 x 3,18 | 788 | 5 |  |
 | `stairs_2m` | Merdiven, 2 m yükselir | 3,00 x 2,00 x 3,03 | 240 | 1 |  |
@@ -276,40 +276,40 @@
 | `tree` | Ağaç, kovuklu | 3,26 x 4,42 x 2,88 | 9478 | 1 |  |
 | `tree_b` | Ağacın kuş evli eşi | 3,26 x 4,42 x 2,88 | 9488 | 1 |  |
 | `tree_far` | Uzaktan görünen ağaç (orman, yol kenarı) | 3,26 x 4,42 x 2,88 | 718 |  |  |
-| `wall` |  | 4,00 x 4,00 x 1,00 | 494 | 3 |  |
-| `wall_arched` |  | 4,00 x 4,00 x 1,00 | 724 | 7 |  |
-| `wall_archedwindow_gated` |  | 4,00 x 4,00 x 1,00 | 3196 | 3 |  |
+| `wall` |  | 4,00 x 4,00 x 1,00 | 726 | 3 |  |
+| `wall_arched` |  | 4,00 x 4,00 x 1,00 | 1066 | 7 |  |
+| `wall_archedwindow_gated` |  | 4,00 x 4,00 x 1,00 | 3478 | 3 |  |
 | `wall_archedwindow_gated_scaffold` |  | 4,00 x 4,00 x 1,00 | 674 | 3 |  |
-| `wall_archedwindow_open` |  | 4,00 x 4,00 x 1,00 | 1852 | 6 |  |
+| `wall_archedwindow_open` |  | 4,00 x 4,00 x 1,00 | 2134 | 6 |  |
 | `wall_broken` |  | 4,00 x 4,00 x 1,00 | 784 | 6 |  |
 | `wall_corner` |  | 2,50 x 4,00 x 2,50 | 443 | 6 |  |
 | `wall_corner_gated` |  | 2,50 x 4,00 x 2,50 | 557 | 6 |  |
 | `wall_corner_scaffold` |  | 2,50 x 4,00 x 2,50 | 515 | 6 |  |
 | `wall_corner_small` |  | 1,50 x 4,00 x 1,50 | 223 | 6 |  |
-| `wall_cracked` |  | 4,00 x 4,00 x 1,26 | 2010 | 3 |  |
-| `wall_crawl` | Emekleme delikli duvar (1,00 x 1,00 m) | 4,00 x 4,00 x 1,16 | 910 | 7 |  |
+| `wall_cracked` |  | 4,00 x 4,00 x 1,26 | 2218 | 3 |  |
+| `wall_crawl` | Emekleme delikli duvar (1,00 x 1,00 m) | 4,00 x 4,00 x 1,16 | 1158 | 7 |  |
 | `wall_crossing` |  | 4,00 x 4,00 x 4,00 | 698 | 9 |  |
-| `wall_doorway` | Kapılı duvar | 4,00 x 4,00 x 1,00 | 3556 | 7 | `wall_doorway_door` |
+| `wall_doorway` | Kapılı duvar | 4,00 x 4,00 x 1,00 | 4024 | 7 | `wall_doorway_door` |
 | `wall_doorway_scaffold` | Kapılı duvar, ahşap destekli | 4,00 x 4,00 x 1,00 | 3638 | 7 | `wall_doorway_scaffold_door` |
 | `wall_doorway_sides` | Kapı boşluğu, yan duvarlı | 5,00 x 4,00 x 4,00 | 1160 | 12 |  |
 | `wall_doorway_tsplit` | Kapı boşluğu, iki yan duvar kolu | 8,00 x 4,00 x 2,50 | 1096 | 12 |  |
 | `wall_endcap` |  | 1,07 x 4,00 x 1,00 | 222 | 3 |  |
-| `wall_gap` | Yarıklı duvar (0,50 x 3,00 m) | 4,00 x 4,00 x 1,12 | 1478 | 6 |  |
+| `wall_gap` | Yarıklı duvar (0,50 x 3,00 m) | 4,00 x 4,00 x 1,12 | 1874 | 6 |  |
 | `wall_gated` |  | 4,00 x 4,00 x 1,00 | 4406 | 3 |  |
 | `wall_half` |  | 2,00 x 4,00 x 1,00 | 272 | 3 |  |
 | `wall_half_endcap` |  | 2,00 x 4,00 x 1,00 | 268 | 3 |  |
 | `wall_half_endcap_sloped` |  | 2,00 x 4,00 x 1,00 | 230 | 4 |  |
 | `wall_open_scaffold` |  | 4,00 x 4,00 x 1,00 | 196 | 4 |  |
 | `wall_pillar` |  | 4,00 x 4,00 x 1,50 | 540 | 6 |  |
-| `wall_scaffold` |  | 4,00 x 4,00 x 1,00 | 584 | 3 |  |
+| `wall_scaffold` |  | 4,00 x 4,00 x 1,00 | 1014 | 3 |  |
 | `wall_shelves` |  | 4,00 x 4,00 x 1,37 | 1582 | 5 |  |
 | `wall_sloped` |  | 4,00 x 4,00 x 1,00 | 257 | 4 |  |
 | `wall_tsplit` |  | 4,00 x 4,00 x 2,50 | 596 | 6 |  |
 | `wall_tsplit_sloped` |  | 4,00 x 4,00 x 2,50 | 555 | 6 |  |
 | `wall_window_closed` |  | 4,00 x 4,00 x 1,00 | 664 | 3 |  |
 | `wall_window_closed_scaffold` |  | 4,00 x 4,00 x 1,00 | 736 | 3 |  |
-| `wall_window_open` |  | 4,00 x 4,00 x 1,00 | 750 | 6 |  |
-| `wall_window_open_scaffold` |  | 4,00 x 4,00 x 1,00 | 822 | 6 |  |
+| `wall_window_open` |  | 4,00 x 4,00 x 1,00 | 1218 | 6 |  |
+| `wall_window_open_scaffold` |  | 4,00 x 4,00 x 1,00 | 858 | 6 |  |
 | `well` | Kuyu | 2,36 x 2,79 x 1,80 | 11134 | 4 |  |
 
 ## Kaçış arabası (`vehicles/`)

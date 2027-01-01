@@ -127,7 +127,7 @@ def main() -> None:
         lines += [f"## {title} (`{folder}/`)", "", "| Dosya | Ne | En x boy x derinlik (m) | Üçgen | Çarpışma şekli | Hareketli parça |",
                   "|---|---|---|---|---|---|"]
         for path in sorted((ASSETS / folder).glob("*.glb")):
-            doc, _ = glb.load(path)
+            doc, _ = glb.load(path, stones=True)
             info = glb.describe(doc)
             nodes = doc["nodes"]
             children = {c for n in nodes if "mesh" in n for c in n.get("children", [])}

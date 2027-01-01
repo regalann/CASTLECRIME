@@ -56,6 +56,7 @@ import keepsakes
 import lines
 import litter
 import loot
+import masonry
 import mill
 import mirrors
 import mouse
@@ -118,6 +119,8 @@ def export(folder: str, name: str, make) -> None:
     elif name in colliders.COLLIDERS:
         blob = colliders.attach(name, doc, blob)
     glb.save(ASSETS / folder / f"{name}.glb", doc, blob)
+    if name in masonry.WALLS:
+        masonry.lay(name)
 
 
 def main() -> None:

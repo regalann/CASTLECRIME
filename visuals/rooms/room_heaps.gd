@@ -83,7 +83,7 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[RoomSe
 				continue
 			if things and not _fits_between(layout, room, spot):
 				continue
-			if layout.openings.any(func(o: LevelLayout.Opening) -> bool: return o.pos.distance_to(at) < FROM_DOOR):
+			if layout.openings.any(func(o: LevelLayout.Opening) -> bool: return o.pos.distance_to(at) < FROM_DOOR) or DoorLeaf.sweeps(layout, covers):
 				continue
 			if found.any(func(other: Transform3D) -> bool: return other.origin.distance_to(at) < apart):
 				continue

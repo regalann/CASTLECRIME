@@ -7,14 +7,17 @@ from pathlib import Path
 import numpy as np
 
 
-def load(path: Path) -> tuple[dict, bytes]:
+def load(path: Path, stones: bool = False) -> tuple[dict, bytes]:
+    """Model, sonradan eklenen uzak basamakları ve (`stones` istenmedikçe) duvar taşları sökülmüş olarak."""
     raw = path.read_bytes()
     if raw[:4] == b"glTF":
         size = struct.unpack_from("<I", raw, 12)[0]
         doc = json.loads(raw[20:20 + size])
         rest = raw[20 + size:]
-        blob = rest[8:8 + struct.unpack_from("<I", rest)[0]] if rest else b""
-        return doc, _without_far(doc, blob)
+        blob = _without_far(doc, rest[8:8 + struct.unpack_from("<I", rest)[0]] if rest else b"")
+        if not stones:
+            _without_stones(doc, blob)
+        return doc, blob
     doc = json.loads(raw)
     uri = doc["buffers"][0]["uri"]
     if uri.startswith("data:"):
@@ -37,6 +40,24 @@ def _without_far(doc: dict, blob: bytes) -> bytes:
         if not p["extras"]:
             del p["extras"]
     return blob[:end]
+
+
+def _without_stones(doc: dict, blob: bytes) -> None:
+    """Duvarın öne çıkan taşları (masonry.py) da köşe listesinin sonundadır; duvarı değiştirecek olan onlarsız görür."""
+    for mesh in doc.get("meshes", []):
+        if "masonry" not in mesh.get("extras", {}):
+            continue
+        points, corners = mesh["extras"].pop("masonry")
+        if not mesh["extras"]:
+            del mesh["extras"]
+        prim = mesh["primitives"][0]
+        del prim["attributes"]["TEXCOORD_1"]
+        doc["accessors"][prim["indices"]]["count"] = corners
+        for kind, i in prim["attributes"].items():
+            doc["accessors"][i]["count"] = points
+            if kind == "POSITION":
+                data = view(doc, blob, i)
+                doc["accessors"][i] |= {"min": data.min(axis=0).tolist(), "max": data.max(axis=0).tolist()}
 
 
 def share_textures(doc: dict) -> None:
@@ -128,10 +149,15 @@ def dress(doc: dict, blob: bytes, part: str, new: dict, extra: bytes, clear: lis
         count = len(base["POSITION"])
         base = {kind: np.concatenate([v, view(new, extra, add["attributes"][kind])]) for kind, v in base.items()}
         index = np.concatenate([index, view(new, extra, add["indices"]).ravel() + count])
-    blob = bytearray(_bring(doc, blob, new) + extra)
-    blob += b"\0" * (-len(blob) % 4)
+    blob = _bring(doc, blob, new) + extra
     mesh["primitives"] = [prim] + [add for add in added if add not in stone]
-    for kind, data in [*base.items(), (None, index.reshape(-1, 1).astype("<u2" if len(base["POSITION"]) < 65536 else "<u4"))]:
+    return refill(doc, blob, prim, base, index)
+
+
+def refill(doc: dict, blob: bytes, prim: dict, data: dict[str, np.ndarray], index: np.ndarray) -> bytes:
+    """Yüzeyin köşelerini ve üçgenlerini yenisiyle değiştirir; eskiler listeden düşer. Yeni blobu döndürür."""
+    blob = bytearray(blob) + b"\0" * (-len(blob) % 4)
+    for kind, data in [*data.items(), (None, index.reshape(-1, 1).astype("<u2" if len(data["POSITION"]) < 65536 else "<u4"))]:
         doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": data.nbytes, "target": 34962 if kind else 34963})
         acc = {"bufferView": len(doc["bufferViews"]) - 1, "count": len(data), "type": {1: "SCALAR", 2: "VEC2", 3: "VEC3"}[data.shape[1]],
                "componentType": {"f": 5126, "u": {2: 5123, 4: 5125}[data.itemsize] if data.dtype.kind == "u" else 0}[data.dtype.kind]}

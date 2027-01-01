@@ -70,4 +70,5 @@ static func _fan(pen: SurfaceTool, data: MeshDataTool, ends: Array[int], points:
 				uv += data.get_vertex_uv(ends[k]) * share[k]
 			pen.set_normal(normal.normalized())
 			pen.set_uv(uv)
+			pen.set_uv2(data.get_vertex_uv2(ends[0]))   # öne taşan taşın gözü; taşın her köşesinde aynıdır
 			pen.add_vertex(at)

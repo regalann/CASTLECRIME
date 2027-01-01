@@ -85,7 +85,17 @@ void vertex() {
 	inner_height = VERTEX.y;
 	facing = step(0.7, abs(NORMAL.z));
 	inner_depth = abs(VERTEX.z);
-	VERTEX = tuck_bricks(VERTEX, kind, inner_height + lift, brightness(own), wood_share(own));
+	vec3 axis = mat3(MODEL_MATRIX) * vec3(1.0, 0.0, front ? 1.0 : -1.0);
+	vec3 across = mat3(MODEL_MATRIX) * vec3(1.0, 0.0, 0.0);
+	bool by_x = abs(across.x) > abs(across.z);
+	float side = by_x ? axis.z - across.z : axis.x - across.x;
+	run = vec3(by_x ? MODEL_MATRIX[3].x : MODEL_MATRIX[3].z, by_x ? across.x : across.z, 0.0);
+	run.z = floor((by_x ? MODEL_MATRIX[3].z : MODEL_MATRIX[3].x) * 2.0 + 0.5) * 3.7 + (side > 0.0 ? 1.9 : 0.0) + (by_x ? 0.0 : 101.3);
+	stony = step(0.1, UV2.y);
+	if (stony > 0.5) {
+		VERTEX = set_stone(VERTEX, UV2, kind, lift, MODEL_MATRIX[3].y);
+		inner_side = VERTEX.x;
+	}
 #endif
 #ifdef BEDS
 #ifdef LAWN

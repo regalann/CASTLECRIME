@@ -59,6 +59,14 @@ def _rod(p, x, half):
         p.add(box((0.034, abs(BACK - OUT) + 0.020, 0.034), (q, (BACK + OUT) / 2 + 0.018, TOP), 0.007), "iron", lift=0.10)
 
 
+def hang(p, at, half, bottom):
+    """Başka bir parçaya asılan sancak. `at`: duvardaki sancağa göre kaydığı yer, m. Kumaşın ortası boştur: armayı oyun basar."""
+    class Moved:
+        add = staticmethod(lambda shape, *how, **more: p.add(placed(shape, at), *how, **more))
+    _rod(Moved, 0.0, half + 0.015)
+    _sheet(Moved, 0.0, half, bottom, "red")
+
+
 def banner(name, color):
     p = Piece(name, smooth=50)
     _rod(p, 0.0, 0.545)
