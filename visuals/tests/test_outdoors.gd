@@ -140,6 +140,61 @@ func test_trails_are_drawn_where_the_paths_go() -> void:
 		check("%d. şatoda patika kesik: %s" % [day, broken], broken == "")
 		check("%d. şatoda çim kalmamış" % day, clear > 3 or day == 7)
 
+## Patikaların buluştuğu yer kenarından geniş bir açıklıktır.
+func test_paths_meet_in_a_clearing() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		for yard in YardMeadow.yards(layout):
+			for road in YardMeadow.paths(layout, yard):
+				if yard.floor_model == LevelLayout.GRASS and road[0].y > YardMeadow.PATH * 0.9:
+					near("%d. şatoda %s açıklığı dar" % [day, yard.id], TrailMap.of(layout).depth(Vector2(road[-1].x, road[-1].z)), TrailMap.REACH, 0.01)
+
+## Basamak taşları patikada, duvara, eşyaya ve birbirine değmeden durur; yükleme yerine girmez, geniş yolda bir sağa bir sola düşer.
+func test_stepping_stones_follow_the_paths() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		var lawn := YardMeadow.yards(layout).any(func(r: LevelLayout.Room) -> bool: return r.floor_model == LevelLayout.GRASS)
+		equal("%d. şatonun çimi ile taşları tutmuyor" % day, CastleThemes.for_day(day).steps.is_empty(), not lawn)
+		var spots := SteppingStones.places(layout)
+		if not lawn:
+			equal("%d. şatoda çimsiz yere taş konmuş" % day, spots.size(), 0)
+			continue
+		check("%d. şatoda taş az: %d" % [day, spots.size()], spots.size() >= 25)
+		check("%d. şatoda taş çok: %d" % [day, spots.size()], spots.size() <= 300)
+		var loading := Rect2(layout.extraction.position.x, layout.extraction.position.z, layout.extraction.size.x, layout.extraction.size.z)
+		for i in spots.size():
+			var at := Vector2(spots[i].origin.x, spots[i].origin.z)
+			var size := spots[i].basis.x.length()
+			var reach := SteppingStones.REACH * size
+			check("%d. şatoda taş patikadan taşıyor: %s" % [day, at], TrailMap.of(layout).depth(at) > reach - 0.13)
+			check("%d. şatoda taş yükleme yerinde: %s" % [day, at], not loading.grow(reach * 0.8).has_point(at))
+			check("%d. şatoda taş yan yatmış: %s" % [day, at], spots[i].basis.y.normalized().y > 0.999)
+			for k in i:
+				var other := spots[k]
+				if Vector2(other.origin.x, other.origin.z).distance_to(at) < 0.5 * (size + other.basis.x.length()) / 2.0:
+					check("%d. şatoda taşlar üst üste: %s" % [day, at], false)
+
+## Taşın üstü ayağın bastığı yerdedir; kabartması ayak izinden alçak kalır. Her çeşidi kullanılır.
+func test_stepping_stones_sink_nobody() -> void:
+	for day: int in [Castles.HIDEOUT] + range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		for key in theme.steps:
+			var box := LowPoly.model(StringName("decor/%s" % key)).get_aabb()
+			check("%s yere batık" % key, YardMeadow.GROUND + box.end.y > LevelLayout.FLOOR_TOP - 0.005)
+			check("%s yüksek: %.3f" % [key, box.end.y], YardMeadow.GROUND + box.end.y < LevelLayout.FLOOR_TOP + Footprints.OVER_FLOOR - 0.003)
+			check("%s havada duruyor" % key, box.position.y < 0.0)
+			check("%s çok büyük: %s" % [key, box.size], maxf(box.size.x, box.size.z) < 0.62)
+	var layout := _layout(8)
+	var stones := SteppingStones.new()
+	add_child(stones)
+	stones.setup(layout, CastleThemes.for_day(8))
+	var used: Dictionary[Mesh, int] = {}
+	for patch: MultiMeshInstance3D in stones.get_children():
+		used[patch.multimesh.mesh] = used.get(patch.multimesh.mesh, 0) + patch.multimesh.instance_count
+	equal("taşın her çeşidi yolda değil", used.size(), CastleThemes.for_day(8).steps.size())
+	equal("yola konmayan taş var", used.values().reduce(func(a: int, b: int) -> int: return a + b), SteppingStones.places(layout).size())
+	stones.queue_free()
+
 ## Kısa çim her çimenli karede biter, uzakta ve düşük kalitede çizilmez, gölge düşürmez.
 func test_turf_covers_every_lawn() -> void:
 	for day in [1, 7, 9]:
@@ -259,6 +314,61 @@ func test_puddles_gather_only_in_the_rain() -> void:
 			check("birikintinin ortası kuru: %s" % at, puddles.is_wet(at))
 			check("birikintinin dışı ıslak: %s" % at, not puddles.is_wet(at + spot.basis.x * 0.45))
 		puddles.free()
+
+## Her şatonun avlusunda kendi çörteni vardır; duvarın yüzündedir, altı boştur, kapıya, sancağa ve üst katın sütununa gelmez.
+func test_gargoyles_lean_out_over_the_yards() -> void:
+	var seen: Array[StringName] = []
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		check("%d. şatonun çörteni yok ya da başkasınınki" % day, theme.gargoyle != &"" and theme.gargoyle not in seen)
+		seen.append(theme.gargoyle)
+		var layout := _layout(day)
+		var spots := Gargoyles.places(layout)
+		check("%d. şatoda çörten sayısı: %d" % [day, spots.size()], spots.size() >= 3 and spots.size() <= 26)
+		var taken := WallHangings.in_use(layout)
+		for i in spots.size():
+			var spot := spots[i]
+			var under := Gargoyles.landing(spot)
+			var yard := layout.room_by_id(layout.room_at(under))
+			check("%d. şatoda çörten avluya bakmıyor: %s" % [day, spot.origin], yard != null and yard.open_sky)
+			check("%d. şatoda çörtenin altı dolu: %s" % [day, spot.origin], YardMeadow.is_free(layout, yard, Vector2(under.x, under.z), [], 0.3))
+			check("%d. şatoda çörten duvarda değil: %s" % [day, spot.origin], layout.room_at(spot * Vector3(0.0, -1.0, -LevelLayout.WALL * 2.0)) != yard.id)
+			check("%d. şatoda çörten sancağa veya kapıya biniyor: %s" % [day, spot.origin], not taken.any((spot * Gargoyles.REACH).intersects))
+			for k in i:
+				check("%d. şatoda çörtenler dip dibe: %s" % [day, spot.origin], spots[k].origin.distance_to(spot.origin) >= Gargoyles.APART)
+			for key in layout.edges:
+				if key.x == 1 and layout.edges[key] != LevelLayout.Edge.OPEN:
+					var middle := spot.affine_inverse() * layout.edge_position(key)
+					# Duvarla bir hizada olan parça çörtenin arkasında kalır; ona dik duran üstüne biner.
+					var across := absf((spot.basis.inverse() * (Vector3.RIGHT if key.y == 0 else Vector3.BACK)).z) > 0.5
+					check("%d. şatoda çörten üst katın duvarına biniyor: %s" % [day, spot.origin], not (across and absf(middle.x) < 0.5 and absf(middle.z) < LevelLayout.CELL * 0.6 + LevelLayout.WALL))
+
+## Modeller ayrılan yere sığar; dev dibine sokulunca gözüne girmesin diye çizilmezler. Su yalnızca yağmurda akar, altında birikir.
+func test_gargoyles_fit_and_spout_only_in_the_rain() -> void:
+	for day in range(1, Castles.count() + 1):
+		var theme := CastleThemes.for_day(day)
+		var box := LowPoly.model(StringName("decor/%s" % theme.gargoyle)).get_aabb()
+		check("%s ayrılan yere sığmıyor: %s" % [theme.gargoyle, box], box.position.z > -LevelLayout.WALL and Gargoyles.REACH.grow(0.01).encloses(box.intersection(AABB(Vector3(-9.0, -9.0, -0.10), Vector3.ONE * 18.0))))
+		check("%s duvardan kopuk" % theme.gargoyle, box.position.z < 0.0)
+		var layout := _layout(day)
+		var gargoyles := Gargoyles.new()
+		add_child(gargoyles)
+		gargoyles.setup(layout, theme)
+		var shown := gargoyles.find_children("*", "MeshInstance3D", true, false)
+		var rainy := theme.weather == CastleTheme.Weather.DRIZZLE
+		var spots := Gargoyles.places(layout)
+		equal("%d. şatoda dökülen su" % day, shown.size() - spots.size(), spots.size() if rainy else 0)
+		var reach := maxf(Gargoyles.REACH.size.x / 2.0, Gargoyles.REACH.size.z)
+		for one: MeshInstance3D in shown.slice(0, spots.size()):
+			check("%d. şatoda çörten göze girer" % day, one.visibility_range_begin > reach)
+		if rainy:
+			var puddles := Puddles.new()
+			add_child(puddles)
+			puddles.setup(layout, theme)
+			for spot in spots:
+				check("dökülen suyun altı kuru: %s" % Gargoyles.landing(spot), puddles.is_wet(Gargoyles.landing(spot)))
+			puddles.free()
+		gargoyles.free()
 
 ## Her makine aynı yıldızı aynı saniyede, göğün aynı yerinde görür. Kapalı gökte ve gün ağarırken kaymaz.
 func test_everyone_sees_the_same_shooting_star() -> void:

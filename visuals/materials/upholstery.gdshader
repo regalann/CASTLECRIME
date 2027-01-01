@@ -2,8 +2,8 @@ shader_type spatial;
 // Mobilyanın mavi kumaşı şatonun rengine boyanır; tahtası, yastığı, çarşafı ve pirinç çivisi kendi renginde ve parlaklığında kalır.
 #include "joinery.gdshaderinc"
 
-uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2D finish : filter_linear_mipmap, repeat_disable; // yeşil: pürüz, mavi: metal
+uniform sampler2D atlas : source_color, filter_linear, repeat_disable;
+uniform sampler2D finish : filter_linear, repeat_disable; // yeşil: pürüz, mavi: metal
 uniform vec3 cloth : source_color = vec3(0.18, 0.35, 0.60);
 
 void fragment() {

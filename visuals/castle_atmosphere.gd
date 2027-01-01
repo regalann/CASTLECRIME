@@ -224,7 +224,7 @@ func _furnish(castle: Level) -> void:
 	riches.lights = lights
 	var storm := FarLightning.new()
 	storm.air = air
-	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), RoomLines.new(), RoomHeaps.new(), works, PillarWraps.new(), rails, cases, Centerpieces.new(), CellDoodles.new(), WantedPosters.new(), WallPegs.new(), WallTrinkets.new(), WindowCurtains.new(), TableRunners.new(), MouseHouse.new(), YardMeadow.new(), YardWalls.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
+	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), RoomLines.new(), RoomHeaps.new(), works, PillarWraps.new(), rails, cases, Centerpieces.new(), CellDoodles.new(), WantedPosters.new(), WallPegs.new(), WallTrinkets.new(), WindowCurtains.new(), TableRunners.new(), MouseHouse.new(), YardMeadow.new(), SteppingStones.new(), YardWalls.new(), Gargoyles.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
 	RoomFloors.clear_ground(castle, castle.layout, FloorWorks.boxes(works.laid))
 	shelter.cover(rails)
 	shelter.cover(cases)
@@ -241,7 +241,7 @@ func _furnish_hideout(castle: Level) -> void:
 	_shopping = ShoppingSparks.new()
 	var cases := Doorcases.new()
 	cases.castle = castle
-	_put(castle, [CastleLedges.new(), StairBacks.new(), cases, WallHangings.new(), Cobwebs.new(), CeilingHangings.new(), MouseHouse.new(), YardMeadow.new(), YardWalls.new(), NightLife.new(), ShootingStars.new(), MillHouse.new(), FairyLights.new(), TableCards.new(), DartHits.new(), _trophies, _shopping, country])
+	_put(castle, [CastleLedges.new(), StairBacks.new(), cases, WallHangings.new(), Cobwebs.new(), CeilingHangings.new(), MouseHouse.new(), YardMeadow.new(), SteppingStones.new(), YardWalls.new(), NightLife.new(), ShootingStars.new(), MillHouse.new(), FairyLights.new(), TableCards.new(), DartHits.new(), _trophies, _shopping, country])
 	_let_live(castle, null)
 	if _hideout:
 		country.show_castle(_hideout.get("castle", 0))

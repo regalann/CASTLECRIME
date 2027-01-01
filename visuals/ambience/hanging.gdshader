@@ -4,8 +4,8 @@ render_mode world_vertex_coords, shadows_disabled;
 
 #include "../materials/dyed.gdshaderinc"
 
-uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D finish : filter_linear_mipmap, repeat_enable; // yeşil: pürüz, mavi: metal
+uniform sampler2D atlas : source_color, filter_linear, repeat_enable;
+uniform sampler2D finish : filter_linear, repeat_enable; // yeşil: pürüz, mavi: metal
 // Kırmızısı ve moru şatonun renklerini giysin mi (zeplin, çamaşır)?
 uniform bool dyes = false;
 // Alev cilalı parçaların kendi ışığı (ampul); cilanın pürüzü başka hiçbirinde yoktur.

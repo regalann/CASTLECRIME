@@ -37,7 +37,7 @@ func _init(layout: LevelLayout) -> void:
 	for road in roads:
 		for i in road.size() - 1:
 			_tread(Vector2(road[i].x, road[i].z), Vector2(road[i + 1].x, road[i + 1].z), road[i].y / 2.0)
-		if road[0].y == YardMeadow.PATH:
+		if road[0].y > YardMeadow.PATH * 0.9:
 			var end := Vector2(road[-1].x, road[-1].z)
 			_tread(end, end, CROSSING)
 	texture = ImageTexture.create_from_image(Image.create_from_data(_size.x, _size.y, false, Image.FORMAT_R8, _pixels))

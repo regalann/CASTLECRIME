@@ -2,17 +2,21 @@
 extends EditorScenePostImport
 ## Model içeri alınırken far.mjs'in dosyaya eklediği uzaktan görünen sade hâlleri modele takar (.glb.import, import_script).
 ## Köşeler dosyadan okunur: içeri alan Godot onların sırasını değiştirir, basamaklar ise dosyadaki sırayı gösterir.
+## Ortak boyanın renk şeritlerinden boyanan modelin boyası da burada keskin okunur (`_sharpen`).
 
 const JSON_AT := 20            # bayt, glb başlığından sonrası
 const HEAD := 8                # bayt, her bölümün başlığı
 const TRIANGLES := Mesh.PRIMITIVE_TRIANGLES
 const LONGEST := 127.0         # yönlerin yazıldığı ölçü
+const SHEET := "treasure"
+const PICTURES := 0.374        # treasure.png'de tabloların, kürenin, saat yüzünün bittiği yer; altı renk şeritleridir
 
 var _doc: Dictionary
 var _blob: PackedByteArray
 
 func _post_import(scene: Node) -> Object:
 	_open(get_source_file())
+	_sharpen(scene)
 	var parts := scene.find_children("*", "MeshInstance3D", true, false)
 	for mesh: Dictionary in _doc.meshes:
 		var surfaces: Array = mesh.primitives
@@ -27,6 +31,22 @@ func _post_import(scene: Node) -> Object:
 		for part: MeshInstance3D in own:   # dört tekerlek aynı modeli paylaşır
 			part.mesh = new
 	return scene
+
+## Şeridin küçültülmüşünde komşu renkler birbirine karışır: uzaktaki ya da yandan görünen incecik altın griye, kırmızı pembeye
+## dönerdi. Şeridin içi dümdüz geçiştir, küçültülmüşü gerekmez. Resimli modelinki kalır: uzaktaki tablo karıncalanmasın.
+func _sharpen(scene: Node) -> void:
+	var paint: BaseMaterial3D
+	for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			var own := part.mesh.surface_get_material(i) as BaseMaterial3D
+			if own == null or own.resource_name != SHEET:
+				continue
+			paint = own
+			for at: Vector2 in part.mesh.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV]:
+				if at.y < PICTURES:
+					return
+	if paint:
+		paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 
 func _open(path: String) -> void:
 	var raw := FileAccess.get_file_as_bytes(path)

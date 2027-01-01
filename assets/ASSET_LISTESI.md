@@ -1,6 +1,6 @@
 # Asset listesi
 
-621 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+651 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -269,7 +269,7 @@
 | `hedge_abacus_b` | Lokomotifin vagonu (8.) | 1,99 x 1,35 x 0,62 | 5806 | 1 |  |
 | `hedge_bat` | Dikenli, içinden gözler bakan çit (4.) | 2,08 x 1,49 x 0,66 | 6502 | 1 |  |
 | `hedge_cat` | İçinde kedi uyuyan çit, çiçekten pati izi (1. şato) | 2,19 x 1,46 x 0,63 | 4056 | 1 |  |
-| `hedge_flasks` | Işıldayan mantarlı, köpüklü çit (9.) | 2,10 x 1,44 x 0,77 | 8294 | 1 |  |
+| `hedge_flasks` | Işıldayan mantarlı, köpüklü çit (9.) | 2,10 x 1,44 x 0,69 | 8294 | 1 |  |
 | `hedge_gears` | Tepesi dişli, çarklı çit (3.) | 2,17 x 1,37 x 0,65 | 5076 | 1 |  |
 | `hedge_goose` | Dibi söğüt örgülü, ayçiçekli çit (2.) | 2,13 x 1,28 x 0,69 | 5480 | 1 |  |
 | `hedge_lyre` | Yaldız kemerli gül çiti (5.) | 2,11 x 1,51 x 0,68 | 8522 | 1 |  |
@@ -341,15 +341,15 @@
 | `wall_window_open_scaffold` |  | 4,00 x 4,00 x 1,00 | 858 | 6 |  |
 | `well` | Kuyu | 2,36 x 2,79 x 1,80 | 11134 | 4 |  |
 | `well_abacus` | Çatısı masal kitabı, içi top havuzu olan kuyu (8.) | 2,31 x 2,82 x 1,71 | 9364 | 4 |  |
-| `well_bat` | Yarasalı, mumlu kuyu (4.) | 2,55 x 2,99 x 1,84 | 13830 | 4 |  |
-| `well_cat` | Çatısı uyuyan kedi başı olan kuyu (1. şato) | 2,31 x 3,13 x 1,89 | 15686 | 4 |  |
-| `well_flames` | Lavlı kuyu, çatısı ejderhanın kanatları (10.) | 2,91 x 3,72 x 1,92 | 11397 | 4 |  |
+| `well_bat` | Yarasalı, mumlu kuyu (4.) | 2,55 x 2,99 x 1,84 | 13874 | 4 |  |
+| `well_cat` | Çatısı uyuyan kedi başı olan kuyu (1. şato) | 2,31 x 3,13 x 1,89 | 15730 | 4 |  |
+| `well_flames` | Lavlı kuyu, çatısı ejderhanın kanatları (10.) | 2,85 x 3,72 x 1,92 | 11397 | 4 |  |
 | `well_flasks` | Kaynayan kazan, çatısı büyücü şapkası (9.) | 2,38 x 3,41 x 1,93 | 12228 | 4 |  |
-| `well_frost` | Buz kalıbından, çatısı karlı kuyu (7.) | 2,35 x 2,96 x 1,72 | 9628 | 4 |  |
-| `well_gears` | Bakır çatılı, dişlilerle dönen kuyu (3.) | 2,41 x 2,98 x 1,76 | 12060 | 4 |  |
-| `well_goose` | Hasır çatılı, rüzgâr güllü, ördekli kuyu (2.) | 2,34 x 3,44 x 1,93 | 15404 | 4 |  |
+| `well_frost` | Buz kalıbından, çatısı karlı kuyu (7.) | 2,35 x 2,96 x 1,72 | 9672 | 4 |  |
+| `well_gears` | Bakır çatılı, dişlilerle dönen kuyu (3.) | 2,41 x 2,98 x 1,76 | 12104 | 4 |  |
+| `well_goose` | Hasır çatılı, rüzgâr güllü, ördekli kuyu (2.) | 2,34 x 3,44 x 1,93 | 15448 | 4 |  |
 | `well_helm` | Fıçıdan gövdeli, yelken çatılı kuyu (6.) | 2,40 x 3,38 x 1,75 | 15026 | 4 |  |
-| `well_lyre` | Kadife perde çatılı mermer kuyu (5.) | 2,38 x 3,10 x 1,84 | 15732 | 4 |  |
+| `well_lyre` | Kadife perde çatılı mermer kuyu (5.) | 2,38 x 3,10 x 1,84 | 15852 | 4 |  |
 
 ## Kaçış arabası (`vehicles/`)
 
@@ -461,6 +461,16 @@
 | `floor_stone_ring` |  | 4,37 x 0,02 x 4,55 | 11860 |  |  |
 | `floor_straw_mat` |  | 4,77 x 0,01 x 3,17 | 18216 |  |  |
 | `floor_sweet_mat` |  | 3,63 x 0,01 x 3,63 | 10196 |  |  |
+| `gargoyle_abacus` |  | 0,86 x 1,59 x 0,83 | 3610 |  |  |
+| `gargoyle_bat` |  | 0,65 x 1,50 x 0,75 | 3166 |  |  |
+| `gargoyle_cat` |  | 0,86 x 1,25 x 0,85 | 3406 |  |  |
+| `gargoyle_flames` |  | 0,77 x 1,45 x 1,05 | 3852 |  |  |
+| `gargoyle_flasks` |  | 0,80 x 1,08 x 0,78 | 4596 |  |  |
+| `gargoyle_frost` |  | 0,69 x 1,37 x 0,72 | 3040 |  |  |
+| `gargoyle_gears` |  | 0,66 x 1,73 x 0,74 | 2646 |  |  |
+| `gargoyle_goose` |  | 1,27 x 1,12 x 1,08 | 3320 |  |  |
+| `gargoyle_helm` |  | 1,32 x 1,39 x 0,83 | 5302 |  |  |
+| `gargoyle_lyre` |  | 0,94 x 1,31 x 0,67 | 4474 |  |  |
 | `gear_large` | Büyük dişli | 2,24 x 2,24 x 0,26 | 1338 |  |  |
 | `gear_medium` | Orta dişli | 1,44 x 1,43 x 0,26 | 958 |  |  |
 | `gear_small` | Küçük dişli | 0,92 x 0,91 x 0,26 | 578 |  |  |
@@ -604,6 +614,26 @@
 | `ship_wheel` | Gemi dümeni | 1,24 x 1,24 x 0,21 | 4490 |  | `wheel` |
 | `snow_pile` | Kar yığını | 2,26 x 0,42 x 1,46 | 1998 | 1 |  |
 | `snowman` | Kardan adam | 1,48 x 1,89 x 0,95 | 5172 | 2 |  |
+| `step_abacus` |  | 0,57 x 0,04 x 0,36 | 238 |  |  |
+| `step_abacus_b` |  | 0,48 x 0,05 x 0,48 | 166 |  |  |
+| `step_abacus_c` |  | 0,46 x 0,04 x 0,46 | 238 |  |  |
+| `step_abacus_d` |  | 0,48 x 0,05 x 0,48 | 166 |  |  |
+| `step_bat` |  | 0,38 x 0,05 x 0,59 | 279 |  |  |
+| `step_bat_b` |  | 0,42 x 0,05 x 0,52 | 253 |  |  |
+| `step_cat` |  | 0,51 x 0,05 x 0,49 | 560 |  |  |
+| `step_cat_b` |  | 0,51 x 0,05 x 0,47 | 199 |  |  |
+| `step_flames` |  | 0,49 x 0,04 x 0,48 | 212 |  |  |
+| `step_flames_b` |  | 0,50 x 0,04 x 0,52 | 129 |  |  |
+| `step_flasks` |  | 0,54 x 0,05 x 0,46 | 82 |  |  |
+| `step_flasks_b` |  | 0,52 x 0,05 x 0,45 | 260 |  |  |
+| `step_gears` |  | 0,50 x 0,05 x 0,51 | 394 |  |  |
+| `step_gears_b` |  | 0,50 x 0,06 x 0,50 | 278 |  |  |
+| `step_goose` |  | 0,46 x 0,04 x 0,44 | 227 |  |  |
+| `step_goose_b` |  | 0,49 x 0,05 x 0,46 | 162 |  |  |
+| `step_helm` |  | 0,57 x 0,04 x 0,46 | 282 |  |  |
+| `step_helm_b` |  | 0,49 x 0,05 x 0,49 | 177 |  |  |
+| `step_lyre` |  | 0,47 x 0,05 x 0,47 | 150 |  |  |
+| `step_lyre_b` |  | 0,49 x 0,05 x 0,49 | 286 |  |  |
 | `timpani` | Timpani | 0,87 x 0,88 x 0,87 | 3986 | 1 |  |
 | `toy_ball` | Oyuncak top | 0,68 x 0,70 x 0,69 | 794 | 1 |  |
 | `toy_block_crown` | Oyuncak küp, taç | 0,63 x 0,60 x 0,63 | 1092 | 1 |  |
