@@ -156,7 +156,35 @@ Bed floor_bed(vec3 color, float patches, float reach, vec2 across, float edge_on
 #ifdef RAFTERS
 const float BEAM = 0.09;     // m, kirişin yarı eni; kirişler 1 m arayla z boyunca, tahtalar x boyunca uzanır
 const float GAP = 0.010;     // m, iki tahtanın arasındaki yarık
+const float DEEP = 0.18;     // m, kirişin yüksekliği
 const vec3 BOARD = vec3(0.266, 0.074, 0.042);   // tahtanın atlastaki rengi; yarığın içi de bununla başlar
+// Şatonun kirişlere boyanan deseni (`beam_strips.py`): kırmızısı ip, yeşili vurgu, mavisi zemin. Üst yarısı kirişin yanıdır.
+uniform sampler2D folk : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
+uniform vec3 accent : source_color = vec3(0.8, 0.3, 0.2);
+
+// `at.x` kiriş boyunca, `side` ortasından yana; `bare` damarı çizilmemiş tahtadır.
+vec3 folk_painted(vec3 color, vec3 bare, float along, float side, float seed) {
+	bool under = world_normal.y < -0.9;
+	if (!under && abs(world_normal.y) > 0.2) {
+		return color;   // pahlı köşe çıplak kalır
+	}
+	// Yandan bakana desen iki yüzde de soldan sağa akar.
+	vec2 uv = under ? vec2(along, 1.5 - side / DEEP) * 0.5 : vec2(-sign(side) * along, -spot.y / DEEP) * 0.5;
+	uv.y = clamp(uv.y, under ? 0.505 : 0.005, under ? 0.995 : 0.495);
+	vec2 step_x = vec2(dFdx(spot.z), dFdx(spot.x + spot.y) / DEEP) * 0.5;
+	vec2 step_y = vec2(dFdy(spot.z), dFdy(spot.x + spot.y) / DEEP) * 0.5;
+	vec3 ink = textureGrad(folk, uv, step_x, step_y).rgb;
+	if (max(ink.r, max(ink.g, ink.b)) < 0.01) {
+		return color;
+	}
+	// Eski boya: damar altından görünür, yer yer dökülmüştür.
+	float kept = 1.0 - 0.80 * smoothstep(0.60, 0.72, noise(vec3(along * 2.4 + seed * 50.0, side * 13.0 + spot.y * 13.0, 6.0)) * 0.7 + noise(vec3(along * 11.0, side * 40.0 + spot.y * 40.0, seed * 30.0)) * 0.3);
+	vec3 timbered = linear_color(color);
+	float tone = clamp(dot(timbered, vec3(0.3, 0.55, 0.15)) / max(dot(linear_color(bare), vec3(0.3, 0.55, 0.15)), 0.001), 0.55, 1.25);
+	timbered = mix(timbered, linear_color(paint) * 0.55 * tone, ink.b * kept * 0.88);
+	timbered = mix(timbered, linear_color(thread) * 0.62 * tone, ink.r * kept);
+	return native(mix(timbered, linear_color(accent) * 0.58 * tone, ink.g * kept));
+}
 
 // Uzakta bir noktadan ince kalan yarığın içi gölgededir; kimi noktaya düşer kimine düşmez, tavan nokta nokta karalanırdı. Orada
 // tahtalar kapanana dek genişler, yarığı `floor_bed` boyar.
@@ -186,6 +214,7 @@ Bed floor_bed(vec3 color, float patches, float reach, vec2 across, float edge_on
 		float seed = hash(vec3(origin.x + slot, 11.0, floor(origin.y / 8.0)));
 		float other = hash(vec3(floor(origin.y / 8.0), 29.0, origin.x + slot));
 		color *= mix(0.84, 1.14, seed);
+		vec3 bare = color;
 		vec2 at = vec2(fract((origin.y + spot.z) / 8.0) * 8.0 - 4.0, side + spot.y * sign(side));
 		color = timber(color, at, seed, other, blur);
 		// Keser izleri ve kuruyunca açılan yarık.
@@ -193,6 +222,9 @@ Bed floor_bed(vec3 color, float patches, float reach, vec2 across, float edge_on
 		float split = side + (noise(vec3(at.x * 1.6, seed * 9.0, 4.0)) - 0.5) * 0.10 - (seed - 0.5) * 0.06;
 		float open = 0.007 * smoothstep(0.50, 0.75, noise(vec3(at.x * 0.55, other * 40.0, 8.0)));
 		color *= 1.0 - 0.60 * on(open - abs(split), blur) * step(0.0005, open) * step(world_normal.y, -0.9);
+		if (!aged) {
+			color = folk_painted(color, bare, at.x, side, seed);
+		}
 		// Pahlı köşesi açılmıştır.
 		float bevelled = smoothstep(0.95, 0.80, -world_normal.y) * step(0.3, -world_normal.y);
 		color *= 1.0 + 0.16 * bevelled;

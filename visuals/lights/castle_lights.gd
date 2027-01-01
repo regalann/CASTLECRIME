@@ -39,6 +39,15 @@ var power := 1.0:
 				sparks.emitting = value >= 0.5
 		power = value
 		_flame.set_shader_parameter(&"power", value)
+		for candles in _candles:
+			if value <= 0.0 and candles.layers != 0:
+				_candles[candles] = candles.layers
+				candles.layers = 0
+			elif value > 0.0 and candles.layers == 0:
+				candles.layers = _candles[candles]
+		if _wax:
+			_wax.albedo_color = Color(value, value, value)
+			_wax.emission_energy_multiplier = value
 
 var _theme: CastleTheme
 var _lamps: Array[OmniLight3D] = []
@@ -51,6 +60,9 @@ var _energies: PackedFloat32Array = []
 var _phases: PackedFloat32Array = []
 ## Elektrik kesilince de yanan ışıkların sırası.
 var _hearths: Dictionary[int, bool] = {}
+## Avizelerin mum alevleri; sönünce geri alınacak görüntü katmanları. Boyaları ortaktır.
+var _candles: Dictionary[MeshInstance3D, int] = {}
+var _wax: BaseMaterial3D
 ## Kesintide duran kıvılcımlar.
 var _sparks: Array[GPUParticles3D] = []
 var _flame := ShaderMaterial.new()
@@ -138,6 +150,13 @@ func add_flames(spots: Array[Vector3], size: float) -> void:
 	node.material_override = _flame
 	node.top_level = true
 	add_child(node)
+
+## Avizenin modelindeki mum alevleri: ışıklarıyla birlikte sönerler.
+func add_candles(candles: MeshInstance3D) -> void:
+	if _wax == null:
+		_wax = candles.get_active_material(0).duplicate() as BaseMaterial3D
+	candles.material_override = _wax
+	_candles[candles] = candles.layers
 
 func _process(delta: float) -> void:
 	if _theme == null:
