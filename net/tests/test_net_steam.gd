@@ -91,6 +91,7 @@ func test_frozen_host_is_knocked_again() -> void:
 	Net._unanswered = NetConfig.STEAM_JOIN_RETRY + 1.0
 	await _tick()
 	equal("lobinin cevabı beklenirken yeniden denenmez", steam.entered, [12])
+	equal("motor kendiliğinden vazgeçmez", (multiplayer as SceneMultiplayer).auth_timeout, NetConfig.FROZEN_LIMIT)
 	steam.silent = false
 	await _answers()
 	var first := multiplayer.multiplayer_peer

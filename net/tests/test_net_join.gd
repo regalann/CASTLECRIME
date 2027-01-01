@@ -79,3 +79,10 @@ func test_host_freezes_again_after_answering() -> void:
 	(multiplayer as SceneMultiplayer).peer_authenticating.connect(func(_id: int) -> void: OS.delay_msec(9000), CONNECT_ONE_SHOT)
 	var knocking := NetConfig.FIRST_RUN_LIMIT - 4.0
 	check("yeni cevap alan bekler", await _join("Ada", port, 25.0, ["--knocking=%s" % knocking]) != 0)
+
+## Ekran kartı olmayan bilgisayar üssü çizerken 107 saniye dondu. Kapıyı açtıktan sonra donan host'un yaşadığı bilinir:
+## bir dakikayı dolduran arkadaşı da beklemeyi sürdürür.
+func test_friend_outwaits_the_first_minute() -> void:
+	Net.host("Host")
+	get_tree().process_frame.connect(OS.delay_msec.bind(10000), CONNECT_ONE_SHOT)
+	check("host uyanınca girdi", await _join("Ada", port, 25.0, ["--waited=%s" % (NetConfig.FIRST_RUN_LIMIT - 2.0)]) != 0)
