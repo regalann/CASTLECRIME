@@ -105,6 +105,35 @@ func test_wardrobe_top_needs_a_crew() -> void:
 	await frames(15)
 	check("tek kişi kalınca dönmedi: %s" % i.global_position, _flat(i.global_position, spot) < 1.5)
 
+## Merdivende elden çıkan eşya basamağa değil, yakın uçtaki düz zemine gelir: basamakta uzun olanı devrilir.
+func test_item_lost_from_the_stairs_lands_at_the_near_end() -> void:
+	await _open(CastleList.scene_for_day(6), 6)
+	var stairs := stage.level.layout.stairs[0]
+	for share: float in [0.25, 0.75]:
+		spot = stage.level.to_global(stairs.bottom.lerp(stairs.top, share))
+		spot = InteractRules.surface_below(stage.get_world_3d(), spot + Vector3.UP, 2.0, BodyTuning.LAYER_WORLD)
+		check("merdivende durmuyor", LeftBehind.is_on(stairs, stage.level.to_local(spot)))
+		me = stage.player(1, spot)
+		await frames(5)
+		var i := stage.low_item()
+		items.take(1, i)
+		equal("eline almadı", i.holder, 1)
+		items.put_down(1, i)
+		var end := stage.level.to_global(stairs.bottom if share < 0.5 else stairs.top)
+		me.free()
+		i.release(Vector3(-40.0, InteractTuning.FALL_LIMIT - 1.0, 0.0))
+		await frames(60)
+		check("yakın uca gelmedi: %s, uç %s" % [i.global_position, end], _flat(i.global_position, end) < 1.5 and absf(i.global_position.y - end.y) < 0.3)
+		check("basamakta kaldı", not LeftBehind.is_on(stairs, stage.level.to_local(i.global_position)))
+
+## Üst katın döşemesinin altı basılacak yer değildir: tavana yakın eşyayı üst kattaki döşemenin içinden alamaz.
+func test_no_reach_through_the_floor_above() -> void:
+	await _open(CastleList.scene_for_day(8), 8)
+	var under := Vector3(15.52, 2.85, 12.3)
+	check("üstte kat yok", stage.level.layout.occupant(1, floori(under.x / LevelLayout.CELL), floori(under.z / LevelLayout.CELL)) != null)
+	check("tek kişi döşemenin içinden aldı", not LeftBehind.can_reach(stage.level, under, 0.2, 1))
+	check("beş kişi alamadı", LeftBehind.can_reach(stage.level, under, 0.2, 5))
+
 ## Şatonun kendi koyduğu hiçbir eşya kaybolmuş sayılmaz: her şatoda, her kalabalıkta.
 func test_every_shelf_is_reachable() -> void:
 	for day in range(1, 11):
