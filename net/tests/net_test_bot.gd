@@ -90,6 +90,10 @@ func _ready() -> void:
 	if options.has("--version"):
 		ProjectSettings.set_setting("application/config/version", options["--version"])
 	Net.identity = options.get("--token", options.get("--name", ""))
+	if options.has("--waited"):
+		# Host kapıyı açtığında bu kadar saniyedir bekliyormuş gibi.
+		(multiplayer as SceneMultiplayer).peer_authenticating.connect(func(_id: int) -> void:
+			Net._waited = options["--waited"].to_float())
 	var error: Error
 	if "--steam" in OS.get_cmdline_user_args():
 		Net.steam.start(FakeSteam.new(options.get("--name", "")), FakeSteamPeer.new)

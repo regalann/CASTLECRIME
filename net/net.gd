@@ -52,7 +52,6 @@ var _since_note := 0.0
 func _ready() -> void:
 	_api = multiplayer as SceneMultiplayer
 	_api.auth_callback = _on_auth_data
-	_api.auth_timeout = NetConfig.FIRST_RUN_LIMIT
 	_api.peer_authenticating.connect(_on_peer_authenticating)
 	_api.peer_authentication_failed.connect(_on_peer_authentication_failed)
 	_api.peer_connected.connect(_on_peer_connected)
@@ -81,6 +80,7 @@ func host(player_name: String, via: NetTransport = transport) -> Error:
 	NetLog.write("Oda kuruldu. " + _about_me())
 	_link = via
 	_api.multiplayer_peer = peer
+	_api.auth_timeout = NetConfig.FIRST_RUN_LIMIT
 	_hosting = true
 	state = State.ONLINE
 	_add_player(HOST_ID, player_name)
@@ -98,6 +98,7 @@ func join(address: String, player_name: String, via: NetTransport = transport) -
 	_waited = 0.0
 	_answered = false
 	_patience = via.retry_after
+	_api.auth_timeout = NetConfig.FROZEN_LIMIT  # motorun kendi sınırı; ne zaman vazgeçileceğine _watch_join bakar
 	state = State.CONNECTING
 	_attempt += 1
 	_in_join = true
@@ -125,13 +126,20 @@ func _connect_to(address: String, attempt: int) -> void:
 func _watch_join(delta: float) -> void:
 	_waited += delta
 	_unanswered += delta
-	if _waited > (NetConfig.FIRST_RUN_LIMIT if _answered else _link.give_up_after):
+	var peer := _api.multiplayer_peer
+	var limit := _link.give_up_after
+	if _answered:
+		# Kapıyı açtıktan sonra donan host, oda içinde donan gibi beklenir.
+		var frozen := _link.is_frozen(peer, HOST_ID, NetConfig.SILENCE_LIMIT)
+		limit = NetConfig.FROZEN_LIMIT if frozen else NetConfig.FIRST_RUN_LIMIT
+	if _waited > limit:
 		_end(REASON_FAILED)
-	elif _patience > 0.0 and _unanswered > _patience and not _api.multiplayer_peer is OfflineMultiplayerPeer:
+	elif _patience > 0.0 and _unanswered > _patience and not peer is OfflineMultiplayerPeer \
+			and not _link.is_frozen(peer, HOST_ID, NetConfig.SIGN_LATE):
 		NetLog.write("Cevap gelmedi, yeniden bağlanılıyor")
 		if _answered:
 			_patience *= 2.0
-		_api.multiplayer_peer.close()
+		peer.close()
 		_connect_to(_address, _attempt)
 
 func leave(reason := REASON_LEFT) -> void:
