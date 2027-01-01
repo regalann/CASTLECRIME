@@ -183,7 +183,7 @@ func _ground() -> void:
 	on(place(&"furniture/table_small", &"archive", 3.8, 4.2), &"props/book_set")
 	wall_loot(&"painting_landscape", &"archive", Wall.W, 3.0, 2.25)
 	hide(&"chest", &"archive", Wall.S, 4.0)
-	torch(&"archive", Wall.E, 6.0)
+	torch(&"archive", Wall.E, 5.7)
 
 	hide(&"bed", &"guest", Wall.W, 4.0)
 	loot(&"hand_mirror", against(&"furniture/cabinet_small", &"guest", Wall.S, 5.6))
@@ -209,7 +209,7 @@ func _ground() -> void:
 	against(&"furniture/crates_stacked", &"pantry", Wall.E, 6.4)
 	shelf_loot(&"jewel_egg", &"pantry", Wall.S, 3.6, 2.65)
 	hide(&"chest", &"pantry", Wall.W, 3.4)
-	torch(&"pantry", Wall.S, 2.0)
+	torch(&"pantry", Wall.S, 2.3)
 
 func _machine() -> void:
 	# Üç kat boyunca yükselen dört direk makineyi taşır.
