@@ -1,6 +1,6 @@
 # Asset listesi
 
-731 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+748 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -222,6 +222,13 @@
 | `couch` | Kapitone kanepe (kumaşı şatonun renginde) | 2,40 x 0,98 x 1,28 | 4322 | 4 |  |
 | `crates_stacked` | Kasa yığını, üstünde şişeler | 1,67 x 1,71 x 1,80 | 6652 | 2 |  |
 | `fireplace` | Şömine | 2,35 x 4,00 x 0,79 | 8464 | 6 | `fire` |
+| `hearth_bat` | Yarasa şömine | 2,35 x 4,00 x 0,87 | 12828 |  |  |
+| `hearth_cat` | Kedi yüzlü şömine | 2,35 x 4,00 x 0,83 | 11364 |  |  |
+| `hearth_flames` | Ejderha ağzı şömine | 2,36 x 4,00 x 0,88 | 11654 |  |  |
+| `hearth_flasks` | Bakır borulu şömine | 2,38 x 3,99 x 0,78 | 13064 |  |  |
+| `hearth_frost` | Buz kulübesi şömine | 2,35 x 4,00 x 0,83 | 9108 |  |  |
+| `hearth_goose` | İki kazlı şömine | 2,35 x 3,99 x 0,86 | 15996 |  |  |
+| `hearth_helm` | Köpekbalığı şömine | 2,42 x 3,99 x 0,82 | 13244 |  |  |
 | `keg` | Musluklu fıçı ve damla kovası | 1,44 x 1,64 x 1,60 | 4034 | 2 |  |
 | `kitchen_counter` | Mutfak tezgâhı | 2,00 x 0,94 x 0,72 | 6022 | 1 |  |
 | `kitchen_counter_b` | Mutfak tezgâhının fare delikli eşi | 2,00 x 0,94 x 0,72 | 7758 | 1 |  |
@@ -256,6 +263,16 @@
 | `shelf_small` | Kısa duvar rafı | 0,80 x 0,32 x 0,40 | 544 | 1 |  |
 | `shelves` | İki katlı duvar rafı | 1,60 x 1,56 x 0,40 | 1232 | 2 |  |
 | `stool_rustic` | Kalas tabure | 0,60 x 0,40 x 0,60 | 760 | 1 |  |
+| `stove_abacus` | Düğme gözlü oyuncak ocak | 1,28 x 2,94 x 0,92 | 9014 |  |  |
+| `stove_bat` | Yarasa ocak | 1,28 x 2,94 x 0,95 | 9402 |  |  |
+| `stove_cat` | Gülen kedi ocak | 1,28 x 2,94 x 0,91 | 10316 |  |  |
+| `stove_flames` | Ejderha ocak | 1,28 x 2,94 x 0,94 | 13216 |  |  |
+| `stove_flasks` | Kurbağa ocak | 1,28 x 2,94 x 0,91 | 13490 |  |  |
+| `stove_frost` | Çinili soba, üstünde penguen | 1,28 x 2,94 x 0,93 | 9700 |  |  |
+| `stove_gears` | Gözleri basınç saati bakır ocak | 1,28 x 2,94 x 0,91 | 9846 |  |  |
+| `stove_goose` | Gagası kızaran kaz ocak | 1,28 x 2,94 x 0,91 | 12776 |  |  |
+| `stove_helm` | Ahtapotun sarıldığı lombozlu ocak | 1,32 x 2,94 x 0,92 | 16456 |  |  |
+| `stove_lyre` | Ateşi sahnede yanan ocak | 1,28 x 2,94 x 0,91 | 12320 |  |  |
 | `table_long` | Uzun kalas masa | 1,60 x 0,80 x 3,20 | 2156 | 5 |  |
 | `table_long_broken` | Ortasından çökmüş uzun masa | 1,81 x 1,03 x 3,24 | 1958 | 5 |  |
 | `table_long_tablecloth` | Keten örtülü uzun masa | 1,60 x 0,80 x 3,20 | 3128 | 5 |  |

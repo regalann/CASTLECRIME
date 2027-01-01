@@ -354,6 +354,7 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 		if candles:
 			lights.add_candles(candles as MeshInstance3D)
 	PieceLooks.shelve(castle, theme)
+	PieceLooks.warm(castle, theme)
 	CastlePaint.apply(castle, theme)
 	if castle is Level:
 		RoomWalls.apply(castle, (castle as Level).layout, theme)
