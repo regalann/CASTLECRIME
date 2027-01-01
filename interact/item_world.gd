@@ -17,6 +17,7 @@ var hub: Interaction
 var _items: Dictionary[int, GameItem] = {}
 var _active: Dictionary[int, int] = {}   # oyuncu -> eldeki sıra
 var _zones: Array[VanLoad] = []
+var _castle: Level
 
 func _ready() -> void:
 	process_priority = 100  # kamera ve gövdeler yerini aldıktan sonra
@@ -47,6 +48,7 @@ func build() -> void:
 	for group in SOURCES:
 		for marker: LevelMarker in get_tree().get_nodes_in_group(group):
 			_add(SOURCES[group] + marker.id, marker)
+	_castle = Obstacles.castle_of(_items.values()[0].marker) if _items else null
 	_add_owner_key()
 	if hub.is_host():
 		for i: GameItem in _items.values():
@@ -203,6 +205,9 @@ func drop_all(peer_id: int) -> void:
 func _let_go(i: GameItem, body: PlayerBody, at: Vector3, speed: Vector3, how := &"") -> void:
 	var place := Transform3D(Basis(Vector3.UP, body.rotation.y + PI if body else 0.0), at)
 	_change(i, GameItem.State.LOOSE, 0, -1, i.value, place, how)
+	i.still = 0.0
+	i.left_at = InteractRules.surface_below(get_world_3d(), body.global_position + Vector3.UP * 0.3, 12.0, BodyTuning.LAYER_WORLD) \
+			if body else Vector3.INF
 	i.release(at, speed)
 	if body and speed != Vector3.ZERO:
 		# Fırlatanın kendi gövdesine takılmasın.
@@ -315,7 +320,7 @@ func _on_struck(what: CollisionObject3D, speed: float, i: GameItem) -> void:
 	i.thrower = 0
 	i.forget_thrower.call_deferred()
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var strap := hub.stations.level(&"carry_strap")
 	var loads: Dictionary[int, int] = {}
 	for i: GameItem in _items.values():
@@ -336,8 +341,42 @@ func _physics_process(_delta: float) -> void:
 			i.forget_thrower()
 		if i.is_haul() and _zones.any(func(z: VanLoad) -> bool: return z.contains(i.global_position + Vector3.UP * 0.1)):
 			secure(i)
-		elif i.global_position.y < InteractTuning.FALL_LIMIT:
-			i.release(i.home.origin)
+		elif i.global_position.y < InteractTuning.FALL_LIMIT or _is_lost(i, delta):
+			_bring_back(i)
+
+## Ekipten kimsenin uzanamayacağı yerde duruyor mu: çatıda, yüksek çıkıntıda, dolabın arkasında. Arada bir bakılır.
+func _is_lost(i: GameItem, delta: float) -> bool:
+	i.still = i.still + delta if i.linear_velocity.length() < InteractTuning.STILL_SPEED else 0.0
+	if i.still < InteractTuning.LOST_TIME or _castle == null or not _castle.is_navigation_ready():
+		return false
+	i.still = InteractTuning.LOST_TIME - InteractTuning.LOST_RECHECK
+	return not LeftBehind.can_reach(_castle, i.grab_point(), i.half_width(), hub.bodies().size())
+
+## Kaybolan eşya, onu son tutanın durduğu yere gelir: oraya gidilebildiği bellidir. Yine kaybolursa ilk yerine döner.
+func _bring_back(i: GameItem) -> void:
+	var at := _room_beside(i, i.left_at) if i.left_at != Vector3.INF else Vector3.INF
+	if at == Vector3.INF:
+		at = i.home.origin
+	i.left_at = Vector3.INF
+	i.still = 0.0
+	i.global_basis = Basis.IDENTITY
+	i.angular_velocity = Vector3.ZERO
+	i.release(at)
+	EventBus.item_dropped.emit(i.item_id, at)
+
+## Noktada ya da hemen yanında eşyanın sığdığı boş zemin; yoksa INF. Atan hâlâ orada duruyor olabilir.
+func _room_beside(i: GameItem, at: Vector3) -> Vector3:
+	var knee := Vector3.UP * 0.3
+	for n in 9:
+		var to := at
+		if n > 0:
+			to += Vector3(0.7 + i.half_width(), 0.0, 0.0).rotated(Vector3.UP, TAU * n / 8.0)
+			if TransferRules.wall_between(get_world_3d().direct_space_state, at + knee, to + knee):
+				continue
+		var ground := InteractRules.surface_below(get_world_3d(), to + knee, 0.6, BodyTuning.LAYER_WORLD)
+		if ground != Vector3.INF and i.fits_at(ground + Vector3.UP * 0.02):
+			return ground + Vector3.UP * 0.02
+	return Vector3.INF
 
 # --- Her makinede ---
 

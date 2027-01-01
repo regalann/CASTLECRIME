@@ -36,6 +36,10 @@ var spent := false
 ## Host'ta: havadayken fırlatan ve fırlattığı yer. Durunca veya birine çarpınca unutulur (0).
 var thrower := 0
 var thrown_from := Vector3.ZERO
+## Host'ta: elinden çıkaranın bastığı yer. Kaybolan eşya bir kez oraya, sonra ilk yerine döner (INF).
+var left_at := Vector3.INF
+## Host'ta: kaç saniyedir kıpırdamıyor.
+var still := 0.0
 
 var _model: Node3D
 var _grip: HandGrip
@@ -152,6 +156,15 @@ func grip() -> HandGrip:
 
 func half_width() -> float:
 	return maxf(size.x, size.z) * 0.5
+
+## Tabanı buraya konunca bir şeyin içine girmiyor mu?
+func fits_at(at: Vector3) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _box.shape
+	query.collision_mask = BodyTuning.SOLID | BodyTuning.LAYER_PLAYER | BodyTuning.LAYER_ITEM
+	query.exclude = [get_rid()]
+	query.transform.origin = at + _box.position
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 ## Her makinede aynı sonucu verir. LOOSE durumunda gövdeyi host ayrıca release() ile bırakır;
 ## istemcide konum ItemSync'ten akar.

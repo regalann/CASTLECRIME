@@ -109,4 +109,8 @@ const SHELF_STEP := 0.32         # m, raftaki aletlerin arası
 const CUCKOO_WARNING := 1.5      # sn, kapak titrer; uzun biri yetişip tutabilir
 const CUCKOO_SONG := 3.0         # sn
 
-const FALL_LIMIT := -10.0        # m, buranın altına düşen eşya ilk yerine döner
+# Kaybolan eşya
+const FALL_LIMIT := -10.0        # m, buranın altına düşen eşya geri döner
+const LOST_TIME := 10.0          # sn, kimsenin uzanamadığı yerde bu kadar duran eşya da
+const LOST_RECHECK := 60.0       # sn, uzanılabilene bu kadar sonra yeniden bakılır: ekip küçülmüş olabilir
+const STILL_SPEED := 0.05        # m/sn, bundan yavaşı duruyor sayılır
