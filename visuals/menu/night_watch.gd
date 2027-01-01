@@ -133,8 +133,7 @@ func _plant_woods(theme: CastleTheme) -> void:
 	for i in WOODS:
 		var at := WOODS_IN.position + WOODS_IN.size * Vector2(random.randf(), random.randf())
 		spots.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(1.1, 1.9)), Vector3(at.x, 0.0, at.y)))
-	var tree := DistantCastle.mesh_in(CastleSurroundings.TREE.instantiate())
-	add_child(LowPoly.many(tree, spots, CastlePaint.material(theme, (tree.surface_get_material(0) as BaseMaterial3D).albedo_texture)))
+	add_child(LowPoly.many(CastleSurroundings.tree(theme), spots, null))
 
 func _step(delta: float) -> void:
 	var turn := int(_clock / TURN)

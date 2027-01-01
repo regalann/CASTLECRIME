@@ -33,6 +33,10 @@ static func material(theme: CastleTheme, atlas: Texture2D) -> ShaderMaterial:
 	m.set_shader_parameter(&"grass", theme.grass)
 	return m
 
+## Ağaçların yaprak rengi.
+static func leaf(theme: CastleTheme) -> Color:
+	return theme.canopy if theme.canopy.a > 0.0 else theme.grass
+
 ## Ay ışığı tavan tahtalarının arasından sızmasın diye tavanların üstüne konan, yalnızca gölgesi olan örtü.
 ## Tavanı olmayan şatoda null döner.
 static func roof(castle: Node) -> MultiMeshInstance3D:
@@ -95,7 +99,7 @@ static func upholster(castle: Node, theme: CastleTheme) -> void:
 ## Boyanan yüzey sayısını döndürür.
 static func apply(castle: Node, theme: CastleTheme) -> int:
 	var paints: Dictionary[Texture2D, ShaderMaterial] = {}
-	var leaves: ShaderMaterial
+	var leaves: Dictionary[Color, ShaderMaterial] = {}
 	var count := 0
 	for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
 		if mesh.mesh == null or not mesh.mesh.resource_path.begins_with(FOLDER):
@@ -111,10 +115,12 @@ static func apply(castle: Node, theme: CastleTheme) -> int:
 			if not paints.has(own.albedo_texture):
 				paints[own.albedo_texture] = material(theme, own.albedo_texture)
 			if LEAFY.any(mesh.mesh.resource_path.get_file().begins_with):
-				if leaves == null:
-					leaves = paints[own.albedo_texture].duplicate()
-					leaves.shader = preload("castle_leaves.gdshader")
-				mesh.set_surface_override_material(surface, leaves)
+				var green := leaf(theme) if mesh.mesh.resource_path.get_file().begins_with("tree") else theme.grass
+				if not leaves.has(green):
+					leaves[green] = paints[own.albedo_texture].duplicate()
+					leaves[green].shader = preload("castle_leaves.gdshader")
+					leaves[green].set_shader_parameter(&"grass", green)
+				mesh.set_surface_override_material(surface, leaves[green])
 			else:
 				mesh.set_surface_override_material(surface, paints[own.albedo_texture])
 			count += 1

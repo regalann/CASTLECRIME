@@ -4,7 +4,7 @@ extends TestCase
 const C := RoomWalls.Coat
 
 func _castle(day: int) -> Level:
-	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+	var castle: Level = (load(CastleList.HIDEOUT if day == Castles.HIDEOUT else CastleList.scene_for_day(day)) as PackedScene).instantiate()
 	castle.day = day
 	add_child(castle)
 	return castle

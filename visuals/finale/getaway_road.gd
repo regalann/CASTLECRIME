@@ -41,6 +41,7 @@ var _parts: Array[Node3D] = []
 var _ground: MeshInstance3D
 var _way: ArrayMesh
 var _weather: CastleWeather
+var _tree: Mesh
 var _random := RandomNumberGenerator.new()
 
 func setup(theme: CastleTheme) -> void:
@@ -102,13 +103,15 @@ func _stones() -> Array[Transform3D]:
 
 ## Yolun iki yanı.
 func _line_with(part: Node3D) -> void:
-	var tree := DistantCastle.mesh_in(CastleSurroundings.TREE.instantiate())
-	var leaves := CastlePaint.material(_theme, (tree.surface_get_material(0) as BaseMaterial3D).albedo_texture)
+	var bush := DistantCastle.mesh_in(CastleSurroundings.TREE.instantiate())
+	var leaves := CastlePaint.material(_theme, (bush.surface_get_material(0) as BaseMaterial3D).albedo_texture)
 	var meadow := YardMeadow.paint(_theme)
 	meadow.set_shader_parameter(&"feet", YardMeadow.feet(get_tree()))
 	var snowy := _theme.weather == CastleTheme.Weather.SNOW
-	part.add_child(LowPoly.many(tree, _trees(), leaves, [], true))
-	part.add_child(LowPoly.many(tree, _bushes(), leaves))
+	if _tree == null:
+		_tree = CastleSurroundings.tree(_theme)
+	part.add_child(LowPoly.many(_tree, _trees(), null, [], true))
+	part.add_child(LowPoly.many(bush, _bushes(), leaves))
 	part.add_child(LowPoly.many(MeadowMesh.heap() if snowy else MeadowMesh.tuft(), _tufts(TUFTS / (6 if snowy else 1)), meadow, [YardMeadow.SNOW]))
 	part.add_child(LowPoly.many(MeadowMesh.bloom(_theme.bloom), _tufts(BLOOMS), meadow, _theme.petals))
 	var dirt := YardMeadow.soil(_theme)

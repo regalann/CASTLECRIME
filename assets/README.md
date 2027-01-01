@@ -38,7 +38,7 @@ Test: `tests/run.sh test_assets` (dosyalar), `tests/run.sh test_passages` (kim n
 | `wall_gap` | 0,50 x 3,00 m | Yalnızca çok kısalar (1,00 m geçer, 1,85 m geçemez) |
 
 - `ceiling_wood_large` tahtalarının alt yüzü y = 0'dır, kirişler 18 cm daha sarkar. Üst yüzü y = 0,04'te kalır, üst katın zemininin altına gizlenir.
-- Avlu: `floor_grass_large` (üst yüzü y = 0,02), `hedge` (2 m'de bir yan yana), `well`, `tree` (gövde çarpışır, yapraklar çarpışmaz).
+- Avlu: `floor_grass_large` (üst yüzü y = 0,02), `hedge` (2 m'de bir yan yana), `well`, `tree` (gövde çarpışır, yapraklar çarpışmaz). Plana hep `tree` konur; `tree_*` eşlerini görseller şatosuna göre diker.
 - `bookcase_tall` rafları 0,10 / 0,60 / 1,10 / 1,60 / 2,10 / 2,60 m'dedir. 1,10 ve 2,60 rafları ganimet için boştur; 2,60'a ancak 2,25 m ve üstü yetişir.
 
 ## On şatonun engelleri

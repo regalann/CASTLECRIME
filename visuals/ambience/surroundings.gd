@@ -3,6 +3,7 @@ extends Node3D
 ## Şatonun dışı: duvarların üstünden ve pencerelerden görünen orman ya da deniz. Çarpışması yoktur.
 
 const REACH := 70.0        # m, zeminin şatodan taştığı uzaklık
+const FOLDER := "res://assets/structure/"
 const TREE := preload("res://assets/structure/tree_far.glb")
 const TREES := 130
 ## Orman bu kadar dilime bölünür: arkada kalan dilim çizilmez, uzaktaki sade hâliyle çizilir.
@@ -67,10 +68,19 @@ static func soil(theme: CastleTheme) -> ShaderMaterial:
 	earth.set_shader_parameter(&"snowy", theme.cold)
 	return earth
 
+## Temanın orman ağacı: yaprağı ve gövdesi şatonun renginde, boyalı parçası (kar, şeker, mantar) kendi malzemesinde.
+static func tree(theme: CastleTheme) -> Mesh:
+	var mesh: Mesh = DistantCastle.mesh_in((load(FOLDER + theme.forest + ".glb") as PackedScene).instantiate() as Node3D).duplicate()
+	for surface in mesh.get_surface_count():
+		var own := mesh.surface_get_material(surface) as BaseMaterial3D
+		if own and own.resource_name not in CastlePaint.KEEP:
+			var paint := CastlePaint.material(theme, own.albedo_texture)
+			paint.set_shader_parameter(&"grass", CastlePaint.leaf(theme))
+			mesh.surface_set_material(surface, paint)
+	return mesh
+
 ## Ağaçlar her makinede aynı yerdedir, tohumu temanın adıdır.
 func _plant(theme: CastleTheme, bounds: AABB) -> void:
-	var source := TREE.instantiate()
-	var model := source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var wedges: Array[Array] = []
 	for i in WEDGES:
 		wedges.append([])
@@ -85,10 +95,8 @@ func _plant(theme: CastleTheme, bounds: AABB) -> void:
 		var at := way * (edge + rng.randf_range(NEAR, FAR) / maxf(absf(way.x), absf(way.y)))
 		var turn := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.0, 2.1))
 		wedges[int(angle / TAU * WEDGES) % WEDGES].append(Transform3D(turn, Vector3(center.x + at.x, GROUND_Y, center.z + at.y)))
-	var own := model.mesh.surface_get_material(0) as BaseMaterial3D
-	var leaves: Material = CastlePaint.material(theme, own.albedo_texture) if own and own.albedo_texture else null
+	var mesh := tree(theme)
 	for wedge in wedges:
 		var places: Array[Transform3D] = []
 		places.assign(wedge)
-		add_child(LowPoly.many(model.mesh, places, leaves, [], true))
-	source.free()
+		add_child(LowPoly.many(mesh, places, null, [], true))

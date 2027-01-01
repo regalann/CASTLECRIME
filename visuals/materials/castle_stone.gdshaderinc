@@ -180,6 +180,18 @@ void fragment() {
 #endif
 
 	ROUGHNESS = mix(mix(0.92, 0.62, is_wood), 1.0, is_grass);
+#ifdef LEAVES
+	// Gövdenin kabuğu: boyuna uzanan levhalar, aralarında koyu yarıklar.
+	float far = length(VERTEX);
+	float rind = (1.0 - is_grass) * smoothstep(9.0, 4.0, far);
+	if (rind > 0.0) {
+		float plate = noise(world_position * vec3(15.0, 2.6, 15.0)) * 0.72 + noise(world_position * vec3(34.0, 7.0, 34.0) + 5.0) * 0.28;
+		float deep = smoothstep(0.17, 0.0, abs(plate - 0.5));
+		color *= 1.0 + rind * (0.16 * (plate - 0.5) + 0.10 - 0.52 * deep);
+		NORMAL = normalize(NORMAL - rind * 0.030 * (dFdx(deep) * cross(dFdy(VERTEX), NORMAL) + dFdy(deep) * cross(NORMAL, dFdx(VERTEX))) / max(abs(dot(cross(dFdx(VERTEX), dFdy(VERTEX)), NORMAL)), 1e-7));
+		ROUGHNESS = mix(ROUGHNESS, 1.0, rind);
+	}
+#endif
 #ifdef BEDS
 	float dot_size = -2.0 * VERTEX.z / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	vec3 sight = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;

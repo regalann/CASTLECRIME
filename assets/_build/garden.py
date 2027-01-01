@@ -19,8 +19,16 @@ def _frond(at, way, tip, size, lift=0.0):
     return verts, faces, [(way * 0.8 + (v - at).normalized() * 0.2).normalized() for v in verts]
 
 
-def _bush(p, dice, blobs, size, spread):
-    """Üst üste binen yaprak öbekleri. `blobs`: (orta, yarıçaplar); `spread` iki yaprağın arasıdır (m)."""
+def _sheet(p, shape, color, lift):
+    """Tek yüzlü yaprak: yönü kendindendir, yoksa içi çukur olanın hangi yüzü görünür belli olmaz."""
+    first = len(p.faces)
+    p.add(shape, color, "matte", lift=lift)
+    p.sided |= set(range(first, len(p.faces)))
+
+
+def _bush(p, dice, blobs, size, spread, thin=False):
+    """Üst üste binen yaprak öbekleri. `blobs`: (orta, yarıçaplar); `spread` iki yaprağın arasıdır (m).
+    `thin`: yukarı bakan yaprağın altı çizilmez; oraya yalnızca öbeğin içinden bakılır."""
     every = [(Vector(at), Vector(r)) for at, r in blobs]
     inside = lambda q, but: any(((q.x - c.x) / r.x) ** 2 + ((q.y - c.y) / r.y) ** 2 + ((q.z - c.z) / r.z) ** 2 < 0.94 for k, (c, r) in enumerate(every) if k != but)
     for k, (c, r) in enumerate(every):
@@ -37,10 +45,14 @@ def _bush(p, dice, blobs, size, spread):
             way = Vector((unit.x / r.x, unit.y / r.y, unit.z / r.z)).normalized()
             fall = Vector((dice.uniform(-0.45, 0.45), dice.uniform(-0.45, 0.45), -0.75)) + unit * 0.55 if z < 0.93 else Vector((cos(a), sin(a), 0))
             tip = (fall - way * fall.dot(way)).normalized()
-            p.add(_frond(spot, way, tip, size * dice.uniform(0.80, 1.20), dice.uniform(0.10, 0.30)), "kk_grass", "matte", lift=dice.uniform(-0.13, 0.09) + 0.09 * way.z)
+            leaf, shade = _frond(spot, way, tip, size * dice.uniform(0.80, 1.20), dice.uniform(0.10, 0.30)), dice.uniform(-0.13, 0.09) + 0.09 * way.z
+            if thin and way.z > 0.15:
+                _sheet(p, (leaf[0], [f[::-1] for f in leaf[1][:-1]], leaf[2]), "kk_grass", shade)
+            else:
+                p.add(leaf, "kk_grass", "matte", lift=shade)
 
 
-def _trunk(p, path, radii, sides=16):
+def _trunk(p, path, radii, sides=16, color="kk_earth"):
     """Köklü, damarlı gövde."""
     path = curve(path, 3)
     n = len(path)
@@ -59,7 +71,7 @@ def _trunk(p, path, radii, sides=16):
     for k in range(n - 1):
         faces += [[k * sides + j, k * sides + (j + 1) % sides, (k + 1) * sides + (j + 1) % sides, (k + 1) * sides + j] for j in range(sides)]
     faces += [list(range(sides))[::-1], list(range((n - 1) * sides, n * sides))]
-    p.add((verts, faces), "kk_earth", "matte", lift=0.10)
+    p.add((verts, faces), color, "matte", lift=0.10)
 
 
 CROWN = (((0.02, 0.05, 3.36), (1.02, 0.94, 0.90)), ((0.86, 0.22, 2.84), (0.66, 0.62, 0.54)), ((-0.84, -0.26, 2.92), (0.68, 0.64, 0.58)), ((0.12, -0.72, 2.86), (0.64, 0.58, 0.52)), ((-0.12, 0.74, 2.96), (0.68, 0.58, 0.56)), ((0.48, -0.40, 3.62), (0.58, 0.54, 0.50)))

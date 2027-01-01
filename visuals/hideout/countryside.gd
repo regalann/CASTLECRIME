@@ -143,8 +143,7 @@ func _plant(house: Rect2, gate: Vector2, random: RandomNumberGenerator) -> void:
 		if ahead.y > 0.0 and absf(angle_difference(ahead.angle(), view)) < 0.24:
 			continue
 		spots.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(1.0, 1.9)), Vector3(at.x, GROUND + _climb(at), at.y)))
-	var tree := DistantCastle.mesh_in(CastleSurroundings.TREE.instantiate())
-	add_child(LowPoly.many(tree, spots, CastlePaint.material(_theme, (tree.surface_get_material(0) as BaseMaterial3D).albedo_texture)))
+	add_child(LowPoly.many(CastleSurroundings.tree(_theme), spots, null))
 
 func _paint() -> ShaderMaterial:
 	var paint := YardMeadow.paint(_theme)
