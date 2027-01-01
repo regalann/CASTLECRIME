@@ -121,11 +121,10 @@ def gargoyle_gears():
         face = (HALF + 0.30, 0, s * 0.16)
         p.add(placed(turned([(0.0, 0.0), (0.090, 0.0), (0.094, 0.016), (0.084, 0.030), (0.078, 0.020), (0.0, 0.020)], 18), c, face), "gold", "gilt", lift=0.08)
         p.add(placed(turned([(0.077, 0.0215), (0.0, 0.0215)], 18), c, face), "yellow", "flame", tones=lambda v, t, way: 0.60)
-        for k in range(12):
-            a = tau * k / 12
-            p.add(placed(box((0.007, 0.016, 0.004), (0, 0.062, 0.0245), 0, (0, 0, 0)), c, face) if k == 0 else placed(placed(box((0.007, 0.016, 0.004), (0, 0.062, 0.0245), 0), rot=(0, 0, a)), c, face), "black", "matte", tones=lambda v, t, way: 0.2)
+        for k in range(4):   # uzaktan karıncalanmasın diye yalnız dört çizgi
+            p.add(placed(placed(box((0.013, 0.018, 0.004), (0, 0.060, 0.0245), 0), rot=(0, 0, tau * k / 4)), c, face), "black", "matte", tones=lambda v, t, way: 0.2)
         for a, long in ((0.9 * s, 0.050), (-0.5, 0.034)):
-            p.add(placed(placed(box((0.011, long, 0.005), (0, long / 2, 0.0265), 0), rot=(0, 0, a)), c, face), "black", "matte", tones=lambda v, t, way: 0.2)
+            p.add(placed(placed(box((0.014, long, 0.005), (0, long / 2, 0.0265), 0), rot=(0, 0, a)), c, face), "black", "matte", tones=lambda v, t, way: 0.2)
         p.add(placed(orb(0.013, (0, 0, 0.028), 8, 5), c, face), "gold", "gilt", lift=0.1)
         p.add(wire([(s * 0.060, -0.300, 0.478), (s * 0.130, -0.290, 0.530), (s * 0.176, -0.262, 0.600)], [0.034, 0.030, 0.005], 7, 2, squash=0.55), "gold_dark", "gilt", lift=0.04)
         for k in range(4):   # kanadın sac tüyleri

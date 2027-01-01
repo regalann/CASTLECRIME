@@ -420,7 +420,7 @@
 "decor/gargoyle_flames": {"size": [0.767, 1.453, 1.049], "bottom": -0.493, "triangles": 3852, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "decor/gargoyle_flasks": {"size": [0.801, 1.081, 0.783], "bottom": -0.493, "triangles": 4596, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "decor/gargoyle_frost": {"size": [0.693, 1.371, 0.721], "bottom": -0.493, "triangles": 3040, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
-"decor/gargoyle_gears": {"size": [0.658, 1.732, 0.742], "bottom": -0.859, "triangles": 2838, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
+"decor/gargoyle_gears": {"size": [0.658, 1.732, 0.742], "bottom": -0.859, "triangles": 2646, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "decor/gargoyle_goose": {"size": [1.266, 1.123, 1.085], "bottom": -0.493, "triangles": 3320, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "decor/gargoyle_helm": {"size": [1.317, 1.389, 0.829], "bottom": -0.537, "triangles": 5302, "moving": [], "shapes": 0, "source": "CASTLECRIME"},
 "decor/gargoyle_lyre": {"size": [0.941, 1.311, 0.666], "bottom": -0.493, "triangles": 4474, "moving": [], "shapes": 0, "source": "CASTLECRIME"},

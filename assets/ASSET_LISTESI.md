@@ -467,7 +467,7 @@
 | `gargoyle_flames` |  | 0,77 x 1,45 x 1,05 | 3852 |  |  |
 | `gargoyle_flasks` |  | 0,80 x 1,08 x 0,78 | 4596 |  |  |
 | `gargoyle_frost` |  | 0,69 x 1,37 x 0,72 | 3040 |  |  |
-| `gargoyle_gears` |  | 0,66 x 1,73 x 0,74 | 2838 |  |  |
+| `gargoyle_gears` |  | 0,66 x 1,73 x 0,74 | 2646 |  |  |
 | `gargoyle_goose` |  | 1,27 x 1,12 x 1,08 | 3320 |  |  |
 | `gargoyle_helm` |  | 1,32 x 1,39 x 0,83 | 5302 |  |  |
 | `gargoyle_lyre` |  | 0,94 x 1,31 x 0,67 | 4474 |  |  |
