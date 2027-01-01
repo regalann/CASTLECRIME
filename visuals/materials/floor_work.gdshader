@@ -34,7 +34,7 @@ void fragment() {
 			rough += 0.18 * (scratch - 0.5);
 		}
 	}
-	ALBEDO = color;
-	ROUGHNESS = rough;
+	ALBEDO = whole(color, vec3(0.1));
+	ROUGHNESS = rough < 2.0 ? rough : 1.0;
 	METALLIC = shine.b;
 }

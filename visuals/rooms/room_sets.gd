@@ -10,7 +10,7 @@ enum Heap { NONE, COAL, GRAIN, STRAW, SHAVINGS, SAND, SNOW, VEGETABLES, FLOUR, F
 ## Odanın ortasında tavana asılı tek büyük parça.
 enum Big { NONE, WHALE, AIRSHIP, PLANETS, DRAGON }
 ## Halı serilmeyen odanın ortasındaki.
-enum Ground { NONE, MAT, DRILL, STONES, GEAR, CANVAS, SLATS, SWEET }
+enum Ground { NONE, MAT, DRILL, STONES, GEAR, CANVAS, SLATS, SWEET, GAME, DIAL, STAR, CIRCLE }
 
 const L := CastleTheme.Litter
 const H := CastleTheme.Hanging
@@ -42,7 +42,8 @@ const BY_NAME: Dictionary[String, Dictionary] = {
 	"coal": SMITHY,
 	"forge": SMITHY,
 	"foundry": SMITHY,
-	"parts": WORKS, "machine": WORKS, "belfry": WORKS,
+	"parts": WORKS, "belfry": WORKS, "machine": { &"ground": G.DIAL },
+	"sculptures": { &"ground": G.STAR }, "laboratory": { &"ground": G.CIRCLE }, "parade": { &"ground": G.GAME },
 	"workshop": { &"heap": Heap.SHAVINGS, &"litter": L.SHAVING, &"ground": G.CANVAS },
 	"scenery": { &"heap": Heap.SHAVINGS, &"litter": L.SHAVING, &"ground": G.CANVAS }, "back": { &"ground": G.CANVAS },
 	"hourglass": { &"heap": Heap.SAND, &"ground": G.GEAR },

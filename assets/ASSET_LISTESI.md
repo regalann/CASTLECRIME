@@ -1,6 +1,6 @@
 # Asset listesi
 
-502 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+513 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -370,13 +370,17 @@
 | `fence` | Çiftlik çiti, 2 m | 2,00 x 1,06 x 0,17 | 2320 | 1 |  |
 | `fence_b` | Çitin kırığı iple sarılı eşi | 2,00 x 1,06 x 0,17 | 3434 | 1 |  |
 | `fence_c` | Çitin salyangozlu eşi | 2,00 x 1,12 x 0,17 | 2896 | 1 |  |
+| `floor_alchemy_circle` |  | 4,81 x 0,02 x 4,81 | 11382 |  |  |
+| `floor_clock_dial` |  | 8,00 x 0,01 x 8,00 | 17906 |  |  |
 | `floor_drill_mat` |  | 4,27 x 0,01 x 4,27 | 13776 |  |  |
 | `floor_drop_cloth` |  | 4,16 x 0,01 x 2,75 | 18254 |  |  |
 | `floor_gear_plate` |  | 3,62 x 0,01 x 3,61 | 10868 |  |  |
 | `floor_ice_large` | Buz zemin | 4,00 x 0,18 x 4,00 | 504 | 1 |  |
+| `floor_plinth_star` |  | 4,21 x 0,01 x 4,21 | 8000 |  |  |
 | `floor_slats` |  | 3,59 x 0,01 x 2,25 | 6224 |  |  |
+| `floor_snakes_ladders` |  | 5,80 x 0,02 x 5,80 | 17392 |  |  |
 | `floor_stone_ring` |  | 4,37 x 0,02 x 4,55 | 11860 |  |  |
-| `floor_straw_mat` |  | 4,77 x 0,01 x 3,17 | 25416 |  |  |
+| `floor_straw_mat` |  | 4,77 x 0,01 x 3,17 | 18216 |  |  |
 | `floor_sweet_mat` |  | 3,63 x 0,01 x 3,63 | 10196 |  |  |
 | `gear_large` | Büyük dişli | 2,24 x 2,24 x 0,26 | 1338 |  |  |
 | `gear_medium` | Orta dişli | 1,44 x 1,43 x 0,26 | 958 |  |  |
@@ -480,6 +484,13 @@
 | `peg_whisks` |  | 1,29 x 0,61 x 0,30 | 3976 |  |  |
 | `peg_wigs` |  | 1,32 x 0,91 x 0,34 | 5200 |  |  |
 | `pendulum_great` | Büyük sarkaç | 1,03 x 3,47 x 0,40 | 2576 |  |  |
+| `pillar_candy` |  | 1,22 x 2,77 x 1,27 | 12262 |  |  |
+| `pillar_dragon` |  | 1,51 x 2,37 x 1,79 | 8456 |  |  |
+| `pillar_net` |  | 1,30 x 2,32 x 1,34 | 14906 |  |  |
+| `pillar_pipes` |  | 1,38 x 3,16 x 1,41 | 8562 |  |  |
+| `pillar_scarf` |  | 1,46 x 3,28 x 1,46 | 8340 |  |  |
+| `pillar_scratcher` |  | 1,23 x 1,99 x 1,36 | 19240 |  |  |
+| `pillar_swag` |  | 1,29 x 0,48 x 1,29 | 6208 |  |  |
 | `rocking_horse` | Sallanan at | 0,51 x 1,50 x 1,60 | 6486 | 2 |  |
 | `rowboat` | Kayık | 1,30 x 0,78 x 3,02 | 3332 | 1 |  |
 | `scarecrow` | Şato sahibine benzeyen korkuluk | 1,57 x 2,10 x 0,60 | 8704 | 1 |  |

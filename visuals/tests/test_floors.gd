@@ -76,3 +76,47 @@ func test_shader_knows_the_same_beds_and_coats() -> void:
 		check("gölgelendiricide yok: " + line, line in code)
 	for coat: String in ["BARE", "PANEL", "PAPER", "TILES", "DAMP", "RICH"]:
 		check("kaplamanın sırası başka: " + coat, "const int %s = %d;" % [coat, RoomWalls.Coat[coat]] in code)
+	for i in RoomFloors.STONES.size():
+		var stone := RoomFloors.STONES[i]
+		var line := "vec3(%s, %s, %s)" % [String.num(stone.x, 2), String.num(stone.y, 2), String.num(stone.z, 2)]
+		check("taşın yeri gölgelendiricide başka: " + line, line in code.get_slice("ROCKS[%d] = {" % RoomFloors.STONES.size(), 1).get_slice("};", 0))
+
+## Tek bir bozuk nokta (sonsuz ya da sayı olmayan renk) parıltıyla büyüyüp havada beyaz bir top oluyordu.
+func test_floors_walls_and_wood_never_shine_a_broken_dot() -> void:
+	for shader: String in ["castle_stone.gdshaderinc", "floor_work.gdshader"]:
+		check("%s bozuk noktayı ayıklamıyor" % shader, "ALBEDO = whole(" in FileAccess.get_file_as_string("res://visuals/materials/" + shader))
+	check("damarlı ahşap bozuk noktayı ayıklamıyor", "whole(" in FileAccess.get_file_as_string("res://visuals/materials/joinery.gdshaderinc"))
+
+## Toprak modeli tahtadan alçaktır; yükselince eşyanın bastığı yere gelir, üstüne çıkmaz.
+func test_earth_rises_to_where_things_stand() -> void:
+	var code := FileAccess.get_file_as_string("res://visuals/materials/room_floor.gdshaderinc")
+	var ground := code.get_slice("float risen(float y)", 1).get_slice("mix(", 1).get_slice(",", 0).to_float()
+	check("toprak döşemenin üstünde: %.3f" % ground, ground < LevelLayout.FLOOR_TOP)
+	check("toprak eşyadan alçakta: %.3f" % ground, ground > LevelLayout.FLOOR_TOP - 0.006)
+
+## Eşyanın, merdivenin ve serilenlerin içinden taş çıkmaz; boşta duran taşlar yerinde kalır.
+func test_stones_do_not_poke_through_things() -> void:
+	for day in range(1, Castles.count() + 1):
+		var castle := _castle(day)
+		var layout := castle.layout
+		var laid := FloorWorks.boxes(FloorWorks.places(layout, RoomHeaps.places(layout, CastleThemes.for_day(day))))
+		RoomFloors.clear_ground(castle, layout, laid)
+		var full := laid.duplicate()
+		for p in layout.pieces:
+			full.append(p.box())
+		var seen := 0
+		for tile: Node3D in castle.get_node(^"Floors").get_children():
+			if PieceLooks.name_of(tile) != LevelLayout.DIRT:
+				continue
+			var mesh: MeshInstance3D = tile.find_children("*", "MeshInstance3D", true, false)[0]
+			var sunk: int = mesh.get_instance_shader_parameter(&"sunk")
+			for i in RoomFloors.STONES.size():
+				if sunk >> i & 1:
+					continue
+				seen += 1
+				var stone := tile.position + Vector3(RoomFloors.STONES[i].x, 0.08, RoomFloors.STONES[i].y)
+				for box in full:
+					if box.has_point(stone):
+						check("%d. şatoda %s taşı %s kutusunun içinden çıkıyor" % [day, stone, box], false)
+		check("%d. şatonun toprağında taş kalmamış" % day, seen > 5)
+		castle.free()

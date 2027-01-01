@@ -24,6 +24,8 @@ const MOON_SPLITS: Dictionary[Quality, DirectionalLight3D.ShadowMode] = {
 const MOON_REACH: Dictionary[Quality, float] = { Quality.LOW: 28.0, Quality.MEDIUM: 45.0, Quality.HIGH: 60.0 }
 ## Üç boyutlu görüntünün ekrana oranı; arayüz hep tam çözünürlüktedir.
 const SHARPNESS: Dictionary[Quality, float] = { Quality.LOW: 0.75, Quality.MEDIUM: 1.0, Quality.HIGH: 1.0 }
+## Uzaktaki model, sadeleşince ekranda bu kadar noktadan az kayacaksa sadeleşir. İkide karedeki üçgenin beşte biri azalır.
+const LOD_PIXELS: Dictionary[Quality, float] = { Quality.LOW: 2.0, Quality.MEDIUM: 1.0, Quality.HIGH: 1.0 }
 const GROUP := &"castle_atmosphere"
 ## Bundan yüksek oda iki katlıdır: meşaleler üst yarısına yetmez, tavana yakın dolgu ışığı konur.
 const TALL_ROOM := 5.0     # m
@@ -211,11 +213,13 @@ func dress(castle: Level, day: int) -> void:
 func _furnish(castle: Level) -> void:
 	skyline = CastleSkyline.new()
 	var puddles := Puddles.new()
+	var works := FloorWorks.new()
 	var riches := Treasury.new()
 	riches.lights = lights
 	var storm := FarLightning.new()
 	storm.air = air
-	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), RoomLines.new(), RoomHeaps.new(), FloorWorks.new(), Centerpieces.new(), CellDoodles.new(), WantedPosters.new(), WallPegs.new(), WallTrinkets.new(), WindowCurtains.new(), TableRunners.new(), MouseHouse.new(), YardMeadow.new(), YardWalls.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
+	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), RoomLines.new(), RoomHeaps.new(), works, PillarWraps.new(), Centerpieces.new(), CellDoodles.new(), WantedPosters.new(), WallPegs.new(), WallTrinkets.new(), WindowCurtains.new(), TableRunners.new(), MouseHouse.new(), YardMeadow.new(), YardWalls.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
+	RoomFloors.clear_ground(castle, castle.layout, FloorWorks.boxes(works.laid))
 	for water in zones.waters:
 		var marks := TideMarks.new()
 		_dressing.add_child(marks)
@@ -376,6 +380,7 @@ func _apply_quality() -> void:
 	if is_inside_tree():
 		get_viewport().msaa_3d = MSAA[quality]
 		get_viewport().scaling_3d_scale = SHARPNESS[quality]
+		get_viewport().mesh_lod_threshold = LOD_PIXELS[quality]
 		get_tree().call_group(StageScreen.SCREENS, &"match_quality")
 	if lights:
 		lights.shadow_count = SHADOWS[quality]

@@ -125,6 +125,7 @@ func _turn_to(one: MirrorGlass, main: Viewport) -> void:
 	render_target_update_mode = UPDATE_ALWAYS if glass else UPDATE_DISABLED
 	if glass:
 		msaa_3d = main.msaa_3d
+		mesh_lod_threshold = main.mesh_lod_threshold
 		_halved = -1
 
 ## Ekranda az yer tutan cam az noktayla çizilir.

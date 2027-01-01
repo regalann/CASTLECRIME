@@ -32,5 +32,5 @@ vec3 grained(vec3 color, vec2 uv) {
 		at = vec2(spot.y, way.z > way.x ? spot.x : spot.z);
 	}
 	at *= vec2(1.3, 1.7);
-	return timber(color, at, maker, 0.4 + maker, max(length(fwidth(at)), 0.002) * 0.5);
+	return whole(timber(color, at, maker, 0.4 + maker, max(length(fwidth(at)), 0.002) * 0.5), color);
 }

@@ -75,6 +75,9 @@ enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS
 @export var fabric := Color.TRANSPARENT
 ## Yalnız bu şatonun duvarlarına asılan küçük süsler (`assets/decor/trinket_<ad>.glb`), sırayla.
 @export var trinkets: Array[StringName] = []
+## Salonun ortasında duran sütuna sarılan ve onun üst katlardaki eşine sarılan (`assets/decor/pillar_<ad>.glb`); boşsa çıplaktır.
+@export var pillar := &""
+@export var pillar_above := &""
 
 @export_group("Avlu")
 @export var bloom := Bloom.DAISY

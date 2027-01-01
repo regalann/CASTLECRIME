@@ -38,6 +38,12 @@ uniform vec4 buds : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 instance uniform ivec2 laid = ivec2(0);
 // Karenin hangi kenarında ve köşesinde duvar var: -x, +x, -z, +z, sonra köşeler (-x -z, +x -z, -x +z, +x +z).
 instance uniform int rim = 0;
+#ifndef LAWN
+#ifndef RAFTERS
+// Toprağın hangi taşları gömülür: üstüne eşya konan ya da bir şey serilen; her taşa bir ikili basamak.
+instance uniform int sunk = 0;
+#endif
+#endif
 instance uniform vec3 paint : source_color = vec3(0.5);
 
 varying vec3 spot;             // karenin ortasından
@@ -45,6 +51,35 @@ varying vec3 spot_normal;
 // Modelin kendi rengi: köşede okunur, her noktada dokuya bakılmaz.
 varying vec3 dyed;
 varying flat vec2 origin;      // karenin dünyadaki yeri
+
+#ifndef LAWN
+#ifndef RAFTERS
+// Toprak modelinin taşları, sırası `RoomFloors.STONES` ile aynıdır: karenin ortasından yeri ve yarıçapı, m.
+const vec3 ROCKS[8] = {
+	vec3(1.07, -1.29, 0.22), vec3(-1.4, -0.85, 0.24), vec3(0.44, 0.4, 0.09), vec3(-1.0, -1.32, 0.17),
+	vec3(1.29, 1.55, 0.1), vec3(1.1, 1.23, 0.18), vec3(0.75, -1.17, 0.1), vec3(-0.83, 1.25, 0.1)
+};
+
+// Bu köşe gömülen bir taşın mı?
+bool is_sunk(vec2 at) {
+	int own = 0;
+	float best = 1.0;
+	for (int i = 0; i < ROCKS.length(); i++) {
+		float far = distance(at, ROCKS[i].xy) - ROCKS[i].z;
+		if (far < best) {
+			best = far;
+			own = i;
+		}
+	}
+	return best < 0.08 && (sunk >> own & 1) == 1;
+}
+
+// Modelin toprağı tahtadan ve taştan 3 cm alçaktır, üstündeki eşya havada dururdu; taşların tepesi yerinde kalır.
+float risen(float y) {
+	return y < 0.01 ? y : mix(0.047, 0.109, (y - 0.02) / 0.089);
+}
+#endif
+#endif
 
 struct Bed {
 	vec3 color;

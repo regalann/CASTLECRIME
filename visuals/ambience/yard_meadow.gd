@@ -161,7 +161,7 @@ static func _stand(yard: LevelLayout.Room, spot: Vector2, random: RandomNumberGe
 
 ## Avlunun yerinin üstü, katın sıfırına göre (m).
 static func top(yard: LevelLayout.Room) -> float:
-	return LevelLayout.FLOOR_TOP if yard.floor_model == LevelLayout.TILE else GROUND
+	return GROUND if yard.floor_model == LevelLayout.GRASS else LevelLayout.FLOOR_TOP
 
 ## Dikdörtgenin çevresinde, `t` (0-1) payındaki nokta.
 static func _on_edge(flat: Rect2, t: float) -> Vector2:

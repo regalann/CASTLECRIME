@@ -16,6 +16,11 @@ const BEDS: Dictionary[StringName, int] = {
 	LevelLayout.WOOD: 1, LevelLayout.DARK_WOOD: 1, LevelLayout.TILE: 2, LevelLayout.DIRT: 3, &"structure/stairs_4m": 4,
 	LevelLayout.GRASS: LAWN, &"structure/ceiling_wood_large": CEILING,
 }
+## Toprak modelinin üstündeki taşlar: karenin ortasından (x, z), yarıçapları. Sırası gölgelendiricideki `ROCKS` ile aynıdır.
+const STONES: Array[Vector3] = [
+	Vector3(1.07, -1.29, 0.22), Vector3(-1.4, -0.85, 0.24), Vector3(0.44, 0.4, 0.09), Vector3(-1.0, -1.32, 0.17),
+	Vector3(1.29, 1.55, 0.1), Vector3(1.1, 1.23, 0.18), Vector3(0.75, -1.17, 0.1), Vector3(-0.83, 1.25, 0.1),
+]
 const GROUPS: Array[NodePath] = [^"Floors", ^"Stairs", ^"Ceilings"]
 ## Dibinde toz birikmeyen kenarlar: içinden geçilir ya da duvar değildir.
 const CLEAR: Array[LevelLayout.Edge] = [E.OPEN, E.RAIL, E.FENCE, E.ROAD, E.WIDE, E.BARS, E.CELL]
@@ -38,6 +43,36 @@ static func apply(castle: Node3D, layout: LevelLayout, theme: CastleTheme) -> in
 		if coat.shader == SHADERS[LAWN]:
 			TrailMap.of(layout).wear(coat)
 	return count
+
+## Toprağın, üstünde eşya duran ya da bir şey serili olan taşları gömülür ki içlerinden çıkmasın. `laid`: serilenlerin
+## kutuları (`FloorWorks.boxes`). Gömülen taş sayısını döndürür.
+static func clear_ground(castle: Node3D, layout: LevelLayout, laid: Array[AABB]) -> int:
+	var full := laid.duplicate()
+	for p in layout.pieces:
+		if layout.room_by_id(p.room).floor_model == LevelLayout.DIRT:
+			full.append(p.box())
+	for s in layout.stairs:
+		full.append(s.box())
+	var count := 0
+	for piece: Node3D in castle.get_node(^"Floors").get_children():
+		if PieceLooks.name_of(piece) != LevelLayout.DIRT:
+			continue
+		var sunk := 0
+		for i in STONES.size():
+			if is_covered(piece.position + Vector3(STONES[i].x, LevelLayout.FLOOR_TOP, STONES[i].y), STONES[i].z, full):
+				sunk |= 1 << i
+				count += 1
+		for mesh: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+			mesh.set_instance_shader_parameter(&"sunk", sunk)
+	return count
+
+## `at` noktasındaki `reach` yarıçaplı taşa kutulardan biri değiyor mu?
+static func is_covered(at: Vector3, reach: float, full: Array[AABB]) -> bool:
+	return full.any(func(box: AABB) -> bool:
+		if box.position.y > at.y + 0.06 or box.end.y < at.y:
+			return false
+		var near := at.clamp(box.position, box.end)
+		return Vector2(near.x - at.x, near.z - at.z).length() < reach)
 
 ## Planı olmayan sahnenin (film) döşemesi: hepsi aynı kaplamayı giyer.
 static func apply_plain(root: Node, coat: RoomWalls.Coat, theme: CastleTheme) -> void:

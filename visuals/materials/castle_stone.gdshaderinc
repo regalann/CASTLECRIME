@@ -105,6 +105,13 @@ void vertex() {
 #endif
 	spot = VERTEX;
 	spot_normal = NORMAL;
+#ifndef LAWN
+#ifndef RAFTERS
+	if (laid.x == EARTH) {
+		VERTEX.y = is_sunk(VERTEX.xz) ? 0.0 : risen(VERTEX.y);
+	}
+#endif
+#endif
 	dyed = own;
 #ifdef RAFTERS
 	// Yarığın içi de tahta rengindedir; karartmasını `floor_bed` uzaklığa göre yapar.
@@ -180,5 +187,8 @@ void fragment() {
 		ROUGHNESS = mix(ROUGHNESS, 0.16, shore.wet);
 		EMISSION = color * shore.glow;
 	}
-	ALBEDO = color;
+	ALBEDO = whole(color, stone * 0.12);
+	EMISSION = whole(EMISSION, vec3(0.0));
+	NORMAL = whole(NORMAL, VIEW);
+	ROUGHNESS = ROUGHNESS < 2.0 ? ROUGHNESS : 1.0;
 }

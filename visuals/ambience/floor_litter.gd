@@ -10,8 +10,6 @@ const FROM_WALL := Vector2(0.68, 1.45)     # m, duvarın ortasından
 const ALONG := 1.35                        # m, duvar parçasının ortasından iki yana
 const FROM_DOOR := 1.3                     # m
 const APART := 0.45                        # m, iki döküntünün ortası arasında; üst üste binmesinler
-## Toprak döşeme modelinin üstündeki taşlar: karenin ortasından (x, z), yarıçapları.
-const STONES: Array[Vector3] = [Vector3(1.07, -1.29, 0.22), Vector3(-1.4, -0.85, 0.24), Vector3(0.44, 0.4, 0.09), Vector3(-1.0, -1.32, 0.17), Vector3(1.29, 1.55, 0.1), Vector3(1.1, 1.23, 0.18)]
 const SEED := 11
 const TINTED: Array[CastleTheme.Litter] = [CastleTheme.Litter.BLOCK, CastleTheme.Litter.SPLAT]
 
@@ -79,4 +77,4 @@ static func on_stone(room: LevelLayout.Room, at: Vector3) -> bool:
 	if room.floor_model != LevelLayout.DIRT:
 		return false
 	var here := Vector2(fposmod(at.x, LevelLayout.CELL), fposmod(at.z, LevelLayout.CELL)) - Vector2.ONE * LevelLayout.CELL * 0.5
-	return STONES.any(func(stone: Vector3) -> bool: return here.distance_to(Vector2(stone.x, stone.y)) < stone.z + APART * 0.4)
+	return RoomFloors.STONES.any(func(stone: Vector3) -> bool: return here.distance_to(Vector2(stone.x, stone.y)) < stone.z + APART * 0.4)

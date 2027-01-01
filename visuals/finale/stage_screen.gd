@@ -69,6 +69,7 @@ func match_quality() -> void:
 	for port in _ports():
 		port.msaa_3d = main.msaa_3d
 		port.scaling_3d_scale = main.scaling_3d_scale
+		port.mesh_lod_threshold = main.mesh_lod_threshold
 	var atmosphere: CastleAtmosphere = get_tree().get_first_node_in_group(CastleAtmosphere.GROUP)
 	if atmosphere:
 		CastleAtmosphere.tune(stage.air, atmosphere.quality)
