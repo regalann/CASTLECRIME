@@ -20,10 +20,11 @@ void vertex() {
 void fragment() {
 	float blur = max(fwidth(place.x) + fwidth(place.y), 0.002) * 0.5;
 	vec2 left = size * 0.5 - abs(place);
-	// Kısa uçlardaki saçak.
+	// Kısa uçlardaki saçak. Bir iki noktaya inince iplerin arası oyulmaz, koyu boyanır: oyulan kenar yürürken kırpışır.
 	float strand = on(0.30 - abs(fract(place.y * 13.0) - 0.5), clamp(blur * 13.0, 0.02, 0.5));
+	bool sewn = blur * 13.0 > 0.16;
 	float inner = min(left.x - FRINGE, left.y);
-	bool fringe = left.x < FRINGE;
+	float fringe = on(FRINGE - left.x, blur);
 
 	vec3 dark = cloth * 0.42;
 	vec3 color = dark;
@@ -56,8 +57,8 @@ void fragment() {
 	float mark = texture(emblem, at).a * step(abs(at.x - 0.5), 0.5) * step(abs(at.y - 0.5), 0.5);
 	color = mix(color, thread, mark);
 
-	ALBEDO = fringe ? thread * 0.85 : color;
-	ALPHA = fringe ? strand : 1.0;
+	ALBEDO = mix(color, thread * (sewn ? mix(0.26, 0.85, strand) : 0.85), fringe);
+	ALPHA = sewn ? 1.0 : mix(1.0, strand, step(left.x, FRINGE));
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.08;

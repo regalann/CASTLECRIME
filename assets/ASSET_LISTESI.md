@@ -241,7 +241,7 @@
 | `barrier_half` |  | 2,00 x 1,10 x 0,50 | 652 | 1 |  |
 | `ceiling_wood_large` | Kirişli ahşap tavan | 4,00 x 0,22 x 4,00 | 180 | 1 |  |
 | `column` |  | 0,70 x 1,40 x 0,70 | 356 | 1 |  |
-| `dungeon_cell_door` | Zindan parmaklığı ve kapısı | 4,00 x 4,00 x 0,13 | 1216 | 4 | `cell_door` |
+| `dungeon_cell_door` | Zindan parmaklığı ve kapısı | 4,01 x 3,98 x 0,23 | 14727 | 4 | `cell_door` |
 | `floor_dirt_large` |  | 4,00 x 0,21 x 4,00 | 104 | 1 |  |
 | `floor_dirt_large_rocky` |  | 4,00 x 0,39 x 4,00 | 187 | 1 |  |
 | `floor_dirt_small_a` |  | 2,00 x 0,19 x 2,00 | 45 | 1 |  |
@@ -278,7 +278,7 @@
 | `tree_far` | Uzaktan görünen ağaç (orman, yol kenarı) | 3,26 x 4,42 x 2,88 | 718 |  |  |
 | `wall` |  | 4,00 x 4,00 x 1,00 | 494 | 3 |  |
 | `wall_arched` |  | 4,00 x 4,00 x 1,00 | 724 | 7 |  |
-| `wall_archedwindow_gated` |  | 4,00 x 4,00 x 1,00 | 1936 | 3 |  |
+| `wall_archedwindow_gated` |  | 4,00 x 4,00 x 1,00 | 3196 | 3 |  |
 | `wall_archedwindow_gated_scaffold` |  | 4,00 x 4,00 x 1,00 | 674 | 3 |  |
 | `wall_archedwindow_open` |  | 4,00 x 4,00 x 1,00 | 1852 | 6 |  |
 | `wall_broken` |  | 4,00 x 4,00 x 1,00 | 784 | 6 |  |
@@ -295,7 +295,7 @@
 | `wall_doorway_tsplit` | Kapı boşluğu, iki yan duvar kolu | 8,00 x 4,00 x 2,50 | 1096 | 12 |  |
 | `wall_endcap` |  | 1,07 x 4,00 x 1,00 | 222 | 3 |  |
 | `wall_gap` | Yarıklı duvar (0,50 x 3,00 m) | 4,00 x 4,00 x 1,12 | 1478 | 6 |  |
-| `wall_gated` |  | 4,00 x 4,00 x 1,00 | 449 | 3 |  |
+| `wall_gated` |  | 4,00 x 4,00 x 1,00 | 4406 | 3 |  |
 | `wall_half` |  | 2,00 x 4,00 x 1,00 | 272 | 3 |  |
 | `wall_half_endcap` |  | 2,00 x 4,00 x 1,00 | 268 | 3 |  |
 | `wall_half_endcap_sloped` |  | 2,00 x 4,00 x 1,00 | 230 | 4 |  |
@@ -332,7 +332,7 @@
 | `glass_case_ice` | Buz vitrin (7.) | 0,86 x 1,84 x 0,87 | 13916 | 4 | `glass`, `glass_edges`, `glass_frame` |
 | `gong_stand` | Orkestra gongu (5.) | 2,20 x 2,36 x 0,70 | 9408 | 4 | `gong` |
 | `goose_coop` | Kümes (2. şato) | 3,35 x 4,12 x 3,25 | 4896 | 10 | `coop_door`, `coop_latch` |
-| `height_gate` | Boy ölçer kapı (8. ve 10.) | 4,00 x 4,06 x 1,12 | 32504 | 8 | `bar_pole`, `bar_tag`, `bulbs_a`, `bulbs_b`, `eye_left`, `eye_right`, `gate_frame`, `gate_left`, `gate_right`, `gate_stars`, `height_bar`, `keeper`, `keeper_head`, `lid_left`, `lid_right`, `wing_left`, `wing_right` |
+| `height_gate` | Boy ölçer kapı (8. ve 10.) | 4,00 x 4,06 x 1,12 | 40090 | 8 | `bar_pole`, `bar_tag`, `bulbs_a`, `bulbs_b`, `eye_left`, `eye_right`, `gate_frame`, `gate_left`, `gate_right`, `gate_stars`, `height_bar`, `keeper`, `keeper_head`, `lid_left`, `lid_right`, `wing_left`, `wing_right` |
 | `ice_bridge` | Buz köprü, 4 m (7.) | 2,40 x 1,35 x 4,00 | 480 | 3 |  |
 | `ice_pillar` | Rüzgâr siperi sütun (7.) | 1,64 x 3,26 x 1,72 | 250 | 1 |  |
 | `music_box` | Müzik kutusu (8.) | 2,26 x 2,62 x 1,08 | 25606 | 3 | `crank`, `dancer` |

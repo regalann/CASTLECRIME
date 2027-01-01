@@ -9,10 +9,15 @@ const TALL := 1.55      # m, korkuluk direğinin süsünün tepesi
 ## Duvar parçasının bittiği yer (m) ve yanındakinin süpürgeliğinin çıkıntısı; gövdeyi direğin dış yanından uzak tutar.
 const EDGE := CastlePaint.TILE / 2.0
 const SKIRTING := 0.25
+const BARS := 0.05      # m, hücre parmaklığının çarpışmasının yarı kalınlığı
 
 ## Göz `eye` yükseklikteyken `room(nokta, yarıçap)`: modelin o noktasına en az bu kadar yaklaşılır (m).
 func _keeps_off(key: StringName, room: Callable) -> void:
-	var faces := LowPoly.model(key).get_faces()
+	var scene := LevelKit.create(key)
+	var faces := PackedVector3Array()
+	for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		faces.append_array(part.transform * part.mesh.get_faces())
+	scene.free()
 	var bad: Array[String] = []
 	var eye := Tuning.HEIGHT_MIN - BodyTuning.EYE_BELOW_TOP
 	while eye < TALL:
@@ -46,3 +51,7 @@ func test_double_door_posts() -> void:
 		_keeps_off(Doorcases.part(CastleThemes.for_day(day), LevelLayout.Edge.WIDE), func(at: Vector2, body: float) -> float:
 			var side := maxf(absf(at.x) - (EDGE - body), 0.0)
 			return minf(Vector2(side, maxf(body - at.y, 0.0)).length() if side == 0.0 or at.y < body else side, SKIRTING + body - at.y))
+
+## Hücrenin parmaklığı incedir, oyuncu dibine kadar sokulup bakar; kapının kilidi ve tutsağın bardağı da gözüne girmez.
+func test_cell_bars() -> void:
+	_keeps_off(&"structure/dungeon_cell_door", func(at: Vector2, body: float) -> float: return BARS + body - absf(at.y))

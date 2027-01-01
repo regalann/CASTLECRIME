@@ -37,4 +37,5 @@ void fragment() {
 	ALBEDO = whole(color, vec3(0.1));
 	ROUGHNESS = rough < 2.0 ? rough : 1.0;
 	METALLIC = shine.b;
+	SPECULAR = sheen(UV, shine.g);
 }

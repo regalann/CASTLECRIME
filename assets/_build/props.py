@@ -124,40 +124,11 @@ def stairs(name, steps):
     return [p]
 
 
-def dungeon_cell_door():
-    """KayKit'in 4 m'lik duvar aralığına uyar. Kapı boşluğu 1,40 x 3,05 m."""
-    p = Part("dungeon_cell_door")
-
-    def bars(part, x0, x1, z0, z1):
-        n = max(round((x1 - x0) / 0.19), 1)
-        for i in range(n + 1):
-            part.add(cylinder(0.026, z1 - z0, (x0 + (x1 - x0) * i / n, 0, z0), 6), "iron", "metal")
-
-    for z in (0.06, 1.5, 3.94):
-        for s in (1, -1):
-            p.add(box((1.25, 0.09, 0.09), (s * 1.375, 0, z), 0.01), "iron", "metal")
-    p.add(box((1.50, 0.09, 0.09), (0, 0, 3.94), 0.01), "iron", "metal")
-    p.add(box((1.50, 0.108, 0.10), (0, 0, 3.10), 0.01), "iron", "metal")
-    for s in (1, -1):
-        p.add(box((0.10, 0.10, 4.0), (s * 0.75, 0, 2.0), 0.01), "iron", "metal")
-        bars(p, min(s * 0.91, s * 1.94), max(s * 0.91, s * 1.94), 0.06, 3.94)
-    bars(p, -0.57, 0.57, 3.1, 3.94)
-    door = Part("cell_door", (-0.69, 0, 0))
-    for x in (-0.65, 0.65):
-        door.add(box((0.07, 0.07, 2.98), (x, 0, 1.53), 0.01), "iron", "metal")
-    for z in (0.08, 1.30, 2.98):
-        door.add(box((1.36, 0.09, 0.08), (0, 0, z), 0.01), "iron", "metal")
-    bars(door, -0.46, 0.46, 0.1, 2.98)
-    door.add(box((0.20, 0.12, 0.26), (0.56, 0, 1.25), 0.015), "gold_dark", "metal")
-    door.add(box((0.03, 0.13, 0.07), (0.56, 0, 1.23), 0), "black")
-    return [p, door]
-
-
 # --- Etkileşim ---
 
 CATALOG = {
     "structure": {
-        "dungeon_cell_door": dungeon_cell_door, "wall_crawl": wall_crawl, "wall_gap": wall_gap,
+        "wall_crawl": wall_crawl, "wall_gap": wall_gap,
         "ceiling_wood_large": ceiling_wood_large, "floor_grass_large": floor_grass_large,
         "stairs_2m": lambda: stairs("stairs_2m", 10),
         "stairs_4m": lambda: stairs("stairs_4m", 20),

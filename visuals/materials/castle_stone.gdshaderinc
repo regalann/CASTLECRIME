@@ -95,13 +95,16 @@ void vertex() {
 	}
 #endif
 #ifndef LAWN
-#ifndef RAFTERS
-	if (laid.x == BOARDS && VERTEX.y > TOP) {
+#ifdef RAFTERS
+	bool board = VERTEX.y > -0.001;
+#else
+	bool board = laid.x == BOARDS && VERTEX.y > TOP;
+#endif
+	if (board) {
 		vec3 place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float dot_size = -2.0 * (VIEW_MATRIX * vec4(place, 1.0)).z / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 		VERTEX.xz = widened(VERTEX.xz, footprint(normalize(CAMERA_POSITION_WORLD - place), max(dot_size, 0.0)));
 	}
-#endif
 #endif
 	spot = VERTEX;
 	spot_normal = NORMAL;
@@ -168,17 +171,16 @@ void fragment() {
 #ifdef BEDS
 	float dot_size = -2.0 * VERTEX.z / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	vec3 sight = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
-	vec2 groove = vec2(0.0);
 #ifdef RAFTERS
 	vec3 up = (VIEW_MATRIX * vec4(0.0, -1.0, 0.0, 0.0)).xyz;
 #else
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 #endif
-	Bed bed = floor_bed(color, patches, dot_size / max(dot(VIEW, up), 0.02), footprint(sight, dot_size), groove);
+	float edge_on = smoothstep(0.35, 0.05, dot(NORMAL, VIEW));
+	Bed bed = floor_bed(color, patches, dot_size / max(dot(VIEW, up), 0.02), footprint(sight, dot_size), edge_on);
 	color = bed.color;
 	ROUGHNESS = bed.rough < 0.0 ? ROUGHNESS : bed.rough;
-	vec2 lean = groove * sign(sight.xz);
-	NORMAL = normalize(mix(NORMAL, up, bed.level) + (VIEW_MATRIX * vec4(lean.x, 0.0, lean.y, 0.0)).xyz);
+	NORMAL = normalize(mix(NORMAL, up, bed.level));
 #endif
 	SPECULAR = 0.35 * (1.0 - is_grass);
 	if (world_position.y < tide.y + REACH) {
