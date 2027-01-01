@@ -128,25 +128,27 @@ def hide_wardrobe():
     p.add(box((1.228, 0.856, 0.036), (0, 0, 2.204), 0.012), "wood", "matte", lift=0.06)
     p.add(box((1.260, 0.880, 0.040), (0, 0, 2.240), 0.014), "wood_dark", "matte", lift=0.08)
     p.add(joined([box((0.030, 0.016, 0.024), (-0.525 + 0.075 * k, -0.420, 2.173), 0.004) for k in range(15)]), "wood_light", "matte", lift=-0.02)
+    # Alınlığı ayrı parçadır: şatoda yerine oranınki geçer (hide_crowns.py, visuals/rooms/hiding_looks.gd)
+    top = Piece("wardrobe_crest", smooth=38)
     crest = curve([(-0.560, 0, 2.256), (-0.500, 0, 2.292), (-0.360, 0, 2.292), (-0.235, 0, 2.330), (-0.150, 0, 2.392), (-0.070, 0, 2.400), (0, 0, 2.446),
                    (0.070, 0, 2.400), (0.150, 0, 2.392), (0.235, 0, 2.330), (0.360, 0, 2.292), (0.500, 0, 2.292), (0.560, 0, 2.256)], 3)
-    p.add(slab([(v.x, v.z) for v in crest], 0.050, (0, -0.372, 0)), "wood", "matte", lift=0.02)
-    p.add(tube([(v.x, -0.390, v.z) for v in crest], 0.013, 6), "wood_dark", "matte", lift=0.16)
+    top.add(slab([(v.x, v.z) for v in crest], 0.050, (0, -0.372, 0)), "wood", "matte", lift=0.02)
+    top.add(tube([(v.x, -0.390, v.z) for v in crest], 0.013, 6), "wood_dark", "matte", lift=0.16)
     for s in (1, -1):
-        p.add(wire(spiral((s * 0.158, -0.398, 2.334), -HALF, -s, 0.044, 0.010, 1.1, 10), [0.011, 0.010, 0.007], 6, 1), "wood_dark", "matte", lift=0.16)
-        p.add(placed(leaf(0.180, 0.034, 0.016), (s * 0.262, -0.401, 2.286), (0, s * HALF, 0)), "wood_dark", "matte", lift=0.18)
-        p.add(orb((0.028, 0.018, 0.028), (s * 0.500, -0.392, 2.300), 9, 6), "wood_dark", "matte", lift=0.14)
-    p.add(placed(turned([(0.056, 0), (0.060, 0.012), (0.048, 0.018), (0.046, 0.014)], 20), (0, -0.394, 2.366), (HALF, 0, 0)), "wood_dark", "matte", lift=0.10)
+        top.add(wire(spiral((s * 0.158, -0.398, 2.334), -HALF, -s, 0.044, 0.010, 1.1, 10), [0.011, 0.010, 0.007], 6, 1), "wood_dark", "matte", lift=0.16)
+        top.add(placed(leaf(0.180, 0.034, 0.016), (s * 0.262, -0.401, 2.286), (0, s * HALF, 0)), "wood_dark", "matte", lift=0.18)
+        top.add(orb((0.028, 0.018, 0.028), (s * 0.500, -0.392, 2.300), 9, 6), "wood_dark", "matte", lift=0.14)
+    top.add(placed(turned([(0.056, 0), (0.060, 0.012), (0.048, 0.018), (0.046, 0.014)], 20), (0, -0.394, 2.366), (HALF, 0, 0)), "wood_dark", "matte", lift=0.10)
     moon = [(cos(a) * 0.034, sin(a) * 0.034) for a in (0.956 + (2 * pi - 1.912) * k / 14 for k in range(15))]  # hilal: gece dolabı
     moon += [(0.016 + cos(a) * 0.028, sin(a) * 0.028) for a in (2 * pi - 1.442 - (2 * pi - 2.884) * k / 10 for k in range(1, 10))]
-    p.add(slab(moon, 0.010, (0.006, -0.4135, 2.366)), "gold", lift=0.08)
-    p.add(orb(0.024, (0, -0.372, 2.436), 9, 6), "wood_dark", "matte", lift=0.14)
+    top.add(slab(moon, 0.010, (0.006, -0.4135, 2.366)), "gold", lift=0.08)
+    top.add(orb(0.024, (0, -0.372, 2.436), 9, 6), "wood_dark", "matte", lift=0.14)
     # İçi: askılık, iki yanda boş askılar
     p.add(cylinder(0.014, 1.040, (-0.520, 0.050, 2.090), 8, (0, HALF, 0)), "iron")
     for x, lean in ((-0.455, 0.12), (-0.395, -0.10), (0.440, 0.08)):
         p.add(wire([(x, 0.052, 2.050), (x, 0.030, 2.074), (x, 0.048, 2.108), (x, 0.072, 2.092), (x, 0.060, 2.064), (x, 0.050, 2.030)], 0.0045, 5, 3), "iron")
         p.add(wire([(x - lean, -0.150, 1.950), (x - lean * 0.3, -0.060, 2.004), (x, 0.050, 2.028), (x + lean * 0.3, 0.160, 2.004), (x + lean, 0.250, 1.950)], [0.011, 0.013, 0.015, 0.013, 0.011], 6, 3), "wood_light", "matte")
-    parts = [p]
+    parts = [p, top]
     for s, side in ((1, "right"), (-1, "left")):  # bakana göre sağ kapak +X'tedir
         d = Piece(f"wardrobe_door_{side}", (s * 0.505, -0.385, 0.100), smooth=38)
         for x in (0.035, 0.473):

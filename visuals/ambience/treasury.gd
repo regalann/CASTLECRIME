@@ -134,7 +134,7 @@ static func is_behind(castle: Level, door: Node3D) -> bool:
 ## kadifenin sağ ucu `ends` dizisine yazılır; oraya ayrıca bir halka ve sarkan uç asılır.
 static func swags(layout: LevelLayout, ends: Array[Transform3D] = []) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
-	var loot := shown_loot(layout) + Doorcases.views(layout)   # kapının alınlığı kadifenin altında kalmaz
+	var loot := shown_loot(layout) + Doorcases.views(layout) + HidingLooks.pelmets(layout)   # alınlık ile korniş kadifenin altında kalmaz
 	var walls: Dictionary[Array, CastleWalls.Face] = {}
 	for face in CastleWalls.faces(layout):
 		if face.front and face.front.id in ROOMS and face.key.x == face.front.level:

@@ -82,6 +82,8 @@ enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS
 @export var rail := &""
 ## Oda kapılarının kanadı (`assets/decor/door_<ad>.glb`, çift kanatlısı `_wide`); boşsa düz tahta kapı kalır.
 @export var door := &""
+## Saklanılan dolabın, sandığın ve kornişin tahtasına sürülen boya; saydamlığı ne kadar örttüğü (`HidingLooks`).
+@export var stain := Color.TRANSPARENT
 
 @export_group("Avlu")
 ## Planın ağaç koyduğu yere dikilenler (`assets/structure/`); birkaç taneyse yan yana duranlar sırayla değişir.
