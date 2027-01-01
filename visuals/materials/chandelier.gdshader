@@ -2,6 +2,7 @@ shader_type spatial;
 // Avizenin gövdesi: kendi lambası yarım metre altındadır, boyasını yakıp bembeyaz ederdi. Işığa yakın ve dönük yüzler o
 // kadar koyulur, üstü ve yanları kendi renginde kalır.
 #include "joinery.gdshaderinc"
+#include "native.gdshaderinc"
 
 uniform sampler2D atlas : source_color, filter_linear, repeat_enable;
 uniform sampler2D finish : filter_linear, repeat_enable; // yeşil: pürüz, mavi: metal
@@ -15,7 +16,7 @@ void fragment() {
 	vec3 way = lamp - spot;
 	float near = length(way);
 	float burn = max(dot(normalize(spot_normal), way / near), 0.0) / (near * near + 0.05);
-	ALBEDO = grained(texture(atlas, UV).rgb, UV) / (1.0 + TAMED * burn);
+	ALBEDO = native(linear_color(grained(texture(atlas, UV).rgb, UV)) / (1.0 + TAMED * burn));
 	ROUGHNESS = shine.g;
 	METALLIC = shine.b;
 	SPECULAR = sheen(UV, shine.g);
