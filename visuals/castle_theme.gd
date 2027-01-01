@@ -78,6 +78,8 @@ enum Hanging { FISH, GARLIC, CLOCK_WEIGHT, RAGS, SANDBAG, FLOATS, ICICLES, STARS
 ## Salonun ortasında duran sütuna sarılan ve onun üst katlardaki eşine sarılan (`assets/decor/pillar_<ad>.glb`); boşsa çıplaktır.
 @export var pillar := &""
 @export var pillar_above := &""
+## Balkon ve merdiven korkuluğunun deseni (`assets/decor/rail_<ad>.glb`); boşsa düz taş korkuluk kalır.
+@export var rail := &""
 
 @export_group("Avlu")
 @export var bloom := Bloom.DAISY
