@@ -60,6 +60,21 @@ func test_each_side_wears_its_own_room() -> void:
 					equal(what + ": boya", mesh.get_instance_shader_parameter(&"paint_front" if front else &"paint_back"), tones[room.id])
 					check(what + ": desen odanın zemininden başlamıyor", fposmod(sides.y if front else sides.w, LevelLayout.STOREY) < 0.01)
 
+## Arasında duvar olmayan odaların boyası düz duvarın ortasında değişmez.
+func test_rooms_without_a_wall_between_share_their_paint() -> void:
+	var joined := 0
+	for day: int in range(1, Castles.count() + 1) + [Castles.HIDEOUT]:
+		var layout := _castle(day).layout
+		var tones := RoomWalls.paints(layout, CastleThemes.for_day(day))
+		for key in layout.edges:
+			var rooms := layout.edge_rooms(key)
+			if layout.edges[key] != LevelLayout.Edge.OPEN or null in rooms or rooms[0].level != rooms[1].level:
+				continue
+			if RoomWalls.coat_of(rooms[0]) == RoomWalls.coat_of(rooms[1]):
+				joined += 1
+				equal("%d. şato: %s ile %s" % [day, rooms[0].id, rooms[1].id], tones[rooms[0].id], tones[rooms[1].id])
+	check("birleşen oda bulunamadı", joined > 0)
+
 ## Saklanılan perde ve yatak kırmızıdır.
 func test_no_wall_is_red() -> void:
 	for day in range(1, Castles.count() + 1):

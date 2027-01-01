@@ -2,7 +2,7 @@ class_name CastleTheme
 extends Resource
 ## Bir şatonun rengi, ışığı ve havası. Hepsi `castle_themes.gd` içinde yazılıdır.
 
-enum Weather { CLEAR, DRIZZLE, SNOW, SEA_MIST, EMBERS }
+enum Weather { CLEAR, DRIZZLE, SNOW, MIST, EMBERS }
 ## Oda içinde havada süzülenler.
 enum Motes { DUST, FEATHERS, BRASS, WISPS, PETALS, SALT, FROST, CONFETTI, BUBBLES, EMBERS }
 
