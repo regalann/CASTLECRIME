@@ -8,6 +8,9 @@ const TALL := Tuning.HEIGHT_MAX
 const SHORT := Tuning.HEIGHT_MIN
 const CREWS: Array[Array] = [[1.85], [SHORT, TALL], [1.85, 1.2, 2.4, 0.8, 1.6], [2.6, 2.6, 2.6, 2.6, 2.6], [TALL, TALL, TALL, TALL, TALL], [SHORT, SHORT, SHORT, SHORT, SHORT]]
 const HAND := 0.2      # m, bilekten parmak ucuna
+const EYE := Vector3(0.075, 0.25, 0.162)   # m, normal boyda baş kemiğinden göze
+const EYE_HALF := 0.04 # m, gözün ortasından akına
+const BEAT := 0.05     # sn
 const WIDE := 0.83     # 16:9 ekranın yarı eni, 1 m ötede (m); kamera açısı 50 derece
 const CAPTION := 0.18  # ekranın payı; yoldaki sahnenin altında yazı durur
 
@@ -364,6 +367,49 @@ func test_the_crew_lines_up_behind_the_bars() -> void:
 			if i > 0:
 				check("sıra uzundan kısaya değil", runner.view.tall <= cell._crew[i - 1].view.tall)
 				check("yan yana değiller", runner.position.x > cell._crew[i - 1].position.x + 0.2)
+		cell.free()
+
+## Parmaklık ve kapıdaki kilit kimsenin yüzünü büsbütün örtmez; filmde herkes kendini görür.
+func test_everyone_shows_through_the_bars() -> void:
+	var door := (load("res://assets/structure/dungeon_cell_door.glb") as PackedScene).instantiate()
+	var faces := PackedVector3Array()
+	for part: MeshInstance3D in door.find_children("*", "MeshInstance3D", true, false):
+		faces.append_array(part.transform * part.mesh.get_faces())
+	door.free()
+	var bars := TriangleMesh.new()
+	bars.create_from_faces(faces)
+	for heights: Array in [[1.5], [1.85, 1.4], [1.85, 1.85, 1.85], [1.85, 1.5, 0.9, 2.4], [1.5, 1.5, 1.5, 1.5, 1.5], [4.4, 1.6, 1.2]]:
+		var cell := Dungeon.new()
+		_open(cell, 1, _crew(heights))
+		var seen: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]   # yakından ve uzaktan, kişi kişi görülen göz
+		var looks: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
+		for list: Array[PackedInt32Array] in [seen, looks]:
+			for part in list:
+				part.resize(heights.size())
+		for runner in cell._crew:
+			runner.view.set_process(false)
+		while cell._clock < 7.0:
+			cell._physics_process(BEAT)
+			cell._process(BEAT)
+			var far := int(cell.time > Dungeon.SHOTS[2])
+			for i in cell._crew.size():
+				var runner := cell._crew[i]
+				runner.view.animate(BEAT)
+				if cell._clock < 0.3 or (far == 0 and (cell.time > Dungeon.SHOTS[1] or absf(cell.camera.position.x - 0.25 - runner.position.x) > 0.2)):
+					continue   # kamera henüz başkasının yüzünde
+				var rig := runner.view.rig
+				var big := BodyStretch.head_height(runner.view.tall) / BodyStretch.HEAD
+				var head := runner.view.global_transform * Transform3D(Basis(rig.turn[HumanRig.HEAD]).scaled(Vector3.ONE * big), rig.at[HumanRig.HEAD])
+				for side: float in [-1.0, 1.0]:
+					for part: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+						looks[far][i] += 1
+						seen[far][i] += int(bars.intersect_segment(cell.camera.position, head * (Vector3(EYE.x * side, EYE.y, EYE.z) + Vector3(part.x, part.y, 0.0) * EYE_HALF)).is_empty())
+		for i in cell._crew.size():
+			for far in 2:
+				var share := float(seen[far][i]) / maxi(looks[far][i], 1)
+				check("%s boylarında %d. kişinin gözleri %s görünmüyor: %%%d" % [heights, i + 1, "uzaktan" if far else "yakından", share * 100.0], share > (0.1 if far else 0.3))
+			if i > 0:
+				check("%s boylarında %d. kişi yanındakinin içinde" % [heights, i + 1], cell._crew[i].position.x > cell._crew[i - 1].position.x + 0.3)
 		cell.free()
 
 func test_the_owner_laughs_and_goes_to_bed() -> void:

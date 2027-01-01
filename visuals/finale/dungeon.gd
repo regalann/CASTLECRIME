@@ -9,9 +9,19 @@ const SHOTS: Array[float] = [0.0, 2.8, 4.9]
 const DEEP := 8.0          # m, hücrenin arka duvarından koridorun karşı duvarına yarısı
 const STANDING_AT := -0.46 # m, parmaklığın arkasındakiler
 const ROW := 3.1           # m, sıranın en çok eni; sığmayan sıkışır, araya giren bir adım geride durur
-const HEADROOM := 3.35     # m, bundan uzunu iki büklümdür
+const HEADROOM := 3.15     # m, bundan uzunu iki büklümdür; kapının üstünden geçen demirin altından bakar
 const CLEAR := 0.75        # m
 const TALLEST := 4.4       # m, hücreye bundan uzunu sığmaz; dev bu boyda gösterilir
+## Yüzünün ortası bu aralıklarda (m) kalanı kapının direkleri örter; ince demirler örtmez, başı sallandıkça gözleri açılır.
+const POSTS: Array[Vector2] = [Vector2(-1.00, -0.58), Vector2(0.46, 0.98)]
+const LOCK := Rect2(0.30, 1.00, 0.20, 0.50)   # m, kapıdaki kilidin örttüğü yüzler: genişliği ve yüksekliği
+const DOOR_HALF := 0.76    # m, kapının ortasından direğine
+const RAIL := 1.27         # m, kapının ortasındaki yatay demir
+const SIDE_RAIL := 1.50    # m, kapının yanlarındaki
+const EYES := 0.09         # m, yüzün ortasından gözlere
+const PEEK := 0.14         # m, gözü yatay demire bundan yakın olan göremez
+const WALL_AT := 1.74      # m, hücrenin yan duvarı
+const STEP := 0.04         # m, yer ararken denenen aralık
 const KEYS := Vector3(-2.72, 2.35, 0.40)
 const REACH_EVERY := 2.6   # sn
 const OWNER_AT := Vector3(1.0, 0.0, 1.9)
@@ -152,26 +162,74 @@ func _line_up(crew: Array[Actor]) -> void:
 		wide += _width(actor)
 	var squeeze := minf(ROW / wide, 1.0)
 	var x := -wide * squeeze / 2.0
-	for i in order.size():
-		var actor := order[i]
-		var runner := Runner.new(actor)
-		# İki büklüm duranın başı öne uzanır; parmaklıktan dışarı çıkmasın.
-		var bent := maxf(1.0 - HEADROOM / actor.tall, 0.0)
-		runner.position = Vector3(x + _width(actor) * squeeze / 2.0, LevelLayout.FLOOR_TOP, STANDING_AT - bent * 3.0 - (0.30 if squeeze < 0.85 and i % 2 else 0.0))
-		runner.rotation.y = PI
+	var row := PackedFloat32Array()
+	for actor in order:
+		row.append(x + _width(actor) * squeeze / 2.0)
 		x += _width(actor) * squeeze
+	var places := _clear_places(order, row)
+	for i in order.size():
+		var tall := order[i].tall
+		var runner := Runner.new(order[i])
+		# İki büklüm duranın başı öne uzanır; parmaklıktan dışarı çıkmasın.
+		var bent := _bent(tall)
+		runner.position = Vector3(places[i], LevelLayout.FLOOR_TOP, STANDING_AT - bent * 3.0 - (0.30 if squeeze < 0.85 and i % 2 else 0.0))
+		runner.rotation.y = PI
 		add_child(runner)
-		runner.view.crouch = bent
+		# Yatay demir gözüne denk gelen dizlerini büker, altından bakar.
+		var over := _face_height(tall, bent) + EYES - (RAIL if absf(places[i]) < DOOR_HALF else SIDE_RAIL)
+		runner.view.crouch = bent + ((over + PEEK) / tall if absf(over) < PEEK else 0.0)
 		runner.view.clips.hold(&"jailed")
 		_crew.append(runner)
+
+## Sıradakilerin yeri (m): `row` düz sıradır. Gözü demirin ya da kilidin arkasında kalan yana kayar ki filmde herkes kendini
+## görsün; sıradaki yerine en yakın boşlukta durur, yanındakinin içine girmez.
+static func _clear_places(order: Array[Actor], row: PackedFloat32Array) -> PackedFloat32Array:
+	var spots := roundi(WALL_AT * 2.0 / STEP) + 1
+	var costs: Array[PackedFloat32Array] = []   # kişi, yer → sıranın oraya kadarki en az kusuru
+	var before: Array[PackedInt32Array] = []    # kişi, yer → o sırada soldakinin yeri
+	for i in order.size():
+		var tall := order[i].tall
+		var face := _face_height(tall, _bent(tall))
+		var edge := WALL_AT - 0.27 * BodyStretch.girth(tall)
+		var apart := 0.7 * (row[i] - row[i - 1]) if i > 0 else 0.0
+		costs.append(PackedFloat32Array())
+		before.append(PackedInt32Array())
+		for k in spots:
+			var x := k * STEP - WALL_AT
+			var least := 0.0 if i == 0 else INF
+			var from := 0
+			for j in k if i > 0 else 0:
+				var sum := costs[i - 1][j] + maxf(apart - (k - j) * STEP, 0.0) * 4.0
+				if sum < least:
+					least = sum
+					from = j
+			costs[i].append(least + (x - row[i]) ** 2 + maxf(absf(x) - edge, 0.0) * 9.0 + (1.0 if _is_hidden(Vector2(x, face)) else 0.0))
+			before[i].append(from)
+	var places := row.duplicate()
+	var at := 0
+	for k in spots:
+		at = k if costs and costs[-1][k] < costs[-1][at] else at
+	for i in range(order.size() - 1, -1, -1):
+		places[i] = at * STEP - WALL_AT
+		at = before[i][at]
+	return places
+
+static func _is_hidden(face: Vector2) -> bool:
+	return LOCK.has_point(face) or POSTS.any(func(post: Vector2) -> bool: return face.x > post.x and face.x < post.y)
+
+## Tavana sığmayanın eğilme payı (0-1).
+static func _bent(tall: float) -> float:
+	return maxf(1.0 - HEADROOM / tall, 0.0)
 
 static func _width(actor: Actor) -> float:
 	return 0.16 + 0.64 * BodyStretch.girth(actor.tall)
 
 ## Yüzünün yeri.
 func _face(runner: Runner) -> Vector3:
-	var shown := minf(runner.view.tall, HEADROOM)
-	return runner.position + Vector3(0.0, shown * 0.95 - BodyStretch.head_height(runner.view.tall) * 0.55, 0.0)
+	return Vector3(runner.position.x, _face_height(runner.view.tall, runner.view.crouch), runner.position.z)
+
+static func _face_height(tall: float, crouch: float) -> float:
+	return LevelLayout.FLOOR_TOP + tall * (1.0 - crouch) * 0.95 - BodyStretch.head_height(tall) * 0.55
 
 # ---- Oyun ---------------------------------------------------------------------------
 

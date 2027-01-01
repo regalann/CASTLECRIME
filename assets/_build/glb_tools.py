@@ -65,9 +65,9 @@ def drop_tangents(doc: dict) -> None:
         _drop_unused(doc)
 
 
-def graft(doc: dict, blob: bytes, part: str, new: dict, extra: bytes) -> bytes:
-    """`part` adlı düğümün mesh'ini `new` dosyasındaki aynı adlı düğümünkiyle değiştirir; düğüm ve çarpışması kalır."""
-    blob += b"\0" * (-len(blob) % 4)
+def _bring(doc: dict, blob: bytes, new: dict) -> bytes:
+    """`new` dosyasının verisini, dokusunu ve malzemesini `doc`a katar, içindeki numaraları kaydırır; verisi dönen blobun sonuna eklenir."""
+    blob = bytes(blob) + b"\0" * (-len(blob) % 4)
     first = {key: len(doc.get(key, [])) for key in ("bufferViews", "accessors", "images", "samplers", "textures", "materials")}
     for view in new["bufferViews"]:
         view["byteOffset"] = view.get("byteOffset", 0) + len(blob)
@@ -79,22 +79,30 @@ def graft(doc: dict, blob: bytes, part: str, new: dict, extra: bytes) -> bytes:
         for info in [material.get("emissiveTexture"), *material["pbrMetallicRoughness"].values()]:
             if isinstance(info, dict):
                 info["index"] += first["textures"]
-    mesh = new["meshes"][next(n["mesh"] for n in new["nodes"] if n["name"] == part)]
-    for prim in mesh["primitives"]:
-        prim["attributes"] = {kind: i + first["accessors"] for kind, i in prim["attributes"].items()}
-        prim["indices"] += first["accessors"]
-        prim["material"] += first["materials"]
+    for mesh in new["meshes"]:
+        for prim in mesh["primitives"]:
+            prim["attributes"] = {kind: i + first["accessors"] for kind, i in prim["attributes"].items()}
+            prim["indices"] += first["accessors"]
+            prim["material"] += first["materials"]
     for key in first:
         if new.get(key):
             doc.setdefault(key, []).extend(new[key])
+    return blob
+
+
+def graft(doc: dict, blob: bytes, part: str, new: dict, extra: bytes) -> bytes:
+    """`part` adlı düğümün mesh'ini `new` dosyasındaki aynı adlı düğümünkiyle değiştirir; düğüm ve çarpışması kalır."""
+    mesh = new["meshes"][next(n["mesh"] for n in new["nodes"] if n["name"] == part)]
+    blob = _bring(doc, blob, new)
     doc["meshes"][next(n["mesh"] for n in doc["nodes"] if n["name"] == part)] = mesh
     _drop_unused(doc)
     return blob + extra
 
 
-def dress(doc: dict, blob: bytes, part: str, new: dict, extra: bytes, clear: list) -> bytes:
-    """`new` dosyasının üçgenlerini `part` mesh'inin içine katar: aynı malzemeyle, tek seferde çizilir. `clear`deki
-    (x0, x1, y0, y1) kutularına değen kabartma taşlar önce çıkarılır. Yeniden çalıştırınca eklenenler yenilenir."""
+def dress(doc: dict, blob: bytes, part: str, new: dict, extra: bytes, clear: list, bars: bool = False) -> bytes:
+    """`new` dosyasının taşlarını `part` mesh'inin içine katar: aynı malzemeyle, tek seferde çizilir. Demir gibi kendi boyası
+    olanlar ayrı yüzey olur. `clear`deki (x0, x1, y0, y1) kutularına değen kabartma taşlar, `bars` ise duvarın kara demirleri
+    ve eşiğindeki kırıklar önce çıkarılır. Yeniden çalıştırınca eklenenler yenilenir."""
     mesh = doc["meshes"][next(n["mesh"] for n in doc["nodes"] if n["name"] == part)]
     prim = mesh["primitives"][0]
     base = {kind: view(doc, blob, i) for kind, i in prim["attributes"].items()}
@@ -107,16 +115,22 @@ def dress(doc: dict, blob: bytes, part: str, new: dict, extra: bytes, clear: lis
         x, y, z = np.abs(base["POSITION"][island]).T
         if z.min() > 0.1 and z.max() < 0.46 and x.max() - x.min() < 0.8 and y.max() - y.min() < 0.5 and any(x.max() > a and x.min() < b and y.max() > c and y.min() < d for a, b, c, d in clear):
             gone[island] = True
+        elif bars and (z.max() < 0.25 and y.min() > 0.6 or (np.floor(base["TEXCOORD_0"][island] * (8, 4)) == (3, 0)).all(axis=1).any()):
+            gone[island] = True
     index = index.reshape(-1, 3)
     index = index[~gone[index].any(axis=1)]
     place = np.cumsum(~gone) - 1
     base, index = {kind: v[~gone] for kind, v in base.items()}, place[index].ravel()
     mesh["extras"] = {"own": [int((~gone).sum()), len(index)]}
-    for add in new["meshes"][0]["primitives"]:
+    added = new["meshes"][0]["primitives"]
+    stone = [add for add in added if new["materials"][add["material"]]["name"] == "kaykit"]
+    for add in stone:
         count = len(base["POSITION"])
         base = {kind: np.concatenate([v, view(new, extra, add["attributes"][kind])]) for kind, v in base.items()}
         index = np.concatenate([index, view(new, extra, add["indices"]).ravel() + count])
-    blob = bytearray(blob) + b"\0" * (-len(blob) % 4)
+    blob = bytearray(_bring(doc, blob, new) + extra)
+    blob += b"\0" * (-len(blob) % 4)
+    mesh["primitives"] = [prim] + [add for add in added if add not in stone]
     for kind, data in [*base.items(), (None, index.reshape(-1, 1).astype("<u2" if len(base["POSITION"]) < 65536 else "<u4"))]:
         doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": data.nbytes, "target": 34962 if kind else 34963})
         acc = {"bufferView": len(doc["bufferViews"]) - 1, "count": len(data), "type": {1: "SCALAR", 2: "VEC2", 3: "VEC3"}[data.shape[1]],

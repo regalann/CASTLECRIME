@@ -9,7 +9,7 @@ from math import atan2, cos, hypot, pi, sin
 from castle_kit import kaykit_part
 from gilding import (HALF, Piece, Vector, band, box, finish, joined, leaf, melted, orb, placed, ring, slab, tube, turned, wire)
 from mirrors import inset, spread, swept
-from talking_doors import ARCH, Skin, _front, _lid, _spot
+from talking_doors import ARCH, Skin, _bow, _braid, _front, _lid, _spot
 
 HINGE = 0.79                 # interact/height_gate.gd
 POLE = (1.270, -0.440)       # direklerin yeri (x, y); çubuğun halkaları bunlara geçer
@@ -17,6 +17,11 @@ THICK = 0.040                # m, kanadın tahtalarının yarı kalınlığı
 BOARD = 0.350                # m, cetvelin yüzü duvarın ortasından bu kadar önde: duvarın çıkık taşları arkasında kalır
 FAN = 1.560                  # m, yelpazenin ortası
 RAINBOW = ("red", "orange", "yellow", "green", "teal", "blue", "purple")
+# Kanadın matruşkaları: yeri, boyu, mantosu, başörtüsü, önlüğü, arkasında ne olduğu
+DOLLS = {
+    -1: ((-0.750, 0.360, "yellow", "red", "white", "bow"), (-0.525, 0.500, "purple", "yellow", "cream", "key"), (-0.243, 0.660, "teal", "orange", "white", "braid")),
+    1: ((0.270, 0.840, "red", "blue", "cream", "braids"), (0.678, 1.020, "blue", "red", "white", "bow mouse")),
+}
 
 
 # --- Şekiller ---
@@ -145,6 +150,57 @@ def _doll(p, x, foot, tall, coat, scarf, apron, y, wink=False):
     p.add(_cord(on, [(x + w * u, foot + tall * 0.052) for u in (-0.94, -0.86, -0.68, -0.36, 0.0, 0.36, 0.68, 0.86, 0.94)], line * 1.3, 0.0, 5), "gold", lift=0.12)
 
 
+class _Behind:
+    """Öne bakar gibi çizileni kanadın arka yüzüne koyar."""
+
+    def __init__(self, p):
+        self.p = p
+
+    def add(self, shape, *how, **more):
+        self.p.add(placed(shape, rot=(0, 0, pi)), *how, **more)
+
+
+def _doll_behind(p, x, foot, tall, coat, scarf, trim, y, secret):
+    """Öndeki matruşkanın arkadan görünüşü: başörtüsünün sırta inen ucu ve önden görünmeyen sırrı."""
+    w, flat = tall * 0.222, 0.30
+    body = turned([(w * r, tall * z) for r, z in ((0.0, 0.0), (0.84, 0.0), (0.90, 0.025), (0.99, 0.15), (1.0, 0.27), (0.93, 0.40), (0.78, 0.51), (0.655, 0.575))], 16, (x, y, foot), squash=(1, flat))
+    head = turned([(w * r, tall * z) for r, z in ((0.655, 0.575), (0.70, 0.64), (0.775, 0.74), (0.735, 0.85), (0.53, 0.945), (0.27, 0.99), (0.0, 1.0))], 16, (x, y, foot), squash=(1, flat * 1.12))
+    on, line = Skin(joined([body, head])), tall * 0.0085
+    p.add(_front(body, y - 0.001), coat, "glaze", lift=0.06)
+    p.add(_front(head, y - 0.001), scarf, "glaze", lift=0.06)
+    edge = lambda t: (w * 0.62 * (1 - t) ** 0.9, foot + tall * (0.650 - 0.245 * t))
+    cloth = [on.at(x + edge(k / 5)[0] * i / 3, edge(k / 5)[1], line * (0.4 + k * 0.25)) for k in range(5) for i in range(-3, 4)] + [on.at(x, edge(1.0)[1], line * 1.6)]
+    p.add((cloth, [[7 * k + i, 7 * k + 7 + i, 7 * k + 8 + i, 7 * k + 1 + i] for k in range(4) for i in range(6)] + [[28 + i, 35, 29 + i] for i in range(6)]), scarf, "glaze", lift=0.16)
+    for side in (1, -1):
+        p.add(_cord(on, [(x + side * edge(k / 5)[0], edge(k / 5)[1]) for k in range(6)], line * 1.1, line * 1.2), trim, "glaze", lift=0.10)
+    for u, v in ((0.0, 0.600), (0.0, 0.505), (0.26, 0.625), (-0.26, 0.625), (0.0, 0.800), (0.42, 0.760), (-0.42, 0.760), (0.24, 0.890), (-0.24, 0.890)):
+        p.add(placed(orb((w * 0.062, w * 0.030, w * 0.062), (0, 0, 0), 6, 3), on.at(x + u * w, foot + tall * v, line * 0.9)), trim, "glaze", lift=0.16)
+    p.add(_cord(on, [(x + w * u, foot + tall * 0.052) for u in (-0.86, -0.64, -0.34, 0.0, 0.34, 0.64, 0.86)], line * 1.3, 0.0, 5), "gold", lift=0.12)
+    at = lambda u, v, out=0.0: on.at(x + w * u, foot + tall * v, out)
+    if "bow" in secret:         # önlüğün bağı
+        p.add(_cord(on, [(x + w * u, foot + tall * 0.330) for u in (-0.90, -0.68, -0.35, 0.0, 0.35, 0.68, 0.90)], line * 1.6, line * 0.4, 5), trim, "glaze", lift=0.06)
+        _bow(p, at(0.0, 0.330, w * 0.05), w * 0.175, trim)
+    for side in (1, -1) if "braids" in secret else (0,) if "braid" in secret else ():
+        path = [at(side * 0.36 + side * 0.10 * t, 0.470 - 0.290 * t, w * 0.05) for t in (0.0, 0.35, 0.7, 1.0)]
+        _braid(p, path, w * 0.170, "wood_dark", slim=0.30)
+        p.add(placed(orb((w * 0.13, w * 0.10, w * 0.055), (0, 0, 0), 8, 4), path[-1] + Vector((0, 0, w * 0.06))), trim, "glaze", lift=0.10)
+    if "key" in secret:         # o aslında kurmalı
+        root = at(0.0, 0.300)
+        p.add(tube([root + Vector((0, 0.004, 0)), root + Vector((0, -0.040, 0))], 0.0075, 7), "gold", lift=0.06)
+        p.add(placed(turned([(0.017, 0), (0.019, 0.004), (0.012, 0.010)], 10, rot=(HALF, 0, 0)), root), "gold_dark", lift=0.06)
+        p.add(orb((0.0125, 0.0070, 0.0125), root + Vector((0, -0.040, 0)), 9, 5), "gold", lift=0.14)
+        for side in (1, -1):
+            p.add(ring(0.0215, 0.0068, root + Vector((side * 0.0265, -0.040, side * 0.0175)), 11, (HALF, 0, 0), 5), "gold", lift=0.10)
+    if "mouse" in secret:       # sırtına tırmanan fare
+        rump, nose = at(-0.34, 0.480, 0.012), at(-0.20, 0.575, 0.016)
+        p.add(wire([rump + Vector((0, 0, -0.018)), rump, rump.lerp(nose, 0.5) + Vector((0, -0.006, 0)), nose, nose + Vector((0.008, -0.002, 0.020))], [0.008, 0.023, 0.021, 0.016, 0.004], 9, 3), "stone", "matte", lift=0.06)
+        for side in (1, -1):
+            p.add(placed(orb((0.0120, 0.0050, 0.0120), (0, 0, 0), 8, 4), nose + Vector((side * 0.0155, -0.006, 0.000))), "pink", "matte", lift=0.0)
+            for foot_ in (rump + Vector((side * 0.022, 0.006, -0.006)), nose + Vector((side * 0.018, 0.010, -0.022))):
+                p.add(placed(orb((0.0085, 0.0070, 0.0070), (0, 0, 0), 6, 3), foot_), "pink", "matte", lift=0.0)
+        p.add(wire([rump + Vector((0, 0.004, -0.020)), rump + Vector((-0.022, 0.0, -0.050)), rump + Vector((0.006, 0.002, -0.082)), rump + Vector((-0.016, 0.0, -0.110))], [0.0045, 0.0038, 0.0030, 0.0016], 5, 3), "pink", "matte", lift=-0.04)
+
+
 def _leaf_half(s):
     """Kanadın çevresi; s 1 sağda, -1 solda."""
     half = [(0.004, 0.020)] + [q for q in ARCH if q[0] > 0] + [(0.004, 3.104)]
@@ -161,13 +217,16 @@ def _gate_leaf(s, side):
         p.add(slab(lane, 2 * THICK - 0.012, (0, 0, 0)), color, "matte", lift=0.0)
     p.add(slab(inset(path, 0.006), 0.044, (0, -0.010, 0)), "wood_dark", "matte", lift=-0.18)  # tahtaların aralığından ışık sızmaz
     back = THICK - 0.006
-    for z in (0.42, 1.42, 2.42):
-        p.add(box((0.900, 0.026, 0.120), (s * 0.4945, back + 0.013, z), 0.007), "white", "matte", lift=0.06)
+    for z, tall in ((0.075, 0.100), (1.420, 0.120), (2.420, 0.120)):
+        p.add(box((0.900, 0.026, tall), (s * 0.4945, back + 0.013, z), 0.007), "white", "matte", lift=0.06)
         for x in (0.120, 0.870):
             p.add(placed(turned([(0.024, 0), (0.021, 0.011), (0.0, 0.015)], 9, rot=(-HALF, 0, 0)), (s * x, back + 0.026, z)), "gold", lift=0.10)
-    for z in (0.92, 1.92):
-        a = atan2(0.880, 0.760)
-        p.add(box((1.010, 0.022, 0.090), (s * 0.4945, back + 0.011, z), 0.006, (0, s * a, 0)), "white", "matte", lift=0.0)
+    p.add(box((1.010, 0.022, 0.090), (s * 0.4945, back + 0.011, 1.920), 0.006, (0, s * atan2(0.880, 0.760), 0)), "white", "matte", lift=0.0)
+    # Raf arkadan: matruşkalar odaya sırtını dönmüştür
+    p.add(box((0.900, 0.078, 0.024), (s * 0.4945, back + 0.039, 0.138), 0.006), "wood_light", "matte", lift=0.04)
+    behind = _Behind(p)
+    for x, tall, coat, scarf, trim, secret in DOLLS[s]:
+        _doll_behind(behind, -x, 0.150, tall, coat, scarf, trim, -back, secret)
     p.add(placed(turned([(0.040, 0), (0.044, 0.008), (0.030, 0.018), (0.018, 0.022), (0.018, 0.036), (0.034, 0.046), (0.036, 0.060), (0.020, 0.074), (0, 0.077)], 14, rot=(-HALF, 0, 0)), (s * 0.085, back, 1.170)), "gold", lift=0.08)
 
     # Önü: krem çerçeve, altta oyuncak rafı, üstte gökkuşağı yelpazesi
@@ -206,10 +265,8 @@ def _gate_leaf(s, side):
     n = 10
     hill = [(left + (right - left) * k / n, 0.212 + 0.030 * sin(pi * (k / n) * 1.6 + (0.6 if s > 0 else 2.2))) for k in range(n + 1)]
     p.add(_pillow([(left, 0.128), (right, 0.128)] + hill[::-1], face + 0.002, 0.016, 0.004), "green", "matte", lift=0.04)
-    dolls = ((-0.750, 0.360, "yellow", "red", "white", True), (-0.525, 0.500, "purple", "yellow", "cream", False), (-0.243, 0.660, "teal", "orange", "white", False)) if s < 0 else \
-        ((0.270, 0.840, "red", "blue", "cream", False), (0.678, 1.020, "blue", "red", "white", False))
-    for x, tall, coat, scarf, apron, wink in dolls:
-        _doll(p, x, 0.150, tall, coat, scarf, apron, face - 0.010, wink)
+    for x, tall, coat, scarf, apron, _ in DOLLS[s]:
+        _doll(p, x, 0.150, tall, coat, scarf, apron, face - 0.010, tall < 0.40)
 
     # Yelpaze: yatayda kırmızı, tepede mor; aralarında yaldızlı çubuklar
     sky = inset(high, 0.020)

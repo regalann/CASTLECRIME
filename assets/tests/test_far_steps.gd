@@ -5,6 +5,8 @@ extends TestCase
 const HEAVY := 2500   # üçgen; bundan ağır olanın en az bir sade hâli vardır
 ## Her sapı ayrı ayrı görünen örgüler; hangi sap eksilse göze batar.
 const WOVEN: Array[String] = ["floor_straw_mat", "hay_bale"]
+## Sadesinde tahtaların arasındaki oluklar kaybolur, uzaktaki döşemede düz bir leke belirirdi (far.mjs, WHOLE).
+const PLANKED: Array[String] = ["floor_wood_large", "floor_wood_large_dark"]
 const JSON_AT := 20   # bayt
 
 func _doc(path: String) -> Dictionary:
@@ -69,3 +71,9 @@ func test_heavy_models_have_some() -> void:
 						continue
 					var count: int = doc.accessors[surface.indices].count / 3
 					check("%s/%s: %d üçgen, sade hâli yok; far.py çalıştır" % [folder, file, count], count < HEAVY or surface.get("extras", {}).has("far"))
+
+func test_planked_floors_stay_whole() -> void:
+	for name_ in PLANKED:
+		for mesh: Dictionary in _doc("res://assets/structure/%s.glb" % name_).meshes:
+			for surface: Dictionary in mesh.primitives:
+				check("%s uzakta sadeleşiyor" % name_, not surface.get("extras", {}).has("far"))

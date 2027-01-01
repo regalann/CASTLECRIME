@@ -11,5 +11,6 @@ void fragment() {
 	ALBEDO = grained(texture(atlas, UV).rgb, UV);
 	ROUGHNESS = shine.g;
 	METALLIC = shine.b;
+	SPECULAR = sheen(UV, shine.g);
 	EMISSION = texture(glow, UV).rgb;
 }

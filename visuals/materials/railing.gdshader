@@ -23,5 +23,6 @@ void fragment() {
 	ALBEDO = whole(color, vec3(0.1));
 	ROUGHNESS = shine.g;
 	METALLIC = shine.b;
+	SPECULAR = sheen(UV, shine.g);
 	EMISSION = texture(glow, UV).rgb * light;
 }

@@ -122,3 +122,20 @@ func _area_in(mesh: Mesh, box: AABB) -> float:
 		for k in range(1, part.size() - 1):
 			area += (part[k] - part[0]).cross(part[k + 1] - part[0]).length() / 2.0
 	return area
+
+## Parmaklığın taşı şatonun taşıyla boyanır, demiri demir kalır. Demirler ince durur ki yanına sokulanın gözüne girmesin.
+func test_bars_stay_iron() -> void:
+	var theme := CastleThemes.for_day(1)
+	for name_: String in ["wall_gated", "wall_archedwindow_gated"]:
+		var wall := (load("res://assets/structure/%s.glb" % name_) as PackedScene).instantiate()
+		add_child(wall)
+		equal("%s: boyanan yüzey" % name_, CastlePaint.apply(wall, theme), 1)
+		var mesh: MeshInstance3D = wall.find_children("*", "MeshInstance3D", true, false)[0]
+		var iron := range(mesh.mesh.get_surface_count()).filter(func(i: int) -> bool: return mesh.get_surface_override_material(i) == null)
+		equal("%s: demir yüzey" % name_, iron.size(), 1)
+		for i: int in iron:
+			var thick := 0.0
+			for at: Vector3 in mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				thick = maxf(thick, absf(at.z))
+			check("%s: demiri duvarın ortasından %.3f m çıkıyor" % [name_, thick], thick < 0.10)
+		wall.free()
