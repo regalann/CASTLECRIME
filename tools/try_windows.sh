@@ -143,7 +143,7 @@ press() {
 # until_log <oyuncu> <yazı> <saniye>: oyun kapanırsa beklemez.
 until_log() {
 	for ((i = 0; i < $3 * 2; i++)); do
-		grep -qa "$2" "$out/$1.log" && return
+		grep -qsa "$2" "$out/$1.log" && return
 		kill -0 "${game[$1]}" 2>/dev/null || return 1
 		sleep 0.5
 	done
