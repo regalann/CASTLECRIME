@@ -50,6 +50,8 @@ func _with_steps(old: ArrayMesh, surfaces: Array) -> ArrayMesh:
 		arrays[Mesh.ARRAY_VERTEX] = _bytes(prim.attributes.POSITION).to_vector3_array()
 		arrays[Mesh.ARRAY_NORMAL] = _bytes(prim.attributes.NORMAL).to_vector3_array()
 		arrays[Mesh.ARRAY_TEX_UV] = _bytes(prim.attributes.TEXCOORD_0).to_vector2_array()
+		if prim.attributes.has("TEXCOORD_1"):   # duvar taşlarının gözü (masonry.py)
+			arrays[Mesh.ARRAY_TEX_UV2] = _bytes(prim.attributes.TEXCOORD_1).to_vector2_array()
 		arrays[Mesh.ARRAY_INDEX] = _triangles(prim.indices)
 		var steps := _steps(arrays, _far(prim))
 		out.add_surface_from_arrays(TRIANGLES, arrays, [], steps, packed)
@@ -72,7 +74,9 @@ func _steps(arrays: Array, far: Dictionary) -> Dictionary:
 	for i in more:
 		last += raw[i] | raw[numbers + i] << 8
 		arrays[Mesh.ARRAY_VERTEX].append(arrays[Mesh.ARRAY_VERTEX][last])
-		arrays[Mesh.ARRAY_TEX_UV].append(arrays[Mesh.ARRAY_TEX_UV][last])
+		for art: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+			if arrays[art]:
+				arrays[art].append(arrays[art][last])
 		var turn := Vector3(raw.decode_s8(numbers * 2 + i), raw.decode_s8(numbers * 2 + more + i), raw.decode_s8(numbers * 2 + more * 2 + i))
 		arrays[Mesh.ARRAY_NORMAL].append((turn / LONGEST).normalized())
 	at = more

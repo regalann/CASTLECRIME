@@ -1,6 +1,6 @@
 extends TestCase
 ## Yüzü olan kapılar: konuşan kapı gelene bakar; boy kapısının baykuşu doğru boya çubuğu kaldırır, girişindeki ampuller
-## kapının hâlini söyler, girişin önüne başka süs gelmez.
+## kapının hâlini söyler, girişin önüne başka süs gelmez. Hiçbir kapının kanadı açılırken bir yığının ya da süsün içinden geçmez.
 
 const VISUALS := preload("res://visuals/visuals.tscn")
 const HEIGHTS: Array[float] = [1.2, 1.6, 2.3]   # m, şatolarda istenen boylar
@@ -169,3 +169,69 @@ func _shown(root: Node) -> Array[Array]:
 			if box.size.length() < 4.0:
 				out.append(["%s/%s" % [part.get_parent().name, part.name], box])
 	return out
+
+## Kanadın gerçek yolu, süslerin uzak durduğu yoldur: açılırken her açıda DoorLeaf'in çizdiği çeyrek dairede kalır.
+func test_leaves_swing_where_the_plan_says() -> void:
+	for told: Array in [[Door.new(), LevelLayout.Edge.DOOR], [Door.new(), LevelLayout.Edge.WIDE], [CellDoor.new(), LevelLayout.Edge.CELL], [HeightGate.new(), LevelLayout.Edge.DOOR]]:
+		var door: Door = told[0]
+		var o := LevelLayout.Opening.new()
+		o.edge = told[1]
+		o.lock = GateFrame.LOCK if door is HeightGate else &""
+		door.setup(o.size())
+		door.set_physics_process(false)
+		door.set_process(false)
+		add_child(door)
+		DoorLeaf.fit(door, CastleThemes.for_day(1))
+		door.state = Door.OPEN
+		var what := "%s, %s" % [o.tag(), o.lock]
+		var hinges := door.get_children().filter(func(n: Node) -> bool: return n.has_meta(&"side"))
+		equal(what + ": kanat sayısı", DoorLeaf.leaves(o).size(), hinges.size())
+		var whole := AABB()
+		for box in DoorLeaf.swing(o):
+			whole = box if whole.size == Vector3.ZERO else whole.merge(box)
+		for k in 4:
+			for hinge: Node3D in hinges:
+				hinge.rotation.y = door._target_angle(hinge) * k / 3.0
+				for leaf: MeshInstance3D in hinge.find_children("*", "MeshInstance3D", true, false):
+					var tip := _tip(leaf)
+					var near_tip := AABB(tip, Vector3.ZERO).grow(0.02)
+					check("%s: %d/3 açıkken ucu %s yolun dışında" % [what, k, tip], k == 0 or _sweeps(o, near_tip))
+					check("%s: açıkken ucu %s çizilen kutuda değil" % [what, tip], k < 3 or whole.has_point(tip))
+		door.queue_free()
+
+func _sweeps(o: LevelLayout.Opening, box: AABB) -> bool:
+	var layout := LevelLayout.new()
+	layout.openings.assign([o])
+	return DoorLeaf.sweeps(layout, box)
+
+## Kanadın menteşesine en uzak ucundan 10 cm içerisi, kapının ortası başlangıçta.
+func _tip(leaf: MeshInstance3D) -> Vector3:
+	var hinge := leaf.get_parent() as Node3D
+	while not hinge.has_meta(&"side"):
+		hinge = hinge.get_parent() as Node3D
+	var far := hinge.global_position
+	for v in leaf.mesh.get_faces():
+		var at := leaf.global_transform * v
+		if Vector2(at.x - hinge.global_position.x, at.z - hinge.global_position.z).length() > Vector2(far.x - hinge.global_position.x, far.z - hinge.global_position.z).length():
+			far = at
+	return far + (hinge.global_position - far).normalized() * Vector3(0.1, 0, 0.1)
+
+## Yığının, tavandan sarkanın içinden kapı kanadı geçmez.
+func test_nothing_lies_in_the_way_of_a_leaf() -> void:
+	for day in range(1, Castles.count() + 1):
+		var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+		var layout: LevelLayout = castle.layout_script.new()
+		castle.free()
+		var theme := CastleThemes.for_day(day)
+		var heaps := RoomHeaps.places(layout, theme)
+		for kind: RoomSets.Heap in heaps:
+			var box := RoomHeapMesh.build(kind).get_aabb()
+			for spot: Transform3D in heaps[kind]:
+				check("%d. şatoda %s yığınının içinden kapı geçiyor: %s" % [day, RoomSets.Heap.find_key(kind), spot.origin], not DoorLeaf.sweeps(layout, spot * box))
+		var random := RandomNumberGenerator.new()
+		random.seed = CeilingHangings.SEED
+		var rooms := CeilingHangings.rooms_by_kind(layout, theme)
+		for kind: CastleTheme.Hanging in rooms:
+			var box := HangingMesh.build(kind).get_aabb()
+			for spot in CeilingHangings.places(layout, random, box.size.z, rooms[kind]):
+				check("%d. şatoda tavandan sarkan %s kapının yolunda: %s" % [day, CastleTheme.Hanging.find_key(kind), spot.origin], not DoorLeaf.sweeps(layout, spot * box))

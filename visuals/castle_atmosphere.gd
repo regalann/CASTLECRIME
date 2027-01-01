@@ -348,6 +348,7 @@ func dress_with(castle: Node3D, day: int, lamps: Array[Marker3D], open_areas: Ar
 		RoomFloors.apply(castle, (castle as Level).layout, theme)
 		WallNotches.cut(castle, (castle as Level).layout)
 	CastlePaint.upholster(castle, theme)
+	WallHangings.fly(castle, theme)
 	var roof := CastlePaint.roof(castle)
 	if roof:
 		_dressing.add_child(roof)

@@ -57,6 +57,31 @@ func _model(path: String, at: Vector3, parent: Node) -> Node3D:
 	model.position = at
 	return model
 
+## Planın kendi koyduğu sancak ve sancaklı sütun da şatonun rengini taşır; eskiden hepsi kırmızı ya da maviydi.
+func test_the_plans_own_banners_wear_the_castle() -> void:
+	var flown := 0
+	for day in range(1, Castles.count() + 1):
+		var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
+		castle.day = day
+		add_child(castle)
+		var theme := CastleThemes.for_day(day)
+		var placed := castle.layout.pieces.filter(func(p: LevelLayout.Piece) -> bool: return String(p.model).begins_with("props/banner_") or p.model == PillarWraps.DECORATED).size()
+		equal("%d. şato: boyanan sancak" % day, WallHangings.fly(castle, theme), placed)
+		flown += placed
+		for mesh: MeshInstance3D in castle.find_children("*", "MeshInstance3D", true, false):
+			var path := mesh.mesh.resource_path if mesh.mesh else ""
+			if not path.begins_with(WallHangings.BANNERS) and not path.begins_with(WallHangings.PILLAR):
+				continue
+			var paint := mesh.material_override as ShaderMaterial
+			for surface in mesh.mesh.get_surface_count():
+				paint = mesh.get_surface_override_material(surface) as ShaderMaterial if mesh.get_surface_override_material(surface) else paint
+			check("%d. şato: %s boyasız" % [day, path.get_file()], paint != null)
+			check("%d. şato: %s mavi kaldı" % [day, path.get_file()], not "_blue" in path)
+			if paint:
+				equal("%d. şato: kumaşın rengi" % day, paint.get_shader_parameter(&"cloth"), theme.cloth)
+		castle.free()
+	check("planların hiçbirinde sancak yok", flown >= 10)
+
 func test_every_theme_has_its_banner() -> void:
 	var emblems: Dictionary[StringName, bool] = {}
 	for day in range(1, Castles.count() + 1):

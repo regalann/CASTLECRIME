@@ -8,6 +8,7 @@ extends RefCounted
 enum Coat { BARE, PANEL, PAPER, TILES, BAND, DAMP, RICH }
 
 const WALL := CastlePaint.FOLDER + "wall"
+const BRICK := Vector2(4.0 / 7.0, 1.0 / 3.0)   # m, taş örgüsünün bir gözü; gölgelendiricideki ve masonry.py'deki ile aynı
 const NICHED := WALL + "_arched."   # yüzü 20 cm içeride duran kemerli niş
 ## Odanın adı ya da adındaki bir sözcük (`left_boxes`: `boxes`). Hiçbiri yoksa zemini karar verir.
 const BY_NAME: Dictionary[String, Coat] = {
@@ -93,6 +94,16 @@ static func apply_plain(root: Node3D, coat: Coat, theme: CastleTheme) -> void:
 ## Modeli elle dizilen dış duvarın boyası: `apply`ın çıplak taşıyla birdir.
 static func outer(theme: CastleTheme, atlas: Texture2D) -> ShaderMaterial:
 	return _material(CastlePaint.material(theme, atlas), theme, false)
+
+## Öne taşan taşın dolaşabileceği gözler, duvar parçasının kendi ölçüsünde. `home`: modelde durduğu gözün ortası (ikinci doku
+## koordinatı). Gölgelendiricideki `set_stone` ile aynı hesap.
+static func reach(home: Vector2) -> Rect2:
+	var row := floorf(home.y / BRICK.y)
+	var odd := fposmod(row, 2.0)
+	var own := floorf((home.x + 2.0) / BRICK.x + 0.5 * odd + 0.25)
+	var far := own > 2.5 + odd
+	var first := 3.0 + odd if far else odd
+	return Rect2(-2.0 + (first - 0.5 * odd) * BRICK.x, row * BRICK.y, (4.0 if far and odd < 0.5 else 3.0) * BRICK.x, BRICK.y)
 
 static func walls(root: Node3D) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []

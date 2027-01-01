@@ -23,14 +23,15 @@ func setup(theme: CastleTheme, span: Vector2, heights: Array[float]) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	add_child(_whole)
+	_broken.position.x = span.x + LevelLayout.CELL / 2.0   # taş örgüsü sağlam duvardakiyle aynı yerde kalsın
 	for i in roundi((span.y - span.x) / LevelLayout.CELL):
 		var wall := MeshInstance3D.new()
 		wall.mesh = mesh
 		wall.material_override = stone
 		wall.position.x = span.x + (i + 0.5) * LevelLayout.CELL
 		_whole.add_child(wall)
-		_pierce(tool, mesh, wall.position.x, opening)
-	_line(tool, opening)
+		_pierce(tool, mesh, wall.position.x, opening, _broken.position.x)
+	_line(tool, opening, _broken.position.x)
 	_broken.mesh = tool.commit()
 	_broken.material_override = stone
 	_broken.hide()
@@ -114,19 +115,29 @@ static func _jagged(outline: PackedVector2Array) -> PackedVector2Array:
 			out.append(a.lerp(b, float(k) / steps) + Vector2(random.randf_range(-JAG, JAG), random.randf_range(-JAG, JAG)))
 	return out
 
-## Duvarın üçgenlerinin deliğin dışında kalanı.
-static func _pierce(tool: SurfaceTool, mesh: Mesh, shift: float, opening: PackedVector2Array) -> void:
+## Duvarın üçgenlerinin deliğin dışında kalanı. Öne taşan taş gölgelendiricide yer değiştirir, kesilemez: deliğin üstüne
+## gelebilecek olan dökülür. `origin`: yeni mesh'in ortası.
+static func _pierce(tool: SurfaceTool, mesh: Mesh, shift: float, opening: PackedVector2Array, origin: float) -> void:
 	var data := MeshDataTool.new()
 	data.create_from_surface(mesh, 0)
 	for face in data.get_face_count():
 		var corners := PackedInt32Array([data.get_face_vertex(face, 0), data.get_face_vertex(face, 1), data.get_face_vertex(face, 2)])
+		var home := data.get_vertex_uv2(corners[0])
+		if home.y > 0.0:
+			var reach := RoomWalls.reach(home)
+			reach.position.x += shift
+			if not Geometry2D.intersect_polygons(opening, PackedVector2Array([reach.position, Vector2(reach.end.x, reach.position.y), reach.end, Vector2(reach.position.x, reach.end.y)])).is_empty():
+				continue
+			home.x += shift - origin
 		var flat := PackedVector2Array()
 		for corner in corners:
 			var at := data.get_vertex(corner)
 			flat.append(Vector2(at.x + shift, at.y))
 		var area := (flat[1] - flat[0]).cross(flat[2] - flat[0])
 		var kept: Array[PackedVector2Array] = [flat]
-		if absf(area) < 0.0004:   # yandan bakılan yüz
+		if home.y > 0.0:
+			pass
+		elif absf(area) < 0.0004:   # yandan bakılan yüz
 			if Geometry2D.is_point_in_polygon((flat[0] + flat[1] + flat[2]) / 3.0, opening):
 				continue
 		elif not Geometry2D.intersect_polygons(flat, opening).is_empty():
@@ -141,7 +152,8 @@ static func _pierce(tool: SurfaceTool, mesh: Mesh, shift: float, opening: Packed
 					tool.set_normal(_mix(share, data.get_vertex_normal(corners[0]), data.get_vertex_normal(corners[1]), data.get_vertex_normal(corners[2])).normalized())
 					var uv := data.get_vertex_uv(corners[0]) * share.x + data.get_vertex_uv(corners[1]) * share.y + data.get_vertex_uv(corners[2]) * share.z
 					tool.set_uv(uv)
-					tool.add_vertex(_mix(share, data.get_vertex(corners[0]), data.get_vertex(corners[1]), data.get_vertex(corners[2])) + Vector3.RIGHT * shift)
+					tool.set_uv2(home)
+					tool.add_vertex(_mix(share, data.get_vertex(corners[0]), data.get_vertex(corners[1]), data.get_vertex(corners[2])) + Vector3.RIGHT * (shift - origin))
 
 ## Noktanın üçgenin köşelerine göre ağırlıkları.
 static func _shares(at: Vector2, flat: PackedVector2Array, area: float) -> Vector3:
@@ -153,9 +165,10 @@ static func _mix(share: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
 	return a * share.x + b * share.y + c * share.z
 
 ## Deliğin içi: kırılan taşın kalınlığı.
-static func _line(tool: SurfaceTool, opening: PackedVector2Array) -> void:
+static func _line(tool: SurfaceTool, opening: PackedVector2Array, origin: float) -> void:
 	var sign_ := 1.0 if Geometry2D.is_polygon_clockwise(opening) else -1.0
 	tool.set_uv(TowerMesh.LIGHT)
+	tool.set_uv2(Vector2.ZERO)
 	for i in opening.size():
 		var a := opening[i]
 		var b := opening[(i + 1) % opening.size()]
@@ -167,4 +180,4 @@ static func _line(tool: SurfaceTool, opening: PackedVector2Array) -> void:
 		if (corners[2] - corners[0]).cross(corners[1] - corners[0]).dot(Vector3(inward.x, inward.y, 0.0)) < 0.0:
 			corners.reverse()
 		for corner in corners:
-			tool.add_vertex(corner)
+			tool.add_vertex(corner - Vector3.RIGHT * origin)

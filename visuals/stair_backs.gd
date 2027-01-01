@@ -13,7 +13,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var wall := LevelKit.create(&"structure/wall")
 	var model: Mesh = (wall.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	wall.free()
-	for backs in LowPoly.many_by_room(layout, model, places(layout), CastlePaint.material(theme, (model.surface_get_material(0) as BaseMaterial3D).albedo_texture), [], true):
+	for backs in LowPoly.many_by_room(layout, model, places(layout), RoomWalls.outer(theme, (model.surface_get_material(0) as BaseMaterial3D).albedo_texture), [], true):
 		add_child(backs)
 
 static func places(layout: LevelLayout) -> Array[Transform3D]:

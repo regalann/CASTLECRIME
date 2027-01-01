@@ -120,5 +120,5 @@ static func _is_free(layout: LevelLayout, room: LevelLayout.Room, at: Vector3, l
 		return false
 	var deep := HangingMesh.LONGEST * SIZE.y
 	var reach := AABB(at - Vector3(ROOM.x, deep + ROOM.y, ROOM.z + long / 2.0), Vector3(ROOM.x * 2.0, deep + ROOM.y, ROOM.z * 2.0 + long))
-	return not full.any(reach.intersects) \
+	return not full.any(reach.intersects) and not DoorLeaf.sweeps(layout, reach) \
 			and not layout.openings.any(func(o: LevelLayout.Opening) -> bool: return Vector2(o.pos.x - at.x, o.pos.z - at.z).length() < FROM_DOOR)

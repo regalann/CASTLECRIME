@@ -17,6 +17,24 @@ float noise(vec3 x) {
 		f.z);
 }
 
+float hash_flat(vec2 p) {
+	vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+// Düz yüzeyin gürültüsü ve eğimi (x; y, z): üç boyutlusunun yarı emeği. Aynı yerde `slice`ı ayrı olan başka desendir.
+vec3 rolling(vec2 x, float slice) {
+	vec2 i = floor(x) + slice * vec2(37.0, 17.0);
+	vec2 f = fract(x);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float a = hash_flat(i);
+	float b = hash_flat(i + vec2(1.0, 0.0)) - a;
+	float c = hash_flat(i + vec2(0.0, 1.0)) - a;
+	float d = hash_flat(i + vec2(1.0, 1.0)) - a - b - c;
+	return vec3(a + b * u.x + c * u.y + d * u.x * u.y, 6.0 * f * (1.0 - f) * (vec2(b, c) + d * u.yx));
+}
+
 // Damarlı, budaklı ahşap. `at` tahtanın ortasından: x boyunca, y enine, m. Uzaktan bakınca silinir ki kırpışmasın.
 vec3 timber(vec3 color, vec2 at, float seed, float other, float blur) {
 	float fine = smoothstep(0.030, 0.006, blur);

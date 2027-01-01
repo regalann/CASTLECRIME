@@ -8,8 +8,7 @@ from math import cos, pi
 
 from clockworks import circle, plate
 from gilding import HALF, Piece, Vector, box, finish, orb, placed, turned
-from heraldry import arms
-from hideaways import cloth, tassel
+from heraldry import hang
 
 FLAT = 1 / cos(pi / 8)   # sekizgenin köşesi yüzünden bu kat uzaktadır
 STONE, DARK = "kk_stone", "kk_stone_dark"
@@ -56,25 +55,10 @@ def pillar():
 
 
 def pillar_decorated():
-    """Sütuna asılı kırmızı sancak; üstünde çapraz kılıçlı kalkan."""
-    p = Piece("pillar_decorated", smooth=32)
+    """Sütuna asılı sancak. Kumaşını şatonun rengine oyun boyar, armasını da o basar (WallHangings.fly)."""
+    p = Piece("pillar_decorated", smooth=50)
     _pillar(p, 9)
-    front = -0.585
-    # Askı çubuğu iki demir kancada durur.
-    p.add(turned([(0, -0.520), (0.030, -0.515), (0.034, -0.480), (0.019, -0.468), (0.019, 0.468), (0.034, 0.480), (0.030, 0.515), (0, 0.520)], 8, (0, front - 0.045, 3.120), (0, HALF, 0)), "gold", lift=-0.04)
-    for x in (-0.23, 0.23):
-        p.add(box((0.040, 0.110, 0.040), (x, front, 3.120), 0.008), "iron", lift=0.10)
-    rows = []
-    for k in range(9):
-        t = k / 8
-        z = 3.115 - 1.93 * t
-        rows.append([(x, front - 0.050 - 0.016 * cos(x * 15 + t * 3) * (0.3 + t), z - (0.0 if k < 8 else 0.20 - abs(x) * 0.45)) for x in (-0.44, -0.33, -0.22, -0.11, 0.0, 0.11, 0.22, 0.33, 0.44)])
-    p.add(cloth(rows, (0, 0.014, 0)), "red", "matte", lift=0.02)
-    for x in (-0.405, 0.405):
-        strip = [[(x - 0.022, front - 0.0545 - 0.016 * cos(x * 15 + k / 8 * 3) * (0.3 + k / 8), 3.095 - 1.90 * k / 8), (x + 0.022, front - 0.0545 - 0.016 * cos(x * 15 + k / 8 * 3) * (0.3 + k / 8), 3.095 - 1.90 * k / 8)] for k in range(9)]
-        p.add(cloth(strip, (0, 0.012, 0)), "gold", "matte", lift=0.02)
-        tassel(p, (x, front - 0.052, 1.165), 0.16, r=0.024)
-    arms(p, front - 0.115, 2.130)
+    hang(p, (0, -0.258, 0.215), 0.460, 0.830)
     return finish([p], reach=0.30)
 
 
