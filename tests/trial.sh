@@ -56,6 +56,8 @@ if [[ -n $upload ]]; then
 		sleep 0.1
 	done
 	trap 'kill %1 2>/dev/null || true; wait' EXIT
+	export HOST_ADDRESS
+	HOST_ADDRESS=$(sed -n 's/^hazır //p' "$logs/homes.txt")
 fi
 
 run_one() {

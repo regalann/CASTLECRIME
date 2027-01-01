@@ -11,11 +11,9 @@ var friends: Dictionary[int, String] = {}
 ## Son girilen arkadaş odası.
 var joined_room := 0
 
-## Odadaki kişi sayısı ve sanal ağ adresi; lobiyi denemek için.
+## Odadaki kişi sayısı; lobiyi denemek için.
 var crew := NAMES.size()
-var away := ""
 var invites := 0
-var door_state := UiSession.DoorState.CLOSED
 ## Askıdan şapka seçenler: kimlik -> şapka.
 var hats: Dictionary[int, int] = {}
 var _active := false
@@ -30,15 +28,6 @@ func host(player_name: String) -> Error:
 	_host = true
 	_steam_room = false
 	_start()
-	return OK
-
-
-func join(address: String, player_name: String) -> Error:
-	if address.contains(" "):
-		return ERR_CANT_CONNECT
-	_name = player_name
-	_host = false
-	get_tree().create_timer(1.5).timeout.connect(_start)
 	return OK
 
 
@@ -70,7 +59,10 @@ func join_room(room: int) -> Error:
 	if not friends.has(room):
 		return ERR_CANT_CONNECT
 	joined_room = room
-	return join("steam", "Steam")
+	_name = "Steam"
+	_host = false
+	get_tree().create_timer(1.5).timeout.connect(_start)
+	return OK
 
 
 func is_steam_closed() -> bool:
@@ -112,31 +104,6 @@ func set_ready(ready: bool) -> void:
 
 func everyone_ready() -> bool:
 	return false
-
-
-func address() -> String:
-	return "192.168.1.20" if _host and not _steam_room else ""
-
-
-func away_address() -> String:
-	return away if _host and not _steam_room else ""
-
-
-func door() -> UiSession.DoorState:
-	return door_state if _host else UiSession.DoorState.CLOSED
-
-
-func door_address() -> String:
-	return "203.0.113.77:24565" if door() == UiSession.DoorState.OPEN else ""
-
-
-func door_problem() -> StringName:
-	return &"net_door_shared" if door() == UiSession.DoorState.FAILED else &""
-
-
-func set_door(state: UiSession.DoorState) -> void:
-	door_state = state
-	door_changed.emit()
 
 
 func _start() -> void:

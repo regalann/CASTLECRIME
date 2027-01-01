@@ -1,6 +1,7 @@
 class_name NetTransport
 extends RefCounted
-## Bağlantının alt katmanı. Oyun kodu bunu görmez: doğrudan adres (EnetTransport) veya Steam (SteamTransport).
+## Bağlantının alt katmanı. Oyun kodu bunu görmez: tek başına (SoloTransport), Steam
+## (SteamTransport) ya da testlerde doğrudan adres (EnetTransport).
 ## İki kurucu da başarıda MultiplayerPeer, hatada null döndürür.
 
 ## create_client null döndürünce session_ended ile bildirilecek neden.

@@ -2,13 +2,19 @@
 from math import cos, pi, sin
 
 from castle_kit import HALF, disc
-from game_corner import write
-from hideout import mask, slot
+from glyphs import writing
+from hideout import mask, ribbon, slot
 from gilding import Fitted, fitted
 from shapes import box, moved, ring, slab, tube
 
 NICHE = 0.60              # gözlerin arası
 ROWS = (1.16, 0.42)       # üst ve alt sıranın tabanı
+
+
+def write(p, text, at, size, color, rot=(0, 0, 0), bold=0.17, thick=0.006):
+    """Yüzü -Y'ye bakan yazı; at, yazının ortasıdır. rot önce uygulanır."""
+    for path, closed in writing(text, size):
+        p.add(moved(ribbon(path, size * bold, thick, closed), at, rot), color, flat=True)
 
 
 def trophy_wall():

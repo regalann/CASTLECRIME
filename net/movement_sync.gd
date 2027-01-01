@@ -173,7 +173,8 @@ func _physics_process(delta: float) -> void:
 		# Kimsenin gövdesi yokken de gider: istemci host'un yaşadığını bundan bilir.
 		if Net.players.size() > 1:
 			_broadcast.rpc(MoveState.encode(_latest.values()))
-	else:
+	elif multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		# Host çıkınca Steam bağlantıyı oturum daha bitmeden kapatır, o arada yollanan her paket hata yazar.
 		# Gövdesi olmayan boş yollar: host onun da yaşadığını bundan bilir.
 		var me: Array = [_latest[Net.my_id()]] if _latest.has(Net.my_id()) else []
 		_submit.rpc_id(Net.HOST_ID, MoveState.encode(me))

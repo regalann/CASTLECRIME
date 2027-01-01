@@ -12,7 +12,7 @@ const FOV_MIN := 60.0            # derece, dikey
 const FOV_MAX := 100.0
 enum Mic { OPEN, PUSH_TO_TALK, OFF }
 const _SECTION := "settings"
-const _SAVED := ["language", "fullscreen", "hud_scale", "reduce_motion", "player_name", "last_address",
+const _SAVED := ["language", "fullscreen", "hud_scale", "reduce_motion", "player_name",
 	"mouse_sensitivity", "fov", "invert_y", "crouch_toggles", "run_toggles", "sneak_toggles", "head_bob", "volumes", "keys", "mic", "mic_gain", "quality"]
 
 ## Testler oyuncunun kaydına dokunmasın diye değiştirir.
@@ -23,7 +23,6 @@ static var fullscreen := false
 static var hud_scale := 1.0
 static var reduce_motion := false
 static var player_name := ""
-static var last_address := ""
 static var mouse_sensitivity := 0.12
 static var fov := Tuning.CAMERA_FOV
 static var invert_y := false

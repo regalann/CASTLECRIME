@@ -28,8 +28,9 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	random.seed = theme.id.hash()
 	var sea_rooms := flooded(layout)
 	if not sea_rooms.is_empty():
-		var full: Array[AABB] = []
-		for heap: Transform3D in RoomHeaps.places(layout, theme).get(RoomSets.Heap.CORAL, []):
+		var heaps := RoomHeaps.places(layout, theme)
+		var full := FloorWorks.boxes(FloorWorks.places(layout, heaps))
+		for heap: Transform3D in heaps.get(RoomSets.Heap.CORAL, []):
 			full.append(heap * RoomHeapMesh.BOX)
 		for room in sea_rooms:
 			_spots.append_array(left_behind(layout, room, random, full))

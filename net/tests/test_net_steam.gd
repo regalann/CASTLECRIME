@@ -101,7 +101,7 @@ func _look() -> void:
 	await _answers()
 
 func test_friends_rooms() -> void:
-	const OUR_APP := NetConfig.STEAM_APP_ID
+	const OUR_APP := NetConfig.STEAM_TRIAL_APP_ID
 	steam.friends = {
 		21: ["Bora", OUR_APP, 500], 22: ["Cem", OUR_APP, 500], 23: ["Derya", OUR_APP, 600],
 		24: ["Ece", 730, 700], 25: ["Ferit", OUR_APP, 0], 26: ["Gül", 0, 0]}
@@ -150,3 +150,27 @@ func test_every_channel_exists_on_steam() -> void:
 	check("kanallar bulundu", highest > NetConfig.CHANNEL_ITEM)
 	var opened: int = ProjectSettings.get_setting("steam/multiplayer_peer/max_channels", 4)
 	check("%d. kanal Steam'de açılmıyor, project.godot [steam] %d diyor" % [highest, opened], highest < opened)
+
+## Menüden Steam'siz açılan oyun ağa hiç çıkmaz: güvenlik duvarı sormaz, dışarıdan kimse giremez.
+func test_playing_alone() -> void:
+	var game: Node = Net.get_script().new()
+	var alone: NetTransport = game.transport
+	game.free()
+	check("başka yol seçilmedikçe tek başına oynanır", alone is SoloTransport)
+	equal("oyun açılır", Net.host("Ada", alone), OK)
+	check("ağ kapısı açılmaz", multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
+	check("kararları o verir", Net.is_online() and Net.is_host() and Net.my_id() == Net.HOST_ID and Net.players.size() == 1)
+	Net.set_ready(true)
+	check("hazır olur", Net.everyone_ready())
+	Net.leave()
+	equal("biter", endings, [Net.REASON_LEFT])
+	equal("adresle katılınmaz", Net.join("127.0.0.1", "Ada", alone), ERR_CANT_CONNECT)
+
+func test_app_number() -> void:
+	equal("Steam'den açılan, Steam'in dediği numarayı kullanır", SteamLink.app_id("2345670"), 2345670)
+	for unknown: String in ["", "0"]:
+		equal("kayıtlı değilken deneme numarası: '%s'" % unknown, SteamLink.app_id(unknown), NetConfig.STEAM_TRIAL_APP_ID)
+	ProjectSettings.set_setting("application/config/steam_app_id", 2345600)
+	equal("elle açılan, paketin numarasını kullanır", SteamLink.app_id(""), 2345600)
+	equal("Steam'inki önce gelir", SteamLink.app_id("2345670"), 2345670)
+	ProjectSettings.set_setting("application/config/steam_app_id", null)
