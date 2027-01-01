@@ -321,9 +321,9 @@ def bat(d):
             d.relief(line((-h + 0.020 + root[0] * h, zz + root[1]), (-h + 0.020 + tip[0] * h, zz + tip[1]), 0.022, 0.010), 0.020 + 0.0014 * k, "iron", "gilt", edge=0.004, low=0.012, lift=0.22)
     d.bar(d.panel(-h + 0.014, h - 0.014, 0.014, 0.0, 0.175), 0.014, "iron", "gilt", lift=0.02)
     d.studs([(x * h, 0.095) for x in (-0.84, -0.42, 0.0, 0.42, 0.84)], 0.019, 0.014)
-    # Örümcek tokmak; ipi ağdan iner
+    # Örümcek tokmak; ipi ağdan iner. İp bir noktadan incedir: tahtadan çok açık olsa uzaktan nokta nokta yanıp sönerdi
     x, zz = 0.660 * h, HAND
-    d.add(tube([(0.47, FRONT - 0.020, z - 0.290), (x, FRONT - 0.022, zz + 0.090)], 0.0050, 4), "silver", "gilt", lift=0.10)
+    d.add(tube([(0.47, FRONT - 0.020, z - 0.290), (x, FRONT - 0.022, zz + 0.090)], 0.0062, 4), "iron", "matte", tones=tone(0.52, 0.0))
     d.add(orb((0.066, 0.046, 0.076), (x, FRONT - 0.038, zz + 0.010), 11, 7), "iron", "gilt", lift=0.02)
     d.add(orb((0.042, 0.036, 0.040), (x, FRONT - 0.038, zz - 0.082), 9, 6), "iron", "gilt", lift=0.10)
     d.add(joined([orb((0.0090, 0.007, 0.0090), (x + s * 0.016, FRONT - 0.071, zz - 0.090), 6, 4) for s in (-1, 1)]), "ruby", "flame", lift=0.12)

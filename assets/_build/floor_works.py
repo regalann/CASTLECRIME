@@ -93,7 +93,7 @@ def straw_mat():
             third = far == 4
             for s in range(3):
                 off = (s - 1) * cell / 3
-                half, tone = cell / 6 * 0.94, dice.uniform(-0.09, 0.09)
+                half, tone = cell / 6, dice.uniform(-0.09, 0.09)   # sazların arası açık kalırsa altındaki döşeme nokta nokta görünür
                 verts = []
                 for k in range(3):
                     t = k / 2 - 0.5

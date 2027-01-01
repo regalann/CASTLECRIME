@@ -55,11 +55,6 @@ vec3 tuck_bricks(vec3 at, int coat, float height, float light, float woody) {
 	return at;
 }
 
-// Yontulmuş kenar: `d` kenardan uzaklık (içerisi artı), `wide` pahın eni.
-float bevel(float d, float wide) {
-	return step(0.0, d) * step(d, wide);
-}
-
 // Koyu ceviz. Mobilyadan koyudur ki dolaplar ve sandıklar önünde seçilsin.
 vec3 walnut(float along, float height) {
 	float grain = noise(vec3(along * 9.0, height * 0.9, 3.0)) * 0.5 + noise(vec3(along * 31.0, height * 1.7, 9.0)) * 0.5;
@@ -133,7 +128,7 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 	float height = inner_height + lift;
 	float blur = max(fwidth(along) + fwidth(height), 0.002) * 0.5;
 	light = linear_light(light);
-	if (facing > 0.5 && light > DARK && inner_depth < FACE && kind != PAPER && kind != RICH && (height > RAIL || (kind != PANEL && kind != TILES))) {
+	if (facing > 0.5 && light > DARK && inner_depth < FACE && kind != PAPER && kind != RICH && (height > RAIL - blur || (kind != PANEL && kind != TILES))) {
 		coat.color = plaster(coat.color, vec2(along, height), blur);
 	} else if (light > DARK && inner_height > SKIRT && inner_height < CROWN) {
 		if (inner_depth > FACE) {
@@ -179,9 +174,11 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 	}
 	vec3 bend = vec3(0.0);
 	if (kind == PANEL || kind == TILES) {
-		if (height > RAIL) {
-			// Üstte odanın renginde badana. Taşlar altından belli olur; mutfakta taş çıplak kalır.
-			coat.color = mix(coat.color, paint * (0.42 + light * 2.4) * wear, kind == PANEL ? 0.62 : 0.0);
+		// Üstte odanın renginde badana. Taşlar altından belli olur; mutfakta taş çıplak kalır.
+		float above = on(height - RAIL, blur);
+		vec3 wash = mix(coat.color, paint * (0.42 + light * 2.4) * wear, kind == PANEL ? 0.62 : 0.0);
+		if (above >= 1.0) {
+			coat.color = wash;
 			return coat;
 		}
 		if (kind == PANEL) {
@@ -192,19 +189,17 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 			float inside = min(edge.x, edge.y);
 			vec3 plank = walnut(along, height) * wear;
 			vec3 color = plank * mix(1.0, 1.35, on(inside - 0.05, blur));
-			float cut = bevel(inside, 0.05);
-			vec2 slope = edge.x < edge.y ? vec2(sign(at.x), 0.0) : vec2(0.0, sign(at.y));
-			bend = (across * slope.x + vec3(0.0, slope.y, 0.0)) * -0.75 * cut;
+			float cut = stripe(inside, 0.0, 0.05, blur);
+			float upright = on(edge.y - edge.x, blur);
+			bend = (across * (sign(at.x) * upright) + vec3(0.0, sign(at.y) * (1.0 - upright), 0.0)) * -0.75 * cut;
 			color *= 1.0 - 0.45 * stripe(inside, -0.012, 0.016, blur);
 			// Üst çıta.
 			float rail = height - (RAIL - 0.12);
-			if (rail > 0.0) {
-				color = plank * 1.25;
-				bend = vec3(0.0, rail > 0.06 ? 0.7 : -0.5, 0.0);
-			}
+			float on_rail = on(rail, blur);
+			color = mix(color, plank * 1.25, on_rail);
+			bend = mix(bend, vec3(0.0, mix(-0.5, 0.7, on(rail - 0.06, blur)), 0.0), on_rail);
 			color *= 1.0 - 0.5 * stripe(rail, -0.018, 0.018, blur);
 			coat.color = color;
-			coat.gloss = 1.0;
 		} else {
 			const float SIDE = 0.27;
 			vec2 at = vec2(along, height - SKIRT) / SIDE;
@@ -222,11 +217,12 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 			float odd = step(0.86, hash(vec3(cell, 11.0))) * (1.0 - top);
 			glaze = mix(glaze, paint * 1.15, odd * on(0.36 - length(fract(at) - 0.5), blur / SIDE));
 			coat.color = mix(native(vec3(0.10, 0.09, 0.08)), glaze * wear, joint);
-			vec2 lean = (fract(at) - 0.5) * smoothstep(0.36, 0.5, max(mid.x, mid.y));
+			vec2 lean = (fract(at) - 0.5) * smoothstep(0.36, 0.5, max(mid.x, mid.y)) * smoothstep(0.040, 0.012, blur);
 			bend = across * lean.x + vec3(0.0, lean.y, 0.0);
-			coat.gloss = 1.0;
 		}
-		coat.bend = bend;
+		coat.color = mix(coat.color, wash, above);
+		coat.bend = bend * (1.0 - above);
+		coat.gloss = 1.0 - above;
 		return coat;
 	}
 	if (kind == PAPER) {

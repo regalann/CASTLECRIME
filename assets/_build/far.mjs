@@ -27,7 +27,9 @@ const BOLD = 3;               // her parça önce noktanın GRID ** BOLD katı k
 const TURNS = 40;             // en çok bu kadar kez bakılır
 const BLAME = 0.3;            // farkta en suçlunun bu kadarı payı olan parça da geri verilir
 const NOTHING = new Uint32Array(0);
-const WHOLE = ['mirror_glass'];   // aynanın camı: görüntüsü köşelerinin yönünden hesaplanır (visuals/mirrors)
+// Hiç sadeleşmeyenler: aynanın camı (görüntüsü köşelerinin yönünden hesaplanır, visuals/mirrors) ve cilalı döşeme (tahtaların yönü
+// 4 derece dönse lambanın yerdeki parlaması uzakta söner).
+const WHOLE = ['mirror_glass', 'floor_wood_large', 'floor_wood_large_dark'];
 // Göz: iki resmin SPOT x SPOT noktalık yerlerdeki farkı (0-1)
 const SEE_SOFT = 0.10;        // yumuşatılmış renk farkı: uzaktan bakan göz bunu görür
 const SEE_ROUGH = 0.17;       // noktaların tek tek farkı: biçim değişmesin
@@ -481,7 +483,7 @@ for (const file of files) {
 	blob = strip(doc, blob);
 	before += blob.length;
 	for (const mesh of doc.meshes) for (const prim of mesh.primitives) {
-		if (prim.indices === undefined || ['NORMAL', 'TEXCOORD_0'].some(kind => !(kind in prim.attributes)) || 'JOINTS_0' in prim.attributes || WHOLE.includes(mesh.name)) continue;
+		if (prim.indices === undefined || ['NORMAL', 'TEXCOORD_0'].some(kind => !(kind in prim.attributes)) || 'JOINTS_0' in prim.attributes || WHOLE.includes(mesh.name) || WHOLE.includes(path.basename(file, '.glb'))) continue;
 		const started = Date.now(), model = new Model(doc, blob, prim), steps = model.steps();
 		if (steps.length) {
 			const [raw, more] = packed(model, steps), data = zlib.deflateSync(raw, { level: 9 });

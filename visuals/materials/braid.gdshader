@@ -11,6 +11,22 @@ const float KNOT = 0.095;  // m, bir ilmeğin boyu
 
 varying vec3 place;
 
+// Altı sıranın renkleri, sonra baştan.
+vec3 dye(int turn) {
+	return turn == 0 || turn == 3 ? cloth * 0.55 : turn == 1 ? thread : turn == 4 ? accent : cloth;
+}
+
+// Kenardan `row` sıra içeriye kadar olan renklerin toplamı. İki ucunun farkı aradaki sıraların tam ortalamasını verir: sıra
+// bir ekran noktasından inceyken bile renkler kırpışmaz.
+vec3 dyed_up_to(float row) {
+	float rounds = floor(row / 6.0);
+	vec3 total = rounds * (cloth * 3.1 + thread + accent);
+	for (int i = 0; i < 6; i++) {
+		total += dye(i) * clamp(row - rounds * 6.0 - float(i), 0.0, 1.0);
+	}
+	return total;
+}
+
 void vertex() {
 	place = VERTEX;
 }
@@ -19,6 +35,7 @@ void fragment() {
 	vec2 q = abs(place.xz) - (shape.xy - shape.z);
 	float inside = shape.z - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
 	bool fringe = inside < -0.01;
+	float wide = clamp(fwidth(inside) / ROW, 0.01, 6.0);   // bir ekran noktasının kapladığı sıra
 	float row = max(inside, 0.0) / ROW;
 	float ring = floor(row);
 	float across = fract(row) - 0.5;
@@ -31,8 +48,8 @@ void fragment() {
 	float detail = clamp(1.4 - (fwidth(place.x) + fwidth(place.z)) / ROW * 2.0, 0.0, 1.0);
 	float puffed = (1.0 - 0.55 * smoothstep(0.30, 0.50, abs(across))) * (1.0 - 0.40 * smoothstep(0.28, 0.50, abs(knot)));
 
-	int turn = int(ring) % 6;
-	vec3 color = turn == 0 || turn == 3 ? cloth * 0.55 : turn == 1 ? thread : turn == 4 ? accent : cloth;
+	float from = max(row - wide * 0.5, 0.0);
+	vec3 color = (dyed_up_to(row + wide * 0.5) - dyed_up_to(from)) / (row + wide * 0.5 - from);
 	ALBEDO = fringe ? thread * 0.9 : color * mix(0.78, puffed, detail);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.05;

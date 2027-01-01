@@ -4,6 +4,7 @@
 
 const float STRIPS = 32.0;
 const float WOOD = 10.0;       // ilk ahşap şeridi; koyusu ve açığı ardından gelir
+const float MARBLES = 6.0;     // mermer; taş ardından gelir
 const float PICTURES = 0.375;  // dokunun bundan yukarısında resimler durur
 
 varying vec3 spot;
@@ -14,6 +15,14 @@ void vertex() {
 	spot = VERTEX;
 	spot_normal = NORMAL;
 	maker = hash(floor(MODEL_MATRIX[3].xyz * 8.0)) * 0.6;
+}
+
+// SPECULAR: mat kumaş ışığı ayna gibi geri atmaz, atarsa meşalenin yanındaki perdenin her kıvrımında kesik kesik sarı bir
+// çizgi yanar. Tahta ile taş cilalıdır.
+float sheen(vec2 uv, float rough) {
+	float strip = floor(uv.x * STRIPS);
+	bool hard = uv.y > PICTURES && (strip >= WOOD && strip < WOOD + 3.0 || strip >= MARBLES && strip < MARBLES + 2.0);
+	return hard ? 0.5 : mix(0.5, 0.12, smoothstep(0.55, 0.70, rough));
 }
 
 vec3 grained(vec3 color, vec2 uv) {
