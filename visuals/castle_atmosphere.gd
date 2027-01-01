@@ -71,7 +71,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	if auto_quality:
 		quality = Quality.LOW if CastleAir.is_old_card() else quality_for(RenderingServer.get_video_adapter_type())
-	get_viewport().use_occlusion_culling = true
+	CastleOccluders.watch(get_viewport())
 	CastleLights.share_shadow_room(get_viewport())
 	add_child(air)
 	EventBus.castle_ready.connect(_on_castle_ready)
@@ -107,6 +107,7 @@ func _paint_doors() -> void:
 	for door: Door in get_tree().root.find_children("*", "Door", true, false):
 		CastlePaint.apply(door, theme)
 		DoorLeaf.fit(door, theme, skin)
+		DoorCover.over(door)
 		if door is HeightGate:
 			GateFrame.fit(door, Treasury.is_behind(find_castle(), door))
 			GateKeeper.fit(door)

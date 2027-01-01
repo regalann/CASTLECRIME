@@ -6,7 +6,7 @@ const E := LevelLayout.Edge
 const EDGES: Array[LevelLayout.Edge] = [E.DOOR, E.WIDE]
 const BEAM := 3.57            # m, tavan kirişlerinin altı
 const LEAF_LIGHT := 3200      # üçgen
-const CASE_LIGHT := 2250
+const CASE_LIGHT := 2300
 
 func _castle(day: int) -> Level:
 	var castle: Level = (load(CastleList.scene_for_day(day)) as PackedScene).instantiate()
@@ -112,6 +112,18 @@ func test_a_frame_stands_on_both_faces() -> void:
 					near("%d. şatoda çerçeve duvarın yüzünde: %s" % [day, o.pos], spot.origin.distance_to(o.pos), Doorcases.FACE, 0.001)
 					check("%d. şatoda çerçeve duvarın içine bakıyor: %s" % [day, o.pos], spot.basis.z.dot(spot.origin - o.pos) > 0.0)
 		check("%d. şatoda çerçevesiz kapı çok: %d yüzün %d tanesi" % [day, wanted, placed], placed >= wanted * 0.85)
+
+## Köşede yan yana iki kapı: birinin açılan kanadı ötekinin çerçevesinin içinden geçmez.
+func test_no_leaf_swings_into_another_doors_frame() -> void:
+	for day in range(1, Castles.count() + 1):
+		var layout := _layout(day)
+		for edge in EDGES:
+			for spot in Doorcases.places(layout, edge):
+				for o in layout.openings:
+					if spot.origin.distance_to(o.pos) < Doorcases.FACE + 0.01:
+						continue   # kendi kapısı
+					for leaf in DoorLeaf.swing(o):
+						check("%d. şatoda %s çerçevesine %s kapısının kanadı çarpıyor" % [day, spot.origin, o.pos], not Doorcases.boxes(spot, edge).any(leaf.intersects))
 
 ## Direkler geçidin dışında, alınlık kanadın üstünde ve kirişin altındadır. Açık kanat direğin önünde durur.
 func test_the_frame_keeps_off_the_swing_and_the_beam() -> void:

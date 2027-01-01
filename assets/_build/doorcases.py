@@ -20,6 +20,10 @@ FOOT = 0.300        # m, direğin dibi: süpürgeliğin eğimi orada 0,20 m önd
 TOP = 3.240         # m, direğin tepesi kornişin altına gömülür
 POST = {False: 1.275, True: 1.875}   # m, direğin ortası; genişte duvarın kendi dikmesinin üstüne oturur
 REACH = 0.120       # m, direğin yarı eni bunu geçmez
+# Çift kapının direği duvardan 20 cm çıkar; duvara yapışan cücenin gözü duvara 13 cm'ye kadar gelir, direğin içine girerdi. O
+# direğin dibi yassıdır, yukarı çıktıkça bir konsol gibi öne açılır.
+SLAB, LEDGE = 0.640, 1.250   # m, açılmanın başı ve sonu
+SLIM = 0.32                  # dibin derinliği direğinkinin bu kadarı
 SLOPE = 3.200       # m, kornişin eğiminin başladığı yer
 BEAM = 3.566        # m, tavan kirişlerinin altı 3,570'tedir
 LEAF = {False: 3.135, True: 3.193}   # m, açılırken alınlığın altından geçen kanadın tepesi
@@ -88,12 +92,62 @@ def brick(w, d, low, high, edge=0.012, lean=0.0, chip=0.0):
     return Open(placed(shape, rot=(0, 0, lean))) if lean else shape
 
 
+def _cut(verts, faces, ways, z):
+    """Yüzleri z yüksekliğinden böler. Her yeni yüzün hangi yüzden çıktığını da verir."""
+    verts, ways, out, source, made = list(verts), ways and list(ways), [], [], {}
+
+    def between(a, b):
+        key = (min(a, b), max(a, b))
+        if key not in made:
+            t = (z - verts[a][2]) / (verts[b][2] - verts[a][2])
+            made[key] = len(verts)
+            verts.append(verts[a] + (verts[b] - verts[a]) * t)
+            if ways:
+                ways.append((ways[a] + (ways[b] - ways[a]) * t).normalized())
+        return made[key]
+
+    for n, face in enumerate(faces):
+        for side in (-1, 1):
+            kept = []
+            for a, b in zip(face, [*face[1:], face[0]]):
+                ha, hb = (verts[a][2] - z) * side, (verts[b][2] - z) * side
+                if ha >= -1e-6:
+                    kept.append(a)
+                if ha * hb < -1e-12 and min(abs(ha), abs(hb)) > 1e-6:
+                    kept.append(between(a, b))
+            if len(kept) > 2 and any((verts[v][2] - z) * side > 1e-6 for v in kept):
+                out.append(kept)
+                source.append(n)
+    return verts, out, ways, source
+
+
+def _slimmed(shape, color):
+    """Dibi yassı, oradan öne açılan direk parçası: derinliği yüksekliğine göre kısalır, ışığı da ona göre döner."""
+    verts, faces, ways = [Vector(v) for v in shape[0]], shape[1], shape[2] if len(shape) > 2 else None
+    for z in (SLAB, LEDGE):
+        if min(v.z for v in verts) < z - 0.005 and max(v.z for v in verts) > z + 0.005:
+            verts, faces, ways, source = _cut(verts, faces, ways, z)
+            if isinstance(color, list):
+                color = [color[n] for n in source]
+    size = lambda z: SLIM + (1 - SLIM) * min(max((z - SLAB) / (LEDGE - SLAB), 0), 1)
+    if ways:
+        slope = lambda z: (size(z + 0.001) - size(z - 0.001)) / 0.002
+        ways = [Vector((w[0], w[1] / size(v.z), w[2] - w[1] * v.y * slope(v.z) / size(v.z))).normalized() for v, w in zip(verts, ways)]
+    # Üstüne yapıştırılmış süs (`flat`) yüzeyden 1 mm öndedir; yassılınca ona yapışır, uzaktan kırpışırdı.
+    way = (verts[faces[0][1]] - verts[faces[0][0]]).cross(verts[faces[0][2]] - verts[faces[0][0]]).normalized()
+    lift = 0.001 if all(abs((v - verts[0]).dot(way)) < 1e-5 for v in verts) else 0.0
+    out = ([Vector((v.x, v.y * size(v.z) - lift * (1 - size(v.z)), v.z)) for v in verts], faces, *([ways] if ways else []))
+    return Open(out) if isinstance(shape, Open) else out, color
+
+
 class Case:
     def __init__(self, p, wide):
         self.p, self.at, self.wide, self.parts = p, POST[wide], wide, []
 
     def post(self, shape, color, *how, only=0, **more):
         """Direğin parçası: sağdakinin ortası x = 0'dadır, soldaki onun aynasıdır. only: yalnız sağda (1) ya da solda (-1)."""
+        if self.wide:
+            shape, color = _slimmed(shape, color)
         for s in (1, -1):
             if only in (0, s):
                 verts = [Vector((s * (self.at + v[0]), v[1], v[2])) for v in shape[0]]
@@ -241,10 +295,10 @@ def gears(c):
         c.post(column([(0.066, z - 0.020), (0.074, z - 0.018), (0.074, z + 0.018), (0.066, z + 0.020)], 0.078, 5), "iron", "gilt", tones=iron)
     # Sağda kırmızı vana, solda basınç göstergesi
     z = 1.240
-    c.post(tube([(0, -0.140, z), (0, -0.215, z)], 0.020, 6), "iron", "gilt", only=1, lift=0.10)
-    c.post(ring(0.104, 0.0165, (0, -0.212, z), 12, (HALF, 0, 0), 5), "red_dark", "glaze", only=1, lift=0.22)
-    c.post(joined([placed(box((0.022, 0.016, 0.190), (0, 0, 0), 0.0), (0, -0.212, z), (0, tau * k / 6, 0)) for k in range(3)]), "red_dark", "glaze", only=1, lift=0.18)
-    c.post(orb((0.030, 0.016, 0.030), (0, -0.222, z), 7, 4), "gold", "gilt", only=1, lift=0.10)
+    c.post(tube([(0, -0.140, z), (0, -0.195, z)], 0.020, 6), "iron", "gilt", only=1, lift=0.10)
+    c.post(ring(0.104, 0.0165, (0, -0.192, z), 12, (HALF, 0, 0), 5), "red_dark", "glaze", only=1, lift=0.22)
+    c.post(joined([placed(box((0.022, 0.016, 0.190), (0, 0, 0), 0.0), (0, -0.192, z), (0, tau * k / 6, 0)) for k in range(3)]), "red_dark", "glaze", only=1, lift=0.18)
+    c.post(orb((0.030, 0.016, 0.030), (0, -0.202, z), 7, 4), "gold", "gilt", only=1, lift=0.10)
     z = 2.020
     c.post(tube([(0, -0.120, z), (0, -0.160, z)], 0.030, 6), "gold_dark", "gilt", only=-1, lift=0.04)
     c.post(Open(placed(lid(circle(0.116, 14), 0.060, 0.012), (0, -0.140, z))), "gold", "gilt", only=-1, tones=tone(0.30, 0.44))
@@ -348,8 +402,8 @@ def helm(c):
     for z in (0.760, 2.500):
         rope = []
         for k in range(4):
-            rope += [(0.084, z + 0.052 * k), (0.104, z + 0.026 + 0.052 * k)]
-        c.post(column(rope + [(0.084, z + 0.208)], 0.085), "cream", "matte", tones=_hemp)
+            rope += [(0.091, z + 0.052 * k), (0.104, z + 0.026 + 0.052 * k)]
+        c.post(column(rope + [(0.090, z + 0.208)], 0.085), "cream", "matte", tones=_hemp)
     c.post(shelf([(0.080, 2.960), (0.096, 2.966), (0.096, 3.030), (0.080, 3.036)], 0.085, 5), "iron", "gilt", tones=tone(0.26, 0.46))
     # Kancaya asılı halat kangalı
     z = 1.900

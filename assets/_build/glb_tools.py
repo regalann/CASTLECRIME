@@ -14,7 +14,7 @@ def load(path: Path) -> tuple[dict, bytes]:
         doc = json.loads(raw[20:20 + size])
         rest = raw[20 + size:]
         blob = rest[8:8 + struct.unpack_from("<I", rest)[0]] if rest else b""
-        return doc, blob
+        return doc, _without_far(doc, blob)
     doc = json.loads(raw)
     uri = doc["buffers"][0]["uri"]
     if uri.startswith("data:"):
@@ -22,6 +22,21 @@ def load(path: Path) -> tuple[dict, bytes]:
     if "/" in uri or "\\" in uri:
         raise ValueError(f"beklenmeyen tampon yolu: {uri}")
     return doc, (path.parent / uri).read_bytes()
+
+
+def _without_far(doc: dict, blob: bytes) -> bytes:
+    """Uzak basamaklar (far.py) en sona eklenir ve eldeki köşelere bağlıdır; modeli değiştirecek olan onlarsız görür."""
+    primitives = [p for mesh in doc.get("meshes", []) for p in mesh["primitives"] if "far" in p.get("extras", {})]
+    if not primitives:
+        return blob
+    first = min(p["extras"].pop("far")["view"] for p in primitives)
+    end = doc["bufferViews"][first]["byteOffset"]
+    del doc["bufferViews"][first:]
+    doc["buffers"][0]["byteLength"] = end
+    for p in primitives:
+        if not p["extras"]:
+            del p["extras"]
+    return blob[:end]
 
 
 def share_textures(doc: dict) -> None:

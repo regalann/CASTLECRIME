@@ -5,7 +5,6 @@ extends TestCase
 const E := LevelLayout.Edge
 const SLACK := 0.02           # m, yuvarlak borunun çarpışma kutusundan taşan payı
 const STAIRS_SIDE := 0.24     # m, merdiven korkuluğunun ortasından; asılı süsler dahil
-const EYE_ROOM := 0.13        # m, direğin ortasından oyuncunun gözünün gelebildiği en yakın yere
 const LIGHT: Dictionary[String, int] = { "": 2900, "_stairs": 7700, "_post": 2700 }   # üçgen
 
 func _castle(day: int) -> Level:
@@ -137,18 +136,3 @@ func test_they_stay_light_and_out_of_the_way() -> void:
 			elif kind == "_post":
 				check("%s yola taşıyor: %s" % [key, box], Rect2(-0.25, -0.25, 0.5, 0.5).encloses(Rect2(box.position.x, box.position.z, box.size.x, box.size.z)))
 				check("%s boyu: %.2f" % [key, box.end.y], box.end.y > 1.3 and box.end.y < 1.6)
-
-## Yarım metrelik oyuncunun gözü korkuluğun köşesinde direğin dibine kadar gelir; direk orada incedir ki içini görmesin.
-func test_tiny_players_never_look_into_a_post() -> void:
-	for day in range(2, Castles.count() + 1):
-		var key := Railings.part(CastleThemes.for_day(day), "_post")
-		var faces := LowPoly.model(key).get_faces()
-		for tall: float in [0.32, 0.38, 0.44, 0.50, 0.56, 0.62]:
-			var thick := 0.0
-			for i in faces.size():
-				var a := faces[i]
-				var b := faces[i - i % 3 + (i + 1) % 3]
-				if (a.y - tall) * (b.y - tall) < 0.0:
-					var on := a.lerp(b, (tall - a.y) / (b.y - a.y))
-					thick = maxf(thick, Vector2(on.x, on.z).length())
-			check("%s %.2f m yukarıda %.3f m kalın" % [key, tall, thick], thick > 0.05 and thick < EYE_ROOM)

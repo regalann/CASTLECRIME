@@ -13,7 +13,6 @@ const KINDS: Dictionary[StringName, String] = {
 	&"structure/barrier_half": "_half",
 }
 const POST := "_post"
-const FINE := 0.5          # uzaktaki, başka parçaların yarı uzaklığında sadeleşir; bir salonda otuz tane olabilir
 
 ## Korkulukları değişecek şato.
 var castle: Node3D
@@ -50,7 +49,6 @@ static func _wear(piece: MeshInstance3D, mesh: Mesh, skin: Material) -> void:
 	piece.mesh = mesh
 	piece.material_override = skin
 	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	piece.lod_bias = FINE
 
 ## Direklerin yeri: korkuluğun duvara dayanmadan bittiği ve köşe yaptığı yerler. Başındaki süs korkuluğun bittiği yöne bakar.
 static func posts(layout: LevelLayout) -> Array[Transform3D]:
