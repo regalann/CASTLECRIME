@@ -15,8 +15,9 @@ const REASON_HOST_LOST := &"net_host_lost"
 const REASON_KICKED := &"net_kicked"
 
 var state := State.OFFLINE
-## `host` ve `join` ayrıca bir yol verilmezse bunu kullanır.
-var transport: NetTransport = EnetTransport.new()
+## `host` ve `join` ayrıca bir yol verilmezse bunu kullanır. Arkadaşlarla yalnızca Steam'den oynanır (`steam.host()`);
+## testler ve denemeler buraya EnetTransport koyar.
+var transport: NetTransport = SoloTransport.new()
 ## Kopup dönen oyuncuyu host'un tanıması için; yalnızca host'a gönderilir.
 var identity := NetIdentity.load_or_create()
 var players: Dictionary[int, NetPlayer] = {}
@@ -25,7 +26,6 @@ var movement: MovementSync
 var events: EventRelay
 var items: ItemSync
 var steam: SteamLink
-var door := NetDoor.new()
 
 var _api: SceneMultiplayer
 var _link: NetTransport  # bu oturumun yolu
@@ -69,9 +69,6 @@ func _ready() -> void:
 		part[0].name = part[1]
 		add_child(part[0])
 
-func _exit_tree() -> void:
-	door.close_for_good()
-
 # --- Oturumu kullananlar için ---
 
 func host(player_name: String, via: NetTransport = transport) -> Error:
@@ -86,8 +83,6 @@ func host(player_name: String, via: NetTransport = transport) -> Error:
 	_api.multiplayer_peer = peer
 	_hosting = true
 	state = State.ONLINE
-	if via is EnetTransport:
-		door.open((via as EnetTransport).port)
 	_add_player(HOST_ID, player_name)
 	EventBus.session_started.emit()
 	return OK
@@ -188,7 +183,7 @@ static func _version() -> String:
 	return ProjectSettings.get_setting("application/config/version", "")
 
 static func _about_me() -> String:
-	return "Sürüm: %s, adresler: %s" % [_version() if _version() else "kaynaktan", ", ".join(NetAddress.all())]
+	return "Sürüm: %s" % (_version() if _version() else "kaynaktan")
 
 func _on_peer_authenticating(peer_id: int) -> void:
 	if _api.is_server():
@@ -343,7 +338,6 @@ func _end(reason: StringName) -> void:
 	_closed_peer.close()
 	_api.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_link.close()
-	door.close()
 	_admitted.clear()
 	_seats.clear()
 	_hats.clear()

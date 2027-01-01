@@ -1,5 +1,5 @@
 extends Node3D
-## Birlikte oynama denemesi: tek oda, 1-5 oyuncu, boy aktarımı, eşya ve sesli sohbet.
+## Birlikte oynama denemesi: tek oda, 1-5 oyuncu, boy aktarımı, eşya ve sesli sohbet. Steam'siz, adresle de bağlanır.
 ## Yalnızca geliştirme içindir; asıl lobi ekranı ui/ klasöründedir, buradaki metinler o yüzden koda yazılıdır.
 ##   godot --path . res://net/demo/net_demo.tscn -- --host
 ##   godot --path . res://net/demo/net_demo.tscn -- --join=192.168.1.20 --name=Ada
@@ -22,6 +22,7 @@ const REASONS: Dictionary[StringName, String] = {
 @onready var _info: Label = $Ui/Info
 
 func _ready() -> void:
+	Net.transport = EnetTransport.new()
 	_spawner.spawn_points.assign(_level.markers(LevelMarker.Kind.PLAYER_SPAWN))
 	for marker in _level.markers(LevelMarker.Kind.LOOT):
 		_add_loot(marker)
@@ -83,7 +84,7 @@ func _process(_delta: float) -> void:
 	if Net.steam.can_invite():
 		lines.append("I: Steam'den arkadaş davet et")
 	elif Net.is_host():
-		lines.append("Arkadaşların bağlanacağı adres: %s" % ", ".join(NetAddress.all()))
+		lines.append("Bu bilgisayarda açılan ikinci pencere 127.0.0.1 adresiyle katılır")
 	lines.append("WASD yürü, Shift koş, Ctrl çömel, Boşluk zıpla\nArkadaşına bak, sağ tıkı basılı tut: boyunu ver\nEsc fareyi bırakır, ikinci Esc odadan çıkar")
 	_info.text = "\n".join(lines)
 

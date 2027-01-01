@@ -1,8 +1,8 @@
 class_name SteamLink
 extends Node
 ## Steam istemcisi: oda (lobi), arkadaş daveti ve oyuncunun Steam adı. `Net.steam` olarak durur.
-## GodotSteam eklentisi kurulu değilse veya Steam kapalıysa `is_ready()` yanlıştır;
-## oyun doğrudan adresle çalışmayı sürdürür.
+## Arkadaşlarla oynamanın tek yoludur. GodotSteam eklentisi kurulu değilse veya Steam kapalıysa `is_ready()` yanlıştır,
+## yalnızca tek başına oynanır.
 
 ## host_id: lobi sahibinin Steam kimliği, girilemediyse 0.
 signal _lobby_answered(host_id: int)
@@ -55,7 +55,7 @@ func start(steam: Object, new_peer: Callable) -> void:
 
 ## Olmadıysa nedenini döndürür.
 func _connect_to(steam: Object) -> String:
-	var answer: Dictionary = steam.steamInitEx(NetConfig.STEAM_APP_ID, false)
+	var answer: Dictionary = steam.steamInitEx(app_id(), false)
 	if answer["status"] != INIT_OK:
 		return answer["verbal"]
 	_closed = null
@@ -77,6 +77,13 @@ func stop() -> void:
 	_steam = null
 	_closed = null
 	rooms = {}
+
+## Steam, açtığı oyuna numarasını söyler; aynı paket hem Playtest'te hem asıl oyunda çalışır. Steam'in dışından açılan
+## oyun, paketin project.godot'una yazılan numarayı kullanır. Steam, kütüphaneye elle eklenen oyuna 0 der.
+static func app_id(from_steam := OS.get_environment("SteamAppId")) -> int:
+	if from_steam.to_int() > 0:
+		return from_steam.to_int()
+	return ProjectSettings.get_setting("application/config/steam_app_id", NetConfig.STEAM_TRIAL_APP_ID)
 
 ## Steam, daveti kabul edenin oyununu `+connect_lobby <lobi>` ile açar.
 static func invited_lobby(args: PackedStringArray) -> int:
@@ -109,7 +116,7 @@ func _friends_rooms() -> Dictionary[int, String]:
 		var friend: int = _steam.getFriendByIndex(i, FRIENDS)
 		var game: Dictionary = _steam.getFriendGamePlayed(friend)
 		var lobby: int = game.get("lobby", 0)
-		if game.get("id", 0) != NetConfig.STEAM_APP_ID or lobby == 0 or lobby in found:
+		if game.get("id", 0) != app_id() or lobby == 0 or lobby in found:
 			continue
 		match _steam.getLobbyData(lobby, MARK):
 			OURS:

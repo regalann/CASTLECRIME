@@ -472,15 +472,6 @@ msgstr "Odayı kuran gitti"
 msgid "net_kicked"
 msgstr "Odadan çıkarıldın"
 
-msgid "net_door_no_router"
-msgstr "İnternet adresi yok: modem cevap vermedi, UPnP kapalı olabilir."
-
-msgid "net_door_refused"
-msgstr "İnternet adresi yok: modem kapıyı açmadı."
-
-msgid "net_door_shared"
-msgstr "İnternet adresi yok: bu hatta dışarıdan girilemiyor."
-
 msgid "CASTLE_CAT_CASTLE"
 msgstr "Miskin Kedi Şatosu"
 

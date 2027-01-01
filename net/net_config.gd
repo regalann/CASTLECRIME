@@ -2,14 +2,14 @@ class_name NetConfig
 extends RefCounted
 ## Ağ katmanının teknik sayıları. Oyun dengesi burada değil, Tuning'dedir.
 
-const DEFAULT_PORT := 24565
+const DEFAULT_PORT := 24565          # EnetTransport, yalnızca testler
 const MAX_NAME_LENGTH := 16
 const MAX_HELLO_BYTES := 1024        # odaya girerken tanıtılan ad ve kimlik bundan uzun olamaz
-## Valve'ın herkese açık deneme numarası (Spacewar). Oyun Steam'e kaydedilince kendi numarası yazılır.
-const STEAM_APP_ID := 480
+## Valve'ın herkese açık deneme numarası (Spacewar), oyun Steam'e kaydedilene kadar. Kendi numaramız SteamLink.app_id()'de.
+const STEAM_TRIAL_APP_ID := 480
 
-# sn, host'tan hiç cevap gelmezse istemci bu sürede vazgeçer. Kısaltma: odayı o an kuran bilgisayar donmuş olabilir,
-# "kapıyı açan olmadı" yazısı da boşuna adres ve güvenlik duvarı arattırır. Beklemek istemeyen "Vazgeç"e basar.
+# sn, host'tan hiç cevap gelmezse istemci bu sürede vazgeçer. Kısaltma: odayı o an kuran bilgisayar donmuş olabilir.
+# Beklemek istemeyen "Vazgeç"e basar.
 const JOIN_TIMEOUT := 30.0
 # sn, yavaş bilgisayar bir şatoyu ilk kez çizerken bu kadar donabilir: ekran kartı olmayanda üs 54, ilk şato 47, ikinci
 # günün şatosu 13 sn sürdü. Kapıda cevap vermiş host (son cevabından başlayarak), odaya yeni giren ve yeni şatoya yeni
