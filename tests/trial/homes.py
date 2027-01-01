@@ -19,16 +19,20 @@ def run(command):
     subprocess.run(command, shell=True, check=True)
 
 
+def address(home, card):
+    return f"192.168.1.{10 + home}" if card == "modem" else f"26.{37 * home}.{11 * home}.{100 + home}"
+
+
 def build(home, here):
     """Evin ağını kurar, sanal ağının ucunu döndürür."""
     run(f"ip netns del ev{home} 2>/dev/null; ip netns add ev{home}")
     inside = os.open(f"/run/netns/ev{home}", os.O_RDONLY)
     os.setns(inside, os.CLONE_NEWNET)
     ends = {}
-    for card, address in {"modem": f"192.168.1.{10 + home}/24", "radmin": f"26.{37 * home}.{11 * home}.{100 + home}/8"}.items():
+    for card, bits in {"modem": 24, "radmin": 8}.items():
         ends[card] = os.open("/dev/net/tun", os.O_RDWR | os.O_NONBLOCK)
         fcntl.ioctl(ends[card], TUNSETIFF, struct.pack("16sH22x", card.encode(), TAP | NO_HEADER))
-        run(f"ip addr add {address} dev {card} && ip link set {card} up")
+        run(f"ip addr add {address(home, card)}/{bits} dev {card} && ip link set {card} up")
     run("ip link set lo up; ip route add default via 192.168.1.1 dev modem")
     os.setns(here, os.CLONE_NEWNET)
     os.close(inside)
@@ -75,7 +79,7 @@ running = True
 signal.signal(signal.SIGTERM, stop)
 here = os.open("/proc/self/ns/net", os.O_RDONLY)
 cards = [build(home, here) for home in range(1, HOMES + 1)]
-print("hazır", flush=True)
+print("hazır", address(1, "radmin"), flush=True)
 carry([card[0] for card in cards], [float(sys.argv[1]) * 1e6] + [UPLOAD] * (HOMES - 1))
 for home in range(1, HOMES + 1):
     run(f"ip netns del ev{home}")

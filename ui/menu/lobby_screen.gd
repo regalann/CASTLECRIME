@@ -10,14 +10,13 @@ const SIDE := 810.0
 
 var row := CrewRow.new()
 var stairs := DayStairs.new()
-var address_row := AddressRow.new()
+var friends_note := FriendsNote.new()
 
 var _session: UiSession
 var _book: CrewBook
 var _day := 1
 var _quota := 0
 var _inviting := false
-var _copying := false
 var _goal := StretchStyle.big(UiPalette.GOLD)
 
 
@@ -43,11 +42,9 @@ func _init() -> void:
 	stairs.offset_right = 410.0 - SIDE
 	stairs.offset_top = -SHELF - 200.0
 	stairs.offset_bottom = -SHELF
-	add_child(address_row)
-	address_row.anchor_right = 1.0
-	address_row.has_button = true
-	address_row.offset_top = 180.0
-	address_row.offset_bottom = 260.0
+	add_child(friends_note)
+	friends_note.anchor_right = 1.0
+	friends_note.offset_top = 180.0
 	menu.chosen.connect(_on_chosen)
 	EventBus.phase_changed.connect(func(_phase: EventBus.Phase, day: int) -> void:
 		_day = day
@@ -62,13 +59,8 @@ func setup(session: UiSession, book: CrewBook) -> void:
 	_session = session
 	_book = book
 	row.setup(book)
-	address_row.setup(session, book)
+	friends_note.setup(session, book)
 	book.changed.connect(_refresh)
-
-
-## Arkadaşlara okunacak adresler: ne olduğu -> adres.
-func addresses() -> Dictionary[String, String]:
-	return address_row.addresses()
 
 
 func _refresh() -> void:
@@ -81,19 +73,16 @@ func _refresh() -> void:
 	_inviting = _session.can_invite()
 	if _inviting:
 		items.insert(1, &"MENU_INVITE")
-	_copying = address_row.can_copy()
-	if _copying:
-		items.insert(1, &"MENU_COPY_ADDRESS")
 	menu.set_items(items)
 	queue_redraw()
 
 
-## Steam odası ya da modemin kapısı hazır olunca düğmesi kendiliğinden çıkar.
+## Steam odası hazır olunca davet kendiliğinden çıkar.
 func _process(delta: float) -> void:
 	super(delta)
 	if not visible or _session == null:
 		return
-	if _session.can_invite() != _inviting or address_row.can_copy() != _copying:
+	if _session.can_invite() != _inviting:
 		_refresh()
 
 
@@ -116,8 +105,6 @@ func _on_chosen(key: StringName) -> void:
 			_session.set_ready(false)
 		&"MENU_INVITE":
 			_session.invite()
-		&"MENU_COPY_ADDRESS":
-			address_row.copy()
 		&"MENU_SETTINGS":
 			settings_requested.emit()
 		&"MENU_LEAVE":
@@ -155,4 +142,6 @@ func _status() -> String:
 	var waiting := _waiting_for()
 	if waiting > 0:
 		return tr(&"LOBBY_NOT_READY") % waiting
-	return tr(&"LOBBY_ALONE" if _book.members.size() < 2 else &"LOBBY_ALL_READY")
+	if _book.members.size() > 1:
+		return tr(&"LOBBY_ALL_READY")
+	return tr(&"LOBBY_ALONE") if _session.is_steam_room() else ""

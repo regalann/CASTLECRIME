@@ -2,6 +2,7 @@ extends Node
 ## Tuş denemesi: iki gerçek oyun, menüden başlayıp üsse, oradan şatoya gidip üsse dönene kadar yalnızca klavye ve
 ## fare olaylarıyla oynar. tests/trial.sh --keys çalıştırır. heist_trial.gd istekleri doğrudan yapar; menüleri, tuş düzenini, nişanı ve
 ## ipuçlarını burası dener. Her iş iki makinede de yapılır, çünkü istemcinin isteği başka yoldan gider.
+## Yalnızca ikisinin buluşması tuşla değildir: oyuncular odayı Steam'de kurar, burada Steam yoktur.
 
 const LOAD_LIMIT := 60.0      # sn, oyunun açılıp şatoyu kurması
 const ANSWER_LIMIT := 2.0     # sn, tuşun işini yapması
@@ -61,22 +62,19 @@ func _hold_trial(day: int, homes: bool) -> void:
 	var port := NetConfig.DEFAULT_PORT if homes else NetTestLink.free_port()
 	_main.save_path = "user://key_trial_%d.json" % port
 	SaveStore.new(_main.save_path).write({ "day": day, "run_total": 0, "best_day": day, "hideout": { "money": SAVINGS } })
-	Net.transport = EnetTransport.new(port)
 	await _write_name("Ada")
-	await _choose(_main.ui.main_menu, &"MENU_HOST")
+	await _look_in_alone()
+	Net.host(_main.ui.main_menu.name_edit.text, EnetTransport.new(port))
 	if await _check("oda kuruldu, üs açıldı", is_in_hideout, LOAD_LIMIT):
-		var addresses := _main.ui.hud.address_row
-		await _check("arkadaşa okunacak adres ekranda", func() -> bool:
-			return addresses.is_visible_in_tree() and not (homes and addresses.addresses().is_empty()))
 		# Arkadaş başka bir evdedir: kendi ayarları, kendi kimliği.
 		OS.set_environment("XDG_DATA_HOME", OS.get_user_data_dir().path_join("friend"))
 		var command: Array[String] = [OS.get_executable_path(), "--headless", "--max-fps", "60", "--path",
 				ProjectSettings.globalize_path("res://"), scene_file_path, "--", "--keys", "--join=127.0.0.1:%d" % port]
 		if homes:
-			command[-1] = "--join=" + addresses.addresses().values()[-1]  # "Uzaktakiler için adres"
+			command[-1] = "--join=%s:%d" % [OS.get_environment("HOST_ADDRESS"), port]
 			command = (["ip", "netns", "exec", "ev2"] as Array[String]) + command
 		_pid = OS.create_process(command[0], command.slice(1))
-		if await _check("arkadaş adresi yazıp girdi", func() -> bool: return Net.players.size() == 2, LOAD_LIMIT):
+		if await _check("arkadaş girdi", func() -> bool: return Net.players.size() == 2, LOAD_LIMIT):
 			await _play_together(day)
 	Net.leave()
 	if _pid and not await _until(func() -> bool: return not OS.is_process_running(_pid), 5.0):
@@ -118,13 +116,19 @@ func _play_together(day: int) -> void:
 	else:
 		_problems.append("arkadaş cevap vermedi")
 
+## Arkadaşı gelmeden tek başına üsse girip Esc'den menüye döner.
+func _look_in_alone() -> void:
+	var menu := _main.ui.main_menu
+	await _choose(menu, &"MENU_HOST")
+	if await _check("tek başına oynayınca üs açıldı", is_in_hideout, LOAD_LIMIT):
+		await _tap(KEY_ESCAPE)
+		await _choose(_main.ui.pause, &"MENU_LEAVE")
+		await _check("çıkınca menüye döndü", func() -> bool: return menu.is_visible_in_tree() and not Net.is_online())
+
 func _be_the_friend(address: String) -> void:
 	EventBus.session_ended.connect(func(_reason: StringName) -> void: get_tree().quit())
-	var menu := _main.ui.main_menu
 	await _write_name("Şükrü")
-	await _choose(menu, &"MENU_JOIN")
-	await _check("adres kutusu yazmaya hazır", menu.address_edit.is_editing)
-	await _type(address)  # sondaki Enter bağlanır
+	Net.join(address, _main.ui.main_menu.name_edit.text, EnetTransport.new())
 	if not await _check("odaya girdi, üs açıldı", is_in_hideout, LOAD_LIMIT):
 		return
 	var me: NetPlayer = Net.players[Net.my_id()]
