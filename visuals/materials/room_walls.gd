@@ -17,7 +17,7 @@ const BY_NAME: Dictionary[String, Coat] = {
 	"bedroom": Coat.PAPER, "guest": Coat.PAPER, "nursery": Coat.PAPER, "dollhouse": Coat.PAPER, "boxes": Coat.PAPER,
 	"music": Coat.PAPER, "costumes": Coat.PAPER, "cloakroom": Coat.PAPER, "salon": Coat.PAPER,
 	"kitchen": Coat.TILES, "laboratory": Coat.TILES, "buffet": Coat.TILES, "cold_store": Coat.TILES, "bath": Coat.TILES,
-	"barn": Coat.BARE, "coop": Coat.BARE, "loft": Coat.BARE, "belfry": Coat.BARE, "ice_hall": Coat.BARE, "back": Coat.BARE, "backstage": Coat.BARE,
+	"barn": Coat.BARE, "coop": Coat.BARE, "loft": Coat.BARE, "belfry": Coat.BARE, "ice_hall": Coat.BARE, "backstage": Coat.BARE,
 	"corridor": Coat.BAND, "passage": Coat.BAND, "guard": Coat.BAND, "armory": Coat.BAND, "machine": Coat.BAND, "pantry": Coat.BAND,
 }
 

@@ -12,7 +12,7 @@ const MODELS: Dictionary[RoomSets.Ground, StringName] = {
 	RoomSets.Ground.CANVAS: &"decor/floor_drop_cloth", RoomSets.Ground.SLATS: &"decor/floor_slats",
 	RoomSets.Ground.SWEET: &"decor/floor_sweet_mat", RoomSets.Ground.GAME: &"decor/floor_snakes_ladders",
 	RoomSets.Ground.DIAL: &"decor/floor_clock_dial", RoomSets.Ground.STAR: &"decor/floor_plinth_star",
-	RoomSets.Ground.CIRCLE: &"decor/floor_alchemy_circle",
+	RoomSets.Ground.CIRCLE: &"decor/floor_alchemy_circle", RoomSets.Ground.TRACKS: &"decor/floor_railway",
 }
 ## Modellerin yerde tuttuğu en ve boy, m.
 const SPAN: Dictionary[RoomSets.Ground, Vector2] = {
@@ -20,6 +20,7 @@ const SPAN: Dictionary[RoomSets.Ground, Vector2] = {
 	RoomSets.Ground.GEAR: Vector2(3.65, 3.65), RoomSets.Ground.CANVAS: Vector2(4.20, 2.80), RoomSets.Ground.SLATS: Vector2(3.60, 2.25),
 	RoomSets.Ground.SWEET: Vector2(3.70, 3.70), RoomSets.Ground.GAME: Vector2(5.80, 5.80), RoomSets.Ground.DIAL: Vector2(8.0, 8.0),
 	RoomSets.Ground.STAR: Vector2(4.20, 4.20), RoomSets.Ground.CIRCLE: Vector2(4.80, 4.80),
+	RoomSets.Ground.TRACKS: Vector2(7.34, 4.14),
 }
 ## Sığmazsa bu katlara küçülür.
 const SIZES: Array[float] = [1.0, 0.96, 0.88, 0.76, 0.64]
@@ -29,6 +30,7 @@ const INLAID: Dictionary[RoomSets.Ground, StringName] = {
 }
 ## Kakmanın altına giremeyeceği parçalar.
 const ROOTED: Array[String] = ["pillar", "column", "rug_"]
+const SEEK := 0.25            # m, boş yer aranırken atılan adım
 const FROM_WALL := 0.6        # m, kakmanın kenarıyla duvarın ortası arasında
 ## Kurmalı askerler oyun örtüsünün çevresinde döner.
 const PASSING: Array[StringName] = [&"tide", &"soldiers"]
@@ -68,6 +70,13 @@ static func places(layout: LevelLayout, heaps: Dictionary[RoomSets.Heap, Array])
 		if not out.has(kind):
 			out[kind] = [] as Array[Transform3D]
 		out[kind].append_array(spots)
+		var second := RoomSets.beside_of(room)
+		if second != RoomSets.Ground.NONE:
+			for spot in spots:
+				taken.append(FloorRugs.flat_of(spot * Transform3D(Basis.from_scale(Vector3(SPAN[kind].x, 1.0, SPAN[kind].y)), Vector3.ZERO)).grow(FloorRugs.GAP))
+			var beside := _place_anywhere(layout, room, taken, SPAN[second])
+			if not beside.is_empty():
+				out[second] = beside
 	return out
 
 ## Eşyanın altındaki kakmalar. Sütuna, kilime, merdivene ve birbirine değmeyen en büyük boylarında.
@@ -106,6 +115,26 @@ static func _place(layout: LevelLayout, room: LevelLayout.Room, taken: Array[Rec
 			if middle != Vector2.INF:
 				var turn := Basis(Vector3.UP, -PI / 2.0 if turned else 0.0) * Basis.from_scale(Vector3(size, 1.0, size))
 				return [Transform3D(turn, Vector3(middle.x, room.floor_y() + LevelLayout.FLOOR_TOP, middle.y))]
+	return []
+
+## Odanın neresinde yer varsa, ortaya en yakın yer; sığmazsa boştur.
+static func _place_anywhere(layout: LevelLayout, room: LevelLayout.Room, taken: Array[Rect2], span: Vector2) -> Array[Transform3D]:
+	var inner := room.rect.grow(-FloorRugs.FROM_WALL)
+	for size in SIZES:
+		var best := Transform3D()
+		var near := INF
+		for turned: bool in [false, true]:
+			var half := (Vector2(span.y, span.x) if turned else span) * size / 2.0
+			for x in floori(inner.size.x / SEEK):
+				for z in floori(inner.size.y / SEEK):
+					var at := inner.position + half + Vector2(x, z) * SEEK
+					var flat := Rect2(at - half, half * 2.0)
+					var far := at.distance_to(room.rect.get_center())
+					if far < near and inner.encloses(flat) and FloorRugs.is_floor(layout, room, flat.grow(FloorRugs.GAP)) and not taken.any(flat.intersects):
+						near = far
+						best = Transform3D(Basis(Vector3.UP, -PI / 2.0 if turned else 0.0) * Basis.from_scale(Vector3(size, 1.0, size)), Vector3(at.x, room.floor_y() + LevelLayout.FLOOR_TOP, at.y))
+		if near < INF:
+			return [best]
 	return []
 
 ## Serili parçaların yerden yarım metreye kadar tuttuğu yer.

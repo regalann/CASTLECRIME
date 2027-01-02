@@ -10,7 +10,7 @@ enum Heap { NONE, COAL, GRAIN, STRAW, SHAVINGS, SAND, SNOW, VEGETABLES, FLOUR, F
 ## Odanın ortasında tavana asılı tek büyük parça.
 enum Big { NONE, WHALE, AIRSHIP, PLANETS, DRAGON }
 ## Halı serilmeyen odanın ortasındaki.
-enum Ground { NONE, MAT, DRILL, STONES, GEAR, CANVAS, SLATS, SWEET, GAME, DIAL, STAR, CIRCLE }
+enum Ground { NONE, MAT, DRILL, STONES, GEAR, CANVAS, SLATS, SWEET, GAME, DIAL, STAR, CIRCLE, TRACKS }
 
 const L := CastleTheme.Litter
 const H := CastleTheme.Hanging
@@ -43,7 +43,7 @@ const BY_NAME: Dictionary[String, Dictionary] = {
 	"forge": SMITHY,
 	"foundry": SMITHY,
 	"parts": WORKS, "belfry": WORKS, "machine": { &"ground": G.DIAL },
-	"sculptures": { &"ground": G.STAR }, "laboratory": { &"ground": G.CIRCLE }, "parade": { &"ground": G.GAME },
+	"sculptures": { &"ground": G.STAR }, "laboratory": { &"ground": G.CIRCLE }, "parade": { &"ground": G.GAME, &"beside": G.TRACKS },
 	"workshop": { &"heap": Heap.SHAVINGS, &"litter": L.SHAVING, &"ground": G.CANVAS },
 	"scenery": { &"heap": Heap.SHAVINGS, &"litter": L.SHAVING, &"ground": G.CANVAS }, "back": { &"ground": G.CANVAS },
 	"hourglass": { &"heap": Heap.SAND, &"ground": G.GEAR },
@@ -103,6 +103,10 @@ static func pegs_of(room: LevelLayout.Room) -> Array:
 ## Kar yağsa da deniz bassa da aynıdır.
 static func ground_of(room: LevelLayout.Room) -> Ground:
 	return Ground.NONE if room.open_sky or room.dead_end or room.id in Treasury.ROOMS else _by_name(room, &"ground", Ground.NONE)
+
+## Çok büyük odada ortadakinin yanına serilen ikincisi.
+static func beside_of(room: LevelLayout.Room) -> Ground:
+	return _by_name(room, &"beside", Ground.NONE)
 
 static func line_of(room: LevelLayout.Room, theme: CastleTheme) -> Line:
 	return of(room, theme).get(&"line", Line.NONE)

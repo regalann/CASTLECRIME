@@ -229,7 +229,7 @@ func _furnish(castle: Level) -> void:
 	riches.lights = lights
 	var storm := FarLightning.new()
 	storm.air = air
-	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), RoomLines.new(), RoomHeaps.new(), works, PillarWraps.new(), rails, cases, Centerpieces.new(), CellDoodles.new(), WantedPosters.new(), WallPegs.new(), WallTrinkets.new(), WindowCurtains.new(), TableRunners.new(), MouseHouse.new(), YardMeadow.new(), SteppingStones.new(), YardWalls.new(), Gargoyles.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
+	_put(castle, [CastleLedges.new(), StairBacks.new(), WallHangings.new(), riches, FloorRugs.new(), FloorLitter.new(), Cobwebs.new(), CeilingHangings.new(), RoomLines.new(), RoomHeaps.new(), works, PillarWraps.new(), Mascots.new(), rails, cases, Centerpieces.new(), CellDoodles.new(), WantedPosters.new(), WallPegs.new(), WallTrinkets.new(), WindowCurtains.new(), TableRunners.new(), MouseHouse.new(), YardMeadow.new(), FlowerBeds.new(), SteppingStones.new(), YardWalls.new(), Gargoyles.new(), puddles, NightLife.new(), ShootingStars.new(), storm, skyline])
 	RoomFloors.clear_ground(castle, castle.layout, FloorWorks.boxes(works.laid))
 	shelter.cover(rails)
 	shelter.cover(cases)

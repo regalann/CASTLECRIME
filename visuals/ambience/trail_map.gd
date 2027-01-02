@@ -40,6 +40,9 @@ func _init(layout: LevelLayout) -> void:
 		if road[0].y > YardMeadow.PATH * 0.9:
 			var end := Vector2(road[-1].x, road[-1].z)
 			_tread(end, end, CROSSING)
+	for bed in FlowerBeds.places(layout):
+		var middle := Vector2(bed.origin.x, bed.origin.z)
+		_tread(middle, middle, FlowerBeds.RADIUS * bed.basis.x.length() - 0.32)
 	texture = ImageTexture.create_from_image(Image.create_from_data(_size.x, _size.y, false, Image.FORMAT_R8, _pixels))
 	frame = Vector4(_corner.x, _corner.y, SCALE / _size.x, SCALE / _size.y)
 

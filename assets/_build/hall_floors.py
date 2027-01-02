@@ -399,5 +399,78 @@ def snakes_and_ladders():
     return finish([p], reach=0.05)
 
 
+# --- 8. Oyuncak müzesi: tren yolu halısı ---
+
+RAILWAY = (3.05, 1.45, 1.30)     # m, tren yolunun yarı boyu, yarı eni, köşesinin yarıçapı
+
+
+def _loop(grow, steps=11):
+    """Tren yolunun ortasından `grow` kadar dışarıda dolanan çizgi."""
+    half, deep, r = RAILWAY[0] + grow, RAILWAY[1] + grow, RAILWAY[2] + grow
+    return [(x, y) for x, y in round_rect(2 * half, 2 * deep, r, steps)]
+
+
+def _along(line, far):
+    """Kapalı çizgide baştan `far` m ilerideki nokta ve yönü."""
+    for a, b in zip(line, line[1:] + line[:1]):
+        long = hypot(b[0] - a[0], b[1] - a[1])
+        if far <= long:
+            return (a[0] + (b[0] - a[0]) * far / long, a[1] + (b[1] - a[1]) * far / long), atan2(b[1] - a[1], b[0] - a[0])
+        far -= long
+    return line[0], 0.0
+
+
+def railway():
+    """Keçe çayır, çevresinde dönen tren yolu; ortasında göl, köprülü yol, ağaçlar ve istasyon."""
+    p, dice = Piece("floor_railway", smooth=40), random.Random(88)
+    cloudy = lambda base, deep=0.05: lambda v, t, w: base + deep * sin(v.x * 2.3 + 1.0) * sin(v.y * 2.9) + 0.02 * sin(v.x * 31) * sin(v.y * 29)
+    p.add(_puff(_loop(0.62, 9), 0.0120, 0.0060, loops=(1.0, 0.990, 0.96, 0.60)), "green", "matte", tones=cloudy(0.44))
+    p.add(_stroke(_loop(0.56, 9), 0.075, 0.0215, 0.006, closed=True), "red", "matte", tones=_even(0.46))
+    edge = _loop(0.56, 9)
+    around = sum(hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(edge, edge[1:] + edge[:1]))
+    for k in range(72):     # kenar dikişi
+        (x, y), a = _along(edge, around * (k + 0.5) / 72)
+        p.add(_stroke([(x - cos(a) * 0.045, y - sin(a) * 0.045), (x + cos(a) * 0.045, y + sin(a) * 0.045)], 0.018, 0.0245, 0.004), "purple", "matte", tones=_even(0.56))
+    # Tren yolu: çakıl, traversler, iki ray
+    track = _loop(0.0)
+    p.add(_stroke(track, 0.50, 0.0200, 0.005, closed=True), "cream", "matte", tones=cloudy(0.40, 0.03))
+    long = sum(hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(track, track[1:] + track[:1]))
+    for k in range(64):
+        (x, y), a = _along(track, long * (k + 0.5) / 64)
+        u, v = (cos(a), sin(a)), (-sin(a), cos(a))
+        bar = [(x + u[0] * i * 0.042 + v[0] * j * 0.205, y + u[1] * i * 0.042 + v[1] * j * 0.205) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        tone = 0.44 + dice.uniform(-0.06, 0.06)
+        p.add(_paint(bar, 0.0250, 0.006), "wood", "matte", tones=_even(tone))
+    for s in (1, -1):
+        p.add(_stroke(_loop(s * 0.125), 0.040, 0.0310, 0.008, closed=True), "steel", tones=_even(0.56))
+    # Göl ve içinden geçen yol
+    pond = smooth_outline([(0.25, 0.10), (0.75, -0.62), (1.55, -0.70), (2.05, -0.20), (1.75, 0.42), (0.95, 0.62)], 5)
+    shore = smooth_outline([(0.14, 0.12), (0.69, -0.74), (1.58, -0.82), (2.18, -0.20), (1.83, 0.52), (0.94, 0.74)], 5)
+    p.add(_paint(shore, 0.0200, 0.004), "yellow", "matte", tones=_even(0.44))
+    p.add(_paint(pond, 0.0225, 0.004), "blue", "glaze", tones=_even(0.50))
+    for x, y in ((0.80, -0.20), (1.42, 0.16), (1.62, -0.42)):
+        p.add(_stroke([(x - 0.13, y), (x - 0.065, y + 0.035), (x, y), (x + 0.065, y + 0.035), (x + 0.13, y)], 0.020, 0.0245), "white", "matte", tones=_even(0.56))
+    road = smooth_outline([(-2.30, -0.75), (-1.55, -0.88), (-0.75, -0.55), (-0.30, 0.10), (-0.75, 0.72), (-1.60, 0.88), (-2.30, 0.62), (-2.52, -0.05)], 6)
+    p.add(_stroke(road, 0.300, 0.0210, 0.004, closed=True), "stone", "matte", tones=_even(0.36))
+    lane = sum(hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(road, road[1:] + road[:1]))
+    for k in range(22):
+        (x, y), a = _along(road, lane * (k + 0.5) / 22)
+        p.add(_stroke([(x - cos(a) * 0.065, y - sin(a) * 0.065), (x + cos(a) * 0.065, y + sin(a) * 0.065)], 0.024, 0.0235), "white", "matte", tones=_even(0.56))
+    # Yukarıdan görünen ağaçlar, evler ve istasyon
+    for x, y, r in ((0.10, -0.86, 0.21), (-0.22, -0.60, 0.16), (2.38, 0.52, 0.19), (0.30, 0.86, 0.20), (2.42, -0.66, 0.17)):
+        crown = [(x + cos(TAU * k / 24) * r * (1 + 0.09 * cos(6 * TAU * k / 24)), y + sin(TAU * k / 24) * r * (1 + 0.09 * cos(6 * TAU * k / 24))) for k in range(24)]
+        p.add(_paint(crown, 0.0240, 0.006), "green" if r > 0.18 else "teal", "matte", tones=_even(0.24 if r > 0.18 else 0.40))
+        for a in (0.4, 2.5, 4.6):
+            p.add(_paint([(x + cos(a) * r * 0.5 + cos(TAU * k / 9) * 0.026, y + sin(a) * r * 0.5 + sin(TAU * k / 9) * 0.026) for k in range(9)], 0.0262), "ruby", "glaze", tones=_even(0.52))
+    for x, y, a, wall, roof in ((-1.95, 0.20, 0.2, "cream", "ruby"), (-1.42, -0.20, -0.25, "yellow", "blue"), (-1.00, 0.24, 0.1, "pink", "teal")):
+        spot = lambda line: _turn(line, a, (x, y))
+        p.add(_paint(spot([(-0.17, -0.20), (0.17, -0.20), (0.17, 0.06), (-0.17, 0.06)]), 0.0230, 0.006), wall, "matte", tones=_even(0.50))
+        p.add(_paint(spot([(-0.23, 0.05), (0.23, 0.05), (0.0, 0.26)]), 0.0255, 0.006), roof, "matte", tones=_even(0.50))
+        p.add(_paint(spot([(-0.045, -0.20), (0.045, -0.20), (0.045, -0.05), (-0.045, -0.05)]), 0.0250), "wood_dark", "matte", tones=_even(0.44))
+        for s in (1, -1):
+            p.add(_paint(spot([(s * 0.11 - 0.030, -0.08), (s * 0.11 + 0.030, -0.08), (s * 0.11 + 0.030, -0.02), (s * 0.11 - 0.030, -0.02)]), 0.0250), "blue_dark", "glaze", tones=_even(0.46))
+    return finish([p], reach=0.05)
+
+
 CATALOG = {"decor": {f"floor_{name}": (lambda make=make: _pressed(make)) for name, make in {
-    "clock_dial": dial, "plinth_star": plinth_star, "alchemy_circle": alchemy_circle, "snakes_ladders": snakes_and_ladders}.items()}}
+    "clock_dial": dial, "plinth_star": plinth_star, "alchemy_circle": alchemy_circle, "snakes_ladders": snakes_and_ladders, "railway": railway}.items()}}

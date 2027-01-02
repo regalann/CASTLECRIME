@@ -1,6 +1,6 @@
 # Asset listesi
 
-748 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
+780 model. Bu dosyayı `_build/make_catalog.py` üretir, elle değiştirme. Kullanım kuralları: [README.md](README.md). Aynı bilgi kod için `catalog.json` içinde.
 
 ## Karakterler ve şapkalar (`characters/`)
 
@@ -533,11 +533,13 @@
 | `floor_gear_plate` |  | 3,62 x 0,01 x 3,61 | 10868 |  |  |
 | `floor_ice_large` | Buz zemin | 4,00 x 0,18 x 4,00 | 504 | 1 |  |
 | `floor_plinth_star` |  | 4,21 x 0,01 x 4,21 | 8000 |  |  |
+| `floor_railway` | Yere serili tren yolu halısı | 7,34 x 0,01 x 4,14 | 4108 |  |  |
 | `floor_slats` |  | 3,59 x 0,01 x 2,25 | 6224 |  |  |
 | `floor_snakes_ladders` |  | 5,80 x 0,02 x 5,80 | 17392 |  |  |
 | `floor_stone_ring` |  | 4,37 x 0,02 x 4,55 | 11860 |  |  |
 | `floor_straw_mat` |  | 4,77 x 0,01 x 3,17 | 18216 |  |  |
 | `floor_sweet_mat` |  | 3,63 x 0,01 x 3,63 | 10196 |  |  |
+| `flower_bed` | Çiçek tarhının taşları ve toprağı | 4,36 x 0,14 x 4,35 | 1836 |  |  |
 | `gargoyle_abacus` |  | 0,86 x 1,59 x 0,83 | 3610 |  |  |
 | `gargoyle_bat` |  | 0,65 x 1,50 x 0,75 | 3166 |  |  |
 | `gargoyle_cat` |  | 0,86 x 1,25 x 0,85 | 3406 |  |  |
@@ -708,9 +710,39 @@
 | `rocking_horse` | Sallanan at | 0,51 x 1,50 x 1,60 | 6486 | 2 |  |
 | `rowboat` | Kayık | 1,30 x 0,78 x 3,02 | 3332 | 1 |  |
 | `scarecrow` | Şato sahibine benzeyen korkuluk | 1,57 x 2,10 x 0,60 | 8704 | 1 |  |
+| `seat_abacus` | Koltuğun sırtından bakan düğme gözlü ayıcık | 0,82 x 0,39 x 0,23 | 3026 |  |  |
+| `seat_bat` | Koltuğun sırtından bakan yarasa | 0,82 x 0,38 x 0,22 | 2870 |  |  |
+| `seat_cat` | Koltuğun sırtından bakan uyuyan kedi | 0,82 x 0,33 x 0,22 | 2588 |  |  |
+| `seat_flames` | Koltuğun sırtından bakan ejderha | 0,82 x 0,37 x 0,25 | 3252 |  |  |
+| `seat_flasks` | Koltuğun sırtından bakan mantar şapkalı kurbağa | 0,82 x 0,33 x 0,20 | 3514 |  |  |
+| `seat_frost` | Koltuğun sırtından bakan bereli kutup ayısı | 0,82 x 0,36 x 0,23 | 3306 |  |  |
+| `seat_gears` | Koltuğun sırtından bakan gülen saat | 0,82 x 0,34 x 0,18 | 2848 |  |  |
+| `seat_goose` | Koltuğun sırtından bakan hasır şapkalı kaz | 0,82 x 0,33 x 0,30 | 3388 |  |  |
+| `seat_helm` | Koltuğun sırtından bakan korsan ahtapot | 0,82 x 0,37 x 0,19 | 3726 |  |  |
+| `seat_lyre` | Koltuğun sırtından bakan gülen tiyatro maskesi | 0,82 x 0,35 x 0,18 | 2030 |  |  |
+| `shelftop_abacus` | Kitaplığın alınlığında düğme gözlü ayıcık | 1,65 x 0,32 x 0,20 | 3434 |  |  |
+| `shelftop_bat` | Kitaplığın alınlığında yarasa | 1,65 x 0,32 x 0,19 | 3276 |  |  |
+| `shelftop_cat` | Kitaplığın alınlığında uyuyan kedi | 1,65 x 0,27 x 0,20 | 2998 |  |  |
+| `shelftop_flames` | Kitaplığın alınlığında ejderha | 1,65 x 0,31 x 0,23 | 3660 |  |  |
+| `shelftop_flasks` | Kitaplığın alınlığında mantar şapkalı kurbağa | 1,65 x 0,27 x 0,17 | 3922 |  |  |
+| `shelftop_frost` | Kitaplığın alınlığında bereli kutup ayısı | 1,65 x 0,30 x 0,22 | 3712 |  |  |
+| `shelftop_gears` | Kitaplığın alınlığında gülen saat | 1,65 x 0,31 x 0,09 | 3256 |  |  |
+| `shelftop_goose` | Kitaplığın alınlığında hasır şapkalı kaz | 1,65 x 0,31 x 0,28 | 3798 |  |  |
+| `shelftop_helm` | Kitaplığın alınlığında korsan ahtapot | 1,65 x 0,30 x 0,16 | 4132 |  |  |
+| `shelftop_lyre` | Kitaplığın alınlığında gülen tiyatro maskesi | 1,65 x 0,29 x 0,10 | 2438 |  |  |
 | `ship_wheel` | Gemi dümeni | 1,24 x 1,24 x 0,21 | 4490 |  | `wheel` |
 | `snow_pile` | Kar yığını | 2,26 x 0,42 x 1,46 | 1998 | 1 |  |
 | `snowman` | Kardan adam | 1,48 x 1,89 x 0,95 | 5172 | 2 |  |
+| `splash_abacus` | Tezgâhın arkalığında düğme gözlü ayıcık | 1,94 x 0,24 x 0,13 | 3054 |  |  |
+| `splash_bat` | Tezgâhın arkalığında yarasa | 1,94 x 0,23 x 0,12 | 2896 |  |  |
+| `splash_cat` | Tezgâhın arkalığında uyuyan kedi | 1,94 x 0,21 x 0,13 | 2618 |  |  |
+| `splash_flames` | Tezgâhın arkalığında ejderha | 1,94 x 0,23 x 0,14 | 3280 |  |  |
+| `splash_flasks` | Tezgâhın arkalığında mantar şapkalı kurbağa | 1,94 x 0,21 x 0,11 | 3540 |  |  |
+| `splash_frost` | Tezgâhın arkalığında bereli kutup ayısı | 1,94 x 0,22 x 0,14 | 3334 |  |  |
+| `splash_gears` | Tezgâhın arkalığında gülen saat | 1,94 x 0,21 x 0,07 | 2876 |  |  |
+| `splash_goose` | Tezgâhın arkalığında hasır şapkalı kaz | 1,94 x 0,21 x 0,18 | 3420 |  |  |
+| `splash_helm` | Tezgâhın arkalığında korsan ahtapot | 1,94 x 0,22 x 0,10 | 3754 |  |  |
+| `splash_lyre` | Tezgâhın arkalığında gülen tiyatro maskesi | 1,94 x 0,22 x 0,08 | 2058 |  |  |
 | `step_abacus` |  | 0,57 x 0,04 x 0,36 | 238 |  |  |
 | `step_abacus_b` |  | 0,48 x 0,05 x 0,48 | 166 |  |  |
 | `step_abacus_c` |  | 0,46 x 0,04 x 0,46 | 238 |  |  |
