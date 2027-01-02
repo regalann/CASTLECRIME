@@ -96,6 +96,10 @@ static func paint(theme: CastleTheme, turn: int) -> Color:
 static func apply(castle: Node3D, layout: LevelLayout, theme: CastleTheme) -> int:
 	var coats: Dictionary[String, ShaderMaterial] = {}
 	var tones := paints(layout, theme)
+	var told: Dictionary[Vector4i, int] = {}
+	var stories := Murals.places(layout, theme)
+	for at in stories:
+		told[Murals.name_of(at)] = stories[at]
 	var count := 0
 	for mesh in walls(castle):
 		var place := castle.global_transform.affine_inverse() * mesh.global_transform
@@ -106,6 +110,9 @@ static func apply(castle: Node3D, layout: LevelLayout, theme: CastleTheme) -> in
 			mesh.set_instance_shader_parameter(&"paint_front", tones[front.id])
 		if back:
 			mesh.set_instance_shader_parameter(&"paint_back", tones[back.id])
+		var story := Vector2i(told.get(Murals.name_of(place), 0), told.get(Murals.name_of(place.rotated_local(Vector3.UP, PI)), 0))
+		if story != Vector2i.ZERO:
+			mesh.set_instance_shader_parameter(&"story_on", story)
 		count += 1
 	return count
 
@@ -159,4 +166,5 @@ static func _material(plain: ShaderMaterial, theme: CastleTheme, arched: bool) -
 	m.set_shader_parameter(&"thread", theme.thread)
 	m.set_shader_parameter(&"growth", FROST if theme.cold else MOSS)
 	m.set_shader_parameter(&"emblem", load("res://visuals/materials/emblems/%s.svg" % theme.emblem))
+	m.set_shader_parameter(&"stories", Murals.sheet(theme))
 	return m

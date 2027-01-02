@@ -64,6 +64,7 @@ static func _row(spots: Array[Transform3D], near: Vector3) -> Array[Transform3D]
 
 static func _free(layout: LevelLayout, room: LevelLayout.Room, taken: Array[AABB]) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
+	var walls := layout.wall_boxes(room.id)
 	for face in CastleWalls.faces(layout):
 		if face.front != room or face.key.x != room.level or not WALLS.has(face.model):
 			continue
@@ -76,7 +77,7 @@ static func _free(layout: LevelLayout, room: LevelLayout.Room, taken: Array[AABB
 			var spot := face.at * Transform3D(Basis(Vector3.BACK, tilt.x), Vector3(side * STEP, HEIGHT + tilt.y, WALLS[face.model]))
 			var needed := spot * AABB(Vector3(-SIZE.x / 2.0, -SIZE.y / 2.0, -0.05), Vector3(SIZE.x, SIZE.y, ROOM))
 			var ahead := spot * AABB(Vector3(-SIZE.x / 2.0, 0.0, LevelLayout.WALL), Vector3(SIZE.x, 0.1, 0.1))
-			if not taken.any(needed.intersects) and not layout.wall_boxes(room.id).any(ahead.intersects):
+			if not taken.any(needed.intersects) and not walls.any(ahead.intersects):
 				out.append(spot)
 	return out
 
