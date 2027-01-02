@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_front, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 #include "res://visuals/materials/depth.gdshaderinc"
+#include "res://visuals/materials/native.gdshaderinc"
 
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 uniform vec3 tint : source_color = vec3(0.62, 0.72, 1.0);
@@ -36,6 +37,5 @@ void fragment() {
 		vec2 side = smoothstep(vec2(0.5), vec2(0.12), abs(p.xy));
 		light += side.x * side.y * (1.0 - smoothstep(0.1, 1.0, p.z + 0.5)) / 4.0;
 	}
-	ALBEDO = tint;
-	ALPHA = 1.0 - exp(-(end - start) * length(VERTEX) * density * light);
+	ALBEDO = added(tint * (1.0 - exp(-(end - start) * length(VERTEX) * density * light)));
 }

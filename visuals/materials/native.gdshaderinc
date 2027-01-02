@@ -13,4 +13,10 @@ vec3 linear_color(vec3 color) {
 float linear_light(float light) {
 	return OUTPUT_IS_SRGB ? pow(light, 2.2) : light;
 }
+
+// Toplanarak karışan (blend_add) yüzeyin rengi. Parlaklığı ALPHA'ya değil buna yaz: eski çizici o yüzeylerde ALPHA'yı yok
+// sayabiliyor, üstelik rengi önce tonlayıp sonra eklediği için sönük ışığı yutuyor.
+vec3 added(vec3 light) {
+	return OUTPUT_IS_SRGB ? pow(max(light, vec3(0.0)), vec3(1.0 / 1.6)) : light;
+}
 #endif

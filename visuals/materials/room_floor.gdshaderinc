@@ -15,6 +15,7 @@ const int BARE = 0;     // ambar, sahne arkası, açık hava: bakımsız
 const int PANEL = 1;    // salon
 const int PAPER = 2;    // yatak odası: bal rengi
 const int TILES = 3;    // mutfak: sırlı çini
+const int BAND = 4;     // taş döşeli büyük salon
 const int DAMP = 5;     // bodrum: yosun ve ıslaklık
 const int RICH = 6;     // hazine odası: damarlı mermer
 
@@ -500,7 +501,7 @@ Bed steps(vec3 color, float blur, float patches) {
 	if (tread) {
 		color *= 1.0 + 0.14 * on(0.13 - back, blur / 0.3) - 0.30 * smoothstep(0.72, 1.0, back);
 	}
-	if (laid.y == PANEL || laid.y == PAPER || laid.y == RICH) {
+	if (laid.y == PANEL || laid.y == PAPER || laid.y == BAND || laid.y == RICH) {
 		float inside = RUNNER - across;
 		vec3 cloth = carpet * (0.86 + 0.22 * noise(vec3(spot.x * 40.0, (spot.y + spot.z) * 40.0, 2.0)));
 		cloth = mix(cloth, thread * 0.62, stripe(inside, 0.055, 0.030, blur));

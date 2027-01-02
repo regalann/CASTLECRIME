@@ -134,6 +134,8 @@ func test_trails_are_drawn_where_the_paths_go() -> void:
 				var at := (Vector2(cell) + Vector2.ONE * 0.5) * LevelLayout.CELL
 				var far := roads.all(func(road: PackedVector3Array) -> bool:
 					return Array(road).all(func(p: Vector3) -> bool: return Vector2(p.x, p.z).distance_to(at) > 2.0))
+				# Çiçek tarhının altı da topraktır.
+				far = far and FlowerBeds.places(layout).all(func(bed: Transform3D) -> bool: return Vector2(bed.origin.x, bed.origin.z).distance_to(at) > FlowerBeds.RADIUS + TrailMap.REACH)
 				if far:
 					clear += 1
 					near("%d. şatoda patikadan uzakta toprak: %s" % [day, at], trails.depth(at), -TrailMap.REACH, 0.01)

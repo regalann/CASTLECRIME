@@ -73,12 +73,13 @@ static func spots(layout: LevelLayout, yard: LevelLayout.Room, random: RandomNum
 			hollows.append(Vector2(road[i].x, road[i].z) + Vector2.from_angle(random.randf() * TAU) * 0.5)
 	for i in int(yard.rect.get_area() / 6.0):
 		hollows.append(yard.rect.position + yard.rect.size * Vector2(random.randf(), random.randf()))
+	var beds := FlowerBeds.as_roads(layout, yard)
 	var out: Array[Transform3D] = []
 	for hollow in hollows:
 		if out.size() >= int(yard.rect.get_area() / EVERY):
 			break
 		var next := pool(Vector3(hollow.x, height, hollow.y), random)
-		if YardMeadow.is_free(layout, yard, hollow, [], next.basis.x.length() * 0.45) and out.all(func(o: Transform3D) -> bool: return o.origin.distance_to(next.origin) > APART) and others.all(func(o: Transform3D) -> bool: return o.origin.distance_to(next.origin) > APART):
+		if YardMeadow.is_free(layout, yard, hollow, beds, next.basis.x.length() * 0.45) and out.all(func(o: Transform3D) -> bool: return o.origin.distance_to(next.origin) > APART) and others.all(func(o: Transform3D) -> bool: return o.origin.distance_to(next.origin) > APART):
 			out.append(next)
 	return out
 

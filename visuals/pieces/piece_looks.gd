@@ -2,7 +2,7 @@ class_name PieceLooks
 ## Aynı parçadan yan yana birkaç tane durunca birbirinin aynısı görünmesin: kitaplığın, tezgâhın, zırhın ve çitin ölçüsü aynı,
 ## ayrıntısı farklı eşleri vardır. Seviye planı hep ilkini koyar; burada yalnızca görüntüsü değişir, çarpışması ve rafları
 ## yerinde kalır. Seçim konuma bağlıdır, bütün oyuncular aynı eşi görür. Avlunun ağacı, çiti ve kuyusu (`plant`), duvarın
-## meşalesi ve tavanın avizesi (`light`), ganimetin durduğu duvar rafı (`shelve`) şatoya göredir.
+## meşalesi ve tavanın avizesi (`light`), ganimetin durduğu duvar rafı (`shelve`), mutfağın ocağı ile şömine (`warm`) şatoya göredir.
 
 const LOOKS: Dictionary[StringName, Array] = {
 	&"furniture/bookcase_tall": [&"furniture/bookcase_tall", &"furniture/bookcase_tall_b", &"furniture/bookcase_tall_c"],
@@ -27,6 +27,8 @@ const SHELVES: Dictionary[StringName, String] = { &"furniture/shelf_small": "", 
 const TIERS := &"furniture/shelves"  # iki katlısı, uzun rafın iki kez asılmışıdır
 const TIER: Array[Vector3] = [Vector3(0.0, 0.88, 0.20), Vector3(0.0, 2.08, 0.20)]   # m, katlarının yeri; iki katlının sırtı 20 cm öndedir
 const UPPER := "Upper"
+const STOVE := &"furniture/kitchen_stove"
+const HEARTH := &"furniture/fireplace"
 const MODELS := "res://assets/"
 
 static func vary(castle: Node3D) -> void:
@@ -82,6 +84,19 @@ static func shelve(castle: Node3D, theme: CastleTheme) -> void:
 			upper.position = TIER[1] - TIER[0]
 			body.position += TIER[0]
 			body.add_child(upper)
+
+## Mutfak ocağı ile şöminenin yerine şatonun kendininkini koyar: ateş kedinin, kurbağanın, ejderhanın ağzında yanar. Üstleri
+## aynı yükseklikte ve boştur, şöminenin alevi yerinde kalır. Üssünki ve şöminesi olmayan şatonunki olduğu gibi kalır.
+static func warm(castle: Node3D, theme: CastleTheme) -> void:
+	if theme.door == &"":
+		return
+	for piece: Node3D in castle.find_children("*", "Node3D", true, false):
+		var model := name_of(piece)
+		if model != STOVE and model != HEARTH:
+			continue
+		var look := StringName("furniture/%s_%s" % ["stove" if model == STOVE else "hearth", theme.door])
+		if ResourceLoader.exists(MODELS + look + ".glb"):
+			_wear(piece, look)
 
 ## Gövdeyi zincirin ucuna (end, kısa zincirde) takar. drop: zincirin kısasından ne kadar aşağıda, m.
 static func _hang(chandelier: Node3D, frame: PackedScene, end: float, drop: float) -> void:

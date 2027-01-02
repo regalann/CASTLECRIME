@@ -41,7 +41,7 @@ func setup(layout: LevelLayout, theme: CastleTheme) -> void:
 	var grown: Array[Transform3D] = []
 	var blooms: Array[Transform3D] = []
 	for yard in yards(layout):
-		var roads := paths(layout, yard)
+		var roads := paths(layout, yard) + FlowerBeds.as_roads(layout, yard)
 		if yard.floor_model == LevelLayout.GRASS:
 			grown.append_array(tufts(layout, yard, roads, random))
 		elif snowy:

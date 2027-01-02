@@ -229,10 +229,14 @@ func test_floor_works_lie_on_free_floor() -> void:
 			for spot: Transform3D in works[kind]:
 				var room := layout.room_by_id(layout.room_at(spot.origin + Vector3.UP * 0.3))
 				var what := "%d. şato, %s" % [day, room.id]
-				equal(what + ": başka odanın parçası", RoomSets.ground_of(room), kind)
+				var beside := RoomSets.beside_of(room) == kind
+				check(what + ": başka odanın parçası", beside or RoomSets.ground_of(room) == kind)
+				for other: RoomSets.Ground in works:
+					check(what + ": yanındakinin üstünde", other == kind or not works[other].any(func(near_by: Transform3D) -> bool:
+						return near_by.origin.distance_to(spot.origin) < (minf(FloorWorks.SPAN[other].x, FloorWorks.SPAN[other].y) + minf(FloorWorks.SPAN[kind].x, FloorWorks.SPAN[kind].y)) * 0.5 * spot.basis.x.length()))
 				var others: Array[Transform3D] = []
 				others.assign(works[kind].filter(func(other: Transform3D) -> bool: return other != spot))
-				check(what + ": iki parça üst üste", not dressed.has(room.id) if not FloorWorks.INLAID.has(kind) else others.all(func(other: Transform3D) -> bool:
+				check(what + ": iki parça üst üste", beside or not dressed.has(room.id) if not FloorWorks.INLAID.has(kind) else others.all(func(other: Transform3D) -> bool:
 					return other.origin.distance_to(spot.origin) >= FloorWorks.SPAN[kind].x / 2.0 * (spot.basis.x.length() + other.basis.x.length())))
 				dressed[room.id] = true
 				if FloorWorks.INLAID.has(kind):

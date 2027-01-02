@@ -72,24 +72,8 @@ static func halo() -> QuadMesh:
 		quad.material = _paint()
 		return quad)
 
-static func _paint() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.disable_fog = true
-	m.albedo_color = GLOW
-	var dot := GradientTexture2D.new()
-	dot.gradient = Particles.ramp([0.0, 0.10, 0.35, 1.0], [Color.WHITE, Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.14), Color(1, 1, 1, 0)]).gradient
-	dot.fill = GradientTexture2D.FILL_RADIAL
-	dot.fill_from = Vector2(0.5, 0.5)
-	dot.fill_to = Vector2(1.0, 0.5)
-	m.albedo_texture = dot
-	# Oyuncunun burnunun dibinde ekranı ağartmasın, duvara girince kenarı kesilmesin.
-	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	m.distance_fade_min_distance = 0.4
-	m.distance_fade_max_distance = 1.4
-	m.proximity_fade_enabled = true
-	m.proximity_fade_distance = 0.3
+static func _paint() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("halo.gdshader")
+	m.set_shader_parameter(&"tint", GLOW)
 	return m

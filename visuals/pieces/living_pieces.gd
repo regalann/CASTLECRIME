@@ -110,6 +110,7 @@ func setup(castle: Node3D, lights: CastleLights) -> void:
 				_rise(piece, Vector3(0, 0.92, 1.12), 6, 0.45, SMOKE, 0.02)
 			&"candelabra_floor":
 				lights.add_lamp(&"candle", piece.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.6, 0)))
+				lights.add_candles(piece.find_child(PieceLooks.FLAMES, true, false) as MeshInstance3D)
 			&"gold_pile_large":
 				_glitter(piece, Vector3(1.5, 0.5, 1.5), 20)
 			&"gold_pile_small":

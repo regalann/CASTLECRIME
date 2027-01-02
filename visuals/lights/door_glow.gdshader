@@ -2,6 +2,8 @@ shader_type spatial;
 // Kapının altından yere sızan ışık. UV.y kapıdan uzaklık, UV.x kapı boyunca.
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
 
+#include "res://visuals/materials/native.gdshaderinc"
+
 instance uniform float strength = 0.0;
 instance uniform float width = 1.6;
 // Metreyle, kapının ortasından: fener nerede, ışığı ne kadar yayılıyor, ayaklar nerede. Sonuncusu gölgelerinin koyuluğu.
@@ -20,6 +22,5 @@ void fragment() {
 		feet = max(feet, smoothstep(0.10 + away * 0.07, 0.04, abs(x - foot)));
 	}
 	float light = pow(1.0 - away, 2.4) * 0.7 + exp(-away * 45.0) * 1.6;
-	ALBEDO = LAMP;
-	ALPHA = light * beam * ends * (1.0 - feet * behind.w) * strength;
+	ALBEDO = added(LAMP * min(light * beam * ends * (1.0 - feet * behind.w) * strength, 1.0));
 }

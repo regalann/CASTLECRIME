@@ -69,6 +69,17 @@ static func _stem(tool: SurfaceTool, height: float, width: float, tall: float) -
 		_triangle(tool, [-side, top - side * 0.6, top + side * 0.6], LEAF, [0.45, 0.70, 0.70], tall)
 		_triangle(tool, [-side, top + side * 0.6, side], LEAF, [0.45, 0.70, 0.45], tall)
 
+## Tarhın bodur çiçeği: altı yaprak, ortasında göbeği, dibinde iki yaprak.
+static func posy() -> ArrayMesh:
+	var tool := _begin()
+	const TALL := 0.20   # alçaktır, rüzgârda az oynar
+	for i in 6:
+		var turn := TAU * i / 6.0
+		_triangle(tool, [Vector3(0.0, 0.040, 0.0), _around(0.066, 0.058, turn - 0.44), _around(0.066, 0.058, turn + 0.44)], PETAL, [0.62, 1.0, 1.0], TALL)
+	for i in 3:
+		_triangle(tool, [_around(0.017, 0.052, TAU * i / 3.0), _around(0.017, 0.052, TAU * (i + 1) / 3.0), Vector3(0.0, 0.056, 0.0)], HEART, [0.9, 0.9, 1.0], TALL)
+	return tool.commit()
+
 static func bloom(kind: CastleTheme.Bloom) -> ArrayMesh:
 	match kind:
 		CastleTheme.Bloom.TULIP: return _tulip()
