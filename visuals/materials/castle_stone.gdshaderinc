@@ -85,6 +85,7 @@ void vertex() {
 	kind = int((front ? sides.x : sides.z) + 0.5);
 	lift = front ? sides.y : sides.w;
 	paint = front ? paint_front : paint_back;
+	story = front ? story_on.x : -story_on.y;
 	inner_side = VERTEX.x;
 	wall_seed = hash(MODEL_MATRIX[3].xyz);
 	inner_height = VERTEX.y;

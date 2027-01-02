@@ -70,6 +70,8 @@ static func ivy_spots(layout: LevelLayout, theme: CastleTheme, random: RandomNum
 	for row: Array in WallPegs.places(layout, theme).values():
 		for peg: Transform3D in row:
 			busy.append(peg.origin)
+	for at in Murals.places(layout, theme):
+		busy.append(at.origin)
 	busy.append(MouseHouse.place(layout, theme.id).origin)
 	var taken := WallHangings.kept_clear(layout)
 	var out: Array[Transform3D] = []

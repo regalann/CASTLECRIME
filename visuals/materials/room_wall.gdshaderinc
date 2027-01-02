@@ -23,6 +23,9 @@ const vec2 BRICK = vec2(4.0 / 7.0, 1.0 / 3.0);  // m; örgünün bir gözü, mas
 const float FIXED = 8.0;      // ikinci doku koordinatının y'si bu kadar artırılan taş yerinden oynamaz
 const float LIP = 0.028;      // m, sıvanın kalınlığı
 const float INSIDE = 0.13;    // m, taşın ortası döküğün kenarından bu kadar içeride olmalı
+// Duvar resmi: ortasının duvar parçasının dibinden yüksekliği, yarı eni, yarı boyu (m); `Murals` ile aynı.
+const float STORY_AT = 2.40;
+const vec2 STORY = vec2(1.80, 0.70);
 // Sıvanın ne kadarı yerinde: kaplamaların sırasıyla. Büyüdükçe az dökülür.
 const float SOUND[7] = float[](0.575, 0.635, 2.0, 0.61, 0.60, 0.56, 2.0);
 
@@ -30,10 +33,13 @@ uniform vec3 thread : source_color = vec3(0.95, 0.88, 0.72);
 uniform vec3 growth : source_color = vec3(0.39, 0.48, 0.27);
 uniform bool arched = false;  // duvarın ortasında kemerli bir niş var
 uniform sampler2D emblem : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D stories : source_color, filter_linear_mipmap_anisotropic, repeat_disable;  // şatonun iki resmi, üst üste
 // x, y: ön yüzün kaplaması ve odanın zemininden kaç metre yukarıda başladığı; z, w: arka yüzünki.
 instance uniform vec4 sides = vec4(0.0);
 instance uniform vec3 paint_front : source_color = vec3(0.5);
 instance uniform vec3 paint_back : source_color = vec3(0.5);
+// Ön ve arka yüzdeki duvar resmi: 0 yok, 1 ve 2 şatonun birinci ve ikinci resmi.
+instance uniform ivec2 story_on = ivec2(0);
 
 varying flat int kind;
 varying flat float wall_seed;
@@ -41,6 +47,7 @@ varying flat float lift;
 varying flat vec3 paint;
 varying flat vec3 run;        // duvarın dünyadaki yeri; x: ortası, y: parçanın x ekseninin yönü, z: hangi duvarın hangi yüzü olduğu
 varying flat float stony;     // 1: öne taşan taş
+varying flat int story;       // yüzün resmi; arka yüzde eksidir, çünkü orada sağ sola döner
 varying float inner_side;     // m, duvar parçasının ortasından yana
 varying float inner_height;   // m, duvar parçasının dibinden
 varying float facing;         // 1: odaya bakan düz yüz
@@ -61,6 +68,12 @@ vec3 fallen(vec2 at, int coat, float height) {
 	return vec3(wide.x + fine.x - SOUND[coat] + 0.05 * smoothstep(1.8, 0.4, height), (wide.yz + fine.yz) * TURNED) * 1.5;
 }
 
+// Resmin olduğu yerde sıva az dökülür, ortasında hiç: `fallen`den çıkarılır. `side` parçanın ortasından.
+float spared(float side, float above) {
+	vec2 inside = STORY - abs(vec2(side, above - STORY_AT));
+	return story == 0 ? 0.0 : 0.72 * smoothstep(-0.10, 0.60, min(inside.x, inside.y));
+}
+
 // Öne taşan taş, sırasındaki üç dört gözden sıvası dökülmüş birine geçer; hiçbiri dökülmemişse yüzün arkasına çekilir.
 // `home` taşın modelde durduğu gözün ortası (masonry.py). Birkaç duvar tek parça olunca da (BrokenWall) her dört metre ayrı paneldir.
 vec3 set_stone(vec3 at, vec2 home, int coat, float above, float world_height) {
@@ -77,7 +90,7 @@ vec3 set_stone(vec3 at, vec2 home, int coat, float above, float world_height) {
 	bool covered = coat == PAPER || coat == RICH || ((coat == PANEL || coat == TILES) && home.y + above - BRICK.y * 0.5 < RAIL + 0.05);
 	for (float k = 0.0; k < (covered ? 0.0 : still ? 1.0 : count); k++) {
 		float middle = corner + (still ? own : first + mod(from + k, count)) * BRICK.x;
-		if (fallen(vec2(run.x + middle * run.y, world_height + home.y), coat, home.y + above).x > INSIDE) {
+		if (fallen(vec2(run.x + middle * run.y, world_height + home.y), coat, home.y + above).x - spared(middle, home.y) > INSIDE) {
 			return at + vec3(middle - home.x, 0.0, 0.0);
 		}
 	}
@@ -119,6 +132,21 @@ vec3 plaster(vec3 color, vec2 at, float blur) {
 		}
 	}
 	return color;
+}
+
+// Sıvaya boyanmış resim ve orada ne kadar kaldığı (a): yer yer silinmiş, duvarın rengi altından görünür.
+vec4 painted(float along, float height, float blur) {
+	vec2 from = vec2(story > 0 ? inner_side : -inner_side, inner_height - STORY_AT);
+	vec2 at = vec2(0.5, -0.25) * from / STORY + vec2(0.5, story == 1 || story == -1 ? 0.25 : 0.75);
+	vec2 wide = dFdx(at);
+	vec2 tall = dFdy(at);
+	vec2 inside = STORY - abs(from);
+	float edge = on(min(inside.x, inside.y), blur);
+	if (edge <= 0.0) {
+		return vec4(0.0);
+	}
+	float rubbed = smoothstep(0.56, 0.76, noise(vec3(along * 1.9, height * 1.9, 14.0)) * 0.75 + noise(vec3(along * 9.0, height * 9.0, 15.0)) * 0.25);
+	return vec4(textureGrad(stories, at, wide, tall).rgb, edge * (0.92 - 0.45 * rubbed));
 }
 
 // Taş örgüsü. `own` parçanın kendi ölçüsünde, `at` dünyada; `lean` taşın yuvarlak kenarının eğimi. İki parçaya bölünen taşın
@@ -277,6 +305,8 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 	float blur = max(fwidth(along) + fwidth(height), 0.002) * 0.5;
 	light = linear_light(light);
 	float bare = 0.0;
+	float wear = 1.0 + (patches - 0.5) * 0.22;
+	float told = 0.0;   // resmin örttüğü
 	if (stony > 0.5 || (facing > 0.5 && light > DARK && inner_depth < FACE && kind != PAPER && kind != RICH && (height > RAIL - blur || (kind != PANEL && kind != TILES)))) {
 		vec2 place = vec2(along, world_position.y);
 		float fine = smoothstep(0.030, 0.006, blur);
@@ -285,13 +315,22 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 		bare = 1.0;
 		if (stony < 0.5) {
 			hole = fallen(place, kind, height);
+			hole.x -= spared(inner_side, inner_height);
 			if (fine > 0.0) {
 				hole += (rolling(place * 9.0, 71.0) - vec3(0.5, 0.0, 0.0)) * vec3(0.08, vec2(0.72)) * fine;
 			}
 			soft = max(length(hole.yz) * blur, 0.0002);   // kenar her yerde bir ekran noktası kadar yumuşar
 			bare = on(hole.x, soft);
 		}
-		vec3 coated = bare < 1.0 ? plaster(coat.color, vec2(along, height), blur) : coat.color;
+		vec3 coated = coat.color;
+		if (bare < 1.0) {
+			if (story != 0) {
+				vec4 picture = painted(along, height, blur);
+				told = picture.a;
+				coated = mix(coated, picture.rgb * native(vec3(0.42 + light * 2.4)) * wear, told);
+			}
+			coated = plaster(coated, vec2(along, height), blur);
+		}
 		vec2 lean = vec2(0.0);
 		vec3 stones = bare > 0.0 ? masonry(coat.color, vec2(inner_side, inner_height), place, blur, lean) : coat.color;
 		if (stony < 0.5) {
@@ -313,8 +352,6 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 	if (kind == BARE) {
 		return coat;
 	}
-	float wear = 1.0 + (patches - 0.5) * 0.22;
-
 	if (kind == DAMP) {
 		float wet = smoothstep(1.7, 0.1, height + (noise(vec3(along * 0.9, height * 0.5, 1.0)) - 0.5) * 2.4);
 		float streak = smoothstep(0.58, 0.80, noise(vec3(along * 3.2, height * 0.22, 5.0))) * smoothstep(0.6, 3.6, height);
@@ -352,7 +389,7 @@ Coat wall_coat(vec3 stone_color, float light, float is_wood, float patches) {
 	if (kind == PANEL || kind == TILES) {
 		// Üstte odanın renginde badana, sıvanın kaldığı yerde; mutfakta taş çıplak kalır.
 		float above = on(height - RAIL, blur);
-		vec3 wash = mix(coat.color, paint * (0.42 + light * 2.4) * wear, kind == PANEL ? 0.62 * (1.0 - bare) : 0.0);
+		vec3 wash = mix(coat.color, paint * (0.42 + light * 2.4) * wear, kind == PANEL ? 0.62 * (1.0 - bare) * (1.0 - told) : 0.0);
 		if (above >= 1.0) {
 			coat.color = wash;
 			return coat;

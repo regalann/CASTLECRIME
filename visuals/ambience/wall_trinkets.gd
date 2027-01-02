@@ -73,20 +73,13 @@ static func places(layout: LevelLayout, theme: CastleTheme) -> Dictionary[String
 static func _may_hang(room: LevelLayout.Room) -> bool:
 	return not CastleWalls.is_outdoors(room) and not room.dead_end and RoomWalls.coat_of(room) != RoomWalls.Coat.RICH
 
-## Planın koydukları ve duvara daha önce asılanlar.
+## Planın koydukları ve duvara daha önce asılanlar; duvar resimlerinin üstü de boş kalır.
 static func in_use(layout: LevelLayout, theme: CastleTheme) -> Array[AABB]:
-	var out := WallHangings.kept_clear(layout)
-	for p in layout.points:
-		if p.kind == LevelMarker.Kind.LIGHT:
-			out.append(AABB(p.pos, Vector3.ZERO).grow(0.35))
-	var banner := LevelKit.bounds(StringName("props/%s" % theme.banner))
-	for spot in WallHangings.banner_spots(layout, banner):
-		out.append(spot * banner)
+	var out := Murals.before(layout, theme)
+	for at in Murals.places(layout, theme):
+		out.append(at * Murals.ON_WALL)
 	var pegs := WallPegs.places(layout, theme)
 	for kind: WallPegs.Kind in pegs:
 		for spot: Transform3D in pegs[kind]:
 			out.append(spot * WallPegs.reach(kind))
-	for row in WantedPosters.places(layout, theme):
-		for poster: Transform3D in row:
-			out.append(poster * AABB(Vector3(-WantedPosters.SIZE.x / 2.0, -WantedPosters.SIZE.y / 2.0, -0.1), Vector3(WantedPosters.SIZE.x, WantedPosters.SIZE.y, 0.4)))
 	return out
