@@ -69,6 +69,8 @@ var _phase := EventBus.Phase.LOBBY
 var _day := 1
 var _paused := false
 var _menu_wanted := true
+## Menüyü kapatan tuşun basılı görüldüğü son fizik adımı.
+var _key_step := -2
 ## Gün bitti, sonuç ekranı filmin bitmesini bekliyor.
 var _in_film := false
 var _film_time := 0.0
@@ -302,7 +304,11 @@ func _set_menu_open(open: bool) -> void:
 
 ## "Devam"ı seçen boşluk ya da tık oyunda zıplatmasın, eldekini attırmasın.
 func _tell_menu() -> void:
-	if menu_open != _menu_wanted and (_menu_wanted or not MenuKeys.are_held()):
+	var step := Engine.get_physics_frames()
+	if MenuKeys.are_held():
+		_key_step = step
+	# Basış ile bırakış aynı kareye gelebilir; oyun basışı sonraki fizik adımında da yeni sayar
+	if menu_open != _menu_wanted and (_menu_wanted or step > _key_step + 1):
 		menu_open = _menu_wanted
 		menu_open_changed.emit(menu_open)
 

@@ -88,6 +88,7 @@ func test_menus_are_walked_with_the_pad() -> void:
 	await _tap(JOY_BUTTON_START)
 	check("Start molayı açar", main.ui.pause.visible)
 	await _tap(JOY_BUTTON_B)
+	await frames(3)
 	check("B oyuna döndürür", not main.ui.pause.visible and not main.ui.menu_open)
 
 
@@ -104,6 +105,13 @@ func test_key_that_closes_the_menu_does_not_reach_the_game() -> void:
 		_button(button, false)
 		await frames(3)
 		check("bırakınca kontroller açılır", rig.controls_enabled and not _body().wants_jump and not _body().wants_crouch)
+	await _tap(JOY_BUTTON_START)
+	_button(JOY_BUTTON_A, true)
+	_button(JOY_BUTTON_A, false)   # yavaş bilgisayarda ikisi aynı kareye gelir
+	for i in 10:
+		await frames(1)
+		check("kısacık basış da zıplatmaz", _body().velocity.y <= 0.0 and not _body().wants_jump)
+	check("kontroller açıldı", rig.controls_enabled)
 	_button(JOY_BUTTON_A, true)
 	await frames(2)
 	check("sonraki A zıplatır", _body().wants_jump or _body().velocity.y > 0.0)
