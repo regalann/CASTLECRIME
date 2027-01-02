@@ -48,7 +48,7 @@ var hideout := false:
 			_find_table()
 			_show_screen()
 
-## Menü açıkken oyuncu kontrolleri kapanmalıdır.
+## Menü açıkken oyuncu kontrolleri kapanmalıdır. Menüyü kapatan tuş bırakılana kadar açık sayılır.
 var menu_open := true
 
 var book := CrewBook.new()
@@ -68,6 +68,7 @@ var _stage := Control.new()
 var _phase := EventBus.Phase.LOBBY
 var _day := 1
 var _paused := false
+var _menu_wanted := true
 ## Gün bitti, sonuç ekranı filmin bitmesini bekliyor.
 var _in_film := false
 var _film_time := 0.0
@@ -77,6 +78,7 @@ var _arriving := false
 
 func _ready() -> void:
 	Controls.ensure_actions()
+	MenuKeys.add_pad()
 	UiSettings.read()
 	UiSettings.apply()
 	_apply_window()
@@ -187,6 +189,8 @@ func _finale() -> CanvasLayer:
 
 
 func _process(delta: float) -> void:
+	if menu_open and not _menu_wanted:
+		_tell_menu()
 	if not _in_film:
 		return
 	_film_time += delta
@@ -292,9 +296,15 @@ func _set_menu_open(open: bool) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 		else:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open or hud.at_table() else Input.MOUSE_MODE_CAPTURED
-	if menu_open != open:
-		menu_open = open
-		menu_open_changed.emit(open)
+	_menu_wanted = open
+	_tell_menu()
+
+
+## "Devam"ı seçen boşluk ya da tık oyunda zıplatmasın, eldekini attırmasın.
+func _tell_menu() -> void:
+	if menu_open != _menu_wanted and (_menu_wanted or not MenuKeys.are_held()):
+		menu_open = _menu_wanted
+		menu_open_changed.emit(menu_open)
 
 
 func _sync_roster() -> void:
@@ -377,6 +387,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	# Varış filminde Esc yalnızca filmi geçer.
-	if event.is_action_pressed(Controls.PAUSE) and _in_game() and not _arriving and not settings.visible:
+	var back := _paused and MenuKeys.pressed(event, &"ui_cancel")
+	if (back or event.is_action_pressed(Controls.PAUSE)) and _in_game() and not _arriving and not settings.visible:
 		set_paused(not _paused)
 		get_viewport().set_input_as_handled()

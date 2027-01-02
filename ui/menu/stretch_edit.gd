@@ -43,10 +43,10 @@ func _ready() -> void:
 
 ## Yazarken de yukarı ve aşağı oklar komşuya geçer.
 func _gui_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_up", true):
+	if MenuKeys.pressed(event, &"ui_up", true):
 		_move_focus(SIDE_TOP)
-	elif event.is_action_pressed(&"ui_down", true):
-		_move_focus(SIDE_BOTTOM)
+	elif MenuKeys.pressed(event, &"ui_down", true) or event is InputEventJoypadButton and MenuKeys.pressed(event, &"ui_accept"):
+		_move_focus(SIDE_BOTTOM)   # boşluk da ui_accept'tir ama burada yazıdır
 
 
 func _move_focus(side: Side) -> void:
