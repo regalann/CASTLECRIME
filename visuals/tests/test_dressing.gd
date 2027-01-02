@@ -653,13 +653,18 @@ func test_pieces_come_alive() -> void:
 	add_child(castle)
 	var gear := _model("decor/gear_large", Vector3.ZERO, castle)
 	var clock := _model("decor/clock_face_large", Vector3(4, 2, 0), castle)
-	_model("decor/candelabra_floor", Vector3(8, 0, 0), castle)
+	var stand := _model("decor/candelabra_floor", Vector3(8, 0, 0), castle)
 	_model("decor/cauldron", Vector3(12, 0, 0), castle)
 	atmosphere.dress_with(castle, 3, [], [])
 	var pieces := LivingPieces.new()
 	add_child(pieces)
 	pieces.setup(castle, atmosphere.lights)
 	equal("şamdan yanmıyor", atmosphere.lights.lamps().size(), 1)
+	var candles := stand.find_child(PieceLooks.FLAMES, true, false) as MeshInstance3D
+	atmosphere.lights.power = 0.0
+	equal("kesintide şamdanın mumları yanıyor", candles.layers, 0)
+	atmosphere.lights.power = 1.0
+	check("şamdanın mumları geri gelmedi", candles.layers != 0)
 	check("kazan tütmüyor", pieces.find_children("*", "GPUParticles3D", true, false).size() >= 2)
 	var before := gear.rotation.z
 	await frames(5)

@@ -123,12 +123,13 @@ func _clock() -> void:
 	_round(RED, 0.0, 0.0, 0.14)
 
 func _bat() -> void:
-	_round(YELLOW, 0.0, 0.05, 1.50)
-	_pair(PURPLE, [Vector2(0.0, 0.35), Vector2(0.45, 0.50), Vector2(0.85, 0.92), Vector2(1.45, 0.72), Vector2(1.60, 0.10), Vector2(1.28, 0.02), Vector2(1.16, -0.38), Vector2(0.84, -0.18), Vector2(0.60, -0.55), Vector2(0.36, -0.25), Vector2(0.0, -0.60)])
-	_round(PURPLE, 0.0, 0.10, 0.44, 0.50)
-	_pair(PURPLE, [Vector2(0.04, 0.45), Vector2(0.40, 0.38), Vector2(0.36, 1.02)])
-	_rounds(WHITE, 0.18, 0.20, 0.13)
-	_line(PINK, [Vector2(-0.12, -0.10), Vector2(0.12, -0.10)], 0.12)
+	_round(YELLOW, 0.0, 0.0, 1.56)
+	_pair(PURPLE, [Vector2(0.20, 0.05), Vector2(0.52, 0.42), Vector2(0.80, 0.62), Vector2(1.42, 0.50), Vector2(1.30, 0.08), Vector2(1.20, -0.34), Vector2(0.98, -0.02), Vector2(0.78, -0.42), Vector2(0.60, -0.06), Vector2(0.20, -0.40)])
+	_round(PURPLE, 0.0, -0.05, 0.46, 0.56)
+	_pair(PURPLE, [Vector2(0.04, 0.36), Vector2(0.44, 0.10), Vector2(0.40, 0.98)])
+	_rounds(WHITE, 0.18, 0.08, 0.15)
+	_rounds(DARK, 0.15, 0.06, 0.07)
+	_line(DARK, [Vector2(-0.16, -0.26), Vector2(0.16, -0.26)], 0.11)
 
 func _mask() -> void:
 	var rays := PackedVector2Array()

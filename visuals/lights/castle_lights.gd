@@ -151,7 +151,7 @@ func add_flames(spots: Array[Vector3], size: float) -> void:
 	node.top_level = true
 	add_child(node)
 
-## Avizenin modelindeki mum alevleri: ışıklarıyla birlikte sönerler.
+## Avizenin ve yerdeki şamdanın modelindeki mum alevleri: ışıklarıyla birlikte sönerler.
 func add_candles(candles: MeshInstance3D) -> void:
 	if _wax == null:
 		_wax = candles.get_active_material(0).duplicate() as BaseMaterial3D

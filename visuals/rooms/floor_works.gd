@@ -117,23 +117,27 @@ static func _place(layout: LevelLayout, room: LevelLayout.Room, taken: Array[Rec
 				return [Transform3D(turn, Vector3(middle.x, room.floor_y() + LevelLayout.FLOOR_TOP, middle.y))]
 	return []
 
-## Odanın neresinde yer varsa, ortaya en yakın yer; sığmazsa boştur.
+## Odanın en boş yerinin ortası: eşyadan da duvardan da en uzak nokta. Sığmazsa boştur.
 static func _place_anywhere(layout: LevelLayout, room: LevelLayout.Room, taken: Array[Rect2], span: Vector2) -> Array[Transform3D]:
 	var inner := room.rect.grow(-FloorRugs.FROM_WALL)
 	for size in SIZES:
 		var best := Transform3D()
-		var near := INF
+		var open := -1.0
 		for turned: bool in [false, true]:
 			var half := (Vector2(span.y, span.x) if turned else span) * size / 2.0
 			for x in floori(inner.size.x / SEEK):
 				for z in floori(inner.size.y / SEEK):
 					var at := inner.position + half + Vector2(x, z) * SEEK
 					var flat := Rect2(at - half, half * 2.0)
-					var far := at.distance_to(room.rect.get_center())
-					if far < near and inner.encloses(flat) and FloorRugs.is_floor(layout, room, flat.grow(FloorRugs.GAP)) and not taken.any(flat.intersects):
-						near = far
+					if not inner.encloses(flat) or not FloorRugs.is_floor(layout, room, flat.grow(FloorRugs.GAP)) or taken.any(flat.intersects):
+						continue
+					var free := minf(minf(flat.position.x - inner.position.x, inner.end.x - flat.end.x), minf(flat.position.y - inner.position.y, inner.end.y - flat.end.y))
+					for box in taken:
+						free = minf(free, (box.position - flat.end).max(flat.position - box.end).max(Vector2.ZERO).length())
+					if free > open:
+						open = free
 						best = Transform3D(Basis(Vector3.UP, -PI / 2.0 if turned else 0.0) * Basis.from_scale(Vector3(size, 1.0, size)), Vector3(at.x, room.floor_y() + LevelLayout.FLOOR_TOP, at.y))
-		if near < INF:
+		if open >= 0.0:
 			return [best]
 	return []
 
