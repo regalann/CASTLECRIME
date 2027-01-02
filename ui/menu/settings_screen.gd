@@ -235,22 +235,22 @@ func _back_rect() -> Rect2:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		_mouse(event)
-	elif event.is_action_pressed(&"ui_down", true):
+	elif MenuKeys.pressed(event, &"ui_down", true):
 		_select(_selected + 1)
-	elif event.is_action_pressed(&"ui_up", true):
+	elif MenuKeys.pressed(event, &"ui_up", true):
 		_select(_selected - 1)
-	elif event.is_action_pressed(&"ui_left", true):
+	elif MenuKeys.pressed(event, &"ui_left", true):
 		change(-1)
-	elif event.is_action_pressed(&"ui_right", true):
+	elif MenuKeys.pressed(event, &"ui_right", true):
 		change(1)
-	elif event.is_action_pressed(&"ui_accept"):
+	elif MenuKeys.pressed(event, &"ui_accept"):
 		if _selected == _rows.size():
 			close()
 		elif not _rows[_selected].options.is_empty():
 			var row := _rows[_selected]
 			row.write.call((int(row.read.call()) + 1) % row.options.size())
 			_aim()
-	elif event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(Controls.PAUSE):
+	elif MenuKeys.pressed(event, &"ui_cancel") or event.is_action_pressed(Controls.PAUSE):
 		close()
 	else:
 		return

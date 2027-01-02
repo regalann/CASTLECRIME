@@ -75,13 +75,13 @@ func _gui_input(event: InputEvent) -> void:
 				if spots[i].grow_individual(GAP * 0.5, 0.0, GAP * 0.5, 0.0).has_point(click.position):
 					choose(i)
 			accept_event()
-	elif event.is_action_pressed(&"ui_left", true):
+	elif MenuKeys.pressed(event, &"ui_left", true):
 		choose(current() - 1)
 		accept_event()
-	elif event.is_action_pressed(&"ui_right", true):
+	elif MenuKeys.pressed(event, &"ui_right", true):
 		choose(current() + 1)
 		accept_event()
-	elif event.is_action_pressed(&"ui_accept"):
+	elif MenuKeys.pressed(event, &"ui_accept"):
 		choose((current() + 1) % KEYS.size())
 		accept_event()
 

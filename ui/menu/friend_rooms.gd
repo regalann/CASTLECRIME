@@ -112,11 +112,11 @@ func _gui_input(event: InputEvent) -> void:
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 			chosen.emit(_selected)
 			accept_event()
-	elif event.is_action_pressed(&"ui_up", true) or event.is_action_pressed(&"ui_down", true):
+	elif MenuKeys.pressed(event, &"ui_up", true) or MenuKeys.pressed(event, &"ui_down", true):
 		# Baştan ve sondan komşuya geçer
-		if _move(-1 if event.is_action_pressed(&"ui_up", true) else 1):
+		if _move(-1 if event.is_action(&"ui_up") else 1):
 			accept_event()
-	elif event.is_action_pressed(&"ui_accept") and count() > 0:
+	elif MenuKeys.pressed(event, &"ui_accept") and count() > 0:
 		chosen.emit(_selected)
 		accept_event()
 
