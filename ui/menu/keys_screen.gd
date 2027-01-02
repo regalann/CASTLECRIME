@@ -1,6 +1,6 @@
 class_name KeysScreen
 extends SettingsScreen
-## Tuş değiştirme: satırı seç, yeni tuşa bas. Başka eylemin tuşuysa ikisi yer değiştirir. Esc vazgeçer.
+## Tuş değiştirme: satırı seç, yeni tuşa bas. Başka eylemin tuşuysa ikisi yer değiştirir. Esc ve kolun B'si vazgeçer.
 
 const _RESET := &"SET_KEYS_RESET"
 
@@ -48,7 +48,7 @@ func _gui_input(event: InputEvent) -> void:
 	accept_event()
 	if not event.is_pressed() or event.is_echo():
 		return
-	if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
+	if MenuKeys.pressed(event, &"ui_cancel"):
 		_waiting = &""
 	elif event is InputEventKey or event is InputEventMouseButton:
 		var clean := KeyBinds.unpack(KeyBinds.pack(event))

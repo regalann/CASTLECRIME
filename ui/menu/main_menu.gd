@@ -274,7 +274,7 @@ func _on_room_chosen(room: int) -> void:
 
 ## Esc ve koldaki geri düğmesi.
 func _unhandled_input(event: InputEvent) -> void:
-	if is_visible_in_tree() and _step != Step.HOME and event.is_action_pressed(&"ui_cancel"):
+	if is_visible_in_tree() and _step != Step.HOME and MenuKeys.pressed(event, &"ui_cancel"):
 		_message = &""
 		_go(Step.HOME)
 		get_viewport().set_input_as_handled()
