@@ -11,7 +11,8 @@ sol üst köşesinden ya da "Ayarlar" ekranından değiştirilir.
 
 BİRLİKTE OYNAMAK
 1. Herkeste Steam açık olsun, Steam'de birbirinize arkadaş ekli olun.
-2. Bir kişi ana menüde "Arkadaşlarla"ya bassın.
+2. Bir kişi ana menüde "Arkadaşlarla"ya bassın. Kaydı varsa önce "Devam et" ya
+   da "Yeni oyun" der.
 3. Ötekilerin ana menüsünde onun Steam adıyla "Katıl: Ada" gibi bir levha
    çıkar, ona tıklasınlar. Oda kuran "Davet et" ile Steam'den de çağırabilir.
 - Levha çıkmıyorsa oda kuran Steam'de çevrimdışı görünüyordur ya da oyun
@@ -21,6 +22,9 @@ BİRLİKTE OYNAMAK
 - Odayı, internetinin yükleme hızı en yüksek olan kursun. Beş kişi için en az
   3 Mbit/sn gerekir, azsa sesler kesilir. İki kişiye her internet yeter.
 - Yalnız oynamak için "Tek başına"ya bas. Bunun için Steam gerekmez.
+- Açtığınız şatolar, kasa ve geliştirmeler oda kuranın bilgisayarında saklanır.
+  Kaldığınız yerden sürdürmek için odayı yine o kursun. "Yeni oyun" o kaydı
+  siler, ama önce sorar.
 
 DEĞİRMEN
 - Ekibin üssü burası: oyun burada başlar, her soygundan sonra buraya dönülür.

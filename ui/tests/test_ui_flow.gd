@@ -27,6 +27,7 @@ func after_each() -> void:
 	ui.free()
 	session.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(UiSettings.path))
+	SaveStore.new(SAVE).erase()
 	UiSettings.path = _path
 	UiSettings.keys = {}
 	KeyBinds.apply({})
@@ -1310,7 +1311,7 @@ func test_friends_rooms_hang_under_the_name_plate() -> void:
 	check("seçim klavyede", menu.menu.has_focus())
 	await _tap(KEY_ENTER)
 	equal("üst üste Enter iptal etmez", menu._message, &"MENU_CONNECTING")
-	menu._connect_began -= MainMenu.DEAF
+	menu._words_changed -= MainMenu.DEAF
 	await _tap(KEY_ENTER)
 	check("sonra iptal edilir", menu._message != &"MENU_CONNECTING" and menu.rooms.visible)
 	session.ended.emit(&"net_full")
@@ -1374,6 +1375,102 @@ func test_closed_steam_is_asked_for() -> void:
 	equal("açılınca yazı gider", menu.message_lines(), PackedStringArray([""]))
 	menu._on_chosen(&"MENU_HOST_STEAM")
 	check("oda kurulur", session.is_steam_room())
+
+
+const SAVE := "user://ui_flow_save.json"
+
+
+func _give_save(day: int, money: int) -> void:
+	var store := SaveStore.new(SAVE)
+	store.write({ "day": day, "run_total": 0, "best_day": day, "hideout": { "money": money } })
+	ui.save = store
+
+
+## Oyuncu yeni kelimeleri okuyup basar.
+func _pick(key: StringName) -> void:
+	ui.main_menu._words_changed = -MainMenu.DEAF
+	check("menüde var: %s" % key, ui.main_menu.menu._keys.has(key))
+	ui.main_menu._on_chosen(key)
+
+
+func _said() -> String:
+	return " ".join(ui.main_menu.message_lines())
+
+
+func test_saved_game_is_continued_or_started_over() -> void:
+	var menu := ui.main_menu
+	check("kayıt yokken sorulmaz", not menu.menu._keys.has(&"MENU_CONTINUE"))
+	_give_save(3, 1450)
+	equal("önce devam", menu.menu._keys, [&"MENU_CONTINUE", &"MENU_NEW_GAME", &"MENU_SETTINGS", &"MENU_QUIT"] as Array[StringName])
+	equal("seçili gelen devam", menu.menu.selected(), &"MENU_CONTINUE")
+	check("nerede kaldığı yazar", _said().contains(StretchType.upper(tr(&"CASTLE_CLOCK_TOWER"))) and _said().contains(UiText.money(1450)))
+	_pick(&"MENU_CONTINUE")
+	check("Steam yoksa hemen açılır", session.is_active() and not session.is_steam_room())
+	check("devam eden kaydını kaybetmez", FileAccess.file_exists(SAVE))
+	session.leave()
+	_pick(&"MENU_NEW_GAME")
+	check("önce sorar, neyin gideceğini söyler", FileAccess.file_exists(SAVE) and _said().contains(UiText.money(1450)))
+	equal("seçili gelen vazgeç", menu.menu.selected(), &"MENU_CANCEL")
+	menu._on_chosen(&"MENU_START_OVER")
+	check("çift tıkın ikincisi silmez", not session.is_active() and FileAccess.file_exists(SAVE))
+	_pick(&"MENU_CANCEL")
+	equal("vazgeçince ana ekran", menu.menu.selected(), &"MENU_CONTINUE")
+	_pick(&"MENU_NEW_GAME")
+	_pick(&"MENU_START_OVER")
+	check("baştan başlayınca eski kayıt gider", session.is_active() and not FileAccess.file_exists(SAVE))
+	session.leave()
+	check("kayıt kalmayınca sorulmaz", not menu.menu._keys.has(&"MENU_CONTINUE"))
+
+
+func test_company_is_chosen_after_the_save() -> void:
+	var menu := ui.main_menu
+	session.steam = true
+	session.set_friends({ 11: "Ada" } as Dictionary[int, String])
+	_give_save(3, 1450)
+	check("arkadaşın odası ana ekranda, yazının altında", menu.rooms.visible and menu.rooms.offset_top > MainMenu.SHELF + 240.0)
+	_pick(&"MENU_NEW_GAME")
+	check("soru sorulurken oda yok", not menu.rooms.visible)
+	_pick(&"MENU_START_OVER")
+	equal("kiminle", menu.menu._keys, [&"MENU_HOST_STEAM", &"MENU_HOST", &"MENU_BACK"] as Array[StringName])
+	equal("baştan başlandığı yazar", _said(), StretchType.upper(tr(&"MENU_FROM_START")))
+	check("daha silinmedi", FileAccess.file_exists(SAVE))
+	menu._unhandled_input(_action(&"ui_cancel"))
+	equal("Esc ana ekrana döner", menu.menu.selected(), &"MENU_CONTINUE")
+	_pick(&"MENU_CONTINUE")
+	_pick(&"MENU_HOST_STEAM")
+	check("geri dönüp devam eden kaydını kaybetmez", session.is_steam_room() and FileAccess.file_exists(SAVE))
+	session.leave()
+	_pick(&"MENU_NEW_GAME")
+	_pick(&"MENU_START_OVER")
+	session._host = false
+	session._start()
+	check("davetle arkadaşına giden kaydını kaybetmez", FileAccess.file_exists(SAVE))
+	session.leave()
+	_pick(&"MENU_CONTINUE")
+	session.steam = false
+	session.steam_closed = true
+	menu._process(0.016)
+	equal("Steam kapalıysa burada istenir", _said(), StretchType.upper(tr(&"MENU_STEAM_CLOSED")))
+	_pick(&"MENU_BACK")
+	check("ana ekranda yine kayıt yazar", _said().contains(UiText.money(1450)))
+
+
+## En uzun şato adı ve dolu kasa da iki dilde ekip ile şatonun arasına sığar.
+func test_saved_place_fits_between_the_crew_and_the_castle() -> void:
+	var menu := ui.main_menu
+	var before := UiSettings.language
+	session.steam = true
+	for code in UiSettings.LANGUAGES:
+		TranslationServer.set_locale(code)
+		for day in range(1, Castles.count() + 1):
+			_give_save(day, 99999)
+			for key: StringName in [&"", &"MENU_NEW_GAME", &"MENU_START_OVER"]:
+				if key:
+					_pick(key)
+				for line in menu.message_lines():
+					check("sığar (%s): %s" % [code, line], StretchType.width(line, MainMenu.MESSAGE, menu._note) <= MainMenu.MESSAGE_WIDE)
+	UiSettings.language = before
+	UiSettings.apply_language()
 
 
 ## Davet hiçbir düğmeye basılmamışken de gelebilir.
