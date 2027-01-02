@@ -10,8 +10,11 @@ const SHELF := 350.0       # rafın ekranın tepesinden uzaklığı; altındaki 
 const MESSAGE := 32.0
 const MESSAGE_WIDE := 660.0
 const WALL_FADE := 0.7     # sn
-## Enter'a üst üste basan, başlayan bağlantıyı hemen iptal etmesin.
-const DEAF := 600   # ms
+## Kelimeler değişince ilk anda basılan sayılmaz: çift tıkın ikincisi yeni gelen kelimeye düşer, orada "Baştan başla" olabilir.
+const DEAF := 400   # ms
+
+## Kayıt varsa ana ekran "Devam et" mi "Yeni oyun" mu diye sorar, kiminle oynanacağını sonra.
+enum Step { HOME, START_OVER, COMPANY }
 
 var title := TitleSign.new()
 var name_edit := StretchEdit.new()
@@ -49,9 +52,18 @@ var over_scene := false:
 		else:
 			backdrop.wall = 0.0 if value else 1.0
 
+var save: SaveStore:
+	set(value):
+		save = value
+		_read_save()
+		_refresh()
+
 var _session: UiSession
 var _message := &""
-var _connect_began := 0
+var _step := Step.HOME
+var _saved: RunState        # kayıt yoksa null
+var _starts_over := false   # oyun açılınca eski kayıt silinecek
+var _words_changed := -DEAF
 var _on_steam := false
 var _steam_closed := false
 var _fade: Tween
@@ -101,6 +113,21 @@ func setup(session: UiSession) -> void:
 	rooms.focus_neighbor_top = rooms.get_path_to(name_edit)
 	rooms.focus_neighbor_bottom = rooms.get_path_to(menu)
 	session.rooms_changed.connect(_refresh)
+	session.started.connect(_on_started)
+
+
+func open() -> void:
+	if not visible:
+		_read_save()
+	super()
+
+
+func _read_save() -> void:
+	_step = Step.HOME
+	_starts_over = false
+	var data := save.read() if save else {}
+	# Özel eşya isteyen kapılar da sayılır (world.tscn'de entry_items açık), yoksa yazan şato oyundakinden farklı olabilir
+	_saved = null if data.is_empty() else RunState.from_save(data, true)
 
 
 ## Bağlantı koptuysa nedeni burada görünür.
@@ -120,11 +147,54 @@ func _refresh() -> void:
 	if _message == &"MENU_CONNECTING":
 		menu.set_items([&"MENU_CANCEL"])
 	else:
-		var items: Array[StringName] = [&"MENU_HOST", &"MENU_SETTINGS", &"MENU_QUIT"]
-		if _on_steam or _steam_closed:
-			items.push_front(&"MENU_HOST_STEAM")
-		menu.set_items(items)
+		menu.set_items(_items())
 	queue_redraw()
+
+
+func _items() -> Array[StringName]:
+	if _step == Step.START_OVER:
+		return [&"MENU_CANCEL", &"MENU_START_OVER"]
+	if _step == Step.HOME and _saved:
+		return [&"MENU_CONTINUE", &"MENU_NEW_GAME", &"MENU_SETTINGS", &"MENU_QUIT"]
+	var items: Array[StringName] = [&"MENU_HOST"]
+	if _on_steam or _steam_closed:
+		items.push_front(&"MENU_HOST_STEAM")
+	if _step == Step.COMPANY:
+		items.append(&"MENU_BACK")
+	else:
+		items.append_array([&"MENU_SETTINGS", &"MENU_QUIT"])
+	return items
+
+
+func _go(step: Step) -> void:
+	_step = step
+	if step == Step.HOME:
+		_starts_over = false
+	_words_changed = Time.get_ticks_msec()
+	_refresh()
+	menu.select_first()
+
+
+## Steam'siz pakette sorulacak bir şey yoktur, oyun hemen açılır.
+func _ask_company() -> void:
+	if _on_steam or _steam_closed:
+		_go(Step.COMPANY)
+	else:
+		_host_alone()
+
+
+func _host_alone() -> void:
+	if _session.host(_player_name()) != OK:
+		_message = &"MENU_HOST_FAILED"
+
+
+## Eski kayıt ancak yeni oyun gerçekten açılınca silinir; vazgeçen ya da odası kurulamayan ilerlemesini kaybetmez.
+func _on_started() -> void:
+	if _starts_over and _session.is_host():
+		var error := save.erase()
+		if error != OK:
+			push_warning("Eski kayıt silinemedi: %s" % error_string(error))
+	_starts_over = false
 
 
 ## Arkadaşların odaları ad levhasının altına asılır; bir neden yazıyorsa onun altına iner.
@@ -132,11 +202,12 @@ func _hang_rooms() -> void:
 	if _session != null:
 		rooms.set_rooms(_session.rooms())
 	var had_focus := rooms.has_focus()
-	rooms.visible = rooms.count() > 0 and not asleep and _message != &"MENU_CONNECTING"
+	rooms.visible = rooms.count() > 0 and not asleep and _message != &"MENU_CONNECTING" and _step == Step.HOME
 	if had_focus and not rooms.visible:
 		menu.grab_focus()
-	rooms.most = 3 if _message == &"" else 2
-	rooms.offset_top = SHELF + (194.0 if _message == &"" else 214.0 + message_lines().size() * MESSAGE * 1.4)
+	var lines := message_lines()
+	rooms.most = 3 if lines[0] == "" else 2
+	rooms.offset_top = SHELF + (194.0 if lines[0] == "" else 214.0 + lines.size() * MESSAGE * 1.4)
 	rooms.offset_bottom = rooms.offset_top + rooms.custom_minimum_size.y
 
 
@@ -160,20 +231,32 @@ func _draw_candle() -> void:
 
 
 func _on_chosen(key: StringName) -> void:
-	if key == &"MENU_CANCEL" and Time.get_ticks_msec() - _connect_began < DEAF:
+	if Time.get_ticks_msec() - _words_changed < DEAF:
 		return
 	_message = &""
 	match key:
+		&"MENU_CONTINUE":
+			_starts_over = false
+			_ask_company()
+		&"MENU_NEW_GAME":
+			_go(Step.START_OVER)
+		&"MENU_START_OVER":
+			_starts_over = true
+			_ask_company()
+		&"MENU_BACK":
+			_go(Step.HOME)
 		&"MENU_HOST":
-			if _session.host(_player_name()) != OK:
-				_message = &"MENU_HOST_FAILED"
+			_host_alone()
 		&"MENU_HOST_STEAM":
 			if _session.is_steam_closed():
 				_message = &"MENU_STEAM_CLOSED"
 			elif _session.host_steam() != OK:
 				_message = &"MENU_HOST_FAILED"
 		&"MENU_CANCEL":
-			_session.leave()
+			if _step == Step.START_OVER:
+				_go(Step.HOME)
+			else:
+				_session.leave()
 		&"MENU_SETTINGS":
 			settings_requested.emit()
 		&"MENU_QUIT":
@@ -183,10 +266,18 @@ func _on_chosen(key: StringName) -> void:
 
 func _on_room_chosen(room: int) -> void:
 	_message = &"MENU_CONNECTING"
-	_connect_began = Time.get_ticks_msec()
+	_words_changed = Time.get_ticks_msec()
 	if _session.join_room(room) != OK:
 		_message = &"net_connect_failed"
 	_refresh()
+
+
+## Esc ve koldaki geri düğmesi.
+func _unhandled_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and _step != Step.HOME and event.is_action_pressed(&"ui_cancel"):
+		_message = &""
+		_go(Step.HOME)
+		get_viewport().set_input_as_handled()
 
 
 func _player_name() -> String:
@@ -209,16 +300,36 @@ func _draw() -> void:
 	# Levhanın sol kenarından başlar; ekip solda, şato sağda kalır
 	var at := Vector2(name_edit.position.x, SHELF + 208.0)
 	for line in message_lines():
-		StretchType.draw(self, line, at, MESSAGE, _note if _message != &"" else _text)
+		StretchType.draw(self, line, at, MESSAGE, _note if _message != &"" or _step == Step.START_OVER else _text)
 		at.y += MESSAGE * 1.4
 
 
-## Uzun neden iki satıra bölünür. Neden yoksa ve Steam kapalıysa onu açması söylenir.
+## Levhanın altında yazan: önce bir şeyin neden olmadığı, yoksa seçilen adımın sözü.
+func _words() -> String:
+	if _message != &"":
+		return tr(_message)
+	if asleep:
+		return ""
+	if _step == Step.START_OVER:
+		return tr(&"MENU_ERASES") % _saved_place()
+	# Kayıt varken arkadaşlar sonraki adımda sorulur; Steam orada istenir
+	if _steam_closed and (_step == Step.COMPANY or _saved == null):
+		return tr(&"MENU_STEAM_CLOSED")
+	if _starts_over:
+		return tr(&"MENU_FROM_START")
+	return tr(&"MENU_SAVED") % _saved_place() if _saved else ""
+
+
+## Sıradaki şato ile kasadaki para.
+func _saved_place() -> Array:
+	return [UiText.title("CASTLE_" + String(Castles.for_day(_saved.day).id).to_upper()), UiText.money(_saved.hideout.money)]
+
+
+## Uzun yazı ortasından iki satıra bölünür; çeviride satır başı varsa oradan.
 func message_lines() -> PackedStringArray:
-	var key := _message
-	if key == &"" and _steam_closed and not asleep:
-		key = &"MENU_STEAM_CLOSED"
-	var why := StretchType.upper(tr(key)) if key != &"" else ""
+	var why := StretchType.upper(_words())
+	if why.contains("\n"):
+		return why.split("\n")
 	if StretchType.width(why, MESSAGE, _note) <= MESSAGE_WIDE:
 		return [why]
 	var cut := -1

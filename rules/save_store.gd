@@ -40,6 +40,11 @@ func read() -> Dictionary:
 	return data
 
 
+## Yeni oyun: eski ilerleme geri gelmez.
+func erase() -> Error:
+	return DirAccess.remove_absolute(path) if FileAccess.file_exists(path) else OK
+
+
 func _parse(text: String) -> Dictionary:
 	var json := JSON.new()
 	if json.parse(text) != OK or json.data is not Dictionary:

@@ -17,11 +17,16 @@ const World := preload("res://gameplay/main/world.tscn")
 ## Odada değilken null. Yolu her makinede aynı olmalı: RPC'ler düğümü yoluyla bulur.
 var world: GameWorld
 ## Testler oyuncunun kaydına dokunmasın diye değiştirir.
-var save_path := SaveStore.DEFAULT_PATH
+var save_path := SaveStore.DEFAULT_PATH:
+	set(value):
+		save_path = value
+		if is_node_ready():
+			ui.save = SaveStore.new(value)
 
 func _ready() -> void:
 	Controls.ensure_actions()
 	ui.voice = voice
+	ui.save = SaveStore.new(save_path)
 	ui.menu_open_changed.connect(_on_menu_open_changed)
 	ui.quit_requested.connect(exit.quit)
 	EventBus.session_started.connect(_on_session_started)

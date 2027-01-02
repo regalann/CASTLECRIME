@@ -151,6 +151,27 @@ msgstr "Davet et"
 msgid "MENU_HOST"
 msgstr "Tek başına"
 
+msgid "MENU_CONTINUE"
+msgstr "Devam et"
+
+msgid "MENU_NEW_GAME"
+msgstr "Yeni oyun"
+
+msgid "MENU_START_OVER"
+msgstr "Baştan başla"
+
+msgid "MENU_BACK"
+msgstr "Geri"
+
+msgid "MENU_SAVED"
+msgstr "Kaldığın yer: %s\nKasa: %s"
+
+msgid "MENU_ERASES"
+msgstr "Bu kayıt silinecek:\n%s, kasa %s"
+
+msgid "MENU_FROM_START"
+msgstr "Yeni oyun ilk şatodan başlar"
+
 msgid "MENU_SETTINGS"
 msgstr "Ayarlar"
 

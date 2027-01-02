@@ -60,8 +60,9 @@ func _exit_tree() -> void:
 
 func _hold_trial(day: int, homes: bool) -> void:
 	var port := NetConfig.DEFAULT_PORT if homes else NetTestLink.free_port()
-	_main.save_path = "user://key_trial_%d.json" % port
-	SaveStore.new(_main.save_path).write({ "day": day, "run_total": 0, "best_day": day, "hideout": { "money": SAVINGS } })
+	var save := "user://key_trial_%d.json" % port
+	SaveStore.new(save).write({ "day": day, "run_total": 0, "best_day": day, "hideout": { "money": SAVINGS } })
+	_main.save_path = save  # menü kaydı burada okur
 	await _write_name("Ada")
 	await _look_in_alone()
 	Net.host(_main.ui.main_menu.name_edit.text, EnetTransport.new(port))
@@ -119,7 +120,7 @@ func _play_together(day: int) -> void:
 ## Arkadaşı gelmeden tek başına üsse girip Esc'den menüye döner.
 func _look_in_alone() -> void:
 	var menu := _main.ui.main_menu
-	await _choose(menu, &"MENU_HOST")
+	await _choose(menu, &"MENU_CONTINUE")
 	if await _check("tek başına oynayınca üs açıldı", is_in_hideout, LOAD_LIMIT):
 		await _tap(KEY_ESCAPE)
 		await _choose(_main.ui.pause, &"MENU_LEAVE")

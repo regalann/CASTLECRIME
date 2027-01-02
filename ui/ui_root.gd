@@ -33,6 +33,12 @@ var voice: VoiceChat:
 		settings.voice = value
 		_apply_voice()
 
+## Bu bilgisayardaki ilerleme; oyun sahnesi verir. Verilmezse menü "Devam et" ve "Yeni oyun" demez.
+var save: SaveStore:
+	set(value):
+		save = value
+		main_menu.save = value
+
 ## Üs sahnesi kurulu mu (CastleLoader.hideout_scene); oyun sahnesi verir. Kuruluysa lobi ekranı açılmaz,
 ## ekip soygunlar arasında üste gezer.
 var hideout := false:

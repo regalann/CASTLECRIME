@@ -118,7 +118,7 @@ func test_package_note_is_in_both_languages() -> void:
 		var note := FileAccess.get_file_as_string(notes[code])
 		check("%s yok" % notes[code], note != "")
 		check("%s pakete giriyor" % notes[code], build.contains("tools/" + notes[code].get_file()))
-		for key: String in ["MENU_HOST", "MENU_HOST_STEAM", "MENU_SETTINGS"]:
+		for key: String in ["MENU_HOST", "MENU_HOST_STEAM", "MENU_CONTINUE", "MENU_NEW_GAME", "MENU_SETTINGS"]:
 			check("%s oyundaki \"%s\" yazısını anmıyor" % [notes[code], texts[code][key]], note.contains("\"%s\"" % texts[code][key]))
 		for line in note.split("\n"):
 			check("%s: satır 80 harften uzun" % notes[code], line.length() <= 80)

@@ -151,6 +151,27 @@ msgstr "Invite"
 msgid "MENU_HOST"
 msgstr "Alone"
 
+msgid "MENU_CONTINUE"
+msgstr "Continue"
+
+msgid "MENU_NEW_GAME"
+msgstr "New game"
+
+msgid "MENU_START_OVER"
+msgstr "Start over"
+
+msgid "MENU_BACK"
+msgstr "Back"
+
+msgid "MENU_SAVED"
+msgstr "Saved at: %s\nStash: %s"
+
+msgid "MENU_ERASES"
+msgstr "This save will be erased:\n%s, stash %s"
+
+msgid "MENU_FROM_START"
+msgstr "A new game starts at the first castle"
+
 msgid "MENU_SETTINGS"
 msgstr "Settings"
 

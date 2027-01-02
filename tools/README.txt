@@ -11,7 +11,8 @@ else. Change it in the top left corner of the main menu, or in "Settings".
 
 PLAYING TOGETHER
 1. Everyone keeps Steam open, and you are all friends on Steam.
-2. One player clicks "With friends" in the main menu.
+2. One player clicks "With friends" in the main menu. If they have a save, they
+   pick "Continue" or "New game" first.
 3. A sign like "Join Ada", with that player's Steam name, appears in the
    others' main menu. Click it. The host can also call friends with "Invite".
 - If there is no sign, the host may appear offline on Steam or hide their
@@ -21,6 +22,9 @@ PLAYING TOGETHER
 - The player with the fastest upload should host. Five players need at least
   3 Mbit/s, or voices cut out. For two players any connection will do.
 - To play on your own, click "Alone". That works without Steam.
+- The castles you opened, your stash and your upgrades are saved on the host's
+  computer. To carry on, let the same player host again. "New game" erases
+  that save, but asks first.
 
 THE MILL
 - This is your hideout. The game starts here and you come back after every

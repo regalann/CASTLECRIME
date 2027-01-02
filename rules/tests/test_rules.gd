@@ -269,6 +269,8 @@ func test_save() -> void:
 	loaded.advance()
 	loaded.tick(Tuning.HEIST_TIME)
 	equal("yenilen aynı şatodan başlar", loaded.to_save().day, 2)
+	check("silinir", store.erase() == OK and store.read().is_empty())
+	equal("olmayan kaydı silmek hata değil", store.erase(), OK)
 	for bad: String in ["", "{yarım", "[]", '{"version":1}', '{"version":99,"day":1,"run_total":0,"best_day":1}',
 			'{"version":1,"day":"üç","run_total":0,"best_day":1}', '{"version":1,"day":-4,"run_total":0,"best_day":1}']:
 		_write_raw(bad)

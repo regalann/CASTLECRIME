@@ -80,4 +80,4 @@ Ortak belgelerde olmayan varsayımlar [V]:
 
 - Hedefi aşan para ertesi günün hedefine sayılmaz, üssün kasasına girer.
 - Herkes yakalandığında hedef zaten tutmuşsa gün başarılı sayılır.
-- Kayıt gün başınadır: soygun ortasında çıkan o güne baştan başlar.
+- Kayıt gün başınadır: soygun ortasında çıkan o güne baştan başlar. Tek kayıt vardır; menüdeki "Yeni oyun" onu siler.
